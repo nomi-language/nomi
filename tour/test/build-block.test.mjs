@@ -5,10 +5,15 @@
 // page, each with a row for the program's tabs, hidden (rehype-shiki.mjs's
 // editPlace). The first test holds the build's HTML to that, for a block of
 // one file and one of several, and leaves a marker no build block comes
-// before as it was. The second loads tour-client.mjs into headless Chrome,
-// with a run worker faked to record each message and to hold a drawing run
-// until the test ends it: every place but the one holding the block shows
-// its button, and a button moves the block's widget, the same nodes, to its
+// before as it was, and the block's code in the page. The second loads
+// tour-client.mjs into headless Chrome, with a run worker faked to record
+// each message and to hold a drawing run until the test ends it: the block
+// starts collapsed where it was written, its header "Your program so far",
+// with its row and its picture's Play, and no editor or recorded output; a run's
+// output shows, and Play
+// runs the program as written; a press on its row opens the editor there.
+// Every place but the one holding the block open shows its button, and a
+// button moves the block's widget, the same nodes, to its
 // place, with what the reader typed, the cursor, a run in flight and its
 // canvas, which keeps drawing there (read back from a screenshot of its
 // pixel), and leaves a button where the widget was. The widget comes into
@@ -29,7 +34,7 @@ import { inflateSync } from "node:zlib";
 import { TOUR, built, fence, findChrome, openPage, serve } from "./chrome.mjs";
 
 const still = `import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    picture.circle(40) |> canvas.show()\nend`;
-const stillFrame = `first frame:\nStage{width: 400, height: 300}\nCircle{radius: 40.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}`;
+const stillFrame = `ok a recorded test\nfirst frame:\nStage{width: 400, height: 300}\nCircle{radius: 40.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}`;
 const twoFiles = `// FILE: main.nomi\nfn main()\n    dbg 1\nend\n\n// FILE: nomi.toml\n[package]\nname = "two"\nentry_points = ["main"]`;
 const twoRecord = "dbg line 2: 1 = 1";
 
@@ -58,7 +63,11 @@ test("a build block and each marker after it are its places, each with a hidden 
   assert.match(html, new RegExp(`<div class="nomi-edit-place" data-nomi-build="2"><div class="nomi-interactive nomi-multifile is-static">[\\s\\S]*</div>${BUTTON}</div>`), "the block of several files, its static view in its place");
   assert.equal(html.split(`<div class="nomi-edit-place" data-nomi-build="1">${BUTTON}</div>`).length, 3, "two empty places for the first block");
   assert.equal(html.split(`<div class="nomi-edit-place" data-nomi-build="2">${BUTTON}</div>`).length, 2, "one empty place for the second");
-  assert.match(html, /<\/div>\n?<!-- expect\nfirst frame:/, "the expect comment stays after the place");
+  assert.match(html, /<\/div>\n?<!-- expect\nok a recorded test\nfirst frame:/, "the expect comment stays after the place");
+  // The client collapses the block; the build leaves its code in the page.
+  assert.match(html, /data-nomi-build="1"><pre[^>]*><code[^>]*>[\s\S]*picture\.circle\(40\)/, "the one-file block's code is in the page");
+  assert.match(html, /data-nomi-build="2"><div class="nomi-interactive[^"]*"><div class="nomi-main">[\s\S]*dbg 1/, "the block of several files has its code in the page");
+  assert.doesNotMatch(html, /is-held/, "no place is marked as holding the block");
 });
 
 const PAGE = `<!doctype html>
@@ -136,6 +145,8 @@ const waitFor = async (what, ok, tries = 300) => {
 const places = (id) => [...document.querySelectorAll('.nomi-edit-place[data-nomi-build="' + id + '"]')];
 const buttons = (id) => places(id).map((p) => !p.querySelector(":scope > .nomi-edit-here").hidden);
 const holders = (id) => places(id).map((p) => p.querySelectorAll(".nomi-interactive, pre").length > 0);
+const head = (p) => p.querySelector(":scope > .nomi-edit-head").firstChild.nodeValue;
+const shown = (el) => Boolean(el) && el.getClientRects().length > 0;
 const box = (el) => {
   const r = el.getBoundingClientRect();
   // A point of the canvas between the grid's lines, which cross its middle.
@@ -175,23 +186,62 @@ test("a press at a step moves the build block's widget, its edits and its run, t
   let page = null;
   try {
     page = await openPage(chrome, `http://127.0.0.1:${server.address().port}/`, profile);
-    const opened = await page.evaluate(`(async () => {${IN_PAGE}
+    // The block starts collapsed where it was written: its header, row of
+    // tabs and fading lines, and under them its picture and output, with
+    // no editor shown. Its picture runs the program as written.
+    const collapsed = await page.evaluate(`(async () => {${IN_PAGE}
       await waitFor("the first block's editor", () => places(1)[0].querySelector("textarea"));
-      const ta = places(1)[0].querySelector("textarea");
-      ta.focus();
-      ta.setSelectionRange(0, 0);
-      return { buttons: [buttons(1), buttons(2)], second: places(2)[0].firstElementChild.className };
+      const p = places(1)[0];
+      const w = p.firstElementChild;
+      window.shut = { widget: w, head: p.querySelector(":scope > .nomi-edit-head").getBoundingClientRect().top };
+      const play = w.querySelector(".nomi-stage .nomi-run-button");
+      const seen = { buttons: [buttons(1), buttons(2)], heads: places(1).map(head), held: p.classList.contains("is-held"), editor: shown(w.querySelector(".nomi-main")), play: shown(play), output: shown(w.querySelector(".nomi-out-panel")), recorded: w.querySelector(".nomi-out").textContent, recordedShown: shown(w.querySelector(".nomi-out")), second: places(2)[0].firstElementChild.className, secondEditor: shown(places(2)[0].querySelector(".nomi-main")) };
+      play.click();
+      await waitFor("the drawing run", () => window.drawCanvases.length === 1);
+      seen.source = window.posted.find((m) => m.op === "draw").pictures[0].source;
+      await waitFor("the run's start", () => window.worker.drawing.size === 1);
+      window.finish("drawn collapsed");
+      await waitFor("the run's output", () => w.querySelector(".nomi-out").textContent.includes("drawn collapsed"));
+      seen.ranShown = shown(w.querySelector(".nomi-out"));
+      return seen;
     })()`);
-    assert.deepEqual(opened.buttons, [[false, true, true], [false, true]], "every place but the block's shows its button");
-    assert.equal(opened.second, "nomi-interactive nomi-multifile is-static", "the second block, out of sight, is not enhanced yet");
+    assert.deepEqual(collapsed.buttons, [[true, true, true], [true, true]], "every place shows its row, the collapsed block's own too");
+    assert.deepEqual(collapsed.heads, ["Your program so far", "Your program: Step 2", "Your program: Step 3"], "the collapsed block's header says so");
+    assert.equal(collapsed.held, false, "no place holds the block open");
+    assert.equal(collapsed.editor, false, "the editor is put away");
+    assert.ok(collapsed.play && collapsed.output, "the picture's Play and its panel show");
+    assert.ok(collapsed.recorded.includes("ok a recorded test"), "the panel holds the recorded output");
+    assert.equal(collapsed.recordedShown, false, "collapsed, the recorded output is put away with the code");
+    assert.equal(collapsed.ranShown, true, "a run's output shows, the block still collapsed");
+    assert.equal(collapsed.second, "nomi-interactive nomi-multifile is-static", "the second block, out of sight, is not enhanced yet");
+    assert.equal(collapsed.secondEditor, false, "and its code is put away before it is");
+    assert.equal(collapsed.source, still, "Play runs the program as written");
+
+    // A press on the collapsed block's tabs opens its editor there.
+    const opened = await page.evaluate(`(async () => {${IN_PAGE}
+      const p = places(1)[0];
+      p.querySelector(":scope > .nomi-edit-here .nomi-edit-tab").click();
+      await waitFor("the block open", () => p.classList.contains("is-held"));
+      const w = p.firstElementChild;
+      await waitFor("the widget open", () => w.getAnimations().length === 0);
+      const ta = w.querySelector("textarea");
+      return { same: w === window.shut.widget, editor: shown(w.querySelector(".nomi-main")), focused: document.activeElement === ta, buttons: [buttons(1), buttons(2)], heads: places(1).map(head), headStill: p.querySelector(":scope > .nomi-edit-head").getBoundingClientRect().top === window.shut.head };
+    })()`);
+    assert.ok(opened.same, "the same widget, opened where it was");
+    assert.equal(opened.editor, true, "its editor shows");
+    assert.ok(opened.focused, "the editor has focus");
+    assert.ok(opened.headStill, "the header stays where it was");
+    assert.deepEqual(opened.buttons, [[false, true, true], [true, true]], "every place but the open block's shows its button");
+    assert.deepEqual(opened.heads, ["Your program: Step 1", "Your program: Step 2", "Your program: Step 3"], "the open block's header is its step's");
 
     // The reader types at the top of the editor and runs the picture.
+    await page.evaluate(`(() => { const ta = document.querySelector('.nomi-edit-place[data-nomi-build="1"] textarea'); ta.focus(); ta.setSelectionRange(0, 0); })()`);
     await page.send("Input.insertText", { text: "// mine\n" });
     const before = await page.evaluate(`(async () => {${IN_PAGE}
       const w = places(1)[0].firstElementChild;
       window.kept = { widget: w, ta: w.querySelector("textarea"), out: w.querySelector(".nomi-out-panel") };
       w.querySelector(".nomi-stage .nomi-run-button").click();
-      await waitFor("the drawing run", () => window.drawCanvases.length === 1);
+      await waitFor("the drawing run", () => window.drawCanvases.length === 2);
       window.kept.canvas = w.querySelector("canvas");
       await window.paint("rgb(255, 0, 0)");
       return { caret: window.kept.ta.selectionStart, ...box(window.kept.canvas) };
@@ -235,7 +285,7 @@ test("a press at a step moves the build block's widget, its edits and its run, t
     assert.equal(moved.widgets, 1, "one widget for the block");
     assert.equal(moved.textareas, 1, "one editor for the block");
     assert.deepEqual(moved.holders, [false, false, true], "the step's place holds the block");
-    assert.deepEqual(moved.buttons, [[true, true, false], [false, true]], "a button where the widget was, none where it is, the other block's as they were");
+    assert.deepEqual(moved.buttons, [[true, true, false], [true, true]], "a button where the widget was, none where it is, the other block's as they were");
     // A scroll lands on a whole pixel and a place's top need not be one, so
     // a top a fraction of a pixel above the window's edge is in view.
     assert.ok(moved.top > -1 && moved.top < moved.height, `the widget's top in view (${moved.top})`);
@@ -276,9 +326,9 @@ test("a press at a step moves the build block's widget, its edits and its run, t
     const back = await page.evaluate(`(async () => {${IN_PAGE}
       places(1)[0].querySelector(".nomi-edit-peek").click(); // the fading lines bring it too
       await waitFor("the move back", () => places(1)[0].querySelector(".nomi-interactive"));
-      return { holders: holders(1), buttons: buttons(1), text: places(1)[0].querySelector("textarea").value.split("\\n")[0] };
+      return { holders: holders(1), buttons: buttons(1), heads: places(1).map(head), text: places(1)[0].querySelector("textarea").value.split("\\n")[0] };
     })()`);
-    assert.deepEqual(back, { holders: [true, false, false], buttons: [false, true, true], text: "// mine" }, "its own place's button brings it back");
+    assert.deepEqual(back, { holders: [true, false, false], buttons: [false, true, true], heads: ["Your program: Step 1", "Your program: Step 2", "Your program: Step 3"], text: "// mine" }, "its own place's button brings it back, open");
   } finally {
     await page?.close();
     server.close();

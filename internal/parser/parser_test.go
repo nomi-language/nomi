@@ -3,7 +3,6 @@ package parser
 import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/token"
 	"reflect"
 	"strings"
 	"testing"
@@ -2675,7 +2674,7 @@ func TestParser_TypeAlias_OldFormRejected(t *testing.T) {
 // --- Try Operator ---
 
 func TestParseTryOperator(t *testing.T) {
-	tokens := lexer.Lex("(x)?")
+	tokens := lexer.Lex("try x")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2695,7 +2694,7 @@ func TestParseTryOperator(t *testing.T) {
 }
 
 func TestParseTryAfterCall(t *testing.T) {
-	tokens := lexer.Lex("foo(42)?")
+	tokens := lexer.Lex("try foo(42)")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2711,8 +2710,8 @@ func TestParseTryAfterCall(t *testing.T) {
 }
 
 func TestParseTryInPipe(t *testing.T) {
-	// `x |> foo()?` is the stage `x |> foo()` and then a `?` stage.
-	tokens := lexer.Lex("x |> foo()?")
+	// `x |> try foo()` is the stage `x |> foo()` and then a `try` stage.
+	tokens := lexer.Lex("x |> try foo()")
 	nodes, err := Parse(tokens)
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
@@ -2734,18 +2733,18 @@ func TestParseTryInPipe(t *testing.T) {
 		t.Fatalf("expected TryOp on pipe RHS, got %T", bin.Right)
 	}
 	if tryOp.Expr != nil {
-		t.Fatalf("expected a `?` stage, got operand %T", tryOp.Expr)
+		t.Fatalf("expected a `try` stage, got operand %T", tryOp.Expr)
 	}
-	if tryOp.Line != 1 || tryOp.Col != 11 {
-		t.Errorf("the `?` stage is at (%d,%d), want (1,11)", tryOp.Line, tryOp.Col)
+	if tryOp.Line != 1 || tryOp.Col != 6 {
+		t.Errorf("the `try` stage is at (%d,%d), want (1,6), the keyword", tryOp.Line, tryOp.Col)
 	}
 }
 
-// --- Postfix `?` ---
+// --- `try` ---
 
 func TestParseTryKeywordCall(t *testing.T) {
 	// `foo()?` parses to a TryOp wrapping the call foo().
-	expr := parseExpr(t, "foo()?")
+	expr := parseExpr(t, "try foo()")
 	tryOp, ok := expr.(*ast.TryOp)
 	if !ok {
 		t.Fatalf("expected TryOp, got %T", expr)
@@ -2762,7 +2761,7 @@ func TestParseTryKeywordCall(t *testing.T) {
 func TestParseTryKeywordPipePrecedence(t *testing.T) {
 	// `a()? |> b()` parses as `(a()?) |> b()` — try binds the a()
 	// stage only, never the whole pipe.
-	expr := parseExpr(t, "a()? |> b()")
+	expr := parseExpr(t, "try a() |> b()")
 	bin, ok := expr.(*ast.Binary)
 	if !ok {
 		t.Fatalf("expected Binary (pipe) at top, got %T", expr)
@@ -2781,7 +2780,7 @@ func TestParseTryKeywordPipePrecedence(t *testing.T) {
 
 func TestParseTryKeywordArithmeticPrecedence(t *testing.T) {
 	// `a()? + b()` parses as `(a()?) + b()` — try binds tighter than +.
-	expr := parseExpr(t, "a()? + b()")
+	expr := parseExpr(t, "try a() + b()")
 	bin, ok := expr.(*ast.Binary)
 	if !ok {
 		t.Fatalf("expected Binary (+) at top, got %T", expr)
@@ -2791,19 +2790,6 @@ func TestParseTryKeywordArithmeticPrecedence(t *testing.T) {
 	}
 	if _, ok := bin.Left.(*ast.TryOp); !ok {
 		t.Fatalf("expected TryOp on + LHS, got %T", bin.Left)
-	}
-}
-
-func TestParseDbgKeywordPipePrecedence(t *testing.T) {
-	// `dbg a() |> b()` parses as `dbg (a() |> b())` — unlike `?`, `dbg`
-	// observes the whole expression to its right unless parentheses narrow it.
-	expr := parseExpr(t, "dbg a() |> b()")
-	dbg, ok := expr.(*ast.Dbg)
-	if !ok {
-		t.Fatalf("expected Dbg at top, got %T", expr)
-	}
-	if bin, ok := dbg.Expr.(*ast.Binary); !ok || bin.Op != "|>" {
-		t.Fatalf("expected pipe inside Dbg, got %T %[1]v", dbg.Expr)
 	}
 }
 
@@ -2837,7 +2823,7 @@ func TestParseDbgCanBeNarrowedWithParens(t *testing.T) {
 
 func TestParseTryKeywordWithTrailingQuestion(t *testing.T) {
 	// `(foo()?)?` propagates twice: an Option<Option<T>> or a nested Result.
-	expr := parseExpr(t, "(foo()?)?")
+	expr := parseExpr(t, "try (try foo())")
 	outer, ok := expr.(*ast.TryOp)
 	if !ok {
 		t.Fatalf("expected TryOp, got %T", expr)
@@ -2849,7 +2835,7 @@ func TestParseTryKeywordWithTrailingQuestion(t *testing.T) {
 
 func TestParseTryKeywordFieldChain(t *testing.T) {
 	// `(a.b.c)?` parses as `(a.b.c)?` — applies to the whole field chain.
-	expr := parseExpr(t, "(a.b.c)?")
+	expr := parseExpr(t, "try a.b.c")
 	tryOp, ok := expr.(*ast.TryOp)
 	if !ok {
 		t.Fatalf("expected TryOp at top, got %T", expr)
@@ -2867,31 +2853,11 @@ func TestParseTryKeywordFieldChain(t *testing.T) {
 }
 
 func TestParseTryKeywordPosition(t *testing.T) {
-	// TryOp.Line/Col point at the `?`.
-	expr := parseExpr(t, "foo()?")
+	// TryOp.Line/Col point at the `try`.
+	expr := parseExpr(t, "try foo()")
 	tryOp := expr.(*ast.TryOp)
-	if tryOp.Line != 1 || tryOp.Col != 6 {
-		t.Errorf("expected the `?` at (1,6), got (%d,%d)", tryOp.Line, tryOp.Col)
-	}
-}
-
-func TestTryIsAName(t *testing.T) {
-	// `try` and `try_send` are ordinary identifiers.
-	for _, src := range []string{"try", "try_send"} {
-		tokens := lexer.Lex(src)
-		if tokens[0].Type != token.IDENT || tokens[0].Lexeme != src {
-			t.Fatalf("%s: got %s %q, want an IDENT", src, tokens[0].Type, tokens[0].Lexeme)
-		}
-	}
-	// `try` binds a value and names a function.
-	nodes := parse(t, "fn try(x: Int) -> Int\n    x\nend\ntry = try(1)")
-	if fn, ok := nodes[0].(*ast.FuncDef); !ok || fn.Name != "try" {
-		t.Fatalf("first node is %#v, want fn try", nodes[0])
-	}
-	if call, ok := parseExpr(t, "try(1)").(*ast.Call); !ok {
-		t.Fatalf("try(1) is not a call")
-	} else if id, ok := call.Func.(*ast.Ident); !ok || id.Name != "try" {
-		t.Fatalf("callee is %#v", call.Func)
+	if tryOp.Line != 1 || tryOp.Col != 1 {
+		t.Errorf("expected the `try` at (1,1), got (%d,%d)", tryOp.Line, tryOp.Col)
 	}
 }
 

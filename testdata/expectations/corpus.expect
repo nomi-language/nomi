@@ -635,7 +635,7 @@ T
 C 04-scalars-and-text/decimals/decimals_test.nomi
 E 0
 N 21
-H 050e03de44df0581c374ddb95a4bbb84a3b2d8bfc023ac178d7cdaa1442e665d
+H dbd71bf34ae5edfee95a347b09f7a12149cf4978d7cd52860ba3886e44999718
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal literals preserve display scale
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal operators are exact
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal rounding and shaping functions are explicit
@@ -654,8 +654,8 @@ T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: decimal div
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact keeps the quotient's scale when it terminates
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact is None when the quotient does not terminate
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: divide_exact's divisor is a NonZeroDecimal
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a computed divisor goes through NonZeroDecimal.try_from
-T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: computed ratios go through Ratios.try_from
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a computed divisor goes through NonZeroDecimal.option_from
+T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: computed ratios go through Ratios.option_from
 T ok <root>/tests/04-scalars-and-text/decimals/decimals_test.nomi :: a number literal beside a decimal or float literal takes its type
 T test result: ok. 21 passed, 0 failed
 T
@@ -794,7 +794,7 @@ T
 C 04-scalars-and-text/random_test.nomi
 E 0
 N 8
-H e91c59c65e10f3b02d55a271c664afd75b92fcaf4bf462249e5ff25f79f98a72
+H 81d2a12cce9dc2ca426c3574abdd600a00853d5cbed99f442bc2547abc0d423f
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: seeded generators produce deterministic values
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: random generators compose dependent draws
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators require positive total weight
@@ -802,7 +802,7 @@ T ok <root>/tests/04-scalars-and-text/random_test.nomi :: weighted generators re
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an integer range of any width draws in range
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a float range wider than a Float can span draws in range
 T ok <root>/tests/04-scalars-and-text/random_test.nomi :: an exclusive integer range leaves out its end
-T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a range computed when the program runs goes through try_from
+T ok <root>/tests/04-scalars-and-text/random_test.nomi :: a range computed when the program runs goes through option_from
 T test result: ok. 8 passed, 0 failed
 T
 C 04-scalars-and-text/random_traps_test.nomi
@@ -1554,6 +1554,23 @@ T ok <root>/tests/08-pattern-matching/marker_patterns_test.nomi :: a marker payl
 T ok <root>/tests/08-pattern-matching/marker_patterns_test.nomi :: a marker in a record pattern
 T test result: ok. 2 passed, 0 failed
 T
+C 08-pattern-matching/option_from/errors.nomi
+E 1
+N 0
+H f5a6dfe46cf742c0c1783ddc33623197651bb2bdd7af61fd565b78dabfb3d9e2
+T --- stderr ---
+T nomi run: <root>/tests/08-pattern-matching/option_from/errors.nomi declares no `fn main`, so there is no program to run
+T
+C 08-pattern-matching/option_from/option_from_test.nomi
+E 0
+N 4
+H 556245b364fe9e177825a537588c4063c757b62bf3b106f06ba1949b5e4b68a3
+T ok <root>/tests/08-pattern-matching/option_from/option_from_test.nomi :: a `?` converts the error through the declared type's impl
+T ok <root>/tests/08-pattern-matching/option_from/option_from_test.nomi :: an impl for a foreign target converts
+T ok <root>/tests/08-pattern-matching/option_from/option_from_test.nomi :: a generic impl converts
+T ok <root>/tests/08-pattern-matching/option_from/option_from_test.nomi :: the impl is an ordinary function
+T test result: ok. 4 passed, 0 failed
+T
 C 08-pattern-matching/option_result_test.nomi
 E 0
 N 3
@@ -1599,23 +1616,6 @@ H 74a456f320b81ab07c9d122d341fb65627ae9c215d16d9fec673a138ab1b7dc5
 T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a converted `?` propagates the DECLARED error type
 T ok <root>/tests/08-pattern-matching/try_error_conversion_test.nomi :: a matching `?` needs no conversion
 T test result: ok. 2 passed, 0 failed
-T
-C 08-pattern-matching/try_from/errors.nomi
-E 1
-N 0
-H a2a57a0a690c4839cd3a939d4826411ec191af9be6ad7f3c39d6ac937ecdf16e
-T --- stderr ---
-T nomi run: <root>/tests/08-pattern-matching/try_from/errors.nomi declares no `fn main`, so there is no program to run
-T
-C 08-pattern-matching/try_from/try_from_test.nomi
-E 0
-N 4
-H b63c065523ad7ef2f4c45b628e93f22ca1de40df2ef8581260f5f7015eb28204
-T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: a `?` converts the error through the declared type's impl
-T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: an impl for a foreign target converts
-T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: a generic impl converts
-T ok <root>/tests/08-pattern-matching/try_from/try_from_test.nomi :: the impl is an ordinary function
-T test result: ok. 4 passed, 0 failed
 T
 C 08-pattern-matching/try_test.nomi
 E 0
@@ -1918,7 +1918,7 @@ T
 C 10-generics-and-type-wrappers/collection_subtypes_test.nomi
 E 0
 N 8
-H fed82b5e17f2b51cb20601683d2548d3ac55a0fdb2ffe6b77bbd6addd33bba9b
+H c82925232e26342566ef8c446c7532479b0fbdf1f00b0b0682e3a43bf1603515
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a List subtype iterates, matches and passes as its List
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a Map subtype iterates, looks up and passes as its Map
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a String subtype iterates, calls String and passes as its String
@@ -1926,7 +1926,7 @@ T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi ::
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a Set subtype iterates and spreads as its Set
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a subtype passes where an Iter is expected
 T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a literal builds a subtype of a collection subtype, and its call form takes one
-T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a value made by try_from iterates as its base
+T ok <root>/tests/10-generics-and-type-wrappers/collection_subtypes_test.nomi :: a value made by option_from iterates as its base
 T test result: ok. 8 passed, 0 failed
 T
 C 10-generics-and-type-wrappers/covariant_conversion_test.nomi
@@ -2002,9 +2002,9 @@ T
 C 10-generics-and-type-wrappers/generic_subtypes_test.nomi
 E 0
 N 3
-H aa19d6d42cbd2f0bdfcc57bedf64b90719d7c829d1a866e7d7ac830aa9446952
+H 9a5f44f7fb4f38fc01da8c789ffff05979cd9948246de88764bd6840af6fc1a4
 T ok <root>/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi :: literals are checked at their type arguments
-T ok <root>/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi :: try_from checks every rule at its type arguments
+T ok <root>/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi :: option_from checks every rule at its type arguments
 T ok <root>/tests/10-generics-and-type-wrappers/generic_subtypes_test.nomi :: values convert as their parents do
 T test result: ok. 3 passed, 0 failed
 T
@@ -2057,13 +2057,13 @@ T
 C 10-generics-and-type-wrappers/std_subtypes_test.nomi
 E 0
 N 7
-H 96fcda26b1f50febc76bd1bc8a9f2879c1413deff885a2542def66444c88d110
+H ce846fb16553cef3fdbaf14a4aa7e1fde8f774f0edf3c0230f616b1f72231180
 T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: the prelude's numeric subtypes take literals
 T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: a PositiveInt passes as a NonNegativeInt, a NonZeroInt and an Int
-T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: try_from checks each parent's rule and its own
+T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: option_from checks each parent's rule and its own
 T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: the converted functions take subtype arguments
 T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: a PositiveDuration takes a typed literal
-T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: a computed value goes through try_from
+T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: a computed value goes through option_from
 T ok <root>/tests/10-generics-and-type-wrappers/std_subtypes_test.nomi :: arithmetic keeps the std numeric subtypes where they hold
 T test result: ok. 7 passed, 0 failed
 T
@@ -2145,15 +2145,15 @@ T
 C 10-generics-and-type-wrappers/subtype_rules_test.nomi
 E 0
 N 11
-H 55bbdea14f4ceb09e011788ef5afa26df25110f9b58f46d74ed834fddc792ffe
+H 134bf863e9e91f0082980c39bcd5095b03fdfae40d4161258e44126494df46df
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a literal where a subtype is expected is that subtype
-T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: try_from checks a value when the program runs
-T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: try_from checks every rule up the chain
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: option_from checks a value when the program runs
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: option_from checks every rule up the chain
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a value of a subtype converts up to its ancestors and its base
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a container of a subtype passes as a container of its base
-T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a subtype's impl keeps its rule with unchecked
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a subtype's function builds its value with option_from
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: division by a NonZeroInt cannot trap
-T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a validated struct checks its literals and try_from
+T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a validated struct checks its literals and option_from
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: destructuring a subtype reads its parent
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: a literal pattern matches a value of a subtype
 T ok <root>/tests/10-generics-and-type-wrappers/subtype_rules_test.nomi :: the checker rejects a value no rule vouched for
@@ -2162,10 +2162,10 @@ T
 C 10-generics-and-type-wrappers/subtypes_test.nomi
 E 0
 N 6
-H cacf4e249de058a7ca224b1bf004e8142c82290fdb3d3b88aef1b0e9071698e0
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a validated type is built from a checked literal or try_from
+H 4e0f06660425b23c176cbdf61fdb20d89839793b3077aaee9e4ff0e9fb50a5c9
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a validated type is built from a checked literal or option_from
 T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a type over a subtype checks the subtype's rules
-T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a rule's type implements TryFrom of its base
+T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a rule's type implements OptionFrom of its base
 T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: an intersection of subtypes takes a value of each
 T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: a generic alias is its target
 T ok <root>/tests/10-generics-and-type-wrappers/subtypes_test.nomi :: the checker refuses what converts nowhere
@@ -4261,14 +4261,14 @@ T
 C 16-concurrency/message_loop/message_loop_test.nomi
 E 0
 N 4
-H 2bebcaad4e3aaea82575b27e6b52519e26cf81871a0c2dbfd80c0a4dc6bf8b1e
+H 8201765c4d618229455f9519589e009454402f4138ed0a13a0ce9efac28b6119
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / messages accumulate into state a caller can read back
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / each caller gets its own reply
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a handler that breaks restarts the worker with fresh state
 T ok <root>/tests/16-concurrency/message_loop/message_loop_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.option_from(0)` found nothing — retrying in <jitter>
 T
 C 16-concurrency/select_test.nomi
 E 0
@@ -4321,12 +4321,12 @@ T
 C 16-concurrency/task_helpers_test.nomi
 E 0
 N 19
-H 2b0235dd1eddcc3648eb0ef5d37a6c7baa3749b4fd018defd5c718e990f7c181
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / every Ok answers in the order of the tasks
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / the first Err to finish answers, not the first in the list
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / an Err cancels the tasks still running and waits for them
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / no tasks is Ok with no values
-T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.try_await_all / a task that traps stops the wait with its fault
+H 4876687950a64b33dda149b265dfbf2e3f58ca3febfa5f52562325d234d1edc8
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / every Ok answers in the order of the tasks
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / the first Err to finish answers, not the first in the list
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / an Err cancels the tasks still running and waits for them
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / no tasks is Ok with no values
+T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.await_all_ok / a task that traps stops the wait with its fault
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the first body to finish answers
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / the losers are canceled and waited for
 T ok <root>/tests/16-concurrency/task_helpers_test.nomi :: Task.race / a body that traps first ends the race with its fault
@@ -6404,8 +6404,8 @@ T
 C exercism/prism/prism.nomi
 E 0
 N 1
-H f9f6dcdf5e0b9cb64797f205a65ab6a00cb41d99d547b47e13978df228d8229e
-T ok <root>/tests/exercism/prism/prism.nomi :: find_sequence //! test lines 26-27
+H 4f95ae71b496f32e587c9101e122db86b74c25dba45fc609955417eb11e5908c
+T ok <root>/tests/exercism/prism/prism.nomi :: find_sequence //! test lines 28-29
 T test result: ok. 1 passed, 0 failed
 T
 C exercism/prism/prism_test.nomi

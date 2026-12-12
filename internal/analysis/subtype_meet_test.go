@@ -90,7 +90,7 @@ func TestSubtypeMeet_TheJoinInEitherOrder(t *testing.T) {
 }
 
 // A literal compared with a value of a subtype is checked with the
-// subtypes erased (spec §4 *Literals, `try_from` and `unchecked`*): it
+// subtypes erased (spec §4 *Literals and `option_from`*): it
 // is its base's, so no rule is checked on it, on either side and inside
 // an Option or a tuple.
 func TestSubtypeMeet_AComparedLiteralIsItsBases(t *testing.T) {

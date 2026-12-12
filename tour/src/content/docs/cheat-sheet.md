@@ -188,7 +188,7 @@ test result: ok. 1 passed, 0 failed
 - `type UserId Int end` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
 - `subtype Port Int` with `when fn p -> p >= 1` is an Int. A literal Port is
-  checked when compiling; another Int needs `Port.try_from(n)` or the
+  checked when compiling; another Int needs `Port.option_from(n)` or the
   pattern `Port(p)`. A validated `type` converts to nothing.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.
@@ -298,7 +298,7 @@ test result: ok. 1 passed, 0 failed
   parameter or a declared result names that interface:
   `shape: Shape = if round then Circle{r: 1.0} else Square{side: 2.0}`.
 - An `if` without `else` is a statement, as in Rust: its branch is `Unit`,
-  leaves (`return`, `?`) or ends in `assert` or `dbg`, and so is an `else
+  leaves (`return`, `try`) or ends in `assert` or `dbg`, and so is an `else
   if` chain with no final `else`. Any other branch is an error, even an
   `Option`: write `if n > 0 then Some("positive") else None`, or `_ = ...`
   in a statement's branch that drops a value. In an `Html` literal,
@@ -308,36 +308,35 @@ test result: ok. 1 passed, 0 failed
   or leaves it out.
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
-- A postfix `?` returns an `Err` or `None` from the enclosing function, lambda
-  or test; `found?` is a name, so a try on a name is `(found)?`.
-  `!` traps on one. A program's `main` may return a `Result`.
-- When the `Err`'s type is not the function's declared error type, `?`
+- `try x` returns an `Err` or `None` from the enclosing function or test (in
+  a lambda, the lambda, as `return` does), and `must x` traps on one. Each
+  binds as prefix `-`: `try load().name` tries the field. `main` may return
+  a `Result`.
+- When the `Err`'s type is not the function's declared error type, `try`
   applies the declared type's `From` impl: with `impl From<DbError> for
-  ApiError`, `count()?` in a function returning `Result<_, ApiError>`
+  ApiError`, `try count()` in a function returning `Result<_, ApiError>`
   returns `Err(ApiError.from(e))`. The impl goes on the target type, one per
   wrapped error; there is no `Into` and no chaining. A lambda with no
   declared result does not convert. Without an impl, convert with
-  `|> Result.map_err(...)?`.
+  `|> try Result.map_err(...)`.
 - A field that must tell a JSON key left out from one set to `null` is
   std::presence's `Presence<Option<T>>`: `Absent`, `Present(None)` or
   `Present(Some(v))`. An `Option<T>` field reads both as `None`.
-  `Presence.with_default(p, current)` merges it, and `?` and `!` do not take
-  a `Presence`.
-- In a lambda, `return` and `?` leave the lambda.
-- In a pipe, `text |> parse()?` passes up a failure of that stage, and
-  `|> then? fn v -> ...` does the same for a lambda's result.
+  `Presence.with_default(p, current)` merges it; `try` and `must` refuse it.
+- In a pipe, `try` goes in front of the stage that can fail: `text |> try
+  parse() |> connect(timeout)`, `|> try then fn v -> ...`.
 - `x is Pattern` is a `Bool`.
 - A resource is closed by a `defer` on the line after it is acquired; std
   has no `with_*` function taking a lambda. A deferred call returns `Unit`,
-  so a writer's success path ends with `Writer.close(w)?`, which commits and
+  so a writer's success path ends with `try Writer.close(w)`, which commits and
   reports a failed close, after `defer Writer.discard(w)`, which drops the
   output on an `Err` or a trap. Compile errors: an opened resource with no
-  deferred release, one dropped with `_ = fs.open(p)?`, and a deferred
+  deferred release, one dropped with `_ = try fs.open(p)`, and a deferred
   discard on a path that returns `Ok` without the close.
 - A function that opens a resource and returns it releases it with
   `defer on error sql.close_quietly(conn)` on the line after opening it,
-  which runs only if the function then fails (a `?`, a `return` of `Err` or
-  `None`, or a trap). A `?` before the value is handed on with no such
+  which runs only if the function then fails (a `try`, a `return` of `Err` or
+  `None`, or a trap). A `try` before the value is handed on with no such
   release is a compile error, and so is a normal return without the value
   (`return Ok(None)`) that does not call the release first.
 
@@ -348,7 +347,7 @@ import
 end
 
 fn parse_age(text: String) -> Result<Int, String>
-    age = String.to_int(text) |> Option.to_result("not a number: ${text}")?
+    age = String.to_int(text) |> try Option.to_result("not a number: ${text}")
 
     if age < 0 then
         Err("negative: ${age}")
@@ -376,7 +375,7 @@ fn count() -> Result<Int, DbError>
 end
 
 fn handler() -> Result<Int, ApiError>
-    n = count()?
+    n = try count()
     Ok(n)
 end
 
@@ -394,10 +393,10 @@ test "branching and errors"
     assert handler() == Err(ApiError.Database(.Closed))
     assert describe(Some(12)) == "minor"
     assert (if 12 > 18 then Some("adult") else None) == None
-    assert String.to_int("7")! == 7
+    assert must String.to_int("7") == 7
     assert Some(1) is Some(_)
 
-    patch = Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)!
+    patch = must Json.decode_as<{due: Presence<Option<Int>>}>(`{"due": null}`)
     assert patch.due == Presence.Present(None)
     assert Presence.with_default(patch.due, Some(5)) == None
 end
@@ -409,14 +408,14 @@ test result: ok. 1 passed, 0 failed
 
 ## Iteration and pipes
 
-- `x |> f(a)` is `f(x, a)`. A call whose result feeds another call is written
-  as a pipe.
+- `x |> f(a)` is `f(x, a)`. Chained calls are written as a pipe, where `dbg`
+  is only a stage: `|> dbg`.
 - Every collection is an `Iter`, and the algorithms are `Iter`'s functions:
   `Iter.map`, `Iter.filter`, `Iter.reduce`, `Iter.count`, `Iter.sort`. There is
   no `List.map`. Operations particular to one container stay on its type:
   `List.first`, `List.length`, `Map.get`, `Set.insert`, `Set.union`.
-- Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set` and `to_map`
-  collect, and `String.join` joins strings.
+- Adapters are lazy. `Iter.to_list`, `to_vector`, `to_set`, `to_map` and
+  `String.join` collect.
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
@@ -529,7 +528,7 @@ entry_points = ["main"]
   instant.
 - Tasks start only in a `concurrent` block (on its own line, to `end`),
   which waits for them: `Task.spawn(fn -> ...)` and `Task.await(task)`, from
-  `std::tasks`. Await or cancel each task; `Task.try_await_all`, `Task.race`
+  `std::tasks`. Await or cancel each task; `Task.await_all_ok`, `Task.race`
   and `Task.within` cancel the rest. `std::channels` splits a channel into a
   `Sender` and `Receiver`. A `Supervisor` is made only in `boot`;
   std::actors's `Agent` owns a value.

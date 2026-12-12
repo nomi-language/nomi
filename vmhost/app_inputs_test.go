@@ -36,7 +36,7 @@ func TestSubtype_ARuleThatReadsAnAppFieldIsAnError(t *testing.T) {
 		{"a validated struct's rule, two fields",
 			"struct Tagged\n    tag: String\n    n: Int\n" +
 				"    when fn t -> t.tag != App.label and t.n < App.limit\nend\n\n",
-			"    io.inspect(Tagged.try_from({tag: \"a\", n: 1}))\n",
+			"    io.inspect(Tagged.option_from({tag: \"a\", n: 1}))\n",
 			"the rule of Tagged reads `App.label`, `App.limit`: a rule is checked with the value alone, and an app field exists only while the program runs"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

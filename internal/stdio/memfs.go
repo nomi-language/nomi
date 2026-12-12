@@ -176,6 +176,29 @@ func NewMemory(cwd string) *Memory {
 	return m
 }
 
+// BlockRoot is where a tour block's files are in the file system its run
+// starts from (BlockMemory).
+const BlockRoot = "/work"
+
+// BlockMemory is the in-memory file system a tour block's run starts from:
+// files, by their paths from the block's root, under BlockRoot, with the
+// working directory at the block's project, dir under BlockRoot ("" for
+// BlockRoot itself, "rates" in a block of sibling projects). The compiler
+// builds one for a run it runs (vmhost's LoadMarked), and the tour's
+// drawing runner (cmd/nomi-draw) for a run the compiler hands it.
+func BlockMemory(dir string, files map[string][]byte) *Memory {
+	m := NewMemory(path.Join(BlockRoot, dir))
+	paths := make([]string, 0, len(files))
+	for p := range files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	for _, p := range paths {
+		m.Put(path.Join(BlockRoot, p), files[p])
+	}
+	return m
+}
+
 // Put writes a file and the directories above it, as a seed or a sandbox
 // does before a run. A relative path is under the working directory.
 func (m *Memory) Put(p string, data []byte) {

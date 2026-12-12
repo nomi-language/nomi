@@ -36,7 +36,7 @@ end
 //#   `Int.remainder` take a `NonZeroInt` divisor, `Int.pow` a `NonNegativeInt` exponent
 //#   and `Int.to_digits` a `Radix`, so none of them can fail while the
 //#   program runs. A literal is checked when the program is compiled, and
-//#   `NonZeroInt.try_from(n)` checks a value the program computes.
+//#   `NonZeroInt.option_from(n)` checks a value the program computes.
 //# - **Division.** `/` and `Int.remainder` round toward zero; `Int.floor_div`
 //#   and `Int.modulo` round toward negative infinity. Nomi has no `%`
 //#   operator.
@@ -148,7 +148,7 @@ pub host type Int
     pub host fn to_decimal(n: Int) -> Decimal
 
     /// `n` as a Byte, or `None` when `n` is outside 0 to 255.
-    //! b = Int.to_byte(65)?
+    //! b = try Int.to_byte(65)
     //! assert Byte.to_int(b) == 65
     //! assert Int.to_byte(-1) == None
     //! assert Int.to_byte(256) == None
@@ -306,7 +306,7 @@ pub host type Int
     /// The number of 1 bits in `n`, its population count. A negative Int,
     /// read as two's complement, has endless 1 bits, so `n` is a
     /// `NonNegativeInt`: `Int.bit_count(-1)` is a compile error, and a
-    /// computed `n` goes through `NonNegativeInt.try_from`, or count
+    /// computed `n` goes through `NonNegativeInt.option_from`, or count
     /// `Int.abs(n)`'s or `~~~n`'s bits, whichever the algorithm means.
     //! assert Int.bit_count(0) == 0
     //! assert Int.bit_count(13) == 3
@@ -341,7 +341,7 @@ pub host type Int
     /// (`Int.remainder(-1, 1440)` is `-1`). `Int.modulo(x, y)` is
     /// `x - y * Int.floor_div(x, y)`.
     /// `y` is a `NonZeroInt`, so `Int.modulo(x, 0)` is a compile error, and
-    /// a computed `y` goes through `NonZeroInt.try_from`. With a `y` above
+    /// a computed `y` goes through `NonZeroInt.option_from`. With a `y` above
     /// zero the result is a `NonNegativeInt`, so `Int.modulo(n, 26)` is a
     /// count `Iter.drop` takes.
     //! assert Int.modulo(7, 3) == 1
@@ -385,7 +385,7 @@ pub host type Int
     //! assert Int.abs(-9_223_372_036_854_775_808) == 9_223_372_036_854_775_808
     //
     pub fn abs(n: Int) -> NonNegativeInt
-        NonNegativeInt.unchecked(if n < 0 then -n else n)
+        must NonNegativeInt.option_from(if n < 0 then -n else n)
     end
 
     /// The sign of `n`: -1 for a negative `n`, 0 for 0 and 1 for a
@@ -405,7 +405,7 @@ pub host type Int
     /// `n` multiplied by itself `exp` times, exact; `Int.pow(n, 0)` is `1`
     /// for every `n`, `0` included. `exp` is a `NonNegativeInt`, since a
     /// negative exponent's result is a fraction, which is `Float.pow`'s; an
-    /// exponent computed at run time goes through `NonNegativeInt.try_from`.
+    /// exponent computed at run time goes through `NonNegativeInt.option_from`.
     /// An `Int` has no fixed size, but one number of more than 2^34 bits is 2 GiB,
     /// so asking for one traps, as a `<<<` count past 2^34 does: `Int.pow(2, 17179869185)`.
     //! assert Int.pow(2, 10) == 1024
@@ -419,12 +419,12 @@ pub host type Int
     /// The integer square root of `n`: the greatest Int whose square is at
     /// most `n`, so the root rounded down. `n` is a `NonNegativeInt`, and so
     /// is its root; a value from data goes through
-    /// `NonNegativeInt.try_from`.
+    /// `NonNegativeInt.option_from`.
     //! assert Int.sqrt(16) == 4
     //! assert Int.sqrt(15) == 3
     //! assert Int.sqrt(0) == 0
     //! assert Int.sqrt(9_223_372_036_854_775_807) == 3_037_000_499
-    //! assert Int.sqrt(NonNegativeInt.try_from(Int.pow(10, 40) + 1)!) == Int.pow(10, 20)
+    //! assert Int.sqrt(must NonNegativeInt.option_from(Int.pow(10, 40) + 1)) == Int.pow(10, 20)
     //
     pub host fn sqrt(n: NonNegativeInt) -> NonNegativeInt
 
@@ -618,7 +618,7 @@ impl Divide<NonZeroInt, Int> for Int
     //! assert share(10, 4) == 2
     //! assert share(10, 0) == 0
     //!
-    //! nz = NonZeroInt.try_from(3)!
+    //! nz = must NonZeroInt.option_from(3)
     //! assert Int.divide(10, nz) == 3
     //
     host fn divide(lhs: Int, rhs: NonZeroInt) -> Int
@@ -766,25 +766,25 @@ end
 
 /// An Int that is not zero, which `/` and `Int.remainder` take as their divisor, so a
 /// division cannot fail while the program runs. A literal is
-/// checked when the program is compiled; `NonZeroInt.try_from(n)` checks a
+/// checked when the program is compiled; `NonZeroInt.option_from(n)` checks a
 /// value at run time. A NonZeroInt is an Int, and passes wherever one is
 /// expected. It is in the prelude.
 //! d: NonZeroInt = 4
 //! assert 12 / d == 3
-//! assert NonZeroInt.try_from(5) == Some(5)
-//! assert NonZeroInt.try_from(0) == None
+//! assert NonZeroInt.option_from(5) == Some(5)
+//! assert NonZeroInt.option_from(0) == None
 //
 pub subtype NonZeroInt Int
     when fn n -> n != 0
 end
 
 /// An Int that is zero or more: a count, an index, an exponent. A literal is
-/// checked when the program is compiled; `NonNegativeInt.try_from(n)` checks
+/// checked when the program is compiled; `NonNegativeInt.option_from(n)` checks
 /// a value at run time. It is in the prelude.
 //! e: NonNegativeInt = 3
 //! assert Int.pow(2, e) == 8
-//! assert NonNegativeInt.try_from(0) == Some(0)
-//! assert NonNegativeInt.try_from(-1) == None
+//! assert NonNegativeInt.option_from(0) == Some(0)
+//! assert NonNegativeInt.option_from(-1) == None
 //
 pub subtype NonNegativeInt Int
     when fn n -> n >= 0
@@ -796,9 +796,9 @@ end
 //! p: PositiveInt = 4
 //! nz: NonZeroInt = p
 //! assert 12 / nz == 3
-//! assert PositiveInt.try_from(5) == Some(5)
-//! assert PositiveInt.try_from(-3) == None
-//! assert PositiveInt.try_from(0) == None
+//! assert PositiveInt.option_from(5) == Some(5)
+//! assert PositiveInt.option_from(-3) == None
+//! assert PositiveInt.option_from(0) == None
 //
 pub subtype PositiveInt NonNegativeInt and NonZeroInt
     when fn n -> n > 0
@@ -806,9 +806,9 @@ end
 
 /// A base to write digits in: an Int of 2 or more, which `Int.to_digits`
 /// and `Int.from_digits` take. A literal is checked when the program is
-/// compiled; `Radix.try_from(b)` checks a value at run time.
+/// compiled; `Radix.option_from(b)` checks a value at run time.
 //! assert Int.to_digits(5, 2) == [1, 0, 1]
-//! assert Radix.try_from(1) == None
+//! assert Radix.option_from(1) == None
 //
 pub subtype Radix Int
     when fn b -> b >= 2
@@ -818,12 +818,12 @@ end
 /// -9223372036854775808 to 9223372036854775807. A std function or field
 /// whose limit is 64 bits is an Int64, as a `Date`'s month and day are.
 /// A literal past the range is an error when the program is compiled, and
-/// `Int64.try_from(n)` checks a value at run time, before the call that
+/// `Int64.option_from(n)` checks a value at run time, before the call that
 /// needs it. An Int64 is an Int, and passes wherever one is expected.
 //! n: Int64 = 9223372036854775807
 //! assert n + 1 == 9223372036854775808
-//! assert Int64.try_from(-9223372036854775808) == Some(-9223372036854775808)
-//! assert Int64.try_from(9223372036854775808) == None
+//! assert Int64.option_from(-9223372036854775808) == Some(-9223372036854775808)
+//! assert Int64.option_from(9223372036854775808) == None
 //
 pub subtype Int64 Int
     when fn n -> n >= -9223372036854775808 and n <= 9223372036854775807

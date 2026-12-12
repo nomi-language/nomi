@@ -25,7 +25,7 @@ end
 
 pub fn read_shown<T>(tag: T, path: String) -> Result<String, io.Error>
 where T: Display
-    text = fs.read_text(path)?
+    text = try fs.read_text(path)
     Ok("${tag}: ${text}")
 end
 `
@@ -37,9 +37,9 @@ end
 // reached from the function, and allowed once std names std::fs.
 func TestEffectRoots_AGenericFunctionIsWalkedThroughItsAbstractBody(t *testing.T) {
 	got, ds := effectDiagnostics(t, "genlib.nomi", genericLibrary("[]", readShown))
-	want := "genlib.nomi:8:12: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
-		"genlib.nomi:8:12: help: reached from `read_shown`\n" +
-		"genlib.nomi:8:12: help: add \"std::fs\" to effects under [effects.self] in nomi.toml, or remove the call"
+	want := "genlib.nomi:8:16: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+		"genlib.nomi:8:16: help: reached from `read_shown`\n" +
+		"genlib.nomi:8:16: help: add \"std::fs\" to effects under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}
@@ -93,7 +93,7 @@ func TestEffectRoots_ABoundFreeGenericACallInstantiatesIsDetermined(t *testing.T
 end
 
 pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), io.Error>
-    text = fs.read_text(path)?
+    text = try fs.read_text(path)
     Ok((tag, text))
 end
 
@@ -102,9 +102,9 @@ test "a missing file is an error"
 end
 `
 	got, _ := effectDiagnostics(t, "genlib.nomi", genericLibrary("[]", src))
-	want := "genlib.nomi:7:12: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
-		"genlib.nomi:7:12: help: reached from `read_tagged`\n" +
-		"genlib.nomi:7:12: help: add \"std::fs\" to effects under [effects.self] in nomi.toml, or remove the call"
+	want := "genlib.nomi:7:16: this package's own code has the effect std::fs, and [effects.self] allows it no effects\n" +
+		"genlib.nomi:7:16: help: reached from `read_tagged`\n" +
+		"genlib.nomi:7:16: help: add \"std::fs\" to effects under [effects.self] in nomi.toml, or remove the call"
 	if got != want {
 		t.Errorf("diagnostics:\n%s\nwant:\n%s", got, want)
 	}

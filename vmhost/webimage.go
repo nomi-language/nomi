@@ -43,7 +43,7 @@ type WebImage struct {
 // the image's locale data names, so a page refuses a file a browser kept
 // from another build.
 func (p *Program) BuildWebImage() (*WebImage, error) {
-	im, usesCompiler, need, err := p.image(true)
+	im, usesCompiler, need, err := p.image(true, true)
 	if err != nil {
 		return nil, err
 	}

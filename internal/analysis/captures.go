@@ -296,10 +296,10 @@ func (c *checker) holdsStray(value ast.Node) bool {
 // checked `type`'s. That call form takes a literal or a value already
 // checked, so the capture strayHelp writes from the syntax, `&Port(&1)`,
 // is refused in turn. The
-// function of a value the program computes is the type's `try_from`, which
-// the help writes instead: `&Port.try_from(&1)`, and for a tuple's elements
-// `&Asc.try_from((&1, &2))`. An opaque type outside its file has no
-// `try_from` to name either, and no help. ok is false for any other call.
+// function of a value the program computes is the type's `option_from`, which
+// the help writes instead: `&Port.option_from(&1)`, and for a tuple's elements
+// `&Asc.option_from((&1, &2))`. An opaque type outside its file has no
+// `option_from` to name either, and no help. ok is false for any other call.
 func (c *checker) checkedCtorStrayHint(call *ast.Call) (hint string, ok bool) {
 	ref, named := typeNameRefOf(call.Func)
 	if !named || c.fa == nil {
@@ -324,7 +324,7 @@ func (c *checker) checkedCtorStrayHint(call *ast.Call) (hint string, ok bool) {
 	if len(args) > 1 {
 		args = []ast.Node{&ast.TupleLit{Items: args, Line: line, Col: col}}
 	}
-	checked := &ast.Call{Func: fieldAccess(call.Func, "try_from", line, col), Args: args, Line: line, Col: col}
+	checked := &ast.Call{Func: fieldAccess(call.Func, "option_from", line, col), Args: args, Line: line, Col: col}
 	return fmt.Sprintf("`%s(...)` builds no %s from a value the program computes; for a function that checks each value, write `&%s`, which answers an `Option<%s>`",
 		ref.text, dt.Name, format.RenderNode(checked), dt.Name), true
 }

@@ -2,15 +2,15 @@ package vmhost
 
 import "testing"
 
-// Inside an opaque type's file, the `TryFrom` impl the compiler provides
+// Inside an opaque type's file, the `OptionFrom` impl the compiler provides
 // for it meets a bound (spec §4 *Opaque distinct types*), a generic
 // function's that another file declares included, and the program runs:
 // the generic body, lowered in its own file, reaches the provided impl at
 // the type the defining file instantiated it at.
-func TestRun_ProvidedTryFromMeetsABoundInsideItsFile(t *testing.T) {
+func TestRun_ProvidedOptionFromMeetsABoundInsideItsFile(t *testing.T) {
 	got := runProject(t, map[string]string{
-		"gen.nomi": `pub fn make<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
+		"gen.nomi": `pub fn make<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+    T.option_from(n)
 end
 `,
 		"pct.nomi": `import gen

@@ -141,7 +141,7 @@ func (c *checker) operandSubtypeError(operand ast.Node, op string, have, want Ty
 		if check != "" {
 			return e.WithHint(fmt.Sprintf("check it first (`if %s then ...`) or take a %s", fmt.Sprintf(check, name), wantName))
 		}
-		return e.WithHint(fmt.Sprintf("check it with `%s.try_from(%s)` or take a %s", wantName, name, wantName))
+		return e.WithHint(fmt.Sprintf("check it with `%s.option_from(%s)` or take a %s", wantName, name, wantName))
 	}
 	noun := "divisor"
 	if verb == "shifts by" {
@@ -154,9 +154,9 @@ func (c *checker) operandSubtypeError(operand ast.Node, op string, have, want Ty
 	e := TypeError{Line: line, Col: col, Code: UncheckedOperandCode,
 		Message: fmt.Sprintf("`%s` %s a %s, and %s is %s %s", op, verb, wantName, what, ArticleFor(haveName), haveName)}
 	if check != "" {
-		return e.WithHint(fmt.Sprintf("bind it and check it first (`d = ...`, then `if %s then ...`), or check it with `%s.try_from(...)`", fmt.Sprintf(check, "d"), wantName))
+		return e.WithHint(fmt.Sprintf("bind it and check it first (`d = ...`, then `if %s then ...`), or check it with `%s.option_from(...)`", fmt.Sprintf(check, "d"), wantName))
 	}
-	return e.WithHint(fmt.Sprintf("check it with `%s.try_from(...)`, an `Option<%s>`", wantName, wantName))
+	return e.WithHint(fmt.Sprintf("check it with `%s.option_from(...)`, an `Option<%s>`", wantName, wantName))
 }
 
 // checkFirstCondition is the condition, with %s for the binding, whose

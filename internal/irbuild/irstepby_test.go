@@ -22,7 +22,7 @@ fn main()
   dbg steps(1.0d..=2.0d, 0.0d)
   dbg steps(2.0d..=1.0d, 0.5d)
   dbg steps(1.50d..=2.5d, 0.5d)
-  dbg Range.step_by(0.0d..=100.0d, 0.5d) |> Iter.take(3) |> Iter.to_list()
+  Range.step_by(0.0d..=100.0d, 0.5d) |> Iter.take(3) |> Iter.to_list() |> dbg
 end
 `, "dbg line 5: steps(0.0d..1.0d, 0.25d) = [0.0d, 0.25d, 0.50d, 0.75d]\ndbg line 6: steps(0.0d..=1.0d, 0.25d) = [0.0d, 0.25d, 0.50d, 0.75d, 1.00d]\ndbg line 7: steps(1.0d..=2.0d, 0.0d) = []\ndbg line 8: steps(2.0d..=1.0d, 0.5d) = []\ndbg line 9: steps(1.50d..=2.5d, 0.5d) = [1.50d, 2.00d, 2.50d]\ndbg line 10: Range.step_by(0.0d..=100.0d, 0.5d) |> Iter.take(3) |> Iter.to_list() = [0.0d, 0.5d, 1.0d]\n")
 }

@@ -142,7 +142,7 @@ fn main()
     dbg Vector.length(names)
     dbg Vector.get(names, 1)
     dbg Vector.get(names, 5)
-    dbg Vector.get(names, 1)!
+    dbg must Vector.get(names, 1)
     dbg names + ["Dorothy"]
 end
 ```
@@ -151,7 +151,7 @@ dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
 dbg line 5: Vector.length(names) = 3
 dbg line 6: Vector.get(names, 1) = Some("Grace")
 dbg line 7: Vector.get(names, 5) = None
-dbg line 8: Vector.get(names, 1)! = "Grace"
+dbg line 8: must Vector.get(names, 1) = "Grace"
 dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 -->
 
@@ -168,12 +168,12 @@ Indexes start at 0.
 [`Vector.get`](/reference/vectors/#vectorget) returns an
 [`Option`](/reference/option/): `Some(item)` when the index is inside the
 vector, `None` when it is not. Use it when the index comes from data.
-`Vector.get(names, 1)!`, with a
-[postfix `!`](/pattern-matching/#calls-that-cannot-fail), returns the item
+`must Vector.get(names, 1)`, with
+[`must`](/pattern-matching/#calls-that-cannot-fail) in front, returns the item
 itself and stops the program when the index is outside, so use it when your
 code guarantees the index.
 [`Vector.set`](/reference/vectors/#vectorset) replaces the item at an index and
-returns an `Option` the same way, so `Vector.set(names, 1, "Bo")!` is the new
+returns an `Option` the same way, so `must Vector.set(names, 1, "Bo")` is the new
 vector when your code guarantees the index.
 
 `xs + ys` joins two lists, or two vectors, as do
@@ -450,7 +450,7 @@ A function that needs a range with something in it takes a subtype of
 `Range`: `Int.clamp(n, 0..=10)` takes a `ClosedRange` and
 `Generator.int(1..=6)` a `BoundedRange`, so `Int.clamp(n, 10..=0)` is an
 error when the program is compiled. A range computed when it runs goes
-through `ClosedRange.try_from` or `BoundedRange.try_from`.
+through `ClosedRange.option_from` or `BoundedRange.option_from`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

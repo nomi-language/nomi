@@ -68,8 +68,8 @@ func TestFormat_LambdaBodyBelowParametersIsBraced(t *testing.T) {
 				"end\n",
 		},
 		"lambda stage before another stage": {
-			"x\n    // note\n    |> dbg fn -> y\n    |> f()\n",
-			"x\n// note\n|> (fn ->\n    y\n    |> f()\nend)\n|> dbg\n",
+			"x\n    // note\n    |> assert fn -> y\n    |> f()\n",
+			"x\n// note\n|> (fn ->\n    y\n    |> f()\nend)\n|> assert\n",
 		},
 		"then stage": {
 			"fn f(xs: List<Int>) -> Int\n    xs |> then fn a_long_parameter_name -> Iter.count(a_long_parameter_name) + Iter.count(a_long_parameter_name) + 1\nend\n",

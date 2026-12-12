@@ -12,7 +12,7 @@ import (
 // unnamed literal where the type is expected. Each is recorded for the
 // check of the rules (FileAnalysis.SubtypeLiterals) or, with a part
 // computed when the program runs, refused with the help that names
-// `try_from`. A literal of a `type` over a std non-empty collection needs
+// `option_from`. A literal of a `type` over a std non-empty collection needs
 // no literal parts where its shape proves it holds something.
 
 const checkedTypeLitDecls = `subtype Pair List<Int>
@@ -115,24 +115,24 @@ func TestCheckedTypeLiteral_AComputedPartIsRefused(t *testing.T) {
 	part := func(name, what string) string {
 		return name + " is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `" + what + "` is not"
 	}
-	const fewHelp = "build a Few from values known only when the program runs with `Few.try_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`"
+	const fewHelp = "build a Few from values known only when the program runs with `Few.option_from(...)`, an `Option<Few>`, which checks `fn xs -> List.length(xs) < 3`"
 	for _, tc := range []struct{ name, src, at, want, help string }{
 		{"a named literal", "fn f(n: Int) -> Few\n    Few[1, n]\nend\n", "n]", part("Few", "n"), fewHelp},
 		{"an unnamed literal", "fn f(n: Int) -> Few\n    [1, n]\nend\n", "n]", part("Few", "n"), fewHelp},
 		{"a spread", "fn f(xs: List<Int>) -> Few\n    [..xs, 1]\nend\n", "xs, 1]", part("Few", "xs"), fewHelp},
 		{"a vector", "fn f(n: Int) -> Path\n    Path[n]\nend\n", "n]", part("Path", "n"),
-			"build a Path from values known only when the program runs with `Path.try_from(...)`, an `Option<Path>`, which checks `fn v -> Vector.length(v) < 3`"},
+			"build a Path from values known only when the program runs with `Path.option_from(...)`, an `Option<Path>`, which checks `fn v -> Vector.length(v) < 3`"},
 		{"a map's value", "fn f(n: Int) -> Kvs\n    Kvs{\"a\" => n}\nend\n", "n}", part("Kvs", "n"),
-			"build a Kvs from values known only when the program runs with `Kvs.try_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`"},
+			"build a Kvs from values known only when the program runs with `Kvs.option_from(...)`, an `Option<Kvs>`, which checks `fn m -> Map.size(m) < 2`"},
 		{"a generic validated type", "fn f(n: Int) -> Loud<Int>\n    Loud[n]\nend\n", "n]", part("Loud", "n"),
-			"build a Loud from values known only when the program runs with `Loud.try_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`"},
+			"build a Loud from values known only when the program runs with `Loud.option_from(...)`, an `Option<Loud<Int>>`, which checks `fn xs -> not Iter.empty?(xs)`"},
 		{"a type over a subtype with a rule of its own", "fn f(n: Int) -> Two\n    Two[1, n]\nend\n", "n]", part("Two", "n"),
-			"build a Two from values known only when the program runs with `Two.try_from(...)`, an `Option<Two>`, which checks the rules of Pair"},
+			"build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair"},
 		{"a type over a subtype, where it is expected", "fn f(n: Int) -> Two\n    [1, n]\nend\n", "n]", part("Two", "n"),
-			"build a Two from values known only when the program runs with `Two.try_from(...)`, an `Option<Two>`, which checks the rules of Pair"},
+			"build a Two from values known only when the program runs with `Two.option_from(...)`, an `Option<Two>`, which checks the rules of Pair"},
 		{"only spreads that may be empty", "fn f(xs: List<Int>, ys: List<Int>) -> Ids\n    [..xs, ..ys]\nend\n", "[..xs",
 			"`[..xs, ..ys]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element",
-			"write an element beside the spread, spread a NonEmptyList, or check the value with `Ids.try_from(...)`, an `Option<Ids>`"},
+			"write an element beside the spread, spread a NonEmptyList, or check the value with `Ids.option_from(...)`, an `Option<Ids>`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := checkedTypeLitDecls + tc.src

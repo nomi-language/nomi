@@ -12,7 +12,7 @@ import (
 // A `type` with a rule over a validated type is built from a literal of
 // the type it wraps, checked against that type's rule and then its own
 // (spec §4 *Validated types*). The checker records the literal with a step
-// per rule, and each step's check reads the value its `try_from` takes:
+// per rule, and each step's check reads the value its `option_from` takes:
 // the wrapped type's reads what that type is written as, and the outer
 // type's reads the wrapped type.
 
@@ -50,14 +50,14 @@ func TestValidatedOverValidated_ALiteralIsRecordedForBothRules(t *testing.T) {
 	for _, tc := range []struct {
 		name, src, as string
 		// steps are each step's type and the type its check reads, "" for
-		// a `try_from` called by name.
+		// an `option_from` called by name.
 		steps [][2]string
 	}{
 		{"the unnamed literal of the wrapped type", "fn main()\n    _b = B([1, 2])\nend\n", "B",
 			[][2]string{{"A", "List<Int>"}, {"B", "A"}}},
 		{"the named literal of the wrapped type", "fn main()\n    _b = B(A[1])\nend\n", "B",
 			[][2]string{{"A", "List<Int>"}, {"B", "A"}}},
-		// Short's `try_from` reads the list, where F's own reads an E, so
+		// Short's `option_from` reads the list, where F's own reads an E, so
 		// Short's check is a call on the list too.
 		{"over a type over a subtype", "fn main()\n    _f = F([1])\nend\n", "F",
 			[][2]string{{"Short", "List<Int>"}, {"E", "List<Int>"}, {"F", "E"}}},
@@ -98,19 +98,19 @@ func TestValidatedOverValidated_ALiteralIsRecordedForBothRules(t *testing.T) {
 }
 
 // What is no literal of the wrapped type is refused: a value computed when
-// the program runs, with the help that names `try_from`, and a literal of
+// the program runs, with the help that names `option_from`, and a literal of
 // another shape, as a mismatch.
 func TestValidatedOverValidated_OtherValuesAreRefused(t *testing.T) {
 	for _, tc := range []struct{ name, src, at, want, help string }{
 		{"a value of the wrapped type", "fn f(a: A) -> B\n    B(a)\nend\n", "a)",
 			"B(...) takes a literal: B is a validated type, and an A computed when the program runs may not satisfy its rule `fn a -> a != A[]`",
-			"check the value with `B.try_from(a)`, an `Option<B>`"},
+			"check the value with `B.option_from(a)`, an `Option<B>`"},
 		{"a literal with a computed part", "fn f(n: Int) -> B\n    B([1, n])\nend\n", "n]",
 			"B(...) takes a literal: B is a validated type, and a value computed when the program runs may not satisfy its rule `fn a -> a != A[]`",
-			"check the value with `B.try_from([1, n])`, an `Option<B>`"},
+			"check the value with `B.option_from([1, n])`, an `Option<B>`"},
 		{"a scalar where the wrapped type has no unnamed literal", "fn f() -> M\n    M(5)\nend\n", "5)",
 			"type mismatch: expected M, got Int",
-			"M is built from a N, so its call form takes N's literal: write `M(N(...))`, or check a N with `M.try_from(...)`"},
+			"M is built from a N, so its call form takes N's literal: write `M(N(...))`, or check a N with `M.option_from(...)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := validatedOverValidated + tc.src
@@ -272,31 +272,31 @@ func TestValidatedOverType_EachLiteralFormIsRecordedForItsRules(t *testing.T) {
 // was written: a literal of what the wrapped type wraps, which is no value
 // of it, with a help that names the wrapped type's call form, and a value
 // of the wrapped type computed when the program runs, with the help that
-// names `try_from`.
+// names `option_from`.
 func TestValidatedOverType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
-	const ofInner = "Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.try_from(...)`"
+	const ofInner = "Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.option_from(...)`"
 	const computed = "Outer(...) takes a literal: Outer is a validated type, and an Inner computed when the program runs may not satisfy its rule `fn Inner(n) -> n < 10`"
 	for _, tc := range []struct{ name, body, want, hint string }{
 		{"a literal of what a scalar type wraps", "_a = Outer(5)", "type mismatch: expected Outer, got Int", ofInner},
 		{"a literal of what a scalar type wraps, where the type is expected", "_a: Outer = 5", "type mismatch: expected Outer, got Int", ofInner},
-		{"the call form on a computed value", "_a = Outer(Inner(n))", computed, "check the value with `Outer.try_from(Inner(n))`, an `Option<Outer>`"},
-		{"a value of the wrapped type", "_a = Outer(i)", computed, "check the value with `Outer.try_from(i)`, an `Option<Outer>`"},
+		{"the call form on a computed value", "_a = Outer(Inner(n))", computed, "check the value with `Outer.option_from(Inner(n))`, an `Option<Outer>`"},
+		{"a value of the wrapped type", "_a = Outer(i)", computed, "check the value with `Outer.option_from(i)`, an `Option<Outer>`"},
 		{"a tuple where the wrapped type is over one", "_a = Tight((1, 2))", "type mismatch: expected Tight, got (Int, Int)",
-			"Tight is built from an Ordered, so its call form takes Ordered's literal: write `Tight(Ordered(...))`, or check an Ordered with `Tight.try_from(...)`"},
+			"Tight is built from an Ordered, so its call form takes Ordered's literal: write `Tight(Ordered(...))`, or check an Ordered with `Tight.option_from(...)`"},
 		{"the elements of the tuple the wrapped type is over", "_a = Tight(1, 2)", "Tight wraps Ordered, so Tight(...) takes one argument, an Ordered; got 2", ""},
 		{"a computed list in a generic type's call form", "_a = Full(Box(xs))",
 			"Full(...) takes a literal: Full is a validated type, and a Box<Int> computed when the program runs may not satisfy its rule `fn Box(xs) -> List.length(xs) > 0`",
-			"check the value with `Full.try_from(Box(xs))`, an `Option<Full<Int>>`"},
+			"check the value with `Full.option_from(Box(xs))`, an `Option<Full<Int>>`"},
 		{"a computed element of the wrapped type's named literal", "_a = ShortPath(Path[1, n])",
 			"ShortPath(...) takes a literal: ShortPath is a validated type, and a value computed when the program runs may not satisfy its rule `fn Path(v) -> Vector.length(v) < 3`",
-			"check the value with `ShortPath.try_from(Path[1, n])`, an `Option<ShortPath>`"},
+			"check the value with `ShortPath.option_from(Path[1, n])`, an `Option<ShortPath>`"},
 		{"a literal of what the type under a subtype wraps", "_a = Root(5)", "type mismatch: expected Root, got Int",
-			"Root is built from a UserId, so its call form takes UserId's literal: write `Root(UserId(...))`, or check a UserId with `Root.try_from(...)`"},
+			"Root is built from a UserId, so its call form takes UserId's literal: write `Root(UserId(...))`, or check a UserId with `Root.option_from(...)`"},
 		{"a literal of what the type under a subtype wraps, with no rule added", "_a = Chief(5)", "type mismatch: expected Chief, got Int",
-			"Chief is built from a UserId, so its call form takes UserId's literal: write `Chief(UserId(...))`, or check a UserId with `Chief.try_from(...)`"},
+			"Chief is built from a UserId, so its call form takes UserId's literal: write `Chief(UserId(...))`, or check a UserId with `Chief.option_from(...)`"},
 		{"through an enum that embeds the type", "_a = Held.Outer(Inner(n))",
 			"Held.Outer(...) takes a literal: Outer is a validated type, and an Inner computed when the program runs may not satisfy its rule `fn Inner(n) -> n < 10`",
-			"check the value with `Outer.try_from(Inner(n))`, an `Option<Outer>`"},
+			"check the value with `Outer.option_from(Inner(n))`, an `Option<Outer>`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fa, errs := checkSubtypeLits(validatedOverType + "fn f(n: Int, xs: List<Int>, i: Inner)\n    " + tc.body + "\nend\n")

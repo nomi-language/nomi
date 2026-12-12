@@ -9,7 +9,7 @@ import (
 
 // What the messages about a type with a rule tell the program to write
 // runs: the `impl FromJson` a refused `derive FromJson` names, and the
-// `try_from` capture the help for an `&N` outside a capture writes.
+// `option_from` capture the help for an `&N` outside a capture writes.
 func TestCheckedTypeMessages_WhatTheyNameRuns(t *testing.T) {
 	p, err := LoadSource("main", `import
     std::io
@@ -23,8 +23,8 @@ end
 
 impl FromJson for Percent
     fn from_json(json: Json) -> Result<Percent, Json.ShapeError>
-        n = FromJson.from_json<Int>(json)?
-        case Percent.try_from(n)
+        n = try FromJson.from_json<Int>(json)
+        case Percent.option_from(n)
             Some(p) -> Ok(p)
             None    -> Err(js.shape_error_root("Percent", json))
         end
@@ -42,8 +42,8 @@ end
 fn main()
     io.inspect(Json.decode_as<Percent>("50"))
     io.inspect(Result.ok?(Json.decode_as<Percent>("150")))
-    io.inspect(Iter.map([80, 0], &Port.try_from(&1)) |> Iter.to_list())
-    pair: (Int, Int) -> Option<Asc> = &Asc.try_from((&1, &2))
+    io.inspect(Iter.map([80, 0], &Port.option_from(&1)) |> Iter.to_list())
+    pair: (Int, Int) -> Option<Asc> = &Asc.option_from((&1, &2))
     io.inspect((pair(1, 2), pair(2, 1)))
 end
 `)
@@ -83,7 +83,7 @@ end
 		t.Fatalf("the load failed with %T %v; want diagnostics", err, err)
 	}
 	const want = "`derive FromJson for Percent`: `Percent` is a validated type, and a value read from JSON may not satisfy its rule " +
-		"`fn n -> n >= 0 and n <= 100`; write `impl FromJson for Percent` by hand, and build the value with `Percent.try_from(...)`"
+		"`fn n -> n >= 0 and n <= 100`; write `impl FromJson for Percent` by hand, and build the value with `Percent.option_from(...)`"
 	if len(ds) != 1 || ds[0].Line != 7 || ds[0].Message != want {
 		t.Errorf("diagnostics = %v, want one at line 7 reading %q", ds, want)
 	}

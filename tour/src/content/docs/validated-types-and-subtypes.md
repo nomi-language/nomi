@@ -16,7 +16,7 @@ which values the type accepts, and every value is checked before it exists.
 
 There are two ways to make one. A literal, as in `Email("ada@example.com")`,
 is checked when the program compiles, so a bad one never runs. A value known
-only when the program runs goes through `Email.try_from`, which runs the rule
+only when the program runs goes through `Email.option_from`, which runs the rule
 and returns an `Option<Email>`: `Some` when the value passes, `None` when it
 doesn't.
 
@@ -32,7 +32,7 @@ fn main()
 end
 
 fn sign_up(typed: String) -> String
-    case Email.try_from(typed)
+    case Email.option_from(typed)
         Some(_) -> "welcome, ${typed}"
         None    -> "${typed} is not an email address"
     end
@@ -62,14 +62,14 @@ end
 ```
 <!-- expect
 main.nomi:10:11: Email(...) takes a literal: Email is a validated type, and a String computed when the program runs may not satisfy its rule `fn s -> String.contains?(s, "@")`
-main.nomi:10:11: help: check the value with `Email.try_from(typed)`, an `Option<Email>`
+main.nomi:10:11: help: check the value with `Email.option_from(typed)`, an `Option<Email>`
 -->
 
 A function that needs an `Email` takes one. With
 `fn sign_up(email: Email)`, a caller writes
 `sign_up(Email("bo@example.com"))`, and the literal is checked at the call.
 
-`try_from` is a function of the prelude's `TryFrom` interface, which the rule
+`option_from` is a function of the prelude's `OptionFrom` interface, which the rule
 implements for the type.
 [Interfaces & Dispatch](/interfaces-and-dispatch/) covers interfaces.
 
@@ -93,8 +93,8 @@ fn main()
 
     // A computed Int is checked when the program runs.
     base = 8000
-    dbg Port.try_from(base + 80)
-    dbg Port.try_from(base * 10)
+    dbg Port.option_from(base + 80)
+    dbg Port.option_from(base * 10)
 
     // A PositiveFloat is a NonNegativeFloat and a NonZeroFloat.
     half: PositiveFloat = 0.5
@@ -112,8 +112,8 @@ end
 ```
 <!-- expect
 dbg line 6: serve(8080) = "listening on 8080"
-dbg line 10: Port.try_from(base + 80) = Some(8080)
-dbg line 11: Port.try_from(base * 10) = None
+dbg line 10: Port.option_from(base + 80) = Some(8080)
+dbg line 11: Port.option_from(base * 10) = None
 dbg line 15: scale(10.0, half) = 5.0
 dbg line 16: Float.floor(half) = 0.0
 -->
@@ -142,16 +142,16 @@ end
 ```
 <!-- expect
 main.nomi:6:15: 0 is not a Port: `fn p -> p >= 1 and p <= 65535` is false
-main.nomi:6:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.try_from(...)`, an `Option<Port>`
+main.nomi:6:15: help: a literal is checked when the program is compiled; a value known only when it runs goes through `Port.option_from(...)`, an `Option<Port>`
 -->
 
-Any other `Int` becomes a `Port` through `Port.try_from`, as a validated
+Any other `Int` becomes a `Port` through `Port.option_from`, as a validated
 type's value does. The prelude also has `NonZeroInt`,
 `NonNegativeInt` and `PositiveInt`, their Float and Decimal counterparts, and
 `NonEmptyString`. Std functions take them where a value would trap or be
 ignored, and return them where a result always satisfies one: `Int.pow`'s
 exponent and the counts of `String.repeat` and `Iter.take` are
-`NonNegativeInt`s, and so is `List.length`, so `Int.pow(2, List.length(xs))` needs no `try_from`.
+`NonNegativeInt`s, and so is `List.length`, so `Int.pow(2, List.length(xs))` needs no `option_from`.
 `Iter.chunks` takes a `PositiveInt`, so `Iter.chunks(xs, 0)` does not
 compile.
 
@@ -171,7 +171,7 @@ for one function.
 ## Narrowing
 
 A check in the code narrows a binding to the subtype it proves, in the code
-the check guards. So a value the code checks needs no `try_from`. What
+the check guards. So a value the code checks needs no `option_from`. What
 narrows is a parameter or a local binding: a field read such as `user.age`
 narrows nothing.
 
@@ -393,7 +393,7 @@ fn main()
     dbg greet(["Ada", "Bo"])
 
     typed = String.words("Cy Di")
-    dbg NonEmptyList.try_from(typed) |> Option.map(greet)
+    NonEmptyList.option_from(typed) |> Option.map(greet) |> dbg
     dbg welcome(typed)
 
     // Below this check, typed is a NonEmptyList.
@@ -414,7 +414,7 @@ end
 ```
 <!-- expect
 dbg line 2: greet(["Ada", "Bo"]) = "Hello, Ada"
-dbg line 5: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+dbg line 5: NonEmptyList.option_from(typed) |> Option.map(greet) = Some("Hello, Cy")
 dbg line 6: welcome(typed) = "Hello, Cy"
 dbg line 10: greet(typed) = "Hello, Cy"
 -->
@@ -472,8 +472,8 @@ dbg line 17: sum([1, 2, 3]) = 0
 
 - The rule is a lambda or the name of a function returning `Bool`. It must
   be pure: a rule that prints or reads a file is an error.
-- `Port.unchecked(n)` skips the rule. Only the file declaring `Port` may call
-  it, where the rule is known to hold.
+- Every `Port` satisfies its rule. A function whose result keeps the rule
+  still builds it with `must Port.option_from(n)`.
 - A `struct` takes a rule as the last line of its body, after every field:
   `when fn s -> s.low <= s.high`.
 - A subtype can't be `opaque`. It may take type parameters, which its
@@ -483,7 +483,7 @@ dbg line 17: sum([1, 2, 3]) = 0
   as `subtype Strict NonNegativeInt and NonZeroInt end`, and a value of every
   parent converts into it.
 - A `type` over a subtype is a validated type: `type UserId PositiveInt end`
-  has `UserId.try_from`, and converts to nothing.
+  has `UserId.option_from`, and converts to nothing.
 - `NonNegativeInt and NonZeroInt` is a type wherever one is written, the
   values that are both.
 - Where a `Port` meets an `Int` with no type written, as the two branches

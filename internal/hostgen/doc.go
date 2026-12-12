@@ -30,16 +30,21 @@
 //   - Float: float64. Bool: bool. String: a Go string. Byte: a uint8.
 //     Bytes: rt.Bytes or a byte slice.
 //   - List<T>: a Go slice of T's Go type other than a byte, or *rt.List[T].
-//   - Option<T>: rt.Option[T]; as a result, also *T, where nil is None.
+//   - Option<T>: rt.Option[T], or *T, where nil is None.
 //   - Result<T, E>: rt.Result[T, E]. A Go function whose last result is an
 //     error answers `Result<_, String>`, the error's text as the Err.
 //   - Map<String, V>: rt.Map[string, V].
-//   - A tuple: several Go results, or an anonymous struct of fields F0, F1,
-//     ... (tupleStruct).
+//   - A tuple: several Go results, or a Go struct of one exported field per
+//     component, in order; an anonymous one names them F0, F1, ...
+//     (tupleStruct).
 //   - Unit: rt.Unit. As a result, any Go value: the Nomi side drops it.
 //   - A struct: a Go struct of exported fields, each named the snake_case
 //     of its Go name, exactly the declared fields.
-//   - An enum: rt's tagged-struct encoding of it (rtshapes.go).
+//   - An enum: its tagged-struct encoding, a Go struct whose first field is
+//     the tag, a uint8 kind, then the payloads' fields: rt's for std's
+//     enums rt holds, and an adapter package's own, as internal/stdcanvas's
+//     Step is std::picture's `Step` (taggedLayout, rtshapes.go). A
+//     variant's fields are read as a struct's, by offset and unboxed.
 //   - A distinct type over a scalar: the scalar's Go type. Duration is
 //     rt.Duration and Instant rt.Instant, 64 bits of nanoseconds,
 //     saturated and clamped on the way in (hostadapt.DurationNanos,

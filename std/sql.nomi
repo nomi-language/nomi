@@ -664,7 +664,7 @@ end
 /// that name) or by its position from 0.
 //! row = Row.new("SELECT id, name FROM users", [("id", Value.Int(7)), ("name", Value.Null)])
 //! assert Row.columns(row) == ["id", "name"]
-//! id: Int = Row.get(row, "id")?
+//! id: Int = try Row.get(row, "id")
 //! assert id == 7
 //! assert Row.get_position<Option<String>>(row, 1) == Ok(None)
 //
@@ -744,7 +744,7 @@ pub opaque struct Row
     /// expected type (`n: Int = Row.get(row, "n")?`) or given
     /// (`Row.get<Int>(row, "n")`).
     //! row = Row.new("SELECT n, t", [("n", Value.Int(1)), ("t", Value.Null)])
-    //! n: Int = Row.get(row, "n")?
+    //! n: Int = try Row.get(row, "n")
     //! assert n == 1
     //!
     //! assert Row.get<String>(row, "n")
@@ -754,14 +754,14 @@ pub opaque struct Row
     //! assert Row.get<Option<String>>(row, "t") == Ok(None)
     //
     pub fn get<T>(row: Row, column: String) -> Result<T, Error> where T: FromSql
-        value = Row.value(row, column)?
+        value = try Row.value(row, column)
         T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
     end
 
     /// The value at `position`, counting from 0, as a `T`, with `get`'s
     /// errors. The column the errors name is the one at `position`.
     pub fn get_position<T>(row: Row, position: Int) -> Result<T, Error> where T: FromSql
-        value = Row.value_position(row, position)?
+        value = try Row.value_position(row, position)
 
         column =
             case Iter.get(row.columns, position)
@@ -992,10 +992,10 @@ end
 /// task it happens in ([Failure](/spec/failure/)), so the rollback on a trap is seen
 /// from another task, after a spawned task's `Failed` outcome.
 pub fn transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
-    tx = Conn.begin_transaction(conn)?
+    tx = try Conn.begin_transaction(conn)
     defer settle(tx)
-    value = body(tx)?
-    Conn.commit(tx)?
+    value = try body(tx)
+    try Conn.commit(tx)
     Ok(value)
 end
 
@@ -1008,11 +1008,11 @@ end
 ///
 /// ```nomi
 /// fn purge(path: String) -> Result<Int, sql.Error>
-///     conn = sqlite.open(path)?
+///     conn = try sqlite.open(path)
 ///     defer sql.close_quietly(conn)
 ///
-///     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")?
-///     Conn.close(conn)?
+///     count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+///     try Conn.close(conn)
 ///     Ok(count)
 /// end
 /// ```
@@ -1023,7 +1023,7 @@ end
 /// ```nomi
 /// group "sessions"
 ///     setup begin
-///         conn = sqlite.open("app.db")?
+///         conn = try sqlite.open("app.db")
 ///         defer sql.close_quietly(conn)
 ///         conn
 ///     end
@@ -1049,8 +1049,8 @@ end
 //!
 //! fn purge(conn: Fake) -> Result<Int, Error>
 //!     defer close_quietly(conn)
-//!     count = Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")?
-//!     Conn.close(conn)?
+//!     count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+//!     try Conn.close(conn)
 //!     Ok(count)
 //! end
 //!

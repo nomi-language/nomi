@@ -157,8 +157,8 @@ fn deserialize(content: String) -> Result<Map<Int, TodoTask>, String>
         Ok({})
     else
         String.split(trimmed, "\n")
-        |> Iter.try_reduce({}, fn tasks, line ->
-            t = deserialize_one(line)?
+        |> Iter.reduce_ok({}, fn tasks, line ->
+            t = try deserialize_one(line)
             Ok(Map.put(tasks, t.id, t))
         end)
     end

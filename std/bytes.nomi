@@ -6,7 +6,7 @@ import
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
     contains.Contains
-    convert.TryFrom
+    convert.OptionFrom
     debug.Debug
     display.Display
     equatable.Equatable
@@ -56,7 +56,7 @@ end
 //# end
 //#
 //# fn unframe(c: Cursor) -> Option<(Bytes, Cursor)>
-//#     (length, c) = Cursor.read_uint32_be(c)?
+//#     (length, c) = try Cursor.read_uint32_be(c)
 //#     Cursor.read_bytes(c, length)
 //# end
 //# ```
@@ -65,7 +65,7 @@ end
 //# `Summable`, `Display`, `Debug`, `Equatable`, `Comparable` and `Hashable`.
 //# `Byte` does not implement the arithmetic operators; use `Byte.to_int` for
 //# numeric work, and `Int.to_byte` (`None` outside 0 to 255) to come back;
-//# `Byte.try_from` is the same check as a `TryFrom<Int>` impl. It
+//# `Byte.option_from` is the same check as an `OptionFrom<Int>` impl. It
 //# does have the bitwise operators that stay within 8 bits: `&&&`, `|||`,
 //# `^^^` and `~~~`.
 
@@ -129,15 +129,15 @@ impl Hashable for Byte
     end
 end
 
-impl TryFrom<Int> for Byte
+impl OptionFrom<Int> for Byte
     /// `value` as a Byte, or `None` when it is outside 0 to 255, as
     /// `Int.to_byte` answers. A generic function bounded by
-    /// `TryFrom<Int>` makes a Byte through it.
-    //! assert Option.map(Byte.try_from(65), Byte.to_int) == Some(65)
-    //! assert Byte.try_from(256) == None
-    //! assert Byte.try_from(-1) == None
+    /// `OptionFrom<Int>` makes a Byte through it.
+    //! assert Option.map(Byte.option_from(65), Byte.to_int) == Some(65)
+    //! assert Byte.option_from(256) == None
+    //! assert Byte.option_from(-1) == None
     //
-    fn try_from(value: Int) -> Option<Byte>
+    fn option_from(value: Int) -> Option<Byte>
         Int.to_byte(value)
     end
 end
@@ -153,7 +153,7 @@ impl BitwiseAnd<Byte, Byte> for Byte
     //! assert a &&& b == 0b1000
     //
     fn bitwise_and(lhs: Byte, rhs: Byte) -> Byte
-        Int.to_byte(Byte.to_int(lhs) &&& Byte.to_int(rhs))!
+        must Int.to_byte(Byte.to_int(lhs) &&& Byte.to_int(rhs))
     end
 end
 
@@ -164,7 +164,7 @@ impl BitwiseOr<Byte, Byte> for Byte
     //! assert a ||| b == 0b1110
     //
     fn bitwise_or(lhs: Byte, rhs: Byte) -> Byte
-        Int.to_byte(Byte.to_int(lhs) ||| Byte.to_int(rhs))!
+        must Int.to_byte(Byte.to_int(lhs) ||| Byte.to_int(rhs))
     end
 end
 
@@ -175,7 +175,7 @@ impl BitwiseXor<Byte, Byte> for Byte
     //! assert a ^^^ b == 0b0110
     //
     fn bitwise_xor(lhs: Byte, rhs: Byte) -> Byte
-        Int.to_byte(Byte.to_int(lhs) ^^^ Byte.to_int(rhs))!
+        must Int.to_byte(Byte.to_int(lhs) ^^^ Byte.to_int(rhs))
     end
 end
 
@@ -187,7 +187,7 @@ impl BitwiseNot<Byte> for Byte
     //! assert ~~~high == 0b0000_1111
     //
     fn bitwise_not(value: Byte) -> Byte
-        Int.to_byte(255 ^^^ Byte.to_int(value))!
+        must Int.to_byte(255 ^^^ Byte.to_int(value))
     end
 end
 
@@ -206,7 +206,7 @@ pub host type Bytes
     //! data = Bytes.from_list([a, b])
     //! assert data |> Bytes.get(0) |> Option.map(Byte.to_int) == Some(97)
     //! assert Bytes.get(data, 2) == None
-    //! assert data |> Bytes.get(1)! |> Byte.to_int() == 98
+    //! assert data |> must Bytes.get(1) |> Byte.to_int() == 98
     //
     pub host fn get(data: Bytes, index: Int) -> Option<Byte>
 
@@ -594,8 +594,8 @@ pub host type Bytes
     /// text a code point at a time with it, without decoding the rest.
     //! data = String.to_bytes("aé€")
     //! assert Bytes.code_point_at(data, 0) == Some(('a', 1))
-    //! assert Bytes.code_point_at(data, 1) == Some((Int.to_codepoint(0xE9)!, 2))
-    //! assert Bytes.code_point_at(data, 3) == Some((Int.to_codepoint(0x20AC)!, 3))
+    //! assert Bytes.code_point_at(data, 1) == Some((must Int.to_codepoint(0xE9), 2))
+    //! assert Bytes.code_point_at(data, 3) == Some((must Int.to_codepoint(0x20AC), 3))
     //! assert Bytes.code_point_at(data, 2) == None
     //! assert Bytes.code_point_at(data, 6) == None
     //! assert Bytes.code_point_at(Bytes.from_list([0xE2, 0x82]), 0) == None

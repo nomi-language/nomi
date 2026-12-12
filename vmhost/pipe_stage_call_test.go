@@ -35,9 +35,9 @@ end
 	rejects(t, `import std::json.ToJson
 
 fn main()
-    dbg (1, 2) |> ToJson.to_json()
+    (1, 2) |> ToJson.to_json() |> dbg
 end
-`, "main.nomi:4:33: (Int, Int) does not implement ToJson (required by `ToJson.to_json`)")
+`, "main.nomi:4:29: (Int, Int) does not implement ToJson (required by `ToJson.to_json`)")
 
 	rejects(t, `import std::parse.Parse
 
@@ -46,9 +46,9 @@ subtype Port Int
 end
 
 fn main()
-    dbg "80" |> Parse.parse<Port>()
+    "80" |> Parse.parse<Port>() |> dbg
 end
-`, "main.nomi:8:34: Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int")
+`, "main.nomi:8:30: Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int")
 
 	got := runSourceOutput(t, `import std::parse.Parse
 
@@ -61,7 +61,7 @@ end
 
 fn main()
     dbg count(["a", "b", "c"], 0)
-    dbg "80" |> Parse.parse<Int>()
+    "80" |> Parse.parse<Int>() |> dbg
 end
 `)
 	if want := "dbg line 11: count([\"a\", \"b\", \"c\"], 0) = 3\ndbg line 12: \"80\" |> Parse.parse<Int>() = Ok(80)\n"; got != want {

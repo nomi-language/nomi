@@ -21,7 +21,7 @@ subtype Celsius Float
 
     fn warmer(c: Celsius, by: NonNegativeFloat) -> Celsius
         // The rule holds: a value at or above absolute zero, raised, stays there.
-        Celsius.unchecked(c + by)
+        must Celsius.option_from(c + by)
     end
 end
 
@@ -57,21 +57,21 @@ test "a literal where a subtype is expected is that subtype"
     assert tag == "release"
 end
 
-test "try_from checks a value when the program runs"
-    assert Port.try_from(8080) == Some(8080)
-    assert Port.try_from(0) == None
-    assert Port.try_from(65536) == None
-    assert Tag.try_from("two words") == None
-    assert Even.try_from(4) == Some(4)
-    assert Even.try_from(3) == None
+test "option_from checks a value when the program runs"
+    assert Port.option_from(8080) == Some(8080)
+    assert Port.option_from(0) == None
+    assert Port.option_from(65536) == None
+    assert Tag.option_from("two words") == None
+    assert Even.option_from(4) == Some(4)
+    assert Even.option_from(3) == None
 end
 
-test "try_from checks every rule up the chain"
-    assert PositiveFloat.try_from(2.5) == Some(2.5)
-    assert PositiveFloat.try_from(0.0) == None
-    assert PositiveFloat.try_from(-1.0) == None
-    assert NonNegativeFloat.try_from(0.0) == Some(0.0)
-    assert NonNegativeFloat.try_from(Float.nan()) == None
+test "option_from checks every rule up the chain"
+    assert PositiveFloat.option_from(2.5) == Some(2.5)
+    assert PositiveFloat.option_from(0.0) == None
+    assert PositiveFloat.option_from(-1.0) == None
+    assert NonNegativeFloat.option_from(0.0) == Some(0.0)
+    assert NonNegativeFloat.option_from(Float.nan()) == None
 end
 
 test "a value of a subtype converts up to its ancestors and its base"
@@ -92,10 +92,10 @@ test "a container of a subtype passes as a container of its base"
     assert Set.size(ports) == 2
     named: Map<String, Port> = {"http" => 80}
     assert Map.get(named, "http") == Some(80)
-    assert Option.with_default(Port.try_from(22), 1) == 22
+    assert Option.with_default(Port.option_from(22), 1) == 22
 end
 
-test "a subtype's impl keeps its rule with unchecked"
+test "a subtype's function builds its value with option_from"
     cold: Celsius = -40.0
     by: NonNegativeFloat = 10.0
     assert Celsius.warmer(cold, by) == -30.0
@@ -108,17 +108,17 @@ test "division by a NonZeroInt cannot trap"
     p: PositiveInt = 3
     assert Int.divide(9, p) == 3
 
-    case NonZeroInt.try_from(0)
+    case NonZeroInt.option_from(0)
         Some(nz) -> assert 1 / nz == 0
         None     -> assert True
     end
 end
 
-test "a validated struct checks its literals and try_from"
+test "a validated struct checks its literals and option_from"
     s = Span{low: 1, high: 4}
     assert width(s) == 3
-    assert Span.try_from({low: 5, high: 1}) == None
-    assert Span.try_from({low: 1, high: 5}) == Some(Span{low: 1, high: 5})
+    assert Span.option_from({low: 5, high: 1}) == None
+    assert Span.option_from({low: 1, high: 5}) == Some(Span{low: 1, high: 5})
 end
 
 test "destructuring a subtype reads its parent"
@@ -153,7 +153,7 @@ test "the checker rejects a value no rule vouched for"
     assert first_error(decls + "fn f(e: Even) -> Odd\n    e\nend\n")
         == "return type mismatch: expected Odd, got Even"
 
-    assert "check the value with `Even.try_from(...)`" in first_error(
+    assert "check the value with `Even.option_from(...)`" in first_error(
         decls + "fn f(n: Int) -> Even\n    n\nend\n"
     )
 

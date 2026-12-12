@@ -5,7 +5,7 @@
 //
 // `Result.map_err` converts at the site, for a conversion that is this
 // function's own; a `From` impl on the declared error type converts at every
-// `?` (try_from/).
+// `?` (option_from/).
 enum ParseError
     NotANumber String
     OutOfRange Int
@@ -29,14 +29,14 @@ end
 // The operand fails with a `ParseError`; this function declares `String`. The
 // conversion is written at the `?`.
 fn describe(s: String) -> Result<String, String>
-    n = Result.map_err(parse_small(s), &error_text(&1))?
+    n = try Result.map_err(parse_small(s), &error_text(&1))
 
     Ok("parsed " + Int.to_string(n))
 end
 
 // The matching case needs no conversion: both sides are `Result<_, String>`.
 fn describe_twice(s: String) -> Result<String, String>
-    first = describe(s)?
+    first = try describe(s)
 
     Ok(first + " / " + first)
 end

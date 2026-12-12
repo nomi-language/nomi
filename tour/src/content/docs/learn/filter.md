@@ -8,14 +8,15 @@ drops the rest:
 
 ```nomi-run
 fn main()
-    dbg [1, 2, 3, 4]
+    [1, 2, 3, 4]
     |> Iter.filter(fn n -> n > 2)
     |> Iter.map(fn n -> n * 10)
     |> Iter.to_list()
+    |> dbg
 end
 ```
 <!-- expect
-dbg line 2:
+dbg line 6:
   [1, 2, 3, 4]
   |> Iter.filter(fn n -> n > 2)
   |> Iter.map(fn n -> n * 10)

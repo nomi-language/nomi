@@ -117,12 +117,12 @@ func TestToolCommand_AToolReadsAndWritesTheNameTheProjectGivesIt(t *testing.T) {
 end
 
 fn main() -> Result<Unit, Error>
-    conn = sqlite.memory()?
+    conn = try sqlite.memory()
     defer sql.close_quietly(conn)
 
-    sqlkit.migrate(conn, tables.migrations)?
-    added = notes.add(conn, "buy milk")?
-    rows = notes.all(conn)?
+    try sqlkit.migrate(conn, tables.migrations)
+    added = try notes.add(conn, "buy milk")
+    rows = try notes.all(conn)
     Iter.each(rows, fn n -> io.print("${n.id}: ${n.body} (${added.rows} added)"))
     Ok(Unit)
 end

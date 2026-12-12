@@ -2,7 +2,6 @@ package stdlibadapters
 
 import (
 	"context"
-	"math"
 	"strings"
 	"testing"
 
@@ -13,36 +12,32 @@ import (
 
 // TestRtFuncs_CanvasRowsReachTheFramesDisplay holds std/canvas/host's rows
 // to what they answer through the generated adapters: `present` hands the
-// frame its numbers and words spell to the display the frame's context
-// carries, `next_input` answers the display's input, open and field by
-// field, and then closed, and over a frame with no display each traps with
+// frame of steps it is given to the display the frame's context carries,
+// `next_input` answers the display's input, open and field by field, and
+// then closed, and over a frame with no display each traps with
 // stdcanvas.NoDisplay. vmhost's TestDisplay_* run them from Nomi.
 func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ints := func(ns ...int64) *rt.List[any] {
-		return rt.ListFromGo(ns, func(n int64) any { return n })
-	}
-	words := func(ws ...string) *rt.List[any] {
-		return rt.ListFromGo(ws, func(w string) any { return w })
-	}
 	rec := stdcanvas.NewRecording(stdcanvas.Input{Keys: []string{"ArrowLeft", "KeyQ"}, PointerX: -5, PointerY: 7.5, PointerPressed: true})
 	fr := rt.NewFrame(stdcanvas.WithDisplay(context.Background(), rec))
 
-	// A circle with no outline, then a text step with one, on a stage 640
-	// by 360. A Float crosses as its bits.
-	bits := func(f float64) int64 { return int64(math.Float64bits(f)) }
-	codes := ints(7, bits(10), 1, 2, 3, 0, 0, 0, 0, 0, 10, 4, 5, 6, 1, 7, 8, 9, bits(2.5))
-	if v, err := table["canvas/host.present"](fr, []any{int64(640), int64(360), codes, words("hi")}); err != nil || canonText(v, false) != "Unit" {
+	frame, want := everyStep()
+	if v, err := table["canvas/host.present"](fr, []any{int64(640), int64(360), frame}); err != nil || canonText(v, false) != "Unit" {
 		t.Fatalf("present answered %v, %v", v, err)
 	}
-	want := "Stage{width: 640, height: 360}\n" +
-		"Circle{radius: 10.0, fill: Paint{red: 1, green: 2, blue: 3}, outline: None}\n" +
-		"Text{words: \"hi\", fill: Paint{red: 4, green: 5, blue: 6}, outline: Some(Outline{color: Paint{red: 7, green: 8, blue: 9}, thickness: 2.5})}\n"
 	if frames := rec.Frames(); len(frames) != 1 || frames[0].Text() != want {
-		t.Errorf("the display holds %v, want one frame\n%s", frames, want)
+		t.Errorf("the display holds\n%s\nwant one frame\n%s", frameTexts(frames), want)
+	}
+	// A value that is no Step is refused by name, and nothing is shown.
+	notAStep := rtList(rb.Variant("option.Option", "None"))
+	if v, err := table["canvas/host.present"](fr, []any{int64(1), int64(1), notAStep}); err == nil || !strings.Contains(err.Error(), "picture.Step") {
+		t.Errorf("present of a list of Options answered %v, %v; want a refusal naming picture.Step", v, err)
+	}
+	if n := len(rec.Frames()); n != 1 {
+		t.Errorf("the display holds %d frames after a refused one, want 1", n)
 	}
 	for _, want := range []string{
 		`{0=Bool(true), 1=[String("ArrowLeft"), String("KeyQ")], 2=Float(0xc014000000000000), 3=Float(0x401e000000000000), 4=Bool(false), 5=Bool(true)}`,
@@ -59,7 +54,7 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 
 	bare := rt.NewFrame(context.Background())
 	for key, args := range map[string][]any{
-		"canvas/host.present":    {int64(1), int64(1), ints(), words()},
+		"canvas/host.present":    {int64(1), int64(1), rtList()},
 		"canvas/host.next_input": nil,
 	} {
 		func() {
@@ -73,4 +68,88 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 			t.Errorf("%s with no display answered %v, %v", key, v, err)
 		}()
 	}
+}
+
+// everyStep is a frame of every kind of std::picture Step, as a program
+// hands one to `present`, and the text of the frame it shows on a stage 640
+// by 360. Each kind that is filled and outlined comes once with a fill and
+// no outline and once with an outline and no fill; a polygon and a curve
+// come with points and with none. Every number is its own, so a field read
+// from another's place fails.
+func everyStep() (*rt.List[any], string) {
+	n := 0.0
+	num := func() float64 { n += 1.25; return n }
+	k := int64(0)
+	paint := func() *rt.Record {
+		k += 3
+		return rb.Struct("picture.Paint", "red", k, "green", k+1, "blue", k+2)
+	}
+	some := func(v any) any { return rb.Variant("option.Option", "Some", v) }
+	none := rb.Variant("option.Option", "None")
+	outline := func() any {
+		return some(rb.Struct("picture.Outline", "color", paint(), "thickness", num()))
+	}
+	points := func(count int) *rt.List[any] {
+		var ps []any
+		for range count {
+			ps = append(ps, rt.TupleDesc(rt.SlotFloat, rt.SlotFloat).Make(num(), -num()))
+		}
+		return rtList(ps...)
+	}
+	step := func(kind string, kv ...any) any { return rb.FieldVariant("picture.Step", kind, kv...) }
+	var steps []any
+	for _, filled := range []bool{true, false} {
+		fill, edge, count := none, none, 0
+		if filled {
+			fill, count = some(paint()), 3
+		} else {
+			edge = outline()
+		}
+		steps = append(steps,
+			step("Circle", "radius", num(), "fill", fill, "outline", edge),
+			step("Rectangle", "width", num(), "height", num(), "fill", fill, "outline", edge),
+			step("Oval", "width", num(), "height", num(), "fill", fill, "outline", edge),
+			step("Text", "words", `a "rocket" 🚀`, "fill", fill, "outline", edge),
+			step("Polygon", "points", points(count), "fill", fill, "outline", edge),
+			step("Curve", "points", points(count), "fill", fill, "outline", edge),
+		)
+	}
+	steps = append(steps,
+		rb.Variant("picture.Step", "Save"),
+		step("Move", "x", num(), "y", -num()),
+		step("Turn", "degrees", num()),
+		step("Scale", "wide", num(), "tall", num()),
+		step("Opacity", "amount", 0.5),
+		step("Line", "x", num(), "y", num(), "color", paint(), "thickness", num()),
+		rb.Variant("picture.Step", "Restore"),
+	)
+	want := "Stage{width: 640, height: 360}\n" +
+		"Circle{radius: 1.25, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Rectangle{width: 2.5, height: 3.75, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Oval{width: 5.0, height: 6.25, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Text{words: \"a \\\"rocket\\\" 🚀\", fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Polygon{points: [(7.5, -8.75), (10.0, -11.25), (12.5, -13.75)], fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Curve{points: [(15.0, -16.25), (17.5, -18.75), (20.0, -21.25)], fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Circle{radius: 23.75, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 22.5})}\n" +
+		"Rectangle{width: 25.0, height: 26.25, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 22.5})}\n" +
+		"Oval{width: 27.5, height: 28.75, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 22.5})}\n" +
+		"Text{words: \"a \\\"rocket\\\" 🚀\", fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 22.5})}\n" +
+		"Polygon{points: [], fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 22.5})}\n" +
+		"Curve{points: [], fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 22.5})}\n" +
+		"Save\n" +
+		"Move{x: 30.0, y: -31.25}\n" +
+		"Turn{degrees: 32.5}\n" +
+		"Scale{wide: 33.75, tall: 35.0}\n" +
+		"Opacity{amount: 0.5}\n" +
+		"Line{x: 36.25, y: 37.5, color: Paint{red: 9, green: 10, blue: 11}, thickness: 38.75}\n" +
+		"Restore\n"
+	return rtList(steps...), want
+}
+
+func frameTexts(frames []stdcanvas.Frame) string {
+	var b strings.Builder
+	for _, f := range frames {
+		b.WriteString(f.Text())
+	}
+	return b.String()
 }

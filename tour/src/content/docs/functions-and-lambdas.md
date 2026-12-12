@@ -87,11 +87,11 @@ end
 
 fn main()
     xs = [1, 2, 3]
-    dbg xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list()
-    dbg xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list()
-    dbg xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list()
-    dbg xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list()
-    dbg xs |> Iter.map(&"id ${&1}") |> Iter.to_list()
+    xs |> Iter.filter(&(&1 > 1)) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() |> dbg
+    xs |> Iter.map(&"id ${&1}") |> Iter.to_list() |> dbg
 end
 ```
 <!-- expect
@@ -236,7 +236,7 @@ its default: `["Ada", "Lin"] |> Iter.map(greet)` greets each name with
   after `g = greet`, `g("World")` fills the rest, as it does for a lambda
   bound to a name. A function passed to another one, or kept in a list or
   a field, is called with every argument.
-- `?` and `return` can't stand directly in a default. It has no function
+- `try` and `return` can't stand directly in a default. It has no function
   to return from.
 
 Spec: [Default Arguments](/spec/functions-and-closures/#default-arguments).
@@ -447,8 +447,8 @@ there needs real handling. A guarantee a type can carry needs neither:
 first piece with no `Option`.
 
 When the guarantee is that one call succeeds, a
-[postfix `!`](/pattern-matching/#calls-that-cannot-fail) says it after the
-call: `Date.new(2024, 1, 1)!`. Keep `unreachable` for a reason the reader
+[`must`](/pattern-matching/#calls-that-cannot-fail) says it in front of the
+call: `must Date.new(2024, 1, 1)`. Keep `unreachable` for a reason the reader
 cannot see from the call, like the one above.
 
 <div class="tour-details">

@@ -64,6 +64,17 @@
 //   out: { type: "ready" }                   // wasm loaded, queued work flushed
 //        { type: "exited" }                  // the Go runtime stopped; replace this worker
 //
+// Two Go instances run here. The compiler (cmd/nomi-wasm, nomi.wasm.gz)
+// answers every message but a picture's run. A block's pictures run on the
+// drawing runner (cmd/nomi-draw, nomi-draw.wasm.gz), loaded the first time
+// a page draws: the compiler compiles each picture's program to an image
+// (nomiBuildPicture), the runner runs it on the picture's canvas, and the
+// compiler runs its tests once its main has returned (nomiPictureEnd). The
+// compiler's heap is about 300 MB and a js/wasm program has one thread, so
+// a program drawing there made each collection mark all of it on the
+// program's own thread, a third of a second every few seconds; the
+// runner's heap is the program's own.
+//
 // Classic worker (importScripts) loaded from this file's own directory, so the
 // relative fetches resolve against /nomi/.
 //
@@ -122,10 +133,11 @@ const queue = [];
 // over 25 MiB and the uncompressed module is about 77 MiB. It is decompressed
 // here, not by the host. The gzip magic is checked first so that a host which
 // does add `Content-Encoding: gzip` (the browser then hands over the already
-// decompressed module) still works.
-async function fetchNomiWasm() {
-  const r = await fetch("./nomi.wasm.gz");
-  if (!r.ok) throw new Error(`fetch nomi.wasm.gz: HTTP ${r.status}`);
+// decompressed module) still works. The drawing runner is staged the same
+// way (nomi-draw.wasm.gz).
+async function fetchWasm(name) {
+  const r = await fetch("./" + name);
+  if (!r.ok) throw new Error(`fetch ${name}: HTTP ${r.status}`);
   const buf = await r.arrayBuffer();
   const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
   if (head[0] !== 0x1f || head[1] !== 0x8b) return buf;
@@ -143,28 +155,60 @@ const go = new Go();
 // stop-the-world collection marks at its trigger, so the heap stays near
 // twice what is live. vmhost's node driver sets the same.
 go.env = { GODEBUG: "gcstoptheworld=1" };
-fetchNomiWasm()
+fetchWasm("nomi.wasm.gz")
   .then((buf) => WebAssembly.instantiate(buf, go.importObject))
   .then(({ instance }) => {
     go.run(instance); // registers self.nomiRun + self.nomiSemTokens, then parks
     ready = true;
     postMessage({ type: "ready" });
-    for (const msg of queue.splice(0)) handle(msg);
+    flush();
   })
   .catch((err) => postMessage({ type: "error", error: String(err) }));
 
+// A message that needs the drawing runner while it loads holds every
+// message after it in queue, so the page's calls reach a run in the order
+// it sent them.
+let holding = false;
+
 onmessage = (e) => {
-  if (!ready) {
+  if (!ready || holding) {
     queue.push(e.data);
     return;
   }
   handle(e.data);
 };
 
-// callGo runs one exported Go function and returns { value }, or { failure }
-// when the call stopped the runtime or threw out of it, marking this instance
-// dead.
-function callGo(fn) {
+// flush handles the messages queued while the compiler or the drawing
+// runner loaded.
+function flush() {
+  while (queue.length && !holding) handle(queue.shift());
+}
+
+// runner is the drawing runner, { go, api } with api its nomiDrawRunner,
+// once loaded, and null before and after it stopped. runnerFailure is why
+// it could not load, which every later picture answers.
+let runner = null;
+let runnerFailure = "";
+
+// loadRunner loads the drawing runner (cmd/nomi-draw). Its runtime stops
+// the collector's world as the compiler's does, for the same reason.
+async function loadRunner() {
+  const rgo = new Go();
+  rgo.env = { GODEBUG: "gcstoptheworld=1" };
+  const { instance } = await WebAssembly.instantiate(await fetchWasm("nomi-draw.wasm.gz"), rgo.importObject);
+  const loaded = { go: rgo, api: null };
+  // A runtime that stops between calls, in a tick of a run, ends that run.
+  rgo.run(instance).then(() => runnerStopped(loaded, ""));
+  loaded.api = self.nomiDrawRunner;
+  runner = loaded;
+}
+
+// callGo runs one exported Go function of instance g, the compiler unless
+// given, and returns { value }, or { failure } when the call stopped the
+// runtime or threw out of it. A compiler that did is dead, and the page
+// replaces this worker; a drawing runner that did is dropped, its runs
+// ended, and the next picture loads another.
+function callGo(fn, g = go) {
   let value;
   let thrown = null;
   stderrHead = "";
@@ -173,15 +217,38 @@ function callGo(fn) {
   } catch (err) {
     thrown = err;
   }
-  if (!go.exited && thrown === null) return { value };
-  dead = true;
-  if (!go.exited) return { failure: "the program stopped the Nomi runtime: " + String(thrown) };
-  const lines = [/^runtime: out of memory.*$/m, /^fatal error: .*$/m]
-    .map((re) => re.exec(stderrHead)?.[0])
-    .filter(Boolean);
-  return {
-    failure: "the program stopped the Nomi runtime:\n" + (lines.join("\n") || "the runtime exited with no message"),
-  };
+  if (!g.exited && thrown === null) return { value };
+  let failure;
+  if (!g.exited) failure = "the program stopped the Nomi runtime: " + String(thrown);
+  else {
+    const lines = [/^runtime: out of memory.*$/m, /^fatal error: .*$/m]
+      .map((re) => re.exec(stderrHead)?.[0])
+      .filter(Boolean);
+    failure = "the program stopped the Nomi runtime:\n" + (lines.join("\n") || "the runtime exited with no message");
+  }
+  if (g === go) dead = true;
+  else if (runner?.go === g) runnerStopped(runner, failure);
+  return { failure };
+}
+
+// runnerStopped drops the drawing runner r, whose runtime stopped or a
+// call threw out of, and ends each run it held with failure, or with the
+// runtime's last words when it stopped between calls.
+function runnerStopped(r, failure) {
+  if (runner !== r) return;
+  runner = null;
+  if (!failure) {
+    const lines = [/^runtime: out of memory.*$/m, /^fatal error: .*$/m]
+      .map((re) => re.exec(stderrHead)?.[0])
+      .filter(Boolean);
+    failure = "the program stopped the Nomi runtime:\n" + (lines.join("\n") || "the runtime exited with no message");
+  }
+  for (const run of drawing.values()) {
+    run.ended = true;
+    if (!dead) callGo(() => self.nomiPictureEnd(run.key));
+    postMessage({ id: run.id, kind: "run", output: "", error: failure, stage: "run", written: {} });
+  }
+  drawing = new Map();
 }
 
 function handle(msg) {
@@ -192,26 +259,42 @@ function handle(msg) {
   if (dead) postMessage({ type: "exited" });
 }
 
-// A block that draws runs on in the Go runtime after nomiDraw returns: its
-// mains wait for each tick (cmd/nomi-wasm's draw.go). drawing holds its
-// pictures' runs by id, { events }, until each reports its end: events
-// are the functions the page's "display" messages for that id call
-// (stdcanvas.Browser.Events). One block's pictures run at a time;
-// nomiDraw stops the ones before.
+// A block that draws runs on in the drawing runner after its draw returns:
+// its mains wait for each tick (cmd/nomi-draw's draw.go). drawing holds its
+// pictures' runs by id, { id, key, events }, until each reports its end:
+// key is the compiler's for the picture (nomiBuildPicture), and events are
+// the functions the page's "display" messages for that id call
+// (stdcanvas.Browser.Events). One block's pictures run at a time; the
+// runner's draw stops the ones before.
 let drawing = new Map();
 
 // The canvases showing a still frame, by the page's key for each picture.
 const stills = new Map();
 
 function handleOne(msg) {
+  // A picture or a still frame waits for the drawing runner, and every
+  // message after it waits with it (holding).
+  if ((msg.op === "draw" || msg.op === "still") && !runner && !runnerFailure) {
+    holding = true;
+    queue.unshift(msg);
+    loadRunner()
+      .catch((err) => {
+        runnerFailure = "the Nomi drawing runner failed to load: " + String(err);
+      })
+      .finally(() => {
+        holding = false;
+        flush();
+      });
+    return;
+  }
   if (msg.op === "display") {
     const call = drawing.get(msg.id)?.events?.[msg.call];
-    if (typeof call === "function") callGo(() => call(...msg.args));
+    if (typeof call === "function") callGo(() => call(...msg.args), runner.go);
     return;
   }
   if (msg.op === "still") {
     // A block that draws shows its recorded first frame until the reader
-    // runs it, drawn as the program draws it (nomiStill). The worker keeps
+    // runs it, drawn as the program draws it (the runner's still). The worker keeps
     // the canvas, by the page's key for its picture, so that it is not
     // collected while the page shows it, and draws the frame again when
     // the browser gives the canvas back a drawing context it had taken
@@ -219,9 +302,11 @@ function handleOne(msg) {
     // canvas is blank.
     const still = { canvas: msg.canvas, frame: msg.frame };
     const draw = () => {
-      const r = callGo(() => self.nomiStill(still.canvas.getContext("2d"), still.frame));
+      if (!runner) return;
+      const r = callGo(() => runner.api.still(still.canvas.getContext("2d"), still.frame), runner.go);
       if (!r.failure && r.value) console.warn("nomi: a recorded frame does not draw: " + r.value);
     };
+    if (runnerFailure) console.warn("nomi: " + runnerFailure);
     stills.set(msg.key, still);
     still.canvas.addEventListener?.("contextrestored", () => {
       if (stills.get(msg.key) === still && !dead) draw();
@@ -370,17 +455,20 @@ function semOf(msg, source) {
 
 // comparedOf is how what a run shows compares with a goal lesson's goal,
 // from the answer of a "frame" run or a drawing run's compared call
-// (cmd/nomi-wasm's comparison).
+// (stdcanvas.Verdict.Answer).
 function comparedOf(c) {
   return { frame: c.frame || "", matches: !!c.matches, difference: c.difference || "", tick: c.tick || 0 };
 }
 
 // drawPictures starts a block's pictures (a "draw" message's), each a
-// program on its canvas, together on one clock (nomiDraw), which returns
-// while the programs wait for their next tick. Each picture's tokens come
-// first, as a run's do; one whose analysis stopped the runtime ends there.
-// A run's end comes later, through done, as the "run" answer a plain run
-// posts, its tests' report included. done can come before nomiDraw
+// program on its canvas, together on one clock (the drawing runner's
+// draw), which returns while the programs wait for their next tick. Each
+// picture's tokens come first, as a run's do, then the compiler compiles
+// it (nomiBuildPicture); one whose analysis stopped the runtime, or that
+// does not compile or cannot run there, ends there with the answer the
+// compiler gave. A run's end comes later, through done, after which the
+// compiler runs its tests (endPicture) and the "run" answer a plain run
+// posts follows, its tests' report included. done can come before draw
 // returns, for a goal that is no frame. Each frame drawn posts its tick,
 // and the output the program wrote at that tick when it is not the output
 // the run posted last, so a program that prints nothing, or the same at
@@ -394,52 +482,91 @@ function drawPictures(pictures) {
     postMessage({ id: p.id, kind: "start" });
     const sem = semOf(p, p.source);
     postMessage({ id: p.id, kind: "sem", semtokens: sem.semtokens, frame: sem.frame });
-    if (sem.failure) postMessage({ id: p.id, kind: "run", output: "", error: sem.failure, stage: "", written: {} });
-    else starting.push(p);
+    if (sem.failure) {
+      postMessage({ id: p.id, kind: "run", output: "", error: sem.failure, stage: "", written: {} });
+      continue;
+    }
+    if (runnerFailure) {
+      postMessage({ id: p.id, kind: "run", output: "", error: runnerFailure, stage: "run", written: {} });
+      continue;
+    }
+    const b = callGo(() => self.nomiBuildPicture(p.source));
+    const built = b.failure ? { output: "", error: b.failure, stage: "run" } : b.value;
+    if (!built.image) {
+      postRun(p.id, built);
+      continue;
+    }
+    starting.push({ p, built });
   }
   if (!starting.length) return;
-  const runs = starting.map((p) => ({ id: p.id, events: null, ended: false, output: null }));
-  const r = callGo(() =>
-    self.nomiDraw(
-      starting.map((p, i) => ({
-        source: p.source,
-        context: p.canvas.getContext("2d"),
-        goal: p.goal,
-        later: p.later || "",
-        page: {
-          presented(tick, output) {
-            if (output === runs[i].output) {
-              postMessage({ id: p.id, kind: "frame", tick });
-              return;
-            }
-            runs[i].output = output;
-            postMessage({ id: p.id, kind: "frame", tick, output });
+  const runs = starting.map(({ p, built }) => ({ id: p.id, key: built.key, events: null, ended: false, output: null }));
+  const r = callGo(
+    () =>
+      runner.api.draw(
+        starting.map(({ p, built }, i) => ({
+          image: built.image,
+          files: built.files,
+          dir: built.dir,
+          context: p.canvas.getContext("2d"),
+          goal: p.goal,
+          later: p.later || "",
+          page: {
+            presented(tick, output) {
+              if (output === runs[i].output) {
+                postMessage({ id: p.id, kind: "frame", tick });
+                return;
+              }
+              runs[i].output = output;
+              postMessage({ id: p.id, kind: "frame", tick, output });
+            },
+            drawn() {
+              postMessage({ id: p.id, kind: "drawn" });
+            },
+            compared(c) {
+              postMessage({ id: p.id, kind: "compared", compared: comparedOf(c) });
+            },
+            done(res) {
+              runs[i].ended = true;
+              if (drawing.get(p.id) === runs[i]) drawing.delete(p.id);
+              // The compiler runs the tests once the runner's call has
+              // returned, not inside it.
+              queueMicrotask(() => endPicture(runs[i], res));
+            },
           },
-          drawn() {
-            postMessage({ id: p.id, kind: "drawn" });
-          },
-          compared(c) {
-            postMessage({ id: p.id, kind: "compared", compared: comparedOf(c) });
-          },
-          done(res) {
-            runs[i].ended = true;
-            if (drawing.get(p.id) === runs[i]) drawing.delete(p.id);
-            const output = res.stage === "compile" ? "" : res.output;
-            postMessage({ id: p.id, kind: "run", output, error: res.error, stage: res.stage || "", written: {} });
-          },
-        },
-      })),
-    ),
+        })),
+      ),
+    runner.go,
   );
   if (r.failure) {
-    for (const p of starting) postMessage({ id: p.id, kind: "run", output: "", error: r.failure, stage: "run", written: {} });
+    for (const run of runs) {
+      if (run.ended) continue;
+      callGo(() => self.nomiPictureEnd(run.key));
+      postMessage({ id: run.id, kind: "run", output: "", error: r.failure, stage: "run", written: {} });
+    }
     return;
   }
-  // nomiDraw stopped the pictures before; the page sends them nothing more.
+  // The runner's draw stopped the pictures before; the page sends them
+  // nothing more.
   drawing = new Map();
   runs.forEach((run, i) => {
     if (run.ended || !r.value[i]) return;
     run.events = r.value[i];
     drawing.set(run.id, run);
   });
+}
+
+// endPicture ends run, whose main the drawing runner ran and which ended
+// as res says, { output, error }: the compiler runs its tests on that
+// output (nomiPictureEnd) and the run's answer is posted.
+function endPicture(run, res) {
+  if (dead) return;
+  const r = callGo(() => self.nomiPictureEnd(run.key, res.output, res.error));
+  postRun(run.id, r.failure ? { output: "", error: r.failure, stage: "run" } : r.value);
+  if (dead) postMessage({ type: "exited" });
+}
+
+// postRun posts res, a run's answer { output, error, stage }, for run id.
+function postRun(id, res) {
+  const output = res.stage === "compile" ? "" : res.output;
+  postMessage({ id, kind: "run", output, error: res.error, stage: res.stage || "", written: {} });
 }

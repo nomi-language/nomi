@@ -34,14 +34,14 @@ fn listen(port: Port) -> String
 end
 
 fn checked(n: Int) -> String
-    case Even.try_from(n)
+    case Even.option_from(n)
         Some(even) -> if even >= 1 and even <= 65535 then open(even) else "out of range"
         None       -> "odd"
     end
 end
 
 fn each(n: Int) -> String
-    Some(even) = Even.try_from(n) else return "odd"
+    Some(even) = Even.option_from(n) else return "odd"
     if even < 1 or even > 65535 then return "out of range"
     "${listen(even)}, ${named(even)}"
 end
@@ -63,7 +63,7 @@ end
 // Spec §4 *Value ranges*: an argument of a generic call whose expected type
 // gives its parameter a subtype converts to it when its range proves the
 // rule, so `Some(n)` and `Ok(n)` build an Option and a Result of the
-// subtype with no `try_from`, an intersection's member among them.
+// subtype with no `option_from`, an intersection's member among them.
 func TestSubtypeProof_AGenericCallsArgumentRuns(t *testing.T) {
 	const src = `import std::io
 

@@ -17,6 +17,12 @@ func operandShape(n ast.Node) string {
 		return operandShape(v.Expr)
 	case *ast.Unary:
 		return "(" + v.Op + " " + operandShape(v.Right) + ")"
+	case *ast.TryOp:
+		return "(try " + operandShape(v.Expr) + ")"
+	case *ast.Unwrap:
+		return "(must " + operandShape(v.Expr) + ")"
+	case *ast.Dbg:
+		return "(dbg " + operandShape(v.Expr) + ")"
 	case *ast.Binary:
 		return "(" + operandShape(v.Left) + " " + v.Op + " " + operandShape(v.Right) + ")"
 	case *ast.RangeLit:
@@ -68,7 +74,7 @@ func TestOperandNeedsParensIsTheParsersAnswer(t *testing.T) {
 		infix = append(infix, o.Text)
 		children = append(children, operand{o.Text, apply(o.Text, "b", "c")})
 	}
-	children = append(children, operand{"not", "not b"})
+	children = append(children, operand{"not", "not b"}, operand{"try", "try b"}, operand{"must", "must b"}, operand{"dbg", "dbg b"})
 
 	check := func(parent string, side token.Side, child operand, bare, grouped string) {
 		t.Helper()
@@ -96,10 +102,10 @@ func TestOperandNeedsParensIsTheParsersAnswer(t *testing.T) {
 			}
 		}
 	}
-	for _, parent := range []string{"-", "~~~", "not"} {
+	for _, parent := range []string{"-", "~~~", "not", "try", "must", "dbg"} {
 		prefix := parent
-		if parent == "not" {
-			prefix = "not "
+		if parent == "not" || parent == "try" || parent == "must" || parent == "dbg" {
+			prefix = parent + " "
 		}
 		for _, child := range children {
 			check(parent, token.PrefixOperand, child, prefix+child.src, prefix+"("+child.src+")")

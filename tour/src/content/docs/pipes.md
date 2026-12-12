@@ -211,10 +211,10 @@ the program keeps.
 <p class="tour-details-label">Fine print</p>
 
 - A `tap` body may end in `dbg`, as a `Unit` function body may.
-- A `?` inside the lambda exits the lambda, so its result is a `Result` or
+- A `try` inside the lambda exits the lambda, so its result is a `Result` or
   `Option`, not `Unit`, and the stage is rejected.
-- `tap?` is an error: `tap` passes its input on, so there is nothing for
-  the `?` to propagate. Use `then?`.
+- `try tap` is an error: `tap` passes its input on, so there is nothing for
+  the `try` to propagate. Use `try then`.
 
 Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 
@@ -222,14 +222,16 @@ Spec: [The `tap` stage](/spec/expressions/#the-tap-stage).
 
 ## Other stages
 
-A bare `dbg` stage prints the value and passes it on. A stage that starts
+A `dbg` stage prints the value and passes it on. In a pipe, `dbg` is always a
+stage of its own: `dbg xs |> f()` is an error, and `(dbg xs) |> f()` prints
+the head. A stage that starts
 with `not` negates the stage's result: `name |> not String.empty?()` is
 `not String.empty?(name)`.
 
-A [`?`](/pattern-matching/#passing-failures-up) after a stage unwraps its
-[`Option`](/reference/option/) or [`Result`](/reference/results/). It passes
-on the value inside a `Some` or an `Ok`. On `None` or `Err`, it returns that
-from the function straight away:
+A [`try`](/pattern-matching/#passing-failures-up) in front of a stage unwraps
+its [`Option`](/reference/option/) or [`Result`](/reference/results/). It
+passes on the value inside a `Some` or an `Ok`. On `None` or `Err`, it returns
+that from the function straight away:
 
 ```nomi-run
 fn main()
@@ -240,7 +242,7 @@ end
 fn parse(text: String) -> Option<Int>
     text
     |> String.trim()
-    |> String.to_int()?
+    |> try String.to_int()
     |> then &(&1 * 2)
     |> Some()
 end
@@ -250,9 +252,9 @@ dbg line 2: parse("  21  ") = Some(42)
 dbg line 3: parse("abc") = None
 -->
 
-When a `then` lambda's result is what can fail, write `then?`:
-`|> then? fn n -> half(n)` passes on the value inside, or returns the `None`
-or `Err` from the function.
+When a `then` lambda's result is what can fail, write `try then`:
+`|> try then fn n -> half(n)` passes on the value inside, or returns the
+`None` or `Err` from the function.
 
 An [assertion](/testing/#assertions) can check the result of a whole
 pipeline:

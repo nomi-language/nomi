@@ -54,7 +54,7 @@ type StandaloneCheck struct {
 // the one place a single file is built for a caller to check, since the
 // order has a trap. A build completes the declarations it is given with
 // the impl blocks the front end writes for them (SynthesizeUniversalDebug:
-// an opaque type's Debug, a subtype's `try_from` and `unchecked`) in a copy
+// an opaque type's Debug, a subtype's `option_from`) in a copy
 // it keeps. A caller that then typed and checked its own slice ran those
 // passes over declarations that lack the blocks: the written functions had
 // symbols and no types, a call of one did not resolve, and their bodies, a

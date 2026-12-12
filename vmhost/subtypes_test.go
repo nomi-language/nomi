@@ -42,16 +42,16 @@ func TestSubtype_ValidatedTypesRun(t *testing.T) {
 	p, err := LoadSource("main", subtypeSrc+`fn main()
     io.inspect(Email("a@b.c"))
     io.inspect(user(Email("a@b.c")))
-    io.inspect(Email.try_from("nope"))
-    io.inspect(Email.try_from("x@y"))
+    io.inspect(Email.option_from("nope"))
+    io.inspect(Email.option_from("x@y"))
     io.inspect(UserId(5))
-    io.inspect(UserId.try_from(0))
-    io.inspect(UserId.try_from(7))
+    io.inspect(UserId.option_from(0))
+    io.inspect(UserId.option_from(7))
     p: PositiveInt = 9
     io.inspect(UserId(p))
     io.inspect(half(p))
     io.inspect(half(8))
-    io.inspect(Strict.try_from(0))
+    io.inspect(Strict.option_from(0))
     io.inspect(third(p))
     io.inspect(third(6))
     xs: List<NonNegativeInt and NonZeroInt> = [1, 2]
@@ -89,7 +89,7 @@ func TestSubtype_ValidatedLiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.
 	}
 }
 
-func TestSubtype_TryFromRuns(t *testing.T) {
+func TestSubtype_OptionFromRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
 type Percent Int
@@ -106,9 +106,9 @@ type Kelvin Float
     when fn k -> k >= 0.0
 end
 
-impl TryFrom<Celsius> for Kelvin
-    fn try_from(Celsius(c)) -> Option<Kelvin>
-        Kelvin.try_from(c + 273.15)
+impl OptionFrom<Celsius> for Kelvin
+    fn option_from(Celsius(c)) -> Option<Kelvin>
+        Kelvin.option_from(c + 273.15)
     end
 end
 
@@ -117,8 +117,8 @@ enum Weekday
     Tuesday
 end
 
-impl TryFrom<Int> for Weekday
-    fn try_from(value: Int) -> Option<Weekday>
+impl OptionFrom<Int> for Weekday
+    fn option_from(value: Int) -> Option<Weekday>
         case value
             1 -> Some(Weekday.Monday)
             2 -> Some(Weekday.Tuesday)
@@ -127,8 +127,8 @@ impl TryFrom<Int> for Weekday
     end
 end
 
-fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
+fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+    T.option_from(n)
 end
 
 fn main()
@@ -140,8 +140,8 @@ fn main()
     io.inspect(u)
     w: Option<Weekday> = load(2)
     io.inspect(w)
-    io.inspect(Kelvin.try_from(Celsius(20.0)))
-    io.inspect(Kelvin.try_from(-1.0))
+    io.inspect(Kelvin.option_from(Celsius(20.0)))
+    io.inspect(Kelvin.option_from(-1.0))
 end
 `)
 	if err != nil {

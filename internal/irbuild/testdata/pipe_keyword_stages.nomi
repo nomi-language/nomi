@@ -167,7 +167,7 @@ fn propagate(s: String) -> Result<Int, String>
         s
         |> case
             "" -> 0
-            _  -> parse_id(s)?
+            _  -> try parse_id(s)
         end
 
     Ok(doubled * 2)

@@ -37,7 +37,7 @@ var headerWords = map[string]bool{"loop": true, "concurrent": true, "group": tru
 // a `(` or a comma opens data.
 var beforeBodyBrace = map[token.TokenType]bool{
 	token.IDENT: true, token.TYPE_IDENT: true, token.RPAREN: true, token.RBRACKET: true,
-	token.GT: true, token.STRING_LITERAL: true, token.STRING_END: true, token.QUESTION: true,
+	token.GT: true, token.STRING_LITERAL: true, token.STRING_END: true,
 	token.IMPORT: true, token.ELSE: true, token.BEGIN: true, token.SELF: true,
 }
 

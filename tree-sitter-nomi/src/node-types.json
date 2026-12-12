@@ -18680,16 +18680,6 @@
           }
         ]
       }
-    },
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "question",
-          "named": true
-        }
-      ]
     }
   },
   {
@@ -18880,6 +18870,10 @@
             "named": true
           },
           {
+            "type": "pipe_if_expression",
+            "named": true
+          },
+          {
             "type": "placeholder",
             "named": true
           },
@@ -18924,6 +18918,10 @@
             "named": true
           },
           {
+            "type": "then_stage",
+            "named": true
+          },
+          {
             "type": "todo_expression",
             "named": true
           },
@@ -18965,16 +18963,6 @@
           }
         ]
       }
-    },
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "question",
-          "named": true
-        }
-      ]
     }
   },
   {
@@ -20217,6 +20205,10 @@
             "named": true
           },
           {
+            "type": "pipe_if_expression",
+            "named": true
+          },
+          {
             "type": "placeholder",
             "named": true
           },
@@ -20261,6 +20253,10 @@
             "named": true
           },
           {
+            "type": "then_stage",
+            "named": true
+          },
+          {
             "type": "todo_expression",
             "named": true
           },
@@ -20302,16 +20298,6 @@
           }
         ]
       }
-    },
-    "children": {
-      "multiple": false,
-      "required": true,
-      "types": [
-        {
-          "type": "bang",
-          "named": true
-        }
-      ]
     }
   },
   {
@@ -20998,10 +20984,6 @@
     "named": true
   },
   {
-    "type": "bang",
-    "named": true
-  },
-  {
     "type": "begin",
     "named": false
   },
@@ -21138,6 +21120,10 @@
     "named": true
   },
   {
+    "type": "must",
+    "named": false
+  },
+  {
     "type": "not",
     "named": false
   },
@@ -21179,10 +21165,6 @@
   },
   {
     "type": "pub",
-    "named": true
-  },
-  {
-    "type": "question",
     "named": true
   },
   {
@@ -21251,6 +21233,10 @@
   },
   {
     "type": "true",
+    "named": false
+  },
+  {
+    "type": "try",
     "named": false
   },
   {

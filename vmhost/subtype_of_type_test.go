@@ -11,7 +11,7 @@ import (
 )
 
 // A subtype of a `type` is written as that type's literal (spec §3 *Literal
-// forms*, §4 *Literals, `try_from` and `unchecked`*): the type's named
+// forms*, §4 *Literals and `option_from`*): the type's named
 // literal and its call form on a literal, where the subtype is expected or
 // in the subtype's call form, the unnamed literal for a type over a list,
 // vector, set or map, and the subtype's own name in front of what the
@@ -162,7 +162,7 @@ func TestSubtypeOfType_EveryLiteralFormRuns(t *testing.T) {
     dbg found
     dbg (describe(Ids[1, 2]), describe(Ids[7]), describe(Ids[]), describe(Ids[1, 2, 3]))
     dbg (rank(UserId(4)), rank(UserId(40)))
-    dbg (a == UserId(5), One[1] == Few[1], Admin.try_from(UserId(50)))
+    dbg (a == UserId(5), One[1] == Few[1], Admin.option_from(UserId(50)))
     FewIds[first, ..] = FewIds[8, 9] else return
     dbg first
 end
@@ -399,7 +399,7 @@ end
     t: Top = Outer(["g"])
     dbg t
     dbg Low(Id(5))
-    dbg Sub.try_from(Over(["a", "b"]))
+    dbg Sub.option_from(Over(["a", "b"]))
 end
 `
 	p, err := LoadSource("main", decls+sound)
@@ -419,7 +419,7 @@ end
 		`dbg line 40: Outer(["f"]) = Outer(Over(["f"]))`,
 		`dbg line 42: t = Outer(Over(["g"]))`,
 		`dbg line 43: Low(Id(5)) = Id(5)`,
-		`dbg line 44: Sub.try_from(Over(["a", "b"])) = None`,
+		`dbg line 44: Sub.option_from(Over(["a", "b"])) = None`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -486,7 +486,7 @@ end
     dbg Outer(Held({low: 1, high: 6}))
     n: Lowest = Held({low: 2, high: 7})
     dbg n
-    dbg Low.try_from(Held({low: 9, high: 9}))
+    dbg Low.option_from(Held({low: 9, high: 9}))
 end
 `
 	p, err := LoadSource("main", decls+sound)
@@ -503,7 +503,7 @@ end
 		`dbg line 28: m = Held(Span{low: 2, high: 5})`,
 		`dbg line 29: Outer(Held({low: 1, high: 6})) = Outer(Held(Span{low: 1, high: 6}))`,
 		`dbg line 31: n = Held(Span{low: 2, high: 7})`,
-		`dbg line 32: Low.try_from(Held({low: 9, high: 9})) = None`,
+		`dbg line 32: Low.option_from(Held({low: 9, high: 9})) = None`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
@@ -559,7 +559,7 @@ end
 `
 	ds := literalDiagnostics(t, decls+"fn main()\n    dbg Top([\"a\"])\nend\n")
 	const want = "type mismatch: expected Top, got List<String>"
-	const hint = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.try_from(...)`"
+	const hint = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`"
 	if len(ds) != 1 || ds[0].Message != want {
 		t.Fatalf("diagnostics = %v, want one reading %q", ds, want)
 	}

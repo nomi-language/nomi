@@ -152,7 +152,7 @@ end
 /// returns what it returned with the files afterward. Nothing touches the
 /// disk. If `body` traps, the trap propagates.
 //! ran = run(Sandbox{files: {"in.txt" => "b\na\n"}}, fn ->
-//!     names = Result.collect(fs.lines("in.txt"))?
+//!     names = try Result.collect(fs.lines("in.txt"))
 //!     fs.write_text("out.txt", String.join(Iter.sort(names), ","))
 //! end)
 //!
@@ -181,7 +181,7 @@ end
 //! d = dir(Sandbox{files: {"in.txt" => "b\na\n"}})
 //! defer Dir.close(d)
 //!
-//! names = Result.collect(Dir.lines(d, "in.txt"))!
+//! names = must Result.collect(Dir.lines(d, "in.txt"))
 //! assert Dir.write_text(d, "out.txt", String.join(Iter.sort(names), ",")) == Ok(Unit)
 //! assert Dir.read_text(d, "out.txt") == Ok("a,b")
 //!
@@ -277,7 +277,7 @@ end
 //! assert run(Sandbox{}, fn -> conformance("/work")).value == []
 //!
 //! fn on_disk() -> Result<List<ConformanceFailure>, Error>
-//!     dir = fs.make_temp_dir()?
+//!     dir = try fs.make_temp_dir()
 //!     defer fs.remove_all_quietly(dir)
 //!     Ok(conformance(dir))
 //! end
@@ -449,9 +449,9 @@ end
 
 // An atomic write of p that fails after writing part of its contents.
 fn abandoned_write(p: String) -> Result<Unit, Error>
-    w = fs.create(p, mode: WriteMode.ReplaceAtomically)?
+    w = try fs.create(p, mode: WriteMode.ReplaceAtomically)
     defer Writer.discard(w)
-    Writer.write_text(w, "half")?
+    try Writer.write_text(w, "half")
     Err(Error.TimedOut)
 end
 
@@ -1249,13 +1249,13 @@ end
 fn rule_lock_handles(dir: String) -> Option<String>
     on_two_handles(path.join(dir, "db"), fn a, b ->
         first([
-            check("exclusive", fs.try_lock(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
-            check("shared beside it", fs.try_lock(b, LockMode.Shared), Ok(LockAttempt.Busy)),
-            check("exclusive beside it", fs.try_lock(b, LockMode.Exclusive), Ok(LockAttempt.Busy)),
+            check("exclusive", fs.lock_now(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
+            check("shared beside it", fs.lock_now(b, LockMode.Shared), Ok(LockAttempt.Busy)),
+            check("exclusive beside it", fs.lock_now(b, LockMode.Exclusive), Ok(LockAttempt.Busy)),
             check("unlock", fs.unlock(a), Ok(Unit)),
             check(
                 "exclusive after the unlock",
-                fs.try_lock(b, LockMode.Exclusive),
+                fs.lock_now(b, LockMode.Exclusive),
                 Ok(LockAttempt.Acquired),
             ),
         ])
@@ -1265,11 +1265,11 @@ end
 fn rule_lock_shared(dir: String) -> Option<String>
     on_two_handles(path.join(dir, "db"), fn a, b ->
         first([
-            check("shared",           fs.try_lock(a, LockMode.Shared), Ok(LockAttempt.Acquired)),
-            check("shared beside it", fs.try_lock(b, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            check("shared",           fs.lock_now(a, LockMode.Shared), Ok(LockAttempt.Acquired)),
+            check("shared beside it", fs.lock_now(b, LockMode.Shared), Ok(LockAttempt.Acquired)),
             check(
                 "exclusive beside a shared one",
-                fs.try_lock(a, LockMode.Exclusive),
+                fs.lock_now(a, LockMode.Exclusive),
                 Ok(LockAttempt.Busy),
             ),
         ])
@@ -1281,27 +1281,27 @@ fn rule_lock_ranges(dir: String) -> Option<String>
         first([
             check(
                 "the first ten bytes",
-                fs.try_lock(a, LockMode.Exclusive, length: Some(10)),
+                fs.lock_now(a, LockMode.Exclusive, length: Some(10)),
                 Ok(LockAttempt.Acquired),
             ),
             check(
                 "the next ten",
-                fs.try_lock(b, LockMode.Exclusive, start: 10, length: Some(10)),
+                fs.lock_now(b, LockMode.Exclusive, start: 10, length: Some(10)),
                 Ok(LockAttempt.Acquired),
             ),
             check(
                 "bytes across both",
-                fs.try_lock(b, LockMode.Shared, start: 5, length: Some(10)),
+                fs.lock_now(b, LockMode.Shared, start: 5, length: Some(10)),
                 Ok(LockAttempt.Busy),
             ),
             check(
                 "every byte past the end",
-                fs.try_lock(a, LockMode.Exclusive, start: 1000),
+                fs.lock_now(a, LockMode.Exclusive, start: 1000),
                 Ok(LockAttempt.Acquired),
             ),
             check(
                 "a byte among them",
-                fs.try_lock(b, LockMode.Shared, start: 2000, length: Some(1)),
+                fs.lock_now(b, LockMode.Shared, start: 2000, length: Some(1)),
                 Ok(LockAttempt.Busy),
             ),
         ])
@@ -1311,7 +1311,7 @@ end
 fn rule_lock_close(dir: String) -> Option<String>
     on_two_handles(path.join(dir, "db"), fn a, b ->
         first([
-            check("exclusive", fs.try_lock(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
+            check("exclusive", fs.lock_now(a, LockMode.Exclusive), Ok(LockAttempt.Acquired)),
             check("close",     File.close(a),                      Ok(Unit)),
             check(
                 "exclusive after the close",
@@ -1355,10 +1355,10 @@ fn rule_lock_read_only(dir: String) -> Option<String>
                 check("write the file", written, Ok(Unit)),
                 check(
                     "exclusive",
-                    fs.try_lock(f, LockMode.Exclusive),
+                    fs.lock_now(f, LockMode.Exclusive),
                     Err(Error.PermissionDenied{path: p}),
                 ),
-                check("shared", fs.try_lock(f, LockMode.Shared), Ok(LockAttempt.Acquired)),
+                check("shared", fs.lock_now(f, LockMode.Shared), Ok(LockAttempt.Acquired)),
             ])
     end
 end
@@ -1369,8 +1369,8 @@ fn rule_within(dir: String) -> Option<String>
     inside =
         fn ->
             fs.within(site, fn ->
-                fs.write_text("new.txt", "n")?
-                fs.create_dir("sub")?
+                try fs.write_text("new.txt", "n")
+                try fs.create_dir("sub")
 
                 Ok([
                     fs.read_text("index.txt"),
@@ -1491,7 +1491,7 @@ end
 /// What `read` answers in the directory `name` under `d`, opened as a Dir
 /// of its own.
 fn in_subdir(d: Dir, name: String, read: (Dir) -> Result<String, Error>) -> Result<String, Error>
-    sub = Dir.subdir(d, name)?
+    sub = try Dir.subdir(d, name)
     defer Dir.close(sub)
     read(sub)
 end
@@ -1530,7 +1530,7 @@ fn rule_dir_reach(dir: String) -> Option<String>
             check(
                 "a subdir",
                 in_subdir(d, "sub", fn sub ->
-                    Dir.write_text(sub, "z.txt", "z")?
+                    try Dir.write_text(sub, "z.txt", "z")
                     Dir.read_text(sub, "z.txt")
                 end),
                 Ok("z"),

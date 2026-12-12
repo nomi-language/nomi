@@ -7,43 +7,41 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The functions every subtype, validated struct, validated type and
+// The `option_from` every subtype, validated struct, validated type and
 // `type` over a subtype has (spec §4 *Subtypes*, *Validated types*), written
 // by the front end as an inherent `impl` block in the declaring file, so
-// they check, lower, link and show in an editor as functions written there:
+// it checks, lowers, links and shows in an editor as a function written
+// there:
 //
 //	impl Port
-//	    pub fn try_from(value: Int) -> Option<Port>
+//	    pub fn option_from(value: Int) -> Option<Port>
 //	        rule: (Int) -> Bool = <the declared rule>
 //	        case <Int's check of value>
 //	            Some(parent) -> if <rule(parent), False when it traps> then Some(<Port from parent>) else None
 //	            _ -> None
 //	        end
 //	    end
-//
-//	    fn unchecked(value: Int) -> Port
-//	        <Port from value>
-//	    end
 //	end
 //
-// `try_from` has the type's visibility. `unchecked` is private to the
-// declaring file. Its parameter is the subtype's base
-// (ast.SubtypeBaseType), which the declaring file need not import. A
-// `type`'s `try_from` is instead its `impl TryFrom<base> for T` (tryFromImpl),
-// and the blocks of a `type` with no rule of its own are withheld until
-// names resolve (releaseWithheldSubtype).
+// `option_from` has the type's visibility. Its parameter is the subtype's
+// base (ast.SubtypeBaseType), which the declaring file need not import.
+// `<Port from parent>` is an ast.UncheckedSubtype, which builds the value
+// once the rules hold; no source spells it. A `type`'s `option_from` is
+// instead its `impl OptionFrom<base> for T` (optionFromImpl), and the block of a
+// `type` with no rule of its own is withheld until names resolve
+// (releaseWithheldSubtype).
 //
 // The parent's check (ast.SubtypeParentCheck) is the parent's own
-// `try_from` when the parent is a subtype, so a chain checks every rule
+// `option_from` when the parent is a subtype, so a chain checks every rule
 // from the base up, and `Some(value)` when it is the base; a subtype of
 // several parents, `subtype PositiveInt NonNegativeInt and NonZeroInt`,
 // checks each in the order written, nesting a `case` per parent
 // after the first, and its rule takes the first parent's value. A rule two
 // parents share through their own parents runs once for each, since a
-// rule is reached only through its type's `try_from`; it is pure, so that
+// rule is reached only through its type's `option_from`; it is pure, so that
 // costs time and changes nothing else; which one is the
 // checker's to say, since a parent declared in another file is no syntax
-// here. A validated struct has no parent: its `try_from` builds the value
+// here. A validated struct has no parent: its `option_from` builds the value
 // from the record of its fields and checks the rule on it.
 //
 // The rule node is the declaration's own, placed in the binding's value, so
@@ -54,17 +52,18 @@ import (
 // validated struct's Debug takes few.
 
 // subtypeSynthOffset is how far into the declaration's synthKindAutoDebug
-// slot the subtype's functions start.
+// slot the subtype's `option_from` starts.
 const subtypeSynthOffset = synthLineStride / 2
 
-// synthesizeSubtypes answers the impl block of `try_from` and
-// `unchecked` for each subtype among nodes, a file's top-level
-// declarations, indexed as SynthesizeUniversalDebug indexes them.
+// synthesizeSubtypes answers the impl block of `option_from` for each subtype
+// among nodes, a file's top-level declarations, indexed as
+// SynthesizeUniversalDebug indexes them.
 func synthesizeSubtypes(nodes []ast.Node, index []int) []ast.Node {
 	done := map[string]bool{}
 	for _, n := range nodes {
-		// Idempotent: a block this pass wrote before is in nodes already.
-		if ib, ok := n.(*ast.ImplBlock); ok && ib.Interface == nil && ib.SynthOriginLine != 0 && IsSynthesizedLine(ib.Line) {
+		// Idempotent: a block this pass wrote before is in nodes already,
+		// inherent or a `type`'s OptionFrom impl.
+		if ib, ok := n.(*ast.ImplBlock); ok && ib.SynthOriginLine != 0 && IsSynthesizedLine(ib.Line) && (ib.Interface == nil || TypeExprBaseName(ib.Interface) == "OptionFrom") {
 			done[TypeExprBaseName(ib.Receiver)] = true
 		}
 	}
@@ -96,15 +95,14 @@ func synthesizeSubtypes(nodes []ast.Node, index []int) []ast.Node {
 			}
 			block = subtypeImpl(subtypeHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}, d.Visibility, d.Rule, parents, synthSiteOf(index[i], n))
 			if block != nil && !d.Subtype {
-				// The type implements `TryFrom` of its base because of the
-				// rule in its chain: `try_from` is that impl's, and
-				// `unchecked` stays the type's own.
-				impl := tryFromImpl(block, d)
+				// The type implements `OptionFrom` of its base because of the
+				// rule in its chain: `option_from` is that impl's.
+				impl := optionFromImpl(block, d)
 				if withhold {
 					impl.Withhold()
-					block.Withhold()
 				}
 				out = append(out, impl)
+				continue
 			}
 		case *ast.StructDef:
 			if d.Rule == nil || len(d.TypeParams) > 0 {
@@ -161,44 +159,34 @@ func couldNameSubtype(te ast.TypeExpr, params []ast.TypeParam) bool {
 	return true
 }
 
-// tryFromImpl moves the `try_from` of block, the generated functions of
-// the `type` d, into `impl TryFrom<base(d)> for d`, which the type has
-// because of its rule (spec §4 *Validated types*), and leaves `unchecked`
-// in block.
-func tryFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
-	var tryFrom *ast.FuncDef
-	var rest []ast.Node
-	for _, item := range block.Items {
-		if fd, ok := item.(*ast.FuncDef); ok && fd.Name == "try_from" {
-			tryFrom = fd
-			continue
-		}
-		rest = append(rest, item)
-	}
-	block.Items = rest
-	// The header on a line of its own, past the two uniquifyPositions
-	// gives the functions, so its names' references collide with none.
-	line := tryFrom.Line + 2
-	tryFrom.Visibility = ast.Internal
-	tryFrom.Doc = fmt.Sprintf("`TryFrom.try_from` for %s, which its rule supplies: `Some` of the value when it satisfies %s's rules, `None` when it does not.", d.Name, d.Name)
-	if p := &tryFrom.Params[0]; p.Name != tryFromParam {
+// optionFromImpl answers the `option_from` of block, the generated block of the
+// `type` d, as `impl OptionFrom<base(d)> for d`, which the type has because
+// of its rule (spec §4 *Validated types*).
+func optionFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
+	optionFrom := block.Items[0].(*ast.FuncDef)
+	// The header on a line of its own, past the one uniquifyPositions
+	// gives the function, so its names' references collide with none.
+	line := optionFrom.Line + 2
+	optionFrom.Visibility = ast.Internal
+	optionFrom.Doc = fmt.Sprintf("`OptionFrom.option_from` for %s, which its rule supplies: `Some` of the value when it satisfies %s's rules, `None` when it does not.", d.Name, d.Name)
+	if p := &optionFrom.Params[0]; p.Name != optionFromParam {
 		// The rule names `value`, which a parameter of that name would
 		// shadow inside the function. The parameter keeps the interface's
 		// name, which an impl's parameter must have and a call's named
 		// argument uses, and binds the value under the fresh one.
 		p.Destructure = &ast.IdentPattern{Name: p.Name, Line: p.Line, Col: p.Col}
-		p.Name = tryFromParam
+		p.Name = optionFromParam
 	}
 	// A generic type's impl is generic over its parameters, which the
 	// function then names as the block's rather than declaring them.
-	where := tryFrom.WhereClauses
-	tryFrom.TypeParams, tryFrom.WhereClauses = nil, nil
+	where := optionFrom.WhereClauses
+	optionFrom.TypeParams, optionFrom.WhereClauses = nil, nil
 	head := subtypeHead{name: d.Name, typeParams: d.TypeParams, where: d.WhereClauses}
 	return &ast.ImplBlock{
-		Interface:       &ast.GenericType{Name: "TryFrom", Params: []ast.TypeExpr{head.base(line, 2)}, Line: line, Col: 1},
+		Interface:       &ast.GenericType{Name: "OptionFrom", Params: []ast.TypeExpr{head.base(line, 2)}, Line: line, Col: 1},
 		Receiver:        head.self(line, 3),
 		WhereClauses:    where,
-		Items:           []ast.Node{tryFrom},
+		Items:           []ast.Node{optionFrom},
 		Line:            line,
 		Col:             1,
 		SynthOriginLine: block.SynthOriginLine,
@@ -206,15 +194,15 @@ func tryFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
 	}
 }
 
-// providedConversion answers fn as one of the functions this pass writes,
-// a `try_from` or an `unchecked`, and nil for any other function. Each
-// builds a value of its type from something else, so for an opaque type it
-// is construction, private to the defining file as the type's call form
-// is (refuseProvidedConversion). A `try_from` the file writes itself, in
-// an `impl TryFrom<E>` of its own, is the file's public function.
+// providedConversion answers fn as the `option_from` this pass writes, and
+// nil for any other function. It builds a value of its type from
+// something else, so for an opaque type it is construction, private to
+// the defining file as the type's call form is (refuseProvidedConversion).
+// An `option_from` the file writes itself, in an `impl OptionFrom<E>` of its own,
+// is the file's public function.
 func providedConversion(fn ast.Node) *ast.FuncDef {
 	fd, ok := fn.(*ast.FuncDef)
-	if !ok || !IsSynthesizedLine(fd.Line) || (fd.Name != "try_from" && fd.Name != "unchecked") {
+	if !ok || !IsSynthesizedLine(fd.Line) || fd.Name != "option_from" {
 		return nil
 	}
 	return fd
@@ -224,8 +212,8 @@ func providedConversion(fn ast.Node) *ast.FuncDef {
 // conversion this pass provides (providedConversion) for an opaque type
 // this file may not build (refuseOpaqueConstruction). recv is the type the
 // checker called the function for, nil where it records none; then the
-// built type is read from fnType, the function's type, whose result is the
-// type for `unchecked` and an `Option` of it for `try_from`.
+// built type is read from fnType, the function's type, whose result is an
+// `Option` of it.
 func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Type) {
 	fd := providedConversion(fn)
 	if fd == nil {
@@ -238,7 +226,7 @@ func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Ty
 			return
 		}
 		built = resolveTypeVar(ft.Return)
-		if m, isOption := built.(*EnumType); isOption && fd.Name == "try_from" && len(m.TypeArgs) == 1 {
+		if m, isOption := built.(*EnumType); isOption && len(m.TypeArgs) == 1 {
 			built = m.TypeArgs[0]
 		}
 	}
@@ -247,10 +235,10 @@ func (c *checker) refuseProvidedConversion(pos Pos, fn ast.Node, recv, fnType Ty
 
 // refuseProvidedConversionCalls is refuseProvidedConversion at each call
 // this check recorded, of the function its callee reaches once the call's
-// impl is chosen (settleCallees): `Kelvin.try_from(1.0)` reaches the
-// provided `TryFrom<Float>` impl where Kelvin's file writes `impl
-// TryFrom<Celsius>` too. A call through the interface,
-// `TryFrom.try_from(7)` where an `Option<Pct>` is expected, demands Pct's
+// impl is chosen (settleCallees): `Kelvin.option_from(1.0)` reaches the
+// provided `OptionFrom<Float>` impl where Kelvin's file writes `impl
+// OptionFrom<Celsius>` too. A call through the interface,
+// `OptionFrom.option_from(7)` where an `Option<Pct>` is expected, demands Pct's
 // impl, which outside Pct's file it does not have (opaque_bounds.go).
 func (c *checker) refuseProvidedConversionCalls() {
 	for _, n := range c.recordedCalls {
@@ -265,11 +253,11 @@ func (c *checker) refuseProvidedConversionCalls() {
 		}
 		if rc.Callee.Copy != nil {
 			// A call through a local copy, `f(3)` after `f =
-			// Pct.try_from`: the copy was refused where it was made.
+			// Pct.option_from`: the copy was refused where it was made.
 			continue
 		}
 		if acc, ok := call.Func.(*ast.FieldAccess); ok && c.fa.qualifierOf(acc.Object).Kind == QualInterface {
-			// `TryFrom.try_from(7)` demands Pct's TryFrom impl, which
+			// `OptionFrom.option_from(7)` demands Pct's OptionFrom impl, which
 			// does not count outside Pct's file (opaque_bounds.go).
 			continue
 		}
@@ -285,9 +273,9 @@ func (c *checker) refuseProvidedConversionCalls() {
 	}
 }
 
-// tryFromParam is the name `TryFrom.try_from` gives its parameter
+// optionFromParam is the name `OptionFrom.option_from` gives its parameter
 // (std/convert.nomi), which an impl's parameter must have.
-const tryFromParam = "value"
+const optionFromParam = "value"
 
 // isDistinctSubtypeDecl reports whether n declares a subtype.
 func isDistinctSubtypeDecl(n ast.Node) bool {
@@ -295,9 +283,9 @@ func isDistinctSubtypeDecl(n ast.Node) bool {
 	return ok && td.Subtype && td.InnerTypeExpr != nil
 }
 
-// subtypeHead is what a subtype's generated functions are generic
+// subtypeHead is what a subtype's generated `option_from` is generic
 // over: its name, and a generic subtype's type parameters and their
-// bounds, which each function declares as its own, as std's functions on a
+// bounds, which the function declares as its own, as std's functions on a
 // generic type do (`impl List<T>` with `fn length<T>(...)`), so a call
 // instantiates it.
 type subtypeHead struct {
@@ -348,40 +336,24 @@ func (h subtypeHead) generic(fd *ast.FuncDef, line, col int) {
 // subtypeImpl builds the block for the subtype head names with rule
 // and, for a distinct subtype, the parents it narrows, its first first.
 func subtypeImpl(head subtypeHead, vis ast.Visibility, rule ast.Node, parents []ast.TypeExpr, site synthSite) *ast.ImplBlock {
-	name := head.name
 	line := site.base(synthKindAutoDebug) + subtypeSynthOffset
 	col := 1
 	names := freshSubtypeNames(rule)
-	tryFrom := subtypeTryFrom(head, vis, rule != nil, parents, names, line, col)
-	if tryFrom == nil {
+	optionFrom := subtypeOptionFrom(head, vis, rule != nil, parents, names, line, col)
+	if optionFrom == nil {
 		return nil
-	}
-	unchecked := &ast.FuncDef{
-		Name:           "unchecked",
-		Visibility:     ast.Private,
-		Params:         []ast.Param{{Name: names.value, TypeAnnotation: head.base(line, col), Line: line, Col: col}},
-		ReturnTypeExpr: head.self(line, col),
-		Body: &ast.Block{
-			Stmts: []ast.Node{exprStmt(&ast.UncheckedSubtype{Subtype: name, Value: identExpr(names.value, line, col), Line: line, Col: col}, line, col)},
-			Line:  line,
-			Col:   col,
-		},
-		Line: line,
-		Col:  col,
 	}
 	// The binding's value is a placeholder while positions are handed out,
 	// so the rule keeps its own.
-	binding, _ := tryFrom.Body.Stmts[0].(*ast.Binding)
-	head.generic(tryFrom, line, col)
-	head.generic(unchecked, line, col)
-	uniquifyPositions(tryFrom, line)
-	uniquifyPositions(unchecked, line+1)
+	binding, _ := optionFrom.Body.Stmts[0].(*ast.Binding)
+	head.generic(optionFrom, line, col)
+	uniquifyPositions(optionFrom, line)
 	if rule != nil && binding != nil {
 		binding.Value = rule
 	}
 	return &ast.ImplBlock{
 		Receiver:        head.self(line, col),
-		Items:           []ast.Node{tryFrom, unchecked},
+		Items:           []ast.Node{optionFrom},
 		Line:            line,
 		Col:             col,
 		SynthOriginLine: site.line,
@@ -389,7 +361,7 @@ func subtypeImpl(head subtypeHead, vis ast.Visibility, rule ast.Node, parents []
 	}
 }
 
-// subtypeNames are the local names a generated `try_from` binds, chosen
+// subtypeNames are the local names a generated `option_from` binds, chosen
 // so none is a name the rule reads: the rule is checked inside the function,
 // and a parameter named as a constant it reads would shadow it.
 type subtypeNames struct {
@@ -416,11 +388,11 @@ func freshSubtypeNames(rule ast.Node) subtypeNames {
 	return subtypeNames{value: fresh("value"), parent: fresh("parent"), rule: fresh("rule")}
 }
 
-// subtypeTryFrom builds `try_from` with a placeholder for the rule. A
+// subtypeOptionFrom builds `option_from` with a placeholder for the rule. A
 // validated struct (no parents) checks the value it builds from the record
 // of its fields; a distinct subtype checks each parent's rules first, in
 // the order they are written, and its rule takes its first parent.
-func subtypeTryFrom(head subtypeHead, vis ast.Visibility, hasRule bool, parents []ast.TypeExpr, names subtypeNames, line, col int) *ast.FuncDef {
+func subtypeOptionFrom(head subtypeHead, vis ast.Visibility, hasRule bool, parents []ast.TypeExpr, names subtypeNames, line, col int) *ast.FuncDef {
 	name := head.name
 	self := func() ast.TypeExpr { return head.self(line, col) }
 	optionSelf := &ast.GenericType{Name: "Option", Params: []ast.TypeExpr{self()}, Line: line, Col: col}
@@ -521,7 +493,7 @@ func subtypeTryFrom(head subtypeHead, vis ast.Visibility, hasRule bool, parents 
 		stmts = append([]ast.Node{binding}, stmts...)
 	}
 	return &ast.FuncDef{
-		Name:           "try_from",
+		Name:           "option_from",
 		Doc:            fmt.Sprintf("`Some` of the value when it satisfies %s's rules, `None` when it does not.", name),
 		Visibility:     vis,
 		Params:         []ast.Param{{Name: names.value, TypeAnnotation: head.base(line, col), Line: line, Col: col}},
@@ -532,7 +504,7 @@ func subtypeTryFrom(head subtypeHead, vis ast.Visibility, hasRule bool, parents 
 	}
 }
 
-// subtypeParentCall is `Parent.try_from(value)`, or nil for a parent that
+// subtypeParentCall is `Parent.option_from(value)`, or nil for a parent that
 // names no type that could be a subtype (a tuple or function type), which
 // the checker then reads as the base.
 func subtypeParentCall(parent ast.TypeExpr, value string, line, col int) ast.Node {
@@ -541,7 +513,7 @@ func subtypeParentCall(parent ast.TypeExpr, value string, line, col int) ast.Nod
 	case *ast.SimpleType:
 		owner = &ast.TypeIdent{Name: p.Name, Line: line, Col: col}
 	case *ast.GenericType:
-		// `NonEmptyList<T>`: its `try_from` is generic, and the value
+		// `NonEmptyList<T>`: its `option_from` is generic, and the value
 		// solves its type arguments.
 		owner = &ast.TypeIdent{Name: p.Name, Line: line, Col: col}
 	case *ast.QualifiedType:
@@ -558,7 +530,7 @@ func subtypeParentCall(parent ast.TypeExpr, value string, line, col int) ast.Nod
 	default:
 		return nil
 	}
-	return &ast.Call{Func: fieldAccess(owner, "try_from", line, col), Args: []ast.Node{identExpr(value, line, col)}, Line: line, Col: col}
+	return &ast.Call{Func: fieldAccess(owner, "option_from", line, col), Args: []ast.Node{identExpr(value, line, col)}, Line: line, Col: col}
 }
 
 // cloneSubtypeParent copies a subtype's parent type expression at the

@@ -355,11 +355,11 @@ func endsInOpenLambda(n ast.Node) bool {
 	case *ast.Binary:
 		return endsInOpenLambda(v.Right)
 	case *ast.TryOp:
-		return false
+		return v.Expr != nil && endsInOpenLambda(v.Expr)
 	case *ast.Dbg:
 		return v.Expr != nil && endsInOpenLambda(v.Expr)
 	case *ast.Unwrap:
-		return false
+		return endsInOpenLambda(v.Expr)
 	case *ast.Assertion:
 		return v.Expr != nil && endsInOpenLambda(v.Expr)
 	}
@@ -373,16 +373,19 @@ func endsInOpenLambda(n ast.Node) bool {
 //
 // A stage that ends in a lambda's bare body is parenthesized when another
 // stage follows, since the body would take that stage in: the parser builds
-// `x |> dbg fn -> y` as the stages `fn -> y` and `dbg`, and
-// `x |> fn -> y |> dbg` reads as one lambda whose body is `y |> dbg`.
+// `x |> assert fn -> y` as the stages `fn -> y` and `assert`, and
+// `x |> fn -> y |> assert` reads as one lambda whose body is `y |> assert`.
 //
-// A stage unwrapped with `!` is the Unwrap, and the parentheses are under
-// it: `x |> (f())!` keeps them as `x |> (f())` does.
+// A `must` stage is the Unwrap, and the parentheses are under it:
+// `x |> must (f())` keeps them as `x |> (f())` does. An `if` stage under
+// `must` or `try` that a stage follows is written in block form, as an `if`
+// stage is (pipeStage).
 func emitStage(n ast.Node, more bool) Doc {
 	if u, ok := n.(*ast.Unwrap); ok {
-		if g, ok := u.Expr.(*ast.GroupedExpr); ok && g.Expr != nil {
-			return Concat(emitStage(u.Expr, false), Text("!"))
-		}
+		return Concat(Text("must "), emitStage(u.Expr, more))
+	}
+	if ifn, ok := n.(*ast.If); ok && more {
+		return emitIfForceBroken(ifn)
 	}
 	g, ok := n.(*ast.GroupedExpr)
 	if !ok || g.Expr == nil {
@@ -766,14 +769,14 @@ func emitNode(n ast.Node) Doc {
 		if comments := triviaComments(v.Object); len(comments) > 0 {
 			// `self // note` then `.get(b)` on the next line: the comment
 			// ends the receiver's line and the access continues below it.
-			parts := []Doc{emit(v.Object)}
+			parts := []Doc{emitPostfixed(v.Object)}
 			for _, c := range comments {
 				parts = append(parts, LineSuffix(c))
 			}
 			parts = append(parts, Nest(defaultIndent, Concat(HardLine(), Text("."), Text(v.Field.Name))))
 			return Concat(parts...)
 		}
-		return Concat(emit(v.Object), Text("."), Text(v.Field.Name))
+		return Concat(emitPostfixed(v.Object), Text("."), Text(v.Field.Name))
 	case *ast.NamedArg:
 		// NamedArg only legally appears inside a Call's Args. Emitting it
 		// directly as an expression preserves "name: value" shape; the Call
@@ -863,7 +866,7 @@ func emitNode(n ast.Node) Doc {
 	case *ast.Dbg:
 		return emitDbg(v)
 	case *ast.Unwrap:
-		return Concat(emitMarked(v.Expr, "!"), Text("!"))
+		return emitFailing("must", v.Expr, followsOther)
 	case *ast.Todo:
 		return emitTodo(v)
 	case *ast.Unreachable:
@@ -898,9 +901,11 @@ func emitNode(n ast.Node) Doc {
 		return emitTaggedString(v)
 	case *ast.TryOp:
 		if v.Expr == nil {
-			return Text("?")
+			// A `try` stage is written in front of the stage before it
+			// (pipeStage), so it is reached here only on its own.
+			return Text("try")
 		}
-		return Concat(emitMarked(v.Expr, "?"), Text("?"))
+		return emitFailing("try", v.Expr, followsOther)
 	case *ast.Return:
 		if v.Value == nil {
 			return Text("return")
@@ -976,8 +981,8 @@ func emitValueAfter(head, col Doc, value ast.Node) Doc {
 // closedByEnd reports whether n is an expression whose broken form the
 // grammar closes with `end`: an `if`, a `case`, a lambda (unless its body is
 // a literal that stays on the header's line, lambdaLiteralBody), a `begin`
-// block or a `concurrent` block, alone or marked with a postfix `?` or `!`
-// (`case ... end?`), which ends the same last line.
+// block or a `concurrent` block, alone or under `try` or `must`
+// (`try case ... end`), which ends the same last line.
 func closedByEnd(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.If, *ast.Case, *ast.Block, *ast.ConcurrentBlock:
@@ -1818,42 +1823,40 @@ func emitGroupedExpr(v *ast.GroupedExpr) Doc {
 	return Concat(Text("("), emit(v.Expr), Text(")"))
 }
 
-// emitMarked writes the expression the postfix mark (`!` or `?`) is
-// written against. A parenthesized `_` keeps its parentheses: `(_)!`
-// parses, and `_!` does not. A name or a field read under a `?` is written
-// in parentheses, whether or not the source had them: the name would take
-// a `?` written against it (lexer.TakesQuestionMark), so `(found)?` is a
-// try and `found?` another name.
-func emitMarked(n ast.Node, mark string) Doc {
-	g, grouped := n.(*ast.GroupedExpr)
-	if grouped && itemComments(g.Expr) != nil {
-		return emit(n)
-	}
-	inner := n
-	for next, ok := inner.(*ast.GroupedExpr); ok && next.Expr != nil; next, ok = inner.(*ast.GroupedExpr) {
-		inner = next.Expr
-	}
-	id, isIdent := inner.(*ast.Ident)
-	if !(isIdent && id.Name == "_" || mark == "?" && takesMark(inner)) {
-		return emit(n)
-	}
-	parens := Concat(Text("("), emit(inner), Text(")"))
-	if grouped {
-		return withDangling(g, parens)
-	}
-	return parens
+// emitFailing writes a TryOp as `try` before its operand and an Unwrap as
+// `must`, whichever spelling the source used: `try parse(text)` becomes
+// `try parse(text)`. Each keyword is a prefix that binds as `-` does, so its
+// operand is in parentheses when the operand's own operator binds looser
+// (token.OperandNeedsParens): `try (a |> f())` becomes `try (a |> f())`.
+func emitFailing(word string, operand ast.Node, next follower) Doc {
+	return Concat(Text(word+" "), emitOperand(operand, word, token.PrefixOperand, next))
 }
 
-// takesMark reports whether n's text ends in a name that a `?` written
-// against it would join: a name or a field read. A name that has its `?`
-// already keeps its parentheses too, so `(found?)?` is not written
-// `found??`.
-func takesMark(n ast.Node) bool {
+// emitPostfixed writes n where a call's `(` or a field's `.` follows it. A
+// `try` or `must` there goes in parentheses, since what follows would join
+// its operand: `(try load()).name` becomes `(try load()).name`.
+func emitPostfixed(n ast.Node) Doc {
 	switch v := n.(type) {
-	case *ast.Ident:
-		return lexer.TakesQuestionMark(strings.TrimSuffix(v.Name, "?"))
-	case *ast.FieldAccess:
-		return v.Field != nil && lexer.TakesQuestionMark(strings.TrimSuffix(v.Field.Name, "?"))
+	case *ast.TryOp:
+		if v.Expr == nil {
+			break
+		}
+		return Concat(Text("("), emit(n), Text(")"))
+	case *ast.Unwrap:
+		return Concat(Text("("), emit(n), Text(")"))
+	}
+	return emit(n)
+}
+
+// callStage reports whether a pipe stage is one a `try` or `must` stage
+// takes: a call, or a parenthesized expression the piped value is passed
+// to.
+func callStage(n ast.Node) bool {
+	switch v := n.(type) {
+	case *ast.Call:
+		return true
+	case *ast.GroupedExpr:
+		return v.Expr != nil
 	}
 	return false
 }
@@ -1869,11 +1872,18 @@ func groupedExprCanDropParens(n ast.Node) bool {
 	}
 }
 
+// emitDbg writes `dbg` and its operand, which runs as far right as an
+// expression does, so an inline `if` stands bare in it, but holds no pipe
+// bare (token.OperandNeedsParens): `dbg (x |> f())`.
 func emitDbg(v *ast.Dbg) Doc {
 	if v.Expr == nil {
 		return Text("dbg")
 	}
-	return Group(Concat(Text("dbg "), emit(v.Expr)))
+	operand := emit(v.Expr)
+	if inner, ok := outermostOperator(v.Expr); ok && token.OperandNeedsParens("dbg", token.PrefixOperand, inner) {
+		operand = Concat(Text("("), operand, Text(")"))
+	}
+	return Group(Concat(Text("dbg "), operand))
 }
 
 // emitTodo renders `todo` and `todo "reason"`, keeping the reason's source
@@ -2910,7 +2920,7 @@ func emitCaseArmTrivia(b *ast.CaseBranch, arm Doc) Doc {
 // (`lists.map(fn x -> x * 2)` fits inline); the special-case only differs when the
 // lambda body breaks.
 func emitCall(v *ast.Call) Doc {
-	callee := emit(v.Func)
+	callee := emitPostfixed(v.Func)
 	if len(v.TypeArgs) > 0 {
 		callee = Concat(callee, emitTypeArgs(v.TypeArgs))
 	}
@@ -3118,17 +3128,9 @@ func emitThen(v *ast.Then) Doc {
 	return Concat(Text("then "), emitLambdaKeepingBraces(v.Lambda, true))
 }
 
-// emitThenQuestion renders a `then?` stage: a `then` stage and the `?`
-// stage after it.
-func emitThenQuestion(v *ast.Then) Doc {
-	if v.Capture != nil {
-		return Concat(Text("then? "), emit(v.Capture))
-	}
-	return Concat(Text("then? "), emitLambdaKeepingBraces(v.Lambda, true))
-}
-
-// isQuestionStage reports whether a pipe stage is a `?` stage.
-func isQuestionStage(stage ast.Node) bool {
+// isTryStage reports whether a pipe stage is a `try` stage, a TryOp with
+// no operand, which is written in front of the stage before it.
+func isTryStage(stage ast.Node) bool {
 	try, ok := stage.(*ast.TryOp)
 	return ok && try.Expr == nil
 }
@@ -4046,21 +4048,29 @@ func emitOperand(child ast.Node, op string, side token.Side, next follower) Doc 
 		if c.Op != "|>" {
 			return withDangling(c, emitBinary(c, next))
 		}
-		// `x |> f()?` as an operand keeps its parentheses, as any pipe
+		// `x |> try f()` as an operand keeps its parentheses, as any pipe
 		// does.
 		if try, ok := c.Right.(*ast.TryOp); ok && try.Expr == nil {
 			return Concat(Text("("), emit(child), Text(")"))
 		}
 	case *ast.Unary:
 		return withDangling(c, emitUnary(c, next))
+	case *ast.TryOp:
+		if c.Expr != nil {
+			return withDangling(c, emitFailing("try", c.Expr, next))
+		}
+	case *ast.Unwrap:
+		return withDangling(c, emitFailing("must", c.Expr, next))
 	}
 	return emit(child)
 }
 
 // outermostOperator is the operator n applies last, as the precedence
-// table names it: an infix operator as written, or "not".
+// table names it: an infix operator as written, "not" or "dbg".
 func outermostOperator(n ast.Node) (string, bool) {
 	switch v := n.(type) {
+	case *ast.Dbg:
+		return "dbg", v.Expr != nil
 	case *ast.Binary:
 		return v.Op, true
 	case *ast.Is:
@@ -4087,8 +4097,8 @@ func emitCapture(v *ast.Capture) Doc {
 }
 
 // captureBody writes a capture's body, keeping the parentheses of a body
-// that is a parenthesized expression, possibly under postfix `!` or `?`
-// marks (`&("")!`): without them the body
+// that is a parenthesized expression, possibly under `must` or `try`
+// (`&must ("")`): without them the body
 // would not start with `(`, a call or a literal, which is what a capture's
 // `&` is written against.
 func captureBody(n ast.Node) Doc {
@@ -4099,18 +4109,18 @@ func captureBody(n ast.Node) Doc {
 		}
 	case *ast.Unwrap:
 		if groupedHead(v.Expr) {
-			return Concat(captureBody(v.Expr), Text("!"))
+			return Concat(Text("must "), captureBody(v.Expr))
 		}
 	case *ast.TryOp:
 		if v.Expr != nil && groupedHead(v.Expr) {
-			return Concat(captureBody(v.Expr), Text("?"))
+			return Concat(Text("try "), captureBody(v.Expr))
 		}
 	}
 	return emit(n)
 }
 
 // groupedHead reports whether n is a parenthesized expression, possibly
-// under postfix `!` and `?` marks.
+// under `must` and `try`.
 func groupedHead(n ast.Node) bool {
 	switch v := n.(type) {
 	case *ast.GroupedExpr:
@@ -5683,16 +5693,11 @@ func emitPipeChainWithMode(n *ast.Binary, mode pipeStackMode) Doc {
 // after its source, and is the one place a stage is written: the comments
 // above a stage each on a line of their own, then `|> ` and the stage with
 // the comment that ends its line, each line after sep. Each `|>` is marked
-// as pipe's operator (OperatorAt). A `?` stage is written against the
-// stage before it; it is the last stage on its line, so the comment that
-// ends the line is its own.
+// as pipe's operator (OperatorAt). A `try` stage is written in front of
+// the stage before it (pipeStage).
 func pipeStages(pipe *ast.Binary, steps []ast.Node, sep Doc) Doc {
 	var parts []Doc
 	for i := 0; i < len(steps); i++ {
-		if isQuestionStage(steps[i]) {
-			parts = append(parts, withTrailingTrivia(steps[i], Text("?")))
-			continue
-		}
 		stage, leading, taken := pipeStage(steps, i)
 		i += taken - 1
 		before := sep
@@ -5708,24 +5713,39 @@ func pipeStages(pipe *ast.Binary, steps []ast.Node, sep Doc) Doc {
 
 // pipeStage writes the stage steps[i] as it follows `|> `, with the comment
 // that ends its line. It answers the comments written above the stage and
-// how many of steps the stage is written from: two when the keyword stage
-// after it is written with it (`|> then? fn`, `|> f() |> case` as `|> case
-// f()`).
+// how many of steps the stage is written from: two when the stage after it
+// is written with it (a `try` stage as `|> try f()`, `|> f() |> case` as `|>
+// case f()`), and three for both (`|> try case f()`).
 func pipeStage(steps []ast.Node, i int) (stage Doc, leading []ast.Trivia, taken int) {
 	step := steps[i]
 	more := i+1 < len(steps)
-	if ifn, ok := step.(*ast.If); ok && more && !isQuestionStage(steps[i+1]) {
+	if more && isTryStage(steps[i+1]) {
+		// `|> try f()`, `|> try then fn v -> ...`, `|> try case ... end`:
+		// the stage and the `try` stage after it.
+		if ht, ok := step.(ast.HasTrivia); ok {
+			leading = ht.GetLeading()
+		}
+		doc := Concat(Text("try "), emitStage(step, i+2 < len(steps)))
+		return withTrailingTrivia(steps[i+1], withTrailingTrivia(step, pipeStageDoc(step, doc))), leading, 2
+	}
+	if ifn, ok := step.(*ast.If); ok && more {
 		// An `if` stage that a stage follows is written in block form:
 		// inline, its `else` branch would take the next stage in.
 		return withTrailingTrivia(ifn, emitIfForceBroken(ifn)), ifn.GetLeading(), 1
 	}
-	if then, ok := step.(*ast.Then); ok && more && isQuestionStage(steps[i+1]) {
-		// `|> then? fn v -> ...`.
-		return withTrailingTrivia(steps[i+1], withTrailingTrivia(then, emitThenQuestion(then))), then.GetLeading(), 2
-	}
 	if more {
-		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], i+2 < len(steps)); ok {
-			return pipeDecoratedStageDoc(step, steps[i+1], decorated), decoratedStageLeading(step, steps[i+1]), 2
+		tried := i+2 < len(steps) && isTryStage(steps[i+2])
+		after := i+2 < len(steps)
+		if tried {
+			after = i+3 < len(steps)
+		}
+		if decorated, ok := emitDecoratedPipeStage(step, steps[i+1], after); ok {
+			doc := pipeDecoratedStageDoc(step, steps[i+1], decorated)
+			if tried {
+				// `|> try case f() ... end`.
+				return withTrailingTrivia(steps[i+2], Concat(Text("try "), doc)), decoratedStageLeading(step, steps[i+1]), 3
+			}
+			return doc, decoratedStageLeading(step, steps[i+1]), 2
 		}
 	}
 	if ht, ok := step.(ast.HasTrivia); ok {
@@ -5821,7 +5841,7 @@ func emitPrefixedPipeParts(prefix Doc, pipe *ast.Binary, steps []ast.Node, force
 }
 
 // decoratedStageLeading is the comments above a stage written with its
-// keyword before it, `|> f()?` or `|> case f() {`: the parser gives them
+// keyword before it, `|> try f()` or `|> case f() {`: the parser gives them
 // to the stage or, for `case` and `if`, to the keyword.
 func decoratedStageLeading(stage, keyword ast.Node) []ast.Trivia {
 	var leading []ast.Trivia
@@ -5854,9 +5874,11 @@ func pipeDecoratedStageDoc(stage ast.Node, keyword ast.Node, doc Doc) Doc {
 }
 
 func pipeStageIsBlock(stage ast.Node) bool {
-	switch stage.(type) {
+	switch s := stage.(type) {
 	case *ast.If, *ast.Case:
 		return true
+	case *ast.Unwrap:
+		return pipeStageIsBlock(s.Expr)
 	default:
 		return false
 	}
@@ -5864,9 +5886,9 @@ func pipeStageIsBlock(stage ast.Node) bool {
 
 // isKeywordStage reports whether a pipe stage is a keyword the piped value
 // feeds: an `if` with no condition, a `case` with no subject, or a bare
-// `?`, `dbg`, `assert` or `refute`. The parser builds `|> dbg f()?` as
-// the stages `f()`, `?`, `dbg`, so a keyword never decorates another
-// keyword.
+// `try`, `dbg`, `assert` or `refute`. The parser builds `|> assert try
+// f()` as the stages `f()`, `try`, `assert`, so a keyword never decorates
+// another keyword.
 func isKeywordStage(stage ast.Node) bool {
 	switch s := stage.(type) {
 	case *ast.If:
@@ -5884,18 +5906,25 @@ func isKeywordStage(stage ast.Node) bool {
 }
 
 // emitDecoratedPipeStage writes stage with the keyword stage after it as its
-// prefix (`|> f()?`); more says another stage follows the keyword.
+// prefix (`|> case f()`); more says another stage follows the keyword.
 func emitDecoratedPipeStage(stage ast.Node, keyword ast.Node, more bool) (Doc, bool) {
+	if u, ok := keyword.(*ast.Unwrap); ok {
+		// `|> must case f() ... end`.
+		doc, ok := emitDecoratedPipeStage(stage, u.Expr, more)
+		if !ok {
+			return nil, false
+		}
+		return Concat(Text("must "), doc), true
+	}
 	switch stage.(type) {
 	case *ast.Then, *ast.Tap:
 		// A keyword does not prefix a `then` or `tap` stage: `|> then fn v ->
-		// f(v)` and a `?` stage stay two stages.
+		// f(v)` and a `dbg` stage stay two stages.
 		return nil, false
 	}
 	if isKeywordStage(stage) {
 		// A keyword stage is no condition or subject: `|> if then a else b`
-		// then `|> case`, or `|> dbg` then a `?` stage, stay two stages, as
-		// written.
+		// then `|> case` stay two stages, as written.
 		return nil, false
 	}
 	switch kw := keyword.(type) {

@@ -49,12 +49,12 @@ fn main()
     dbg p
     dbg h
     dbg e
-    dbg ("a", 1) |> Tagged<Int>()
-    dbg {value: 3} |> Holder.Rec<Int>()
-    dbg {v: 2} |> Box<Int>()
+    ("a", 1) |> Tagged<Int>() |> dbg
+    {value: 3} |> Holder.Rec<Int>() |> dbg
+    {v: 2} |> Box<Int>() |> dbg
     dbg boxed(4)
     dbg Add.add<Float>(1.5, 2.5)
-    dbg 1.5 |> Add.add<Float>(2.5)
+    1.5 |> Add.add<Float>(2.5) |> dbg
     dbg f(1.0)
 end
 `)

@@ -68,12 +68,12 @@ end
 		t.Fatalf("show presented %d frames, want 1", len(frames))
 	}
 	want := `Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Save
 Move{x: 0.0, y: 80.0}
 Save
-Scale{factor: 3.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Scale{wide: 3.0, tall: 3.0}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 `
@@ -84,11 +84,12 @@ Restore
 
 // Each kind of step std::picture declares reaches the display as the step
 // the picture paints, which holds std/canvas.nomi's codes to
-// internal/stdcanvas's reading of them. A scale of a third, and a length,
-// a place or an angle that is part of a unit, arrives as the same Float,
-// with nothing rounded on the way.
+// internal/stdcanvas's reading of them. A stretch by a third across and
+// a mirror up and down, and a length, a place or an angle that is part of
+// a unit, arrive as the same Floats, with nothing rounded on the way.
 func TestDisplay_EveryStepReachesTheDisplayAsWritten(t *testing.T) {
 	src := `import
+    std::angle.Angle
     std::canvas.{self, Stage}
     std::picture.{self, Picture}
 end
@@ -102,14 +103,16 @@ fn main()
         picture.circle(9.5) |> picture.fill(.Red),
         picture.rectangle(2, 3.25) |> edged(),
         picture.line(1, -2.5) |> picture.outline(.Red, thickness: 0.5),
-        picture.ring(4.5) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
+        picture.circle(4.5) |> picture.fill(.Transparent) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
+        picture.oval(6, 2.5) |> edged(),
         picture.text("🚀") |> edged(),
         picture.text("two") |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
+        picture.curve([(0, 0), (-10.5, 5), (3, -4)]) |> picture.fill(.Transparent),
     ])
     |> picture.fade(75%)
-    |> picture.scale(1.0 / 3.0)
-    |> picture.turn(22.5)
+    |> picture.stretch(1.0 / 3.0, -2.5)
+    |> picture.turn(Angle"22.5deg")
     |> picture.move(-3, 0.5)
     |> canvas.show(Stage{width: 640, height: 360})
 end
@@ -128,16 +131,18 @@ Move{x: -3.0, y: 0.5}
 Save
 Turn{degrees: 22.5}
 Save
-Scale{factor: 0.3333333333333333}
+Scale{wide: 0.3333333333333333, tall: -2.5}
 Save
 Opacity{amount: 0.25}
-Circle{radius: 9.5, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Rectangle{width: 2.0, height: 3.25, fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Circle{radius: 9.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Rectangle{width: 2.0, height: 3.25, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
-Ring{radius: 4.5, color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75}
-Text{words: "🚀", fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
-Text{words: "two", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Paint{red: 255, green: 0, blue: 0}, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Circle{radius: 4.5, fill: None, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75})}
+Oval{width: 6.0, height: 2.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Text{words: "🚀", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Text{words: "two", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Curve{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: None, outline: None}
 Restore
 Restore
 Restore
@@ -254,6 +259,82 @@ func TestDisplay_ALongAnimationReturns(t *testing.T) {
 	}
 	if n := len(rec.Frames()); n != ticks+1 {
 		t.Fatalf("animate presented %d frames over %d inputs, want %d", n, ticks, ticks+1)
+	}
+}
+
+// arena is a game's frame: a hero and 30 enemies, each drawn from a
+// curve, an oval and a circle with fills and outlines, every one moved by
+// the tick, so no frame repeats the one before.
+const arena = `import
+    std::canvas
+    std::picture.{self, Picture}
+end
+
+fn enemy(i: Int, tick: Int) -> Picture
+    x = Int.to_float(i * 13 + tick) - 200
+    y = Int.to_float(i * 7) - 100
+
+    picture.group([
+        picture.oval(14, 9) |> picture.fill(.Green) |> picture.outline(.Black, thickness: 1),
+        picture.curve([(-6, 0), (0, 8), (6, 0), (0, -4)]) |> picture.fill(.Purple) |> picture.outline(.Red),
+        picture.circle(2) |> picture.fill(.White) |> picture.move(3, 2),
+    ])
+    |> picture.move(x, y)
+end
+
+fn scene(tick: Int) -> Picture
+    hero =
+        picture.group([
+            picture.curve([(-10, 0), (0, 14), (10, 0), (0, -8)]) |> picture.fill(.Blue),
+            picture.circle(4) |> picture.fill(.White) |> picture.outline(.Black),
+            picture.text("hero") |> picture.move(0, 20),
+        ])
+        |> picture.move(Int.to_float(tick), 0)
+
+    enemies = 0..30 |> Iter.map(fn i -> enemy(i, tick)) |> Iter.to_list()
+    picture.group([hero, ..enemies])
+end
+
+fn main()
+    canvas.animate(scene)
+end
+`
+
+// arenaFrameBytes bounds what one tick of arena allocates: its scene, the
+// scene's steps (picture.steps) and the frame's crossing to the display, a
+// []Step read from the list. It is about 257 KB of 279 steps, of which the
+// crossing is about 66 KB.
+const arenaFrameBytes = 300_000
+
+// What a program allocates to show a frame is counted, not timed: the
+// bytes the Go runtime allocates over a run of many ticks less a run of few,
+// over the ticks between, so loading and the first calls count for
+// nothing. A frame's picture crosses to the display once, as its steps.
+func TestDisplay_AFrameAllocatesWithinItsBound(t *testing.T) {
+	src := bookSource(t, arena)
+	allocated := func(ticks int) (uint64, int) {
+		rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, ticks)...)
+		p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithDisplay(rec))
+		if err != nil {
+			t.Fatalf("the program does not load: %v", err)
+		}
+		var before, after runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+		if err := p.Run(context.Background(), &bytes.Buffer{}, nil, false); err != nil {
+			t.Fatal(err)
+		}
+		runtime.ReadMemStats(&after)
+		frames := rec.Frames()
+		return after.TotalAlloc - before.TotalAlloc, len(frames[len(frames)-1].Steps)
+	}
+	const few, many = 10, 110
+	low, _ := allocated(few)
+	high, steps := allocated(many)
+	perFrame := (high - low) / (many - few)
+	t.Logf("%d bytes a frame of %d steps", perFrame, steps)
+	if perFrame > arenaFrameBytes {
+		t.Errorf("a frame of %d steps allocates %d bytes, past the bound of %d", steps, perFrame, arenaFrameBytes)
 	}
 }
 

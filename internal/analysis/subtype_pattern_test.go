@@ -359,7 +359,7 @@ func TestSubtypePattern_RecordsTheSubtypeAndWhetherItTests(t *testing.T) {
 }
 
 // The call form over a value nothing proves keeps its error, and its help
-// names the pattern beside `try_from`.
+// names the pattern beside `option_from`.
 func TestSubtypePattern_TheCallFormsHelpNamesThePattern(t *testing.T) {
 	_, errs := checkSourceWithStdlib(subtypePatternSource("    half(Even(n))"))
 	expectOnlyErrorWithHelp(t, errs, "Even(...) takes a literal: Even is a subtype, and an Int computed when the program runs may not satisfy its rule",

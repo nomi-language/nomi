@@ -68,19 +68,19 @@ func TestCapture_ATypeWithARuleHasNoConstructorFunction(t *testing.T) {
 	for _, tc := range []struct{ name, body, want, help string }{
 		{"a subtype", "    Iter.map([1, 2], &Port(&1)) |> Iter.count()",
 			"`Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal",
-			"to check values when the program runs, pass `Port.try_from`, a `(Int) -> Option<Port>`"},
+			"to check values when the program runs, pass `Port.option_from`, a `(Int) -> Option<Port>`"},
 		{"a validated type", "    Iter.map([1, 2], &Percent(&1)) |> Iter.count()",
 			"`Percent` is a validated type and has no constructor function: its call form `Percent(...)` takes only a literal",
-			"to check values when the program runs, pass `Percent.try_from`, a `(Int) -> Option<Percent>`"},
+			"to check values when the program runs, pass `Percent.option_from`, a `(Int) -> Option<Percent>`"},
 		{"a type over a subtype", "    Iter.map([1, 2], &UserId(&1)) |> Iter.count()",
 			"has no constructor function: its call form `UserId(...)` takes only a literal",
-			"to check values when the program runs, pass `UserId.try_from`, a `(Int) -> Option<UserId>`"},
+			"to check values when the program runs, pass `UserId.option_from`, a `(Int) -> Option<UserId>`"},
 		{"a subtype of a tuple from its elements", "    Iter.map([1, 2], &Asc(&1, 9)) |> Iter.count()",
 			"`Asc` is a subtype and has no constructor function: its call form `Asc(...)` takes only a literal",
-			"to check values when the program runs, pass `Asc.try_from`, a `((Int, Int)) -> Option<Asc>`"},
+			"to check values when the program runs, pass `Asc.option_from`, a `((Int, Int)) -> Option<Asc>`"},
 		{"a binding", "    f = &Port(&1)\n    0",
 			"`Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal",
-			"to check values when the program runs, pass `Port.try_from`, a `(Int) -> Option<Port>`"},
+			"to check values when the program runs, pass `Port.option_from`, a `(Int) -> Option<Port>`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSourceWithStdlib(captureCtorDecls + "fn f() -> Int\n" + tc.body + "\nend\n")

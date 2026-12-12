@@ -4,7 +4,7 @@ import "testing"
 
 // An impl of a generic interface belongs to the type its header names,
 // whichever file writes it and however the using file names the type: a
-// `try_from`, a `+` and a checked literal reach another file's type
+// `option_from`, a `+` and a checked literal reach another file's type
 // through a selective import, and an `impl Add<lib.Money, lib.Money> for
 // lib.Money` written beside the caller is lib's Money's.
 func TestGenericImplIdentity_AnotherFilesTypeKeepsItsImpls(t *testing.T) {
@@ -21,7 +21,7 @@ impl Add<lib.Money, lib.Money> for lib.Money
 end
 
 fn main()
-    io.print("${Weekday.try_from(2) == Some(Weekday.Tuesday)}")
+    io.print("${Weekday.option_from(2) == Some(Weekday.Tuesday)}")
     total = lib.Money{cents: 1} + lib.Money{cents: 2}
     io.print("${total.cents}")
     t = Tag"hello"
@@ -36,8 +36,8 @@ pub enum Weekday
     Tuesday
 end
 
-impl TryFrom<Int> for Weekday
-    fn try_from(value: Int) -> Option<Weekday>
+impl OptionFrom<Int> for Weekday
+    fn option_from(value: Int) -> Option<Weekday>
         case value
             1 -> Some(Weekday.Monday)
             2 -> Some(Weekday.Tuesday)

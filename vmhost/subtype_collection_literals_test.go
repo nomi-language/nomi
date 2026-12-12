@@ -10,7 +10,7 @@ import (
 )
 
 // The literals of a generic subtype of a collection (spec §3 *Literal
-// forms*, §4 *Generic subtypes*, *Literals, `try_from` and `unchecked`*):
+// forms*, §4 *Generic subtypes*, *Literals and `option_from`*):
 // each form the spec gives a subtype's literal, the one headed by the
 // subtype's own name among them, is checked against the rule at the
 // literal's type arguments when the program is compiled.

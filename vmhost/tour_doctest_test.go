@@ -592,9 +592,9 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", b.Code, err)
 	}
 	// A block that draws runs on the screen of every recorded run: a few
-	// ticks of nothing held, then closed (tourpackages.Screen), watched to
+	// ticks of nothing held, then closed (stdcanvas.TourScreen), watched to
 	// its last tick.
-	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
+	screen := stdcanvas.NewWatch(stdcanvas.TourScreen(), stdcanvas.TourTicks)
 	first := &firstTick{Watch: screen, out: out}
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(first))
 	if err != nil {
@@ -634,7 +634,7 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	}
 	checkTourReads(t, b, files, data, p.EmbeddedFiles())
 	// An animation's page shows, at each tick, what the program wrote at
-	// that tick (cmd/nomi-wasm's pageScreen), so its record holds what it
+	// that tick (cmd/nomi-draw's pageScreen), so its record holds what it
 	// wrote at tick 0, the frame the page starts on, and not every tick's.
 	wrote := out.String()
 	if seen, _ := screen.Seen(); seen.Later != nil && first.asked {
@@ -687,7 +687,7 @@ func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 // section with doctest.InputHeading's line, which tells the page to give
 // its picture the button alone and no coordinate grid. screen is the
 // recording screen the program ran on
-// (tourpackages.Screen), watched to that tick. The page runs a block that
+// (stdcanvas.TourScreen), watched to that tick. The page runs a block that
 // draws only on its picture's button, and gives a picture only to a block
 // with no tool.
 func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *stdcanvas.Watch, shown string) string {
@@ -865,7 +865,7 @@ func tourRunFailure(t *testing.T, b doctest.Block) string {
 	if err != nil {
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", code, err)
 	}
-	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files), vmhost.WithDisplay(tourpackages.Screen()))
+	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files), vmhost.WithDisplay(stdcanvas.TourScreen()))
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}

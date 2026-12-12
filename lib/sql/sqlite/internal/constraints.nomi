@@ -375,11 +375,11 @@ fn definitions(
 
             tokens
             |> Iter.drop(
-                NonNegativeInt.try_from(start)
+                NonNegativeInt.option_from(start)
                 |> Option.with_default(0)
             )
             |> Iter.take(
-                NonNegativeInt.try_from(i - start)
+                NonNegativeInt.option_from(i - start)
                 |> Option.with_default(0)
             )
             |> Iter.to_vector(),

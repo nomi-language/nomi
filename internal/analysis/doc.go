@@ -475,13 +475,13 @@
 // instantiated at. [VerifyElaboration] checks a checked file against that
 // invariant, reading only the checker's records (ExprTypes, TypeExprTypes,
 // ExpectedTypes, References with each reference's CallType and DispatchImpl,
-// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `?` markers, the type each enum and distinct type declaration builds), and returns each place a record is
+// Calls, Memberships, Operators, CallDefaults, HoleDisplays, UnwrapFailures, each TypedLiteral's Failure and Tag, Coercions, IterViews, Conversions, ImplTypeArgSets, each reference's CallInterface, the `try` markers, the type each enum and distinct type declaration builds), and returns each place a record is
 // missing or open, by construct (call, expression, implicit operation) and
 // category. Its doc comment defines "closed": no unsolved inference
 // variable at any depth and no type parameter but the enclosing
 // declaration's own. A type the checker instantiates from a declaration
 // keeps the declaration's Origin, and a type it makes for std's `Result`
-// with no declaration in hand (a `?` operand's expected type) names
+// with no declaration in hand (a `try` operand's expected type) names
 // std/results, so no struct, enum, distinct type or interface an
 // expression's type or expected type holds is OriginUnresolved, and the
 // builder finds every declaration by identity. Derive-synthesized bodies and the functions a
@@ -754,7 +754,7 @@
 // `Route.to` and `Set.add`. A rule about a checked type asks whether it is
 // std's by its nominal identity (isStdType: origin and name, or a type the
 // checker builds for it with no declaration at hand), never by its name
-// alone: a `?` over a Result, an Option's payload, a Bool, a Vector, Iter,
+// alone: a `try` over a Result, an Option's payload, a Bool, a Vector, Iter,
 // Set, Range, `Localize` or `Fragment`. A prelude type's name is reserved
 // in a program's files, but `Localize` is not: a program's own interface
 // of that name is no phrase placeholder's. StdRuleTypes lists the types
@@ -984,7 +984,7 @@
 // what a call of a record's impl function reaches, which the builder
 // calls it by, a rendering's and an operator's alike. The error a typed literal is refused with, E of a fixed
 // literal's handler's `Result<T, E>` or a checked literal's check's
-// LiteralError (TypedLiteral.Failure), and the error a `!` over a Result
+// LiteralError (TypedLiteral.Failure), and the error a `must` over a Result
 // shows when it traps (UnwrapFailures) have the record a hole of that
 // type has, made with the holes' (recordDisplays). DisplayOf answers that
 // record for any type, which the builder asks for a value it renders by
@@ -1121,8 +1121,8 @@
 // file declares is an orphan (detectInherentImplBlockOrphans). A REPL session
 // skips the first check, since an input may give a type an earlier input
 // declared more functions. A type declared in a function body holds no
-// items (LocalTypeFunctionsCode). A subtype's `try_from` and `unchecked`
-// are a block of their own in the synthesized band (subtype_synthesis.go),
+// items (LocalTypeFunctionsCode). A subtype's `option_from` is a block of
+// its own in the synthesized band (subtype_synthesis.go),
 // beside the body's block, since a `type` with no rule withholds that
 // block whole. Derive synthesis does not count a body's block among the
 // source's declarations (sourceIndices), so a declaration's synthesized
@@ -1309,7 +1309,7 @@
 // import of `Err as Fail` fails and a program enum's `Err` does not.
 //
 // collectAcquisitions walks the body for bindings whose name has a Release
-// type and whose value, without its `?`, `!` and parentheses, is an
+// type and whose value, without its `try`, `must` and parentheses, is an
 // acquiring call or pipe (acquired): its type is a Release type or a
 // `Result` holding one, it contains no identifier or field access of a
 // Release type outside a lambda, and it is no constructor call. A `Reader`
@@ -1338,7 +1338,7 @@
 //     call of the release or the commit. The fix inserts the release
 //     before a return that starts its line.
 //   - `leaks-on-error` (checkErrorExits): in a body that can propagate, the
-//     first `?` or `return` of `Err` or `None` (firstErrorExit, outside
+//     first `try` or `return` of `Err` or `None` (firstErrorExit, outside
 //     lambdas) in the statements between the binding and the first `defer`
 //     or `defer on error` taking the name, or, with neither, the first
 //     statement that hands it on (handsOnIn, or the last one yielding it).
@@ -1479,9 +1479,9 @@
 // value's `?` is allowed and never required. A name takes the `?` written
 // against it (lexer.NameEnd), so an unknown `found?` with `found` in scope
 // (UndefinedVariableCode) and an unknown field `body?` on a type with a
-// field `body` (NoFieldCode) are a try written without its parentheses:
-// their help and Fix write `(found)?` (tryOnRead, suggest.go, over
-// parser.TryOnRead, which the parser's error for `found ?` shares).
+// field `body` (NoFieldCode) are another language's postfix try: their
+// help and Fix write `try found` (tryOnRead, suggest.go, over
+// parser.TryOnRead).
 //
 // Nothing recognizes a diagnostic by its message. The language server's
 // quick fixes read Code and Args, or offer the Fix as it is; a later pass
@@ -1515,8 +1515,8 @@
 // `names` (FileAnalysis.PlainCounterparts, plain_counterpart.go), are
 // recorded during the check, and FileHints reads them as hints, for the
 // language server and `nomi check --hints` alike. The last carries a fix
-// when a `!` unwraps the call: it names the subtype's function and
-// drops the `!`. The counterpart is the subtype's function of the same
+// when a `must` unwraps the call: it names the subtype's function and
+// drops the `must`. The counterpart is the subtype's function of the same
 // name and arity whose result is no Option, so `Iter.reduce`, which takes
 // a seed `NonEmptyList.reduce` does not, has none.
 //
@@ -1821,8 +1821,7 @@
 // rule is a validated struct (StructType.Rule). A `type` with a rule is a validated type, and a
 // `type` whose inner type is a subtype is built the same checked way;
 // checkedDistinctOf answers both. Neither converts to anything; each
-// enters only through a literal, `try_from` or `unchecked`
-// (checkedCtorArg), and its literal's checks are its inner type's then
+// enters only through a literal or `option_from` (checkedCtorArg), and its literal's checks are its inner type's then
 // its own rule (SubtypeChecks). An interface default that builds its
 // implementor with `self(x)` checks no rule, so it is not such a type's:
 // the impl writes the function (selfDefaultRefusal, the rule that
@@ -1849,11 +1848,11 @@
 // reports a use whose argument breaks the alias's `where`.
 //
 // A validated type, and a `type` over a subtype, implements std's
-// `TryFrom` of its base, a generic one at its parameters: the front end
-// writes its `try_from` as that impl's (tryFromImpl in
+// `OptionFrom` of its base, a generic one at its parameters: the front end
+// writes its `option_from` as that impl's (optionFromImpl in
 // subtype_synthesis.go), and a hand-written impl of that one source
-// type is an error (reportSuppliedTryFrom). A literal of such a type is
-// checked through a `T.try_from(v)` call typed in the literal's file
+// type is an error (reportSuppliedOptionFrom). A literal of such a type is
+// checked through a `T.option_from(v)` call typed in the literal's file
 // (subtypeCheckCall), which reaches the impl.
 //
 // A function the front end writes for a declaration, these and a derive's
@@ -1867,18 +1866,17 @@
 //
 // Whether a `type` with no rule of its own is over a subtype is a fact
 // about names, which the front end writes its functions before any
-// resolve: it writes the impl and the block with `unchecked` for every
-// `type` whose inner type is written as a name that could be one
-// (couldNameSubtype), and withholds both (ast.ImplBlock.Withhold), so
-// until they are released they are empty inherent blocks no pass sees
-// anything in. The annotation pass releases them (releaseWithheldSubtype)
-// when the inner type resolves, through the file's own references and an
-// alias's in its declaring file, to a subtype or an intersection with one;
-// it stubs them then, so a dropped block never had a symbol, a completion
-// or a TryFrom impl. Each build decides again, and a block a build of the
+// resolve: it writes the OptionFrom impl for every `type` whose inner type
+// is written as a name that could be one (couldNameSubtype), and
+// withholds it (ast.ImplBlock.Withhold), so until it is released it is
+// an empty block no pass sees anything in. The annotation pass releases it
+// (releaseWithheldSubtype) when the inner type resolves, through the
+// file's own references and an alias's in its declaring file, to a
+// subtype or an intersection with one; it stubs it then, so a dropped
+// block never had a symbol, a completion or an OptionFrom impl. Each build decides again, and a block a build of the
 // same nodes kept loses its symbols when a later one drops it. A parent a
 // declaration names through a typealias is checked through the target's
-// `try_from`: the checker resolves the generated call's owner through the
+// `option_from`: the checker resolves the generated call's owner through the
 // alias, and the IR builder calls the function by the declaration the
 // checker resolved it to, which this file may have no name for
 // (typeQualCall).
@@ -1972,7 +1970,7 @@
 // solves a parameter a lambda argument's result names (Iter.reduce's
 // accumulator) to its base, since the lambda computes its next value.
 // Std's lengths, counts, sizes and indices are NonNegativeInts this way
-// without a `try_from` where they meet a literal. Inside a function type
+// without an `option_from` where they meet a literal. Inside a function type
 // the widening reaches the expected side too, where a function argument's
 // result meets a parameter an earlier value solved: `Iter.iterate(p,
 // next)` with p a PositiveInt and next an `(Int) -> Int` solves T to Int.
@@ -2079,7 +2077,7 @@
 // FromJson, is the exception (subtypeReaders; subtype_reads.go): it reads
 // a subtype at its base, and the IR builder checks the value against the
 // subtype's rules by the record SubtypeReadAt answers for the call at the
-// instance's types, which names each `try_from` to call (SubtypeCheckCalls)
+// instance's types, which names each `option_from` to call (SubtypeCheckCalls)
 // and what a breach answers. A record read from texts asks Parse of a
 // subtype field's base (fieldDemand) and checks the field the same way.
 // An instance whose type parameter reads a subtype (ReadsSubtype) is one
@@ -2145,7 +2143,7 @@
 //     as a Scores (checkEmptyNamedMap).
 //     A subtype of a `type` (distinctBaseOf) is written as that type's
 //     literal. What its elements build is what the type's build
-//     (literalShapeOf), where its `try_from` reads the type
+//     (literalShapeOf), where its `option_from` reads the type
 //     (subtypeBaseOf): the unnamed literal where it is expected, its own
 //     name in front of the brackets or braces and its call form on the
 //     tuple's elements each build the type's value as the subtype
@@ -2190,16 +2188,16 @@
 //     builder (TargetStructs), since its checked type is the subtype or
 //     the `type`. A subtype of a validated struct is
 //     checked against the struct's rule first (literalChecks), by a call
-//     of the struct's `try_from` on the record of the literal's fields
+//     of the struct's `option_from` on the record of the literal's fields
 //     (subtypeCheckCall), where the subtype's own check reads the
 //     struct. That is one rule for every step (recordSubtypeChecks): the
-//     steps whose `try_from` is called by name (SubtypeStep.TryFrom) are
-//     called on one value, the one the `try_from` of the literal's own
+//     steps whose `option_from` is called by name (SubtypeStep.OptionFrom) are
+//     called on one value, the one the `option_from` of the literal's own
 //     type reads (subtypeBaseOf), and a step that reads another value is
 //     a check call on the value it reads (SubtypeStep.Check). So under
 //     `subtype Sub Over` over `type Over S when ...` over `subtype S
 //     List<String> when ...`, a literal of Sub is checked by Sub's
-//     `try_from` on the Over and by a call of S's on the list. A
+//     `option_from` on the Over and by a call of S's on the list. A
 //     validated struct's step names the struct literal whose fields are
 //     the record its rule is checked on (SubtypeStep.Record): the literal
 //     recorded, or, when a record on a call form replaces the struct's
@@ -2227,8 +2225,8 @@
 //     is declared, and a literal of it is checked as itself, since the
 //     chain's end is the subtype again (checkSubtypeLiteral);
 //     A literal of a generic subtype is checked through its
-//     `try_from` at the literal's type arguments: the checker types the
-//     call `Name.try_from(v)` in the literal's file
+//     `option_from` at the literal's type arguments: the checker types the
+//     call `Name.option_from(v)` in the literal's file
 //     (subtypeCheckCall, SubtypeStep.Check), its nodes at the
 //     literal's line and below-zero columns no token has, and v,
 //     SubtypeLiteralName, the literal's value. Its owner is recorded as
@@ -2250,17 +2248,15 @@
 //     (recordSubtypeRuleCheck, FileAnalysis.SubtypeRuleChecks), so
 //     vmhost refuses a rule with effects whether or not a literal of it
 //     is checked;
-//   - `T.try_from(x)`, an `Option<T>`, generated for every subtype and checked
-//     `type` (synthesizeSubtypes; a checked `type`'s is its TryFrom
+//   - `T.option_from(x)`, an `Option<T>`, generated for every subtype and checked
+//     `type` (synthesizeSubtypes; a checked `type`'s is its OptionFrom
 //     impl's, whose parameter keeps the interface's name `value` and binds
-//     the argument under a fresh one when the rule reads a `value`), which checks each parent's `try_from` in
+//     the argument under a fresh one when the rule reads a `value`), which checks each parent's `option_from` in
 //     the order written and then its own rule on the first parent's value, each
 //     call of a rule an ast.SubtypeRule, a Bool that is False when the
-//     rule traps. A generic subtype's `try_from` and `unchecked` declare
-//     its type parameters and bounds as their own (subtypeHead), so a
-//     call instantiates them as std's functions on a generic type are;
-//   - `T.unchecked(x)`, which checks nothing, allowed only in the file
-//     that declares T;
+//     rule traps. A generic subtype's `option_from` declares its type
+//     parameters and bounds as its own (subtypeHead), so a call
+//     instantiates it as std's functions on a generic type are;
 //   - an impl or function that returns T, whose body built it one of the
 //     ways above.
 //
@@ -2309,7 +2305,7 @@
 // (callFormNotNeeded), and through an enum that embeds the type that the
 // value widens, as every embedded spelling says of a value already built
 // (alreadyBuiltMessage); a literal of another type names that type; a
-// computed value names `try_from`. A subtype is no new type, so its call
+// computed value names `option_from`. A subtype is no new type, so its call
 // form takes a value already of the subtype (isAlready), as the position
 // that expects the subtype does. An embedded validated struct's literal,
 // `Held.Span{...}`, `.Span{...}` and the literal of `Held.Span({...})`, is
@@ -2344,8 +2340,7 @@
 // as its parameter (typeAsWritten), so no message of the call form shows
 // an unsolved variable.
 //
-// For an opaque T the generated `try_from` and `unchecked` are
-// construction, refused outside T's file as T's call
+// For an opaque T the generated `option_from` is construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
 // form of an opaque type. The refusal is the one error for the form it
 // refuses, whichever of its callers met it (refused_form.go): it notes the
@@ -2359,7 +2354,7 @@
 // same question before it names a form (opaqueBuildHelp): outside the
 // type's file it points at the functions that file exports, and for a
 // subtype of the type, or a `type` with a rule built from it, at that
-// type's own `try_from` on a value one of them answered. Since the refusal
+// type's own `option_from` on a value one of them answered. Since the refusal
 // ends its form's check, no check under it asks about opacity again to
 // keep an error back. Two still ask, to keep back a record the refusal
 // does not undo: a literal given to the call form of an opaque type with a
@@ -2374,13 +2369,13 @@
 // (beside recordPatternVariant), refuseOpaqueVariantPattern refuses one
 // that takes apart what the variant embeds, an opaque type outside its
 // file, with the error the type's own pattern has there. A function value of either is refused where the
-// checker resolves `T.try_from`, and a call once its impl is chosen
-// (refuseProvidedConversionCalls), so a `T.try_from` chosen among T's
-// `TryFrom` impls is refused too. The provided `TryFrom` impl counts toward
+// checker resolves `T.option_from`, and a call once its impl is chosen
+// (refuseProvidedConversionCalls), so a `T.option_from` chosen among T's
+// `OptionFrom` impls is refused too. The provided `OptionFrom` impl counts toward
 // no bound outside T's file either (opaque_bounds.go): the checker asks
 // implementsOnlyByConstruction wherever it decides that T implements an
-// interface at a site, so a generic call bounded by `TryFrom`, an impl's
-// `where`, a conversion to a `TryFrom` value and `TryFrom.try_from(v)`
-// are each the missing impl, coded as opaque construction. A `try_from`
+// interface at a site, so a generic call bounded by `OptionFrom`, an impl's
+// `where`, a conversion to an `OptionFrom` value and `OptionFrom.option_from(v)`
+// are each the missing impl, coded as opaque construction. An `option_from`
 // T's file writes in an impl of its own is its public function.
 package analysis

@@ -7,14 +7,16 @@ import (
 
 	"github.com/nomi-language/nomi/internal/lexer"
 	"github.com/nomi-language/nomi/internal/parser"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/rt"
 )
 
 // TestTaggedLayoutMatchesRtTagConstants holds the tag the generator assigns
-// each variant of rt's tagged-struct enums (declaration position plus one) to
-// the constant rt itself spells for that variant. The generator derives its
-// tag from the Nomi declaration and rt writes its own; this is where the two
-// meet.
+// each variant of a tagged-struct enum (declaration position plus one) to
+// the constant Go itself spells for that variant: rt's enums, and
+// std::picture's Step, which internal/stdcanvas reads a frame as. The
+// generator derives its tag from the Nomi declaration and Go writes its own;
+// this is where the two meet.
 func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 	cases := []struct {
 		module, enum string
@@ -36,6 +38,12 @@ func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 			"Forever": rt.TagForever, "UpTo": rt.TagUpTo}},
 		{"supervisors", "FlushOutcome", reflect.TypeFor[rt.FlushOutcome](), map[string]uint8{
 			"Flushed": rt.TagFlushed, "TimedOut": rt.TagTimedOut}},
+		{"picture", "Step", reflect.TypeFor[stdcanvas.Step](), map[string]uint8{
+			"Save": uint8(stdcanvas.OpSave), "Restore": uint8(stdcanvas.OpRestore), "Move": uint8(stdcanvas.OpMove),
+			"Turn": uint8(stdcanvas.OpTurn), "Scale": uint8(stdcanvas.OpScale), "Opacity": uint8(stdcanvas.OpOpacity),
+			"Circle": uint8(stdcanvas.OpCircle), "Rectangle": uint8(stdcanvas.OpRectangle), "Oval": uint8(stdcanvas.OpOval),
+			"Line": uint8(stdcanvas.OpLine), "Text": uint8(stdcanvas.OpText), "Polygon": uint8(stdcanvas.OpPolygon),
+			"Curve": uint8(stdcanvas.OpCurve)}},
 	}
 	var mods []*Module
 	load := func(name string) *Module {
@@ -49,7 +57,8 @@ func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 		}
 		return &Module{Name: name, Nodes: nodes}
 	}
-	for _, name := range []string{"json", "comparable", "supervisors", "duration", "option", "results"} {
+	for _, name := range []string{"json", "comparable", "supervisors", "duration", "option", "results",
+		"picture", "angle", "bool", "debug", "equatable", "float", "int", "iter", "lists", "strings"} {
 		mods = append(mods, load(name))
 	}
 	res := NewResolver(mods...)
@@ -94,10 +103,10 @@ end
 	if _, err := taggedLayout(s, reflect.TypeFor[rt.Wait]()); err == nil || !strings.Contains(err.Error(), "has no field for t.Shape.Circle") {
 		t.Errorf("a missing payload field: %v", err)
 	}
-	// A struct outside rt is not the tagged encoding, whatever its fields.
-	type local struct{ Tag uint8 }
-	if _, err := taggedLayout(s, reflect.TypeFor[local]()); err == nil || !strings.Contains(err.Error(), "a user enum does not cross") {
-		t.Errorf("a non-rt struct: %v", err)
+	// A struct whose first field is no uint8 tag is not the encoding.
+	type local struct{ Name string }
+	if _, err := taggedLayout(s, reflect.TypeFor[local]()); err == nil || !strings.Contains(err.Error(), "whose first field is its tag") {
+		t.Errorf("a struct with no tag: %v", err)
 	}
 	// An enum whose variants all fit, against a Go struct with a field none
 	// of them claims.

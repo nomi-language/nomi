@@ -35,14 +35,14 @@ fn describe_trunc(x: Float) -> String
 end
 
 fn describe_non_zero(n: Int) -> String
-    case NonZeroInt.try_from(n)
+    case NonZeroInt.option_from(n)
         Some(nz) -> "non-zero ${nz}"
         None     -> "zero"
     end
 end
 
 fn describe_positive(n: Int) -> String
-    case PositiveInt.try_from(n)
+    case PositiveInt.option_from(n)
         Some(p) -> "positive ${p}"
         None    -> "not positive"
     end

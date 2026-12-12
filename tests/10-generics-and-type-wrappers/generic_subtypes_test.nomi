@@ -5,7 +5,7 @@ subtype Many<T> List<T>
     when fn xs -> not Iter.empty?(xs)
 
     fn head<T>(xs: Many<T>) -> T
-        List.first(xs)!
+        must List.first(xs)
     end
 end
 
@@ -65,21 +65,21 @@ test "literals are checked at their type arguments"
     assert Map.get(ages, "ada") == Some(36)
 end
 
-test "try_from checks every rule at its type arguments"
+test "option_from checks every rule at its type arguments"
     empty: List<String> = []
 
-    assert Many.try_from(["x"]) == Some(["x"])
-    assert Many.try_from(empty) == None
-    assert Ascending.try_from(["a", "b"]) == Some(["a", "b"])
-    assert Ascending.try_from([2, 1]) == None
-    assert Run.try_from([1, 2]) == Some([1, 2])
-    assert Run.try_from([2, 1]) == None
-    assert Run.try_from([1, 2, 3, 4, 5]) == None
-    assert Filled.try_from({"a" => 1.5}) == Some({"a" => 1.5})
+    assert Many.option_from(["x"]) == Some(["x"])
+    assert Many.option_from(empty) == None
+    assert Ascending.option_from(["a", "b"]) == Some(["a", "b"])
+    assert Ascending.option_from([2, 1]) == None
+    assert Run.option_from([1, 2]) == Some([1, 2])
+    assert Run.option_from([2, 1]) == None
+    assert Run.option_from([1, 2, 3, 4, 5]) == None
+    assert Filled.option_from({"a" => 1.5}) == Some({"a" => 1.5})
 end
 
 test "values convert as their parents do"
-    squares: Many<Square> = Many.try_from([Square{side: 2.0}, Square{side: 1.0}])!
+    squares: Many<Square> = must Many.option_from([Square{side: 2.0}, Square{side: 1.0}])
     run: Run<Int> = [1, 4]
     positives: Many<PositiveInt> = [3, 4]
 
@@ -91,7 +91,7 @@ test "values convert as their parents do"
         if Iter.count(run) > 1 then
             run
         else
-            Ascending.try_from([7])!
+            must Ascending.option_from([7])
         end
 
     assert largest(joined) == Some(4)

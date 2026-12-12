@@ -29,6 +29,7 @@ const referenceItems = [
 	...[
 		'actors',
 		'add',
+		'angle',
 		'assertions',
 		'averageable',
 		'base64',
@@ -273,7 +274,7 @@ export default defineConfig({
 						{
 							label: 'Part 3: Data',
 							items: [
-								{ label: '18. A list of rocks', link: '/book/a-list-of-rocks/' },
+								{ label: '18. A list of crabs', link: '/book/a-list-of-crabs/' },
 								{ label: '19. A function with no name', link: '/book/a-function-with-no-name/' },
 								{ label: '20. Keeping some', link: '/book/keeping-some/' },
 								{ label: '21. Boiling it down', link: '/book/boiling-it-down/' },
@@ -281,6 +282,22 @@ export default defineConfig({
 								{ label: '23. One of several kinds', link: '/book/one-of-several-kinds/' },
 								{ label: '24. Text is data too', link: '/book/text-is-data-too/' },
 								{ label: '25. A table', link: '/book/a-table/' },
+							],
+						},
+						{
+							label: 'Part 4: Finishing the game',
+							items: [
+								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
+								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
+								{ label: '28. Wave after wave', link: '/book/wave-after-wave/' },
+								{ label: '29. It worked, or why not', link: '/book/it-worked-or-why-not/' },
+								{ label: '30. A file of settings', link: '/book/a-file-of-settings/' },
+								{ label: '31. Choosing tests', link: '/book/choosing-tests/' },
+								{ label: '32. Types that rule things out', link: '/book/types-that-rule-things-out/' },
+								{ label: '33. Finding the bug', link: '/book/finding-the-bug/' },
+								{ label: '34. Money', link: '/book/money/' },
+								{ label: '35. What you own', link: '/book/what-you-own/' },
+								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
 							],
 						},
 					],

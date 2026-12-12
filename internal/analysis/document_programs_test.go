@@ -82,7 +82,7 @@ func TestOpenDocumentProgramsMatchTheirOwnBuilds(t *testing.T) {
 }
 
 // subtypeRuleProject is a program whose imported file declares a subtype
-// whose rule does not check, and calls the subtype's `unchecked`. Both are
+// whose rule does not check, and calls the subtype's `option_from`. Both are
 // in the impl block the front end writes for the subtype
 // (subtype_synthesis.go), so an analysis of the file reports the rule and
 // resolves the call only when it checks the file's completed declarations.
@@ -99,7 +99,7 @@ end
 end
 
 pub fn fallback() -> Port
-    Port.unchecked(80)
+    must Port.option_from(80)
 end
 `,
 	}}
@@ -108,7 +108,7 @@ end
 // TestOpenDocument_AnImportedFilesSubtypeRuleIsChecked: the file an entry
 // imports, analyzed on its own (build) as a closed file is, reports its
 // subtype's rule, which the program's check reports, and nothing about the
-// call of `unchecked` in the declaring file.
+// call of `option_from` in the declaring file.
 func TestOpenDocument_AnImportedFilesSubtypeRuleIsChecked(t *testing.T) {
 	p := subtypeRuleProject()
 	dir := writeProject(t, p)

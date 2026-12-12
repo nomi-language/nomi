@@ -177,7 +177,9 @@
 // several lines breaks the run because its lines are not consecutive items.
 // Since the layout never sees padding and the parser ignores spacing
 // within a line, a second format makes the same breaks and the same
-// padding.
+// padding. For that a block judges each item as it is written, without the
+// parentheses the formatter drops: a row in parentheses aligns with its
+// neighbors on the first format (rowItem).
 //
 // The block a mark names is the construct whose items align: one per case,
 // struct declaration, literal, argument list or parameter list, made as it
@@ -223,12 +225,19 @@
 // reads internal/token's precedence table, the one the parser parses
 // with, and TestOperandNeedsParensIsTheParsersAnswer (internal/parser)
 // holds it to the parser for every operator, side and operand. The
-// formatter has no precedence table of its own. The operand of a postfix
-// `?` or `!` goes through emitMarked, which keeps one pair of parentheses
-// where dropping them would change a token: around `_`, and under a `?`
-// around a name or field read whose name would take the `?`
-// (lexer.TakesQuestionMark), so `(found)?` stays a try and never becomes
-// the name `found?`.
+// formatter has no precedence table of its own. `dbg` is one of its
+// operators: a `dbg`'s operand holds no pipe bare and a `dbg` on an
+// operator's left needs parentheses (emitDbg, outermostOperator), so
+// `dbg (x |> f())` and `(dbg x) |> f()` keep theirs.
+//
+// A TryOp is written `try` before its operand and an Unwrap `must`
+// (emitFailing). Each keyword is a prefix that binds as `-` does, so its
+// operand goes through emitOperand (`try (a |> f())`), and a call or a
+// field read after one puts it in parentheses (emitPostfixed): `(try
+// load()).name`. In a pipe, a `try` stage, a TryOp with no operand, is
+// written in front of the stage before it, `|> try parse()`, `|> try then
+// fn v -> ...`, `|> try case ... end` (pipeStage), and an Unwrap stage as
+// `must` in front of the stage it holds.
 //
 // # Comparison and boolean operators
 //

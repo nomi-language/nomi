@@ -131,7 +131,7 @@ end
 }
 
 // The call form of a subtype on a literal is the literal its name in front
-// of the brackets is (spec §4 *Literals, `try_from` and `unchecked`*): given
+// of the brackets is (spec §4 *Literals and `option_from`*): given
 // to the call form of a type with a rule it builds the same value, in every
 // position, and a rule it breaks is the same one diagnostic.
 func TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral(t *testing.T) {
@@ -224,7 +224,7 @@ end
 	const sound = `fn main()
     dbg Over(S3(["a"]))
     dbg Held.Over(S3(["b"]))
-    dbg S3(["c"]) |> Over()
+    S3(["c"]) |> Over() |> dbg
     dbg B(One([1]))
     dbg B(One(Few([2])))
     dbg C(B(One([3])))

@@ -341,10 +341,10 @@ end
 
 // TestRelowerEachFileLinksTheSubtypeChecks lowers a file whose literals
 // are checked as a generic std subtype (a range literal as a ClosedRange,
-// whose step calls NonEmptyRange's try_from<Int>) on its own and links it
+// whose step calls NonEmptyRange's option_from<Int>) on its own and links it
 // (RelowerEachFile), and requires every function vmhost runs to check
 // them to name the linked program's symbols. A check the whole lowering
-// made calls the try_from instance by a symbol the linked program does
+// made calls the option_from instance by a symbol the linked program does
 // not define, which the VM reports as not retained.
 func TestRelowerEachFileLinksTheSubtypeChecks(t *testing.T) {
 	dir := t.TempDir()

@@ -100,39 +100,39 @@ func TestNonEmptyBinding_Accepted(t *testing.T) {
 }
 
 // What a binding's value does not prove stays an error that names
-// try_from: an empty literal, spreads that may each be empty, a branch
+// option_from: an empty literal, spreads that may each be empty, a branch
 // that may be empty, a type written on the binding (as an annotated Int is
 // where a PositiveInt is expected), a parameter, a value computed by a
 // function, and a name rebound to such a value.
 func TestNonEmptyBinding_Rejected(t *testing.T) {
-	const tryFrom = "help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.try_from(...)`"
+	const optionFrom = "help: NonEmptyList is a subtype of List<Int>; check the value with `NonEmptyList.option_from(...)`"
 	for _, tc := range []struct{ name, body, want string }{
 		{"an empty literal", "    local = Iter.to_list(Iter.take([1], 0))\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"spreads that may be empty", "    local = [..xs, ..xs]\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"spreads that may be empty, where expected", "    first_of([..xs, ..xs])",
 			"`[..xs, ..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element"},
 		{"a spread of a binding that may be empty, where expected", "    a = if flag then [1] else []\n    first_of([..a])",
 			"`[..a]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element"},
 		{"one branch empty", "    local = if flag then [1] else []\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"one arm of a case empty", "    local = case flag\n        True -> [1]\n        False -> []\n    end\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a type written on the binding", "    local: List<Int> = [1]\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a parameter", "    first_of(xs)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a value a function computes", "    local = List.concat([1], xs)\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a name rebound", "    local = [1]\n    local = Iter.to_list(Iter.drop(local, 1))\n    first_of(local)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a name shadowed in a branch", "    local = [1]\n    if flag then\n        local = Iter.to_list(Iter.drop(local, 1))\n        first_of(local)\n    else\n        first_of(local)\n    end",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a generic parameter", "    local = Iter.to_list(Iter.take([1], 0))\n    head(local)",
-			"argument 1: expected NonEmptyList<T>, got List<Int>\nhelp: NonEmptyList is a subtype of List<T>; check the value with `NonEmptyList.try_from(...)`"},
+			"argument 1: expected NonEmptyList<T>, got List<Int>\nhelp: NonEmptyList is a subtype of List<T>; check the value with `NonEmptyList.option_from(...)`"},
 		{"an empty once", "    first_of(none)",
-			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + tryFrom},
+			"argument 1: expected NonEmptyList<Int>, got List<Int>\n" + optionFrom},
 		{"a local whose elements do not convert", "    local = [1, 2]\n    positive(local)",
 			"argument 1: expected NonEmptyList<PositiveInt>, got NonEmptyList<Int>"},
 		{"an annotated Int where a PositiveInt is expected", "    n: Int = 5\n    pos(n)",
@@ -202,7 +202,7 @@ func TestNonEmptyBinding_Strings(t *testing.T) {
 			expectNoStdlibErrors(t, errs)
 		})
 	}
-	const mismatch = "argument 1: expected NonEmptyString, got String\nhelp: NonEmptyString is a subtype of String; check the value with `NonEmptyString.try_from(...)`"
+	const mismatch = "argument 1: expected NonEmptyString, got String\nhelp: NonEmptyString is a subtype of String; check the value with `NonEmptyString.option_from(...)`"
 	for _, tc := range []struct{ name, body, want string }{
 		{"an empty literal", "    local = \"\"\n    label(local)", mismatch},
 		{"only a slot", "    local = \"${title}\"\n    label(local)", mismatch},

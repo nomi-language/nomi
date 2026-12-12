@@ -88,7 +88,7 @@ type WithinFileSystem interface {
 //
 // A File that also has a `Sync() error` method, as *os.File does, serves
 // `File.sync` and `File.sync_data`, and one that also implements LockFile
-// serves `File.lock`, `File.try_lock` and `File.unlock`. A File without one
+// serves `File.lock`, `File.lock_now` and `File.unlock`. A File without one
 // answers its calls Unsupported.
 type File interface {
 	io.ReaderAt

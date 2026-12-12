@@ -62,7 +62,7 @@ pub opaque struct Range<T> where T: Comparable
     //! refute Range.contains?(Range.from("m"), "a")
     //
     pub fn from<T>(n: T) -> ClosedRange<T> where T: Comparable
-        ClosedRange.unchecked(Range{start: n, stop: None, inclusive: False})
+        must ClosedRange.option_from(Range{start: n, stop: None, inclusive: False})
     end
 
     /// Returns the range of Ints that starts at 0 and has no end. Limit it
@@ -72,7 +72,7 @@ pub opaque struct Range<T> where T: Comparable
     //! assert Range.naturals() |> Iter.take(3) |> Iter.to_list() == [0, 1, 2]
     //
     pub fn naturals() -> ClosedRange<Int>
-        ClosedRange.unchecked(Range{start: 0, stop: None, inclusive: False})
+        Range.from(0)
     end
 
     /// Returns a lazy `Iter` that walks the range in steps of `by`.
@@ -156,9 +156,9 @@ end
 //!
 //! r: NonEmptyRange<Int> = 3..4
 //! assert Range.contains?(r, Range.start(r))
-//! assert NonEmptyRange.try_from(4..4) == None
-//! assert NonEmptyRange.try_from(4..=4) == Some(4..=4)
-//! assert NonEmptyRange.try_from(0.0..=Float.nan()) == None
+//! assert NonEmptyRange.option_from(4..4) == None
+//! assert NonEmptyRange.option_from(4..=4) == Some(4..=4)
+//! assert NonEmptyRange.option_from(0.0..=Float.nan()) == None
 //
 pub subtype NonEmptyRange<T> Range<T> where T: Comparable
     when fn r ->
@@ -171,8 +171,8 @@ end
 /// value past an exclusive end has no last value in the range to go to. It
 /// is in the prelude.
 //! assert Int.clamp(15, 0..=10) == 10
-//! assert ClosedRange.try_from(0..10) == None
-//! assert ClosedRange.try_from(Range.from(0)) == Some(Range.from(0))
+//! assert ClosedRange.option_from(0..10) == None
+//! assert ClosedRange.option_from(Range.from(0)) == Some(Range.from(0))
 //
 pub subtype ClosedRange<T> NonEmptyRange<T> where T: Comparable
     when fn r ->
@@ -182,8 +182,8 @@ end
 
 /// A non-empty range with an end, `a..b` with `a < b` or `a..=b` with
 /// `a <= b`. It is what `random` draws from. It is in the prelude.
-//! assert BoundedRange.try_from(1..=6) == Some(1..=6)
-//! assert BoundedRange.try_from(Range.from(1)) == None
+//! assert BoundedRange.option_from(1..=6) == Some(1..=6)
+//! assert BoundedRange.option_from(Range.from(1)) == None
 //
 pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable
     when fn r -> Range.bounded?(r)
@@ -194,7 +194,7 @@ pub subtype BoundedRange<T> NonEmptyRange<T> where T: Comparable
     //! assert BoundedRange.stop(2..=5) == 5
     //
     pub fn stop<T>(r: BoundedRange<T>) -> T where T: Comparable
-        Range.stop(r)!
+        must Range.stop(r)
     end
 end
 

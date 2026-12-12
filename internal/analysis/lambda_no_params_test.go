@@ -46,7 +46,7 @@ end`, "this lambda takes no parameters, but a (T) -> T takes 1 parameter", one, 
 end`, "this lambda takes no parameters, but a (Int) -> Int takes 1 parameter", one, 2, 21},
 		{"list element", `fn main()
   fs: List<(Int) -> Int> = [fn x -> x, fn -> 7]
-  dbg Iter.map(fs, fn f -> f(1)) |> Iter.to_list()
+  Iter.map(fs, fn f -> f(1)) |> Iter.to_list() |> dbg
 end`, "this lambda takes no parameters, but a (Int) -> Int takes 1 parameter", one, 2, 40},
 		{"struct field", `struct Hook
   run: (Int) -> Int

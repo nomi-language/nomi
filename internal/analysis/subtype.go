@@ -50,7 +50,7 @@ func subtypeOf(t Type) *DistinctType {
 // checkedDistinctOf answers t as a distinct type built only through a
 // check: a validated type, `type Email String when ...`, or a `type` whose
 // inner type is a subtype, `type UserId PositiveInt`. Nil for any other.
-// Neither converts to anything; each has `try_from`, and its call form
+// Neither converts to anything; each has `option_from`, and its call form
 // takes only a literal (spec §4 *Validated types*).
 func checkedDistinctOf(t Type) *DistinctType {
 	dt, ok := resolveTypeVar(t).(*DistinctType)
@@ -181,7 +181,7 @@ func subtypeChain(t Type) []Type {
 }
 
 // SubtypeChecks answers the types whose rules a value of t satisfies,
-// in the order `try_from` and the compile-time check of a literal
+// in the order `option_from` and the compile-time check of a literal
 // evaluate them: each parent's, in the order the parents are written,
 // then t's own. A subtype two parents share is listed once, at its first
 // place: for `PositiveInt` over `NonNegativeInt and NonZeroInt`,
@@ -292,7 +292,7 @@ func subtypeParentsText(dt *DistinctType) string {
 	return strings.Join(parts, " and ")
 }
 
-// subtypeBaseOf answers what a `try_from` builds a value of t from, which
+// subtypeBaseOf answers what an `option_from` builds a value of t from, which
 // is also what a literal of t is written as, except for a subtype of a
 // `type` (literalShapeOf): the base at the end of a
 // subtype's chain, the base of a distinct type's inner type (`String` for
@@ -357,10 +357,10 @@ func literalTypeOf(t Type) *DistinctType {
 
 // literalShapeOf answers what the elements of a literal of t build: the
 // list, vector, set, map or tuple its brackets, braces or call form are
-// written over. That is what t's `try_from` reads (subtypeBaseOf), except
+// written over. That is what t's `option_from` reads (subtypeBaseOf), except
 // for a subtype of a `type`, whose literal is that type's: for `subtype
 // FewIds Ids when ...` over `type Ids List<Int>` it is the `List<Int>`
-// an `Ids` is written as, where FewIds' `try_from` reads an `Ids`.
+// an `Ids` is written as, where FewIds' `option_from` reads an `Ids`.
 func literalShapeOf(t Type) Type {
 	if base := distinctBaseOf(t); base != nil {
 		return subtypeBaseOf(base)
@@ -378,7 +378,7 @@ func literalShapeOf(t Type) Type {
 // and then as a One, and with `type B One when ...`, `B(Few[1])` as a Few,
 // a One and a B. With `struct Span ... when ...` and `subtype Tight Span
 // when ...`, `Tight{low: 1, high: 2}` is checked as a Span and then as a
-// Tight. A value that is the type's already, a `Few` given to `One.try_from`
+// Tight. A value that is the type's already, a `Few` given to `One.option_from`
 // or a literal the compiler builds as one, has only SubtypeChecks(t) left
 // to pass.
 func literalChecks(t Type) []Type {

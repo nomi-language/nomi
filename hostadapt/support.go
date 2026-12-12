@@ -122,9 +122,16 @@ func Variant(v rt.Value, name string) (*rt.Record, string, error) {
 
 // field reads field i of r by position when r was built with d, and by name
 // otherwise. The fast path is the engine's own descriptor; the slow path is a
-// record some other producer laid out by name.
+// record some other producer laid out by name. A field with no name, a
+// tuple's component, is read by its position.
 func field(r *rt.Record, d *rt.TypeDesc, i int, name string) (rt.Value, error) {
 	if r.Desc == d {
+		return r.Field(i), nil
+	}
+	if name == "" {
+		if i >= r.NumFields() {
+			return nil, fmt.Errorf("a tuple of %d has no item %d", r.NumFields(), i)
+		}
 		return r.Field(i), nil
 	}
 	v, ok := r.FieldNamed(name)

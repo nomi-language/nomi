@@ -17,7 +17,7 @@ import (
 // `x |> Type.func` are errors that name the call to write.
 //
 // The stages that are not calls are the keyword stages (`|> dbg`,
-// a `?` stage, `|> todo`, `|> if`, `|> case`, `|> then fn v -> ...`), which
+// a `try` stage, `|> todo`, `|> if`, `|> case`, `|> then fn v -> ...`), which
 // checkBinary recognizes before it reaches reportBarePipeStage. A field
 // accessor (`user |> .name`) has its own error
 // (fieldAccessorPipeStageMessage), and so does a bare lambda
@@ -25,7 +25,7 @@ import (
 // of its expression, so `then` is what applies one to the piped value.
 
 // isPipeKeywordStage reports the keyword stages checkBinary judges after
-// the stage dispatch: `x |> todo`, and `x |> dbg expr`, which it rejects.
+// the stage dispatch: `x |> todo`, and `x |> (dbg expr)`, which it rejects.
 func isPipeKeywordStage(fa *FileAnalysis, stage ast.Node) bool {
 	switch fa.AsTodo(ungroupExpr(stage)).(type) {
 	case *ast.Todo, *ast.Unreachable, *ast.Dbg:

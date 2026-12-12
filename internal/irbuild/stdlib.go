@@ -320,8 +320,8 @@ const compressHostPath = "github.com/nomi-language/nomi/internal/stdcompress"
 const terminalHostPath = "github.com/nomi-language/nomi/internal/stdterminal"
 
 // canvasHostPath is std/canvas/host's implementation: the display a
-// machine's host gives it. Its boundary is List<Int>, List<String> and
-// Unit.
+// machine's host gives it. Its boundary is Int, std::picture's Step, the
+// input's tuple and Unit.
 const canvasHostPath = "github.com/nomi-language/nomi/internal/stdcanvas"
 
 // csvHostPath is std/csv/host's implementation: a CSV reader over a

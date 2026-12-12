@@ -24,7 +24,10 @@
 //#   `Iter.reduce` folds over the same elements in the same order.
 //# - A missing value is `Option` rather than null.
 
-import harness
+import
+    std::angle.Angle
+    harness
+end
 
 once min_x            = 0.0
 once min_y            = 0.0
@@ -592,10 +595,10 @@ struct CollisionDetector
             size = Vector.length(reduced)
 
             Iter.reduce(0..size, collisions, fn collisions, i ->
-                motion1 = Vector.get(reduced, i)!
+                motion1 = must Vector.get(reduced, i)
 
                 Iter.reduce(i + 1..size, collisions, fn collisions, j ->
-                    motion2 = Vector.get(reduced, j)!
+                    motion2 = must Vector.get(reduced, j)
 
                     case Motion.find_intersection(motion1, motion2)
                         Some(position) ->
@@ -635,15 +638,16 @@ struct Simulator
 
         Iter.reduce(Range.step_by(0..size, 2), Vector[], fn frame, i ->
             offset = Int.to_float(i) * 3.0
+            angle = Angle.radians(time)
 
             first = Aircraft{
-                callsign: Vector.get(simulator.aircraft, i)!,
-                position: Vector3D{x: time, y: Float.cos(time) * 2.0 + offset, z: 10.0},
+                callsign: must Vector.get(simulator.aircraft, i),
+                position: Vector3D{x: time, y: Angle.cos(angle) * 2.0 + offset, z: 10.0},
             }
 
             second = Aircraft{
-                callsign: Vector.get(simulator.aircraft, i + 1)!,
-                position: Vector3D{x: time, y: Float.sin(time) * 2.0 + offset, z: 10.0},
+                callsign: must Vector.get(simulator.aircraft, i + 1),
+                position: Vector3D{x: time, y: Angle.sin(angle) * 2.0 + offset, z: 10.0},
             }
 
             frame |> Vector.push(first) |> Vector.push(second)

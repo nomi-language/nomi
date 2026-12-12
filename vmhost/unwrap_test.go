@@ -122,19 +122,19 @@ var bodyLine = strings.Count(bangProgram[:strings.Index(bangProgram, "%BODY%")],
 // expression.
 func TestUnwrap_EveryFormAnswersThePayload(t *testing.T) {
 	cases := []struct{ body, want string }{
-		{`    io.print("${half(10)!}")`, "5\n"},
-		{`    io.print("${local(5)!}")`, "5\n"},
-		{`    io.print("${f(6)!}")`, "6\n"},
-		{`    io.print("${helper.twice(7)!}")`, "14\n"},
-		{`    io.print("${Int.scan("9")!}")`, "9\n"},
-		{`    io.print("${first([10])!} ${first<Int>([11])!}")`, "10 11\n"},
-		{`    io.print("${Map.get(m, "a")!}")`, "1\n"},
-		{`    io.print("${"12" |> String.to_int()! |> Int.abs()}")`, "12\n"},
-		{`    io.print("${Iter.map([2, 4], &half(&1)!) |> Iter.to_list()}")`, "[1, 2]\n"},
-		{`    io.print("${User{name: "a", nickname: Some("b")}.nickname!}")`, "b\n"},
-		{`    io.print("${(8 |> half())! + 1}")`, "5\n"},
+		{`    io.print("${must half(10)}")`, "5\n"},
+		{`    io.print("${must local(5)}")`, "5\n"},
+		{`    io.print("${must f(6)}")`, "6\n"},
+		{`    io.print("${must helper.twice(7)}")`, "14\n"},
+		{`    io.print("${must Int.scan("9")}")`, "9\n"},
+		{`    io.print("${must first([10])} ${must first<Int>([11])}")`, "10 11\n"},
+		{`    io.print("${must Map.get(m, "a")}")`, "1\n"},
+		{`    io.print("${"12" |> must String.to_int() |> Int.abs()}")`, "12\n"},
+		{`    io.print("${Iter.map([2, 4], &must half(&1)) |> Iter.to_list()}")`, "[1, 2]\n"},
+		{`    io.print("${must User{name: "a", nickname: Some("b")}.nickname}")`, "b\n"},
+		{`    io.print("${must (8 |> half()) + 1}")`, "5\n"},
 		{`    found = local(3)
-    io.print("${found!}")`, "3\n"},
+    io.print("${must found}")`, "3\n"},
 	}
 	for _, tc := range cases {
 		out, errText := runBang(t, tc.body)
@@ -149,17 +149,17 @@ func TestUnwrap_EveryFormAnswersThePayload(t *testing.T) {
 // and a None says it found nothing.
 func TestUnwrap_FailureTrapText(t *testing.T) {
 	cases := []struct{ body, want string }{
-		{`    io.print("${half(3)!}")`, "`half(3)` failed: 3 is odd"},
-		{`    io.print("${oops(-1)!}")`, "`oops(-1)` failed: Oops{code: -1}"},
-		{`    io.print("${nice(-1)!}")`, "`nice(-1)` failed: nice: too small"},
-		{`    io.print("${local(0)!}")`, "`local(0)` found nothing"},
-		{`    io.print("${f(-2)!}")`, "`f(-2)` found nothing"},
-		{`    io.print("${helper.twice(200)!}")`, "`helper.twice(200)` found nothing"},
-		{`    io.print("${Map.get(m, "z")!}")`, "`Map.get(m, \"z\")` found nothing"},
-		{`    io.print("${"abc" |> String.to_int()!}")`, "`\"abc\" |> String.to_int()` found nothing"},
-		{`    io.print("${User{name: "a", nickname: None}.nickname!}")`, "`User{name: \"a\", nickname: None}.nickname` found nothing"},
-		{`    io.print("${(9 |> half())! + 1}")`, "`(9 |> half())` failed: 9 is odd"},
-		{`    io.print("${pick(User{name: "a", nickname: None}, .Red, (1, "x"), 'q', 1.50d, 2.5, True, "a long string")!}")`,
+		{`    io.print("${must half(3)}")`, "`half(3)` failed: 3 is odd"},
+		{`    io.print("${must oops(-1)}")`, "`oops(-1)` failed: Oops{code: -1}"},
+		{`    io.print("${must nice(-1)}")`, "`nice(-1)` failed: nice: too small"},
+		{`    io.print("${must local(0)}")`, "`local(0)` found nothing"},
+		{`    io.print("${must f(-2)}")`, "`f(-2)` found nothing"},
+		{`    io.print("${must helper.twice(200)}")`, "`helper.twice(200)` found nothing"},
+		{`    io.print("${must Map.get(m, "z")}")`, "`Map.get(m, \"z\")` found nothing"},
+		{`    io.print("${"abc" |> must String.to_int()}")`, "`\"abc\" |> String.to_int()` found nothing"},
+		{`    io.print("${must User{name: "a", nickname: None}.nickname}")`, "`User{name: \"a\", nickname: None}.nickname` found nothing"},
+		{`    io.print("${must (9 |> half()) + 1}")`, "`(9 |> half())` failed: 9 is odd"},
+		{`    io.print("${must pick(User{name: "a", nickname: None}, .Red, (1, "x"), 'q', 1.50d, 2.5, True, "a long string")}")`,
 			"`pick(User{name: \"a\", nickname: None}, .Red, (1, \"x\"), 'q', 1...` found nothing"},
 	}
 	for _, tc := range cases {

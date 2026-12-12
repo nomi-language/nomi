@@ -137,7 +137,7 @@ pub opaque type Currency String
 
         // A Currency's text is checked when it is made, so its digits are
         // never negative.
-        case NonNegativeInt.try_from(currency_digits_of(text))
+        case NonNegativeInt.option_from(currency_digits_of(text))
             Some(digits) -> digits
             None         -> 0
         end

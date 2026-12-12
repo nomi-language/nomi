@@ -175,17 +175,17 @@ func TestCheckedTypeLiteral_AComputedLiteralDoesNotCompile(t *testing.T) {
 		return name + " is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"
 	}
 	for _, tc := range []struct{ name, body, want, help string }{
-		{"a named list", "    dbg Few[1, n]\n", part("Few"), "`Few.try_from(...)`"},
-		{"an unnamed list", "    a: Few = [n]\n    dbg a\n", part("Few"), "`Few.try_from(...)`"},
-		{"a named vector", "    dbg Path[n]\n", part("Path"), "`Path.try_from(...)`"},
-		{"a named map", "    dbg Kvs{\"a\" => n}\n", part("Kvs"), "`Kvs.try_from(...)`"},
-		{"an unnamed map", "    a: Kvs = {\"a\" => n}\n    dbg a\n", part("Kvs"), "`Kvs.try_from(...)`"},
-		{"a type over a subtype", "    dbg Two[1, n]\n", part("Two"), "`Two.try_from(...)`"},
-		{"a generic validated type", "    dbg Loud[n]\n", part("Loud"), "`Loud.try_from(...)`"},
+		{"a named list", "    dbg Few[1, n]\n", part("Few"), "`Few.option_from(...)`"},
+		{"an unnamed list", "    a: Few = [n]\n    dbg a\n", part("Few"), "`Few.option_from(...)`"},
+		{"a named vector", "    dbg Path[n]\n", part("Path"), "`Path.option_from(...)`"},
+		{"a named map", "    dbg Kvs{\"a\" => n}\n", part("Kvs"), "`Kvs.option_from(...)`"},
+		{"an unnamed map", "    a: Kvs = {\"a\" => n}\n    dbg a\n", part("Kvs"), "`Kvs.option_from(...)`"},
+		{"a type over a subtype", "    dbg Two[1, n]\n", part("Two"), "`Two.option_from(...)`"},
+		{"a generic validated type", "    dbg Loud[n]\n", part("Loud"), "`Loud.option_from(...)`"},
 		{"a computed list where the type is expected", "    xs = [n]\n    a: Few = xs\n    dbg a\n",
-			"type mismatch: expected Few, got List<Int>", "`Few.try_from(...)`"},
+			"type mismatch: expected Few, got List<Int>", "`Few.option_from(...)`"},
 		{"a computed list where a type over a subtype is expected", "    xs = [n]\n    a: Ids = xs\n    dbg a\n",
-			"type mismatch: expected Ids, got List<Int>", "`Ids.try_from(...)`"},
+			"type mismatch: expected Ids, got List<Int>", "`Ids.option_from(...)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := literalDiagnostics(t, checkedTypes+"fn main()\n    n = 4\n"+tc.body+"end\n")

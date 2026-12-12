@@ -13,8 +13,8 @@
 //              only on the picture's Run (drawingStage). A ```nomi-run predict
 //              block holds its record and picture back until the reader
 //              presses Show me (holdForPrediction). A ```nomi-run build
-//              block's widget moves to the place whose tab the reader presses
-//              the reader presses (bringBuild), and at a step that carries
+//              block starts with its code collapsed, and its widget opens
+//              in the place whose tabs the reader presses (bringBuild), and at a step that carries
 //              its program offers that program (offerStep). A reference example that
 //              reaches what a browser cannot do (a socket, a process)
 //              arrives as a plain language-nomi block, only highlighted
@@ -343,7 +343,7 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 // text, and later, its later frame or null for a goal whose program has
 // ended by then, and cbs.onCompared hears how what the run shows compares
 // with the goal: once, or beside a goal that moves a match and then
-// perhaps a difference (cmd/nomi-wasm's draw.go).
+// perhaps a difference (cmd/nomi-draw's draw.go).
 function dispatchDraw(runs) {
   ensureWorker();
   const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
@@ -1566,6 +1566,10 @@ function showRecorded(panel, recorded, expectError, button, parser, query) {
   if (output) output += "\n";
   showOutput(panel, output, error, stage, parser, query);
   panel.setNote(button ? recordedNote(button) : "");
+  // What the panel shows is the record, not a run's output: a build block
+  // collapsed where it was written puts it away with its code (tour.css),
+  // and the next showOutput, a run's, brings the panel back.
+  panel.panel.classList.add("is-recorded");
 }
 
 // A ```nomi-run predict block asks the reader what it will do before it
@@ -1756,7 +1760,7 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
 // stage the recorded frame names, as wide as the block. Until the program
-// runs it shows the recorded first frame, drawn by the worker (nomiStill).
+// runs it shows the recorded first frame, drawn by the worker (the drawing runner's still).
 // Running hands a fresh canvas to the worker as an OffscreenCanvas (a
 // canvas transfers once), where the program draws on it from Go.
 //
@@ -2253,7 +2257,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // the Run button back in the time control's, and builds the control the
   // first time. The control takes over a run in flight as if it had
   // started it: playing, at the tick shown. Every drawing run keeps the
-  // input it answers (cmd/nomi-wasm's draw), so the slider seeks a run
+  // input it answers (cmd/nomi-draw's draw), so the slider seeks a run
   // the Run button started as it seeks any other.
   const useControl = (on) => {
     moving = on;
@@ -2535,7 +2539,7 @@ function blockRuns(draws, manual, lesson) {
 // what the panel shows. Once the run has printed anything the panel stays
 // in place (showOutput's kept), empty at a tick with no output, through
 // the run's end, whose output is its last tick's and what came after
-// (cmd/nomi-wasm's pageScreen.NextInput). A still picture's panel shows
+// (cmd/nomi-draw's pageScreen.NextInput). A still picture's panel shows
 // the run's output when it ends.
 //
 // A goal lesson's run (lesson, with its goal) is also its check, which
@@ -4263,6 +4267,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 // block that fails on purpose holds in its expect block (showRecorded).
 function showOutput(panel, output, error, stage, parser, query, kept = false) {
   const out = panel.out;
+  panel.panel.classList.remove("is-recorded");
   panel.setHeading(error ? stage : "");
   panel.panel.classList.toggle("is-failed", !!error && (stage === "compile" || stage === "run"));
   panel.panel.classList.toggle("is-silent", !output && !error && !kept);
@@ -4802,17 +4807,23 @@ document.querySelectorAll(".nomi-tabgroup:not(.is-ready)").forEach(tabGroup);
 // `<!-- edit here -->` line after it is another, empty (rehype-shiki.mjs's
 // editPlace): a div.nomi-edit-place whose data-nomi-build names the block,
 // with a "Your program" header and a row, both hidden. Every place shows
-// its header. One place holds the block at a time, under the header, and
-// every other has its row there, the program's tabs, and under the row
-// the first lines of the program, fading out, as the top of an editor
-// not opened yet. A press anywhere on the two brings the block. bringBuild moves the widget, the same
+// its header. One place has the block at a time, and the block is open
+// there, under the header, in the place that holds it (is-held, holds).
+// Every other place has its row there, the program's tabs, and under the
+// row the first lines of the program, fading out, as the top of an editor
+// not opened yet. A press anywhere on the two opens the block there. The
+// block starts collapsed where it was written: that place has the block
+// but does not hold it, so it shows the row and the lines, and under them
+// the block's picture and output, its code put away (tour.css, from the
+// first paint). bringBuild moves the widget, the same
 // nodes and not a copy, to the place whose button the reader pressed, as
 // openModal moves it into the large view: what the reader typed, the open
 // tab, the output and a run in flight stay with it. A canvas handed to the
 // worker keeps drawing where it is moved, and its observers keep watching
 // it there. A block not enhanced yet is enhanced first. The widget arrives
 // where the row of tabs was on the screen, with its editor focused, and
-// opens downward from it.
+// opens downward from it. Where the block was collapsed it stays, and opens
+// downward from the height the row, the lines and the widget had.
 async function bringBuild(to) {
   const places = [...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === to.dataset.nomiBuild);
   const holder = () => places.find((p) => p.firstElementChild && !p.firstElementChild.matches(".nomi-edit-head"));
@@ -4822,10 +4833,9 @@ async function bringBuild(to) {
     io.unobserve(first);
     await enhance(first).catch(() => {});
   }
-  if (!holder() || holder() === to) return;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const from = holder();
-  if (!from || from === to) return;
+  if (!from || (from === to && to.classList.contains("is-held"))) return;
   const widget = from.firstElementChild;
   hideTooltip();
   widget.closeFileMenu?.();
@@ -4837,9 +4847,9 @@ async function bringBuild(to) {
   const head = to.querySelector(":scope > .nomi-edit-head");
   const was = head.getBoundingClientRect().top;
   // What the place shows under its header before the editor: the row of
-  // tabs and the fading lines.
-  const shut = [...to.querySelectorAll(":scope > .nomi-edit-here, :scope > .nomi-edit-peek")].reduce((h, el) => h + el.getBoundingClientRect().height, 0);
-  to.prepend(widget);
+  // tabs and the fading lines, and the collapsed widget when it is there.
+  const shut = [...to.querySelectorAll(":scope > .nomi-edit-here, :scope > .nomi-edit-peek, :scope > .nomi-interactive")].reduce((h, el) => h + el.getBoundingClientRect().height, 0);
+  if (from !== to) to.prepend(widget);
   for (const p of places) holds(p, p === to);
   nameBuild(places, widget);
   offerStep(widget, to);
@@ -4861,12 +4871,16 @@ async function bringBuild(to) {
     widget.animate([{ maxHeight: `${shut}px` }, { maxHeight: `${open}px` }], { duration: 280, easing: "ease-out" });
   }
 }
-// holds marks whether place has the block. Every place shows its header,
-// "Your program", which is not a button. Joined under it is the block in
-// the place that has it, and in any other the row of tabs that bring the
-// block there.
+// holds marks whether place holds the block open. Every place shows its
+// header, "Your program", which is not a button. Joined under it is the
+// block in the place that holds it, and in any other the row of tabs that
+// bring the block there. The place where the block is collapsed reads "Your
+// program so far".
+const SO_FAR_LABEL = "Your program so far";
 function holds(place, has) {
-  place.querySelector(":scope > .nomi-edit-head").hidden = false;
+  const head = place.querySelector(":scope > .nomi-edit-head");
+  head.hidden = false;
+  head.firstChild.nodeValue = !has && place.firstElementChild !== head ? SO_FAR_LABEL : head.dataset.label;
   place.querySelector(":scope > .nomi-edit-here").hidden = has;
   place.classList.toggle("is-held", has);
 }
@@ -5021,15 +5035,16 @@ function stepOffer(widget) {
   };
 }
 // Each place's header also says which it is, counted down the page from
-// where the block was written: "Step 1", "Step 2" and so on.
+// where the block was written: "Step 1", "Step 2" and so on. No place
+// holds the block yet: it is collapsed where it was written.
 const stepsSeen = new Map();
 for (const place of document.querySelectorAll(".nomi-edit-place")) {
   const head = place.querySelector(":scope > .nomi-edit-head");
   const n = (stepsSeen.get(place.dataset.nomiBuild) ?? 0) + 1;
   stepsSeen.set(place.dataset.nomiBuild, n);
-  head.textContent = `${head.textContent}: Step ${n}`;
-  holds(place, !place.firstElementChild.matches(".nomi-edit-head"));
-  if (place.classList.contains("is-held")) nameBuild([...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === place.dataset.nomiBuild), place.firstElementChild);
+  head.dataset.label = `${head.textContent}: Step ${n}`;
+  holds(place, false);
+  if (place.firstElementChild !== head) nameBuild([...document.querySelectorAll(".nomi-edit-place")].filter((p) => p.dataset.nomiBuild === place.dataset.nomiBuild), place.firstElementChild);
 }
 
 // --- lazy activation: enhance/highlight each block as it nears the viewport ---

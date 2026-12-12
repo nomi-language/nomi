@@ -7,7 +7,7 @@ import "testing"
 // arms' not matching proves, and a name `P as name` binds has what P
 // proves. A narrowed value is its base at run time, so each program here
 // runs as written: the subject or the name is read where a std non-empty
-// or numeric subtype is expected, with no `try_from`.
+// or numeric subtype is expected, with no `option_from`.
 func TestNarrowing_CasePatternsRun(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"a check, a pattern and the arm after []", `import std::io

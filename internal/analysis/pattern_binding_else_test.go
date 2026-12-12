@@ -107,7 +107,7 @@ end`,
 end`,
 		"try in the else": `fn f(r: Result<Int, String>, other: Result<Int, String>) -> Result<Int, String>
     Ok(n) = r else
-        (other)?
+        try other
     end
     Ok(n)
 end`,
@@ -291,17 +291,17 @@ func TestPatternBinding_RefutableVariantWithoutElse(t *testing.T) {
     Ok(x) = r
     Ok(x)
 end`, "19:5", refutable("Result<Int, String>"),
-			"`Ok(x)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `x = ...?`"},
+			"`Ok(x)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `x = try ...`"},
 		"Some over an Option": {`fn f(m: Option<Int>) -> Option<Int>
     Some(x) = m
     Some(x)
 end`, "19:5", refutable("Option<Int>"),
-			"`Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = ...?`"},
+			"`Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = try ...`"},
 		"dotted Some over an Option": {`fn f(m: Option<Int>) -> Option<Int>
     .Some(x) = m
     Some(x)
 end`, "19:5", refutable("Option<Int>"),
-			"`Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = ...?`"},
+			"`Some(x)` does not match `None`. To unwrap the `Option` and return early on `None`, write `x = try ...`"},
 		"Err over a Result": {`fn f(r: Result<Int, String>) -> String
     Err(e) = r
     e
@@ -317,13 +317,13 @@ end`, "19:5", refutable("LoadError"), ""},
 
 fn main() -> Result<Unit, String>
     Ok(balance) =
-        io.read_line()?
+        try io.read_line()
         |> String.to_int()
         |> Option.to_result("is not a number!")
     io.print(Int.to_string(balance))
     Ok(Unit)
 end`, "4:5", refutable("Result<Int, String>"),
-			"`Ok(balance)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `balance = ...` and end the pipe's last stage with `?`"},
+			"`Ok(balance)` does not match an `Err`. To unwrap the `Result` and return early on `Err`, write `balance = ...` and put `try` in front of the pipe's last stage"},
 	} {
 		src := elseDecls + "\n" + tc.body + "\n"
 		if strings.HasPrefix(tc.body, "import") {

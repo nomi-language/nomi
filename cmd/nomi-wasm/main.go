@@ -4,8 +4,8 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?, later?) -> { output, error, stage } // run a program on the VM
-//	nomiDraw(pictures) -> [{ key, pointer, button, ... }, ...] // start a block's programs that draw (draw.go)
-//	nomiStill(context, frame)   -> string (error)                    // draw a recorded frame
+//	nomiBuildPicture(source) -> { key, image, files, dir } | { output, error, stage } // a program that draws, for the drawing runner
+//	nomiPictureEnd(key, output?, stopped?) -> { output, error, stage } // its tests, after its main ran there
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
 //	nomiFormat(source)          -> { output: string, error: string } // format source
@@ -20,6 +20,18 @@
 // tour (no server). The stdlib is //go:embed'd into the binary, so
 // `import std::io` and friends work in the browser with no filesystem.
 //
+// A program that draws on the page's canvas does not run here. This
+// module's heap holds the compiler's state, about 300 MB with the stdlib's,
+// and a js/wasm program has one thread, so each collection the running
+// program caused would mark all of it and hold the program's frames for a
+// third of a second. The page's worker runs it in the drawing runner
+// (cmd/nomi-draw), a second, small module with no front end:
+// nomiBuildPicture compiles the block to the image `nomi build` would
+// append to a runner (vmhost.Program.RunImage) and hands it over, with the
+// files the block starts with, and keeps the program until the run has
+// ended, when nomiPictureEnd runs its tests as nomiRun runs a block's
+// tests after its main.
+//
 //	GOOS=js GOARCH=wasm go build -o nomi.wasm ./cmd/nomi-wasm
 //
 // scripts/build-tour-wasm.sh builds it so, with the std bundle embedded.
@@ -29,6 +41,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"runtime/debug"
@@ -43,6 +56,7 @@ import (
 	"github.com/nomi-language/nomi/internal/semtokens"
 	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/tourpackages"
+	"github.com/nomi-language/nomi/internal/virtualproject"
 	"github.com/nomi-language/nomi/std"
 	"github.com/nomi-language/nomi/vmhost"
 )
@@ -52,15 +66,11 @@ import (
 // in-memory file system the tour's worker gives Go (go-memfs.js).
 const projectDir = "/tour"
 
-// loading is held while a run loads its block, so two runs never write
-// under projectDir at once.
-var loading sync.Mutex
-
 // A run's stage names where it failed, so the page can tell a program that
 // did not compile from one that stopped while it ran: stageCompile when
 // checking or lowering refused it (error is the diagnostics, and output
 // holds no program output), stageRun when it stopped running (a trap, a
-// failed `?` in main, an exit with a status; error is that failure, after
+// failed `try` in main, an exit with a status; error is that failure, after
 // the output), and stageTests when only its tests failed (error is their
 // report). It is "" when nothing failed, and for a failure of the runtime
 // itself (a recovered panic).
@@ -91,94 +101,68 @@ func run(this js.Value, args []js.Value) any {
 	}
 	switch str(1) {
 	case "tests":
-		return runSource(args[0].String(), new(bytes.Buffer), nil, false, func() {}, nil)
+		return runSource(args[0].String(), new(bytes.Buffer), nil, false)
 	case "frame":
 		return runForFrame(args[0].String(), str(2), str(3))
 	}
-	return runSource(args[0].String(), new(bytes.Buffer), nil, true, func() {}, nil)
+	return runSource(args[0].String(), new(bytes.Buffer), nil, true)
 }
 
 // runForFrame runs src, its main and then its tests, on the screen every
-// recorded run of a tour block draws on (tourpackages.Screen), watched to
-// its tick of ScreenTicks, and adds to runSource's answer how what src
+// recorded run of a tour block draws on (stdcanvas.TourScreen), watched to
+// its tick of TourTicks, and adds to runSource's answer how what src
 // showed (its first frame, an empty frame for none, and its frame at that
 // tick) compares with the goal, given as its first and later frames' text
-// (comparison). The page runs a goal lesson so only in a browser that
-// cannot draw; one that can compares the drawing run (draw.go).
+// (stdcanvas.Judge). The page runs a goal lesson so only in a browser that
+// cannot draw; one that can compares the drawing run (cmd/nomi-draw).
 func runForFrame(src, first, later string) any {
-	goal, err := parseGoal(first, later)
+	goal, err := stdcanvas.ParseGoal(first, later)
 	if err != nil {
 		return result("", err.Error())
 	}
-	screen := stdcanvas.NewWatch(tourpackages.Screen(), tourpackages.ScreenTicks)
-	res := runSource(src, new(bytes.Buffer), screen, true, func() {}, nil).(map[string]any)
+	screen := stdcanvas.NewWatch(stdcanvas.TourScreen(), stdcanvas.TourTicks)
+	res := runSource(src, new(bytes.Buffer), screen, true).(map[string]any)
 	yours, _ := screen.Seen()
-	for k, v := range comparison(goal, yours) {
+	for k, v := range stdcanvas.Judge(goal, yours).Answer(yours.First) {
 		res[k] = v
 	}
 	return res
-}
-
-// parseGoal reads a goal lesson's goal: first, its solution's first frame
-// as text, and later, its frame at the later tick or "" for none.
-func parseGoal(first, later string) (stdcanvas.Seen, error) {
-	var goal stdcanvas.Seen
-	var err error
-	if goal.First, err = stdcanvas.ParseFrame(first); err != nil {
-		return goal, fmt.Errorf("the goal is no frame: %w", err)
-	}
-	if later == "" {
-		return goal, nil
-	}
-	frame, err := stdcanvas.ParseFrame(later)
-	if err != nil {
-		return goal, fmt.Errorf("the goal's later frame is no frame: %w", err)
-	}
-	goal.Later = &frame
-	return goal, nil
-}
-
-// comparison answers how yours, what a run showed, compares with goal, a
-// goal lesson's recorded goal (stdcanvas.CompareSeen), as the page reads
-// it (verdict), its tick 0, or the later tick (tourpackages.ScreenTicks)
-// for a run that starts right.
-func comparison(goal, yours stdcanvas.Seen) map[string]any {
-	matches, difference, later := stdcanvas.CompareSeen(goal, yours)
-	tick := 0
-	if later {
-		tick = tourpackages.ScreenTicks
-	}
-	return verdict(stdcanvas.Verdict{Matches: matches, Difference: difference, Tick: tick}, yours.First)
-}
-
-// verdict is v as the page reads it: `{ frame, matches, difference, tick
-// }`, frame the run's first frame, first, as text (stdcanvas.Frame.Text).
-func verdict(v stdcanvas.Verdict, first stdcanvas.Frame) map[string]any {
-	return map[string]any{"frame": first.Text(), "matches": v.Matches, "difference": v.Difference, "tick": v.Tick}
 }
 
 // runSource loads src, a block, runs its main when runMain is set and then
 // its tests, and answers `{ output, error, stage }`. What the program
 // writes, to standard output and standard error, and its tests' report go
 // to buf, an empty buffer, and output is what buf holds at the end. With
-// screen the program draws on it (vmhost.WithDisplay), and drawn is called
-// once main has returned, before the tests run. A drawing run's screen
-// keeps buf a tick at a time (pageScreen.NextInput). again, when not nil,
-// is asked each time main returns whether to run it again from its start,
-// as a seek back on a drawing run's screen asks (stdcanvas.Browser.Ended).
-// What a main that runs again printed is dropped, and so is how it ended.
-func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain bool, drawn func(), again func() bool) (res any) {
+// screen the program draws on it (vmhost.WithDisplay).
+func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain bool) (res any) {
 	defer func() {
 		if r := recover(); r != nil {
 			res = result(buf.String(), fmt.Sprintf("%v", r))
 		}
 	}()
+	p, hasTests, failure := load(src, buf, screen)
+	if failure != nil {
+		return failure
+	}
+	stopped := ""
+	if runMain {
+		if err := p.Run(context.Background(), buf, nil, false); err != nil {
+			stopped = formatRunError(err)
+		}
+	}
+	return finish(p, hasTests, buf, stopped)
+}
+
+// load loads src, a block, for a run whose output and standard error go to
+// buf, drawing on screen when it is not nil, and answers the program and
+// whether it has tests, or the run's answer when it does not compile.
+func load(src string, buf *bytes.Buffer, screen vmhost.Display) (*vmhost.Program, bool, any) {
 	// A block whose nomi.toml names a package the tour links (`sqlite = {
 	// dir = "tour_packages/sqlite" }`) gets the package's files there
 	// (tourpackages.Source).
 	src, err := tourpackages.Source(src)
 	if err != nil {
-		return failed("", err.Error(), stageCompile)
+		return nil, false, failed("", err.Error(), stageCompile)
 	}
 
 	// Multi-file convention: `// FILE: <name>` markers split the source
@@ -196,32 +180,18 @@ func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain boo
 	if screen != nil {
 		opts = append(opts, vmhost.WithDisplay(screen))
 	}
-	// A goal lesson's two pictures load at once (draw.go), and a load
-	// writes its files under projectDir.
-	loading.Lock()
 	p, hasTests, err := vmhost.LoadMarked(src, projectDir, opts...)
-	loading.Unlock()
 	if err != nil {
-		return failed("", err.Error(), stageCompile)
+		return nil, false, failed("", err.Error(), stageCompile)
 	}
-	stopped := ""
-	if runMain {
-		for {
-			err := p.Run(context.Background(), buf, nil, false)
-			// Main runs again for a seek back, so it has passed a tick,
-			// and its screen dropped what was written before that tick's
-			// input (pageScreen.NextInput): all buf holds is this main's.
-			if again != nil && again() {
-				buf.Reset()
-				continue
-			}
-			if err != nil {
-				stopped = formatRunError(err)
-			}
-			break
-		}
-	}
-	drawn()
+	return p, hasTests, nil
+}
+
+// finish runs p's tests when it has them, after its main, which wrote buf
+// and stopped as stopped says ("" for a main that returned, or none run),
+// and answers the run: `{ output, error, stage }`, output what buf holds
+// then, the tests' report included.
+func finish(p *vmhost.Program, hasTests bool, buf *bytes.Buffer, stopped string) any {
 	report := ""
 	if hasTests {
 		report = vmhost.CaseReport(p.Cases(buf, vmhost.TestOptions{}))
@@ -244,6 +214,99 @@ func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain boo
 		return failed(buf.String(), report, stageTests)
 	}
 	return result(buf.String(), "")
+}
+
+// pictures are the programs that draw whose image the page's drawing
+// runner runs, each by its key until the run ends (pictureEnd), when its
+// tests run on this module's lowering. One without tests holds no program.
+var pictures = map[int]*vmhost.Program{}
+
+// pictureKey is the key of the last picture buildPicture made.
+var pictureKey int
+
+// buildPicture loads args[0], a block that draws, as nomiRun loads one, and
+// answers what the drawing runner (cmd/nomi-draw) runs it from:
+//
+//	{ key, image, files, dir }
+//
+// image, a Uint8Array, is the program's image (vmhost.Program.RunImage),
+// files the data files the block starts with, by their paths from its
+// root, each a Uint8Array, and dir the project's directory under that root,
+// "" but in a block of sibling projects (stdio.BlockMemory). The page
+// passes key to nomiPictureEnd once the run has ended. A block that does
+// not compile, has no main or cannot run on the drawing runner gets the
+// run's answer instead, `{ output, error, stage }`, as nomiRun answers it.
+func buildPicture(this js.Value, args []js.Value) (res any) {
+	buf := new(bytes.Buffer)
+	defer func() {
+		if r := recover(); r != nil {
+			res = result(buf.String(), fmt.Sprintf("%v", r))
+		}
+	}()
+	if len(args) < 1 {
+		return result("", "no source provided")
+	}
+	p, hasTests, failure := load(args[0].String(), buf, nil)
+	if failure != nil {
+		return failure
+	}
+	if !p.HasMain() {
+		return finish(p, hasTests, buf, "")
+	}
+	image, usesCompiler, err := p.RunImage()
+	if err == nil && usesCompiler {
+		err = errors.New("a program that draws on this page cannot use std::compiler")
+	}
+	if err != nil {
+		return finish(p, hasTests, buf, formatRunError(err))
+	}
+	// The block's own data files, as LoadMarked seeds a run's: the source
+	// it reads them from is the one with the tour's packages attached.
+	src, _ := tourpackages.Source(args[0].String())
+	project, err := virtualproject.FromMarkedSource(src)
+	if err != nil {
+		return finish(p, hasTests, buf, err.Error())
+	}
+	files := map[string]any{}
+	for name, data := range vmhost.DataFileBytes(project.DataFiles) {
+		files[name] = jsBytes(data)
+	}
+	pictureKey++
+	if hasTests {
+		pictures[pictureKey] = p
+	}
+	return map[string]any{"key": pictureKey, "image": jsBytes(image), "files": files, "dir": project.Dir}
+}
+
+// pictureEnd ends the run of picture args[0] (buildPicture's key): it runs
+// the program's tests, as runSource runs them after a main that wrote
+// args[1] and stopped as args[2] says ("" for a main that returned), and
+// answers the run as nomiRun does. With the key alone it answers nothing:
+// a run the drawing runner did not end.
+func pictureEnd(this js.Value, args []js.Value) (res any) {
+	if len(args) < 1 {
+		return nil
+	}
+	key := args[0].Int()
+	p := pictures[key]
+	delete(pictures, key)
+	if len(args) < 3 {
+		return nil
+	}
+	buf := bytes.NewBufferString(args[1].String())
+	defer func() {
+		if r := recover(); r != nil {
+			res = result(buf.String(), fmt.Sprintf("%v", r))
+		}
+	}()
+	return finish(p, p != nil, buf, args[2].String())
+}
+
+// jsBytes is data as a Uint8Array.
+func jsBytes(data []byte) js.Value {
+	arr := js.Global().Get("Uint8Array").New(len(data))
+	js.CopyBytesToJS(arr, data)
+	return arr
 }
 
 // tool runs `nomi tool <args[1]> <args[2]>` in the project of args[0], a
@@ -625,8 +688,8 @@ func main() {
 	js.Global().Set("nomiSemTokensIn", js.FuncOf(semTokensInSrc))
 	js.Global().Set("nomiCompleteIn", js.FuncOf(completeInSrc))
 	js.Global().Set("nomiWarm", js.FuncOf(warm))
-	js.Global().Set("nomiDraw", js.FuncOf(draw))
-	js.Global().Set("nomiStill", js.FuncOf(still))
+	js.Global().Set("nomiBuildPicture", js.FuncOf(buildPicture))
+	js.Global().Set("nomiPictureEnd", js.FuncOf(pictureEnd))
 	// Keep the Go runtime alive so the exported functions stay callable.
 	select {}
 }

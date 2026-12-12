@@ -967,6 +967,50 @@ pre.nomi-tour {
 .nomi-edit-place.is-held > .nomi-edit-peek {
   display: none;
 }
+/* A build block starts collapsed where it was written: that place has the
+   block but does not hold it (holds in tour-client.mjs). Its header, row
+   and fading lines come first, and joined under them the block's picture
+   and output, its code and file tree put away. The rules ask only for a
+   script, not for the client to have run, so the code is put away from
+   the first paint; without a script the block shows its code. A block of
+   one file not enhanced yet is its code alone, kept at no height so that
+   it still comes into view and is enhanced. */
+@media (scripting: enabled) {
+  .nomi-edit-place:not(.is-held) > :is(.nomi-edit-here, .nomi-edit-peek) {
+    order: -1;
+  }
+  .nomi-edit-place:not(.is-held):has(> :is(.nomi-interactive, pre)) > .nomi-edit-peek {
+    margin-bottom: 0;
+  }
+  .nomi-edit-place:not(.is-held) > .nomi-interactive {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "out";
+    margin-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  .nomi-edit-place:not(.is-held) > .nomi-interactive > :is(.nomi-main, .nomi-tree) {
+    display: none;
+  }
+  /* Collapsed, the block's recorded output is put away with its code: the
+     reader finished this program in the last chapter. A run's output, an
+     error included, shows (the panel is no longer .is-recorded). */
+  .nomi-edit-place:not(.is-held) > .nomi-interactive .nomi-out-panel.is-recorded > :is(.nomi-out-head, .nomi-out) {
+    display: none;
+  }
+  .nomi-edit-place:not(.is-held) > pre {
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+  }
+  /* The program as written is what the collapsed block holds, so it
+     offers no reset. */
+  .nomi-edit-place:not(.is-held) .nomi-reset {
+    display: none;
+  }
+}
 /* At a step that carries its program, the place's header offers it at
    its right (offerStep in tour-client.mjs): "Reset to this step", which
    reads "Are you sure?" after one press and resets on the next. */

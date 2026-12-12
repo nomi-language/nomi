@@ -1,12 +1,11 @@
 ---
 title: "2. Color and place"
-description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it to a corner of the canvas, and make it bigger where it is."
+description: "Learn Programming with Nomi, chapter 2: read what each part of a program does, color a circle, move it low on the canvas, and make it bigger where it is."
 ---
 
 In this chapter you find out what each part of
-[chapter 1](/book/a-first-picture/)'s program does. Then you color the
-circle yellow and move it into a corner of the canvas. The result is a
-sun.
+[chapter 1](/book/a-first-picture/)'s program does. Then you color its
+sand dollar cream and move it low on the canvas, onto the sea floor.
 
 ## What the program says
 
@@ -21,19 +20,19 @@ import
 end
 
 fn main()
-    picture.circle(60)
+    picture.circle(100)
     |> canvas.show()
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 100.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ### Making the circle
 
-Two lines draw the picture. The first, `picture.circle(60)`, makes a
+Two lines draw the picture. The first, `picture.circle(100)`, makes a
 circle.
 
 - `picture` is a **library**: code someone else wrote, ready for you to
@@ -60,9 +59,9 @@ The `import` lines name the two libraries the program uses.
 [Chapter 6](/book/your-own-shapes/) explains `fn` and `end`.
 :::
 
-## A sun
+## A sand dollar
 
-This program draws the sun.
+This program draws the sand dollar.
 
 ```nomi-run frame
 import
@@ -72,8 +71,8 @@ end
 
 fn main()
     picture.circle(40)
-    |> picture.fill(.Yellow)
-    |> picture.move(150, 100)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> picture.move(-120, -100)
     |> canvas.show()
 end
 ```
@@ -81,8 +80,8 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: 150.0, y: 100.0}
-Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -120.0, y: -100.0}
+Circle{radius: 40.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 -->
 
@@ -92,9 +91,10 @@ This program has four steps, one on each line. Here is what the picture
 looks like after each one:
 
 1. `picture.circle(40)` makes a black circle in the middle of the canvas.
-2. `|> picture.fill(.Yellow)` takes that circle and hands back a yellow one.
-3. `|> picture.move(150, 100)` takes the yellow circle and hands back one in a
-   new place.
+2. `|> picture.fill(.Rgb((240, 225, 190)))` takes that circle and hands back
+   a cream one.
+3. `|> picture.move(-120, -100)` takes the cream circle and hands back one in
+   a new place.
 4. `|> canvas.show()` takes the finished picture and puts it on the canvas.
 
 Each line after the first starts with a pipe, `|>`. The pipe gives the
@@ -114,11 +114,18 @@ You do not have to remember them. Type a dot where a color goes, and the
 page lists every color. A letter or two narrows the list. Pick one with
 the arrow keys and press Enter, or keep typing.
 
+Cream has no name, so the sand dollar mixes it from three numbers:
+`.Rgb((240, 225, 190))`. They say how much red, green and blue light go
+into the color, each from 0 for none to 255 for the most. The three
+numbers sit in a second pair of parentheses, which keeps them together.
+Lots of all three makes a pale color, and a little less blue makes it
+warm. With three numbers you can mix any color.
+
 ### Places on the canvas
 
-`picture.move(150, 100)` moves the picture 150 to the right and 100 up. Every
-shape starts in the middle of the canvas, so the sun ends up near the top
-right corner.
+`picture.move(-120, -100)` moves the picture 120 to the left and 100 down.
+Every shape starts in the middle of the canvas, so the sand dollar ends up
+low on the canvas, near the bottom left corner.
 
 The canvas is 400 wide and 300 tall, and its middle is the point 0, 0. The
 two numbers of a point are its **coordinates**: the first, called x, counts
@@ -130,24 +137,24 @@ The faint lines on every picture mark these numbers. There is a line every
 pointer over a picture, the top of the picture shows the coordinates of
 that spot. The small grid button above the picture turns the lines off.
 
-This is the canvas, with its corners, its middle and the sun's place
-marked:
+This is the canvas, with its corners, its middle and the sand dollar's
+place marked:
 
-<svg class="book-diagram" viewBox="0 0 520 352" role="img" aria-label="The canvas: a rectangle 400 wide and 300 tall. Its middle is the point 0, 0. Its corners are -200, 150 at the top left, 200, 150 at the top right, -200, -150 at the bottom left and 200, -150 at the bottom right. The sun is at 150, 100, near the top right." fill="none" stroke="currentColor" font-family="ui-monospace, monospace" font-size="14">
+<svg class="book-diagram" viewBox="0 0 520 352" role="img" aria-label="The canvas: a rectangle 400 wide and 300 tall. Its middle is the point 0, 0. Its corners are -200, 150 at the top left, 200, 150 at the top right, -200, -150 at the bottom left and 200, -150 at the bottom right. The sand dollar is at -120, -100, near the bottom left." fill="none" stroke="currentColor" font-family="ui-monospace, monospace" font-size="14">
   <rect x="60" y="36" width="400" height="300" stroke-width="1.5" />
   <path d="M60 186 H482 M260 336 V14" stroke-dasharray="4 5" opacity="0.5" />
   <path d="M476 181 L484 186 L476 191 M255 20 L260 12 L265 20" opacity="0.5" />
   <g fill="currentColor" stroke="none">
     <circle cx="60" cy="36" r="4" /><circle cx="460" cy="36" r="4" />
     <circle cx="60" cy="336" r="4" /><circle cx="460" cy="336" r="4" />
-    <circle cx="260" cy="186" r="4" /><circle cx="410" cy="86" r="4" />
+    <circle cx="260" cy="186" r="4" /><circle cx="140" cy="286" r="4" />
     <text x="72" y="58">x -200, y 150</text>
     <text x="448" y="58" text-anchor="end">x 200, y 150</text>
     <text x="72" y="324">x -200, y -150</text>
     <text x="448" y="324" text-anchor="end">x 200, y -150</text>
     <text x="270" y="206">x 0, y 0</text>
-    <text x="448" y="110" text-anchor="end">the sun</text>
-    <text x="448" y="128" text-anchor="end">x 150, y 100</text>
+    <text x="140" y="250" text-anchor="middle">the sand dollar</text>
+    <text x="140" y="268" text-anchor="middle">x -120, y -100</text>
     <text x="272" y="22">y</text>
     <text x="492" y="191">x</text>
   </g>
@@ -155,11 +162,12 @@ marked:
 
 ## Change it
 
-Make these changes in the sun program.
+Make these changes in the sand dollar program.
 
-1. Change `.Yellow` to `.Orange` and press **Run**. The sun turns orange.
-2. Change `150, 100` to `-150, 100` and press **Run**. The sun moves to the
-   top left corner.
+1. Change `.Rgb((240, 225, 190))` to `.Orange` and press **Run**. The sand
+   dollar turns orange.
+2. Change `-120, -100` to `120, -100` and press **Run**. The sand dollar
+   moves to the bottom right.
 
 The computer needs every word spelled exactly. Change `.Orange` to `.Ornge`,
 leaving out the a, and press **Run**. The program does not run, and the
@@ -175,7 +183,7 @@ It means that on line 8, 21 characters along, there is no color called
 
 ### Layout
 
-Look at how the sun program is laid out. The lines inside `main` start
+Look at how the sand dollar program is laid out. The lines inside `main` start
 four spaces in, and each step is on a line of its own. Starting a line a
 few spaces in is called **indentation**, and it makes a program easier to
 read.
@@ -185,7 +193,7 @@ program works, the page lays your code out again. This is called
 **formatting**. The button with four lines, at the top right of the
 editor, formats the code without running it.
 
-1. In the sun program, put some extra spaces in front of
+1. In the sand dollar program, put some extra spaces in front of
    `|> picture.fill(.Orange)`.
 2. Press the button with four lines. The line goes back to where it was.
 
@@ -226,8 +234,8 @@ Stage{width: 400, height: 300}
 Save
 Move{x: 50.0, y: 40.0}
 Save
-Scale{factor: 2.0}
-Circle{radius: 40.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Scale{wide: 2.0, tall: 2.0}
+Circle{radius: 40.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -247,9 +255,9 @@ Each of these programs has a goal picture. Change the program until your
 picture matches it. Press **Run**, and the page shows your picture and tells
 you whether it matches the goal.
 
-### Green grass
+### Green seaweed
 
-This program draws a strip of grass as wide as the canvas: a rectangle 400
+This program draws a bed of seaweed as wide as the canvas: a rectangle 400
 wide and 60 tall. Make it green.
 
 ```nomi-run lesson frame
@@ -266,12 +274,12 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ```nomi-hint
-Add a step between the rectangle and canvas.show(), as the sun program fills
-its circle. Green is written .Green.
+Add a step between the rectangle and canvas.show(), as the sand dollar
+program fills its circle. Green is written .Green.
 ```
 
 ```nomi-solution
@@ -289,13 +297,13 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 -->
 
-### Grass on the ground
+### Seaweed on the sea floor
 
-The grass is green now, but it is in the middle of the canvas. Move it down
-until its bottom edge lies along the bottom of the canvas.
+The seaweed is green now, but it is in the middle of the canvas. Move it
+down until its bottom edge lies along the bottom of the canvas.
 
 ```nomi-run lesson frame
 import
@@ -312,15 +320,15 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 -->
 
 ```nomi-hint
-Add a move step after the fill. The grass goes straight down, so the first number of the move is 0, and down is a minus number.
+Add a move step after the fill. The seaweed goes straight down, so the first number of the move is 0, and down is a minus number.
 ```
 
 ```nomi-hint
-To find how far: the bottom of the canvas is 150 below the middle. The grass is 60 tall, so its own middle is 30 above its bottom edge. That puts its middle 120 below the middle of the canvas.
+To find how far: the bottom of the canvas is 150 below the middle. The seaweed is 60 tall, so its own middle is 30 above its bottom edge. That puts its middle 120 below the middle of the canvas.
 ```
 
 ```nomi-solution
@@ -341,7 +349,7 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -120.0}
-Rectangle{width: 400.0, height: 60.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 60.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 -->
 
@@ -354,8 +362,9 @@ Restore
   the function that comes next.
 - A **pipeline** is several pipes in a row. Each step takes the picture
   the step before it made, changes it, and hands it to the next.
-- `picture.fill(.Yellow)` colors a picture. A color is a dot, then its name
-  with a capital letter.
+- `picture.fill(.Orange)` colors a picture. A color is a dot, then its name
+  with a capital letter. `.Rgb((240, 225, 190))` mixes a color from red,
+  green and blue, each from 0 to 255.
 - **Coordinates** say where a point is: x to the right of the middle of the
   canvas, and y up from it. The canvas runs from -200 to 200 across, and from
   -150 to 150 up.
@@ -365,5 +374,5 @@ Restore
 - `picture.scale(200%)` makes a picture twice as big where it is. Moving
   and then scaling draws the same picture as scaling and then moving.
 
-Next: [Many shapes](/book/many-shapes/), where you build a house from
-several shapes.
+Next: [Many shapes](/book/many-shapes/), where you draw a crab on a dark
+blue sea from several shapes.

@@ -1,0 +1,567 @@
+//# Angles. An `Angle` is one type whatever unit it is written in: build one
+//# with a unit function (`Angle.degrees(30)`, `Angle.radians(Float.pi)`,
+//# `Angle.turns(0.25)`) or the literal `Display` writes (`Angle"45deg"`),
+//# and read it in a unit with `Angle.as_degrees`, `Angle.as_radians` or
+//# `Angle.as_turns`. A full turn is 360 degrees and 2π radians.
+//#
+//# An angle keeps the unit it was built in and converts only when it is read
+//# in another, so `Angle.degrees(x) |> Angle.as_degrees()` is `x` for every
+//# finite `x`. It is not wrapped into one turn: `Angle.degrees(720)` is two
+//# turns.
+//#
+//# The trigonometric functions take and give angles: `Angle.sin`,
+//# `Angle.cos` and `Angle.tan` take one, and `Angle.asin`, `Angle.acos`,
+//# `Angle.atan` and `Angle.atan2` give one. `picture.turn` takes one.
+//#
+//# `Angle.difference` is the short way around from one angle to another,
+//# and `Angle.toward` turns an angle toward another by at most a step, as
+//# a heading turns toward a goal a little each tick.
+
+import
+    add.Add
+    comparable.{Comparable, Ordering}
+    debug.Debug
+    display.Display
+    divide.Divide
+    equatable.Equatable
+    float.Float
+    iter.Iter
+    lists.List
+    literals.{Fragment, Literal}
+    localize.NumberParseError
+    multiply.Multiply
+    option.Option.Some
+    results.Result.{self, Err, Ok}
+    strings.String
+    subtract.Subtract
+    summable.Summable
+end
+
+/// The size of a turn. Build one with `Angle.degrees`, `Angle.radians`,
+/// `Angle.turns` or a literal (`Angle"45deg"`), read it with the
+/// `Angle.as_*` functions, combine two with `+` and `-`, scale one with `*`
+/// and `/` by a `Float`, and compare two with `==`, `<` and the rest of
+/// `Comparable`, which compare their sizes whatever unit each was built in.
+///
+/// Two angles of one unit add and subtract in that unit, so `Angle"30deg" +
+/// Angle"15deg"` is exactly `Angle"45deg"`. Angles of two units add in
+/// radians.
+//! assert Angle.degrees(180) == Angle.radians(Float.pi)
+//! assert Angle"90deg" < Angle"0.5turn"
+//! assert Angle.degrees(720) |> Angle.as_turns() == 2.0
+//
+pub opaque enum Angle
+    Degrees Float
+    Radians Float
+    Turns Float
+
+    /// An angle of `n` degrees. A full turn is 360.
+    //! assert Angle.degrees(45) |> Angle.as_degrees() == 45.0
+    //! assert Angle.degrees(0.1) |> Angle.as_degrees() == 0.1
+    //! assert Angle.degrees(90) == Angle.turns(0.25)
+    //
+    pub fn degrees(n: Float) -> Angle
+        Angle.Degrees(n)
+    end
+
+    /// An angle of `n` radians. A full turn is 2π.
+    //! assert Angle.radians(1.5) |> Angle.as_radians() == 1.5
+    //! assert Angle.radians(Float.pi) |> Angle.as_degrees() == 180.0
+    //
+    pub fn radians(n: Float) -> Angle
+        Angle.Radians(n)
+    end
+
+    /// An angle of `n` turns. A full turn is 1.
+    //! assert Angle.turns(0.1) |> Angle.as_turns() == 0.1
+    //! assert Angle.turns(0.5) |> Angle.as_degrees() == 180.0
+    //
+    pub fn turns(n: Float) -> Angle
+        Angle.Turns(n)
+    end
+
+    /// The angle in degrees. An angle built in degrees gives back the number
+    /// it was built with.
+    //! assert Angle.as_degrees(Angle"-30deg") == -30.0
+    //! assert Angle.as_degrees(Angle.radians(Float.pi)) == 180.0
+    //! assert Angle.as_degrees(Angle"2turn") == 720.0
+    //
+    pub fn as_degrees(angle: Angle) -> Float
+        case angle
+            .Degrees(n) -> n
+            .Radians(n) -> n * 180.0 / Float.pi
+            .Turns(n)   -> n * 360.0
+        end
+    end
+
+    /// The angle in radians. An angle built in radians gives back the number
+    /// it was built with.
+    //! assert Angle.as_radians(Angle"1.5rad") == 1.5
+    //! assert Angle.as_radians(Angle.degrees(180)) == Float.pi
+    //! assert Angle.as_radians(Angle"0.5turn") == Float.pi
+    //
+    pub fn as_radians(angle: Angle) -> Float
+        case angle
+            .Degrees(n) -> n * Float.pi / 180.0
+            .Radians(n) -> n
+            .Turns(n)   -> n * 2.0 * Float.pi
+        end
+    end
+
+    /// The angle in turns. An angle built in turns gives back the number it
+    /// was built with.
+    //! assert Angle.as_turns(Angle"0.25turn") == 0.25
+    //! assert Angle.as_turns(Angle.degrees(90)) == 0.25
+    //! assert Angle.as_turns(Angle.radians(Float.pi)) == 0.5
+    //
+    pub fn as_turns(angle: Angle) -> Float
+        case angle
+            .Degrees(n) -> n / 360.0
+            .Radians(n) -> n / (2.0 * Float.pi)
+            .Turns(n)   -> n
+        end
+    end
+
+    /// The angle the other way round: `-30deg` for `30deg`, in the same unit.
+    //! assert Angle.negate(Angle"30deg") == Angle"-30deg"
+    //! assert Angle.negate(Angle"-1.5rad") == Angle"1.5rad"
+    //
+    pub fn negate(angle: Angle) -> Angle
+        rescaled(angle, fn n -> -n)
+    end
+
+    /// The short way around from `from` to `to`, counterclockwise positive:
+    /// more than minus half a turn and at most half a turn, so two opposite
+    /// angles are half a turn apart. Whole turns in either angle make no
+    /// difference. The answer is in the angles' unit when they share one,
+    /// else in radians. NaN when either angle is NaN or not finite.
+    //! assert Angle.difference(Angle"170deg", Angle"-170deg") == Angle"20deg"
+    //! assert Angle.difference(Angle"10deg", Angle"350deg") == Angle"-20deg"
+    //! assert Angle.difference(Angle"0deg", Angle"180deg") == Angle"180deg"
+    //! assert Angle.difference(Angle"180deg", Angle"0deg") == Angle"180deg"
+    //! assert Angle.difference(Angle"0deg", Angle"725deg") == Angle"5deg"
+    //! assert Angle.difference(Angle"0.875turn", Angle"0.125turn") == Angle"0.25turn"
+    //!
+    //! infinite = Angle.degrees(Float.positive_infinity())
+    //!
+    //! assert Float.nan?(
+    //!     Angle.difference(Angle"0deg", infinite)
+    //!     |> Angle.as_degrees()
+    //! )
+    //
+    pub fn difference(from: Angle, to: Angle) -> Angle
+        (x, y, unit, turn) = in_one_unit(from, to)
+        unit(short_way(y - x, turn))
+    end
+
+    /// `from` turned the short way toward `to` by no more than the size of
+    /// `at_most`, whose sign is ignored. When `to` is that close it is the
+    /// answer itself, in its own unit, so an angle turned toward `to` again
+    /// and again arrives there and stays. Otherwise the answer is `from`
+    /// plus or minus `at_most`, not wrapped into one turn. NaN when an angle
+    /// is NaN, or `from` or `to` is not finite.
+    //! assert Angle.toward(Angle"10deg", Angle"50deg", Angle"15deg") == Angle"25deg"
+    //! assert Angle.toward(Angle"170deg", Angle"-170deg", Angle"5deg") == Angle"175deg"
+    //! near = Angle.toward(Angle"0.1turn", Angle"0.3turn", Angle"90deg")
+    //! assert Angle.to_string(near) == "0.3turn"
+    //!
+    //! first = Angle.toward(Angle"0deg", Angle"20deg", Angle"-12deg")
+    //! assert first == Angle"12deg"
+    //! assert Angle.toward(first, Angle"20deg", Angle"12deg") == Angle"20deg"
+    //
+    pub fn toward(from: Angle, to: Angle, at_most: Angle) -> Angle
+        gap = difference(from, to)
+        step = rescaled(at_most, Float.abs)
+        (g, s, _, _) = in_one_unit(gap, step)
+
+        if Float.nan?(g) or Float.nan?(s) then
+            Angle.Radians(Float.nan())
+        else if Float.abs(g) <= s then
+            to
+        else if g > 0 then
+            from + step
+        else
+            from - step
+        end
+    end
+
+    /// The sine of the angle. NaN for an angle that is not finite.
+    //! assert Angle.sin(Angle"0rad") == 0.0
+    //! assert Angle.sin(Angle"90deg") == 1.0
+    //! assert Angle.sin(Angle.atan2(1.0, 0.0)) == 1.0
+    //! assert Float.nan?(Angle.sin(Angle.radians(Float.positive_infinity())))
+    //
+    pub fn sin(angle: Angle) -> Float
+        sine(as_radians(angle))
+    end
+
+    /// The cosine of the angle. NaN for an angle that is not finite.
+    //! assert Angle.cos(Angle"0rad") == 1.0
+    //! assert Angle.cos(Angle"0.5turn") == -1.0
+    //! assert Angle.cos(Angle.radians(Float.pi)) == -1.0
+    //
+    pub fn cos(angle: Angle) -> Float
+        cosine(as_radians(angle))
+    end
+
+    /// The tangent of the angle. NaN for an angle that is not finite.
+    //! assert Angle.tan(Angle"0rad") == 0.0
+    //! assert Float.nan?(Angle.tan(Angle.radians(Float.negative_infinity())))
+    //
+    pub fn tan(angle: Angle) -> Float
+        tangent(as_radians(angle))
+    end
+
+    /// The angle, in radians from -π/2 to π/2, whose sine is `x`. NaN when
+    /// `x` is outside -1 to 1 or is NaN.
+    //! assert Angle.asin(0.0) == Angle"0rad"
+    //! assert Angle.asin(1.0) |> Angle.as_radians() == Float.pi / 2.0
+    //!
+    //! assert Float.nan?(
+    //!     Angle.asin(2.0)
+    //!     |> Angle.as_radians()
+    //! )
+    //
+    pub fn asin(x: Float) -> Angle
+        Angle.Radians(arcsine(x))
+    end
+
+    /// The angle, in radians from 0 to π, whose cosine is `x`. NaN when `x`
+    /// is outside -1 to 1 or is NaN.
+    //! assert Angle.acos(1.0) == Angle"0rad"
+    //! assert Angle.acos(-1.0) == Angle.radians(Float.pi)
+    //!
+    //! assert Float.nan?(
+    //!     Angle.acos(-1.5)
+    //!     |> Angle.as_radians()
+    //! )
+    //
+    pub fn acos(x: Float) -> Angle
+        Angle.Radians(arccosine(x))
+    end
+
+    /// The angle, in radians from -π/2 to π/2, whose tangent is `x`: π/2
+    /// for +Infinity, -π/2 for -Infinity, and NaN for NaN.
+    //! assert Angle.atan(0.0) == Angle"0rad"
+    //! assert Angle.atan(1.0) |> Angle.as_radians() == Float.pi / 4.0
+    //! assert Angle.atan(Float.positive_infinity()) |> Angle.as_radians() == Float.pi / 2.0
+    //
+    pub fn atan(x: Float) -> Angle
+        Angle.Radians(arctangent(x))
+    end
+
+    /// The angle, in radians from -π to π, between the positive x axis and
+    /// the point (`x`, `y`). The `y` argument comes first, as in C and
+    /// Python. The quadrant comes from both signs, so `Angle.atan2(0.0,
+    /// -1.0)` is π, and the signed zeros follow IEEE 754: `Angle.atan2(-0.0,
+    /// -1.0)` is -π. NaN when either is NaN.
+    //! assert Angle.atan2(0.0, 1.0) == Angle"0rad"
+    //! assert Angle.atan2(1.0, 1.0) * 4.0 == Angle.atan2(0.0, -1.0)
+    //! assert Angle.atan2(0.0, -1.0) == Angle.radians(Float.pi)
+    //! assert Angle.atan2(-0.0, -1.0) == Angle.negate(Angle.atan2(0.0, -1.0))
+    //! assert Angle.atan2(1.0, 0.0) |> Angle.as_degrees() == 90.0
+    //
+    pub fn atan2(y: Float, x: Float) -> Angle
+        Angle.Radians(arctangent2(y, x))
+    end
+
+    /// Reads an angle written as `Display` writes it: a number, then its
+    /// unit, `deg`, `rad` or `turn`, with nothing between them (`45deg`,
+    /// `-1.5rad`, `0.25turn`). The number is an optional `-`, digits, an
+    /// optional `.` with digits on both sides and an optional exponent, as
+    /// `String.to_float` reads it. The error says where the text stops being
+    /// that, at a position counted in grapheme clusters. An `Angle"45deg"`
+    /// literal reads its text the same way.
+    //! assert Angle.parse("45deg") == Ok(Angle.degrees(45))
+    //! assert Angle.parse("-1.5rad") == Ok(Angle.radians(-1.5))
+    //! assert Angle.parse("0.25turn") == Ok(Angle.turns(0.25))
+    //! assert Angle.parse("1e-5rad") == Ok(Angle.radians(0.00001))
+    //! assert Angle.parse("45") == Err(NumberParseError.Unexpected{at: 2, text: ""})
+    //! assert Angle.parse("45 deg") == Err(NumberParseError.Unexpected{at: 2, text: " deg"})
+    //! assert Angle.parse("+45deg") == Err(NumberParseError.Unexpected{at: 0, text: "+45"})
+    //! assert Angle.parse("") == Err(NumberParseError.Empty)
+    //!
+    //! tiny = Angle.degrees(-0.000001234)
+    //! assert Angle.parse(Angle.to_string(tiny)) == Ok(tiny)
+    //
+    pub fn parse(text: String) -> Result<Angle, NumberParseError>
+        if String.length(text) == 0 then return Err(NumberParseError.Empty)
+
+        stop = number_end(text)
+        number = String.slice(text, 0, stop)
+        unit = String.slice(text, stop, String.length(text))
+
+        build: (Float) -> Angle =
+            case unit
+                "deg"  -> Angle.degrees
+                "rad"  -> Angle.radians
+                "turn" -> Angle.turns
+                _      -> return Err(NumberParseError.Unexpected{at: stop, text: unit})
+            end
+
+        // The number, or the mark where it should start.
+        wrong = NumberParseError.Unexpected{
+            at:   0,
+            text: if number == "" then String.take(text, 1) else number,
+        }
+
+        if String.take(number, 1) == "+" then return Err(wrong)
+
+        Some(n) = String.to_float(number) else return Err(wrong)
+
+        Ok(build(n))
+    end
+end
+
+// The two angles' numbers in one unit, the function that builds an angle in
+// it, and a full turn in it: their own unit when they share one, else
+// radians.
+fn in_one_unit(a: Angle, b: Angle) -> (Float, Float, (Float) -> Angle, Float)
+    case (a, b)
+        (.Degrees(x), .Degrees(y)) -> (x, y, Angle.degrees, 360.0)
+        (.Radians(x), .Radians(y)) -> (x, y, Angle.radians, 2.0 * Float.pi)
+        (.Turns(x), .Turns(y)) -> (x, y, Angle.turns, 1.0)
+        _ -> (Angle.as_radians(a), Angle.as_radians(b), Angle.radians, 2.0 * Float.pi)
+    end
+end
+
+// `n` brought the short way into one `turn`: more than minus half of it and
+// at most half of it. NaN for an `n` that is not finite.
+fn short_way(n: Float, turn: Float) -> Float
+    around = Float.modulo(n, turn)
+
+    if around > turn / 2.0 then around - turn else around
+end
+
+// `op` over the angle's number, in its own unit.
+fn rescaled(angle: Angle, op: (Float) -> Float) -> Angle
+    case angle
+        .Degrees(n) -> Angle.Degrees(op(n))
+        .Radians(n) -> Angle.Radians(op(n))
+        .Turns(n)   -> Angle.Turns(op(n))
+    end
+end
+
+// The index after the run of marks a number may hold (digits, `.`, a sign
+// and an exponent's `e`) at the start of `text`.
+fn number_end(text: String) -> Int
+    text
+    |> Iter.take_while(fn mark ->
+        String.length(mark) == 1 and String.contains?("0123456789.-+eE", mark)
+    end)
+    |> Iter.count()
+end
+
+// The Float as `Display` writes it, without the `.0` a whole number has.
+fn number_text(n: Float) -> String
+    text = Float.to_string(n)
+    whole = String.length(text) - 2
+
+    if String.slice(text, whole, String.length(text)) == ".0" then
+        String.slice(text, 0, whole)
+    else
+        text
+    end
+end
+
+host fn sine(radians: Float) -> Float
+
+host fn cosine(radians: Float) -> Float
+
+host fn tangent(radians: Float) -> Float
+
+host fn arcsine(x: Float) -> Float
+
+host fn arccosine(x: Float) -> Float
+
+host fn arctangent(x: Float) -> Float
+
+host fn arctangent2(y: Float, x: Float) -> Float
+
+impl Literal for Angle
+    /// `Angle"45deg"` is `Angle.degrees(45)`: the text as `Display` writes
+    /// it, which `Angle.parse` reads. A literal without slots is checked when
+    /// the program is checked, so a malformed one is a compile error at the
+    /// literal.
+    //! assert Angle"45deg" == Angle.degrees(45)
+    //! assert Angle"1.5rad" == Angle.radians(1.5)
+    //! assert Angle"0.25turn" == Angle.turns(0.25)
+    //! assert Angle"-90deg" == Angle.degrees(-90)
+    //
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Angle, NumberParseError>
+        body = Iter.reduce(fragments, "", fn acc, frag ->
+            case frag
+                .Static(s)  -> acc + s
+                .Dynamic(v) -> acc + v
+            end
+        end)
+
+        Angle.parse(body)
+    end
+end
+
+impl Equatable for Angle
+    /// Two angles are equal when they are the same size, whatever unit each
+    /// was built in: `Angle"180deg" == Angle"0.5turn"`. Angles of one unit
+    /// compare their numbers; angles of two compare in radians.
+    //! assert Angle"180deg" == Angle"0.5turn"
+    //! assert Angle.degrees(180) == Angle.radians(Float.pi)
+    //! assert Angle"360deg" != Angle"0deg"
+    //
+    fn equal?(a: Angle, b: Angle) -> Bool
+        (x, y, _, _) = in_one_unit(a, b)
+        x == y
+    end
+end
+
+impl Comparable for Angle
+    /// Orders two angles by size, whatever unit each was built in, as
+    /// `Float.compare` orders their numbers.
+    //! assert Angle"90deg" < Angle"0.5turn"
+    //! assert Angle"-1rad" < Angle"0deg"
+    //! assert Comparable.max(Angle"1rad", Angle"90deg") == Angle"90deg"
+    //
+    fn compare(a: Angle, b: Angle) -> Ordering
+        (x, y, _, _) = in_one_unit(a, b)
+        Float.compare(x, y)
+    end
+end
+
+impl Add<Angle, Angle> for Angle
+    /// The sum of two angles: in their unit when they share one, else in
+    /// radians.
+    //! assert Angle"30deg" + Angle"15deg" == Angle"45deg"
+    //! assert Angle.as_turns(Angle"0.1turn" + Angle"0.2turn") == 0.1 + 0.2
+    //! assert Angle"90deg" + Angle"0.25turn" == Angle"0.5turn"
+    //
+    fn add(lhs: Angle, rhs: Angle) -> Angle
+        (x, y, unit, _) = in_one_unit(lhs, rhs)
+        unit(x + y)
+    end
+end
+
+impl Summable for Angle
+    /// The sum of no angles: zero degrees, so a sum of angles in degrees
+    /// stays in degrees.
+    //! assert Angle.empty_sum() == Angle"0deg"
+    //! assert Iter.sum([Angle"30deg", Angle"60deg"]) |> Angle.as_degrees() == 90.0
+    //
+    fn empty_sum() -> Angle
+        Angle.Degrees(0)
+    end
+end
+
+impl Subtract<Angle, Angle> for Angle
+    /// The first angle less the second: in their unit when they share one,
+    /// else in radians. It may be negative.
+    //! assert Angle"30deg" - Angle"45deg" == Angle"-15deg"
+    //! assert Angle"1turn" - Angle"0.5turn" == Angle"180deg"
+    //
+    fn subtract(lhs: Angle, rhs: Angle) -> Angle
+        (x, y, unit, _) = in_one_unit(lhs, rhs)
+        unit(x - y)
+    end
+end
+
+impl Multiply<Float, Angle> for Angle
+    /// The angle scaled by `rhs`, in its own unit.
+    //! assert Angle"30deg" * 3.0 == Angle"90deg"
+    //! assert Angle.as_turns(Angle"0.25turn" * -2.0) == -0.5
+    //
+    fn multiply(lhs: Angle, rhs: Float) -> Angle
+        rescaled(lhs, fn n -> n * rhs)
+    end
+end
+
+impl Divide<Float, Angle> for Angle
+    /// The angle divided by `rhs`, in its own unit, by IEEE 754 as `Float
+    /// / Float` divides: a zero divisor gives an infinite angle, or NaN for a
+    /// zero angle, and never traps.
+    //! assert Angle"90deg" / 2.0 == Angle"45deg"
+    //! assert Angle.as_turns(Angle"1turn" / 4.0) == 0.25
+    //! assert Angle.as_radians(Angle"1rad" / 0.0) == Float.positive_infinity()
+    //
+    fn divide(lhs: Angle, rhs: Float) -> Angle
+        rescaled(lhs, fn n -> n / rhs)
+    end
+end
+
+impl Display for Angle
+    /// The angle as its number and its unit, as the literal reads it:
+    /// `45deg`, `-1.5rad`, `0.25turn`. A whole number has no `.0`.
+    /// `Angle.parse` reads it back. An angle that is not finite writes
+    /// `NaN`, `+Inf` or `-Inf` before its unit, which `Angle.parse` does not
+    /// read.
+    //! assert Angle.to_string(Angle.degrees(45)) == "45deg"
+    //! assert Angle.to_string(Angle.radians(-1.5)) == "-1.5rad"
+    //! assert Angle.to_string(Angle.turns(0.25)) == "0.25turn"
+    //! assert Angle.to_string(Angle.degrees(0.00001)) == "1.0e-5deg"
+    //
+    fn to_string(angle: Angle) -> String
+        case angle
+            .Degrees(n) -> number_text(n) + "deg"
+            .Radians(n) -> number_text(n) + "rad"
+            .Turns(n)   -> number_text(n) + "turn"
+        end
+    end
+end
+
+impl Debug for Angle
+    // Debug renders as Display does: the literal's text.
+    //! assert Angle.inspect(Angle.degrees(45)) == "45deg"
+    //
+    fn inspect(angle: Angle) -> String
+        to_string(angle)
+    end
+end
+
+test "an angle read in the unit it was built in is the number it was built with"
+    numbers: List<Float> = [
+        0,
+        -0.0,
+        1,
+        -45.5,
+        0.1,
+        1.0e-300,
+        1.7976931348623157e308,
+        123456.789,
+        1.0 / 3.0,
+    ]
+
+    assert Iter.all_match?(numbers, fn x -> Angle.as_degrees(Angle.degrees(x)) == x)
+    assert Iter.all_match?(numbers, fn x -> Angle.as_radians(Angle.radians(x)) == x)
+    assert Iter.all_match?(numbers, fn x -> Angle.as_turns(Angle.turns(x)) == x)
+
+    assert Iter.all_match?(numbers, fn x ->
+        Angle.parse(Angle.to_string(Angle.degrees(x))) == Ok(Angle.degrees(x))
+    end)
+end
+
+test "a difference is the short way around, and toward arrives"
+    degrees: List<Float> = [-725, -360, -190, -180, -10, 0, 10, 180, 190, 359, 360, 1080]
+
+    pairs = degrees |> Iter.flat_map(fn a -> degrees |> Iter.map(fn b -> (a, b)))
+
+    assert Iter.all_match?(pairs, fn (a, b) ->
+        gap = Angle.difference(Angle.degrees(a), Angle.degrees(b)) |> Angle.as_degrees()
+        gap > -180 and gap <= 180 and Float.modulo(a + gap - b, 360) == 0
+    end)
+
+    assert Iter.all_match?(pairs, fn (a, b) ->
+        to = Angle.degrees(b)
+        arrived = Angle.toward(Angle.degrees(a), to, Angle"200deg")
+        arrived == to and Angle.toward(arrived, to, Angle"1deg") == to
+    end)
+
+    nan = Angle.radians(Float.nan())
+    assert Float.nan?(Angle.as_radians(Angle.difference(nan, Angle"0deg")))
+    assert Float.nan?(Angle.as_radians(Angle.toward(Angle"0deg", nan, Angle"1deg")))
+    assert Float.nan?(Angle.as_radians(Angle.toward(Angle"0deg", Angle"10deg", nan)))
+end
+
+test "a malformed literal's text is an error at the unit or the number"
+    assert Angle.parse("45dag") == Err(NumberParseError.Unexpected{at: 2, text: "dag"})
+    assert Angle.parse("deg") == Err(NumberParseError.Unexpected{at: 0, text: "d"})
+    assert Angle.parse("1..5rad") == Err(NumberParseError.Unexpected{at: 0, text: "1..5"})
+    assert Angle.parse(".5turn") == Err(NumberParseError.Unexpected{at: 0, text: ".5"})
+end

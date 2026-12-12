@@ -20,7 +20,7 @@ fn get() -> Result<Int, Infallible>
 end
 
 fn bumped() -> Result<Int, Infallible>
-    n = get()?
+    n = try get()
     Ok(n + 1)
 end
 

@@ -57,8 +57,8 @@ stopped:
 import std::io.{self, Error, Writer}
 
 fn main() -> Result<Unit, Error>
-    report(io.stdout, 3)?
-    report(io.stderr, 0)?
+    try report(io.stdout, 3)
+    try report(io.stderr, 0)
     Ok(Unit)
 end
 
@@ -95,7 +95,7 @@ end
 
 // The lines of standard input that are not blank, until it ends.
 fn count_lines(count: Int) -> Result<Int, io.Error>
-    case io.read_line()?
+    case try io.read_line()
         Some("") -> count_lines(count)
         Some(_)  -> count_lines(count + 1)
         None     -> Ok(count)
@@ -173,12 +173,12 @@ In a terminal, this prints its two lines to standard error and exits with
 status 2. The page shows the status under them. `code` defaults to 1 and
 `message` to `""`, which prints nothing. `code` is an `ExitCode`, 0 to 255,
 so `Exit{code: 300}` does not compile; check a computed code with
-`ExitCode.try_from`.
+`ExitCode.option_from`.
 A `boot` that returns an `Exit` ends the program the same way, before `main`
 runs.
 
 There is no function that exits on the spot. Returning an `Exit`, through
-`?` from deep in the program if needed, ends the program as returning from
+`try` from deep in the program if needed, ends the program as returning from
 `main` does: deferred calls run and supervised tasks finish first.
 
 ## Running other programs
@@ -217,10 +217,10 @@ end
 /// repository.
 fn current_branch() -> Result<Option<String>, io.Error>
     command = Command{program: "git", args: ["branch", "--show-current"]}
-    out = process.output(command)?
+    out = try process.output(command)
 
     if Status.success?(out.status) then
-        Ok(Some(String.trim(Bytes.to_string(out.stdout)!)))
+        Ok(Some(String.trim(must Bytes.to_string(out.stdout))))
     else
         Ok(None)
     end
@@ -253,11 +253,11 @@ programs: the window's size, a password read without echo, and raw mode, in
 which each key reaches the program as it is pressed:
 
 ```nomi
-raw = terminal.raw_mode()?
+raw = try terminal.raw_mode()
 
 defer RawMode.restore(raw)
 
-case terminal.read_key()?
+case try terminal.read_key()
     .Char('q') -> Ok(Unit)
     key        -> handle(key)
 end

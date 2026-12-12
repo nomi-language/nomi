@@ -49,9 +49,9 @@ func TestTap_Errors(t *testing.T) {
 		"tap = 1":                      "`tap` is a keyword (a pipe stage run for its effect), so it can't name a binding",
 		"x = 5 |> tap":                 "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`",
 		"x = 5 |> tap 42":              "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`",
-		"x = 5 |> tap? f":              "`tap` passes its input on unchanged, so there is no result for a `?` to propagate",
-		"x = 5 |> tap? fn v -> v":      "`tap` passes its input on unchanged, so there is no result for a `?` to propagate",
-		"x = 5 |> dbg tap fn v -> v":   "`dbg` does not prefix a `tap` stage: write `|> tap fn v -> ...` and `|> dbg` as two stages",
+		"x = 5 |> try tap f":           "`tap` passes its input on unchanged, so there is no result for `try` to propagate",
+		"x = 5 |> must tap fn v -> v":  "`tap` passes its input on unchanged, so there is no result for `must` to unwrap",
+		"x = 5 |> dbg tap fn v -> v":   "a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`",
 		"x = 5 |> if tap fn v -> v {}": "`tap` is a pipe stage",
 	} {
 		if err := parseError(t, src); !strings.Contains(err.Error(), want) {

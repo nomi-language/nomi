@@ -80,7 +80,7 @@ export fn describe(o: Outcome) -> String
 end
 
 export fn divide(a: Int, b: Int) -> Int
-    a / NonZeroInt.try_from(b)!
+    a / must NonZeroInt.option_from(b)
 end
 
 export fn huge() -> Int
@@ -229,7 +229,7 @@ func TestInstance_AResultCrossesAsAnObjectWithOneKey(t *testing.T) {
 
 func TestInstance_EachFailureIsAnErrorAndTheNextCallRuns(t *testing.T) {
 	in, _ := start(t, hangman)
-	callFails(t, in, "divide", `[1, 0]`, "line 50: `NonZeroInt.try_from(b)` found nothing")
+	callFails(t, in, "divide", `[1, 0]`, "line 50: `NonZeroInt.option_from(b)` found nothing")
 	if got := call(t, in, "divide", `[7, 2]`); got != "3" {
 		t.Fatalf("divide after a trap answered %s", got)
 	}

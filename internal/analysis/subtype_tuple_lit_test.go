@@ -11,11 +11,11 @@ import (
 
 // A value of a subtype of a tuple, and of a `type` over a tuple with a
 // rule in its chain, is built only from a literal the compiler checks
-// (spec §4 *Literals, `try_from` and `unchecked`*, *Validated types*): a
+// (spec §4 *Literals and `option_from`*, *Validated types*): a
 // tuple literal of literals where the subtype is expected or in the call
 // form, or the tuple's elements in the call form. Each is recorded for the
 // check of its rule (FileAnalysis.SubtypeLiterals); a tuple with a
-// computed part, and a computed tuple, are errors naming `try_from`.
+// computed part, and a computed tuple, are errors naming `option_from`.
 
 const tupleSubtypeDecls = `subtype Asc (Int, Int)
     when fn p -> p.first <= p.second
@@ -57,8 +57,8 @@ func recordedLiterals(t *testing.T, fa *analysis.FileAnalysis) []string {
 			t.Errorf("the %s literal has no rule to check", analysis.Elaborate(rec.Type))
 		}
 		for _, step := range rec.Steps {
-			if step.Check == nil && step.TryFrom == nil {
-				t.Errorf("the %s literal's check against %s names no `try_from`", analysis.Elaborate(rec.Type), step.Type)
+			if step.Check == nil && step.OptionFrom == nil {
+				t.Errorf("the %s literal's check against %s names no `option_from`", analysis.Elaborate(rec.Type), step.Type)
 			}
 		}
 	}
@@ -120,16 +120,16 @@ func TestSubtypeTuple_AValueOfTheSubtypePassesItsCallForm(t *testing.T) {
 }
 
 // A tuple with a part computed when the program runs is refused on every
-// route, at the part, with the help that names `try_from`, and so is a
+// route, at the part, with the help that names `option_from`, and so is a
 // computed tuple given to the call form. None is recorded as a literal,
 // and none is admitted.
 func TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute(t *testing.T) {
 	part := func(name string) string {
 		return name + " is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"
 	}
-	const ascHelp = "build an Asc from values known only when the program runs with `Asc.try_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`"
+	const ascHelp = "build an Asc from values known only when the program runs with `Asc.option_from(...)`, an `Option<Asc>`, which checks `fn p -> p.first <= p.second`"
 	const whole = "Asc(...) takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule"
-	const wholeHelp = "check the value with `Asc.try_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not"
+	const wholeHelp = "check the value with `Asc.option_from(...)`, which is `Some` when it satisfies `fn p -> p.first <= p.second` and `None` when not"
 	for _, tc := range []struct{ name, src, at, want, help string }{
 		{"the call form on a tuple", "fn f(n: Int) -> Asc\n    Asc((1, n))\nend\n", "n))", part("Asc"), ascHelp},
 		{"the call form on the elements", "fn f(n: Int) -> Asc\n    Asc(1, n)\nend\n", "n)", part("Asc"), ascHelp},
@@ -141,23 +141,23 @@ func TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute(t *testing.T) {
 		{"an element of a list", "fn f(n: Int) -> List<Asc>\n    [(1, n)]\nend\n", "n)]", part("Asc"), ascHelp},
 		{"an argument of a generic call", "fn f(n: Int) -> Option<Asc>\n    Some((1, n))\nend\n", "n))", part("Asc"), ascHelp},
 		{"a subtype of the subtype", "fn f(n: Int) -> Tight\n    Tight(1, n)\nend\n", "n)", part("Tight"),
-			"build a Tight from values known only when the program runs with `Tight.try_from(...)`, an `Option<Tight>`, which checks `fn p -> p.second - p.first < 3`"},
+			"build a Tight from values known only when the program runs with `Tight.option_from(...)`, an `Option<Tight>`, which checks `fn p -> p.second - p.first < 3`"},
 		{"a generic subtype", "fn f(n: Int) -> Sorted2<Int>\n    Sorted2(1, n)\nend\n", "n)", part("Sorted2"),
-			"build a Sorted2 from values known only when the program runs with `Sorted2.try_from(...)`, an `Option<Sorted2<Int>>`, which checks `fn p -> p.first <= p.second`"},
+			"build a Sorted2 from values known only when the program runs with `Sorted2.option_from(...)`, an `Option<Sorted2<Int>>`, which checks `fn p -> p.first <= p.second`"},
 		{"a type over the subtype", "fn f(n: Int) -> Held\n    Held((1, n))\nend\n", "n))", part("Asc"), ascHelp},
 		{"a validated type's elements", "fn f(n: Int) -> Ordered\n    Ordered(1, n)\nend\n", "n)",
 			"Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not",
-			"build an Ordered from values known only when the program runs with `Ordered.try_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`"},
+			"build an Ordered from values known only when the program runs with `Ordered.option_from(...)`, an `Option<Ordered>`, which checks `fn p -> p.first <= p.second`"},
 		{"a validated type's tuple", "fn f(n: Int) -> Ordered\n    Ordered((1, n))\nend\n", "n))",
 			"Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`",
-			"check the value with `Ordered.try_from((1, n))`, an `Option<Ordered>`"},
+			"check the value with `Ordered.option_from((1, n))`, an `Option<Ordered>`"},
 		{"a computed tuple in the call form", "fn f(t: (Int, Int)) -> Asc\n    Asc(t)\nend\n", "t)\nend", whole, wholeHelp},
 		{"a computed tuple in a validated type's call form", "fn f(t: (Int, Int)) -> Ordered\n    Ordered(t)\nend\n", "t)\nend",
 			"Ordered(...) takes a literal: Ordered is a validated type, and a (Int, Int) computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`",
-			"check the value with `Ordered.try_from(t)`, an `Option<Ordered>`"},
+			"check the value with `Ordered.option_from(t)`, an `Option<Ordered>`"},
 		{"a computed tuple in the call form of a type over the subtype", "fn f(t: (Int, Int)) -> Held\n    Held(t)\nend\n", "t)\nend",
 			"Held(...) takes a literal or an Asc: Held wraps the subtype Asc, and a (Int, Int) computed when the program runs may not be one",
-			"check the value with `Held.try_from(t)`, an `Option<Held>`"},
+			"check the value with `Held.option_from(t)`, an `Option<Held>`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := tupleSubtypeDecls + tc.src
@@ -182,7 +182,7 @@ func TestSubtypeTuple_AComputedPartIsRefusedOnEveryRoute(t *testing.T) {
 }
 
 // A value of the base where the subtype is expected is the mismatch that
-// names `try_from`, and a literal of another shape or arity is a mismatch
+// names `option_from`, and a literal of another shape or arity is a mismatch
 // at the literal or an arity error, never a literal of the subtype.
 func TestSubtypeTuple_OtherValuesAreNotTheSubtype(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
@@ -232,12 +232,12 @@ func TestSubtypeTuple_ARangeLiteralInTheCallForm(t *testing.T) {
 	}
 }
 
-// The `try_from` the front end writes for a subtype tests its argument
+// The `option_from` the front end writes for a subtype tests its argument
 // against the subtype's parent (ast.SubtypeParentCheck), and the parent's
 // type expression is recorded whatever the parent is written as: a tuple
 // at any depth and a function type, which name no subtype and so have no
-// `try_from` call, as a name, a generic instance and an intersection.
-func TestSubtypeTryFrom_RecordsEveryParentTypeExpression(t *testing.T) {
+// `option_from` call, as a name, a generic instance and an intersection.
+func TestSubtypeOptionFrom_RecordsEveryParentTypeExpression(t *testing.T) {
 	for _, tc := range []struct{ name, decl string }{
 		{"a tuple", "subtype Asc (Int, Int)\n    when fn p -> p.first <= p.second\nend"},
 		{"a tuple of tuples", "subtype Deep ((Int, Int), (String, Bool))\n    when fn d -> d.first.first <= d.first.second\nend"},
@@ -268,7 +268,7 @@ func TestSubtypeTryFrom_RecordsEveryParentTypeExpression(t *testing.T) {
 				})
 			}
 			if checks == 0 {
-				t.Fatal("no generated `try_from` checks a parent, so the test holds nothing")
+				t.Fatal("no generated `option_from` checks a parent, so the test holds nothing")
 			}
 			for _, v := range analysis.VerifyElaboration(fa, nodes) {
 				if v.Category == analysis.ElabTypeExprUnrecorded {

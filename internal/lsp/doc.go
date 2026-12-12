@@ -386,7 +386,7 @@
 // # Functions the source does not write
 //
 // A function the front end writes for a declaration (a subtype's, a
-// validated struct's and a validated type's `try_from` and `unchecked`, an
+// validated struct's and a validated type's `option_from`, an
 // opaque type's Debug, a derive's function) stands at a synthesized
 // position (analysis.IsSynthesizedLine), which is no line of any file. The
 // checker records where the source declares it (analysis.WrittenFor: the
@@ -394,9 +394,8 @@
 // it comes with), and every request that answers a place for a symbol reads
 // that through definitionLocationForSymbol, which answers nothing for a
 // synthesized position with no record. The type's name is the answer and
-// not its `when` rule: every declaration answers its name, a subtype
-// without a rule of its own has no `when`, and `unchecked` does not run
-// the rule.
+// not its `when` rule: every declaration answers its name, and a subtype
+// without a rule of its own has no `when`.
 //
 // The file is the one that declares the symbol (declaringURI): the file a
 // user file's symbol records, the document itself for a declaration of its

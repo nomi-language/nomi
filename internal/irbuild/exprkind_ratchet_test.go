@@ -217,11 +217,11 @@ fn flip?(b: Bool) -> Bool
 end
 
 fn main()
-    dbg Bag.from([1, 2]) |> Bag.items()
+    Bag.from([1, 2]) |> Bag.items() |> dbg
     t = True
     dbg flip?(t)
     xss = [[1, 2], [3]]
-    dbg xss |> Iter.map(&Iter.sum(&1)) |> Iter.to_list()
+    xss |> Iter.map(&Iter.sum(&1)) |> Iter.to_list() |> dbg
     d: Display = Iter.loop(Set[1, 2], fn s -> if True then break s else s)
     dbg Display.to_string(d)
 end

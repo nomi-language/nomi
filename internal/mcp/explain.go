@@ -7,16 +7,16 @@ var explanations = map[string]string{
 	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`Port`, a `subtype Port Int` whose rule is " +
 		"`when fn p -> p >= 1`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
-		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
+		"check it with `Port.option_from(x)`, which answers an `Option<Port>`.",
 	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
 		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
 		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
-		"support yet; until it does, build the value with the type's `try_from`, which answers an `Option`.",
+		"support yet; until it does, build the value with the type's `option_from`, which answers an `Option`.",
 	"literal-of-open-type": "A literal of a generic subtype or validated type is checked against the rule when the program is compiled, at the " +
 		"literal's type arguments. Here a type argument is a type parameter of the declaration the literal is written in: `Short[]` as a " +
 		"`Short<T>` in the body of `fn empty<T>`, in the rule of a generic type, or as the default of a generic struct's field. The parameter " +
-		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `try_from`, " +
-		"which checks the rule when the program runs and answers an `Option`: `Short.try_from([])`. In a rule, take the value apart or compare " +
+		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `option_from`, " +
+		"which checks the rule when the program runs and answers an `Option`: `Short.option_from([])`. In a rule, take the value apart or compare " +
 		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.empty?(xs)`, or for a subtype `fn s -> s != []`. " +
 		"A literal whose type arguments are fixed, `Short<Int>` in a generic function, is checked as anywhere.",
 	"seeded-hash": "A subtype's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
@@ -35,13 +35,13 @@ var explanations = map[string]string{
 		"`NonNegativeInt` count, so a checked program never divides by zero or shifts by a negative count. The operand here is not " +
 		"shown to be one. Check it first: after `if d == 0 then return ...`, or in the `else` of `if d == 0`, `d` is a `NonZeroInt`. " +
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
-		"`NonZeroInt.try_from(...)`, which answers an `Option`. A non-zero literal, and a value whose range rules zero out " +
+		"`NonZeroInt.option_from(...)`, which answers an `Option`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
 	"inherited-impl-makes-base": "A subtype has its base's impls, except those of an interface with a function that makes a value " +
-		"of its type: `Parse`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `TryFrom`. The " +
+		"of its type: `Parse`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `OptionFrom`. The " +
 		"base's impl makes a value of the base, which no rule of the subtype has checked, so `Parse.parse<Port>(text)` and " +
 		"`Summable.empty_sum<Port>()` are refused. Make a value " +
-		"of the base and check it: `Port.try_from(n)` answers an `Option<Port>`. A call whose type argument nothing pins to the " +
+		"of the base and check it: `Port.option_from(n)` answers an `Option<Port>`. A call whose type argument nothing pins to the " +
 		"subtype is made at the base instead, so with `ports` a `List<Port>`, `Iter.sum(ports)` is an `Int`. `FromJson` is a " +
 		"reader: it reads a subtype at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
 		"record read from texts reads a field of a subtype with its base's `Parse` and checks it the same way.",
@@ -131,7 +131,7 @@ var explanations = map[string]string{
 	"released-value-escapes": "A `defer` releases a resource when its block ends, but the value (or a value holding it) " +
 		"leaves that block: as the block's value, in a `return`, inside a struct or constructor, or captured by a lambda. " +
 		"It would be used after it is closed. Defer the release where the value is finally used, or hand it on without deferring it here.",
-	"leaks-on-error": "A function acquires a resource and hands it on (returns it, or stores it in what it returns), but a `?` " +
+	"leaks-on-error": "A function acquires a resource and hands it on (returns it, or stores it in what it returns), but a `try` " +
 		"or an error `return` between the acquisition and the hand-on leaves without releasing it. Write `defer on error` " +
 		"with its release right after the binding (`defer on error sql.close_quietly(conn)`), which runs only if the function fails, " +
 		"or move an existing `defer` up to right after the binding.",
@@ -139,12 +139,12 @@ var explanations = map[string]string{
 		"(returns it, or stores it in what it returns), but this path returns normally without handing it on or releasing it. " +
 		"A `defer on error` does not run here, since the return is not a failure. Call the release on this path before the return " +
 		"(`Reader.close_quietly(r)` before `return Ok(None)`). A plain `defer` would release the value on the paths that hand it on too.",
-	"defer-on-error-cannot-fail": "A `defer on error` runs only when its function fails through a `?` or a `return` of `Err` or `None`, " +
+	"defer-on-error-cannot-fail": "A `defer on error` runs only when its function fails through a `try` or a `return` of `Err` or `None`, " +
 		"and this function returns a type that carries no failure, so only a trap would run it. Write `defer`.",
 	"discarded-resource": "A call acquires a resource and the value is dropped (bound to `_` or left unused), so nothing " +
 		"can release it. Bind it to a name and `defer` its release, or do not acquire it.",
 	"uncommitted-resource": "A writer's discard is deferred, and a path returns normally without committing it, so the " +
-		"deferred discard throws the output away. Call `Writer.close(w)?` before each success return; error exits need nothing.",
+		"deferred discard throws the output away. Call `try Writer.close(w)` before each success return; error exits need nothing.",
 	"private-declaration": "Code names a `private` declaration of another file. A private declaration is seen only by its own file: " +
 		"no other file sees it, a test file beside it included, so a test of it is a `test` block in the same file. Drop `private` " +
 		"so every file of the package sees it, write `pub` so every package does, or move the code into the declaring file.",
@@ -193,10 +193,10 @@ var explanations = map[string]string{
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, in a `concurrent` block " +
 		"is not awaited or canceled on every path to the block's end. Pass it to `Task.await`, `Task.await_all`, " +
-		"`Task.try_await_all`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
+		"`Task.await_all_ok`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
-		"A path that leaves the block early, by `?`, `return`, `break` or `continue`, needs nothing: the block cancels " +
+		"A path that leaves the block early, by `try`, `return`, `break` or `continue`, needs nothing: the block cancels " +
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
 		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it.",
@@ -215,11 +215,11 @@ var explanations = map[string]string{
 		"a ``Currency`...` `` literal already names; the literal is checked at compile time.",
 	"undefined-variable": "A name is used as a value and nothing in scope binds it. Check the spelling against the help's " +
 		"suggestion, bind the name before the use, or import the file that declares it. The Bool literals are `True` and `False`, " +
-		"and an absent value is `None`. A name takes the `?` written against it, so a try on a name is written in parentheses: " +
-		"`(found)?`, not `found?`.",
+		"and an absent value is `None`. A `?` written against a name is part of the name, so `found?` names something other " +
+		"than `found`; a try on the name is `try found`.",
 	"no-field": "`value.field` reads a field the value's struct type does not have. Check the spelling against the help's " +
-		"suggestion, or call a function of the type as `Type.function(value)`. A field's name takes the `?` written against it, " +
-		"so a try on a field is written in parentheses: `(resp.body)?`, not `resp.body?`.",
+		"suggestion, or call a function of the type as `Type.function(value)`. A `?` written against a field's name " +
+		"is part of the name, so a try on a field is `try resp.body`, not `resp.body?`.",
 	"unknown-type": "A type name names no type in scope. Check the spelling, declare the type, or import the file or std module " +
 		"that declares it; the help names a std module or a dotted type when one matches.",
 	"undefined-type-or-variant": "A capitalized name is used as a value and names no type and no variant in scope. " +
@@ -235,9 +235,9 @@ var explanations = map[string]string{
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
 		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less?<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
-		"a variant, or a function the compiler provides for it, `try_from` or `unchecked`, or it relies on the `TryFrom` impl " +
-		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
-		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
+		"a variant, or the `option_from` the compiler provides for it, or it relies on the `OptionFrom` impl " +
+		"the compiler provides for it: a generic call bounded by `OptionFrom` at the type, an impl whose `where` needs it, a " +
+		"conversion to an `OptionFrom` value, or `OptionFrom.option_from` where the type is expected. An opaque type's construction is private " +
 		"to its file. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function of its own or of its `impl` blocks, no " +
@@ -286,5 +286,5 @@ var explanations = map[string]string{
 		"result type, a parameter, a binding, a field or a `once` of another type (an `Option<Bool>`, a subtype of Bool and a type " +
 		"parameter count as other types), a module, or an import alias of a name without one. A Bool value may end in `?` " +
 		"(`near? = a > b`), and a function that returns Bool must. Remove it; the fix renames every use too. A `?` written against a name " +
-		"is part of the name, so a try on a value is written in parentheses: `(value)?`.",
+		"is part of the name, so a try on a value is `try value`.",
 }

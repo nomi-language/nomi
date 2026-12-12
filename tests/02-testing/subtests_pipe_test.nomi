@@ -117,7 +117,7 @@ test "the stage is checked as the statement is"
 end
 
 test "the stage's keyword hovers as the statement's does"
-    hover = compiler.hover(
+    hover = try compiler.hover(
         """
         test "t"
           [1, 2] |> subˇtests n
@@ -125,7 +125,7 @@ test "the stage's keyword hovers as the statement's does"
           end
         end
         """
-    )?
+    )
 
     assert hover.signature == "subtests: List<Int> -> Unit"
 end

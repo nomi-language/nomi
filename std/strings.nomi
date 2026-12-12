@@ -265,7 +265,7 @@ pub host type String
 
     /// Concatenates `count` copies of `s`. The count is a `NonNegativeInt`:
     /// a literal is checked when the program is compiled, and a computed
-    /// count goes through `NonNegativeInt.try_from`. A result of more than
+    /// count goes through `NonNegativeInt.option_from`. A result of more than
     /// 2 GiB stops the program with a message naming the count.
     //! assert String.repeat("ab", 3) == "ababab"
     //! assert String.repeat("ab", 0) == ""
@@ -308,7 +308,7 @@ pub host type String
     /// `String.take(s, n) + String.drop(s, n) == s`. The count is a
     /// `NonNegativeInt`: a literal is checked when the program is compiled,
     /// and a computed count needs a check that narrows it or
-    /// `NonNegativeInt.try_from`.
+    /// `NonNegativeInt.option_from`.
     //! assert String.take("hello", 2) == "he"
     //! assert String.take("héllo", 2) == "hé"
     //! assert String.take("hi", 5) == "hi"
@@ -336,7 +336,7 @@ pub host type String
     /// is cut to fit exactly. A string already `width` long or longer comes
     /// back unchanged, never truncated, and so does any `s` when `fill` is
     /// empty. The width is a `NonNegativeInt`, so a computed one needs a
-    /// check that narrows it or `NonNegativeInt.try_from`. The "é" below is
+    /// check that narrows it or `NonNegativeInt.option_from`. The "é" below is
     /// "e" followed by U+0301 COMBINING ACUTE ACCENT: two code points, one
     /// grapheme cluster.
     //! assert String.pad_start("5", 3) == "  5"
@@ -463,7 +463,7 @@ pub host type String
     //! assert String.split("abc", "-") == ["abc"]
     //! assert String.split("hello", "") == ["h", "e", "l", "l", "o"]
     //! assert String.split("", "") == [""]
-    //! assert String.split("", Regex.compile("")!) == [""]
+    //! assert String.split("", must Regex.compile("")) == [""]
     //! assert String.split("a, b,c", Regex`,\s*`) == ["a", "b", "c"]
     //! assert "one  two\tthree" |> String.split(Regex`\s+`) == ["one", "two", "three"]
     //! assert "key=value" |> String.split("=") |> NonEmptyList.first() == "key"
@@ -475,7 +475,7 @@ pub host type String
     pub fn split<M>(s: String, separator: M) -> NonEmptyList<String> where M: Matcher
         // A Matcher of the program's own may give no piece; the text is
         // then the one piece, as a text with no match is.
-        case NonEmptyList.try_from(M.split_in(separator, s))
+        case NonEmptyList.option_from(M.split_in(separator, s))
             Some(pieces) -> pieces
             None         -> [s]
         end
@@ -528,7 +528,7 @@ pub host type String
     //! date = Regex`(?P<year>\d{4})-(?P<month>\d\d)?`
     //! assert String.captures("2024-", date) == Some({year: "2024", month: None})
     //! assert String.captures("no address", Regex`(\w+)@(\w+)`) == None
-    //! assert String.captures("a1", Regex.compile("(\\w)(\\d)")?) == Some([Some("a"), Some("1")])
+    //! assert String.captures("a1", try Regex.compile("(\\w)(\\d)")) == Some([Some("a"), Some("1")])
     //
     pub fn captures<C>(s: String, re: Regex<C>) -> Option<C>
         case capture_groups(s, re)
@@ -782,7 +782,7 @@ pub host type String
         quoted = to_literal(s)
 
         if quoted == "\"${s}\"" or String.contains?(s, "`") or String.contains?(s, "\n") then
-            NonEmptyString.unchecked(tag + quoted)
+            must NonEmptyString.option_from(tag + quoted)
         else
             "${tag}`${s}`"
         end
@@ -874,12 +874,12 @@ end
 /// A String with at least one character: a name, a key, a label. A literal
 /// is checked when the program is compiled, so `""` where a NonEmptyString
 /// is expected is an error before the program runs;
-/// `NonEmptyString.try_from(s)` checks a String computed at run time. It is
+/// `NonEmptyString.option_from(s)` checks a String computed at run time. It is
 /// in the prelude.
 //! name: NonEmptyString = "Ada"
 //! assert String.length(name) == 3
-//! assert NonEmptyString.try_from(String.trim("  ")) == None
-//! assert NonEmptyString.try_from(String.trim(" x ")) == Some("x")
+//! assert NonEmptyString.option_from(String.trim("  ")) == None
+//! assert NonEmptyString.option_from(String.trim(" x ")) == Some("x")
 //
 pub subtype NonEmptyString String
     when fn s -> s != ""
@@ -890,7 +890,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.first("👋🏽!") == "👋🏽"
     //
     pub fn first(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(Iter.first(s)!)
+        must NonEmptyString.option_from(must Iter.first(s))
     end
 
     /// The last character, a grapheme cluster, as `Iter.last` reads it with
@@ -898,7 +898,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.last("café") == "é"
     //
     pub fn last(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(Iter.last(s)!)
+        must NonEmptyString.option_from(must Iter.last(s))
     end
 
     /// The first `n` characters, grapheme clusters as `String.take` counts
@@ -907,7 +907,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.take("hello", 2) == "he"
     //
     pub fn take(s: NonEmptyString, n: PositiveInt) -> NonEmptyString
-        NonEmptyString.unchecked(String.take(s, n))
+        must NonEmptyString.option_from(String.take(s, n))
     end
 
     /// The last `n` characters, grapheme clusters as `String.take` counts
@@ -917,7 +917,7 @@ pub subtype NonEmptyString String
     //
     pub fn take_last(s: NonEmptyString, n: PositiveInt) -> NonEmptyString
         count = String.length(s)
-        NonEmptyString.unchecked(String.slice(s, count - n, count))
+        must NonEmptyString.option_from(String.slice(s, count - n, count))
     end
 
     /// `s` in upper case, as `String.uppercase` maps it; each letter maps to
@@ -925,14 +925,14 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.uppercase("hello") == "HELLO"
     //
     pub fn uppercase(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.uppercase(s))
+        must NonEmptyString.option_from(String.uppercase(s))
     end
 
     /// `s` in lower case, as `String.lowercase` maps it.
     //! assert NonEmptyString.lowercase("Hello") == "hello"
     //
     pub fn lowercase(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.lowercase(s))
+        must NonEmptyString.option_from(String.lowercase(s))
     end
 
     /// `s` capitalized, as `String.capitalize` does it: the first grapheme
@@ -940,7 +940,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.capitalize("hello WORLD") == "Hello world"
     //
     pub fn capitalize(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.capitalize(s))
+        must NonEmptyString.option_from(String.capitalize(s))
     end
 
     /// `s` with its characters in the opposite order, as `String.reverse`
@@ -948,7 +948,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.reverse("abc") == "cba"
     //
     pub fn reverse(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.reverse(s))
+        must NonEmptyString.option_from(String.reverse(s))
     end
 
     /// `s` in the Unicode normalization form `form`, as `String.normalize`
@@ -956,14 +956,14 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.normalize("é", NormalForm.NFC) == "é"
     //
     pub fn normalize(s: NonEmptyString, form: NormalForm) -> NonEmptyString
-        NonEmptyString.unchecked(String.normalize(s, form))
+        must NonEmptyString.option_from(String.normalize(s, form))
     end
 
     /// `count` copies of `s`, at least one, as `String.repeat` writes them.
     //! assert NonEmptyString.repeat("ab", 2) == "abab"
     //
     pub fn repeat(s: NonEmptyString, count: PositiveInt) -> NonEmptyString
-        NonEmptyString.unchecked(String.repeat(s, count))
+        must NonEmptyString.option_from(String.repeat(s, count))
     end
 end
 
@@ -1058,7 +1058,7 @@ impl Matcher for Codepoint
     // A codepoint matches its own one-codepoint text, so each search is the
     // String matcher's over `Codepoint.to_string(cp)`. Declared here rather
     // than in std/code_points so the String host functions are this module's.
-    //! e_acute = Int.to_codepoint(0xE9)?
+    //! e_acute = try Int.to_codepoint(0xE9)
     //! assert String.contains?("café", e_acute)
     //! refute String.contains?("cafe", e_acute)
     //! assert String.split("a,b", ',') == ["a", "b"]

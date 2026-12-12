@@ -36,7 +36,7 @@ The repository root is the compiler's Go module,
 
 | Path | What it is |
 |---|---|
-| `cmd/` | Binaries: `nomi` (the CLI, with the language server as `nomi lsp`, the debugger as `nomi dap` and the compiler's tools for coding agents as `nomi mcp`), `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file; a release `nomi` carries its platform's two builds of it), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build), `nomi-docgen` (stdlib reference). |
+| `cmd/` | Binaries: `nomi` (the CLI, with the language server as `nomi lsp`, the debugger as `nomi dap` and the compiler's tools for coding agents as `nomi mcp`), `nomi-vm` (the VM binary: what `nomi build` appends a program to, and what runs a `.nomic` file; a release `nomi` carries its platform's two builds of it), `nomi-vm-reactor` (the wasip1 reactor a program with an `export fn` is appended to; with none appended it loads a `.nomic` through `nomi_load`), `nomi-wasm` (the browser build: the tour's compiler), `nomi-draw` (the tour's drawing runner, a module beside it with no front end, which runs a block's pictures), `nomi-docgen` (stdlib reference). |
 | `vmhost/` | The public embedding API. |
 | `vmrunner/` | What `nomi-vm` and a built executable run. An embedder runs compiled programs with it. |
 | `hostadapt/` | Support package for host tables: std's generated adapters and an embedder's own functions. |
@@ -840,9 +840,14 @@ the doctest:
   block, combines with a block that draws, and with none of `lesson`,
   `error`, `no-run`, `compile-only` and `manual`.
 - **`build`**: the program a chapter's steps change, an editable block like
-  any other. Each line after it that reads exactly `<!-- edit here -->`,
+  any other. It starts with its code collapsed: where it was written the
+  page shows a header, "Your program so far", the program's tabs and its
+  first lines, fading, and under them the block's picture, with its Play.
+  Its recorded output is put away with the code; a run's output, an error
+  included, shows. A press on the tabs or lines opens the editor there.
+  Each line after the block that reads exactly `<!-- edit here -->`,
   before the next build block, is a step's place: the page shows a header there, "Your program", and joined under it the
-  program's tabs and its first lines, fading, a press on which brings the block's editor, with its picture and
+  program's tabs and first lines, a press on which brings the block's editor, with its picture and
   output, to that place under the header, and leaves the tabs and lines where it was. What the reader
   typed and a run in flight move with it. A ` ```nomi-step ` fence right
   after a marker, with only blank lines between, is the program after that
@@ -851,7 +856,7 @@ the doctest:
   place, and while the editor is there the header shows "Reset to this step", which asks and
   then types the step's program into the editor as an edit. Without a
   script no button shows
-  and the block stays where it was written. The doctest fails a marker with
+  and the block stays where it was written, its code shown. The doctest fails a marker with
   no build block above it on its page, a build block with no marker
   after it, and a step fence that follows no build block's marker or does
   not compile. It combines with none of `lesson`, `predict`, `compile-only`
@@ -947,9 +952,11 @@ The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
 that draw"). A game's picture has no grid, readout or Grid button.
-The program runs only on the picture's button, on its own goroutine in
-the worker, drawing on an OffscreenCanvas, and one block's pictures run
-at a time. A still picture's button is Run, which reads Stop once the
+The program runs only on the picture's button, drawing on an
+OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
+module with no front end that the compiler hands the program's image, so
+a collection never marks the compiler's heap while it plays; one block's
+pictures run at a time. A still picture's button is Run, which reads Stop once the
 program has run for 400 ms, so a picture drawn and done never shows it;
 the button or an edit ends a run and leaves its last frame. An
 animation has a time control under its canvas instead, from the start:

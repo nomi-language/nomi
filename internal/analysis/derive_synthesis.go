@@ -631,7 +631,7 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 		explicit[typeName] = true
 		synthesized = append(synthesized, synthesizeAutoDebug(n, synthSiteOf(index[i], n))...)
 	}
-	// Each subtype's `try_from` and `unchecked` (subtype_synthesis.go),
+	// Each subtype's `option_from` (subtype_synthesis.go),
 	// in this pass because it runs wherever a file's declarations are
 	// completed with what the front end writes for them.
 	synthesized = append(synthesized, synthesizeSubtypes(nodes, index)...)
@@ -2616,7 +2616,7 @@ func fromJsonStructExpr(t *ast.StructDef, opts deriveOptions, line, col int) ast
 // A derived struct decodes its whole JSON this way, and an enum's struct
 // variant its payload (partial: the enum has other variants, so a pattern
 // of this variant needs a wildcard beside it). A struct with a rule
-// (validated) is built through its `try_from`, and fields that break the
+// (validated) is built through its `option_from`, and fields that break the
 // rule are the error a subtype's read answers: the type expected and the
 // JSON it got.
 func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructField, litType func() ast.TypeExpr, partial, validated bool, opts deriveOptions, line, col int) ast.Node {
@@ -2674,9 +2674,9 @@ func fromJsonObjectExpr(subject ast.Node, typeName string, fields []ast.StructFi
 // refuse any default expression its walker does not list (`[]`, a lambda).
 //
 // A validated struct's value is built once the fields are read, by
-// `T.try_from({a: __value_a, ...})`, in place of the `Ok(T{...})` above:
+// `T.option_from({a: __value_a, ...})`, in place of the `Ok(T{...})` above:
 //
-//	case T.try_from({a: __value_a, b: ...})
+//	case T.option_from({a: __value_a, b: ...})
 //	    Some(__checked) -> Ok(__checked)
 //	    None            -> Err(json$.shape_error_root("T", json))
 //	end
@@ -2688,7 +2688,7 @@ func fromJsonStructFieldsExpr(subject ast.Node, typeName string, fields []ast.St
 			return okCall(&ast.StructLit{TypeName: litType(), Fields: vals, Line: line, Col: col}, line, col)
 		}
 		return &ast.Case{
-			Value: qualifiedCall(typeName, "try_from", []ast.Node{&ast.StructLit{Fields: vals, Line: line, Col: col}}, line, col),
+			Value: qualifiedCall(typeName, "option_from", []ast.Node{&ast.StructLit{Fields: vals, Line: line, Col: col}}, line, col),
 			Branches: []ast.CaseBranch{
 				{Pattern: enumBindPattern("Some", "__checked", line, col), Body: okCall(identExpr("__checked", line, col), line, col), Line: line, Col: col},
 				{Pattern: &ast.EnumPattern{Variant: &ast.SimpleType{Name: "None", Line: line, Col: col}, Line: line, Col: col}, Body: jsonShapeErr(typeName, subject, line, col), Line: line, Col: col},

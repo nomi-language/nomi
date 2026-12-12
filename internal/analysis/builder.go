@@ -233,7 +233,7 @@ func collectInherentImplBlocks(nodes []ast.Node, modulePath string, out *[]Inher
 			continue
 		}
 		if blk.SynthOriginLine != 0 && IsSynthesizedLine(blk.Line) {
-			// A subtype's generated `try_from` and `unchecked` sit beside
+			// A subtype's generated `option_from` sits beside
 			// the block its file writes (subtype_synthesis.go).
 			continue
 		}
@@ -4555,7 +4555,7 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.walkNode(n.Value, scope)
 
 	case *ast.SubtypeParentCheck:
-		// Both forms of a generated `try_from`'s parent check; the checker
+		// Both forms of a generated `option_from`'s parent check; the checker
 		// checks the one that applies (subtype_check.go).
 		b.walkTypeExpr(n.Parent, scope)
 		b.walkNode(n.Subtype, scope)

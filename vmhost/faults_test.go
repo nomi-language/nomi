@@ -158,7 +158,7 @@ end
 
 impl Hashable for Bad
   fn hash(b: Bad) -> Int
-    b.n / NonZeroInt.try_from(b.n - b.n)!
+    b.n / must NonZeroInt.option_from(b.n - b.n)
   end
 end
 
@@ -170,7 +170,7 @@ end
 	if b, blocked := vmhost.IsBlocked(err); blocked {
 		t.Fatalf("a key fault reported as the VM's limit: %q", b.Reasons)
 	}
-	if out != "start\n" || err == nil || err.Error() != "line 9: `NonZeroInt.try_from(b.n - b.n)` found nothing" {
+	if out != "start\n" || err == nil || err.Error() != "line 9: `NonZeroInt.option_from(b.n - b.n)` found nothing" {
 		t.Fatalf("output %q, error %v", out, err)
 	}
 }

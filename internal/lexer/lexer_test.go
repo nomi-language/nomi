@@ -84,7 +84,7 @@ func TestSingleCharOperators(t *testing.T) {
 		tok(token.EOF, ""),
 	})
 	assertTokens(t, "!", []token.Token{
-		tok(token.BANG, "!"),
+		tok(token.ILLEGAL, "!"),
 		tok(token.EOF, ""),
 	})
 	assertTokens(t, ".", []token.Token{
@@ -1490,119 +1490,50 @@ func TestIsCompleteOpenMultilineString(t *testing.T) {
 	}
 }
 
-func TestLexQuestionIsItsOwnToken(t *testing.T) {
-	// After anything but a name, a `?` is its own token: `(empty)?(xs)` is
-	// a parenthesized name, the try operator and a call's parentheses.
-	assertTokens(t, "(empty)?(xs)", []token.Token{
-		tok(token.LPAREN, "("),
-		tok(token.IDENT, "empty"),
-		tok(token.RPAREN, ")"),
-		tok(token.QUESTION, "?"),
-		tok(token.LPAREN, "("),
-		tok(token.IDENT, "xs"),
-		tok(token.RPAREN, ")"),
-		tok(token.EOF, ""),
-	})
-	assertTokens(t, "f(x)?.name", []token.Token{
-		tok(token.IDENT, "f"),
-		tok(token.LPAREN, "("),
-		tok(token.IDENT, "x"),
-		tok(token.RPAREN, ")"),
-		tok(token.QUESTION, "?"),
-		tok(token.DOT, "."),
-		tok(token.IDENT, "name"),
-		tok(token.EOF, ""),
-	})
-	// `!` and `?` follow each other; `!=` stays not-equal.
-	assertTokens(t, "r()!? != x", []token.Token{
-		tok(token.IDENT, "r"),
-		tok(token.LPAREN, "("),
-		tok(token.RPAREN, ")"),
-		tok(token.BANG, "!"),
-		tok(token.QUESTION, "?"),
-		tok(token.BANGEQ, "!="),
-		tok(token.IDENT, "x"),
-		tok(token.EOF, ""),
-	})
-}
-
-// TestLexPostfixMarks holds the postfix marks' tokens: `?` and `!` are one
-// token each, `!=` is not-equal, so `x!= y` is `x != y` and a trap before a
-// comparison is `x! == y`, and `??` and `!!` are ILLEGAL tokens whose
-// Problem says the operators are `?` and `!`.
-func TestLexPostfixMarks(t *testing.T) {
-	assertTokens(t, "f()?", []token.Token{
-		tok(token.IDENT, "f"),
-		tok(token.LPAREN, "("),
-		tok(token.RPAREN, ")"),
-		tok(token.QUESTION, "?"),
-		tok(token.EOF, ""),
-	})
-	assertTokens(t, "x!", []token.Token{
-		tok(token.IDENT, "x"),
-		tok(token.BANG, "!"),
-		tok(token.EOF, ""),
-	})
+// TestLexMarksAreIllegal holds what a `?` or `!` that is part of no name
+// and no `!=` is: an ILLEGAL token each, whose Problem says to write `try`
+// or `must`. `!=` stays not-equal, so `x!= y` is `x != y`.
+func TestLexMarksAreIllegal(t *testing.T) {
+	for _, c := range []struct {
+		src     string
+		col     int
+		lexeme  string
+		problem string
+	}{
+		{"f()?", 4, "?", token.QuestionProblem},
+		{"(empty)?(xs)", 8, "?", token.QuestionProblem},
+		{"x!", 2, "!", token.BangProblem},
+		{"f()??", 4, "?", token.QuestionProblem},
+		{"!x", 1, "!", token.BangProblem},
+	} {
+		tokens := Lex(c.src)
+		var mark *token.Token
+		for i := range tokens {
+			if tokens[i].Type == token.ILLEGAL {
+				mark = &tokens[i]
+				break
+			}
+		}
+		if mark == nil {
+			t.Errorf("%q: no ILLEGAL token: %v", c.src, tokens)
+			continue
+		}
+		if mark.Lexeme != c.lexeme || mark.Col != c.col || mark.Problem != c.problem {
+			t.Errorf("%q: ILLEGAL %q at column %d with %q, want %q at column %d with %q", c.src, mark.Lexeme, mark.Col, mark.Problem, c.lexeme, c.col, c.problem)
+		}
+	}
 	assertTokens(t, "x!= y", []token.Token{
 		tok(token.IDENT, "x"),
 		tok(token.BANGEQ, "!="),
 		tok(token.IDENT, "y"),
 		tok(token.EOF, ""),
 	})
-	assertTokens(t, "x! == y", []token.Token{
-		tok(token.IDENT, "x"),
-		tok(token.BANG, "!"),
-		tok(token.EQEQ, "=="),
-		tok(token.IDENT, "y"),
-		tok(token.EOF, ""),
-	})
-	assertTokens(t, "x! != y", []token.Token{
-		tok(token.IDENT, "x"),
-		tok(token.BANG, "!"),
+	assertTokens(t, "found? != y", []token.Token{
+		tok(token.IDENT, "found?"),
 		tok(token.BANGEQ, "!="),
 		tok(token.IDENT, "y"),
 		tok(token.EOF, ""),
 	})
-	for _, src := range []string{"f()??", "f()!!", "(x)??", "x!!"} {
-		tokens := Lex(src)
-		var doubled *token.Token
-		for i := range tokens {
-			if tokens[i].Type == token.ILLEGAL {
-				doubled = &tokens[i]
-				break
-			}
-		}
-		if doubled == nil {
-			t.Errorf("%q: no ILLEGAL token for the doubled operator: %v", src, tokens)
-			continue
-		}
-		if want := src[len(src)-2:]; doubled.Lexeme != want || doubled.Col != len(src)-1 {
-			t.Errorf("%q: the ILLEGAL token is %q at column %d, want %q at column %d", src, doubled.Lexeme, doubled.Col, want, len(src)-1)
-		}
-		if doubled.Problem != token.DoubledTryProblem {
-			t.Errorf("%q: Problem = %q, want %q", src, doubled.Problem, token.DoubledTryProblem)
-		}
-	}
-}
-
-func TestLexLineEndingInQuestionEndsTheStatement(t *testing.T) {
-	tokens := Lex("a = f()?\nb = 2")
-	for i, tk := range tokens {
-		if tk.Type == token.QUESTION && i+1 < len(tokens) && tokens[i+1].Type == token.NEWLINE {
-			return
-		}
-	}
-	t.Fatalf("a line ending in `?` must end its statement: %v", tokens)
-}
-
-func TestLexTryIsAnIdentifier(t *testing.T) {
-	// `try` is an ordinary name, and so is `try_send`.
-	for _, src := range []string{"try", "try_send"} {
-		tokens := Lex(src)
-		if tokens[0].Type != token.IDENT || tokens[0].Lexeme != src {
-			t.Errorf("%s: got %s %q, want an IDENT", src, tokens[0].Type, tokens[0].Lexeme)
-		}
-	}
 }
 
 func TestFatArrow(t *testing.T) {

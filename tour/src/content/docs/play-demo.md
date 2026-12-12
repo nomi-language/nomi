@@ -32,12 +32,12 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Save
 Move{x: 0.0, y: 80.0}
 Save
-Scale{factor: 3.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Scale{wide: 3.0, tall: 3.0}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 -->
@@ -59,13 +59,13 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -200.0, y: 0.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -140.0, y: 0.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -121,13 +121,13 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -100.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -100.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 reads input
 -->
@@ -148,7 +148,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 40.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 40.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 -->
 
 Make the circle bigger: change `40` to `80`. This step carries its

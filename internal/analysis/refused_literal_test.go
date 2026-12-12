@@ -7,8 +7,8 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// One mistake is one error (spec §4 *Literals, `try_from` and
-// `unchecked`*). The call form of a type built through a check that
+// One mistake is one error (spec §4 *Literals and
+// `option_from`*). The call form of a type built through a check that
 // refuses its argument has no type, so the position that holds it says
 // nothing more, and a part a call form reported is not named again by the
 // literal that call is a part of.

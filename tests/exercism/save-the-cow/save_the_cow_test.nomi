@@ -3,7 +3,7 @@ import save_the_cow.{Error, Game, State}
 /// A new game of `word` after each of `guesses` in turn, or the first
 /// guess it refuses.
 fn play(word: String, guesses: List<Codepoint>) -> Result<Game, Error>
-    Iter.try_reduce(guesses, Game.new(word), Game.guess)
+    Iter.reduce_ok(guesses, Game.new(word), Game.guess)
 end
 
 test "guess"

@@ -476,7 +476,7 @@ func (g *Generator) regAdapter(c regCall) (*regRow, error) {
 			// A tuple payload answers its components, a part each.
 			vals, exprs = make([]reflect.Type, len(payload.Elems)), make([]string, len(payload.Elems))
 			for i := range vals {
-				vals[i], exprs[i] = args[0].Field(i).Type, fmt.Sprintf("r0.%s.F%d", field, i)
+				vals[i], exprs[i] = args[0].Field(i).Type, fmt.Sprintf("r0.%s.%s", field, args[0].Field(i).Name)
 			}
 		}
 	}
@@ -764,6 +764,30 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 		// A callback's `Result<Unit, E>` (Writer.from_fn's write): Unit
 		// carries nothing to read.
 		w.WriteString("\treturn rt.Unit{}, nil\n")
+	case s.Kind == SOption && t.Kind() == reflect.Pointer && g.handles[typeIdentity(t)] == "":
+		// nil for None, as `out` answers it.
+		conv, err := g.in(s.Elems[0], t.Elem())
+		if err != nil {
+			return "", fmt.Errorf("Option payload: %w", err)
+		}
+		fmt.Fprintf(&w, "\tr, tag, err := hostadapt.Variant(v, %q)\n\tif err != nil {\n%s\t}\n\tif tag == \"None\" {\n\t\treturn nil, nil\n\t}\n", optionName, fail)
+		fmt.Fprintf(&w, "\tx, err := b.%s(fr, hostadapt.Payload(r))\n\tif err != nil {\n\t\treturn out, fmt.Errorf(\"Some: %%w\", err)\n\t}\n\treturn &x, nil\n", conv)
+	case g.tupleStruct(s, t):
+		// Each component by its position, as a struct's fields are read.
+		slots := make([]rt.SlotType, len(s.Elems))
+		for i, e := range s.Elems {
+			slots[i] = e.Slot()
+		}
+		d := g.tupleDesc(slots)
+		fmt.Fprintf(&w, "\tr, err := hostadapt.Record(v, \"\")\n\tif err != nil {\n%s\t}\n", fail)
+		offsets := layoutOffsets(slots)
+		for i, e := range s.Elems {
+			f := t.Field(i)
+			if err := g.readField(&w, d, i, offsets[i], ShapeField{Shape: e}, goField{path: f.Name, typ: f.Type}); err != nil {
+				return "", fmt.Errorf("tuple item %d: %w", i, err)
+			}
+		}
+		w.WriteString("\treturn out, nil\n")
 	case isRtGeneric(t, "Option", "Result", "List", "Map"):
 		if err := g.inRtGeneric(&w, s, t, goT); err != nil {
 			return "", err
@@ -979,7 +1003,7 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 		fmt.Fprintf(&w, "\ttup := b.%s.New()\n", g.tupleDesc(slots))
 		offsets := layoutOffsets(slots)
 		for i, e := range s.Elems {
-			if err := g.store(&w, "tup", offsets[i], e, t.Field(i).Type, fmt.Sprintf("v.F%d", i), false, fmt.Sprintf("fmt.Errorf(\"item %d: %%w\", err)", i)); err != nil {
+			if err := g.store(&w, "tup", offsets[i], e, t.Field(i).Type, "v."+t.Field(i).Name, false, fmt.Sprintf("fmt.Errorf(\"item %d: %%w\", err)", i)); err != nil {
 				return "", fmt.Errorf("tuple item %d: %w", i, err)
 			}
 		}
@@ -1384,16 +1408,19 @@ func sameFields(s *Shape, fields map[string]goField) error {
 	return nil
 }
 
-// tupleStruct reports whether Go type t is how a binding answers tuple shape
-// s: an anonymous struct whose fields are F0, F1, ... in order, one per
-// component, which is how internal/irbuild reads an rt signature's tuple too
-// (tupleKindOfGoType). Several Go results are a tuple too (results).
+// tupleStruct reports whether Go type t is how a binding takes or answers
+// tuple shape s: a struct of one exported field per component, in order.
+// An anonymous one names its fields F0, F1, ..., which is how
+// internal/irbuild reads an rt signature's tuple too (tupleKindOfGoType); a
+// named one names them as it will (stdcanvas.Point is `(Float, Float)`).
+// Several Go results are a tuple too (results).
 func (g *Generator) tupleStruct(s *Shape, t reflect.Type) bool {
-	if s.Kind != STuple || t.Kind() != reflect.Struct || t.Name() != "" || t.NumField() != len(s.Elems) {
+	if s.Kind != STuple || t.Kind() != reflect.Struct || t.NumField() != len(s.Elems) {
 		return false
 	}
 	for i := range t.NumField() {
-		if t.Field(i).Name != fmt.Sprintf("F%d", i) {
+		f := t.Field(i)
+		if !f.IsExported() || t.Name() == "" && f.Name != fmt.Sprintf("F%d", i) {
 			return false
 		}
 	}

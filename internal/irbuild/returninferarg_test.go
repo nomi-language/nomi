@@ -15,10 +15,10 @@ fn ok<T>(x: T) -> Result<T, String>
 end
 
 fn under_try() -> Result<Int, String>
-    t = ok(begin
+    t = try ok(begin
         f: ((String, Bool)) -> Int = fn x -> x.first |> String.length()
         f(Result.with_default(Err("no"), ("bc", True)))
-    end)?
+    end)
     Ok(t)
 end
 

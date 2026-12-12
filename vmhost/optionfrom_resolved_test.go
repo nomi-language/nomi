@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-// What a `type` gets, `try_from`, `unchecked` and its TryFrom impl, is
+// Whether a `type` gets `option_from`, its OptionFrom impl, is
 // decided by what its inner type's name resolves to (spec §4 *Validated
 // types*), so a subtype another file declares, or names through a
-// typealias, is one; and a generic validated type implements TryFrom at
+// typealias, is one; and a generic validated type implements OptionFrom at
 // its parameters.
 
 // runProject writes files into a directory, loads its main.nomi and
@@ -48,7 +48,7 @@ pub typealias Wait PositiveDuration
 pub type Plain Int end
 `
 
-func TestTryFrom_ATypeOverAnotherFilesSubtypeImplementsIt(t *testing.T) {
+func TestOptionFrom_ATypeOverAnotherFilesSubtypeImplementsIt(t *testing.T) {
 	got := runProject(t, map[string]string{"kinds.nomi": kindsSrc, "main.nomi": `import std::io
 import kinds.{Small, Tiny, Plain}
 
@@ -58,14 +58,14 @@ type Bit Tiny end
 
 type Wrapper Plain end
 
-impl TryFrom<Plain> for Wrapper
-    fn try_from(value: Plain) -> Option<Wrapper>
+impl OptionFrom<Plain> for Wrapper
+    fn option_from(value: Plain) -> Option<Wrapper>
         Some(Wrapper(value))
     end
 end
 
-fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
+fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+    T.option_from(n)
 end
 
 fn main()
@@ -73,8 +73,8 @@ fn main()
     io.inspect(c)
     b: Option<Bit> = load(40)
     io.inspect(b)
-    io.inspect(Bit.try_from(3))
-    io.inspect(Wrapper.try_from(Plain(1)))
+    io.inspect(Bit.option_from(3))
+    io.inspect(Wrapper.option_from(Plain(1)))
 end
 `})
 	if want := "Some(Code(4))\nNone\nSome(Bit(3))\nSome(Wrapper(Plain(1)))\n"; got != want {
@@ -85,7 +85,7 @@ end
 // Only the alias is imported: the parent check reaches the subtype the
 // alias names by its declaration, or by its std module, which this file
 // has no name for.
-func TestTryFrom_ATypeOverAnImportedAliasOfASubtype(t *testing.T) {
+func TestOptionFrom_ATypeOverAnImportedAliasOfASubtype(t *testing.T) {
 	got := runProject(t, map[string]string{"kinds.nomi": kindsSrc, "main.nomi": `import std::io
 import std::duration.{Duration}
 import kinds.{Tiny, Wait}
@@ -99,12 +99,12 @@ end
 type Delay Wait end
 
 fn main()
-    io.inspect(Bit.try_from(3))
-    io.inspect(Bit.try_from(30))
-    io.inspect(Mid.try_from(1))
-    io.inspect(Mid.try_from(5))
-    io.inspect(Delay.try_from(Duration.seconds(2)))
-    io.inspect(Delay.try_from(Duration.seconds(0)))
+    io.inspect(Bit.option_from(3))
+    io.inspect(Bit.option_from(30))
+    io.inspect(Mid.option_from(1))
+    io.inspect(Mid.option_from(5))
+    io.inspect(Delay.option_from(Duration.seconds(2)))
+    io.inspect(Delay.option_from(Duration.seconds(0)))
 end
 `})
 	if want := "Some(Bit(3))\nNone\nNone\nSome(5)\nSome(Delay(2s))\nNone\n"; got != want {
@@ -112,7 +112,7 @@ end
 	}
 }
 
-func TestTryFrom_GenericValidatedTypesImplementIt(t *testing.T) {
+func TestOptionFrom_GenericValidatedTypesImplementIt(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
 type Short<T> List<T>
@@ -121,17 +121,17 @@ end
 
 type Some2<T> NonEmptyList<T> end
 
-fn load<T>(xs: List<Int>) -> Option<T> where T: TryFrom<List<Int>>
-    T.try_from(xs)
+fn load<T>(xs: List<Int>) -> Option<T> where T: OptionFrom<List<Int>>
+    T.option_from(xs)
 end
 
 fn main()
-    io.inspect(Short.try_from([1, 2]))
-    io.inspect(Short.try_from([1, 2, 3]))
+    io.inspect(Short.option_from([1, 2]))
+    io.inspect(Short.option_from([1, 2, 3]))
     s: Option<Short<Int>> = load([4])
     io.inspect(s)
-    io.inspect(Some2.try_from([1]))
-    io.inspect(Some2.try_from([]))
+    io.inspect(Some2.option_from([1]))
+    io.inspect(Some2.option_from([]))
     io.inspect(Short([5]))
 end
 `)
@@ -148,9 +148,9 @@ end
 }
 
 // A generic validated type's rule is checked for effects as a generic
-// subtype's is: its `try_from` is in `impl TryFrom<base(Loud)> for
+// subtype's is: its `option_from` is in `impl OptionFrom<base(Loud)> for
 // Loud<T>`, whose every instance the check finds.
-func TestTryFrom_AGenericValidatedRuleWithEffectsIsAnError(t *testing.T) {
+func TestOptionFrom_AGenericValidatedRuleWithEffectsIsAnError(t *testing.T) {
 	ds := literalDiagnostics(t, "import std::io\n"+
 		"\n"+
 		"type Loud<T> List<T>\n"+
@@ -161,7 +161,7 @@ func TestTryFrom_AGenericValidatedRuleWithEffectsIsAnError(t *testing.T) {
 		"end\n"+
 		"\n"+
 		"fn main()\n"+
-		"    io.inspect(Loud.try_from([1]))\n"+
+		"    io.inspect(Loud.option_from([1]))\n"+
 		"    io.inspect(Loud([\"a\"]))\n"+
 		"end\n")
 	const want = "the rule of Loud has effects (lambda calls io.print): a rule is a pure function of the value it checks"
@@ -172,7 +172,7 @@ func TestTryFrom_AGenericValidatedRuleWithEffectsIsAnError(t *testing.T) {
 
 // A rule that reads a name `value` keeps it: the generated parameter is
 // the interface's `value`, binding the argument under another name.
-func TestTryFrom_ARuleThatReadsValue(t *testing.T) {
+func TestOptionFrom_ARuleThatReadsValue(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
 once value = 5
@@ -182,8 +182,8 @@ type Under Int
 end
 
 fn main()
-    io.inspect(Under.try_from(4))
-    io.inspect(Under.try_from(value: 9))
+    io.inspect(Under.option_from(4))
+    io.inspect(Under.option_from(value: 9))
 end
 `)
 	if err != nil {

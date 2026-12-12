@@ -24,7 +24,7 @@ fn parse(s: String) -> Result<Int, List<String>>
 end
 
 fn run(s: String) -> Result<Int, List<Display>>
-    n = parse(s)?
+    n = try parse(s)
     Ok(n + 1)
 end
 
@@ -35,7 +35,7 @@ fn main()
     io.inspect(s)
     m: Display = 1.50d
     io.inspect(m)
-    day: Display = Date.new(2026, 1, 2)!
+    day: Display = must Date.new(2026, 1, 2)
     io.inspect(day)
     xs: List<Display> = ["a", 1, 2.5]
     io.inspect(xs)

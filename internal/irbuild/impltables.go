@@ -309,8 +309,8 @@ func (g *gen) fileImpl(d *implDef) {
 		return
 	}
 	if prior, dup := byRecv[d.recv]; dup && d.ifaceKey == "" && d.iface == nil && prior.iface == nil && mergeInherent(prior, d) {
-		// Two inherent blocks for one type, as a `type`'s generated
-		// `try_from` and `unchecked` beside the block its file writes: one
+		// Two inherent blocks for one type, as a subtype's generated
+		// `option_from` beside the block its file writes: one
 		// table of the type's functions, each lowered with its own block.
 		return
 	} else if dup {

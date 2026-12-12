@@ -55,7 +55,7 @@ fn port(text: String) -> Result<Int, String>
     if text == "" then Err("no port") else Ok(3)
 end
 fn boot(startup: Startup) -> Result<MyApp, String>
-  p = port(List.first(startup.args) |> Option.with_default(""))?
+  p = try port(List.first(startup.args) |> Option.with_default(""))
   Ok(MyApp{port: p})
 end
 fn main()
@@ -70,12 +70,12 @@ fn port() -> Result<Int, Int>
     Ok(3)
 end
 fn boot() -> Result<MyApp, String>
-  p = port()?
+  p = try port()
   Ok(MyApp{port: p})
 end
 fn main()
     _ = MyApp.port
-end`), "`?` error type mismatch: expected String, got Int")
+end`), "`try` error type mismatch: expected String, got Int")
 }
 
 // An entry boot takes no parameter, one Startup, or one Startup with a

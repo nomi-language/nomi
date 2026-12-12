@@ -7,8 +7,8 @@ import (
 )
 
 // An impl the compiler provides for building a value. A validated type,
-// and a `type` over a subtype, implements `TryFrom` of its base through
-// the `try_from` its rule supplies (subtype_synthesis.go, tryFromImpl).
+// and a `type` over a subtype, implements `OptionFrom` of its base through
+// the `option_from` its rule supplies (subtype_synthesis.go, optionFromImpl).
 // That function builds a value of the type, so for an opaque type it is
 // construction, private to the defining file (opaqueOutside), as its call
 // form is. Outside it the impl does not
@@ -22,14 +22,14 @@ import (
 // a value converted to an interface, the bound of an impl a use selects.
 // Among the type arguments a bound compares, the impl is left out
 // (implArgLists). A call that names the provided function itself is
-// refused as construction (refuseProvidedConversionCalls). A `try_from`
-// the type's file writes in an `impl TryFrom<E>` of its own is public and
+// refused as construction (refuseProvidedConversionCalls). An `option_from`
+// the type's file writes in an `impl OptionFrom<E>` of its own is public and
 // counts everywhere.
 //
 // The resolvers the IR builder shares (implBlockFor, implReceiverMatches)
 // do not ask: a generic body in another file may be instantiated at the
 // type by a call the defining file makes, which this rule admits, and the
-// builder lowers that body's `T.try_from` through the provided impl.
+// builder lowers that body's `T.option_from` through the provided impl.
 
 // constructionImpl reports whether ib is an impl block the compiler
 // provides for building its receiver: one whose functions are provided
@@ -90,7 +90,7 @@ func (c *checker) withConstructionReason(e TypeError, concrete Type, iface *Inte
 	}
 	for _, b := range c.fa.implBlocksOf(concrete, iface.Name, iface.Origin) {
 		if c.hidesConstruction(b, concrete) {
-			help := fmt.Sprintf("'%s' is opaque, and its construction is private to %s: the `try_from` its rule provides builds a value, so its `%s` impl counts only there; use an exported constructor function", name, home, iface.Name)
+			help := fmt.Sprintf("'%s' is opaque, and its construction is private to %s: the `option_from` its rule provides builds a value, so its `%s` impl counts only there; use an exported constructor function", name, home, iface.Name)
 			return e.WithHint(help).coded(OpaqueConstructionCode, name), true
 		}
 	}

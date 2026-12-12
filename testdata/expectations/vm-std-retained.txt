@@ -3,6 +3,38 @@
 # TestIRRetainedStdPopulationRuns). A line that leaves `ran` is a regression;
 # name the cause of every moved line. Regenerate with:
 #   NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/irbuild -run '^TestIRRetainedStdPopulationRuns$' -count=1
+angle.nomi:Angle.Add<Angle, Angle>.add	ran
+angle.nomi:Angle.Divide<Float, Angle>.divide	ran
+angle.nomi:Angle.Multiply<Float, Angle>.multiply	ran
+angle.nomi:Angle.Subtract<Angle, Angle>.subtract	ran
+angle.nomi:Angle.acos	ran
+angle.nomi:Angle.as_degrees	ran
+angle.nomi:Angle.as_radians	ran
+angle.nomi:Angle.as_turns	ran
+angle.nomi:Angle.asin	ran
+angle.nomi:Angle.atan	ran
+angle.nomi:Angle.atan2	ran
+angle.nomi:Angle.compare	ran
+angle.nomi:Angle.cos	ran
+angle.nomi:Angle.degrees	ran
+angle.nomi:Angle.difference	ran
+angle.nomi:Angle.empty_sum	ran
+angle.nomi:Angle.equal?	ran
+angle.nomi:Angle.from_fragments	ran
+angle.nomi:Angle.inspect	ran
+angle.nomi:Angle.negate	ran
+angle.nomi:Angle.parse	ran
+angle.nomi:Angle.radians	ran
+angle.nomi:Angle.sin	ran
+angle.nomi:Angle.tan	ran
+angle.nomi:Angle.to_string	ran
+angle.nomi:Angle.toward	ran
+angle.nomi:Angle.turns	ran
+angle.nomi:in_one_unit	ran
+angle.nomi:number_end	ran
+angle.nomi:number_text	ran
+angle.nomi:rescaled	ran
+angle.nomi:short_way	ran
 averageable.nomi:Decimal.Averageable<Decimal>.mean	ran
 averageable.nomi:Duration.Averageable<Duration>.mean	ran
 averageable.nomi:Float.Averageable<Float>.mean	ran
@@ -20,8 +52,7 @@ bits.nomi:Bits.parse	ran
 bits.nomi:Bits.value	ran
 bits.nomi:Bits.width	ran
 bits.nomi:Error.to_string	ran
-bits.nomi:FieldBits.try_from	ran
-bits.nomi:FieldBits.unchecked	ran
+bits.nomi:FieldBits.option_from	ran
 bits.nomi:read_bit	ran
 bool.nomi:Bool.compare	ran
 bool.nomi:Bool.inspect	ran
@@ -35,7 +66,7 @@ bytes.nomi:Byte.BitwiseAnd<Byte, Byte>.bitwise_and	ran
 bytes.nomi:Byte.BitwiseNot<Byte>.bitwise_not	ran
 bytes.nomi:Byte.BitwiseOr<Byte, Byte>.bitwise_or	ran
 bytes.nomi:Byte.BitwiseXor<Byte, Byte>.bitwise_xor	ran
-bytes.nomi:Byte.TryFrom<Int>.try_from	ran
+bytes.nomi:Byte.OptionFrom<Int>.option_from	ran
 bytes.nomi:Byte.equal?	ran
 bytes.nomi:Byte.hash	ran
 bytes.nomi:Byte.inspect	ran
@@ -300,9 +331,6 @@ calendar.nomi:day_nanos	ran
 calendar.nomi:offset_in_range	ran
 canvas.nomi:Key.code	ran
 canvas.nomi:Key.from_code	ran
-canvas.nomi:outline_codes	ran
-canvas.nomi:paint_codes	ran
-canvas.nomi:step_words	ran
 checksum.nomi:adler32	ran
 checksum.nomi:crc32	ran
 checksum.nomi:crc32c	ran
@@ -310,7 +338,7 @@ checksum.nomi:crc64_ecma	ran
 checksum.nomi:crc64_iso	ran
 checksum.nomi:fnv1a_32	ran
 checksum.nomi:fnv1a_64	ran
-code_points.nomi:Codepoint.TryFrom<base(Codepoint)>.try_from	ran
+code_points.nomi:Codepoint.OptionFrom<base(Codepoint)>.option_from	ran
 code_points.nomi:Codepoint.compare	ran
 code_points.nomi:Codepoint.digit?	ran
 code_points.nomi:Codepoint.inspect	ran
@@ -319,7 +347,6 @@ code_points.nomi:Codepoint.step_by	ran
 code_points.nomi:Codepoint.steps_between	ran
 code_points.nomi:Codepoint.to_digit	ran
 code_points.nomi:Codepoint.to_int	ran
-code_points.nomi:Codepoint.unchecked	ran
 collation.nomi:Collator.compare	ran
 collation.nomi:Collator.inspect	ran
 collation.nomi:Collator.new	ran
@@ -354,14 +381,10 @@ decimal.nomi:Decimal.parse_percent_in	ran
 decimal.nomi:Decimal.sign	ran
 decimal.nomi:Decimal.step_by	ran
 decimal.nomi:Decimal.zero?	ran
-decimal.nomi:NonNegativeDecimal.try_from	ran
-decimal.nomi:NonNegativeDecimal.unchecked	ran
-decimal.nomi:NonZeroDecimal.try_from	ran
-decimal.nomi:NonZeroDecimal.unchecked	ran
-decimal.nomi:PositiveDecimal.try_from	ran
-decimal.nomi:PositiveDecimal.unchecked	ran
-decimal.nomi:Ratios.try_from	ran
-decimal.nomi:Ratios.unchecked	ran
+decimal.nomi:NonNegativeDecimal.option_from	ran
+decimal.nomi:NonZeroDecimal.option_from	ran
+decimal.nomi:PositiveDecimal.option_from	ran
+decimal.nomi:Ratios.option_from	ran
 decimal.nomi:decimal.Decimal.parse_in default 3	ran
 decimal.nomi:decimal.Decimal.parse_percent_in default 3	ran
 duration.nomi:Duration.Add<Duration, Duration>.add	ran
@@ -391,12 +414,9 @@ duration.nomi:Duration.parse	ran
 duration.nomi:Duration.parse_clock	ran
 duration.nomi:Duration.seconds	ran
 duration.nomi:Duration.to_string	ran
-duration.nomi:NonNegativeDuration.try_from	ran
-duration.nomi:NonNegativeDuration.unchecked	ran
-duration.nomi:NonZeroDuration.try_from	ran
-duration.nomi:NonZeroDuration.unchecked	ran
-duration.nomi:PositiveDuration.try_from	ran
-duration.nomi:PositiveDuration.unchecked	ran
+duration.nomi:NonNegativeDuration.option_from	ran
+duration.nomi:NonZeroDuration.option_from	ran
+duration.nomi:PositiveDuration.option_from	ran
 duration.nomi:ascii_digit?	ran
 duration.nomi:digits_end	ran
 duration.nomi:duration.Duration.format default 3	ran
@@ -431,14 +451,11 @@ float.nomi:Float.parse_in	ran
 float.nomi:Float.parse_percent_in	ran
 float.nomi:Float.round	ran
 float.nomi:Float.sign	ran
+float.nomi:NonNegativeFloat.option_from	ran
 float.nomi:NonNegativeFloat.sqrt	ran
-float.nomi:NonNegativeFloat.try_from	ran
-float.nomi:NonNegativeFloat.unchecked	ran
-float.nomi:NonZeroFloat.try_from	ran
-float.nomi:NonZeroFloat.unchecked	ran
+float.nomi:NonZeroFloat.option_from	ran
+float.nomi:PositiveFloat.option_from	ran
 float.nomi:PositiveFloat.sqrt	ran
-float.nomi:PositiveFloat.try_from	ran
-float.nomi:PositiveFloat.unchecked	ran
 float.nomi:float.Float.format default 3	ran
 float.nomi:float.Float.format default 4	ran
 float.nomi:float.Float.format_percent default 3	ran
@@ -518,16 +535,11 @@ int.nomi:Int.sign	ran
 int.nomi:Int.step_by	ran
 int.nomi:Int.steps_between	ran
 int.nomi:Int.to_digits	ran
-int.nomi:Int64.try_from	ran
-int.nomi:Int64.unchecked	ran
-int.nomi:NonNegativeInt.try_from	ran
-int.nomi:NonNegativeInt.unchecked	ran
-int.nomi:NonZeroInt.try_from	ran
-int.nomi:NonZeroInt.unchecked	ran
-int.nomi:PositiveInt.try_from	ran
-int.nomi:PositiveInt.unchecked	ran
-int.nomi:Radix.try_from	ran
-int.nomi:Radix.unchecked	ran
+int.nomi:Int64.option_from	ran
+int.nomi:NonNegativeInt.option_from	ran
+int.nomi:NonZeroInt.option_from	ran
+int.nomi:PositiveInt.option_from	ran
+int.nomi:Radix.option_from	ran
 int.nomi:int.Int.format default 3	ran
 int.nomi:int.Int.format default 4	ran
 int.nomi:int.Int.from_digits default 2	ran
@@ -583,8 +595,7 @@ json.nomi:Json.kind	ran
 json.nomi:Json.to_json	ran
 json.nomi:Json.to_string	ran
 json.nomi:JsonObject.fields	ran
-json.nomi:JsonObject.try_from	ran
-json.nomi:JsonObject.unchecked	ran
+json.nomi:JsonObject.option_from	ran
 json.nomi:NaiveDateTime.from_json	ran
 json.nomi:NaiveDateTime.to_json	ran
 json.nomi:String.from_json	ran
@@ -618,20 +629,13 @@ localize.nomi:String.localize	ran
 money/format.nomi:format	ran
 money/format.nomi:label	ran
 money/format.nomi:parse	ran
-passwords/host.nomi:Cost.try_from	ran
-passwords/host.nomi:Cost.unchecked	ran
-passwords/host.nomi:HashLength.try_from	ran
-passwords/host.nomi:HashLength.unchecked	ran
-passwords/host.nomi:Kib.try_from	ran
-passwords/host.nomi:Kib.unchecked	ran
-passwords/host.nomi:Lanes.try_from	ran
-passwords/host.nomi:Lanes.unchecked	ran
-passwords/host.nomi:LogCost.try_from	ran
-passwords/host.nomi:LogCost.unchecked	ran
-passwords/host.nomi:Passes.try_from	ran
-passwords/host.nomi:Passes.unchecked	ran
-passwords/host.nomi:ScryptFactor.try_from	ran
-passwords/host.nomi:ScryptFactor.unchecked	ran
+passwords/host.nomi:Cost.option_from	ran
+passwords/host.nomi:HashLength.option_from	ran
+passwords/host.nomi:Kib.option_from	ran
+passwords/host.nomi:Lanes.option_from	ran
+passwords/host.nomi:LogCost.option_from	ran
+passwords/host.nomi:Passes.option_from	ran
+passwords/host.nomi:ScryptFactor.option_from	ran
 path.nomi:has_drive?	ran
 path.nomi:in_set	ran
 path.nomi:match_name?	ran
@@ -641,15 +645,16 @@ phrase/format.nomi:load	ran
 phrase/format.nomi:noun_text	ran
 picture.nomi:circle	ran
 picture.nomi:clamp	ran
+picture.nomi:curve	ran
 picture.nomi:drawn?	ran
 picture.nomi:fade	ran
 picture.nomi:fill	ran
 picture.nomi:flip	ran
 picture.nomi:group	ran
 picture.nomi:line	ran
-picture.nomi:mirrored	ran
 picture.nomi:move	ran
 picture.nomi:outline	ran
+picture.nomi:oval	ran
 picture.nomi:paint	ran
 picture.nomi:picture.outline default 3	ran
 picture.nomi:picture.turn default 3	ran
@@ -657,12 +662,12 @@ picture.nomi:placed	ran
 picture.nomi:polygon	ran
 picture.nomi:rectangle	ran
 picture.nomi:rgb	ran
-picture.nomi:ring	ran
 picture.nomi:scale	ran
+picture.nomi:stretch	ran
+picture.nomi:stretches?	ran
 picture.nomi:stroke	ran
 picture.nomi:text	ran
 picture.nomi:turn	ran
-picture.nomi:wrap	ran
 plural.nomi:Decimal.plural_operand	ran
 plural.nomi:Int.plural_operand	ran
 plural.nomi:PluralCategory.cardinal	LINKING: a declaration this module did not retain
@@ -672,7 +677,6 @@ plural.nomi:PluralCategory.to_string	ran
 process/host.nomi:Child.inspect	ran
 process/host.nomi:Fake.inspect	ran
 random.nomi:Error.to_string	ran
-random.nomi:FiniteRange.unchecked	ran
 random.nomi:Seed.from_int	ran
 random.nomi:Seed.from_os	ran
 random.nomi:Seed.inspect	ran
@@ -719,12 +723,11 @@ strings.nomi:NonEmptyString.first	ran
 strings.nomi:NonEmptyString.last	ran
 strings.nomi:NonEmptyString.lowercase	ran
 strings.nomi:NonEmptyString.normalize	ran
+strings.nomi:NonEmptyString.option_from	ran
 strings.nomi:NonEmptyString.repeat	ran
 strings.nomi:NonEmptyString.reverse	ran
 strings.nomi:NonEmptyString.take	ran
 strings.nomi:NonEmptyString.take_last	ran
-strings.nomi:NonEmptyString.try_from	ran
-strings.nomi:NonEmptyString.unchecked	ran
 strings.nomi:NonEmptyString.uppercase	ran
 strings.nomi:String.Contains<Codepoint>.contains?	ran
 strings.nomi:String.Contains<Regex<C>>.contains?	ran

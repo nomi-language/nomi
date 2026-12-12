@@ -11,14 +11,46 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 99
-declared-cases 1561
+records 100
+declared-cases 1587
 failing 0
 C actors
 E 0
 N 1
 H 569c1b583fa74513313d659110f084036edcd7d5f25b45569545ca0e5bcc125d
 T ok CallError.to_string (impl Display for CallError)
+C angle
+E 0
+N 28
+H 0136c409248da3bbf5f7e236d9c648f63fd3d4da54587068df7a3b4c808ea0fa
+T ok enum Angle
+T ok Angle.degrees
+T ok Angle.radians
+T ok Angle.turns
+T ok Angle.as_degrees
+T ok Angle.as_radians
+T ok Angle.as_turns
+T ok Angle.negate
+T ok Angle.difference
+T ok Angle.toward
+T ok Angle.sin
+T ok Angle.cos
+T ok Angle.tan
+T ok Angle.asin
+T ok Angle.acos
+T ok Angle.atan
+T ok Angle.atan2
+T ok Angle.parse
+T ok Angle.from_fragments (impl Literal for Angle)
+T ok Angle.equal? (impl Equatable for Angle)
+T ok Angle.compare (impl Comparable for Angle)
+T ok Angle.add (impl Add<Angle, Angle> for Angle)
+T ok Angle.empty_sum (impl Summable for Angle)
+T ok Angle.subtract (impl Subtract<Angle, Angle> for Angle)
+T ok Angle.multiply (impl Multiply<Float, Angle> for Angle)
+T ok Angle.divide (impl Divide<Float, Angle> for Angle)
+T ok Angle.to_string (impl Display for Angle)
+T ok Angle.inspect (impl Debug for Angle)
 C assertions
 E 0
 N 1
@@ -60,13 +92,13 @@ T ok Bool.inspect (impl Debug for Bool)
 C bytes
 E 0
 N 86
-H ff56900ff6609a8091c74305d364b3233ef961246665fc82a50ff43570aa1dcd
+H 77a8ced9bedace091b999df9fabd34c9279d7b1b1ca3406261de2a84f2cddd57
 T ok Byte.to_int
 T ok Byte.wrapping_shift_left
 T ok Byte.wrapping_shift_right
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
-T ok Byte.try_from (impl TryFrom<Int> for Byte)
+T ok Byte.option_from (impl OptionFrom<Int> for Byte)
 T ok Byte.bitwise_and (impl BitwiseAnd<Byte, Byte> for Byte)
 T ok Byte.bitwise_or (impl BitwiseOr<Byte, Byte> for Byte)
 T ok Byte.bitwise_xor (impl BitwiseXor<Byte, Byte> for Byte)
@@ -542,8 +574,8 @@ T ok Files.paths
 T ok Files.sub
 C float
 E 0
-N 52
-H a034068c3b91a23ba9290bd323d45eb2cdaf96ada9bc85f55a85766e33c44b1d
+N 48
+H dde98c937a732979eff99d4f039b98d1b724c6d09ba5ac9b07ea571ca73e5124
 T ok Float.nan
 T ok Float.positive_infinity
 T ok Float.negative_infinity
@@ -569,10 +601,6 @@ T ok Float.exp
 T ok Float.log
 T ok Float.log2
 T ok Float.log10
-T ok Float.sin
-T ok Float.cos
-T ok Float.tan
-T ok Float.atan2
 T ok Float.hypot
 T ok Float.format
 T ok Float.format_percent
@@ -599,7 +627,7 @@ T ok PositiveFloat.sqrt
 C fs
 E 0
 N 84
-H e2c68093404eb06485a5b315b9098b8f6bbba895b44e664a5d1e872fe7bcbe04
+H 5cfe48653b03d5a0fb36fe561a83c330bbd128b338a9486099ead6853c9e626c
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -611,7 +639,7 @@ T ok fs.open
 T ok fs.create
 T ok fs.open_file
 T ok fs.lock
-T ok fs.try_lock
+T ok fs.lock_now
 T ok fs.unlock
 T ok fs.within
 T ok fs.list
@@ -978,14 +1006,14 @@ T ok io.replay
 C iter
 E 0
 N 63
-H 8a0d1a5f04391ec74a144f221882d9cf256e6214b2f62d9316832c7cee4a8fe0
+H 8fa37597e754cd0e7f13336001630a0e5e2bdb466774b6c7c132fbf8de798add
 T ok Iter.loop
 T ok Iter.reduce
 T ok Iter.scan
 T ok Iter.map_reduce
 T ok Iter.find
 T ok Iter.find_map
-T ok Iter.try_reduce
+T ok Iter.reduce_ok
 T ok Iter.find_index
 T ok Iter.sort_with
 T ok Iter.sort
@@ -1362,18 +1390,19 @@ T ok path.relative
 T ok path.matches?
 C picture
 E 0
-N 22
-H 82cb5ebe70ec07490633e42cf4a2719e80f2ccbcf5330ae1203d6627f5f02217
+N 24
+H fbf472bb66ce110036ccc5cb7b67c6ca9c5b79935dec1cc7dd4c49beef8c8202
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
 T ok struct Outline
 T ok enum Step
 T ok picture.circle
-T ok picture.ring
+T ok picture.oval
 T ok picture.rectangle
 T ok picture.line
 T ok picture.polygon
+T ok picture.curve
 T ok picture.text
 T ok picture.group
 T ok picture.empty
@@ -1383,6 +1412,7 @@ T ok picture.move
 T ok enum Direction
 T ok picture.turn
 T ok picture.scale
+T ok picture.stretch
 T ok picture.flip
 T ok picture.fade
 T ok picture.steps
@@ -1741,12 +1771,12 @@ T ok system.nomi_release
 C tasks
 E 0
 N 10
-H 51ff0ea2a1318bde0c2711cd0821722a67c836ebd03bc38e970fa0bfcd06c807
+H 199fb886df56176d10f18766c8e433571f0e161cfcf26dcbfb7c939a2f13e334
 T ok Task.spawn
 T ok Task.await
 T ok Task.spawn_all
 T ok Task.await_all
-T ok Task.try_await_all
+T ok Task.await_all_ok
 T ok Task.race
 T ok Task.within
 T ok Task.stream

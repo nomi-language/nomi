@@ -295,7 +295,7 @@ main.nomi:13:5: help: add an arm for each missing variant, or a `_` arm
 A [`subtype`](/validated-types-and-subtypes/#subtypes) is the values of another
 type that a rule allows. A literal is checked when the program compiles:
 change `8080` to `0` and it won't run. A value known only when the program
-runs, such as text a user typed, goes through `try_from`, which gives back
+runs, such as text a user typed, goes through `option_from`, which gives back
 an `Option`.
 
 Nomi comes with `PositiveInt`, `NonZeroInt`, `NonEmptyString`,
@@ -320,7 +320,7 @@ fn serve(port: Port) -> String
 end
 
 fn port_from(text: String) -> Option<Port>
-    text |> String.to_int() |> Option.flat_map(Port.try_from)
+    text |> String.to_int() |> Option.flat_map(Port.option_from)
 end
 
 fn share(total: Int, people: PositiveInt) -> Int

@@ -175,7 +175,7 @@ fn imports(files: Files) -> List<Import>
                     [
                         .I32(
                             on_file(files, fd, fn f ->
-                                File.truncate(f.file, NonNegativeInt.try_from(size)?)
+                                File.truncate(f.file, try NonNegativeInt.option_from(size))
                                 |> Result.to_option()
                             end)
                         ),
@@ -256,7 +256,7 @@ fn imports(files: Files) -> List<Import>
             case args
                 [.I32(at), .I32(length)] ->
                     data = random.secure_bytes(
-                        NonNegativeInt.try_from(length)
+                        NonNegativeInt.option_from(length)
                         |> Option.with_default(0)
                     )
 
@@ -419,8 +419,8 @@ end
 /// `fd` names at `offset`: 0, or -1 for a failure.
 fn write(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
     on_file(files, fd, fn f ->
-        data = Memory.read(memory, at, amount) |> Result.to_option()?
-        position = NonNegativeInt.try_from(offset)?
+        data = Memory.read(memory, at, amount) |> try Result.to_option()
+        position = try NonNegativeInt.option_from(offset)
         File.write_at(f.file, position, data) |> Result.to_option()
     end)
 end
@@ -438,7 +438,7 @@ fn sync(f: Opened, how: Int) -> Option<Unit>
             File.sync_data(f.file)
         end
 
-    _ = synced |> Result.to_option()?
+    _ = synced |> try Result.to_option()
 
     if (how &&& 2) != 0 then
         Dir.sync_dir(
@@ -524,10 +524,10 @@ fn range_lock(f: File, mode: Int, start: NonNegativeInt, length: PositiveInt) ->
                 |> Result.map(fn _ -> LockAttempt.Acquired)
 
             1 ->
-                fs.try_lock(f, LockMode.Shared, start:, length: Some(length))
+                fs.lock_now(f, LockMode.Shared, start:, length: Some(length))
 
             _ ->
-                fs.try_lock(f, LockMode.Exclusive, start:, length: Some(length))
+                fs.lock_now(f, LockMode.Exclusive, start:, length: Some(length))
         end
 
     case attempt

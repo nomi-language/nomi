@@ -218,18 +218,18 @@ test "divide_exact's divisor is a NonZeroDecimal"
     assert "expected NonZeroDecimal, got Decimal" in message
 end
 
-test "a computed divisor goes through NonZeroDecimal.try_from"
+test "a computed divisor goes through NonZeroDecimal.option_from"
     zero = 0d
-    assert NonZeroDecimal.try_from(zero) == None
-    assert Decimal.divide_exact(1d, NonZeroDecimal.try_from(zero + 8d)!) == Some(0.125d)
+    assert NonZeroDecimal.option_from(zero) == None
+    assert Decimal.divide_exact(1d, must NonZeroDecimal.option_from(zero + 8d)) == Some(0.125d)
 end
 
-test "computed ratios go through Ratios.try_from"
+test "computed ratios go through Ratios.option_from"
     prices = [3, 1]
-    assert Ratios.try_from([]) == None
-    assert Ratios.try_from([2, -1]) == None
-    assert Ratios.try_from([0, 0]) == None
-    assert Decimal.allocate(1d, Ratios.try_from(prices)!, 2) == [0.75d, 0.25d]
+    assert Ratios.option_from([]) == None
+    assert Ratios.option_from([2, -1]) == None
+    assert Ratios.option_from([0, 0]) == None
+    assert Decimal.allocate(1d, must Ratios.option_from(prices), 2) == [0.75d, 0.25d]
 end
 
 test "a number literal beside a decimal or float literal takes its type"

@@ -7,7 +7,7 @@ import (
 )
 
 // A `type`'s call form on literals is a literal wherever a part of a
-// literal stands (spec §4 *Literals, `try_from` and `unchecked`*): an
+// literal stands (spec §4 *Literals and `option_from`*): an
 // element, a key, a value, a tuple's element and a validated struct's
 // field, at any depth. The literal it is part of is checked against its
 // rule when the program is compiled.

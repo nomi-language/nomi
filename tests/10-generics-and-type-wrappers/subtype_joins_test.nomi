@@ -2,7 +2,7 @@
 // the result is their join, whatever the order: a literal beside a
 // non-empty collection or a positive count is no rule's to break.
 fn words(s: String) -> NonEmptyList<String>
-    case NonEmptyList.try_from(String.split(s, ","))
+    case NonEmptyList.option_from(String.split(s, ","))
         Some(xs) -> xs
         None     -> [""]
     end

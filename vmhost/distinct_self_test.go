@@ -281,7 +281,7 @@ type Meters Int end
 
 impl Scaled for Percent
     fn scale(Percent(n): Percent, by: Int) -> Option<Percent>
-        Percent.try_from(n * by)
+        Percent.option_from(n * by)
     end
 end
 
@@ -303,7 +303,7 @@ end
 
 	unwritten := strings.Replace(written, `
     fn scale(Percent(n): Percent, by: Int) -> Option<Percent>
-        Percent.try_from(n * by)
+        Percent.option_from(n * by)
     end
 `, "\n", 1)
 	if unwritten == written {

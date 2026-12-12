@@ -8,7 +8,7 @@ import (
 // A refused construction of an opaque type with a rule is its form's one
 // error, as one of an opaque type with none is, and it records no literal:
 // the form builds nothing, so no rule is checked on it and no check call of
-// the type's `try_from`, which is refused too, stands at the literal.
+// the type's `option_from`, which is refused too, stands at the literal.
 
 const refusedRuledLib = `pub opaque type Percent Int
     when fn n -> n <= 100

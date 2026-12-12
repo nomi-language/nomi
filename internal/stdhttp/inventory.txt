@@ -348,7 +348,7 @@ EscapeError | covered | phase 1 | `UrlError` with its reason
 EscapeError.Error | covered | phase 1 | `Display for UrlError`
 InvalidHostError | covered | phase 1 | `UrlError` with its reason
 InvalidHostError.Error | covered | phase 1 | `Display for UrlError`
-JoinPath | covered | phase 1 | `Url.parse(base)?` then `Url.join_path(url, segments)`
+JoinPath | covered | phase 1 | `Url.parse(base)` then `Url.join_path(url, segments)`
 Parse | covered | phase 1 | `Url.parse(text) -> Result<Url, UrlError>`; ``Url`...` `` checks a literal at compile time
 ParseQuery | covered | phase 1 | `Query.parse(text) -> Result<Query, UrlError>`
 ParseRequestURI | covered | phase 1 | `Url.parse_request_uri(text) -> Result<Url, UrlError>`

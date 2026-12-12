@@ -9,7 +9,7 @@ import (
 )
 
 // A subtype of a `type` is written as that type's literal (spec §3 *Literal
-// forms*, §4 *Literals, `try_from` and `unchecked`*): the type's named
+// forms*, §4 *Literals and `option_from`*): the type's named
 // literal, its call form on a literal, and for a type over a list, vector,
 // set or map the unnamed literal, each where the subtype is expected or in
 // the subtype's call form, and the subtype's own name in front of the
@@ -166,8 +166,8 @@ func TestSubtypeOfType_EachLiteralFormIsRecordedForItsRules(t *testing.T) {
 // part that is no literal.
 func TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 	const elements = ": a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"
-	const ofUserId = "Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.try_from(...)`"
-	const ofPair = "Good is a subtype of Pair, so its literal is Pair's: write `Pair(...)`, or check a Pair with `Good.try_from(...)`"
+	const ofUserId = "Admin is a subtype of UserId, so its literal is UserId's: write `UserId(...)`, or check a UserId with `Admin.option_from(...)`"
+	const ofPair = "Good is a subtype of Pair, so its literal is Pair's: write `Pair(...)`, or check a Pair with `Good.option_from(...)`"
 	for _, tc := range []struct{ name, body, want, hint string }{
 		{"a computed call form where the subtype is expected", "_a: Admin = UserId(n)", "type mismatch: expected Admin, got UserId", ""},
 		{"a computed call form in the subtype's call form", "_a = Admin(UserId(n))", "Admin(...) takes a literal: Admin is a subtype, and a UserId computed when the program runs may not satisfy its rule", ""},
@@ -216,8 +216,8 @@ func TestSubtypeOfType_WhatIsNoLiteralOfTheTypeIsRefused(t *testing.T) {
 
 // A subtype of a `type` reads that type, and a subtype under the type reads
 // what the type wraps, so the rules of one literal are not all checked on
-// one value. The steps whose `try_from` is called by name
-// (SubtypeStep.TryFrom) are called on one value, the one the literal's own
+// one value. The steps whose `option_from` is called by name
+// (SubtypeStep.OptionFrom) are called on one value, the one the literal's own
 // type's reads, and every step that reads another is a check call on the
 // value it reads (SubtypeStep.Check).
 func TestSubtypeOfType_EachStepIsCheckedOnTheValueItReads(t *testing.T) {
@@ -275,14 +275,14 @@ end
 				t.Fatalf("recorded %q, want the one %q", got, tc.want)
 			}
 			for _, rec := range fa.SubtypeLiterals {
-				// A subtype's `try_from` reads the base at the end of its
+				// A subtype's `option_from` reads the base at the end of its
 				// chain. Only subtypes are called by name here.
 				var first analysis.SubtypeStep
 				for _, step := range rec.Steps {
-					if (step.Check == nil) == (step.TryFrom == nil) {
-						t.Errorf("step %s has a check call %v and a `try_from` %v; want one of the two", step.Type, step.Check != nil, step.TryFrom != nil)
+					if (step.Check == nil) == (step.OptionFrom == nil) {
+						t.Errorf("step %s has a check call %v and an `option_from` %v; want one of the two", step.Type, step.Check != nil, step.OptionFrom != nil)
 					}
-					if step.TryFrom == nil {
+					if step.OptionFrom == nil {
 						continue
 					}
 					if first.Type == nil {
@@ -374,8 +374,8 @@ end
 // A subtype of a `type` over what is no list takes no unnamed list, at any
 // depth of its chain: with `type Outer Sub when ...` over `subtype Sub Over`
 // over `type Over S when ...` over a subtype of a list, Outer has no
-// unnamed literal, so neither has `subtype Top Outer` (spec §4 *Literals,
-// `try_from` and `unchecked`*). Outer's call form takes the list, and the
+// unnamed literal, so neither has `subtype Top Outer` (spec §4 *Literals and
+// `option_from`*). Outer's call form takes the list, and the
 // help says to write it. A `type` over a `type` over a type over Int is
 // helped the same way.
 func TestSubtypeOfType_ALiteralUnderTheTypesCallFormNamesIt(t *testing.T) {
@@ -410,12 +410,12 @@ type C B
 end
 
 `
-	const ofOuter = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.try_from(...)`"
+	const ofOuter = "Top is a subtype of Outer, so its literal is Outer's: write `Outer(...)`, or check an Outer with `Top.option_from(...)`"
 	for _, tc := range []struct{ name, body, want, hint string }{
 		{"the list in the subtype's call form", `_t = Top(["a"])`, "type mismatch: expected Top, got List<String>", ofOuter},
 		{"the list where the subtype is expected", `_t: Top = ["a"]`, "type mismatch: expected Top, got List<String>", ofOuter},
 		{"an Int in the call form of a type over a type over a type", "_c = C(5)", "type mismatch: expected C, got Int",
-			"C is built from a B, so its call form takes B's literal: write `C(B(...))`, or check a B with `C.try_from(...)`"},
+			"C is built from a B, so its call form takes B's literal: write `C(B(...))`, or check a B with `C.option_from(...)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSubtypeLits(decls + "fn main()\n    " + tc.body + "\nend\n")

@@ -191,7 +191,7 @@ func TestDocumentManager_StdlibFileCalendarCivilUnitQualifiedTypeReferences(t *t
 // and a validated opaque type, and calls the functions the front end writes
 // for each (subtype_synthesis.go), as std's own modules do.
 const stdSubtypeDoc = `import
-    std::convert.TryFrom
+    std::convert.OptionFrom
     std::int.Int
     std::option.Option
 end
@@ -211,33 +211,33 @@ pub opaque type Even Int
 end
 
 pub fn one() -> Positive
-    Positive.unchecked(1)
+    must Positive.option_from(1)
 end
 
 pub fn positive(n: Int) -> Option<Positive>
-    Positive.try_from(n)
+    Positive.option_from(n)
 end
 
 pub fn span(low: Int, high: Int) -> Option<Span>
-    Span.try_from({low:, high:})
+    Span.option_from({low:, high:})
 end
 
 pub fn unit_span() -> Span
-    Span.unchecked({low: 0, high: 1})
+    must Span.option_from({low: 0, high: 1})
 end
 
 pub fn even(n: Int) -> Option<Even>
-    Even.try_from(n)
+    Even.option_from(n)
 end
 
 pub fn zero() -> Even
-    Even.unchecked(0)
+    must Even.option_from(0)
 end
 `
 
 // A std file opened as a document is checked with the impl blocks the front
 // end writes for its declarations, as `nomi check` checks it: a call of a
-// subtype's `unchecked` or `try_from` in the declaring file resolves, and
+// subtype's `option_from` in the declaring file resolves, and
 // each written function has its type, which hover shows.
 func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testing.T) {
 	lib := loadStd()
@@ -254,11 +254,8 @@ func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testin
 		t.Fatalf("a std document that calls the functions written for its own types reports:\n%v", doc.Analysis.TypeErrors)
 	}
 	for _, want := range []struct{ typ, fn, sig string }{
-		{"Positive", "try_from", "(Int) -> Option<Positive>"},
-		{"Positive", "unchecked", "(Int) -> Positive"},
-		{"Span", "try_from", "({low: Int, high: Int}) -> Option<Span>"},
-		{"Span", "unchecked", "({low: Int, high: Int}) -> Span"},
-		{"Even", "unchecked", "(Int) -> Even"},
+		{"Positive", "option_from", "(Int) -> Option<Positive>"},
+		{"Span", "option_from", "({low: Int, high: Int}) -> Option<Span>"},
 	} {
 		sym := doc.Analysis.LookupTypeMethod(want.typ, want.fn)
 		if sym == nil {
@@ -270,11 +267,8 @@ func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testin
 		}
 	}
 	// Each call names the written function, for hover and go-to-definition.
-	for _, call := range []string{"Positive.unchecked(1)", "Positive.try_from(n)", "Span.try_from(", "Span.unchecked(", "Even.try_from(n)", "Even.unchecked(0)"} {
-		name := "unchecked"
-		if strings.Contains(call, "try_from") {
-			name = "try_from"
-		}
+	for _, call := range []string{"Positive.option_from(1)", "Positive.option_from(n)", "Span.option_from({low:,", "Span.option_from({low: 0", "Even.option_from(n)", "Even.option_from(0)"} {
+		name := "option_from"
 		pos, ok := posInSource(stdSubtypeDoc, call, name)
 		if !ok {
 			t.Fatalf("could not locate %s", call)
@@ -286,7 +280,7 @@ func TestDocumentManager_StdlibFileCallsTheFunctionsWrittenForItsTypes(t *testin
 	}
 }
 
-// A subtype's rule is checked inside the `try_from` written for it, so a
+// A subtype's rule is checked inside the `option_from` written for it, so a
 // std document reports a rule that does not check, at the rule.
 func TestDocumentManager_StdlibFileChecksASubtypesRule(t *testing.T) {
 	lib := loadStd()

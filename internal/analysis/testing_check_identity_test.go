@@ -60,7 +60,7 @@ end
 // std/testing's check takes the subjects `assert` takes, by any name for
 // the module or the function, called, piped or named as a value: under an
 // alias, `t.check(5)` is refused as `testing.check(5)` is, and so are
-// `check(5)` and `must(5)` after a selective import, the stage `5 |>
+// `check(5)` and `checked(5)` after a selective import, the stage `5 |>
 // check()`, and `check` passed where a function of an Int is expected.
 // The checker typed `check(5)` as a call of the generic `host fn`, and the
 // builder declined it.
@@ -71,7 +71,7 @@ func TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects(t *testing.T) {
 		{"import std::testing as t\n\nfn main()\n    _ = t.check(5)\nend\n", subject},
 		{"import std::testing.{check}\n\nfn main()\n    _ = check(5)\nend\n", subject},
 		{"import std::testing.check\n\nfn main()\n    _ = check(5)\nend\n", subject},
-		{"import std::testing.{check as must}\n\nfn main()\n    _ = must(5)\nend\n", subject},
+		{"import std::testing.{check as checked}\n\nfn main()\n    _ = checked(5)\nend\n", subject},
 		{"import std::testing.{check}\n\nfn main()\n    _ = 5 |> check()\nend\n", subject},
 		{"import\n    std::assertions.AssertionFailure\n    std::testing.{check}\nend\n\nfn main()\n    f: (Int) -> Result<Int, AssertionFailure> = check\n    _ = f\nend\n", subject},
 		{"import std::testing\n\nfn main()\n    _ = [1, 2] |> Iter.map(testing.check) |> Iter.to_list()\nend\n", subject},
@@ -98,12 +98,12 @@ func TestTestingCheck_AnAliasOfStdTestingTakesAssertsSubjects(t *testing.T) {
 func TestTestingCheck_AnImportedCheckIsTheKeywordForm(t *testing.T) {
 	main := `import
     std::assertions.AssertionFailure
-    std::testing.{check, check as must}
+    std::testing.{check, check as checked}
 end
 
 fn main()
     a: Result<Bool, AssertionFailure> = check(1 == 1)
-    b: Result<Bool, AssertionFailure> = (1 == 2) |> must()
+    b: Result<Bool, AssertionFailure> = (1 == 2) |> checked()
     f: (Option<Int>) -> Result<Option<Int>, AssertionFailure> = check
     _ = (a, b, f)
 end

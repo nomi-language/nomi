@@ -64,7 +64,7 @@ end
 func TestValidatedEmbed_ALiteralThatBreaksTheRuleDoesNotCompile(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"a literal", "    dbg Amount.Percent(150)\n", "150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false"},
-		{"a piped literal", "    dbg 150 |> Amount.Percent()\n", "150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false"},
+		{"a piped literal", "    150 |> Amount.Percent() |> dbg\n", "150 is not a Percent: `fn n -> n >= 0 and n <= 100` is false"},
 		{"a literal of a type over a subtype", "    dbg Amount.UserId(0)\n",
 			"0 is not a UserId: UserId wraps PositiveInt, which is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 		{"a tuple", "    dbg Amount.Ordered((2, 1))\n", "this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false"},
@@ -83,7 +83,7 @@ func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"a computed Int", "    dbg Amount.Percent(n)\n",
 			"Amount.Percent(...) takes a literal: Percent is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n >= 0 and n <= 100`"},
-		{"a piped Int", "    dbg n |> Amount.Percent()\n",
+		{"a piped Int", "    n |> Amount.Percent() |> dbg\n",
 			"Amount.Percent(...) takes a literal: Percent is a validated type, and an Int computed when the program runs may not satisfy its rule `fn n -> n >= 0 and n <= 100`"},
 		{"a tuple with a computed element", "    dbg Amount.Ordered((1, n))\n",
 			"Amount.Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`"},
@@ -97,8 +97,8 @@ func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
 			if len(ds) != 1 || ds[0].Message != tc.want {
 				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
 			}
-			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".try_from(") {
-				t.Errorf("help = %q, want it to name try_from", help)
+			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".option_from(") {
+				t.Errorf("help = %q, want it to name option_from", help)
 			}
 		})
 	}
@@ -110,9 +110,9 @@ func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
 func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 	const percent = "`Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal"
 	for _, tc := range []struct{ name, body, want string }{
-		{"named as a value", "    dbg Iter.map([150], Amount.Percent) |> Iter.to_list()\n", percent},
+		{"named as a value", "    Iter.map([150], Amount.Percent) |> Iter.to_list() |> dbg\n", percent},
 		{"a partial capture", "    f: (Int) -> Amount = &Amount.Percent(&1)\n    dbg f(150)\n", percent},
-		{"a type over a subtype", "    ps: List<PositiveInt> = [1]\n    dbg Iter.map(ps, Amount.UserId) |> Iter.to_list()\n",
+		{"a type over a subtype", "    ps: List<PositiveInt> = [1]\n    Iter.map(ps, Amount.UserId) |> Iter.to_list() |> dbg\n",
 			"`Amount.UserId` builds a UserId, a validated type, and has no constructor function: its call form `Amount.UserId(...)` takes only a literal"},
 		{"a tuple's elements", "    f: (Int, Int) -> Amount = &Amount.Ordered(&1, &2)\n    dbg f(2, 1)\n",
 			"`Amount.Ordered` builds an Ordered, a validated type, and has no constructor function: its call form `Amount.Ordered(...)` takes only a literal"},
@@ -122,15 +122,15 @@ func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 			if len(ds) != 1 || ds[0].Message != tc.want {
 				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
 			}
-			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".try_from`") {
-				t.Errorf("help = %q, want it to name try_from", help)
+			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".option_from`") {
+				t.Errorf("help = %q, want it to name option_from", help)
 			}
 		})
 	}
 
 	p, err := LoadSource("main", "import std::io\n\n"+validatedEmbeds+`fn main()
     io.inspect(Iter.map([1, 2], Amount.Flat) |> Iter.to_list())
-    io.inspect(Iter.map([50, 150], &Percent.try_from(&1)) |> Iter.to_list())
+    io.inspect(Iter.map([50, 150], &Percent.option_from(&1)) |> Iter.to_list())
 end
 `)
 	if err != nil {

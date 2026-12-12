@@ -68,7 +68,7 @@ fn run() -> Result<Unit, Error>
     // `impl Divide<Int, Int> for Int` is an unbound `host fn`, and a
     // `NonZeroInt` divisor is an Int, so it reaches the same function.
     // Rounding is toward zero, which is the line that separates it from a floor.
-    case NonZeroInt.try_from(3)
+    case NonZeroInt.option_from(3)
         Some(nz) ->
             io.print("div = " + Int.to_string(Int.divide(10, nz)))
             io.print("div_neg = " + Int.to_string(Int.divide(-10, nz)))

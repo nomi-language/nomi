@@ -498,7 +498,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// type-qualified call in one file may name an impl function declared in
 	// another. See siblingimpl.go.
 	files.resolveImplMembers(gens)
-	// A subtype's generated `try_from` calls its parent's, which another
+	// A subtype's generated `option_from` calls its parent's, which another
 	// file's owner block may hold, so owner functions are indexed before
 	// the synthesized impls are lowered too (subtype.go).
 	files.resolveOwnerMembers(gens)
@@ -572,7 +572,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	for _, g := range gens {
 		g.irBuildStdDefaultThunks()
 	}
-	// A literal of a generic subtype is checked through its `try_from`
+	// A literal of a generic subtype is checked through its `option_from`
 	// at the literal's type arguments, an instance its check may ask
 	// another file for, so the sites are built before those are flushed.
 	var subtypes []SubtypeSite

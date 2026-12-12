@@ -77,7 +77,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 
 fn halves(n: Int) -> Result<Bool, String>
-    ok = n > 0 and half(n)? > 0
+    ok = n > 0 and try half(n) > 0
     Ok(ok)
 end
 

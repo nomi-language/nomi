@@ -603,7 +603,7 @@ func TestParseTypeDef_BracesRejected(t *testing.T) {
 // A subtype's body holds its rule on its first line, then its functions
 // and onces; the rule keeps its same-line comment.
 func TestParseTypeDef_BodyHoldsRuleAndItems(t *testing.T) {
-	nodes := parse(t, "pub subtype Port Int\n    when fn p -> p >= 1 // a port\n\n    pub once http: Port = 80\n\n    pub fn next(p: Port) -> Option<Port>\n        Port.try_from(p + 1)\n    end\nend\n")
+	nodes := parse(t, "pub subtype Port Int\n    when fn p -> p >= 1 // a port\n\n    pub once http: Port = 80\n\n    pub fn next(p: Port) -> Option<Port>\n        Port.option_from(p + 1)\n    end\nend\n")
 	td, ok := nodes[0].(*ast.TypeDef)
 	if !ok {
 		t.Fatalf("expected *ast.TypeDef, got %T", nodes[0])

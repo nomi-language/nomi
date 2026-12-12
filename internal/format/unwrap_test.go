@@ -2,18 +2,18 @@ package format
 
 import "testing"
 
-// A postfix `!` stays against the expression it unwraps, in every position.
-func TestUnwrap_KeepsTheBang(t *testing.T) {
+// An unwrap is written `must` before what it unwraps, in every position.
+func TestUnwrap_IsWrittenMust(t *testing.T) {
 	roundTrip(t, `fn main()
-    a = half(4)!
-    b = Map.get(m, "k")!
-    c = Row.get<Int>(row, "n")!
-    d = "4" |> String.to_int()! |> Int.abs()
-    e = user.address!.city
-    f = Iter.map(xs, &half(&1)!)
-    g = not found! and x! == y
-    h = (a |> b())!
+    a = must half(4)
+    b = must Map.get(m, "k")
+    c = must Row.get<Int>(row, "n")
+    d = "4" |> must String.to_int() |> Int.abs()
+    e = (must user.address).city
+    f = Iter.map(xs, &must half(&1))
+    g = not must found and must x == y
+    h = must (a |> b())
 end
 `)
-	migrates(t, "fn main()\n    a = Map.get( m,\"k\" )!\nend\n", "fn main()\n    a = Map.get(m, \"k\")!\nend\n")
+	migrates(t, "fn main()\n    a = must Map.get( m,\"k\" )\nend\n", "fn main()\n    a = must Map.get(m, \"k\")\nend\n")
 }

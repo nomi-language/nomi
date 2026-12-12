@@ -21,7 +21,7 @@ import (
 // A literal written where a subtype is expected (`p: Port = 8080`,
 // `Port(8080)`) is checked against each rule of the subtype's chain
 // before anything else runs, by calling each subtype's generated
-// `try_from` on it (irbuild's SubtypeSites), from the one that narrows
+// `option_from` on it (irbuild's SubtypeSites), from the one that narrows
 // the base up. The first that answers None names the rule the literal
 // breaks. A rule that traps, has an effect or runs past the step limit is
 // an error that says so. The evaluation is the one typed literals use
@@ -93,8 +93,8 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 	}
 	for _, rule := range p.res.SubtypeRules {
 		unchecked := rule.Unchecked
-		if unchecked == "" && rule.TryFrom != "" && funcs[rule.TryFrom] == nil {
-			unchecked = fmt.Sprintf("could not be found (%s)", rule.TryFrom)
+		if unchecked == "" && rule.OptionFrom != "" && funcs[rule.OptionFrom] == nil {
+			unchecked = fmt.Sprintf("could not be found (%s)", rule.OptionFrom)
 		}
 		if unchecked != "" {
 			d := frontend.NewDiagnostic(rule.Path, p.sources[rule.Path], rule.Line, rule.Col,
@@ -107,7 +107,7 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 			continue
 		}
 		var checks []*ir.Func
-		if f := funcs[rule.TryFrom]; f != nil {
+		if f := funcs[rule.OptionFrom]; f != nil {
 			checks = append(checks, f)
 		}
 		if rule.Check != nil {
@@ -116,7 +116,7 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 			checks = append(checks, rule.Check)
 		}
 		if rule.Instances != "" {
-			// And every instance of its `try_from` the program has, at
+			// And every instance of its `option_from` the program has, at
 			// whatever type arguments.
 			at, _ := slices.BinarySearch(links, rule.Instances)
 			for ; at < len(links) && strings.HasPrefix(links[at], rule.Instances); at++ {
@@ -182,7 +182,7 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 // checkSubtype checks one literal against each subtype whose rule it
 // must satisfy, each parent's before its own. Every literal either passes
 // every rule or is a diagnostic: one whose check the compiler lost
-// (site.Unchecked, a `try_from` no module defines) is an internal error at
+// (site.Unchecked, an `option_from` no module defines) is an internal error at
 // the literal, and one whose check reaches what the machine cannot run is
 // an error that names it.
 func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site irbuild.SubtypeSite) (d frontend.Diagnostic, failed bool, err error) {
@@ -208,7 +208,7 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 	unrunnable := func(found []vm.Unretained) (frontend.Diagnostic, bool, error) {
 		return report(UncheckedSubtypeCode, fmt.Sprintf("this %s literal cannot be checked when the program is compiled: its check reaches what the compiler does not support yet (%s)",
 			site.Type, strings.Join(p.reasons(found), "; ")),
-			"a literal of a subtype is checked by running its rule when the program is compiled; until its rule can run, build the value with `"+tryFromOwner(site.Type)+".try_from(...)`")
+			"a literal of a subtype is checked by running its rule when the program is compiled; until its rule can run, build the value with `"+optionFromOwner(site.Type)+".option_from(...)`")
 	}
 	if site.Unchecked != "" {
 		return lost(site.Unchecked)
@@ -224,7 +224,7 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		// program will build is no literal.
 		if why := defaultNotConstant(p, m.Effects(site.Build)); why != "" {
 			return fail(fmt.Sprintf("this %s literal cannot be checked when the program is compiled: it leaves out a field whose default %s", site.Type, why),
-				"write the field as a literal, or build the value with `"+tryFromOwner(site.Type)+".try_from(...)`")
+				"write the field as a literal, or build the value with `"+optionFromOwner(site.Type)+".option_from(...)`")
 		}
 		rec, err := m.Evaluate(context.Background(), site.Build, nil, vm.Limits{Steps: literalSteps})
 		if err != nil {
@@ -251,16 +251,16 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 		if step.Of != "" {
 			site.Type, site.Wraps = step.Of, false
 		}
-		f := funcs[step.TryFrom]
+		f := funcs[step.OptionFrom]
 		args := []any{arg}
 		if step.Check != nil {
 			// A generic subtype's check builds the literal itself.
 			f, args = step.Check, nil
 		}
 		if f == nil {
-			name := step.TryFrom
+			name := step.OptionFrom
 			if name == "" {
-				name = step.Type + ".try_from"
+				name = step.Type + ".option_from"
 			}
 			return lost(fmt.Sprintf("could not be found (%s)", name))
 		}
@@ -324,18 +324,18 @@ func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site ir
 					site.Text, notA(site, step), pathTo(site, step), step.Type, step.Rule)
 			}
 			if members := intersectionMembers(site.Type); len(members) > 1 && !site.Wraps {
-				// An intersection has no `try_from` of its own: a value is
+				// An intersection has no `option_from` of its own: a value is
 				// one when each member's answers Some.
 				var calls []string
 				for _, m := range members {
 					owner, _, _ := strings.Cut(m, "<")
-					calls = append(calls, "`"+owner+".try_from(...)`")
+					calls = append(calls, "`"+owner+".option_from(...)`")
 				}
 				return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs is %s when each of %s is Some",
 					site.Type, strings.Join(calls, " and ")))
 			}
 			owner, _, _ := strings.Cut(site.Type, "<")
-			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.try_from(...)`, an `Option<%s>`",
+			return fail(msg, fmt.Sprintf("a literal is checked when the program is compiled; a value known only when it runs goes through `%s.option_from(...)`, an `Option<%s>`",
 				owner, site.Type))
 		}
 	}
@@ -394,9 +394,9 @@ func (p *Program) holdsTypedLiteral(site irbuild.SubtypeSite) bool {
 	return false
 }
 
-// tryFromOwner is the name a call of the subtype t's `try_from` is written
+// optionFromOwner is the name a call of the subtype t's `option_from` is written
 // on: t without its type arguments.
-func tryFromOwner(t string) string {
+func optionFromOwner(t string) string {
 	owner, _, _ := strings.Cut(t, "<")
 	return owner
 }

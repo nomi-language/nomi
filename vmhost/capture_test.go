@@ -71,7 +71,7 @@ func TestCapture_TrapPropagatesAndRestoresOutput(t *testing.T) {
 	const boom = `fn boom() -> Int
     io.print("partial")
     zero = 0
-    1 / NonZeroInt.try_from(zero)!
+    1 / must NonZeroInt.option_from(zero)
 end
 
 `
@@ -99,7 +99,7 @@ end
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if want := "after\nFailed(Errored(\"line 7: `NonZeroInt.try_from(zero)` found nothing\"))\n"; got != want {
+	if want := "after\nFailed(Errored(\"line 7: `NonZeroInt.option_from(zero)` found nothing\"))\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }

@@ -59,8 +59,9 @@ var builtinCheckedRows = map[string]bool{
 	"int.Int.pow":          true, "int.Int.sqrt": true, "int.Int.gcd": true, "int.Int.lcm": true,
 	"int.int_to_digits": true, "int.int_from_digits": true,
 	"float.float_round": true, "float.Float.pow": true, "float.Float.sqrt": true, "float.Float.exp": true,
-	"float.Float.log": true, "float.Float.log2": true, "float.Float.log10": true, "float.Float.sin": true,
-	"float.Float.cos": true, "float.Float.tan": true, "float.Float.atan2": true, "float.Float.hypot": true,
+	"float.Float.log": true, "float.Float.log2": true, "float.Float.log10": true, "float.Float.hypot": true,
+	"angle.sine": true, "angle.cosine": true, "angle.tangent": true, "angle.arcsine": true,
+	"angle.arccosine": true, "angle.arctangent": true, "angle.arctangent2": true,
 	"decimal.Decimal.pow": true, "decimal.Decimal.sqrt": true,
 }
 
@@ -106,7 +107,7 @@ var contextCheckedRows = map[string]bool{
 	"terminal/host.read_byte": true,
 	// The display the frame's context carries:
 	// TestRtFuncs_CanvasRowsReachTheFramesDisplay.
-	"canvas/host.present": true, "canvas/host.next_input": true,
+	"canvas/host.next_input": true,
 	// Starting programs and the fake: TestRtFuncs_ProcessesAndTheFake.
 	"process/host.start": true, "process/host.child_stdin": true, "process/host.child_stdout": true,
 	"process/host.child_stderr": true, "process/host.wait": true, "process/host.captured": true,
@@ -427,12 +428,15 @@ func TestRtFuncs_NewRowsReproduceTheirRecordedOutcomes(t *testing.T) {
 	}
 	specials := []float64{0, math.Copysign(0, -1), 1, -1, 0.5, 2, -8, 1e308, math.Inf(1), math.Inf(-1), math.NaN()}
 	for _, x := range specials {
-		for _, k := range []string{"sqrt", "exp", "log", "log2", "log10", "sin", "cos", "tan"} {
+		for _, k := range []string{"sqrt", "exp", "log", "log2", "log10"} {
 			cases["float.Float."+k] = append(cases["float.Float."+k], []any{fv(x)})
+		}
+		for _, k := range []string{"sine", "cosine", "tangent", "arcsine", "arccosine", "arctangent"} {
+			cases["angle."+k] = append(cases["angle."+k], []any{fv(x)})
 		}
 		for _, y := range specials {
 			cases["float.Float.pow"] = append(cases["float.Float.pow"], []any{fv(x), fv(y)})
-			cases["float.Float.atan2"] = append(cases["float.Float.atan2"], []any{fv(x), fv(y)})
+			cases["angle.arctangent2"] = append(cases["angle.arctangent2"], []any{fv(x), fv(y)})
 			cases["float.Float.hypot"] = append(cases["float.Float.hypot"], []any{fv(x), fv(y)})
 		}
 	}
@@ -571,9 +575,9 @@ func TestRtFuncs_ContextRowsConvertRtsContext(t *testing.T) {
 // exactly, as is every other row.
 var transcendental = map[string]bool{
 	"float.Float.exp": true, "float.Float.log": true, "float.Float.log2": true,
-	"float.Float.log10": true, "float.Float.sin": true, "float.Float.cos": true,
-	"float.Float.tan": true, "float.Float.pow": true, "float.Float.atan2": true,
-	"float.Float.hypot": true,
+	"float.Float.log10": true, "float.Float.pow": true, "float.Float.hypot": true,
+	"angle.sine": true, "angle.cosine": true, "angle.tangent": true, "angle.arcsine": true,
+	"angle.arccosine": true, "angle.arctangent": true, "angle.arctangent2": true,
 }
 
 // withinOneULP reports whether two recorded outcomes are both Float values,

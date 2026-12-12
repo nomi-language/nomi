@@ -4,7 +4,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 
 // WrittenFor answers where the source declares what blk was written for,
 // when blk is an impl block the front end wrote (a derive's, a subtype's
-// `try_from` and `unchecked`, an opaque type's Debug): its own position is
+// `option_from`, an opaque type's Debug): its own position is
 // in the synthesized band (IsSynthesizedLine) and names no line of the
 // file. A block a `derive` wrote answers the interface that derive names
 // (derived is true), since the block's header holds the interface as the

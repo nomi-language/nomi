@@ -137,8 +137,7 @@ func boot(image *Image, stdout, stderr io.Writer, stdin io.Reader, args []string
 	if err != nil {
 		return nil, err
 	}
-	m := vm.NewProgram(entry, im.Modules, stdout).WithHosts(hosts...).WithErrorOutput(stderr).WithLocaleData(locales).WithPhrases(phrases(im)).
-		WithEmbeddedSource(newImageEmbedded(im.Files, image.files)).WithDisplay(cfg.display)
+	m := cfg.machine(im, entry, image, hosts, locales, stdout, stderr)
 	if stdin != nil {
 		m = m.WithInput(rt.NewInput(stdin))
 	}
@@ -330,7 +329,7 @@ func failureError(err error) error {
 	}
 	failure, limit := vm.ProgramFailure(err)
 	if limit {
-		return fmt.Errorf("the VM cannot run this program: machine limit: %v", failure)
+		return &runFailure{err: failure, limit: true, text: fmt.Sprintf("the VM cannot run this program: machine limit: %v", failure)}
 	}
 	var exit *vm.Exit
 	if errors.As(failure, &exit) {
@@ -339,8 +338,21 @@ func failureError(err error) error {
 	}
 	var b strings.Builder
 	WriteFailure(&b, failure)
-	return errors.New(strings.TrimRight(b.String(), "\n"))
+	return &runFailure{err: failure, text: strings.TrimRight(b.String(), "\n")}
 }
+
+// runFailure is a program's failure as an Instance answers it: its text is
+// what `nomi run` prints for it, and it wraps the failure, so FormatFailure
+// and errors.As still find what it is.
+type runFailure struct {
+	err error
+	// limit is set for a machine limit rather than the program's failure.
+	limit bool
+	text  string
+}
+
+func (f *runFailure) Error() string { return f.text }
+func (f *runFailure) Unwrap() error { return f.err }
 
 func countOf(n int, noun string) string {
 	if n == 1 {

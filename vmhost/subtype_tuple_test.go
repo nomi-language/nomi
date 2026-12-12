@@ -7,7 +7,7 @@ import (
 )
 
 // A subtype of a tuple, and a `type` over a tuple with a rule in its
-// chain (spec §4 *Literals, `try_from` and `unchecked`*, *Validated
+// chain (spec §4 *Literals and `option_from`*, *Validated
 // types*): no form builds a value that breaks the rule. A literal is
 // checked when the program is compiled on every route a value takes into
 // the type, and a tuple with a part computed when the program runs does not
@@ -79,8 +79,8 @@ func TestSubtype_ATupleSubtypesLiteralsRun(t *testing.T) {
     io.inspect(Held((1, 2)))
     nested: (Asc, Asc) = ((1, 2), (3, 4))
     io.inspect(nested)
-    io.inspect(Asc.try_from((2, 1)))
-    io.inspect(Asc.try_from((1, 1)))
+    io.inspect(Asc.option_from((2, 1)))
+    io.inspect(Asc.option_from((1, 1)))
 end
 `)
 	if err != nil {
@@ -167,30 +167,30 @@ func TestSubtype_NoRouteBuildsATupleThatBreaksItsRule(t *testing.T) {
 }
 
 // A tuple with a part the program computes, and a computed tuple, do not
-// compile on any route: the checker's error names `try_from`.
+// compile on any route: the checker's error names `option_from`.
 func TestSubtype_ATupleComputedWhenTheProgramRunsDoesNotCompile(t *testing.T) {
 	const part = " is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not"
 	for _, tc := range []struct{ name, body, want, help string }{
-		{"the call form on a tuple", "    dbg Asc((2, n))\n", "Asc" + part, "`Asc.try_from(...)`"},
-		{"the call form on the elements", "    dbg Asc(2, n)\n", "Asc" + part, "`Asc.try_from(...)`"},
-		{"a typed binding", "    a: Asc = (2, n)\n    dbg a\n", "Asc" + part, "`Asc.try_from(...)`"},
-		{"an argument", "    dbg width((2, n))\n", "Asc" + part, "`Asc.try_from(...)`"},
-		{"a field", "    dbg Span{ends: (2, n), label: \"s\"}\n", "Asc" + part, "`Asc.try_from(...)`"},
-		{"an element of a list", "    xs: List<Asc> = [(2, n)]\n    dbg xs\n", "Asc" + part, "`Asc.try_from(...)`"},
-		{"a subtype of the subtype", "    dbg Tight(2, n)\n", "Tight" + part, "`Tight.try_from(...)`"},
-		{"a generic subtype", "    dbg Sorted2(2, n)\n", "Sorted2" + part, "`Sorted2.try_from(...)`"},
+		{"the call form on a tuple", "    dbg Asc((2, n))\n", "Asc" + part, "`Asc.option_from(...)`"},
+		{"the call form on the elements", "    dbg Asc(2, n)\n", "Asc" + part, "`Asc.option_from(...)`"},
+		{"a typed binding", "    a: Asc = (2, n)\n    dbg a\n", "Asc" + part, "`Asc.option_from(...)`"},
+		{"an argument", "    dbg width((2, n))\n", "Asc" + part, "`Asc.option_from(...)`"},
+		{"a field", "    dbg Span{ends: (2, n), label: \"s\"}\n", "Asc" + part, "`Asc.option_from(...)`"},
+		{"an element of a list", "    xs: List<Asc> = [(2, n)]\n    dbg xs\n", "Asc" + part, "`Asc.option_from(...)`"},
+		{"a subtype of the subtype", "    dbg Tight(2, n)\n", "Tight" + part, "`Tight.option_from(...)`"},
+		{"a generic subtype", "    dbg Sorted2(2, n)\n", "Sorted2" + part, "`Sorted2.option_from(...)`"},
 		{"a validated type's elements", "    dbg Ordered(2, n)\n",
-			"Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not", "`Ordered.try_from(...)`"},
+			"Ordered is a validated type: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not", "`Ordered.option_from(...)`"},
 		{"a validated type's tuple", "    dbg Ordered((2, n))\n",
-			"Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`", "`Ordered.try_from((2, n))`"},
+			"Ordered(...) takes a literal: Ordered is a validated type, and a value computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`", "`Ordered.option_from((2, n))`"},
 		{"a computed tuple in the call form", "    t = (2, n)\n    dbg Asc(t)\n",
-			"Asc(...) takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule", "`Asc.try_from(...)`"},
+			"Asc(...) takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule", "`Asc.option_from(...)`"},
 		{"a computed tuple where the subtype is expected", "    t = (2, n)\n    a: Asc = t\n    dbg a\n",
-			"type mismatch: expected Asc, got (Int, Int)", "`Asc.try_from(...)`"},
+			"type mismatch: expected Asc, got (Int, Int)", "`Asc.option_from(...)`"},
 		{"a computed tuple in a validated type's call form", "    t = (2, n)\n    dbg Ordered(t)\n",
-			"Ordered(...) takes a literal: Ordered is a validated type, and a (Int, Int) computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`", "`Ordered.try_from(t)`"},
-		{"a piped tuple", "    t = (2, n)\n    dbg t |> Asc()\n",
-			"Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule", "`Asc.try_from(...)`"},
+			"Ordered(...) takes a literal: Ordered is a validated type, and a (Int, Int) computed when the program runs may not satisfy its rule `fn p -> p.first <= p.second`", "`Ordered.option_from(t)`"},
+		{"a piped tuple", "    t = (2, n)\n    t |> Asc() |> dbg\n",
+			"Asc() takes a literal: Asc is a subtype, and a (Int, Int) computed when the program runs may not satisfy its rule", "`Asc.option_from(...)`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := literalDiagnostics(t, tupleSubtypes+"fn main()\n    n = 1\n"+tc.body+"end\n")

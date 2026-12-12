@@ -1205,6 +1205,7 @@ var reservedWords = []struct {
 	{"in", token.IN, "tests membership, `x in collection`", "input"},
 	{"interface", token.INTERFACE, "declares an interface", "contract"},
 	{"is", token.IS, "tests a value against a pattern", "matches"},
+	{"must", token.MUST, "stops the program on a failure", "required"},
 	{"not", token.NOT, "logical not", "negated"},
 	{"once", token.ONCE, "declares a value computed on first read", "cached"},
 	{"opaque", token.OPAQUE, "hides a type's representation", "hidden"},
@@ -1217,6 +1218,7 @@ var reservedWords = []struct {
 	{"subtype", token.SUBTYPE, "declares a subtype, a narrower set of another type's values", "narrowed"},
 	{"tap", token.TAP, "a pipe stage run for its effect", "peek"},
 	{"test", token.TEST, "declares a test", "check"},
+	{"try", token.TRY, "propagates a failure out of the function", "attempt"},
 	{"then", token.THEN, "starts an `if`'s branch, or a pipe stage that applies a function", "next"},
 	{"type", token.TYPE, "declares a distinct type", "kind"},
 	{"typealias", token.TYPEALIAS, "declares another name for a type", "alias"},
@@ -1307,10 +1309,9 @@ func ContextualWords() []string {
 
 // NameEnd is where the name whose word is src[start:end] ends. A name that
 // does not start with an uppercase letter takes the one `?` right after its
-// word (`empty?`, `found?`), so a try on a bare name is written in
-// parentheses, `(found)?`. The lexer reads names by it, and so does
+// word (`empty?`, `found?`). The lexer reads names by it, and so does
 // anything else that finds a name's extent in text. A reserved word takes
-// no `?`: `then?` is `then` and the try operator.
+// no `?`: `then?` is `then` and a `?` no name took.
 func NameEnd(src string, start, end int) int {
 	if start < end && end < len(src) && src[end] == '?' && TakesQuestionMark(src[start:end]) {
 		return end + 1
@@ -1319,10 +1320,8 @@ func NameEnd(src string, start, end int) int {
 }
 
 // TakesQuestionMark reports whether a `?` written right after word, a name
-// or a reserved word, is part of a name rather than the try operator: word
-// does not start with an uppercase letter, has no `?` of its own and is not
-// a reserved word. The formatter asks it to keep the parentheses of
-// `(found)?`.
+// or a reserved word, is part of a name: word does not start with an
+// uppercase letter, has no `?` of its own and is not a reserved word.
 func TakesQuestionMark(word string) bool {
 	return word != "" && !unicode.IsUpper(rune(word[0])) && !strings.HasSuffix(word, "?") && !IsReservedWord(word)
 }
@@ -1448,32 +1447,25 @@ func (l *lexer) scanOperatorOrDelimiter() {
 				Problem: token.CaptureBodyProblem})
 		}
 	case '?':
-		// `?` propagates a failure. `??` is no operator: it is an ILLEGAL
-		// token whose Problem the parser reports.
-		if l.peekAt(1) == '?' {
-			l.advanceN(2)
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "??", Line: startLine, Col: startCol,
-				Problem: token.DoubledTryProblem})
-		} else {
-			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.QUESTION, Lexeme: "?", Line: startLine, Col: startCol})
-		}
+		// A `?` is part of a name (NameEnd) and of nothing else: one that
+		// no name took is an ILLEGAL token, whose Problem the parser
+		// reports, at the expression it follows when it follows one.
+		l.advance()
+		l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "?", Line: startLine, Col: startCol,
+			Problem: token.QuestionProblem})
 	case '!':
-		// `!` unwraps, and a prefix `!x` is the token the parser
-		// diagnoses. `!=` is not-equal, so `x!= y` is `x != y`, and a trap
-		// before a comparison is written `x! == y`. `!!` is no operator: it
-		// is an ILLEGAL token whose Problem the parser reports.
-		if l.peekAt(1) == '!' {
-			l.advanceN(2)
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "!!", Line: startLine, Col: startCol,
-				Problem: token.DoubledTryProblem})
-		} else if l.peekAt(1) == '=' {
+		// `!=` is not-equal, so `x!= y` is `x != y`. Any other `!` is an
+		// ILLEGAL token, whose Problem the parser reports: after an
+		// expression as a `must` written in the wrong place, and before one
+		// as another language's logical not.
+		if l.peekAt(1) == '=' {
 			l.advance()
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.BANGEQ, Lexeme: "!=", Line: startLine, Col: startCol})
 		} else {
 			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.BANG, Lexeme: "!", Line: startLine, Col: startCol})
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "!", Line: startLine, Col: startCol,
+				Problem: token.BangProblem})
 		}
 	case '=':
 		if l.peekAt(1) == '>' {
@@ -1692,7 +1684,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL,
 		token.RPAREN, token.RBRACKET, token.RBRACE, token.GT,
 		token.END,
-		token.RETURN, token.BREAK, token.CONTINUE, token.QUESTION, token.BANG,
+		token.RETURN, token.BREAK, token.CONTINUE,
 		token.ASSERT, token.REFUTE, token.DBG,
 		token.UNDERSCORE, token.PLACEHOLDER:
 		return true

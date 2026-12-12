@@ -270,8 +270,8 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 		return nil, e
 
 	case *ast.SubtypeBaseType:
-		// The parameter of a subtype's generated `try_from` and
-		// `unchecked` (subtype_synthesis.go).
+		// The parameter of a subtype's generated `option_from`
+		// (subtype_synthesis.go).
 		named := reg.Lookup(n.Subtype)
 		if len(n.Params) > 0 {
 			args := make([]Type, len(n.Params))
@@ -292,7 +292,7 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 			// its declaration: its functions take the subtype itself.
 			return dt, nil
 		}
-		return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("%q has no try_from", n.Subtype)}
+		return nil, TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf("%q has no option_from", n.Subtype)}
 
 	case *ast.SelfType:
 		if typeParams != nil {

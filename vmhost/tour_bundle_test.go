@@ -122,6 +122,7 @@ directory missing one of them was assembled some other way. Fix: %s`,
 //
 //	nomi.wasm.gz          a fresh GOOS=js GOARCH=wasm build of ./cmd/nomi-wasm,
 //	                      compared after decompressing the staged file
+//	nomi-draw.wasm.gz     the same for ./cmd/nomi-draw, the drawing runner
 //	wasm_exec.js          $(go env GOROOT)/lib/wasm/wasm_exec.js
 //	tree-sitter-nomi.wasm ../tree-sitter-nomi/tree-sitter-nomi.wasm
 //	highlights.scm        ../tree-sitter-nomi/queries/highlights.scm
@@ -171,6 +172,16 @@ func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
 		fresh := buildTourWasmTwice(t, stagedStdState(t, staged))
 		compareStaged(t, staged, fresh,
 			"a fresh GOOS=js GOARCH=wasm build of ./cmd/nomi-wasm")
+	})
+	t.Run("nomi-draw.wasm.gz", func(t *testing.T) {
+		if stagedFileMissing(t, "nomi-draw.wasm.gz") {
+			return
+		}
+		staged := gunzipStaged(t, "nomi-draw.wasm.gz")
+		fresh := filepath.Join(t.TempDir(), "nomi-draw.wasm")
+		buildDrawingRunner(t, fresh)
+		compareStaged(t, staged, fresh,
+			"a fresh GOOS=js GOARCH=wasm build of ./cmd/nomi-draw")
 	})
 	for _, c := range []struct{ staged, source, what string }{
 		{"wasm_exec.js", gorootWasmExec(t), "the Go toolchain's wasm glue"},
@@ -322,6 +333,22 @@ func buildTourWasm(t *testing.T, out string, state []byte) {
 	// so the rebuild must too or it can never equal the staged file.
 	if err := wasmmem.CapFile(abs); err != nil {
 		t.Fatalf("cap the rebuilt wasm's memory: %v", err)
+	}
+}
+
+// buildDrawingRunner builds the tour's drawing runner as the script does:
+// with the flags the compiler's module is built with
+// (buildTourWasm says why each), and its memory capped. It embeds no std
+// bundle, since it links no front end.
+func buildDrawingRunner(t *testing.T, out string) {
+	t.Helper()
+	cmd := exec.Command("go", "build", "-C", "..", "-trimpath", "-buildvcs=false", "-o", out, "./cmd/nomi-draw")
+	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false ./cmd/nomi-draw: %v\n%s", err, output)
+	}
+	if err := wasmmem.CapFile(out); err != nil {
+		t.Fatalf("cap the rebuilt runner's memory: %v", err)
 	}
 }
 
@@ -796,17 +823,19 @@ func TestTourWasmReportsAFailedMain(t *testing.T) {
 	}
 }
 
-// TestTourWasmDrawsAndStops runs a game through the staged wasm as
-// run-worker.js runs a block that draws (nomiDraw): the call returns while
-// the game waits for its next tick, each frame it presents tells the page,
-// and stop ends the game, after which its tests run and their report comes
-// back with the run's end. It also draws a recorded frame (nomiStill), as
-// the page draws a block's picture before any run.
+// TestTourWasmDrawsAndStops runs a game through the staged modules as
+// run-worker.js runs a block that draws: the compiler compiles it
+// (nomiBuildPicture), the drawing runner's draw returns while the game
+// waits for its next tick, each frame it presents tells the page, and stop
+// ends the game, after which the compiler runs its tests (nomiPictureEnd)
+// and their report comes back with the run's end. It also draws a recorded
+// frame (the runner's still), as the page draws a block's picture before
+// any run.
 func TestTourWasmDrawsAndStops(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; loads a 25MB wasm under node; -short")
 	}
-	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
+	if stagedFileMissing(t, "nomi.wasm.gz") || stagedFileMissing(t, "nomi-draw.wasm.gz") || stagedFileMissing(t, "wasm_exec.js") {
 		return
 	}
 	node, err := exec.LookPath("node")
@@ -866,16 +895,16 @@ entry_points = ["main"]
 
 [dependencies]
 ` + tourpackages.Entry("play") + "\n"
-	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n"
-	other := "Stage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\n"
+	frame := "Stage{width: 400, height: 300}\nSave\nMove{x: 0.0, y: 0.0}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n"
+	other := "Stage{width: 400, height: 300}\nCircle{radius: 20.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	// A circle that moves right two units a tick, and its frame at the tick
-	// a goal lesson compares second (tourpackages.ScreenTicks).
+	// a goal lesson compares second (stdcanvas.TourTicks).
 	moving := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2, 0))\nend\n"
 	at := func(x int) string {
-		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}\nRestore\n", x)
+		return fmt.Sprintf("Stage{width: 400, height: 300}\nSave\nMove{x: %d.0, y: 0.0}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n", x)
 	}
 	start := at(0)
-	goalLater := at(2 * tourpackages.ScreenTicks)
+	goalLater := at(2 * stdcanvas.TourTicks)
 	// The same circle moving left, which starts right and then differs,
 	// as the sun lesson's starter does; and one that draws its first frame
 	// and returns.
@@ -887,16 +916,16 @@ entry_points = ["main"]
 		{Name: "no frame", Still: new("Stage{width: 4, height: 3}\nSquare{size: 3}")},
 		{Name: "game drawing its goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &frame}},
 		{Name: "game drawing another goal", Source: game, Draw: &draw{StopAfter: 5, Goal: &other}},
-		{Name: "animation beside its moving goal", Source: moving, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
-		{Name: "animation moving the wrong way beside its goal", Source: backward, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
-		{Name: "one frame beside a moving goal", Source: once, Draw: &draw{StopAfter: tourpackages.ScreenTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "animation beside its moving goal", Source: moving, Draw: &draw{StopAfter: stdcanvas.TourTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "animation moving the wrong way beside its goal", Source: backward, Draw: &draw{StopAfter: stdcanvas.TourTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
+		{Name: "one frame beside a moving goal", Source: once, Draw: &draw{StopAfter: stdcanvas.TourTicks + 10, Goal: &start, Later: goalLater, Beside: moving}},
 	})
 	if len(answers) != 8 {
 		t.Fatalf("staged wasm answered %d of 8 probes", len(answers))
 	}
 	for _, got := range []nodeAnswer{answers[0], answers[3], answers[4]} {
 		if got.Error != "" || got.Frames < 5 || !got.Drawn || !strings.Contains(got.Output, "test result: ok. 1 passed, 0 failed") {
-			t.Errorf("%s through nomiDraw: %d frames, main returned %v, output %q, error %q; want at least 5 frames, main returned, the tests' report and no error. Fix: %s",
+			t.Errorf("%s through the drawing runner: %d frames, main returned %v, output %q, error %q; want at least 5 frames, main returned, the tests' report and no error. Fix: %s",
 				got.Name, got.Frames, got.Drawn, got.Output, got.Error, rebuildInstruction)
 		}
 	}
@@ -927,15 +956,15 @@ entry_points = ["main"]
 		t.Errorf("the animation moving the wrong way beside its goal compared %d times, matching %v (%q) at tick %d, held at %v, error %q; want one comparison, not matching, %q at tick 1, the first tick that differs, and neither picture held. Fix: %s",
 			got.Compares, got.Matches, got.Difference, got.Tick, got.Held, got.Error, wrongWay, rebuildInstruction)
 	}
-	if got := answers[7]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != stdcanvas.StopsMoving || got.Tick != tourpackages.ScreenTicks {
+	if got := answers[7]; got.Error != "" || got.Compares != 1 || got.Matches || got.Difference != stdcanvas.StopsMoving || got.Tick != stdcanvas.TourTicks {
 		t.Errorf("one frame beside a moving goal compared %d times, matching %v (%q) at tick %d, error %q; want one comparison, not matching, %q at tick %d. Fix: %s",
-			got.Compares, got.Matches, got.Difference, got.Tick, got.Error, stdcanvas.StopsMoving, tourpackages.ScreenTicks, rebuildInstruction)
+			got.Compares, got.Matches, got.Difference, got.Tick, got.Error, stdcanvas.StopsMoving, stdcanvas.TourTicks, rebuildInstruction)
 	}
 	if got := answers[1]; got.Error != "" || !strings.Contains(got.Output, "arc") || !strings.Contains(got.Output, "fill") {
-		t.Errorf("nomiStill drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
+		t.Errorf("the runner's still drew the calls\n%s\nerror %q; want an arc filled. Fix: %s", got.Output, got.Error, rebuildInstruction)
 	}
 	if got := answers[2]; got.Error != `line 2: "Square" is no step` {
-		t.Errorf("nomiStill answers %q for a text that is no frame", got.Error)
+		t.Errorf("the runner's still answers %q for a text that is no frame", got.Error)
 	}
 }
 
@@ -1375,7 +1404,8 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 
 // nodeDriver is the JS host. It is the same three steps run-worker.js performs
 // — load wasm_exec.js, decompress and instantiate nomi.wasm.gz, go.run() to
-// register the globals; kept here rather than committed as a file so it
+// register the globals, and for probes that draw the same for the drawing
+// runner, nomi-draw.wasm.gz; kept here rather than committed as a file so it
 // cannot drift from the test that uses it, and so the test needs nothing
 // staged but the bundle itself.
 const nodeDriver = `
@@ -1406,6 +1436,20 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   // budget starts (nomiWarm); so does this harness, before it times a run.
   globalThis.nomiWarm();
   const probes = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+  // The drawing runner, a second Go instance, loaded as run-worker.js
+  // loads it the first time a page draws: only for probes that draw.
+  let runner = null;
+  if (probes.some((p) => p.draw || p.still !== undefined)) {
+    const rgo = new Go();
+    rgo.env = { GODEBUG: "gcstoptheworld=1" };
+    const module = zlib.gunzipSync(fs.readFileSync(path.join(dir, "nomi-draw.wasm.gz")));
+    const loaded = await WebAssembly.instantiate(module, rgo.importObject);
+    rgo.run(loaded.instance);
+    runner = globalThis.nomiDrawRunner;
+    if (!runner || typeof runner.draw !== "function") {
+      throw new Error("nomi-draw.wasm did not register nomiDrawRunner");
+    }
+  }
   const answers = [];
   // A run's time is the lesser of its wall time and the process's CPU
   // time over it. On a loaded machine the wall time counts the time other
@@ -1435,8 +1479,9 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       set: () => true,
     });
   }
-  // A block that draws, run as run-worker.js runs one (nomiDraw, a "draw"
-  // message's pictures): the probe's program, and with p.draw.beside the
+  // A block that draws, run as run-worker.js runs one (a "draw" message's
+  // pictures: nomiBuildPicture, the runner's draw, then nomiPictureEnd for
+  // each run that ends): the probe's program, and with p.draw.beside the
   // goal's program on a second picture on the same clock, as a goal
   // lesson whose goal moves runs them. It stops the pictures after the
   // probe's program draws p.draw.stopAfter frames and answers when every
@@ -1470,8 +1515,17 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
         held[i] = tick;
         if (pictures.every((_, j) => held[j] === seekTo)) stop();
       };
+      // The compiler's image of each program; one that does not compile is
+      // the probe's answer.
+      const built = [p.source, p.draw.beside].filter(Boolean).map((src) => globalThis.nomiBuildPicture(src));
+      const failed = built.find((b) => !b.image);
+      if (failed) {
+        resolve({ name: p.name, output: failed.output, error: failed.error, stage: failed.stage || "" });
+        return;
+      }
+      const image = (b) => ({ image: b.image, files: b.files, dir: b.dir });
       const pictures = [{
-        source: p.source, context: fakeContext(calls), goal: p.draw.goal, later: p.draw.later || "",
+        ...image(built[0]), context: fakeContext(calls), goal: p.draw.goal, later: p.draw.later || "",
         page: {
           presented(tick) {
             frames++;
@@ -1496,24 +1550,34 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
               }, 0);
             }
           },
-          done(r) {
-            result = {
-              name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
-              compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
-              tick: compared.tick || 0, held: held.map((t) => (t === undefined ? -1 : t)),
-            };
+          done(ran) {
+            // The runner releases the picture's functions with its end.
             stop();
-            ended(0);
+            ends[0] = true;
+            // The compiler runs the tests once the runner's call has
+            // returned, as run-worker.js does.
+            setTimeout(() => {
+              const r = globalThis.nomiPictureEnd(built[0].key, ran.output, ran.error);
+              result = {
+                name: p.name, output: r.output, error: r.error, stage: r.stage || "", frames, drawn: mainReturned, calls: calls.length,
+              compares, frame: compared.frame || "", matches: !!compared.matches, difference: compared.difference || "",
+                tick: compared.tick || 0, held: held.map((t) => (t === undefined ? -1 : t)),
+              };
+              ended(0);
+            }, 0);
           },
         },
       }];
       if (p.draw.beside) {
         pictures.push({
-          source: p.draw.beside, context: fakeContext([]),
-          page: { presented(tick) { shown(1, tick); }, drawn() {}, compared() {}, done() { ended(1); } },
+          ...image(built[1]), context: fakeContext([]),
+          page: {
+            presented(tick) { shown(1, tick); }, drawn() {}, compared() {},
+            done(ran) { globalThis.nomiPictureEnd(built[1].key, ran.output, ran.error); ended(1); },
+          },
         });
       }
-      events = globalThis.nomiDraw(pictures) || [];
+      events = runner.draw(pictures) || [];
       if (frames >= p.draw.stopAfter) stop();
     });
   }
@@ -1523,7 +1587,7 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
       if (p.still !== undefined) {
         // A recorded frame, drawn as the page draws a block's picture.
         const calls = [];
-        const error = globalThis.nomiStill(fakeContext(calls), p.still);
+        const error = runner.still(fakeContext(calls), p.still);
         return { name: p.name, output: calls.join("\n"), error };
       }
       if (p.hover) {

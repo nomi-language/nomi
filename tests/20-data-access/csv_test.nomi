@@ -29,7 +29,7 @@ end
 
 test "a quoted field may hold line breaks, and the next record's line is counted past them"
     text = "id,note\n1,\"two\nlines\"\n2,x\n"
-    rows = csv.decode_rows(text)!
+    rows = must csv.decode_rows(text)
 
     assert rows |> Iter.map(fn row -> Row.get(row, "note")) |> Iter.to_list() == [
         Some("two\nlines"),
@@ -76,7 +76,7 @@ test "malformed input names its line and column in code points"
 end
 
 test "options that cannot be used are an error, not a guess"
-    assert Delimiter.try_from('"') == None
+    assert Delimiter.option_from('"') == None
     assert csv.decode("a", Options{delimiter: ';', comment: Some(';')}) is Err(.InvalidOptions{..})
     assert csv.decode("a", Options{fields: FieldCount.Exactly(-1)}) is Err(.InvalidOptions{..})
 end
@@ -104,7 +104,7 @@ test "a failing reader is an Io error"
 end
 
 test "rows look up fields by column name"
-    rows = csv.decode_rows("name,email\nAda,ada@example.com\n")!
+    rows = must csv.decode_rows("name,email\nAda,ada@example.com\n")
     assert [row] = rows
     assert Row.get(row, "email") == Some("ada@example.com")
     assert Row.to_map(row) == {"name" => "Ada", "email" => "ada@example.com"}

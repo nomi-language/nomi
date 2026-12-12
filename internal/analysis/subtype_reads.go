@@ -12,7 +12,7 @@ import (
 // reads a subtype: its base's impl reads the value and the subtype's rules
 // check it, a value that breaks one being the read's failure. std/json's
 // FromJson is the one: `T.from_json(json)` at a Port is Int's `from_json`
-// and then `Port.try_from` of the Int, a breach the ShapeError
+// and then `Port.option_from` of the Int, a breach the ShapeError
 // `expected Port, got 0`, and `T.from_missing()` is Int's, a breach None.
 // So `Json.decode_as<Port>`, an anonymous struct's field of type Port, and a
 // derived FromJson's field of type `List<Port>` each read Ints and check
@@ -79,18 +79,18 @@ func (c *checker) subtypeReadByKindHelp(concrete Type, bound *InterfaceType) (st
 		return sub == nil
 	})
 	return fmt.Sprintf("%s is read through an impl of %s that one generic type's instances share, which would read %s as its base; read %s and check the value with %s",
-		formatTypeForError(concrete), bound.Name, formatTypeForError(sub), formatTypeForError(erased), tryFromText(sub)), true
+		formatTypeForError(concrete), bound.Name, formatTypeForError(sub), formatTypeForError(erased), optionFromText(sub)), true
 }
 
-// tryFromText names the check of the subtype t a help points to: its
-// `try_from`, or for an intersection a pattern for each member, since
-// `try_from` on one member answers a value that is no longer the others.
-func tryFromText(t Type) string {
+// optionFromText names the check of the subtype t a help points to: its
+// `option_from`, or for an intersection a pattern for each member, since
+// `option_from` on one member answers a value that is no longer the others.
+func optionFromText(t Type) string {
 	dt := subtypeOf(t)
 	if dt != nil && dt.Intersection {
 		return "a pattern for each of " + subtypeParentsText(dt)
 	}
-	return fmt.Sprintf("`%s.try_from(...)`", typeName(t))
+	return fmt.Sprintf("`%s.option_from(...)`", typeName(t))
 }
 
 // SubtypeBreach is what a read of a subtype answers for a value that breaks
@@ -206,17 +206,17 @@ func (fa *FileAnalysis) stdInterface(s StdType) *InterfaceType {
 }
 
 // A SubtypeCheck is one call that decides whether a value is a subtype:
-// `S.try_from(v)`, S the subtype Type, v a value of its base.
+// `S.option_from(v)`, S the subtype Type, v a value of its base.
 type SubtypeCheck struct {
 	Type Type
 	Call Callee
 }
 
 // SubtypeCheckCalls are the calls that decide whether a value of t's base is a
-// t, t a subtype: `S.try_from(v)` with v of the base, at S's type
-// arguments, for S t itself, whose `try_from` checks every rule of its
+// t, t a subtype: `S.option_from(v)` with v of the base, at S's type
+// arguments, for S t itself, whose `option_from` checks every rule of its
 // ancestors and its own, or for an intersection each member. The value is
-// a t when each answers Some. Nil when t is no subtype, or a `try_from`
+// a t when each answers Some. Nil when t is no subtype, or an `option_from`
 // the program does not reach.
 func (fa *FileAnalysis) SubtypeCheckCalls(t Type) []SubtypeCheck {
 	dt := subtypeOf(t)
@@ -234,17 +234,17 @@ func (fa *FileAnalysis) SubtypeCheckCalls(t Type) []SubtypeCheck {
 		}
 		return out
 	}
-	c, ok := fa.tryFromCallee(dt)
+	c, ok := fa.optionFromCallee(dt)
 	if !ok {
 		return nil
 	}
 	return []SubtypeCheck{{Type: dt, Call: c}}
 }
 
-// tryFromCallee is the callee of `S.try_from(v)` for the subtype dt, at its
+// optionFromCallee is the callee of `S.option_from(v)` for the subtype dt, at its
 // type arguments: what the checker records for that call written in the
 // file that declares S.
-func (fa *FileAnalysis) tryFromCallee(dt *DistinctType) (Callee, bool) {
+func (fa *FileAnalysis) optionFromCallee(dt *DistinctType) (Callee, bool) {
 	home := fa.fileOfOrigin(dt.Origin)
 	if home == nil || home.ModuleScope == nil {
 		return Callee{}, false
@@ -253,7 +253,7 @@ func (fa *FileAnalysis) tryFromCallee(dt *DistinctType) (Callee, bool) {
 	if typeSym == nil {
 		return Callee{}, false
 	}
-	sym := home.LookupTypeMethod(dt.Name, "try_from")
+	sym := home.LookupTypeMethod(dt.Name, "option_from")
 	if sym == nil {
 		return Callee{}, false
 	}
@@ -272,6 +272,6 @@ func (fa *FileAnalysis) tryFromCallee(dt *DistinctType) (Callee, bool) {
 		ref = &at
 	}
 	q := home.QualifierOfSymbol(resolveRef(typeSym))
-	out := Callee{Kind: CalleeFunction, Ref: ref, Decl: sym.Node, File: sym.SourceFile, Qualifier: q, Owner: q, Method: "try_from"}
+	out := Callee{Kind: CalleeFunction, Ref: ref, Decl: sym.Node, File: sym.SourceFile, Qualifier: q, Owner: q, Method: "option_from"}
 	return fa.withStd(fa.withDeclaringFile(out)), true
 }

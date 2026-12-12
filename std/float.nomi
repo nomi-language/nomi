@@ -26,12 +26,13 @@ end
 
 //# Operations on the IEEE 754 double-precision `Float` type: the special
 //# values (`nan`, `±infinity`), the constants `pi` and `e`, classification
-//# predicates, rounding, powers, roots, logarithms, trigonometry,
+//# predicates, rounding, powers, roots, logarithms, distances,
 //# conversion to `Int`, and the IEEE 754 bit patterns of 64- and 32-bit
 //# floats (`Float.to_bits`, `Float.from_bits`, `Float.to_bits_32` and
 //# `Float.from_bits_32`) that binary formats store. Its `Equatable`, `Hashable` and `Comparable` impls
 //# give `Float` a total order and hashing that agrees with `==` (NaN equals
-//# NaN, and `-0.0` equals `0.0`).
+//# NaN, and `-0.0` equals `0.0`). The trigonometric functions take and give
+//# an `Angle`, so they are [std::angle](/reference/angle/)'s.
 //#
 //# `Float.format` and `Float.format_percent` write a float as a reader of a
 //# locale writes it, and `Float.parse_in` and `Float.parse_percent_in` read
@@ -63,7 +64,6 @@ pub host type Float
     /// The Float nearest π, the ratio of a circle's circumference to its
     /// diameter: 3.141592653589793.
     //! assert Float.pi == 3.141592653589793
-    //! assert Float.cos(Float.pi) == -1.0
     //
     pub once pi = 3.141592653589793
 
@@ -301,36 +301,6 @@ pub host type Float
     //
     pub host fn log10(x: Float) -> Float
 
-    /// The sine of the angle `x` in radians. NaN for an infinity or NaN.
-    //! assert Float.sin(0.0) == 0.0
-    //! assert Float.sin(Float.atan2(1.0, 0.0)) == 1.0
-    //! assert Float.nan?(Float.sin(Float.positive_infinity()))
-    //
-    pub host fn sin(x: Float) -> Float
-
-    /// The cosine of the angle `x` in radians. NaN for an infinity or NaN.
-    //! assert Float.cos(0.0) == 1.0
-    //! assert Float.cos(Float.atan2(0.0, -1.0)) == -1.0
-    //
-    pub host fn cos(x: Float) -> Float
-
-    /// The tangent of the angle `x` in radians. NaN for an infinity or NaN.
-    //! assert Float.tan(0.0) == 0.0
-    //! assert Float.nan?(Float.tan(Float.negative_infinity()))
-    //
-    pub host fn tan(x: Float) -> Float
-
-    /// The angle in radians, from -π to π, between the positive x axis and
-    /// the point (`x`, `y`). The `y` argument comes first, as in C and
-    /// Python. The quadrant comes from both signs, so
-    /// `Float.atan2(0.0, -1.0)` is π, and the signed zeros follow IEEE 754:
-    /// `Float.atan2(-0.0, -1.0)` is -π. NaN when either is NaN.
-    //! assert Float.atan2(0.0, 1.0) == 0.0
-    //! assert Float.atan2(1.0, 1.0) * 4.0 == Float.atan2(0.0, -1.0)
-    //! assert Float.atan2(-0.0, -1.0) == -Float.atan2(0.0, -1.0)
-    //
-    pub host fn atan2(y: Float, x: Float) -> Float
-
     /// The distance from 0, 0 to the point (`x`, `y`): the square root of
     /// `x * x + y * y`, without the overflow that sum has for large values.
     /// The distance between two points is `Float.hypot(a.x - b.x, a.y - b.y)`.
@@ -490,12 +460,12 @@ host fn float_parse_percent_in(
 
 /// A Float that is not zero and not NaN, so dividing by one gives a number
 /// or an infinity, never NaN from `0.0 / 0.0`. A literal is checked when
-/// the program is compiled; `NonZeroFloat.try_from(x)` checks a value at run
+/// the program is compiled; `NonZeroFloat.option_from(x)` checks a value at run
 /// time. It is in the prelude.
 //! d: NonZeroFloat = -2.0
 //! assert 3.0 / d == -1.5
-//! assert NonZeroFloat.try_from(0.0) == Option.None
-//! assert NonZeroFloat.try_from(Float.nan()) == Option.None
+//! assert NonZeroFloat.option_from(0.0) == Option.None
+//! assert NonZeroFloat.option_from(Float.nan()) == Option.None
 //
 pub subtype NonZeroFloat Float
     when fn x -> x != 0.0 and not Float.nan?(x)
@@ -503,14 +473,14 @@ end
 
 /// A Float that is zero or more: never negative, and never NaN, which
 /// compares as neither. A literal is checked when the program is compiled;
-/// `NonNegativeFloat.try_from(x)` checks a value at run time. A
+/// `NonNegativeFloat.option_from(x)` checks a value at run time. A
 /// NonNegativeFloat is a Float, and passes wherever one is expected. It is
 /// in the prelude.
 //! t: NonNegativeFloat = 0.5
 //! assert t + 1.0 == 1.5
-//! assert NonNegativeFloat.try_from(0.0) == Option.Some(0.0)
-//! assert NonNegativeFloat.try_from(-0.5) == Option.None
-//! assert NonNegativeFloat.try_from(Float.nan()) == Option.None
+//! assert NonNegativeFloat.option_from(0.0) == Option.Some(0.0)
+//! assert NonNegativeFloat.option_from(-0.5) == Option.None
+//! assert NonNegativeFloat.option_from(Float.nan()) == Option.None
 //
 pub subtype NonNegativeFloat Float
     when fn x -> x >= 0.0
@@ -521,15 +491,15 @@ pub subtype NonNegativeFloat Float
     //! assert NonNegativeFloat.sqrt(0.0) == 0.0
     //
     pub fn sqrt(x: NonNegativeFloat) -> NonNegativeFloat
-        NonNegativeFloat.unchecked(Float.sqrt(x))
+        must NonNegativeFloat.option_from(Float.sqrt(x))
     end
 end
 
 /// A Float greater than zero. It is a subtype of both `NonNegativeFloat` and
 /// `NonZeroFloat`, so a PositiveFloat passes wherever either, or a Float,
 /// is expected. It is in the prelude.
-//! assert PositiveFloat.try_from(2.5) == Option.Some(2.5)
-//! assert PositiveFloat.try_from(0.0) == Option.None
+//! assert PositiveFloat.option_from(2.5) == Option.Some(2.5)
+//! assert PositiveFloat.option_from(0.0) == Option.None
 //
 pub subtype PositiveFloat NonNegativeFloat and NonZeroFloat
     when fn x -> x > 0.0
@@ -539,7 +509,7 @@ pub subtype PositiveFloat NonNegativeFloat and NonZeroFloat
     //! assert PositiveFloat.sqrt(6.25) == 2.5
     //
     pub fn sqrt(x: PositiveFloat) -> PositiveFloat
-        PositiveFloat.unchecked(Float.sqrt(x))
+        must PositiveFloat.option_from(Float.sqrt(x))
     end
 end
 
@@ -724,7 +694,7 @@ impl Comparable for Float
     /// NaN, as every IEEE operation on one does; `compare` would put it above
     /// the end and return the end, a number nobody asked for. A range with a
     /// NaN end holds no value, so it is no `ClosedRange` and
-    /// `ClosedRange.try_from` answers `None` for it; no literal is NaN.
+    /// `ClosedRange.option_from` answers `None` for it; no literal is NaN.
     /// Within the range the value comes back as it is, so `-0.0` held to
     /// `0.0..=1.0` stays `-0.0`.
     //! assert Float.clamp(1.5, 0.0..=1.0) == 1.0
@@ -732,7 +702,7 @@ impl Comparable for Float
     //! assert Float.clamp(0.25, 0.0..=1.0) == 0.25
     //! assert Float.nan?(Float.clamp(Float.nan(), 0.0..=1.0))
     //! assert Float.clamp(Float.positive_infinity(), 0.0..=1.0) == 1.0
-    //! assert ClosedRange.try_from(0.0..=Float.nan()) == Option.None
+    //! assert ClosedRange.option_from(0.0..=Float.nan()) == Option.None
     //
     fn clamp(value: Float, range: ClosedRange<Float>) -> Float
         low = Range.start(range)

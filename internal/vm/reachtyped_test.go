@@ -282,18 +282,18 @@ fn main()
 end
 
 test "a ? on an Err"
-    _ = fail(Shown{n: 1})?
+    _ = try fail(Shown{n: 1})
     assert True
 end
 
 test "a ? on an Err holding an Option"
-    _ = fail(Some(Shown{n: 2}))?
+    _ = try fail(Some(Shown{n: 2}))
     assert True
 end
 
 test "a ? on a None"
     held: Option<Quiet> = None
-    _ = (held)?
+    _ = try held
     assert True
 end
 

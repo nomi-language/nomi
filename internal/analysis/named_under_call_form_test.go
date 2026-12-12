@@ -172,7 +172,7 @@ func TestSubtypeLiteral_AStepOfTheNamedSubtypeStartsAtIt(t *testing.T) {
 
 // A literal that names a subtype is one literal in its two spellings, the
 // name in front of the brackets and the name called on the literal (spec §4
-// *Literals, `try_from` and `unchecked`*: the call form or named literal of
+// *Literals and `option_from`*: the call form or named literal of
 // a subtype whose every part is a literal). Given to the call form of a
 // `type` with a rule, each is recorded once with the same steps, in a call
 // form, an annotated binding, an argument and a part of a collection.

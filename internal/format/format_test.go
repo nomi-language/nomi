@@ -330,7 +330,7 @@ func TestFormat_UnaryNot(t *testing.T) {
 		{"(not a) == b\n", "(not a) == b\n"},
 		{"not x |> f()\n", "not x |> f()\n"},
 		{"x |> not f()\n", "x |> not f()\n"},
-		{"x |> not  not f()! |> g()\n", "x |> not not f()! |> g()\n"},
+		{"x |> not  not must f() |> g()\n", "x |> not not must f() |> g()\n"},
 		{"y = &(not f(&1))\n", "y = &(not f(&1))\n"},
 	} {
 		got, err := Format(tc.src)
@@ -501,36 +501,29 @@ func TestFormat_Pipe_AuthoredMultiline_StaysStacked(t *testing.T) {
 	}
 }
 
-func TestFormat_PipeDbgPrefixCanonicalizesToStage(t *testing.T) {
-	src := `fn double(n: Int) -> Int
-    n * 2
-end
-
-fn main() -> Int
-    5
-    |> dbg double()
-end
-`
-	want := `fn double(n: Int) -> Int
-    n * 2
-end
-
-fn main() -> Int
-    5
-    |> double()
-    |> dbg
-end
-`
-	got, _ := Format(src)
-	if got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+// A `dbg` in a pipeline is a stage of its own, so parentheses say whether
+// a `dbg` beside a pipe shows the head or the pipeline, and they stay.
+func TestFormat_DbgParenthesesBesideAPipeStay(t *testing.T) {
+	for _, src := range []string{
+		"fn main()\n    (dbg x) |> f()\nend\n",
+		"fn main()\n    dbg (x |> f())\nend\n",
+		"fn main()\n    n = (dbg x) |> f() |> g()\n    m = dbg (x |> f() |> g())\nend\n",
+	} {
+		formatsKeepingMeaning(t, src, src)
+		again, err := Format(src)
+		if err != nil {
+			t.Fatalf("Format(%q): %v", src, err)
+		}
+		if twice, _ := Format(again); twice != again {
+			t.Errorf("formatting %q again moves it:\n%s", again, twice)
+		}
 	}
 }
 
 func TestFormat_PipeTryPrefixStaysPrefix(t *testing.T) {
 	src := `fn main(m: Option<Int>) -> Result<Int, String>
     m
-    |> to_result()?
+    |> try to_result()
     |> Ok()
 end
 `
@@ -575,12 +568,12 @@ func TestFormat_Pipe_BindingRHS_MultilinePipe_BreaksAfterEquals(t *testing.T) {
 }
 
 func TestFormat_Pipe_BindingRHS_TryHeadKeepsPipeAligned(t *testing.T) {
-	src := `value = (source)?
+	src := `value = try source
 |> parse()
 |> normalize()
 `
 	want := `value =
-    (source)?
+    try source
     |> parse()
     |> normalize()
 `
@@ -1778,12 +1771,12 @@ pub host fn loop(f: (S) -> S) -> S
 }
 
 func TestFormat_AttachedAssertionBreaksWhenPromptedExpressionWraps(t *testing.T) {
-	src := `//! assert Codepoint.step_by(code_points.from_int(65)?, 2) == Some(Codepoint(67))
+	src := `//! assert Codepoint.step_by(try code_points.from_int(65), 2) == Some(Codepoint(67))
 fn step_by() -> Unit
     Unit
 end
 `
-	want := `//! assert Codepoint.step_by(code_points.from_int(65)?, 2) == Some(Codepoint(67))
+	want := `//! assert Codepoint.step_by(try code_points.from_int(65), 2) == Some(Codepoint(67))
 fn step_by() -> Unit
     Unit
 end
@@ -3089,15 +3082,14 @@ func TestFormat_PartialApp_Pipe(t *testing.T) {
 // reports ("`assert` must be placed at the head of the pipeline"); the
 // formatter prints it as written. Rewriting it to the head form would change
 // the syntax tree, which `nomi fmt` must not do (SameMeaning). A keyword
-// never decorates another keyword stage either, and a `?` after one is
-// written against it: `|> dbg f()?` is the stages `f()`, `dbg` and `?`.
+// never decorates another keyword stage either: `|> assert try f()` is the
+// stages `f()`, `try` and `assert`, written `|> try f() |> assert`.
 func TestFormat_KeywordPipeStagesKeepTheirSyntaxTree(t *testing.T) {
 	cases := []struct{ src, want string }{
 		{`"" |> assert` + "\n", `"" |> assert` + "\n"},
 		{"x |> refute\n", "x |> refute\n"},
 		{"x |> assert f()\n", "x |> f() |> assert\n"},
-		{"x |> assert f()?\n", "x |> f()? |> assert\n"},
-		{"x |> dbg f()?\n", "x |> f()? |> dbg\n"},
+		{"x |> assert try f()\n", "x |> try f() |> assert\n"},
 		{
 			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
 			"test \"t\"\n    \"Ada\"\n    |> String.contains?(\"Ada\")\n    |> assert\nend\n",
@@ -4025,16 +4017,16 @@ func TestFormat_TripleStringSingleArgWrapperInStructField(t *testing.T) {
 }
 
 func TestFormat_Try(t *testing.T) {
-	// `(x)?` prefix — round-trip through a function body.
-	src := "fn f() -> Result<Int, Error>\n    y = (x)? \n y\nend\n"
+	// `(x)?` is `try x`, in a function body too.
+	src := "fn f() -> Result<Int, Error>\n    y = try x \n y\nend\n"
 	got, _ := Format(src)
-	if !strings.Contains(got, "(x)?") {
+	if !strings.Contains(got, "y = try x\n") {
 		t.Errorf("expected try x in output, got %q", got)
 	}
 }
 
 func TestFormat_Try_Binding(t *testing.T) {
-	src := "x = safe_div(10, 2)?\n"
+	src := "x = try safe_div(10, 2)\n"
 	got, _ := Format(src)
 	if got != src {
 		t.Errorf("got %q", got)

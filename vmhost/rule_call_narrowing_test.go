@@ -6,7 +6,7 @@ import "testing"
 // narrows it to every subtype with that rule, in this file and in the file
 // that declares the function, whether the call is direct, piped, through
 // the module or under an alias. The program runs as written, with no
-// `try_from`.
+// `option_from`.
 func TestNarrowing_ACallOfASubtypesRuleRuns(t *testing.T) {
 	got := runProject(t, map[string]string{
 		"mail.nomi": `pub fn email?(s: String) -> Bool

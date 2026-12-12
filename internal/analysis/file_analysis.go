@@ -405,13 +405,13 @@ type FileBodies struct {
 	// first record.
 	SubtypeLiterals map[ast.Node]*SubtypeLiteral
 	// SubtypeRuleChecks maps each generic subtype the file declares
-	// to the call of its `try_from` at witness type arguments, whose
+	// to the call of its `option_from` at witness type arguments, whose
 	// instance the compiler checks is pure whether or not a literal of it
 	// is checked (recordSubtypeRuleCheck). Nil until the first record.
 	SubtypeRuleChecks map[*ast.TypeDef]*SubtypeRuleCheck
 	// SubtypeParents records, for each parent check of a generated
-	// `try_from` (ast.SubtypeParentCheck), whether the parent is itself a
-	// subtype, so the check is the parent's `try_from`, or the base, so
+	// `option_from` (ast.SubtypeParentCheck), whether the parent is itself a
+	// subtype, so the check is the parent's `option_from`, or the base, so
 	// it is `Some(value)` (subtype_synthesis.go). Nil until the first
 	// record.
 	SubtypeParents map[*ast.SubtypeParentCheck]bool
@@ -452,9 +452,9 @@ type FileBodies struct {
 	// value holds, or a type parameter's instance. The IR builder renders
 	// a hole from this record. Nil until the first record.
 	HoleDisplays map[ast.Node]*DisplayRender
-	// UnwrapFailures maps each `!` over a Result to how its error renders
+	// UnwrapFailures maps each `must` over a Result to how its error renders
 	// by Display when it traps (hole_display.go): the record a hole of the
-	// error's type holds. The IR builder renders a failed `!`'s error from
+	// error's type holds. The IR builder renders a failed `must`'s error from
 	// this record. Nil until the first record.
 	UnwrapFailures map[*ast.Unwrap]*DisplayRender
 	// Operators maps each operator that goes through an interface, an

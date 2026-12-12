@@ -1,18 +1,19 @@
 ---
 title: "5. Names"
-description: "Learn Programming with Nomi, chapter 5: give a picture or a number a name, use the name more than once, and let the computer do arithmetic."
+description: "Learn Programming with Nomi, chapter 5: give the crab's parts and numbers names, use a name more than once, and let the computer do arithmetic."
 ---
 
-In this chapter you give values names. A program with names is easier to
-read, and a value with a name can be used in more than one place.
+In this chapter you come back to the crab and give its parts names. A
+program with names is easier to read, and a value with a name can be used
+in more than one place. The crab gets its legs, too.
 
 ## A name for a picture
 
-The program below is the wall and door from
+The program below is the sea and the crab's shell from
 [chapter 3](/book/many-shapes/), but each picture now has a name, and the
 list at the end holds the two names.
 
-Swap the names in the list, so that it reads `[door, wall]`, and press
+Swap the names in the list, so that it reads `[shell, water]`, and press
 **Run**. Then swap them back.
 
 ```nomi-run frame
@@ -22,16 +23,16 @@ import
 end
 
 fn main()
-    wall =
-        picture.rectangle(170, 110)
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
+        |> picture.scale(800%)
 
-    door =
-        picture.rectangle(40, 70)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -20)
-
-    [wall, door]
+    [water, shell]
     |> picture.group()
     |> canvas.show()
 end
@@ -39,33 +40,39 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -20.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
-With the door first, the wall covers it, as in
+With the shell first, the water covers it, as in
 [chapter 3](/book/many-shapes/). This time the change was two short words,
 and the list says what it holds.
 
-`wall =` gives a name to the picture written under it. From that line on,
-writing `wall` means that picture. A name together with its value is
+The shell is written small, 18 by 10, and `picture.scale(800%)` makes it
+eight times as big. Small numbers are easier to read and change, and
+`scale` makes the crab any size.
+
+`shell =` gives a name to the picture written under it. From that line on,
+writing `shell` means that picture. A name together with its value is
 called a **binding**.
 
 You choose the names. The computer does not care what they are, so pick
 ones that say what the thing is. A name is written in lowercase letters, with
-`_` where you would want a space, as in `front_door`.
+`_` where you would want a space, as in `left_claw`.
 
 ## A name for a number
 
 A number can have a name too, and a name can be used more than once. In
-the program below, `width` is used twice: for the wall, and for a flat
-roof that is a little wider than the wall.
+the program below, `reach` is how far each claw is from the middle of the
+crab. It is used twice, once for each claw.
 
-Change `170.0` to `250.0` and press **Run**. Watch both the wall and the
-roof.
+`crab` groups the claws and the shell, and the scale makes the whole crab
+big.
+
+Change `12.0` to `20.0` and press **Run**. Watch both claws.
 
 ```nomi-run frame
 import
@@ -74,18 +81,32 @@ import
 end
 
 fn main()
-    width = 170.0
+    reach = 12.0
 
-    wall =
-        picture.rectangle(width, 110)
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
 
-    roof =
-        picture.rectangle(width + 40, 20)
-        |> picture.fill(.Red)
-        |> picture.move(0, 65)
+    crab =
+        [
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(-reach, 10),
 
-    [wall, roof]
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(reach, 10),
+
+            shell,
+        ]
+        |> picture.group()
+        |> picture.scale(800%)
+
+    [water, crab]
     |> picture.group()
     |> canvas.show()
 end
@@ -93,81 +114,96 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 65.0}
-Rectangle{width: 210.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
-Both grew, and the roof is still a little wider than the wall. You changed
-one number, and every place that uses `width` followed.
+Both claws moved out, and they are still the same distance from the
+middle. You changed one number, and every place that uses `reach`
+followed.
 
 ### A name keeps its type
 
-Why `170.0`, when the wall's height is written `110`?
+Why `12.0`, when the shell's size is written `18`?
 [Chapter 4](/book/words/#two-types-of-number) named two types of number: a Float, written with a decimal point, and an Int, a
 whole number. They are the two this book uses. Nomi has others.
 
-A picture's sizes are Floats, so the full way to write the wall is
-`picture.rectangle(170.0, 110.0)`. The `110` is shorthand: a
+A picture's sizes and places are Floats, so the full way to write the
+shell is `picture.rectangle(18.0, 10.0)`. The `10` is shorthand: a
 number written straight into a function that needs a Float is read as a
-Float, so `110` means `110.0`. The same goes for a number beside a Float:
-in `width + 40`, the `40` is read as `40.0`.
+Float, so `10` means `10.0`. The same goes for a number beside a Float:
+in `reach / 4`, the `4` is read as `4.0`.
 
 A name gets no shorthand. Nomi decides a number's type at the place it is
-written, and nothing on the line `width = 170` needs a Float. So Nomi
-reads it as it is written, a whole number, and `width` is an Int, even
-though the next lines use it as a size. Then this rule applies, one of the firmest in Nomi:
+written, and nothing on the line `reach = 12` needs a Float. So Nomi
+reads it as it is written, a whole number, and `reach` is an Int, even
+though the next lines use it as a place. Then this rule applies, one of the firmest in Nomi:
 
 **Once a value has a type, it keeps that type.** Nomi never turns an Int
 into a Float for you, or a Float into an Int.
 
 See it happen. In the program above, take the `.0` away so the line reads
-`width = 170`, and press **Run**. The program does not run, and the page
+`reach = 12`, and press **Run**. The program does not run, and the page
 says:
 
 ```console
-main.nomi:10:27: argument 1: expected Float, got Int
+main.nomi:21:29: argument 2: expected Float, got Int
+main.nomi:25:29: argument 2: expected Float, got Int
 ```
 
-`width` is an Int, and `picture.rectangle` needs a Float. Put the `.0`
-back. [Chapter 8](/book/time-is-a-number/#a-number-that-counts) shows how to ask for
+There is a line for each claw. `reach` is an Int, and `picture.move`
+needs a Float. The picture coming down the pipe is argument 1. Put the
+`.0` back. [Chapter 8](/book/time-is-a-number/#a-number-that-counts) shows how to ask for
 a Float from an Int, and says what this strictness is good for.
 
 ### Arithmetic
 
-`width + 40` is arithmetic. The computer works it out before it makes the
-rectangle: 170 + 40 is 210, so the roof is 210 wide. These are the signs:
+`-reach` is arithmetic. The computer works it out before it moves the
+claw: 12 becomes -12, so the left claw is 12 to the left. These are the
+signs:
 
 - `+` adds.
-- `-` takes away.
-- `*` multiplies. `width * 2` is twice the width.
-- `/` divides. `width / 2` is half the width. Between two Ints it drops
-  anything left over: `7 / 2` is 3, and `7.0 / 2` is 3.5.
+- `-` takes away, and in front of a value it turns it the other way.
+- `*` multiplies. `reach * 2` is twice the reach.
+- `/` divides. `reach / 4` is a quarter of the reach. Between two Ints it
+  drops anything left over: `7 / 2` is 3, and `7.0 / 2` is 3.5.
 
 ## Looking at a value
 
+The crab below has two legs. A leg is a line: `picture.line(-5, -4)`
+goes from where it is to a point 5 to the left and 4 down. A line has no
+inside to fill, so `picture.outline(.Orange, 2)` gives it a color and a
+thickness of 2. Then `picture.move` puts it beside the shell.
+
 A picture shows what a program drew. It does not show the numbers the
 program worked with. The word `dbg` does: put it in front of a value, and
-the page prints that value under the picture. The program below is the
-house with the flat roof. Follow these steps.
+the page prints that value under the picture. Follow these steps.
 
-1. Under the line `width = 170.0`, add a line: `dbg width`. Press **Run**
-   and read **Output**, under the picture. It says `width = 170.0`, and the
+1. Under the line `reach = 12.0`, add a line: `dbg reach`. Press **Run**
+   and read **Output**, under the picture. It says `reach = 12.0`, and the
    line of the program the `dbg` is on.
-2. Under that, add `dbg width + 40`. Press **Run**. The second line of
-   output is 210.0: the roof's width, worked out.
-3. Add `dbg width / 2` and `dbg 7 / 2`, and check them against what the
+2. Under that, add `dbg -reach`. Press **Run**. The second line of
+   output is -12.0: the left claw's place, worked out.
+3. Add `dbg reach / 4` and `dbg 7 / 2`, and check them against what the
    list of signs above says.
-4. `dbg` can go in a pipeline as well. Under the wall's
-   `picture.rectangle(width, 110)`, add a line: `|> dbg`. Press **Run**.
-   The output is the picture so far:
-   `Rectangle{width: 170.0, height: 110.0}`.
-5. Move that line down one, under the wall's `picture.fill(.Orange)`,
+4. `dbg` can go in a pipeline as well. Under the first leg's
+   `picture.line(-5, -4)`, add a line: `|> dbg`. Press **Run**.
+   The output is the picture so far: `Line{x: -5.0, y: -4.0}`.
+5. Move that line down one, under the leg's `picture.outline(.Orange, 2)`,
    and press **Run**. Now it is
-   `Fill{picture: Rectangle{width: 170.0, height: 110.0}, color: Orange}`:
-   the fill, with the rectangle inside it.
+   `Outline{picture: Line{x: -5.0, y: -4.0}, color: Orange, thickness: 2.0}`:
+   the outline, with the line inside it.
 
 ```nomi-run frame
 import
@@ -176,18 +212,46 @@ import
 end
 
 fn main()
-    width = 170.0
+    reach = 12.0
 
-    wall =
-        picture.rectangle(width, 110)
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
 
-    roof =
-        picture.rectangle(width + 40, 20)
-        |> picture.fill(.Red)
-        |> picture.move(0, 65)
+    legs =
+        [
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
 
-    [wall, roof]
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+        ]
+        |> picture.group()
+
+    crab =
+        [
+            legs,
+
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(-reach, 10),
+
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(reach, 10),
+
+            shell,
+        ]
+        |> picture.group()
+        |> picture.scale(800%)
+
+    [water, crab]
     |> picture.group()
     |> canvas.show()
 end
@@ -195,10 +259,26 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 65.0}
-Rectangle{width: 210.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
@@ -219,20 +299,20 @@ answer.
 
 The program below is the first one again. Make this change in it.
 
-Take `door` out of the list, so that it reads `[wall]`, and press **Run**.
+Take `shell` out of the list, so that it reads `[water]`, and press **Run**.
 The program does not run, and the page shows this:
 
 ```console
-main.nomi:11:5: binding 'door' is never read
+main.nomi:11:5: binding 'shell' is never read
 main.nomi:11:5: help: prefix it with '_' if the value is intentionally ignored
 ```
 
-The first line says that the name `door`, made on line 11, is never used.
+The first line says that the name `shell`, made on line 11, is never used.
 Nomi stops for that, because a name nobody uses is nearly always a
 mistake: something you meant to use and forgot. The second line is about
 keeping such a name on purpose, which you will not need.
 
-Put `door` back in the list and press **Run**.
+Put `shell` back in the list and press **Run**.
 
 ```nomi-run frame
 import
@@ -241,16 +321,16 @@ import
 end
 
 fn main()
-    wall =
-        picture.rectangle(170, 110)
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
+        |> picture.scale(800%)
 
-    door =
-        picture.rectangle(40, 70)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -20)
-
-    [wall, door]
+    [water, shell]
     |> picture.group()
     |> canvas.show()
 end
@@ -258,10 +338,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: -20.0}
-Rectangle{width: 40.0, height: 70.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
 Restore
 -->
 
@@ -286,7 +366,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 100.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 100.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 The circle reaches 100 from its center. The computer works out `size * 2`
@@ -297,11 +377,11 @@ first, which is 50 times 2, and gives `picture.circle` the result.
 Each of these programs has a goal picture. Change the program until your
 picture matches it, and press **Run** to compare.
 
-### A roof that follows
+### Eyes that follow
 
-This house is 170 wide, and the roof does not use `width`: its width is
-typed in as a number of its own, `210`. Make the roof 40 wider than the
-wall by using the name, then make the house 250 wide.
+This crab's claws use `reach`, but its eyes do not: their places are
+typed in as numbers of their own, `-3` and `3`. Put each eye a quarter of
+`reach` from the middle by using the name, then make `reach` 16.
 
 ```nomi-run lesson frame
 import
@@ -310,18 +390,48 @@ import
 end
 
 fn main()
-    width = 170.0
+    reach = 12.0
 
-    wall =
-        picture.rectangle(width, 110)
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
 
-    roof =
-        picture.rectangle(210, 20)
-        |> picture.fill(.Red)
-        |> picture.move(0, 65)
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
 
-    [wall, roof]
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    crab =
+        [
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(-reach, 10),
+
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(reach, 10),
+
+            shell,
+
+            eye
+            |> picture.move(-3, 10),
+
+            eye
+            |> picture.move(3, 10),
+        ]
+        |> picture.group()
+        |> picture.scale(800%)
+
+    [water, crab]
     |> picture.group()
     |> canvas.show()
 end
@@ -329,15 +439,33 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 65.0}
-Rectangle{width: 210.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
 Restore
 -->
 
 ```nomi-hint
-In the roof, write width + 40 in place of 210. Then change the number on the line that starts with width to 250.0.
+In the eyes, write -reach / 4 in place of -3 and reach / 4 in place of 3. Then change the number on the line that starts with reach to 16.0.
 ```
 
 ```nomi-solution
@@ -347,18 +475,48 @@ import
 end
 
 fn main()
-    width = 250.0
+    reach = 16.0
 
-    wall =
-        picture.rectangle(width, 110)
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
 
-    roof =
-        picture.rectangle(width + 40, 20)
-        |> picture.fill(.Red)
-        |> picture.move(0, 65)
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
 
-    [wall, roof]
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    crab =
+        [
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(-reach, 10),
+
+            picture.circle(3.5)
+            |> picture.fill(.Orange)
+            |> picture.move(reach, 10),
+
+            shell,
+
+            eye
+            |> picture.move(-reach / 4, 10),
+
+            eye
+            |> picture.move(reach / 4, 10),
+        ]
+        |> picture.group()
+        |> picture.scale(800%)
+
+    [water, crab]
     |> picture.group()
     |> canvas.show()
 end
@@ -366,17 +524,36 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 250.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 65.0}
-Rectangle{width: 290.0, height: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Save
+Move{x: -16.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 16.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -4.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 4.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
 Restore
 -->
 
-### A second window
+### A second claw
 
-This house has one window, on the left. Use the name `window` a second
-time to add the same window on the right, moved to 50, 10.
+This crab has all its lines: two arms, four legs and two eye stalks. It
+has one claw, on the left. Use the name `claw` a
+second time to add the same claw on the right, moved to `reach`, 10.
 
 ```nomi-run lesson frame
 import
@@ -385,20 +562,85 @@ import
 end
 
 fn main()
-    wall =
-        picture.rectangle(170, 110)
+    reach = 12.0
+
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
 
-    window =
-        picture.rectangle(30, 30)
-        |> picture.fill(.White)
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
 
-    [
-        wall,
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
 
-        window
-        |> picture.move(-50, 10),
-    ]
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
+
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    crab =
+        [
+            legs,
+
+            claw
+            |> picture.move(-reach, 10),
+
+            shell,
+
+            eye
+            |> picture.move(-reach / 4, 10),
+
+            eye
+            |> picture.move(reach / 4, 10),
+        ]
+        |> picture.group()
+        |> picture.scale(800%)
+
+    [water, crab]
     |> picture.group()
     |> canvas.show()
 end
@@ -406,15 +648,61 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -50.0, y: 10.0}
-Rectangle{width: 30.0, height: 30.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
 Restore
 -->
 
 ```nomi-hint
-Add two lines to the end of the list, after the comma: window, then a pipe and picture.move(50, 10) with a comma after it.
+Add two lines to the list, after the comma that ends the first claw: claw, then a pipe and picture.move(reach, 10) with a comma after it.
 ```
 
 ```nomi-solution
@@ -424,23 +712,88 @@ import
 end
 
 fn main()
-    wall =
-        picture.rectangle(170, 110)
+    reach = 12.0
+
+    water =
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78)))
+
+    shell =
+        picture.rectangle(18, 10)
         |> picture.fill(.Orange)
 
-    window =
-        picture.rectangle(30, 30)
-        |> picture.fill(.White)
+    legs =
+        [
+            picture.line(-5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-7, 3),
 
-    [
-        wall,
+            picture.line(5, 6)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(7, 3),
 
-        window
-        |> picture.move(-50, 10),
+            picture.line(-5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-8, -1),
 
-        window
-        |> picture.move(50, 10),
-    ]
+            picture.line(5, -4)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(8, -1),
+
+            picture.line(-4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-6, -4),
+
+            picture.line(4, -5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(6, -4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(-3, 4),
+
+            picture.line(0, 5)
+            |> picture.outline(.Orange, 2)
+            |> picture.move(3, 4),
+        ]
+        |> picture.group()
+
+    claw =
+        picture.circle(3.5)
+        |> picture.fill(.Orange)
+
+    eye =
+        [
+            picture.circle(2)
+            |> picture.fill(.White),
+
+            picture.circle(1)
+            |> picture.fill(.Black),
+        ]
+        |> picture.group()
+
+    crab =
+        [
+            legs,
+
+            claw
+            |> picture.move(-reach, 10),
+
+            claw
+            |> picture.move(reach, 10),
+
+            shell,
+
+            eye
+            |> picture.move(-reach / 4, 10),
+
+            eye
+            |> picture.move(reach / 4, 10),
+        ]
+        |> picture.group()
+        |> picture.scale(800%)
+
+    [water, crab]
     |> picture.group()
     |> canvas.show()
 end
@@ -448,25 +801,71 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 170.0, height: 110.0, fill: Paint{red: 255, green: 165, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -50.0, y: 10.0}
-Rectangle{width: 30.0, height: 30.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Scale{wide: 8.0, tall: 8.0}
+Save
+Move{x: -7.0, y: 3.0}
+Line{x: -5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
 Restore
 Save
-Move{x: 50.0, y: 10.0}
-Rectangle{width: 30.0, height: 30.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 7.0, y: 3.0}
+Line{x: 5.0, y: 6.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -8.0, y: -1.0}
+Line{x: -5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 8.0, y: -1.0}
+Line{x: 5.0, y: -4.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -6.0, y: -4.0}
+Line{x: -4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 6.0, y: -4.0}
+Line{x: 4.0, y: -5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: 3.0, y: 4.0}
+Line{x: 0.0, y: 5.0, color: Paint{red: 255, green: 165, blue: 0}, thickness: 2.0}
+Restore
+Save
+Move{x: -12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 12.0, y: 10.0}
+Circle{radius: 3.5, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Restore
+Rectangle{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0}), outline: None}
+Save
+Move{x: -3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 3.0, y: 10.0}
+Circle{radius: 2.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Circle{radius: 1.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
 Restore
 -->
 
 ## What you learned
 
-- `wall =` gives a value a name. A name with its value is a **binding**,
+- `shell =` gives a value a name. A name with its value is a **binding**,
   and after it the name stands for the value.
 - A name can be used more than once. Change the value in one place and
   every use follows.
-- A number with a name has the type it is written as: `170.0` is a Float
-  and `170` is an Int. Once a value has a type it keeps it, and Nomi
+- A number with a name has the type it is written as: `12.0` is a Float
+  and `12` is an Int. Once a value has a type it keeps it, and Nomi
   never turns an Int into a Float for you.
 - The computer does arithmetic with `+`, `-`, `*` and `/`, and works it
   out before it uses the result.
@@ -474,6 +873,8 @@ Restore
   a mistake.
 - `dbg` in front of a value prints it under the picture, with the line
   it is on.
+- `picture.line(x, y)` draws a line that far across and up, and
+  `picture.outline` gives it a color and a thickness.
 
-Next: [Your own shapes](/book/your-own-shapes/), where you write a
-function of your own.
+Next: [Your own shapes](/book/your-own-shapes/), where you turn the crab
+into a function of your own and draw five crabs.

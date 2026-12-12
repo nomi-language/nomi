@@ -129,22 +129,24 @@ fn described(
 ) -> Result<Description, Description>
     settings =
         config.parse(url)
-        |> Result.map_err(fn reason ->
+        |> try Result.map_err(fn reason ->
             failed("the development server does not answer: ${reason}")
-        end)?
+        end)
 
     admin =
         wire.open(settings)
-        |> Result.map_err(fn e -> failed("the development server does not answer: ${message(e)}"))?
+        |> try Result.map_err(fn e ->
+            failed("the development server does not answer: ${message(e)}")
+        end)
 
     defer wire.close(admin)
     name = scratch_name(migrations, statements)
 
     _ =
         session.simple(admin, "CREATE DATABASE ${quoted(name)}")
-        |> Result.map_err(fn e ->
+        |> try Result.map_err(fn e ->
             failed("cannot make the scratch database ${name}: ${message(e)}")
-        end)?
+        end)
 
     // Dropped whatever happens, so a run that fails or is stopped leaves
     // no database behind.
@@ -152,17 +154,17 @@ fn described(
 
     link =
         wire.open({..settings, database: name})
-        |> Result.map_err(fn e ->
+        |> try Result.map_err(fn e ->
             failed("cannot connect to the scratch database ${name}: ${message(e)}")
-        end)?
+        end)
 
     defer wire.close(link)
 
-    made = Iter.try_reduce(migrations, Made{tables: {}, columns: {}}, fn made, m ->
+    made = try Iter.reduce_ok(migrations, Made{tables: {}, columns: {}}, fn made, m ->
         migrate(link, made, m)
-    end)?
+    end)
 
-    tables = tables_of(link) |> Result.map_err(fn e -> failed(message(e)))?
+    tables = tables_of(link) |> try Result.map_err(fn e -> failed(message(e)))
 
     annotated =
         tables
@@ -221,7 +223,7 @@ end
 fn migrate(link: Link, made: Made, m: Migration) -> Result<Made, Description>
     answers =
         session.exchange(link, messages.query(m.text))
-        |> Result.map_err(fn e -> failed(message(e)))?
+        |> try Result.map_err(fn e -> failed(message(e)))
 
     case first_error(answers)
         Some(report) ->
@@ -237,7 +239,8 @@ fn migrate(link: Link, made: Made, m: Migration) -> Result<Made, Description>
             Unit
     end
 
-    tables = tables_of(link) |> Result.map_err(fn e -> {..failed(message(e)), migration: m.path})?
+    tables =
+        tables_of(link) |> try Result.map_err(fn e -> {..failed(message(e)), migration: m.path})
 
     Ok(
         Iter.reduce(tables, made, fn so_far, t ->
@@ -278,7 +281,7 @@ fn byte_offset(text: String, position: Int) -> Int
     before =
         String.to_codepoints(text)
         |> Iter.take(
-            NonNegativeInt.try_from(position - 1)
+            NonNegativeInt.option_from(position - 1)
             |> Option.with_default(0)
         )
         |> Iter.to_list()
@@ -309,7 +312,7 @@ once tables_query = "\nSELECT c.relname, a.attname, format_type(a.atttypid, a.at
 // Every table of the current schema, in name order, with its columns in
 // their order.
 fn tables_of(link: Link) -> Result<List<Table>, sql.Error>
-    found = rows(link, tables_query, [])?
+    found = try rows(link, tables_query, [])
 
     grouped =
         found
@@ -396,11 +399,11 @@ fn type_name(
             Ok((ds, name))
 
         None ->
-            found = rows(
+            found = try rows(
                 link,
                 "SELECT format_type($1::oid, NULLIF($2::int, -1))",
                 [Value.Int(oid), Value.Int(modifier)],
-            )?
+            )
 
             name =
                 found
@@ -459,7 +462,7 @@ fn statement_of(
     failing = fn d: Describer -> fn e: sql.Error -> (d, e)
 
     answers =
-        session.exchange(link, session.parse_describe("", text)) |> Result.map_err(failing(ds))?
+        session.exchange(link, session.parse_describe("", text)) |> try Result.map_err(failing(ds))
 
     case session.described(answers)
         Err(report) ->
@@ -467,20 +470,20 @@ fn statement_of(
 
         Ok((oids, fields)) ->
             (with_params, params) =
-                Iter.try_reduce(oids, (ds, []), fn (d, names), oid ->
-                    (next, name) = type_name(link, d, oid, -1)?
+                Iter.reduce_ok(oids, (ds, []), fn (d, names), oid ->
+                    (next, name) = try type_name(link, d, oid, -1)
                     Ok((next, names + [name]))
                 end)
-                |> Result.map_err(failing(ds))?
+                |> try Result.map_err(failing(ds))
 
             (outer, planned) = outer_joined(link, text, Iter.count(oids))
 
             (with_columns, columns) =
-                Iter.try_reduce(fields, (with_params, []), fn (d, cols), f ->
-                    (next, c) = column_of(link, d, f, outer, planned, depth)?
+                Iter.reduce_ok(fields, (with_params, []), fn (d, cols), f ->
+                    (next, c) = try column_of(link, d, f, outer, planned, depth)
                     Ok((next, cols + [c]))
                 end)
-                |> Result.map_err(failing(with_params))?
+                |> try Result.map_err(failing(with_params))
 
             Ok((with_columns, Statement{columns:, params:, error: "", offset: -1}))
     end
@@ -496,16 +499,16 @@ fn column_of(
     planned: Bool,
     depth:   Int,
 ) -> Result<(Describer, Column), sql.Error>
-    (named, type_name) = type_name(link, ds, f.type_oid, f.type_modifier)?
+    (named, type_name) = try type_name(link, ds, f.type_oid, f.type_modifier)
     expression = Column{name: f.name, type_name:, table: "", column: "", nullable: True}
 
     if f.table == 0 or f.attribute <= 0 then return Ok((named, expression))
 
-    found = rows(
+    found = try rows(
         link,
         "SELECT c.relname, a.attname, a.attnotnull, c.relkind IN ('v', 'm') FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE a.attrelid = $1 AND a.attnum = $2",
         [Value.Int(f.table), Value.Int(f.attribute)],
-    )?
+    )
 
     Some(row) = List.first(found) else
         None -> return Ok((named, expression))
@@ -710,9 +713,9 @@ end
 
 // The values of each row `sql` answers.
 fn rows(link: Link, sql: String, params: List<Value>) -> Result<List<List<Value>>, sql.Error>
-    (found, _) = session.run(link, sql, sql, params, [], fn acc, row ->
+    (found, _) = try session.run(link, sql, sql, params, [], fn acc, row ->
         ([Row.values(row), ..acc], True)
-    end)?
+    end)
 
     Ok(Iter.reverse(found))
 end

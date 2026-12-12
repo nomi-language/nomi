@@ -17,7 +17,7 @@ pub import
     comparable.{Comparable, Ordering}
     contains.Contains
     context.Context
-    convert.{From, TryFrom}
+    convert.{From, OptionFrom}
 
     // Ordering's variants are intentionally not preluded; use `Ordering.Less` or
     // `.Less`.

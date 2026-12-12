@@ -24,11 +24,11 @@ fn parse_small(s: String) -> Result<Int, ParseError>
  end
 end
 fn describe(s: String) -> Result<String, String>
- n = Result.map_err(parse_small(s), fn err: ParseError -> error_text(err))?
+ n = try Result.map_err(parse_small(s), fn err: ParseError -> error_text(err))
  Ok("parsed " + Int.to_string(n))
 end
 fn describe_twice(s: String) -> Result<String, String>
- first = describe(s)?
+ first = try describe(s)
  Ok(first + " / " + first)
 end
 fn main()
@@ -65,11 +65,11 @@ end
 fn main()
  io.inspect(Result.map_err(source(), fn n: Int ->
   io.print("callback")
-  1 / NonZeroInt.try_from(n)!
+  1 / must NonZeroInt.option_from(n)
  end))
  io.print("after")
 end
-`, "line 8: `NonZeroInt.try_from(n)` found nothing", "callback\n")
+`, "line 8: `NonZeroInt.option_from(n)` found nothing", "callback\n")
 }
 
 func TestIRScalarText_ConcreteCalls(t *testing.T) {
@@ -127,7 +127,7 @@ end
 fn tenfold(m: Option<Int>) -> Result<Int, String>
  n =
   m
-  |> Option.to_result("missing")?
+  |> try Option.to_result("missing")
 
  Ok(n * 10)
 end

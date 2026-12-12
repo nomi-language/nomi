@@ -191,7 +191,7 @@ func (c *checker) distinctCtorValue(n ast.Node) (Type, bool) {
 // of dt, a subtype or a type with a rule in its chain, made a function.
 // label spells the call form as the program names it: the type's own name,
 // or `Enum.Name` through an enum that embeds it. The help names the
-// function that checks a value, the type's `try_from`.
+// function that checks a value, the type's `option_from`.
 func checkedCtorFunctionError(line, col int, label string, dt *DistinctType) TypeError {
 	subject := fmt.Sprintf("`%s` is %s and", dt.Name, checkedKindText(dt))
 	if label != dt.Name {
@@ -199,7 +199,7 @@ func checkedCtorFunctionError(line, col int, label string, dt *DistinctType) Typ
 	}
 	return TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"%s has no constructor function: its call form `%s(...)` takes only a literal", subject, label)}.WithHint(fmt.Sprintf(
-		"to check values when the program runs, pass `%s.try_from`, a `(%s) -> Option<%s>`", dt.Name, formatTypeForError(subtypeBaseOf(dt)), dt.Name))
+		"to check values when the program runs, pass `%s.option_from`, a `(%s) -> Option<%s>`", dt.Name, formatTypeForError(subtypeBaseOf(dt)), dt.Name))
 }
 
 // checkTypeNameCall reports `T(args)` for a type name T that is neither a

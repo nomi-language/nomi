@@ -52,7 +52,7 @@ subtype Some1<T> Few<T>
 end
 
 fn empty<T>() -> Option<Short<T>>
-    Short.try_from([])
+    Short.option_from([])
 end
 
 fn fixed<T>(_x: T) -> Short<Int>

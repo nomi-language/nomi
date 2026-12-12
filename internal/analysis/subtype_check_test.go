@@ -62,7 +62,7 @@ end
 
 // checkSubtypes checks subtypeDecls and body as checkSourceWithStdlib
 // does, with what the front end writes for a file's declarations: the
-// subtypes' `try_from` and `unchecked` among them.
+// subtypes' `option_from` among them.
 func checkSubtypes(t *testing.T, body string) []analysis.TypeError {
 	t.Helper()
 	src := withStdlibTestImports(subtypeDecls + body)
@@ -97,13 +97,13 @@ func TestSubtype_Accepted(t *testing.T) {
 		{"arithmetic is the base's", "fn f(p: Positive) -> Float\n    p + 1.0\nend\n"},
 		{"a comparison with a literal", "fn f?(p: Port) -> Bool\n    p == 80 or p < 1024\nend\n"},
 		{"a literal pattern", "fn f(p: Port) -> String\n    case p\n        80 -> \"http\"\n        _ -> \"other\"\n    end\nend\n"},
-		{"try_from", "fn f(n: Int) -> Option<Port>\n    Port.try_from(n)\nend\n"},
-		{"try_from up a chain", "fn f(x: Float) -> Option<Positive>\n    Positive.try_from(x)\nend\n"},
-		{"unchecked in the declaring file", "fn f(n: Int) -> Port\n    Port.unchecked(n)\nend\n"},
+		{"option_from", "fn f(n: Int) -> Option<Port>\n    Port.option_from(n)\nend\n"},
+		{"option_from up a chain", "fn f(x: Float) -> Option<Positive>\n    Positive.option_from(x)\nend\n"},
+		{"must option_from", "fn f(n: Int) -> Port\n    must Port.option_from(n)\nend\n"},
 		{"its pattern binds the subtype", "fn f(p: Positive) -> Positive\n    Positive(x) = p\n    x\nend\n"},
 		{"a function in its body", "subtype Low Int\n    when fn n -> n < 1024\n\n    fn privileged?(port: Low) -> Bool\n        port < 100\n    end\nend\n"},
 		{"a struct literal of literals", "fn main()\n    _ = Span{low: 1, high: 2}\nend\n"},
-		{"a struct try_from", "fn f(a: Int, b: Int) -> Option<Span>\n    Span.try_from({low: a, high: b})\nend\n"},
+		{"a struct option_from", "fn f(a: Int, b: Int) -> Option<Span>\n    Span.option_from({low: a, high: b})\nend\n"},
 		{"a join at the written type", "fn f(c: Bool, p: Port) -> Int\n    if c then p else 5\nend\n"},
 		{"a subtype as a type argument", "fn f(xs: Set<Port>) -> Int\n    Set.size(xs)\nend\n"},
 		{"a list literal of literals", "fn main()\n    p: Pair = [1, 2]\n    _ = p\nend\n"},
@@ -125,13 +125,13 @@ func TestSubtype_Accepted(t *testing.T) {
 func TestSubtype_Rejected(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"a computed base value", "fn f(n: Int) -> Port\n    n\nend\n",
-			"return type mismatch: expected Port, got Int\nhelp: Port is a subtype of Int; check the value with `Port.try_from(...)`"},
+			"return type mismatch: expected Port, got Int\nhelp: Port is a subtype of Int; check the value with `Port.option_from(...)`"},
 		{"a computed argument", "fn f(n: Int) -> Int\n    serve(n)\nend\n",
-			"argument 1: expected Port, got Int\nhelp: Port is a subtype of Int; check the value with `Port.try_from(...)`"},
+			"argument 1: expected Port, got Int\nhelp: Port is a subtype of Int; check the value with `Port.option_from(...)`"},
 		{"the call form on a computed value", "fn f(n: Int) -> Port\n    Port(n)\nend\n",
-			"Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule\nhelp: check the value with `Port.try_from(...)`"},
+			"Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule\nhelp: check the value with `Port.option_from(...)`"},
 		{"down a chain", "fn f(n: NonNegative) -> Positive\n    n\nend\n",
-			"return type mismatch: expected Positive, got NonNegative\nhelp: Positive is a subtype of NonNegative; check the value with `Positive.try_from(...)`"},
+			"return type mismatch: expected Positive, got NonNegative\nhelp: Positive is a subtype of NonNegative; check the value with `Positive.option_from(...)`"},
 		{"across siblings", "fn f(e: Even) -> Odd\n    e\nend\n",
 			"return type mismatch: expected Odd, got Even"},
 		{"a literal of another type", "fn main()\n    p: Port = \"80\"\n    _ = p\nend\n",
@@ -148,8 +148,8 @@ func TestSubtype_Rejected(t *testing.T) {
 			"a subtype implements no interface of its own: `Port` is an Int at run time and has Int's impls"},
 		{"a subtype in an impl header", "struct Box\n    n: Int\nend\n\nimpl Add<Port, Box> for Box\n    fn add(b: Box, _rhs: Port) -> Box\n        b\n    end\nend\n",
 			"an impl's interface cannot take the subtype `Port` as an argument"},
-		{"a generated name taken", "subtype Taken Int\n    when fn n -> n > 0\n\n    fn try_from(n: Int) -> Option<Taken>\n        None\n    end\nend\n",
-			"`Taken.try_from` is generated for `Taken`; name this function otherwise"},
+		{"a generated name taken", "subtype Taken Int\n    when fn n -> n > 0\n\n    fn option_from(n: Int) -> Option<Taken>\n        None\n    end\nend\n",
+			"`Taken.option_from` is generated for `Taken`; name this function otherwise"},
 		{"an enum embedding one", "enum Endpoint\n    embeds Port\n    Local\nend\n",
 			"an enum cannot embed the subtype `Port`"},
 		{"a struct literal with a computed field", "fn f(n: Int) -> Span\n    Span{low: n, high: 4}\nend\n",
@@ -161,11 +161,11 @@ func TestSubtype_Rejected(t *testing.T) {
 		{"a subtype in a body", "fn main()\n    subtype Local Int\n        when fn n -> n > 0\n    end\n    _ = 1\nend\n",
 			"a subtype is declared at the top of a file: move `Local` out of the body"},
 		{"a type over a subtype in a body", "fn main()\n    type Local Port end\n    _ = Local(80)\nend\n",
-			"a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.try_from`"},
+			"a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.option_from`"},
 		{"a type over a prelude subtype in a body", "fn main()\n    type Local NonNegativeInt end\n    _ = Local(1)\nend\n",
-			"a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.try_from`"},
+			"a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.option_from`"},
 		{"a list literal with a computed element", "fn f(n: Int) -> Pair\n    [1, n]\nend\n",
-			"Pair is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Pair from values known only when the program runs with `Pair.try_from(...)`"},
+			"Pair is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Pair from values known only when the program runs with `Pair.option_from(...)`"},
 		{"a map literal with a computed value", "fn f(x: Float) -> Weights\n    {\"a\" => x}\nend\n",
 			"Weights is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `x` is not"},
 		{"a list literal with a spread", "fn f(xs: List<Int>) -> Pair\n    [..xs, 1]\nend\n",
@@ -190,10 +190,10 @@ func TestSubtype_Rejected(t *testing.T) {
 	}
 }
 
-// `unchecked` is the declaring file's: another file that imports the
-// subtype may check values with `try_from` and use the type, and may not
-// build one without its rule.
-func TestSubtype_UncheckedIsTheDeclaringFiles(t *testing.T) {
+// A subtype has no function that builds a value without checking its
+// rule, in its declaring file or another: `Meters.unchecked` is a function
+// the type does not have, the ordinary error at each.
+func TestSubtype_HasNoUnchecked(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"units.nomi": `pub subtype Meters Float
     when fn m -> m >= 0.0
@@ -206,16 +206,22 @@ end
 		"main.nomi": `import units.{Meters, zero}
 
 fn main()
-  ok = Meters.try_from(2.0)
+  ok = Meters.option_from(2.0)
   m: Meters = 3.0
   bad = Meters.unchecked(-1.0)
   _ = (ok, m, bad, zero())
 end
 `,
 	})
-	opaqueExpectErrorContains(t, errs, "`Meters.unchecked` builds a Meters without checking its rule, and only the file that declares Meters may call it")
-	if len(errs) != 1 {
-		t.Errorf("errors = %v, want only the unchecked one", errs)
+	want := "type 'Meters' has no member 'unchecked'"
+	found := 0
+	for _, e := range errs {
+		if e.Message == want {
+			found++
+		}
+	}
+	if found != 2 || len(errs) != 2 {
+		t.Errorf("errors = %v, want %q in each file and nothing else", errs, want)
 	}
 }
 
@@ -276,7 +282,7 @@ func TestSubtype_SeveralParentsConvertUpToEach(t *testing.T) {
     xs: List<Pos> = [1, 2]
     ys: List<NonZ> = xs
     zs: List<Int> = xs
-    _ = Pos.try_from(n)
+    _ = Pos.option_from(n)
     _ = ys
     _ = zs
 end
@@ -286,7 +292,7 @@ end
 	}
 	for _, tc := range []struct{ body, want string }{
 		{"fn main()\n    p: Pos = 4\n    e: Even = p\n    _ = e\nend\n", "type mismatch: expected Even, got Pos"},
-		{"fn main()\n    n: NonNeg = 4\n    p: Pos = n\n    _ = p\nend\n", "Pos is a subtype of NonNeg and NonZ; check the value with `Pos.try_from(...)`"},
+		{"fn main()\n    n: NonNeg = 4\n    p: Pos = n\n    _ = p\nend\n", "Pos is a subtype of NonNeg and NonZ; check the value with `Pos.option_from(...)`"},
 		{"fn main()\n    n: NonZ = 4\n    p: NonNeg = n\n    _ = p\nend\n", "type mismatch: expected NonNeg, got NonZ"},
 	} {
 		errs := checkSubtypes(t, severalParentsDecls+tc.body)

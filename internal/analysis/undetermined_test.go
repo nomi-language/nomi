@@ -52,8 +52,8 @@ func TestUndeterminedTypeArgs_Rejected(t *testing.T) {
 			"the type argument T of `Result.collect` is not determined", 22},
 		{"Ok whose error type is collected", "dbg Result.partition([Ok(1)])",
 			"the type argument E of `Result.partition` is not determined", 24},
-		{"a pipe", "dbg [] |> Option.collect()",
-			"the element type of `[]` is not determined", 7},
+		{"a pipe", "[] |> Option.collect() |> dbg",
+			"the element type of `[]` is not determined", 3},
 		{"inside an assert", "assert Iter.count(Iter.to_map([])) == 0",
 			"the element type of `[]` is not determined", 33},
 		// Summable's empty_sum() makes a T with no element in hand.
@@ -98,7 +98,7 @@ func TestUndeterminedTypeArgs_Accepted(t *testing.T) {
 		"dbg [] == []",
 		"dbg Ok(1) == Ok(1)",
 		"dbg Iter.to_list([])",
-		"dbg [] |> Iter.to_list()",
+		"[] |> Iter.to_list() |> dbg",
 		"dbg Iter.count([])",
 		"dbg Iter.count([None])",
 		"dbg Iter.to_list([None])",
@@ -179,14 +179,14 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 	cases := []struct {
 		name, body, want string
 	}{
-		{"`!` over Vector.get of an empty vector, discarded", "_a = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
-		{"`!` bound to `_`", "_ = Vector.get(Vector[], 0)!", "the element type of `Vector[]` is not determined"},
-		{"`!` over List.first of an empty list", "dbg List.first([])!", "the element type of `[]` is not determined"},
-		{"`!` over Map.get of an empty map", "_a = Map.get({}, 1)!", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
-		{"`!` on a pipe stage", "_a = Vector[] |> Vector.get(0)!", "the element type of `Vector[]` is not determined"},
-		{"`?` over Vector.get of an empty vector", "_a = Vector.get(Vector[], 0)?", "the element type of `Vector[]` is not determined"},
+		{"`must` over Vector.get of an empty vector, discarded", "_a = must Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
+		{"`!` bound to `_`", "_ = must Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
+		{"`must` over List.first of an empty list", "dbg must List.first([])", "the element type of `[]` is not determined"},
+		{"`must` over Map.get of an empty map", "_a = must Map.get({}, 1)", "the element type of `{}` is not determined: annotate it, as in `xs: Map<Int, V> = {}`"},
+		{"`!` on a pipe stage", "_a = Vector[] |> must Vector.get(0)", "the element type of `Vector[]` is not determined"},
+		{"`?` over Vector.get of an empty vector", "_a = try Vector.get(Vector[], 0)", "the element type of `Vector[]` is not determined"},
 		{"a callee returning T", "_a = pick([])", "the element type of `[]` is not determined"},
-		{"`!` over None", "dbg None!", "the type this `!` unwraps to is not determined"},
+		{"`must` over None", "dbg must None", "the type this `must` unwraps to is not determined"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -206,19 +206,19 @@ func TestUndeterminedTypeArgs_ResultMakesAValue(t *testing.T) {
 
 	accepted := []string{
 		"_a = Vector.get(Vector[], 0)",
-		"x: Int = Vector.get(Vector[], 0)!\n  dbg x",
-		"dbg Vector.get(Vector[], 0)! + 1",
-		"x: Int = List.first([])?\n  dbg x",
+		"x: Int = must Vector.get(Vector[], 0)\n  dbg x",
+		"dbg must Vector.get(Vector[], 0) + 1",
+		"x: Int = try List.first([])\n  dbg x",
 		"dbg pick([]) == 1",
-		"_a = Vector.get<Int>(Vector[], 0)!",
+		"_a = must Vector.get<Int>(Vector[], 0)",
 		// An interface's function returns its Out bare, and the impl the
 		// arguments select fixes it.
 		"dbg Divide.divide(1.0, 2.0)",
-		"dbg 9 |> Divide.divide(2)",
+		"9 |> Divide.divide(2) |> dbg",
 		"dbg Add.add(1, 2)",
-		"dbg 1 |> Add.add(2)",
+		"1 |> Add.add(2) |> dbg",
 		"dbg Multiply.multiply(3, 4)",
-		"dbg 3 |> Multiply.multiply(4)",
+		"3 |> Multiply.multiply(4) |> dbg",
 		"_ = Divide.divide(20, 4)",
 	}
 	for _, body := range accepted {

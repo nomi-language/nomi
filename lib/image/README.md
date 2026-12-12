@@ -57,7 +57,7 @@ matching, so a file cut short or damaged in transit is `Corrupt`. Sizes
 are `image.Pixels` (at least 1), crop offsets `image.Offset` (at least 0)
 and a JPEG quality an `image.Quality` (1 to 100), so a zero width or a
 quality of 0 is a compile error, and a computed one goes through
-`Pixels.try_from(n)` first. A crop that reaches outside the image is the
+`Pixels.option_from(n)` first. A crop that reaches outside the image is the
 caller's mistake, and traps, as does a `fit` or `fill` box of more than
 1 GiB of pixels.
 

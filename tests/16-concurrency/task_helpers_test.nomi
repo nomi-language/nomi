@@ -18,7 +18,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Result<Int, String>
     timer.sleep(Duration.seconds(seconds))
-    Ok(Iter.find([1], &(&1 > 5))!)
+    Ok(must Iter.find([1], &(&1 > 5)))
 end
 
 // Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it says on
@@ -37,7 +37,7 @@ fn elapsed_seconds(start: Monotonic) -> Int
     Duration.as_seconds(Monotonic.elapsed(start))
 end
 
-group "Task.try_await_all"
+group "Task.await_all_ok"
     clock Clock.Virtual
 
     test "every Ok answers in the order of the tasks"
@@ -47,7 +47,7 @@ group "Task.try_await_all"
             concurrent
                 [3, 1, 2]
                 |> Task.spawn_all(fn n -> after(n, Ok(n * 10)), max_running: 3)
-                |> Task.try_await_all()
+                |> Task.await_all_ok()
             end
 
         result: Result<List<Int>, String> = got
@@ -62,7 +62,7 @@ group "Task.try_await_all"
             concurrent
                 [(5, Err("late")), (1, Err("early")), (9, Ok(0))]
                 |> Task.spawn_all(fn (n, answer) -> after(n, answer), max_running: 3)
-                |> Task.try_await_all()
+                |> Task.await_all_ok()
             end
 
         assert got == Err("early")
@@ -77,7 +77,7 @@ group "Task.try_await_all"
             concurrent
                 [10, 2, 30]
                 |> Task.spawn_all(fn n -> job(n, stopped.sender), max_running: 3)
-                |> Task.try_await_all()
+                |> Task.await_all_ok()
             end
 
         assert got == Err("two")
@@ -94,7 +94,7 @@ group "Task.try_await_all"
 
                 none
                 |> Task.spawn_all(fn n -> after(n, Ok(n)), max_running: 1)
-                |> Task.try_await_all()
+                |> Task.await_all_ok()
             end
 
         result: Result<List<Int>, String> = got
@@ -110,7 +110,7 @@ group "Task.try_await_all"
                     concurrent
                         [fn -> trap_after(1), fn -> after(9, Ok(0))]
                         |> Task.spawn_all(fn run -> run(), max_running: 2)
-                        |> Task.try_await_all()
+                        |> Task.await_all_ok()
                     end
                 end)
 

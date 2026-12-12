@@ -248,11 +248,13 @@ func reordered(want, got []shape) bool {
 	return !inOrder
 }
 
-// A shape is a step that draws (a Circle, Ring, Rectangle, Line, Text or
-// Polygon), with what the Move, Turn, Scale and Opacity steps before it in
-// its Save do to it: where its center (a polygon's first point) lands on
-// the stage, how much it is grown, how it
-// is turned and how opaque it is.
+// A shape is a step that draws (a Circle, Oval, Rectangle, Line, Text,
+// Polygon or Curve), with what the Move, Turn, Scale and Opacity steps
+// before it in its Save do to it: where its center (a polygon's or a
+// curve's first point) lands on the stage, how much it is grown (the
+// square root of how much its area grows, so a stretch by 4 across and 1
+// up grows it by 2), how it is turned, mirrored and stretched beyond that
+// growth, and how opaque it is.
 type shape struct {
 	step    Step
 	x, y    float64
@@ -279,11 +281,10 @@ func (t transform) apply(s Step) (transform, bool) {
 		sin, cos := math.Sincos(s.Degrees * math.Pi / 180)
 		t.a, t.b, t.c, t.d = t.a*cos+t.c*sin, t.b*cos+t.d*sin, t.c*cos-t.a*sin, t.d*cos-t.b*sin
 	case OpScale:
-		k := s.Factor
-		t.a, t.b, t.c, t.d = t.a*k, t.b*k, t.c*k, t.d*k
+		t.a, t.b, t.c, t.d = t.a*s.Wide, t.b*s.Wide, t.c*s.Tall, t.d*s.Tall
 	case OpOpacity:
 		t.opacity = s.Amount
-	case OpCircle, OpRectangle, OpLine, OpText, OpPolygon, OpRing:
+	case OpCircle, OpRectangle, OpLine, OpText, OpPolygon, OpOval, OpCurve:
 		return t, false
 	default:
 		panic("stdcanvas: Compare does not know the step " + s.Op.String())
@@ -317,10 +318,10 @@ func shapesOf(f []Step) []shape {
 					turn[i] /= scale
 				}
 			}
-			// A polygon is placed by its first point, any other shape by
-			// its center.
+			// A polygon or a curve is placed by its first point, any other
+			// shape by its center.
 			var px, py float64
-			if s.Op == OpPolygon && len(s.Points) > 0 {
+			if (s.Op == OpPolygon || s.Op == OpCurve) && len(s.Points) > 0 {
 				px, py = s.Points[0].X, s.Points[0].Y
 			}
 			x, y := at.a*px+at.c*py+at.e, at.b*px+at.d*py+at.f
@@ -337,15 +338,13 @@ func (s shape) sizes() []float64 {
 	switch s.step.Op {
 	case OpCircle:
 		own = []float64{s.step.Radius}
-	case OpRectangle:
+	case OpRectangle, OpOval:
 		own = []float64{s.step.Width, s.step.Height}
 	case OpLine:
 		own = []float64{math.Hypot(s.step.X, s.step.Y), s.step.Thickness}
-	case OpRing:
-		own = []float64{s.step.Radius, s.step.Thickness}
 	case OpText:
 		own = []float64{1}
-	case OpPolygon:
+	case OpPolygon, OpCurve:
 		own = boundingBox(s.step.Points)
 	default:
 		panic("stdcanvas: Compare does not know the shape " + s.step.Op.String())
@@ -360,11 +359,14 @@ func (s shape) sizes() []float64 {
 }
 
 // colors is the shape's paint as a value to compare: its fill (a line's
-// or a ring's color), whether it has an outline and the outline's color,
-// and its opacity.
+// color), nil for nothing inside, whether it has an outline and the
+// outline's color, and its opacity.
 func (s shape) colors() [4]any {
-	fill := s.step.Fill
-	if s.step.Op == OpLine || s.step.Op == OpRing {
+	var fill any
+	if s.step.Fill != nil {
+		fill = *s.step.Fill
+	}
+	if s.step.Op == OpLine {
 		fill = s.step.Color
 	}
 	var edge any

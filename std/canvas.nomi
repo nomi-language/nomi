@@ -51,7 +51,7 @@ import
     lists.List
     maps.Map
     option.Option.{self, None, Some}
-    picture.{Outline, Paint, Picture, Step, steps}
+    picture.{Picture, steps}
     sets.Set
     strings.String
 end
@@ -315,10 +315,7 @@ pub once idle: Input = Input{
 /// Shows `picture` on `stage` as the next frame, in place of the one
 /// before.
 pub fn show(picture: Picture, stage: Stage = Stage{width: 400, height: 300})
-    painted = steps(picture)
-    codes = painted |> Iter.flat_map(step_codes) |> Iter.to_list()
-    words = painted |> Iter.flat_map(step_words) |> Iter.to_list()
-    host.present(stage.width, stage.height, codes, words)
+    host.present(stage.width, stage.height, steps(picture))
 end
 
 /// Waits for the next tick and answers the input at that moment, or `None`
@@ -394,76 +391,6 @@ pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Pic
     run(0, fn tick, _ -> tick + 1, stage, view)
 end
 
-// A step as host.present takes it: its code, then its numbers. An Int (a
-// color's part, a polygon's count of points) crosses as itself and a Float
-// (a length, a place, an angle, a factor) as its IEEE 754 bits
-// (Float.to_bits), so both arrive exact. The codes are internal/stdcanvas's,
-// which reads them back.
-fn step_codes(step: Step) -> List<Int>
-    case step
-        .Save ->
-            [1]
-
-        .Restore ->
-            [2]
-
-        .Move{x:, y:} ->
-            [3, Float.to_bits(x), Float.to_bits(y)]
-
-        .Turn{degrees:} ->
-            [4, Float.to_bits(degrees)]
-
-        .Scale{factor:} ->
-            [5, Float.to_bits(factor)]
-
-        .Opacity{amount:} ->
-            [6, Float.to_bits(amount)]
-
-        .Circle{radius:, fill:, outline:} ->
-            [7, Float.to_bits(radius), ..paint_codes(fill), ..outline_codes(outline)]
-
-        .Rectangle{width: w, height: h, fill:, outline:} ->
-            [8, Float.to_bits(w), Float.to_bits(h), ..paint_codes(fill), ..outline_codes(outline)]
-
-        .Line{x:, y:, color:, thickness:} ->
-            [9, Float.to_bits(x), Float.to_bits(y), ..paint_codes(color), Float.to_bits(thickness)]
-
-        .Ring{radius:, color:, thickness:} ->
-            [12, Float.to_bits(radius), ..paint_codes(color), Float.to_bits(thickness)]
-
-        .Text{fill:, outline:, ..} ->
-            [10, ..paint_codes(fill), ..outline_codes(outline)]
-
-        // A polygon's points cross as their count and then each x and y.
-        .Polygon{points:, fill:, outline:} ->
-            corners =
-                points
-                |> Iter.flat_map(fn (x, y) -> [Float.to_bits(x), Float.to_bits(y)])
-                |> Iter.to_list()
-
-            [11, List.length(points), ..corners, ..paint_codes(fill), ..outline_codes(outline)]
-    end
-end
-
-fn step_words(step: Step) -> List<String>
-    case step
-        .Text{words:, ..} -> [words]
-        _                 -> []
-    end
-end
-
-fn paint_codes(paint: Paint) -> List<Int>
-    [paint.red, paint.green, paint.blue]
-end
-
-// An outline as 1 and its color and thickness, or five zeros for none.
-fn outline_codes(outline: Option<Outline>) -> List<Int>
-    case outline
-        Some(edge) -> [1, ..paint_codes(edge.color), Float.to_bits(edge.thickness)]
-        None       -> [0, 0, 0, 0, 0]
-    end
-end
-
 test "idle is the input with nothing held"
     input = {..idle, keys: [.ArrowRight]}
 
@@ -484,94 +411,4 @@ test "a key's code reads back as the key"
     assert Key.from_code("Digit0") == .Digit0
     assert Key.from_code("ArrowLeft") == .ArrowLeft
     assert Key.from_code("NumpadEnter") == .Other("NumpadEnter")
-end
-
-test "each step crosses as its code and its numbers"
-    red = Paint{red: 255, green: 0, blue: 0}
-    edge = Some(Outline{color: red, thickness: 4})
-    bits = Float.to_bits
-    four = bits(4)
-
-    assert step_codes(.Save) == [1]
-    assert step_codes(.Restore) == [2]
-    assert step_codes(.Move{x: -3, y: 0.5}) == [3, bits(-3), 0x3FE0_0000_0000_0000]
-    assert step_codes(.Turn{degrees: 22.5}) == [4, bits(22.5)]
-    assert step_codes(.Scale{factor: 0.5}) == [5, 0x3FE0_0000_0000_0000]
-    assert step_codes(.Opacity{amount: 0.25}) == [6, 0x3FD0_0000_0000_0000]
-
-    assert step_codes(.Circle{radius: 9, fill: red, outline: None}) == [
-        7,
-        bits(9),
-        255,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-    ]
-
-    assert step_codes(.Rectangle{width: 2, height: 3, fill: red, outline: edge}) == [
-        8,
-        bits(2),
-        bits(3),
-        255,
-        0,
-        0,
-        1,
-        255,
-        0,
-        0,
-        four,
-    ]
-
-    assert step_codes(.Line{x: 1, y: 2, color: red, thickness: 5}) == [
-        9,
-        bits(1),
-        bits(2),
-        255,
-        0,
-        0,
-        bits(5),
-    ]
-
-    assert step_codes(.Ring{radius: 3, color: red, thickness: 5}) == [
-        12,
-        bits(3),
-        255,
-        0,
-        0,
-        bits(5),
-    ]
-
-    assert step_codes(.Text{words: "hi", fill: red, outline: None}) == [
-        10, 255, 0, 0, 0, 0, 0, 0, 0,
-    ]
-
-    assert step_codes(.Polygon{points: [(1, 2), (-3, 4), (5, -6)], fill: red, outline: edge}) == [
-        11,
-        3,
-        bits(1),
-        bits(2),
-        bits(-3),
-        bits(4),
-        bits(5),
-        bits(-6),
-        255,
-        0,
-        0,
-        1,
-        255,
-        0,
-        0,
-        four,
-    ]
-
-    assert step_codes(.Polygon{points: [], fill: red, outline: None}) == [
-        11, 0, 255, 0, 0, 0, 0, 0, 0, 0,
-    ]
-
-    assert step_words(.Text{words: "hi", fill: red, outline: None}) == ["hi"]
-    assert step_words(.Save) == []
 end

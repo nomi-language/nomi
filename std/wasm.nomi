@@ -5,13 +5,13 @@
 //# ```nomi
 //# import std::wasm.{self, Instance, Value}
 //#
-//# module = wasm.compile(bytes)?
+//# module = try wasm.compile(bytes)
 //#
-//# instance = wasm.instantiate(module)?
+//# instance = try wasm.instantiate(module)
 //#
 //# defer Instance.drop(instance)
 //#
-//# sum = Instance.call(instance, "add", [.I32(2), .I32(3)])?
+//# sum = try Instance.call(instance, "add", [.I32(2), .I32(3)])
 //# ```
 //#
 //# `compile` checks and compiles a module. A `Module` is a value: it
@@ -144,11 +144,11 @@ derive Debug for Value
 //! import std::hex
 //!
 //! // (module (func (export "fail") unreachable))
-//! module = compile(
-//!     hex.decode("0061736d0100000001040160000003020100070801046661696c00000a05010300000b")!
-//! )!
+//! module = must compile(
+//!     must hex.decode("0061736d0100000001040160000003020100070801046661696c00000a05010300000b")
+//! )
 //!
-//! instance = instantiate(module)!
+//! instance = must instantiate(module)
 //! defer Instance.drop(instance)
 //!
 //! assert Instance.call(instance, "fail") == Err(.Trapped(.Unreachable))
@@ -316,13 +316,13 @@ pub opaque struct Instance
     //! // (module (memory (export "memory") 1)
     //! //   (func (export "add") (param i32 i32) (result i32)
     //! //     local.get 0 local.get 1 i32.add))
-    //! adder = compile(
-    //!     hex.decode(
+    //! adder = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
-    //! instance = instantiate(adder)!
+    //! instance = must instantiate(adder)
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.call(instance, "add", [.I32(4_294_967_295), .I32(2)]) == Ok([.I32(1)])
@@ -336,7 +336,7 @@ pub opaque struct Instance
         name:     String,
         args:     List<Value> = [],
     ) -> Result<List<Value>, Error>
-        given = encode(args)?
+        given = try encode(args)
         host.call(instance.live, name, given) |> Result.map(decode) |> Result.map_err(error_of)
     end
 
@@ -350,13 +350,13 @@ pub opaque struct Instance
     //!
     //! // `alloc` bumps a pointer from 1024; `upper` uppercases ASCII letters
     //! // in place and returns `(at << 32) | length`.
-    //! upper = compile(
-    //!     hex.decode(
+    //! upper = must compile(
+    //!     must hex.decode(
     //!         "0061736d01000000010c0260017f017f60027f7f017e030302000105030100010607017f014180080b071a0305616c6c6f6300000575707065720001066d656d6f727902000a59021101017f23002101230020006a240020010b4502017f017f02400340200220014f0d01200020026a200020026a2d00002203200341e1006b411a4941206c6b3a0000200241016a21020c000b0b2000ad4220862001ad840b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
-    //! instance = instantiate(upper)!
+    //! instance = must instantiate(upper)
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.run(instance, "upper", String.to_bytes("one")) == Ok(String.to_bytes("ONE"))
@@ -373,13 +373,13 @@ pub opaque struct Instance
     //! // (module (memory (export "memory") 1)
     //! //   (func (export "add") (param i32 i32) (result i32)
     //! //     local.get 0 local.get 1 i32.add))
-    //! adder = compile(
-    //!     hex.decode(
+    //! adder = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
-    //! instance = instantiate(adder)!
+    //! instance = must instantiate(adder)
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.write(instance, 8, String.to_bytes("hi")) == Ok(Unit)
@@ -396,13 +396,13 @@ pub opaque struct Instance
     //! // (module (memory (export "memory") 1)
     //! //   (func (export "add") (param i32 i32) (result i32)
     //! //     local.get 0 local.get 1 i32.add))
-    //! adder = compile(
-    //!     hex.decode(
+    //! adder = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
-    //! instance = instantiate(adder)!
+    //! instance = must instantiate(adder)
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.write(instance, 0, String.to_bytes("abc")) == Ok(Unit)
@@ -421,13 +421,13 @@ pub opaque struct Instance
     //! // (module (memory (export "memory") 1)
     //! //   (func (export "add") (param i32 i32) (result i32)
     //! //     local.get 0 local.get 1 i32.add))
-    //! adder = compile(
-    //!     hex.decode(
+    //! adder = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
-    //! instance = instantiate(adder)!
+    //! instance = must instantiate(adder)
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.size(instance) == Ok(65_536)
@@ -443,13 +443,13 @@ pub opaque struct Instance
     //! // (module (memory (export "memory") 1)
     //! //   (func (export "add") (param i32 i32) (result i32)
     //! //     local.get 0 local.get 1 i32.add))
-    //! adder = compile(
-    //!     hex.decode(
+    //! adder = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
-    //! instance = instantiate(adder)!
+    //! instance = must instantiate(adder)
     //! defer Instance.drop(instance)
     //! Instance.drop(instance)
     //!
@@ -474,11 +474,11 @@ pub opaque struct Memory
     //! //   (memory (export "memory") 1)
     //! //   (func (export "shout") (param i32 i32)
     //! //     local.get 0 local.get 1 call $shout))
-    //! module = compile(
-    //!     hex.decode(
+    //! module = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001060160027f7f00020d0103656e760573686f757400000302010005030100010712020573686f75740001066d656d6f727902000a0a0108002000200110000b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
     //! shout = Import{
     //!     module: "env",
@@ -488,12 +488,12 @@ pub opaque struct Memory
     //!         fn memory, args ->
     //!             case args
     //!                 [.I32(at), .I32(length)] ->
-    //!                     text = Memory.read(memory, at, length) |> Result.map_err(&"${&1}")?
+    //!                     text = Memory.read(memory, at, length) |> try Result.map_err(&"${&1}")
     //!                     upper = String.uppercase(Bytes.to_string_lossy(text))
     //!
     //!                     _ =
     //!                         Memory.write(memory, at, String.to_bytes(upper))
-    //!                         |> Result.map_err(&"${&1}")?
+    //!                         |> try Result.map_err(&"${&1}")
     //!
     //!                     Ok([])
     //!
@@ -503,7 +503,7 @@ pub opaque struct Memory
     //!         end,
     //! }
     //!
-    //! instance = instantiate(module, [shout])!
+    //! instance = must instantiate(module, [shout])
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.write(instance, 0, String.to_bytes("quiet")) == Ok(Unit)
@@ -521,11 +521,11 @@ pub opaque struct Memory
     //! //   (memory (export "memory") 1)
     //! //   (func (export "shout") (param i32 i32)
     //! //     local.get 0 local.get 1 call $shout))
-    //! module = compile(
-    //!     hex.decode(
+    //! module = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001060160027f7f00020d0103656e760573686f757400000302010005030100010712020573686f75740001066d656d6f727902000a0a0108002000200110000b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
     //! stamp = Import{
     //!     module: "env",
@@ -545,7 +545,7 @@ pub opaque struct Memory
     //!         end,
     //! }
     //!
-    //! instance = instantiate(module, [stamp])!
+    //! instance = must instantiate(module, [stamp])
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.call(instance, "shout", [.I32(16), .I32(0)]) == Ok([])
@@ -563,11 +563,11 @@ pub opaque struct Memory
     //! //   (memory (export "memory") 1)
     //! //   (func (export "shout") (param i32 i32)
     //! //     local.get 0 local.get 1 call $shout))
-    //! module = compile(
-    //!     hex.decode(
+    //! module = must compile(
+    //!     must hex.decode(
     //!         "0061736d0100000001060160027f7f00020d0103656e760573686f757400000302010005030100010712020573686f75740001066d656d6f727902000a0a0108002000200110000b"
-    //!     )!
-    //! )!
+    //!     )
+    //! )
     //!
     //! check = Import{
     //!     module: "env",
@@ -583,7 +583,7 @@ pub opaque struct Memory
     //!         end,
     //! }
     //!
-    //! instance = instantiate(module, [check])!
+    //! instance = must instantiate(module, [check])
     //! defer Instance.drop(instance)
     //!
     //! assert Instance.call(instance, "shout", [.I32(0), .I32(0)]) == Ok([])
@@ -602,9 +602,9 @@ end
 //! // (module (memory (export "memory") 1)
 //! //   (func (export "add") (param i32 i32) (result i32)
 //! //     local.get 0 local.get 1 i32.add))
-//! adder = hex.decode(
+//! adder = must hex.decode(
 //!     "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-//! )!
+//! )
 //!
 //! assert compile(adder) is Ok(_)
 //! assert compile(Bytes.slice(adder, 0, 20)) is Err(_)
@@ -626,13 +626,13 @@ end
 //! // (module (memory (export "memory") 1)
 //! //   (func (export "add") (param i32 i32) (result i32)
 //! //     local.get 0 local.get 1 i32.add))
-//! adder = compile(
-//!     hex.decode(
+//! adder = must compile(
+//!     must hex.decode(
 //!         "0061736d0100000001070160027f7f017f030201000503010001071002036164640000066d656d6f727902000a09010700200020016a0b"
-//!     )!
-//! )!
+//!     )
+//! )
 //!
-//! instance = instantiate(adder)!
+//! instance = must instantiate(adder)
 //! defer Instance.drop(instance)
 //! assert Instance.call(instance, "add", [.I32(2), .I32(3)]) == Ok([.I32(5)])
 //!
@@ -646,7 +646,7 @@ pub fn instantiate(
     stops =
         imports
         |> Iter.map(fn i -> stop_answer(i.stopping))
-        |> Result.collect()?
+        |> try Result.collect()
 
     host.instantiate(
         module.compiled,
@@ -701,11 +701,11 @@ end
 //!
 //! // `alloc` bumps a pointer from 1024; `upper` uppercases ASCII letters
 //! // in place and returns `(at << 32) | length`.
-//! upper = compile(
-//!     hex.decode(
+//! upper = must compile(
+//!     must hex.decode(
 //!         "0061736d01000000010c0260017f017f60027f7f017e030302000105030100010607017f014180080b071a0305616c6c6f6300000575707065720001066d656d6f727902000a59021101017f23002101230020006a240020010b4502017f017f02400340200220014f0d01200020026a200020026a2d00002203200341e1006b411a4941206c6b3a0000200241016a21020c000b0b2000ad4220862001ad840b"
-//!     )!
-//! )!
+//!     )
+//! )
 //!
 //! assert run(upper, "upper", String.to_bytes("hello, wasm")) == Ok(String.to_bytes("HELLO, WASM"))
 //! assert run(upper, "lower", String.to_bytes("x")) == Err(.NoExport{name: "lower"})
@@ -747,8 +747,8 @@ fn encode(values: List<Value>) -> Result<List<Int64>, Error>
             Ok([])
 
         [value, ..rest] ->
-            (kind, bits) = bits_of(value)?
-            Ok([kind, bits, ..encode(rest)?])
+            (kind, bits) = try bits_of(value)
+            Ok([kind, bits, ..try encode(rest)])
     end
 end
 
@@ -757,7 +757,7 @@ end
 fn stop_answer(stopping: Option<List<Value>>) -> Result<List<Int64>, Error>
     case stopping
         None         -> Ok([])
-        Some(values) -> Ok([1, ..encode(values)?])
+        Some(values) -> Ok([1, ..try encode(values)])
     end
 end
 
@@ -787,10 +787,10 @@ fn bits_of(value: Value) -> Result<(Int64, Int64), Error>
             end
 
         .F32(x) ->
-            Ok((2, Int64.try_from(Float.to_bits_32(x))!))
+            Ok((2, must Int64.option_from(Float.to_bits_32(x))))
 
         .F64(x) ->
-            Ok((3, Int64.try_from(Float.to_bits(x))!))
+            Ok((3, must Int64.option_from(Float.to_bits(x))))
     end
 end
 
@@ -825,7 +825,7 @@ fn serve(given: Import) -> (host.Memory, List<Int64>) -> Result<List<Int64>, Str
     answer = given.run
 
     fn memory, args ->
-        results = answer(Memory{memory:}, decode(args))?
+        results = try answer(Memory{memory:}, decode(args))
         encode(results) |> Result.map_err(&"${&1}")
     end
 end

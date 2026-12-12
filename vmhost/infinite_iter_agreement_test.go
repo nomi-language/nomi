@@ -137,7 +137,7 @@ var infiniteIterCases = []infiniteIterCase{
 	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(&(&1 > 3))"), false},
-	{"try_reduce", []string{"Iter.try_reduce"}, pipe("Iter.from(0)", " |> Iter.try_reduce(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))"), false},
+	{"reduce_ok", []string{"Iter.reduce_ok"}, pipe("Iter.from(0)", " |> Iter.reduce_ok(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))"), false},
 	{"find_map", []string{"Iter.find_map"}, pipe("Iter.from(0)", " |> Iter.find_map(fn x -> if x > 3 then Some(x) else None)"), false},
 	{"find_index", []string{"Iter.find_index"}, pipe("Iter.from(0)", " |> Iter.find_index(&(&1 > 3))"), false},
 	{"first", []string{"Iter.first"}, pipe("Iter.repeat(1)", " |> Iter.first()"), false},

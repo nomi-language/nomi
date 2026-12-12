@@ -61,8 +61,8 @@ import "github.com/nomi-language/nomi/internal/ast"
 // and under which `interfacesDeclaringMethod` lists those whose functions
 // `Type.f` reaches. So `d: Display = Name("a")` for a program's `type Name
 // String` is a type mismatch even with std/xml, whose own `Name` has `impl
-// Display`, loaded, and a program's `enum Weekday` has no `try_from` when
-// another file writes `impl TryFrom<Int> for Weekday` for its own. A typed
+// Display`, loaded, and a program's `enum Weekday` has no `option_from` when
+// another file writes `impl OptionFrom<Int> for Weekday` for its own. A typed
 // literal's handler, which must be one function and not a yes or no, is
 // chosen among the impls by the same identity (`literalTagType`,
 // `ownReceiverImpls`), and so are the checks that a tag has one handler

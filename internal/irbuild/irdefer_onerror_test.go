@@ -28,7 +28,7 @@ fn by_try(ok: Bool) -> Result<Int, String>
   defer note("plain first")
   defer on error note("on error")
   defer note("plain last")
-  v = check(ok)?
+  v = try check(ok)
   Ok(v + 1)
 end
 
@@ -45,14 +45,14 @@ fn in_a_block(ok: Bool) -> Result<Int, String>
     defer on error note("block")
     io.print("in the block")
   end
-  v = check(ok)?
+  v = try check(ok)
   Ok(v)
 end
 
 fn option(some: Bool) -> Option<Int>
   defer on error note("none")
   m = if some then Some(1) else None
-  v = (m)?
+  v = try m
   Some(v)
 end
 
@@ -84,7 +84,7 @@ end
 fn divide(a: Int, b: Int) -> Result<Int, String>
   defer note("plain")
   defer on error note("on error")
-  Ok(a / NonZeroInt.try_from(b)!)
+  Ok(a / must NonZeroInt.option_from(b))
 end
 
 fn main()
@@ -93,7 +93,7 @@ fn main()
 end
 `
 	const stdout = "cleanup plain\nOk(2)\ncleanup on error\ncleanup plain\n"
-	const fault = "line 10: `NonZeroInt.try_from(b)` found nothing"
+	const fault = "line 10: `NonZeroInt.option_from(b)` found nothing"
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 		t.Fatal(err)
@@ -146,9 +146,9 @@ fn migrate(conn: Conn, ok: Bool) -> Result<Unit, String>
 end
 
 fn open(name: String, ok: Bool) -> Result<Store, String>
-  conn = connect(name)?
+  conn = try connect(name)
   defer on error close(conn)
-  _ = migrate(conn, ok)?
+  _ = try migrate(conn, ok)
   Ok(Store{conn:})
 end
 

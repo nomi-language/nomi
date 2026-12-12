@@ -29,7 +29,7 @@ end
 fn demo() -> String
   outcome = concurrent
     x = Task.spawn(fn -> short_fail())
-    Ok(Task.await(x)?)
+    Ok(try Task.await(x))
   end
   case outcome
     Ok(n) -> "ok"
@@ -46,7 +46,7 @@ func TestTryErrInference_UnannotatedLambdaInfersResultErr(t *testing.T) {
   Ok(1)
 end
 fn demo() -> String
-  f = fn -> Ok(parse()?)
+  f = fn -> Ok(try parse())
   case f()
     Ok(n) -> "ok"
     Err(e) -> e + "!"
@@ -69,8 +69,8 @@ fn demo() -> Int
   outcome = concurrent
     x = Task.spawn(fn -> a())
     y = Task.spawn(fn -> b())
-    r1 = Task.await(x)?
-    r2 = Task.await(y)?
+    r1 = try Task.await(x)
+    r2 = try Task.await(y)
     Ok(r1 + r2)
   end
   case outcome
@@ -78,7 +78,7 @@ fn demo() -> Int
     Err(_) -> 0
   end
 end`
-	expectConcurrentError(t, analyzeConcurrent(src), "inconsistent error types in `?` expressions")
+	expectConcurrentError(t, analyzeConcurrent(src), "inconsistent error types in `try` expressions")
 }
 
 // An `Option`-flavored boundary is unaffected: `?` on an `Option` carries no
@@ -90,7 +90,7 @@ end
 fn demo() -> Int
   outcome = concurrent
     x = Task.spawn(fn -> find())
-    Some(Task.await(x)?)
+    Some(try Task.await(x))
   end
   case outcome
     Some(n) -> n
@@ -107,7 +107,7 @@ func TestTryErrInference_FunctionUnchanged(t *testing.T) {
   Ok(1)
 end
 fn g() -> Result<Int, String>
-  x = h()?
+  x = try h()
   Ok(x)
 end
 fn demo() -> Int

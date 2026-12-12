@@ -99,7 +99,7 @@ fn described(
 
     // Each table's first migration, and each column's (by its table, name
     // and declared type) first.
-    applied = Iter.try_reduce(migrations, ({}, {}), fn (created, changed), m ->
+    applied = Iter.reduce_ok(migrations, ({}, {}), fn (created, changed), m ->
         case engine.exec(e, db, m.text, [])
             Err(f) ->
                 (error, offset) = reason(f)

@@ -27,34 +27,32 @@
 //
 // # How a frame crosses
 //
-// std::picture declares Step, Paint and Outline, and std::canvas Stage and
-// Input, in Nomi, in modules lowered once for the process, so no Go type is
-// theirs at the host boundary. std::canvas's `show` flattens its picture
-// with `picture.steps`, and the frame crosses as numbers, as
-// std/signatures' keys cross as codes: its stage's width and height, then
-// each step's code and its fields (Op, and reader.step for each code's
-// fields; a polygon's points cross as their count and then each x and y),
-// and the words of its text steps in order. The numbers are one list of
-// Ints. An Int (a color's part, a polygon's count of points) crosses as
-// itself, and a Float (every length, place and angle, Scale's factor,
-// Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
-// `Float.to_bits` and reader.float reads back with math.Float64frombits, so
-// it arrives exact. This package reads them back into a Frame. The
-// codes are std/canvas.nomi's `step_codes`, held to this package's reading
-// by vmhost's display tests, which present one step of every kind. An
+// std::canvas's `show` flattens its picture with `picture.steps` and hands
+// the list of steps to `present` as it is, with the stage's width and
+// height. The adapter internal/hostgen generates for the row reads the
+// list into a []Step sized from its length, one Step per element, with no
+// second encoding: Step is std::picture's `Step` in the form the generator
+// reads an enum into, a Go struct whose first field, Op, is the variant's
+// tag (its place in the declaration, from 1) and whose other fields are
+// the variants' fields by name, shared where two variants name the same
+// one. A Float field is read from the record unboxed, a fill or an
+// outline as a *Paint or *Outline, nil for None, a Paint's parts as the
+// Ints Nomi holds, and a polygon's or a curve's points as Points. The
+// generator holds Op to the declaration's order
+// (internal/hostgen's TestTaggedLayoutMatchesRtTagConstants), and refuses a
+// Go field no variant names, or a variant's field with no Go field. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
 // in order, after whether the display is still open, with the keys as a
 // list of names, which std::canvas collects into a Set, and the pointer's
 // place as two Floats, unrounded.
 //
 // One table, fields, names each variant's fields in the order `Step`
-// declares them and says where a Step keeps each. The crossing's reader
-// follows it, and so does a step's text form: Step.Text writes the `Step`
-// value as Nomi writes it, and ParseFrame reads a frame's text back. A
-// frame's text is its stage on the first line, as Nomi writes the `Stage`
-// value, then one step per line. The tour records a block's first frame as
+// declares them and says where a Step keeps each. A step's text form
+// follows it: Step.Text writes the `Step` value as Nomi writes it, and
+// ParseFrame reads a frame's text back. A frame's text is its stage on the
+// first line, as Nomi writes the `Stage` value, then one step per line. The tour records a block's first frame as
 // that text, shapes the block's picture to its stage, and draws it from
-// there before the block runs (cmd/nomi-wasm's nomiStill).
+// there before the block runs (cmd/nomi-draw's still).
 //
 // # In a browser
 //
@@ -62,7 +60,9 @@
 // drawing context, a canvas's or, in a worker, an OffscreenCanvas's. It
 // knows nothing of the page that made it: the web runner's nomi.js hands
 // it a context through vmrunner (display_js.go), and the tour hands it one
-// through cmd/nomi-wasm (draw.go).
+// through its drawing runner (cmd/nomi-draw's draw.go), a module of its
+// own beside the tour's compiler, which boots each program's image with
+// vmrunner (vmrunner.WithDisplay).
 //
 // Present clears the canvas and sets the stage's transform: the frame's
 // stage, as large as the canvas holds with its shape kept, centered, y up.
@@ -70,13 +70,17 @@
 // context's own calls: Save and Restore are save and restore (an
 // unmatched Restore does nothing, and a Save left open ends with the
 // frame), Move, Turn and Scale are translate, rotate and scale, and
-// Opacity sets globalAlpha. A text step is drawn upright, the y flip undone around
-// it, centered on its point, 24 units tall, in a font stack with emoji
-// faces. A ring is a circle's path stroked and never filled. A polygon is
-// a closed path through its points, and one of fewer than three draws
-// nothing. The drawing touches the context only by Call,
-// Set and its canvas's size, so a test hands it a JavaScript Proxy that
-// records them (browser_js_test.go, run under Node by scripts/test-js.sh).
+// Opacity sets globalAlpha. A text step undoes the stage's y flip around
+// it, so it reads upright unless a Scale before it mirrors it. It is
+// centered on its point, 24 units tall, in a font stack with emoji faces.
+// An oval is an ellipse. A polygon is a closed path
+// through its points, and a curve a closed path of cubic Béziers through
+// its points (curveSegment, the one place the curve's control points are
+// worked out); one of fewer than three points draws nothing. A shape with
+// no fill is not filled, so only its outline shows. The drawing touches
+// the context only by Call, Set and its canvas's size, so a test hands it
+// a JavaScript Proxy that records them (browser_js_test.go, run under Node
+// by scripts/test-js.sh).
 //
 // A page that shapes its canvas to the stage asks to hear of each new
 // stage (OnStage): the web runner's page does, since it knows no stage
@@ -122,8 +126,8 @@
 // Pause holds it. A program cannot run backward. For a tick before the one
 // it is at, its next NextInput answers closed, its main returns, and its
 // runner, which calls Ended each time main returns, runs main again from
-// its start on the same display (cmd/nomi-wasm's runSource drops the
-// output of a main it runs again). The display then counts from 0, and
+// its start on the same display (cmd/nomi-draw's run drops the output of
+// a main it runs again). The display then counts from 0, and
 // NextInput answers each tick before the one sought at once, with no wait,
 // while Present draws none of their frames. Each such tick's input is the
 // one the display answered at that tick in this run, which it keeps when
@@ -191,22 +195,23 @@
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
 // differs, a different kind, size, color or place. A shape is a Circle,
-// Ring, Rectangle, Line, Text or Polygon step, placed by the Move, Turn
-// and Scale steps before it in its Save, so a shape grown after a move is
-// in another place than one moved after it grows. Its place is where its
-// center lands, and for a polygon where its first point lands. Its size is
-// its own measures (a polygon's are the width and height of the box around
-// its points) grown by those Scale steps, and its color is its fill (a
-// line's or a ring's color), its outline's color and its opacity, the
-// last Opacity step before it in its Save. A difference none of these names (a turn, other words, other
-// corners in the same box, the same size drawn by other steps) answers no
-// sentence.
+// Oval, Rectangle, Line, Text, Polygon or Curve step, placed by the Move,
+// Turn and Scale steps before it in its Save, so a shape grown after a
+// move is in another place than one moved after it grows. Its place is
+// where its center lands, and for a polygon or a curve where its first
+// point lands. Its size is its own measures (a polygon's and a curve's are
+// the width and height of the box around its points) grown by those Scale
+// steps, by the square root of how much they grow its area, and its color is its fill or that it has none (a line's color),
+// its outline's color and its opacity, the last Opacity step before it in
+// its Save. A difference none of these names (a turn, a mirror, a stretch
+// that keeps the area, other words, other points in the same box, the same
+// size drawn by other steps) answers no sentence.
 //
 // The tour's goal lessons check a reader's picture against a goal whose
 // picture may move. A goal's record is two frames, which a Watch over the
 // run's display keeps (Seen): the first frame the program presents, and
 // the frame on the screen when it asks for the input after a later tick,
-// the last tick of the tour's recording screen (tourpackages.ScreenTicks).
+// the last tick of the tour's recording screen (TourTicks).
 // A program that asks fewer times, one that shows a picture once or whose
 // screen closes sooner, shows no later frame, and a goal whose program has
 // ended by then records none. CompareSeen compares the first frames, and
@@ -218,14 +223,14 @@
 // where the page cannot draw (nomiRun, mode "frame"), and its drawing run
 // beside a goal that stands still judge a run this way.
 //
-// Beside a goal that moves, the tour's drawing run (cmd/nomi-wasm's
+// Beside a goal that moves, the tour's drawing run (cmd/nomi-draw's
 // draw.go) runs the solution on the goal's picture, on the reader's input,
 // and judges the reader's run by it instead (InStep): the frame each
 // program draws at a tick (Browser.OnShow) with the other's at that tick,
 // with Compare, for every tick both draw. InStep keeps only the frame
 // waiting for its pair. It settles a difference at the first tick whose
 // frames differ, and a match once the frames have been the same at every
-// tick through ScreenTicks, and goes on comparing after a match to settle
+// tick through TourTicks, and goes on comparing after a match to settle
 // the first difference after it. Each is told once, and nothing after a
 // difference, and nothing once either run has ended (End). A run that
 // ends with nothing told is judged by the goal's record, as the doctest

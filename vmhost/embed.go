@@ -14,6 +14,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
+	"github.com/nomi-language/nomi/internal/vm"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -161,6 +162,24 @@ type EmbedSource struct {
 // the build trims them, so the sources come from the program's own
 // lowering, which names them by their paths on disk.
 func (p *Program) EmbeddedSources(image []byte) ([]EmbedSource, error) {
+	refs, err := p.imageEmbedded(image)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]EmbedSource, 0, len(refs))
+	for _, ref := range refs {
+		if !filepath.IsAbs(ref.Source) {
+			return nil, fmt.Errorf("the image holds an embedded file (sha256 %s) whose file on disk the program does not name", ref.Sum)
+		}
+		out = append(out, EmbedSource{Sum: ref.Sum, Size: ref.Size, Path: ref.Source})
+	}
+	return out, nil
+}
+
+// imageEmbedded is each file image's files region holds, in order, as the
+// program's code names it: its source, size and sum. image is one this
+// program built.
+func (p *Program) imageEmbedded(image []byte) ([]ir.EmbeddedRef, error) {
 	im, err := ir.DecodeImage(image)
 	if err != nil {
 		return nil, err
@@ -172,15 +191,40 @@ func (p *Program) EmbeddedSources(image []byte) ([]EmbedSource, error) {
 	for _, f := range embeddedRefs(p.res.IRModules()) {
 		bySum[f.Sum] = f
 	}
-	out := make([]EmbedSource, 0, len(im.Files))
+	out := make([]ir.EmbeddedRef, 0, len(im.Files))
 	for _, f := range im.Files {
 		ref, ok := bySum[f.Sum]
-		if !ok || !filepath.IsAbs(ref.Source) {
-			return nil, fmt.Errorf("the image holds an embedded file (sha256 %s) whose file on disk the program does not name", f.Sum)
+		if !ok {
+			return nil, fmt.Errorf("the image holds an embedded file (sha256 %s) the program does not name", f.Sum)
 		}
-		out = append(out, EmbedSource{Sum: f.Sum, Size: f.Size, Path: ref.Source})
+		out = append(out, ref)
 	}
 	return out, nil
+}
+
+// writeEmbedded writes the files region of image, one this program built,
+// to w: each file read as the program's own run reads it, from its data
+// files in memory or from disk (embeddedSource), checked against the size
+// and sum it was compiled with.
+func (p *Program) writeEmbedded(w io.Writer, image []byte) error {
+	refs, err := p.imageEmbedded(image)
+	if err != nil {
+		return err
+	}
+	src := p.embeddedSource()
+	if src == nil {
+		src = vm.DiskEmbedded{}
+	}
+	for _, ref := range refs {
+		data, err := src.ReadEmbedded(rt.EmbeddedFile{Source: ref.Source, Size: ref.Size, Sum: ref.Sum})
+		if err != nil {
+			return err
+		}
+		if _, err := io.WriteString(w, string(data)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // embeddedRefs is every embedded file the functions of mods name.

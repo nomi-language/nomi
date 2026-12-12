@@ -354,7 +354,7 @@ group "numbers"
   end
 
   test "uses setup", value
-    parsed = parse()?
+    parsed = try parse()
     assert parsed == value
   end
 end

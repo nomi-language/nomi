@@ -20,7 +20,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `def f(x) do .. end` | `fn f(x: Int) -> Int` .. `end`, with parameter types and no `do` |
 | `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, &(&1 * 2))`, lazy until `Iter.to_list` |
 | `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
-| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and a postfix `?` instead of `with` |
+| `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and `try` in front of each step instead of `with` |
 | `nil` | `None`, from `Option<T>` |
 | `:atom` | An enum variant: `.Ready` |
 | `{a, b}`, `elem(t, 0)` | `(a, b)`, `t.first` |
@@ -29,7 +29,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `cond do`, `if .. do` | `case` alone on its line for `cond`, and `if .. then` .. `else` .. `end` for `if`. Without `else`, Elixir's gives `nil` when the condition fails; Nomi's is a statement with no value, and its branch must be `Unit` or leave. Nothing stands in for `nil` there: Elixir's `if c, do: x` is `if c then Some(x) else None`. |
 | `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(fn -> ..)` and `Task.await(t)` inside a `concurrent` ... `end` block, which waits for its tasks |
-| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.stream(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. For a batch, `Task.spawn_all(xs, f, max_running: 8)`, then `Task.await_all` for every result in order, or `Task.try_await_all` to stop at the first `Err` and cancel the rest. `max_running` has no default. |
+| `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.stream(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. For a batch, `Task.spawn_all(xs, f, max_running: 8)`, then `Task.await_all` for every result in order, or `Task.await_all_ok` to stop at the first `Err` and cancel the rest. `max_running` has no default. |
 | `send(pid, msg)`, `receive do .. end` | An actor's messages: `Actor.cast` and `Actor.call`, which its handler takes one at a time. Channels from `std::channels` are the layer underneath, for a stream of values between tasks. |
 | `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 

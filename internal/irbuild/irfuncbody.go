@@ -1374,8 +1374,8 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 }
 
 // structCallFormOf is structCallForm at `at` over arg for d, the struct the
-// callee names: a subtype's `unchecked` names it by the type the checker
-// gave its body (uncheckedSubtype).
+// callee names: the value a subtype's `option_from` builds names it by the
+// type the checker gave it (uncheckedSubtype).
 func (bl *irScalarBuilder) structCallFormOf(at, arg ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	if d == nil || !irRetainedStructKind(d) {
 		return ir.NoTemp, kindInvalid, false, false
@@ -1736,7 +1736,7 @@ func (bl *irScalarBuilder) leavingBlocks(n ast.Node) (tail ast.Node, restore fun
 // (ast.EvaluatedOperands, which the checker reads too: analysis, leaves),
 // as in `calls(case x { 0 -> return 10  _ -> return 20 })`, `noisy(1) + if c
 // { return 1 } else { return 2 }`, a struct field, a list item, a pipe's
-// source, a `?`'s operand, a string's hole or `dbg`'s operand. n may be a
+// source, a `try`'s operand, a string's hole or `dbg`'s operand. n may be a
 // statement, whose operands are its value's: a binding, a destructure, an
 // assertion, a `defer` or a `with`. Nothing that reads the region's value
 // can run, so the builder lowers prefix, the operands evaluated before the

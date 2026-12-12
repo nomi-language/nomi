@@ -42,7 +42,7 @@ var errNothingToRename = errors.New("nothing to rename here")
 // declared outside this project (the standard library, the prelude,
 // another module), an implicit `it`, an interface method or a function
 // implementing one, a function that comes with a declaration (a subtype's
-// `try_from`), and a file's import qualifier, which is the file's name.
+// `option_from`), and a file's import qualifier, which is the file's name.
 func renameTarget(dm *analysis.DocumentManager, doc *analysis.DocSnapshot, pos analysis.Pos) (*analysis.Symbol, protocol.Range, error) {
 	fa := doc.Analysis
 	at, sym, ok := nameAt(fa, pos)
@@ -75,7 +75,7 @@ func renameTarget(dm *analysis.DocumentManager, doc *analysis.DocSnapshot, pos a
 	}
 	if analysis.IsSynthesizedLine(target.Pos.Line) && target.ImplInterface == "" {
 		// A function the front end wrote for a declaration (a subtype's
-		// `try_from` and `unchecked`): the source holds its uses and no
+		// `option_from`): the source holds its uses and no
 		// declaration of it to rename with them, whichever file declares
 		// the type. One that implements an interface (a derive's) is
 		// refused below as any impl's function is.

@@ -729,7 +729,7 @@ calls](#bold-calls)).
 | `std::storage::testing` | `Memory.new`, `Memory.put` |
 | `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.spawn`, `Supervisor.spawn_all` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.try_await_all`, `Task.within` |
+| `std::tasks` | `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.within` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
@@ -782,7 +782,7 @@ dependency handed one needs no `std::fs` in its entry:
 ```nomi
 // main.nomi, whose [effects.self] allows std::fs
 fn main() -> Result<Unit, io.Error>
-    data = fs.open_dir("data")?
+    data = try fs.open_dir("data")
     defer Dir.close(data)
     reports.write_daily(data)
 end
@@ -1680,8 +1680,7 @@ that block.
   literals nest three deep, the outermost breaks. A list that holds a
   comment is written one item per line.
 - **Operators.** A long comparison or `and`/`or` chain breaks before each
-  operator, the right operand one indent in. A `?` or `!` sits against
-  its expression.
+  operator, the right operand one indent in.
 - **Comments.** A trailing comment is never moved to make room, so it may
   run past 100 columns.
 

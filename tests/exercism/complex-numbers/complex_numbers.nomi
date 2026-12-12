@@ -1,5 +1,7 @@
 //# Complex numbers and their arithmetic.
 
+import std::angle.Angle
+
 /// A complex number `real + imaginary * i`.
 pub opaque struct Complex
     real:      Float
@@ -33,7 +35,8 @@ pub opaque struct Complex
     /// `e` to the power `z`: `e^a * (cos(b) + i * sin(b))`.
     pub fn exp(z: Complex) -> Complex
         scale = Float.exp(z.real)
-        {real: scale * Float.cos(z.imaginary), imaginary: scale * Float.sin(z.imaginary)}
+        angle = Angle.radians(z.imaginary)
+        {real: scale * Angle.cos(angle), imaginary: scale * Angle.sin(angle)}
     end
 
     /// Whether each part of `a` is within `tolerance` of the same part of

@@ -341,7 +341,7 @@ func operand(t token.TokenType) bool {
 	switch t {
 	case token.EQ, token.COMMA, token.LPAREN, token.LBRACKET, token.PLUS, token.MINUS, token.STAR,
 		token.EQEQ, token.BANGEQ, token.LTEQ, token.GTEQ,
-		token.AND, token.OR, token.RETURN, token.FAT_ARROW, token.PIPE, token.BANG,
+		token.AND, token.OR, token.RETURN, token.FAT_ARROW, token.PIPE,
 		token.IF, token.CASE, token.ASSERT, token.REFUTE, token.BAR, token.DOTDOT, token.DOTDOTEQ:
 		return true
 	}

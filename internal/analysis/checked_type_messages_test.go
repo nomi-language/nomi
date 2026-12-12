@@ -47,7 +47,7 @@ func TestDeriveFromJson_ATypeWithARuleIsRefusedAtTheDerive(t *testing.T) {
 				t.Fatal("the derive is admitted, and its `from_json` would build the type unchecked")
 			}
 			want := "`derive FromJson for " + tc.name + "`: `" + tc.name + "` is a validated type, and a value read from JSON may not satisfy its rule `" +
-				tc.rule + "`; write `impl FromJson for " + tc.name + "` by hand, and build the value with `" + tc.name + ".try_from(...)`"
+				tc.rule + "`; write `impl FromJson for " + tc.name + "` by hand, and build the value with `" + tc.name + ".option_from(...)`"
 			if len(errs) != 1 || errs[0].Message != want || errs[0].Line != 7 || errs[0].Col != len("derive ")+1 {
 				t.Fatalf("errors = %v, want the one at 7:%d reading %q", errs, len("derive ")+1, want)
 			}
@@ -76,8 +76,8 @@ end
 
 impl FromJson for Percent
     fn from_json(json: Json) -> Result<Percent, Json.ShapeError>
-        n = FromJson.from_json<Int>(json)?
-        case Percent.try_from(n)
+        n = try FromJson.from_json<Int>(json)
+        case Percent.option_from(n)
             Some(p) -> Ok(p)
             None    -> Err(js.shape_error_root("Percent", json))
         end
@@ -106,17 +106,17 @@ end
 `
 
 // An `&N` outside a capture, in the call form of a type with a rule, has a
-// help that writes a function that compiles: the type's `try_from`, since
+// help that writes a function that compiles: the type's `option_from`, since
 // the call form itself takes no computed value. The call draws no second
 // error about the `&N`.
-func TestStrayPlaceholder_ACheckedCallFormsHelpNamesTryFrom(t *testing.T) {
+func TestStrayPlaceholder_ACheckedCallFormsHelpNamesOptionFrom(t *testing.T) {
 	for _, tc := range []struct{ name, body, help string }{
 		{"a subtype", "    _a = Iter.map([80, 443], Port(&1)) |> Iter.to_list()\n",
-			"`Port(...)` builds no Port from a value the program computes; for a function that checks each value, write `&Port.try_from(&1)`, which answers an `Option<Port>`"},
+			"`Port(...)` builds no Port from a value the program computes; for a function that checks each value, write `&Port.option_from(&1)`, which answers an `Option<Port>`"},
 		{"a type over a subtype", "    _a = Iter.map([80, 443], UserId(&1)) |> Iter.to_list()\n",
-			"`UserId(...)` builds no UserId from a value the program computes; for a function that checks each value, write `&UserId.try_from(&1)`, which answers an `Option<UserId>`"},
+			"`UserId(...)` builds no UserId from a value the program computes; for a function that checks each value, write `&UserId.option_from(&1)`, which answers an `Option<UserId>`"},
 		{"a tuple's elements", "    _a: (Int, Int) -> Option<Asc> = Asc(&1, &2)\n",
-			"`Asc(...)` builds no Asc from a value the program computes; for a function that checks each value, write `&Asc.try_from((&1, &2))`, which answers an `Option<Asc>`"},
+			"`Asc(...)` builds no Asc from a value the program computes; for a function that checks each value, write `&Asc.option_from((&1, &2))`, which answers an `Option<Asc>`"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSubtypeLits(strayCtorDecls + "fn main()\n" + tc.body + "end\n")
@@ -139,9 +139,9 @@ func TestStrayPlaceholder_ACheckedCallFormsHelpNamesTryFrom(t *testing.T) {
 // What each help writes is a function the checker accepts.
 func TestStrayPlaceholder_WhatTheHelpWritesCompiles(t *testing.T) {
 	_, errs := checkSubtypeLits(strayCtorDecls + `fn main()
-    _a = Iter.map([80, 443], &Port.try_from(&1)) |> Iter.to_list()
-    _b = Iter.map([80, 443], &UserId.try_from(&1)) |> Iter.to_list()
-    _c: (Int, Int) -> Option<Asc> = &Asc.try_from((&1, &2))
+    _a = Iter.map([80, 443], &Port.option_from(&1)) |> Iter.to_list()
+    _b = Iter.map([80, 443], &UserId.option_from(&1)) |> Iter.to_list()
+    _c: (Int, Int) -> Option<Asc> = &Asc.option_from((&1, &2))
 end
 `)
 	if len(errs) != 0 {

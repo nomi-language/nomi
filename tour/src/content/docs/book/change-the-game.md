@@ -3,202 +3,518 @@ title: "17. Change the game"
 description: "Learn Programming with Nomi, chapter 17: plan a change to the game, write its rule with tests, and put it in."
 ---
 
-The game of [chapter 16](/book/a-small-game/#a-star-to-catch) works, and
-it is small: one ship, one star, a score. In this chapter you change it:
-first one change worked through from start to finish, then changes of your
-own.
+The game of [chapter 16](/book/a-small-game/) works, and its seven tests
+pass. In this chapter you change it: one change from start to finish,
+then two more the same way. Each change starts with its tests.
 
 ## Plan a change
 
-A change goes better when you know what it touches before you type. For
-each change, answer these questions first. The example is walls: the ship
-should stop at the edge of the canvas and not fly out of it.
+A change goes better when you know what it touches before you type.
+Answer these questions first. The example is the walls: numbers worked
+out by hand for a screen 400 wide and 300 high, which a smaller screen
+would leave behind.
 
-1. **Say what should happen, in a sentence.** "A ship that goes past an
-   edge is put back on the edge."
+1. **Say what should happen, in a sentence.** "The walls come from the
+   screen's size, and a narwhal past a wall is put back on it."
 2. **Ask what the game has to remember.** Anything it must know next tick
-   goes in the state. Walls need nothing new: the ship's place is already
-   there.
-3. **Find the function the change belongs in.** The ship moves in `step`,
-   so the rule goes in `step`, right after the ship is steered.
+   goes in the state. Walls need nothing new.
+3. **Find where the change belongs.** The sea floor, the walls and the
+   words at the top all use the size, and they are in two files. So the
+   size goes in a third, `screen.nomi`, that both import.
 4. **Write the rule as a small function with tests.** A rule you can test
-   on its own is a rule you can trust inside the game.
+   on its own is a rule you can trust inside the game. A test of the old
+   rule changes before the code does.
 5. **Put it in, and play.** Press **Play** and try to break it.
 
 ## The game to start from
 
-This is the game from [chapter 16](/book/a-small-game/#a-star-to-catch).
-Press **Play**, click the picture and fly the ship off the right edge. It
-keeps going, and you have to fly it back.
+Press **Play**, click the picture and swim into each wall. Then find the
+walls in `Narwhal.steered`: three numbers, and four `if`s that stop the
+narwhal at them. Their test, "the narwhal stays in the arena", expects
+the narwhal at 188.
 
 ```nomi-run
 // FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    narwhal.{Narwhal, Place}
 end
 
 struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+
+    // A sand dollar in reach is picked up, and the next one lies somewhere
+    // else.
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        across = game.sand_dollar.x - narwhal.place.x
+        up = game.sand_dollar.y - narwhal.place.y
+
+        if across < 25 and across > -25 and up < 25 and up > -25 then
+            next = Place{
+                x: Float.remainder(game.sand_dollar.x + 280, 300) - 150,
+                y: Float.remainder(game.sand_dollar.y + 190, 200) - 100,
+            }
+
+            {..game, sand_dollar: next, dollars: game.dollars + 1}
+        else
+            game
+        end
+    end
 end
 
 fn main()
-    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
-
-    canvas.run(start, step, scene)
+    canvas.run(fresh(), step, scene)
 end
 
+fn fresh() -> Game
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+    }
+end
+
+// One tick of the game.
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: steered(game.ship, input)}
+    narwhal = Narwhal.steered(game.narwhal, input)
 
-    if has_caught?(moved) then scored(moved) else moved
+    cleared = Game.gathered(game, narwhal)
+
+    {..cleared, narwhal:}
 end
 
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
+// The picture of the game.
 fn scene(game: Game) -> Picture
     [
-        space.sky(),
-        Star.draw(game.star),
-        Ship.draw(game.ship),
-        draw_score(game.score),
+        floor(),
+        draw_sand_dollar(game.sand_dollar),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
     ]
     |> picture.group()
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn floor() -> Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 
-// FILE: space.nomi
-import std::picture.{self, Picture}
+fn draw_sand_dollar(place: Place) -> Picture
+    picture.circle(4)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> Place.moved_to(place)
+end
 
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
+fn draw_top(game: Game) -> Picture
+    picture.text("Sand dollars: ${game.dollars}")
+    |> picture.scale(45%)
+    |> picture.fill(.White)
+    |> picture.move(130, 136)
+end
 
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
 
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
 
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
+// FILE: narwhal.nomi
+//# The narwhal the player steers: where it is, how it swims, and its picture.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    age:    Int
+    stroke: Int
+    facing: Float
+    speed:  Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            age:    0,
+            stroke: 0,
+            facing: 1,
+            speed:  2.5,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        // The walls. The screen is 400 wide and 300 high. The narwhal keeps
+        // its nose and tail inside it, and leaves the top row for the words.
+        side: Float = 188
+        top: Float = 118
+        bottom: Float = -138
+
+        // The keys say how fast to go.
+        across = axis(
+            down?(input, .ArrowRight) or down?(input, .D),
+            down?(input, .ArrowLeft) or down?(input, .A),
+        )
+
+        up = axis(
+            down?(input, .ArrowUp) or down?(input, .W),
+            down?(input, .ArrowDown) or down?(input, .S),
+        )
+
+        drift = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+
+        // Past a wall, the narwhal stops at it.
+        x = narwhal.place.x + drift.across
+        y = narwhal.place.y + drift.up
+        capped_x = if x > side then side else x
+        capped_y = if y > top then top else y
+
+        // The tail beats only while the narwhal moves.
+        beat = if across != 0 or up != 0 then 1 else 0
+
+        {
+            ..narwhal,
+            place: Place{
+                x: if capped_x < -side then -side else capped_x,
+                y: if capped_y < bottom then bottom else capped_y,
+            },
+            drift:,
+            age:    narwhal.age + 1,
+            stroke: narwhal.stroke + beat,
+            facing: if across == 0 then narwhal.facing else across,
+        }
+    end
+
+    // The narwhal faces the way it last swam across: right or left.
+    fn draw(narwhal: Narwhal) -> Picture
+        shape =
+            [
+                tail(narwhal.stroke),
+                tusk(),
+                body(narwhal.stroke),
+                flipper(narwhal.stroke),
+                eye(narwhal.age),
+            ]
+            |> picture.group()
+
+        shown = if narwhal.facing < 0 then picture.flip(shape) else shape
+
+        Place.moved_to(shown, narwhal.place)
     end
 end
 
-struct Star
+// A point in the arena.
+struct Place
     x: Float
     y: Float
 
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
     end
 end
 
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+end
+
+// 1 when `forward` is held, -1 for `back`, 0 for both or neither.
+fn axis(forward: Bool, back: Bool) -> Float
+    ahead = if forward then 1.0 else 0.0
+    behind = if back then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
+end
+
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // Each point of the body at rest, pulled by the curl at its place.
+    picture.curve([
+        (11,    0 + curl(11, pull)),
+        (8,     6.5 + curl(8, pull)),
+        (1,     9.5 + curl(1, pull)),
+        (-8,    8.5 + curl(-8, pull)),
+        (-16,   5.5 + curl(-16, pull)),
+        (-23,   3.5 + curl(-23, pull)),
+        (-23.5, 1 + curl(-23.5, pull)),
+        (-17,   -2.5 + curl(-17, pull)),
+        (-8,    -7 + curl(-8, pull)),
+        (1,     -9 + curl(1, pull)),
+        (8,     -6.5 + curl(8, pull)),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "a held arrow or letter key moves the narwhal its speed that way"
+    right = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+    up = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.W]})
+
+    assert right.place == Place{x: 2.5, y: 0}
+    assert up.place == Place{x: 0, y: 2.5}
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == 188
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
 end
 ```
 <!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok a held arrow or letter key moves the narwhal its speed that way
+ok the narwhal stays in the arena
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok the tail beats only while the narwhal moves
+test result: ok. 7 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
+Move{x: 0.0, y: 0.0}
 Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -37.5}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
+Move{x: 0.0, y: 0.0}
 Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -37.5}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 reads input
 -->
 
 ## A change from start to finish
 
-Here is the walls change, done by the plan above.
-
 ### The rule, with its tests
 
-The program below draws nothing. It has the rule and three tests for it.
-Press **Run** and read the report.
+This program draws nothing. `screen.nomi` holds the size, and `main.nomi`
+the rule and two tests. Press **Run**.
 
 ```nomi-run
 // FILE: main.nomi
-import space.Ship
-
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
+import screen
 
 fn between(n: Float, low: Float, high: Float) -> Float
     capped = if n > high then high else n
@@ -206,61 +522,47 @@ fn between(n: Float, low: Float, high: Float) -> Float
     if capped < low then low else capped
 end
 
-test "a ship past the right wall is put back on it"
-    ship = Ship{x: 400, y: 0, speed: 4}
-
-    assert kept_in(ship).x == 155
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
 end
 
-test "a ship below the floor is put back on it"
-    ship = Ship{x: 0, y: -300, speed: 4}
+test "a narwhal past a wall is put back on it"
+    side = screen.wide / 2 - 12
 
-    assert kept_in(ship).y == -140
+    assert between(500, -side, side) == side
+    assert between(-500, -side, side) == -side
 end
 
-test "a ship in the middle stays where it is"
-    ship = Ship{x: 10, y: 20, speed: 4}
-
-    assert kept_in(ship) == ship
-end
-
-// FILE: space.nomi
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
-end
+// FILE: screen.nomi
+once wide: Float = 400
+once high: Float = 300
 ```
 <!-- expect
-ok a ship past the right wall is put back on it
-ok a ship below the floor is put back on it
-ok a ship in the middle stays where it is
-test result: ok. 3 passed, 0 failed
+ok between keeps a number inside its limits
+ok a narwhal past a wall is put back on it
+test result: ok. 2 passed, 0 failed
 -->
 
+- `once wide: Float = 400` names a value at the top of a file, outside
+  any function. Another file reads it as `screen.wide`.
 - `between` hands back `n`, or `low` if `n` is under it, or `high` if `n`
-  is over it. It does that in two questions: first cap the number at
-  `high`, then lift it to `low`.
-- `kept_in` makes a copy of the ship with its `x` and its `y` each put
-  through `between`. The numbers are the edges of the canvas, less half
-  the ship, so the whole ship stays in view.
-
-The third test compares two whole ships with `==`. Two structs are equal
-when every field is equal.
+  is over it: first it caps the number at `high`, then lifts it to `low`.
+- The right wall is half the screen's width, less 12, so the nose and the
+  tail stay inside. For a width of 400, that is 188.
 
 ### Predict it
 
-Before the rule goes into the game, try `between` by hand. This program
-draws nothing. It asks where four numbers end up between the left wall,
--155, and the right wall, 155. Decide the four numbers, then press
-**Show me**.
+This program asks where four numbers end up between the left wall, -188,
+and the right wall, 188. Decide, then press **Show me**.
 
 ```nomi-run predict
 fn main()
-    dbg between(0, -155, 155)
-    dbg between(155, -155, 155)
-    dbg between(160, -155, 155)
-    dbg between(-400, -155, 155)
+    dbg between(0, -188, 188)
+    dbg between(188, -188, 188)
+    dbg between(190, -188, 188)
+    dbg between(-500, -188, 188)
 end
 
 fn between(n: Float, low: Float, high: Float) -> Float
@@ -270,253 +572,1135 @@ fn between(n: Float, low: Float, high: Float) -> Float
 end
 ```
 <!-- expect
-dbg line 2: between(0, -155, 155) = 0.0
-dbg line 3: between(155, -155, 155) = 155.0
-dbg line 4: between(160, -155, 155) = 155.0
-dbg line 5: between(-400, -155, 155) = -155.0
+dbg line 2: between(0, -188, 188) = 0.0
+dbg line 3: between(188, -188, 188) = 188.0
+dbg line 4: between(190, -188, 188) = 188.0
+dbg line 5: between(-500, -188, 188) = -188.0
 -->
 
-The answers are 0.0, 155.0, 155.0 and -155.0. A number between the walls
-comes back as it was, and so does a number on a wall. A number past a
-wall comes back as that wall, however far past it was.
+The answers are 0.0, 188.0, 188.0 and -188.0. A number past a wall comes
+back as that wall, however far past it was.
 
 ### Into the game
 
-`kept_in` and `between` are copied into the game below, and one line of
-`step` has changed: the steered ship goes through `kept_in` before it is
-kept. Press **Play** and fly at each edge.
+The test of the walls changes first. It expected 188, a number worked out
+by hand, and now it asks the rule where the right wall is:
+
+```nomi
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+```
+
+The test of `between` joins it in `narwhal.nomi`. Then the code: in the
+game below, `screen.nomi` also holds the sea floor, and the words at the
+top are placed from the size. `Narwhal.steered` works out the walls from
+the size, and two calls of `between` take the place of the four `if`s.
+
+Press **Play** and swim at each wall. Then, in `screen.nomi`, change
+`wide` to 300. The floor narrows, the narwhal stops at the new walls and
+the tests still pass. With the old code, the test of the walls would fail
+now: the narwhal would stop at 188, past the new wall at 138. Change
+`wide` back.
 
 ```nomi-run
 // FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Input}
     std::picture.{self, Picture}
-    space.{self, Ship, Star}
+    narwhal.{Narwhal, Place}
+    screen
 end
 
 struct Game
-    ship:  Ship
-    star:  Star
-    score: Int
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+
+    // A sand dollar in reach is picked up, and the next one lies somewhere
+    // else.
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        across = game.sand_dollar.x - narwhal.place.x
+        up = game.sand_dollar.y - narwhal.place.y
+
+        if across < 25 and across > -25 and up < 25 and up > -25 then
+            next = Place{
+                x: Float.remainder(game.sand_dollar.x + 280, 300) - 150,
+                y: Float.remainder(game.sand_dollar.y + 190, 200) - 100,
+            }
+
+            {..game, sand_dollar: next, dollars: game.dollars + 1}
+        else
+            game
+        end
+    end
 end
 
 fn main()
-    start = Game{ship: Ship{x: -120, y: -60, speed: 4}, star: Star{x: 100, y: 60}, score: 0}
-
-    canvas.run(start, step, scene)
+    canvas.run(fresh(), step, scene)
 end
 
+fn fresh() -> Game
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+    }
+end
+
+// One tick of the game.
 fn step(game: Game, input: Input) -> Game
-    moved = {..game, ship: kept_in(steered(game.ship, input))}
+    narwhal = Narwhal.steered(game.narwhal, input)
 
-    if has_caught?(moved) then scored(moved) else moved
+    cleared = Game.gathered(game, narwhal)
+
+    {..cleared, narwhal:}
 end
 
-fn kept_in(ship: Ship) -> Ship
-    {..ship, x: between(ship.x, -155, 155), y: between(ship.y, -140, 120)}
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-
-fn steered(ship: Ship, input: Input) -> Ship
-    right = if key_down?(input, .ArrowRight) then ship.speed else 0
-    left = if key_down?(input, .ArrowLeft) then ship.speed else 0
-    up = if key_down?(input, .ArrowUp) then ship.speed else 0
-    down = if key_down?(input, .ArrowDown) then ship.speed else 0
-
-    {..ship, x: ship.x + right - left, y: ship.y + up - down}
-end
-
-fn key_down?(input: Input, key: Key) -> Bool
-    Set.contains?(input.keys, key)
-end
-
-fn has_caught?(game: Game) -> Bool
-    near_x? = game.star.x > game.ship.x - 50 and game.star.x < game.ship.x + 50
-    near_y? = game.star.y > game.ship.y - 30 and game.star.y < game.ship.y + 30
-
-    near_x? and near_y?
-end
-
-fn scored(game: Game) -> Game
-    {..game, star: next_star(game.star), score: game.score + 1}
-end
-
-fn next_star(star: Star) -> Star
-    Star{x: Float.remainder(star.x + 280, 300) - 150, y: Float.remainder(star.y + 190, 200) - 100}
-end
-
+// The picture of the game.
 fn scene(game: Game) -> Picture
     [
-        space.sky(),
-        Star.draw(game.star),
-        Ship.draw(game.ship),
-        draw_score(game.score),
+        screen.floor(),
+        draw_sand_dollar(game.sand_dollar),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
     ]
     |> picture.group()
 end
 
-fn draw_score(score: Int) -> Picture
-    picture.text("Score: ${score}")
-    |> picture.fill(.White)
-    |> picture.move(0, 125)
+fn draw_sand_dollar(place: Place) -> Picture
+    picture.circle(4)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> Place.moved_to(place)
 end
 
-// FILE: space.nomi
-import std::picture.{self, Picture}
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
 
-struct Ship
-    x:     Float
-    y:     Float
-    speed: Float
+fn draw_top(game: Game) -> Picture
+    picture.text("Sand dollars: ${game.dollars}")
+    |> picture.scale(45%)
+    |> picture.fill(.White)
+    |> picture.move(screen.wide / 2 - 70, row)
+end
 
-    fn draw(ship: Ship) -> Picture
-        dome =
-            picture.circle(20)
-            |> picture.fill(.White)
-            |> picture.move(0, 10)
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
 
-        body =
-            picture.rectangle(90, 20)
-            |> picture.fill(.Gray)
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
 
-        [dome, body]
-        |> picture.group()
-        |> picture.move(ship.x, ship.y)
+// FILE: narwhal.nomi
+//# The narwhal the player steers: where it is, how it swims, and its picture.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    age:    Int
+    stroke: Int
+    facing: Float
+    speed:  Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            age:    0,
+            stroke: 0,
+            facing: 1,
+            speed:  2.5,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go.
+        across = axis(
+            down?(input, .ArrowRight) or down?(input, .D),
+            down?(input, .ArrowLeft) or down?(input, .A),
+        )
+
+        up = axis(
+            down?(input, .ArrowUp) or down?(input, .W),
+            down?(input, .ArrowDown) or down?(input, .S),
+        )
+
+        drift = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+
+        // The tail beats only while the narwhal moves.
+        beat = if across != 0 or up != 0 then 1 else 0
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            age:    narwhal.age + 1,
+            stroke: narwhal.stroke + beat,
+            facing: if across == 0 then narwhal.facing else across,
+        }
+    end
+
+    // The narwhal faces the way it last swam across: right or left.
+    fn draw(narwhal: Narwhal) -> Picture
+        shape =
+            [
+                tail(narwhal.stroke),
+                tusk(),
+                body(narwhal.stroke),
+                flipper(narwhal.stroke),
+                eye(narwhal.age),
+            ]
+            |> picture.group()
+
+        shown = if narwhal.facing < 0 then picture.flip(shape) else shape
+
+        Place.moved_to(shown, narwhal.place)
     end
 end
 
-struct Star
+// A point in the arena.
+struct Place
     x: Float
     y: Float
 
-    fn draw(star: Star) -> Picture
-        picture.circle(8)
-        |> picture.fill(.Yellow)
-        |> picture.move(star.x, star.y)
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
     end
 end
 
-fn sky() -> Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Black)
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+// 1 when `forward` is held, -1 for `back`, 0 for both or neither.
+fn axis(forward: Bool, back: Bool) -> Float
+    ahead = if forward then 1.0 else 0.0
+    behind = if back then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
+end
+
+fn swing(tick: Int) -> Float
+    step = Int.remainder(tick, 40)
+
+    if step < 20 then
+        Int.to_float(step) - 10
+    else
+        30 - Int.to_float(step)
+    end
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // Each point of the body at rest, pulled by the curl at its place.
+    picture.curve([
+        (11,    0 + curl(11, pull)),
+        (8,     6.5 + curl(8, pull)),
+        (1,     9.5 + curl(1, pull)),
+        (-8,    8.5 + curl(-8, pull)),
+        (-16,   5.5 + curl(-16, pull)),
+        (-23,   3.5 + curl(-23, pull)),
+        (-23.5, 1 + curl(-23.5, pull)),
+        (-17,   -2.5 + curl(-17, pull)),
+        (-8,    -7 + curl(-8, pull)),
+        (1,     -9 + curl(1, pull)),
+        (8,     -6.5 + curl(8, pull)),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "a held arrow or letter key moves the narwhal its speed that way"
+    right = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+    up = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.W]})
+
+    assert right.place == Place{x: 2.5, y: 0}
+    assert up.place == Place{x: 0, y: 2.5}
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the sea floor drawn on it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
 end
 ```
 <!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok between keeps a number inside its limits
+ok a held arrow or letter key moves the narwhal its speed that way
+ok the narwhal stays in the arena
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok the tail beats only while the narwhal moves
+test result: ok. 8 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
+Move{x: 0.0, y: 0.0}
 Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -37.5}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 100.0, y: 60.0}
-Circle{radius: 8.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: -120.0, y: -60.0}
+Move{x: 0.0, y: 0.0}
 Save
-Move{x: 0.0, y: 10.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -37.5}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
-Rectangle{width: 90.0, height: 20.0, fill: Paint{red: 128, green: 128, blue: 128}, outline: None}
 Restore
 Save
-Move{x: 0.0, y: 125.0}
-Text{words: "Score: 0", fill: Paint{red: 255, green: 255, blue: 255}, outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
 Restore
 reads input
 -->
 
-Nothing else in the game had to change. `has_caught?`, `scored` and `scene`
-never knew where the ship came from.
+## Two more changes
 
-## Changes to try
+### A smoother swing
 
-Each of these is a change you can plan with the five questions. They are
-in order, easiest first.
+The tail turns sharply at each end of its swing, where a real tail slows
+down. The change belongs in `swing`, and its test has been in the game
+since chapter 12: the tail's two ends, its middle, and that it comes back
+after 40 ticks. In `narwhal.nomi` above, make `swing` this:
 
-- **A different ship.** Open `space.nomi` and change `Ship.draw`: other
-  colors, a wider body, a second dome. Nothing in `main.nomi` changes.
-- **A faster ship.** One number in `main`.
-- **A ship that speeds up.** The more stars it has caught, the faster it
-  flies. `scored` makes the new game after a catch: it can make a new
-  ship there, too.
-- **A star worth more.** Catching a star near the top of the canvas adds
-  2. `scored` knows where the star was.
-- **A second star.** The game has to remember two stars, so `Game` gets
-  another field, `scene` draws both, and `step` has to ask about each.
-  Start with the question "which functions say `game.star`?"
-- **A countdown.** The game has to remember how many ticks are left: a
-  new field that `step` makes one smaller each tick. When it reaches 0,
-  `step` hands the game back unchanged, and `scene` can say "Time is up".
+```nomi
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+```
+
+A turn is once round, and 40 ticks make one turn. `Angle.cos` gives the
+cosine of how far round you are, which goes smoothly from 1 to -1 halfway
+round and back. Times -10, that is a swing from -10 to 10 and back.
+
+The test still passes. You changed how a function works, and it shows the
+function still does the same job. The middle is checked with
+`Float.equal_within?(swing(10), 0, 0.001)`, which asks whether two numbers
+are within 0.001 of each other. The cosine's answer there is a tiny bit
+off 0.
+
+### A narwhal that glides
+
+Let go of the keys, and the narwhal stops dead. It should glide. The game
+already remembers how fast it goes, in `drift`, so the rule belongs to
+`Drift`: `Drift.eased` moves the drift a share of the way to the one the
+keys ask for, so the narwhal speeds up gently and slows down gently.
+
+The tests come first again. The test of the keys says one tick moves the
+narwhal its whole speed, and a narwhal that glides does not. That test
+goes, and one that asks for the glide takes its place: the second tick
+takes the narwhal farther than the first.
+
+```nomi
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+```
+
+`eased` gets a test of its own, after the test of `between`. It asks for
+`50%`, half the way. A `%` after a number means percent, as in
+`picture.scale(50%)` in [chapter 2](/book/color-and-place/).
+
+```nomi
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+```
+
+Gliding, the narwhal moves with no key held, so the tail's beat now asks
+the drift instead of the keys. Its test does not change, and it still
+passes.
+
+This is the game with all three changes. Press **Play**, then let go of
+the keys.
+
+```nomi-run
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    narwhal.{Narwhal, Place}
+    screen
+end
+
+struct Game
+    narwhal:     Narwhal
+    sand_dollar: Place
+    dollars:     Int
+
+    // A sand dollar in reach is picked up, and the next one lies somewhere
+    // else.
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        across = game.sand_dollar.x - narwhal.place.x
+        up = game.sand_dollar.y - narwhal.place.y
+
+        if across < 25 and across > -25 and up < 25 and up > -25 then
+            next = Place{
+                x: Float.remainder(game.sand_dollar.x + 280, 300) - 150,
+                y: Float.remainder(game.sand_dollar.y + 190, 200) - 100,
+            }
+
+            {..game, sand_dollar: next, dollars: game.dollars + 1}
+        else
+            game
+        end
+    end
+end
+
+fn main()
+    canvas.run(fresh(), step, scene)
+end
+
+fn fresh() -> Game
+    Game{
+        narwhal:     Narwhal.new(),
+        sand_dollar: Place{x: 100, y: 60},
+        dollars:     0,
+    }
+end
+
+// One tick of the game.
+fn step(game: Game, input: Input) -> Game
+    narwhal = Narwhal.steered(game.narwhal, input)
+
+    cleared = Game.gathered(game, narwhal)
+
+    {..cleared, narwhal:}
+end
+
+// The picture of the game.
+fn scene(game: Game) -> Picture
+    [
+        screen.floor(),
+        draw_sand_dollar(game.sand_dollar),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+    ]
+    |> picture.group()
+end
+
+fn draw_sand_dollar(place: Place) -> Picture
+    picture.circle(4)
+    |> picture.fill(.Rgb((240, 225, 190)))
+    |> Place.moved_to(place)
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw_top(game: Game) -> Picture
+    picture.text("Sand dollars: ${game.dollars}")
+    |> picture.scale(45%)
+    |> picture.fill(.White)
+    |> picture.move(screen.wide / 2 - 70, row)
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    game = fresh()
+    near = {..Narwhal.new(), place: Place{x: 90, y: 60}}
+    gathered = Game.gathered(game, near)
+
+    assert gathered.dollars == 1
+    assert gathered.sand_dollar != game.sand_dollar
+    assert Game.gathered(game, Narwhal.new()) == game
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: where it is, how it swims, and its picture.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    age:    Int
+    stroke: Int
+    facing: Float
+    speed:  Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            age:    0,
+            stroke: 0,
+            facing: 1,
+            speed:  2.5,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(
+            down?(input, .ArrowRight) or down?(input, .D),
+            down?(input, .ArrowLeft) or down?(input, .A),
+        )
+
+        up = axis(
+            down?(input, .ArrowUp) or down?(input, .W),
+            down?(input, .ArrowDown) or down?(input, .S),
+        )
+
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        // The tail beats only while the narwhal moves faster than 0.2 a
+        // tick: while the drift's square is more than 0.2's.
+        beat = if drift.across * drift.across + drift.up * drift.up > 0.2 * 0.2 then 1 else 0
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            age:    narwhal.age + 1,
+            stroke: narwhal.stroke + beat,
+            facing: if across == 0 then narwhal.facing else across,
+        }
+    end
+
+    // The narwhal faces the way it last swam across: right or left.
+    fn draw(narwhal: Narwhal) -> Picture
+        shape =
+            [
+                tail(narwhal.stroke),
+                tusk(),
+                body(narwhal.stroke),
+                flipper(narwhal.stroke),
+                eye(narwhal.age),
+            ]
+            |> picture.group()
+
+        shown = if narwhal.facing < 0 then picture.flip(shape) else shape
+
+        Place.moved_to(shown, narwhal.place)
+    end
+end
+
+// A point in the arena.
+struct Place
+    x: Float
+    y: Float
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+// 1 when `forward` is held, -1 for `back`, 0 for both or neither.
+fn axis(forward: Bool, back: Bool) -> Float
+    ahead = if forward then 1.0 else 0.0
+    behind = if back then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, key: Key) -> Bool
+    Set.contains?(input.keys, key)
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // Each point of the body at rest, pulled by the curl at its place.
+    picture.curve([
+        (11,    0 + curl(11, pull)),
+        (8,     6.5 + curl(8, pull)),
+        (1,     9.5 + curl(1, pull)),
+        (-8,    8.5 + curl(-8, pull)),
+        (-16,   5.5 + curl(-16, pull)),
+        (-23,   3.5 + curl(-23, pull)),
+        (-23.5, 1 + curl(-23.5, pull)),
+        (-17,   -2.5 + curl(-17, pull)),
+        (-8,    -7 + curl(-8, pull)),
+        (1,     -9 + curl(1, pull)),
+        (8,     -6.5 + curl(8, pull)),
+    ])
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Narwhal.steered(Narwhal.new(), canvas.idle)
+    moving = Narwhal.steered(Narwhal.new(), {..canvas.idle, keys: [.ArrowRight]})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the sea floor drawn on it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+```
+<!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok between keeps a number inside its limits
+ok an eased drift goes a share of the way
+ok the narwhal glides: it speeds up over several ticks
+ok the narwhal stays in the arena
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok the tail beats only while the narwhal moves
+test result: ok. 9 passed, 0 failed
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 100.0, y: 60.0}
+Circle{radius: 4.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Save
+Move{x: 130.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+reads input
+-->
 
 ## When it does not work
 
-You will get stuck, as every programmer does. These are the tools you
-have.
-
-- **Read the first message.** It names the file and the line. The ones
-  from this part: a field left out or misspelled
-  ([chapter 13](/book/a-thing-with-parts/#change-it)), and a name that is
-  never used, which wants an underscore
-  ([chapter 15](/book/remembering/)).
-- **Print a value.** Put `dbg` in front of what you are not sure of,
-  press **Play**, and drag the slider to the tick where it goes wrong
-  ([chapter 8](/book/time-is-a-number/#look-at-a-value-as-it-changes)).
-- **Test the rule on its own.** If a rule is hard to see in the game,
-  take it out into a small function and write a test for it, as this
-  chapter did for the walls
-  ([chapter 12](/book/checking-your-work/)).
-- **Make one change at a time.** When something breaks, the last thing
-  you changed is where to look.
+- **Read the first message.** It names the line.
+- **Print a value.** Put `dbg` in front of it and drag the slider to the
+  tick where it goes wrong ([chapter 8](/book/time-is-a-number/#look-at-a-value-as-it-changes)).
+- **Test the rule on its own,** as this chapter did for the walls.
+- **Make one change at a time,** so that when something breaks, you know
+  where to look.
 
 ## What you learned in Part 2
 
-- A picture moves when it is drawn again each **tick**, from a number
-  that counts them ([chapter 8](/book/time-is-a-number/)).
-- `Int.remainder` gives a **remainder**, which makes a number go round and round
+- A picture moves when it is drawn again each **tick**
+  ([chapter 8](/book/time-is-a-number/)).
+- A **remainder** makes a number go round and round
   ([chapter 9](/book/round-and-round/)).
-- `if` chooses between two values, by a question that is `True` or
-  `False` ([chapter 10](/book/decisions/)).
-- `and`, `or` and `not` join questions into bigger ones
-  ([chapter 11](/book/and-or-not/)).
+- `if` chooses between two values ([chapter 10](/book/decisions/)).
+- `and`, `or` and `not` join questions ([chapter 11](/book/and-or-not/)).
 - A **test** checks a function for you, every time
   ([chapter 12](/book/checking-your-work/)).
 - A **struct** puts several values together under one name
   ([chapter 13](/book/a-thing-with-parts/)).
 - **Refactoring** changes how a program is written and not what it does,
-  and a program can be sorted into **modules**
+  and **modules** sort it into files
   ([chapter 14](/book/more-than-one-file/)).
 - A **state** is what a program remembers from one tick to the next
   ([chapter 15](/book/remembering/)).
-- A program can read its **input**, and then it does something different
-  each time it runs ([chapter 16](/book/a-small-game/)).
+- A program can read its **input** ([chapter 16](/book/a-small-game/)).
+- A change goes in by a plan, its rule tested first. Tests let you change
+  how a function works and know it still does its job.
 
-The Language Tour covers these ideas in full, for readers who have
-programmed before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),
-[Testing](/testing/) and [Modules & Imports](/modules-and-imports/). It
-moves faster than this book, and you do not need it to go on.
+The Language Tour covers these ideas for readers who have programmed
+before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),
+[Testing](/testing/) and [Modules & Imports](/modules-and-imports/).
 
-Next: [A list of rocks](/book/a-list-of-rocks/), the first chapter of
-Part 3, where rocks fall through the sky.
+Next: [chapter 18](/book/a-list-of-crabs/), the first chapter of Part 3,
+where a list of crabs walks across the arena.

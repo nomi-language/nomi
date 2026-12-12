@@ -4,13 +4,14 @@ import "testing"
 
 // A pipeline is written across lines when a stage starts on a line after the
 // one the stage before it ends on. A stage written across lines does not
-// make it so: `x |> dbg f(P{...})` is written `x |> f(P{...}) |> dbg`, the
-// `|> dbg` on the line the literal closes, and the next format keeps it.
+// make it so: `x |> assert f(P{...})` is written `x |> f(P{...}) |> assert`,
+// the `|> assert` on the line the literal closes, and the next format keeps
+// it.
 func TestFormat_StageAfterStackedStageKeepsItsLine(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{
-			"fn main()\n    g = 5 |> dbg double(P{\n        a: 1,\n        b: 2,\n    })\nend\n",
-			"fn main()\n    g = 5 |> double(P{\n        a: 1,\n        b: 2,\n    }) |> dbg\nend\n",
+			"fn main()\n    g = 5 |> assert double(P{\n        a: 1,\n        b: 2,\n    })\nend\n",
+			"fn main()\n    g = 5 |> double(P{\n        a: 1,\n        b: 2,\n    }) |> assert\nend\n",
 		},
 		{
 			"fn main()\n    k = s |> case (P{\n        a: 1,\n        b: 2,\n    })\n        _ -> 1\n    end\nend\n",

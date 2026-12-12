@@ -1665,7 +1665,7 @@ func (k *KeptLowering) Encode() []byte {
 			w.uv(uint64(r.Col))
 			w.str(r.Type)
 			w.str(r.Rule)
-			w.str(r.TryFrom)
+			w.str(r.OptionFrom)
 			w.str(r.Key)
 			w.str(r.Instances)
 			w.strs(r.Bounds)
@@ -1758,7 +1758,7 @@ func DecodeKeptLowering(data []byte) (k *KeptLowering, err error) {
 			if r.flag() {
 				u.RuleChecks = append(u.RuleChecks, j)
 			}
-			u.Rules = append(u.Rules, SubtypeRuleSite{Path: r.str(), Line: int(r.uv()), Col: int(r.uv()), Type: r.str(), Rule: r.str(), TryFrom: r.str(),
+			u.Rules = append(u.Rules, SubtypeRuleSite{Path: r.str(), Line: int(r.uv()), Col: int(r.uv()), Type: r.str(), Rule: r.str(), OptionFrom: r.str(),
 				Key: r.str(), Instances: r.str(), Bounds: r.strs(), Unchecked: r.str()})
 		}
 		k.Units = append(k.Units, u)
@@ -1926,7 +1926,7 @@ func (w keptWriter) subtype(kr KeptSubtype) {
 	for i, st := range s.Steps {
 		w.str(st.Type)
 		w.str(st.Rule)
-		w.str(st.TryFrom)
+		w.str(st.OptionFrom)
 		w.str(st.Key)
 		w.str(st.Of)
 		w.flag(slices.Contains(kr.Checks, i))
@@ -1974,7 +1974,7 @@ func (r *keptReader) subtype() KeptSubtype {
 	}
 	n := r.count()
 	for i := 0; i < n && r.err == nil; i++ {
-		st := SubtypeSiteStep{Type: r.str(), Rule: r.str(), TryFrom: r.str(), Key: r.str(), Of: r.str()}
+		st := SubtypeSiteStep{Type: r.str(), Rule: r.str(), OptionFrom: r.str(), Key: r.str(), Of: r.str()}
 		if r.flag() {
 			kr.Checks = append(kr.Checks, i)
 		}

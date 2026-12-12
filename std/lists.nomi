@@ -139,7 +139,7 @@ pub host type List<T>
     /// knows is in range, `List.remove_at(list, index)!` returns the list and
     /// traps on any other index.
     //! assert List.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
-    //! assert List.remove_at(["a", "b", "c"], 0)! == ["b", "c"]
+    //! assert must List.remove_at(["a", "b", "c"], 0) == ["b", "c"]
     //! assert List.remove_at(["a", "b", "c"], 3) == None
     //
     pub host fn remove_at<T>(list: List<T>, index: Int) -> Option<List<T>>
@@ -186,7 +186,7 @@ pub host type List<T>
     //
     pub fn remove<T>(list: List<T>, value: T) -> List<T> where T: Equatable
         case Iter.find_index(list, fn item -> item == value)
-            Some(index) -> List.remove_at(list, index)!
+            Some(index) -> must List.remove_at(list, index)
             None        -> list
         end
     end
@@ -270,7 +270,7 @@ end
 // `list` with `item` at `index`, after `before` reversed.
 fn insert_run<T>(list: List<T>, index: Int, item: T, before: List<T>) -> Option<NonEmptyList<T>>
     if index == 0 then
-        return Some(NonEmptyList.unchecked(List.concat(Iter.reverse(before), [item, ..list])))
+        return NonEmptyList.option_from(List.concat(Iter.reverse(before), [item, ..list]))
     end
 
     case list
@@ -407,7 +407,7 @@ end
 /// A List with at least one element, so its first, last, largest and
 /// smallest elements are plain values, not `Option`s. A literal is checked
 /// when the program is compiled, so `[]` where a NonEmptyList is expected is
-/// an error before the program runs; `NonEmptyList.try_from(xs)` checks a
+/// an error before the program runs; `NonEmptyList.option_from(xs)` checks a
 /// List computed at run time, and `NonEmptyList.of(first, rest)` builds one
 /// that cannot fail. A NonEmptyList is a List and passes wherever one is
 /// expected; a NonEmptyList<Circle> passes as a NonEmptyList<Shape> when
@@ -418,8 +418,8 @@ end
 //! assert List.length(scores) == 3
 //!
 //! none: List<Int> = []
-//! assert NonEmptyList.try_from(none) == None
-//! assert NonEmptyList.try_from([1]) == Some([1])
+//! assert NonEmptyList.option_from(none) == None
+//! assert NonEmptyList.option_from([1]) == Some([1])
 //
 pub subtype NonEmptyList<T> List<T>
     when fn list -> not Iter.empty?(list)
@@ -430,21 +430,21 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.of("a", []) == ["a"]
     //
     pub fn of<T>(first: T, rest: List<T>) -> NonEmptyList<T>
-        NonEmptyList.unchecked([first, ..rest])
+        must NonEmptyList.option_from([first, ..rest])
     end
 
     /// The first element.
     //! assert NonEmptyList.first([4, 5]) == 4
     //
     pub fn first<T>(list: NonEmptyList<T>) -> T
-        List.first(list)!
+        must List.first(list)
     end
 
     /// The last element.
     //! assert NonEmptyList.last([4, 5]) == 5
     //
     pub fn last<T>(list: NonEmptyList<T>) -> T
-        Iter.last(list)!
+        must Iter.last(list)
     end
 
     /// The first `n` elements, or all of them when there are fewer; at least
@@ -452,7 +452,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.take([4, 5, 6], 2) == [4, 5]
     //
     pub fn take<T>(list: NonEmptyList<T>, n: PositiveInt) -> NonEmptyList<T>
-        NonEmptyList.unchecked(List.slice(list, 0, n))
+        must NonEmptyList.option_from(List.slice(list, 0, n))
     end
 
     /// The last `n` elements in their order, or all of them when there are
@@ -462,7 +462,7 @@ pub subtype NonEmptyList<T> List<T>
     //
     pub fn take_last<T>(list: NonEmptyList<T>, n: PositiveInt) -> NonEmptyList<T>
         count = List.length(list)
-        NonEmptyList.unchecked(List.slice(list, count - n, count))
+        must NonEmptyList.option_from(List.slice(list, count - n, count))
     end
 
     /// The elements after the first, a List that may be empty.
@@ -470,7 +470,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.tail([4]) == []
     //
     pub fn tail<T>(list: NonEmptyList<T>) -> List<T>
-        List.tail(list)!
+        must List.tail(list)
     end
 
     /// The number of elements, at least one.
@@ -484,28 +484,28 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.max([3, 9, 4]) == 9
     //
     pub fn max<T>(list: NonEmptyList<T>) -> T where T: Comparable
-        Iter.max(list)!
+        must Iter.max(list)
     end
 
     /// The smallest element; the first of several equal ones.
     //! assert NonEmptyList.min([3, 9, 4]) == 3
     //
     pub fn min<T>(list: NonEmptyList<T>) -> T where T: Comparable
-        Iter.min(list)!
+        must Iter.min(list)
     end
 
     /// The element whose key is largest.
     //! assert NonEmptyList.max_by(["bb", "a", "ccc"], String.length) == "ccc"
     //
     pub fn max_by<T, K>(list: NonEmptyList<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.max_by(list, key)!
+        must Iter.max_by(list, key)
     end
 
     /// The element whose key is smallest.
     //! assert NonEmptyList.min_by(["bb", "a", "ccc"], String.length) == "a"
     //
     pub fn min_by<T, K>(list: NonEmptyList<T>, key: (T) -> K) -> T where K: Comparable
-        Iter.min_by(list, key)!
+        must Iter.min_by(list, key)
     end
 
     /// The arithmetic mean of the elements, rounded as `Iter.mean` rounds;
@@ -514,7 +514,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.mean([1.50d, 2.25d]) == 1.875d
     //
     pub fn mean<T, R>(list: NonEmptyList<T>) -> R where T: Averageable<R>
-        Iter.mean(list)!
+        must Iter.mean(list)
     end
 
     /// The arithmetic mean of `key` of each element, rounded as
@@ -522,7 +522,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.mean_by(["ab", "c"], String.length) == 1.5
     //
     pub fn mean_by<T, N, R>(list: NonEmptyList<T>, key: (T) -> N) -> R where N: Averageable<R>
-        Iter.mean_by(list, key)!
+        must Iter.mean_by(list, key)
     end
 
     /// Combines the elements left to right with `f`, starting from the
@@ -538,7 +538,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.map([1, 2], fn n -> n * 10) == [10, 20]
     //
     pub fn map<T, U>(list: NonEmptyList<T>, f: (T) -> U) -> NonEmptyList<U>
-        NonEmptyList.unchecked(
+        must NonEmptyList.option_from(
             Iter.map(list, f)
             |> Iter.to_list()
         )
@@ -548,7 +548,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.with_index(["a", "b"]) == [(0, "a"), (1, "b")]
     //
     pub fn with_index<T>(list: NonEmptyList<T>) -> NonEmptyList<(NonNegativeInt, T)>
-        NonEmptyList.unchecked(
+        must NonEmptyList.option_from(
             Iter.with_index(list)
             |> Iter.to_list()
         )
@@ -558,7 +558,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.reverse([1, 2, 3]) == [3, 2, 1]
     //
     pub fn reverse<T>(list: NonEmptyList<T>) -> NonEmptyList<T>
-        NonEmptyList.unchecked(Iter.reverse(list))
+        must NonEmptyList.option_from(Iter.reverse(list))
     end
 
     /// The elements in ascending order, or descending with `.Descending`;
@@ -570,7 +570,7 @@ pub subtype NonEmptyList<T> List<T>
         list:      NonEmptyList<T>,
         direction: Direction = Direction.Ascending,
     ) -> NonEmptyList<T> where T: Comparable
-        NonEmptyList.unchecked(Iter.sort(list, direction))
+        must NonEmptyList.option_from(Iter.sort(list, direction))
     end
 
     /// The elements sorted by the key `key` returns for each, from the
@@ -587,7 +587,7 @@ pub subtype NonEmptyList<T> List<T>
         direction: Direction = Direction.Ascending,
         key:       (T) -> K,
     ) -> NonEmptyList<T> where K: Comparable
-        NonEmptyList.unchecked(Iter.sort_by(list, direction, key))
+        must NonEmptyList.option_from(Iter.sort_by(list, direction, key))
     end
 
     /// The elements in the order `compare` gives, as `Iter.sort_with` sorts
@@ -595,7 +595,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.sort_with([3, 1, 2], Int.compare) == [1, 2, 3]
     //
     pub fn sort_with<T>(list: NonEmptyList<T>, compare: (T, T) -> Ordering) -> NonEmptyList<T>
-        NonEmptyList.unchecked(Iter.sort_with(list, compare))
+        must NonEmptyList.option_from(Iter.sort_with(list, compare))
     end
 
     /// Each state of a fold from `from`, one per element, as `Iter.scan`
@@ -603,7 +603,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.scan([3, 1, 4], 0, fn total, n -> total + n) == [3, 4, 8]
     //
     pub fn scan<T, U>(list: NonEmptyList<T>, from: U, f: (U, T) -> U) -> NonEmptyList<U>
-        NonEmptyList.unchecked(
+        must NonEmptyList.option_from(
             Iter.scan(list, from, f)
             |> Iter.to_list()
         )
@@ -614,7 +614,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.zip([1, 2, 3], ["a", "b"]) == [(1, "a"), (2, "b")]
     //
     pub fn zip<T, U>(a: NonEmptyList<T>, b: NonEmptyList<U>) -> NonEmptyList<(T, U)>
-        NonEmptyList.unchecked(
+        must NonEmptyList.option_from(
             Iter.zip(a, b)
             |> Iter.to_list()
         )
@@ -625,7 +625,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.intersperse(["a"], "-") == ["a"]
     //
     pub fn intersperse<T>(list: NonEmptyList<T>, separator: T) -> NonEmptyList<T>
-        NonEmptyList.unchecked(
+        must NonEmptyList.option_from(
             Iter.intersperse(list, separator)
             |> Iter.to_list()
         )
@@ -640,7 +640,7 @@ pub subtype NonEmptyList<T> List<T>
         list:   NonEmptyList<T>,
         key_fn: (T) -> K,
     ) -> NonEmptyMap<K, NonEmptyList<T>>
-        NonEmptyMap.try_from(Iter.group_by(list, key_fn))!
+        must NonEmptyMap.option_from(Iter.group_by(list, key_fn))
     end
 
     /// How often each element occurs, as `Iter.frequencies` counts; a
@@ -648,14 +648,14 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.frequencies(["a", "b", "a"]) == {"a" => 2, "b" => 1}
     //
     pub fn frequencies<T>(list: NonEmptyList<T>) -> NonEmptyMap<T, PositiveInt>
-        NonEmptyMap.try_from(Iter.frequencies(list))!
+        must NonEmptyMap.option_from(Iter.frequencies(list))
     end
 
     /// The elements as a NonEmptyVector, in order.
     //! assert NonEmptyList.to_vector([1, 2]) == Vector[1, 2]
     //
     pub fn to_vector<T>(list: NonEmptyList<T>) -> NonEmptyVector<T>
-        NonEmptyVector.try_from(Iter.to_vector(list))!
+        must NonEmptyVector.option_from(Iter.to_vector(list))
     end
 
     /// The distinct elements as a NonEmptySet, in the order each first
@@ -663,7 +663,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.to_set([2, 1, 2]) == Set[2, 1]
     //
     pub fn to_set<T>(list: NonEmptyList<T>) -> NonEmptySet<T>
-        NonEmptySet.try_from(Iter.to_set(list))!
+        must NonEmptySet.option_from(Iter.to_set(list))
     end
 
     /// `item` before the elements of `list`, which may be empty. O(1).
@@ -671,7 +671,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.prepend([], 1) == [1]
     //
     pub fn prepend<T>(list: List<T>, item: T) -> NonEmptyList<T>
-        NonEmptyList.unchecked([item, ..list])
+        must NonEmptyList.option_from([item, ..list])
     end
 
     /// The elements of `list`, which may be empty, then `item`. O(n).
@@ -679,7 +679,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.push([], 3) == [3]
     //
     pub fn push<T>(list: List<T>, item: T) -> NonEmptyList<T>
-        NonEmptyList.unchecked(List.concat(list, [item]))
+        must NonEmptyList.option_from(List.concat(list, [item]))
     end
 
     /// The elements of `a`, then those of `b`, which may be empty. The
@@ -689,7 +689,7 @@ pub subtype NonEmptyList<T> List<T>
     //! assert NonEmptyList.concat([1], []) == [1]
     //
     pub fn concat<T>(a: NonEmptyList<T>, b: List<T>) -> NonEmptyList<T>
-        NonEmptyList.unchecked(List.concat(a, b))
+        must NonEmptyList.option_from(List.concat(a, b))
     end
 end
 

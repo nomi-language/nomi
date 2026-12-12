@@ -96,7 +96,7 @@ func TestDistinctDefault_ATypeWithARuleGetsNoDefaultThatBuildsIt(t *testing.T) {
 func TestDistinctDefault_WhatBreaksNoRuleIsAdmitted(t *testing.T) {
 	for _, tc := range []struct{ name, impl string }{
 		{"a default that only takes `self` apart", "impl Labeled for Percent\nend\n"},
-		{"the function written in the impl", "impl Scaled for Percent\n    fn scale(Percent(n): Percent, by: Int) -> Percent\n        Percent.try_from(n * by) |> Option.with_default(Percent(100))\n    end\nend\n"},
+		{"the function written in the impl", "impl Scaled for Percent\n    fn scale(Percent(n): Percent, by: Int) -> Percent\n        Percent.option_from(n * by) |> Option.with_default(Percent(100))\n    end\nend\n"},
 		{"a type with no rule", "impl Scaled for Meters\nend\n"},
 		{"a type with no rule over a validated type", "impl Rebuilt<Percent> for Share\nend\n"},
 		{"a type with no rule over a subtype", "impl Counted for Count\nend\n"},

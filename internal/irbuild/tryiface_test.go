@@ -23,8 +23,8 @@ fn check(ok: Bool) -> Result<Int, Code>
     if ok then Ok(1) else Err(Code{n: 7})
 end
 fn both(a: Bool, b: Bool) -> Result<Int, Display>
-  x = parse(a)?
-  y = check(b)?
+  x = try parse(a)
+  y = try check(b)
   Ok(x + y)
 end
 fn show(r: Result<Int, Display>) -> String
@@ -75,8 +75,8 @@ fn wait(n: Int) -> Result<Int, Failure>
     if n < 10 then Ok(n * 2) else Err(.Timeout)
 end
 fn run(n: Int) -> Result<Int, Problem>
-  a = lookup(n)?
-  b = wait(a)?
+  a = try lookup(n)
+  b = try wait(a)
   Ok(b)
 end
 fn show(r: Result<Int, Problem>) -> String
@@ -109,7 +109,7 @@ fn lookup(n: Int) -> Result<Int, Missing>
     if n > 0 then Ok(n) else Err(Missing{key: "n"})
 end
 fn run(n: Int) -> Result<Int, Failure>
-  a = lookup(n)?
+  a = try lookup(n)
   Ok(a)
 end
 fn main()
@@ -141,14 +141,14 @@ fn codes(n: Int) -> Result<Int, List<Int>>
     if n > 0 then Ok(n) else Err([n, 1])
 end
 fn shown(n: Int) -> Result<Int, List<Display>>
-  a = codes(n)?
+  a = try codes(n)
   Ok(a)
 end
 fn lookup(n: Int) -> Result<Int, Option<Missing>>
     if n > 0 then Ok(n) else Err(Some(Missing{key: "k"}))
 end
 fn failed(n: Int) -> Result<Int, Option<Failure>>
-  a = lookup(n)?
+  a = try lookup(n)
   Ok(a)
 end
 fn main()

@@ -69,10 +69,10 @@ end
 `, "14:9", "reached from `first`"},
 		{"a type parameter inside a tuple", `
 pub fn read_tagged<T>(tag: T, path: String) -> Result<(T, String), fs.Error>
-    text = fs.read_text(path)?
+    text = try fs.read_text(path)
     Ok((tag, text))
 end
-`, "14:12", "reached from `read_tagged`"},
+`, "14:16", "reached from `read_tagged`"},
 		{"a generic calling a generic at its type parameter", `
 pub fn outer<T>(x: T, path: String) -> String
 where T: Describe

@@ -10,7 +10,7 @@ import (
 )
 
 // A pattern the checker records as testing a subtype (spec §4 *Subtype
-// patterns*) lowers to the subtype's checks, each `try_from` the record
+// patterns*) lowers to the subtype's checks, each `option_from` the record
 // names, and then matches its payload against the value itself: over the
 // base and over another subtype, a generic subtype at the instance's type
 // argument, an intersection made of two tests, and inside an alternative of

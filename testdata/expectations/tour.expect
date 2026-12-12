@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 579
-declared-cases 232
-failing 40
+records 647
+declared-cases 293
+failing 68
 C app-fields.md:L105
 E 0
 N 1
@@ -219,234 +219,429 @@ N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
 T
-C book/a-first-picture.md:L109
+C book/a-file-of-settings.md:L11078
+E 0
+N 0
+H db7665ae909e06ffb3133d9be9fcffbdc7d129da255ef548affafc93fca08b35
+T scores.txt: `seven` is not a number.
+T
+C book/a-file-of-settings.md:L11137
+E 0
+N 0
+H a3cb6d57b1e4334a16d537077924a5b0b4a37937f05e2bc3ed8d1d473d055f2a
+T dbg line 2: String.words("  range   110 ") = ["range", "110"]
+T dbg line 3: String.to_float("110") = Some(110.0)
+T dbg line 4: String.to_float("fast") = None
+T dbg line 5: Iter.reduce_ok(["4", "x", "y"], 0, added) = Err("x")
+T dbg line 6: Iter.reduce_ok([], 0, added) = Ok(0)
+T
+C book/a-file-of-settings.md:L11175
+E 1
+N 1
+H 3afa40b6c0a8463369c5f11e09eab49536cf84c224f8ccd64f36edd4e6b45197
+T FAIL the number after the name
+T   line 16: assertion failed
+T     assert number("lives 3") == Ok(3)
+T     values:
+T       number("lives 3")
+T         = Err(NotTwoWords)
+T FAIL a word where the number goes is named
+T   line 20: assertion failed
+T     assert number("lives three") == Err(.NotANumber("three"))
+T     values:
+T       number("lives three")
+T         = Err(NotTwoWords)
+T       Err(.NotANumber("three"))
+T         = Err(NotANumber("three"))
+T FAIL a line needs two words
+T   line 24: assertion failed
+T     assert number("3") == Err(.NotTwoWords)
+T     values:
+T       number("3")
+T         = Ok(3)
+T       Err(.NotTwoWords)
+T         = Err(NotTwoWords)
+T test result: FAILED. 0 passed, 3 failed
+T
+C book/a-file-of-settings.md:L11247
+E 1
+N 1
+H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
+T ok numbers are added
+T ok no lines add up to 0
+T FAIL the first line that is not a number is named
+T   line 24: assertion failed
+T     assert total(["1", "x", "3", "y"]) == Err("x")
+T     values:
+T       total(["1", "x", "3", "y"])
+T         = Ok(4)
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L11318
+E 1
+N 1
+H a06e39cc380328dfd07154b15f0dbd49ba15698dee1737675ee769de6eee46b7
+T ok a line changes its setting
+T FAIL a setting the alarm does not have is named
+T   line 34: assertion failed
+T     assert changed(Alarm{hour: 7, minute: 0}, "second 5") == Err(.NoSuchSetting("second"))
+T     values:
+T       changed(Alarm{hour: 7, minute: 0}, "second 5")
+T         = Err(NotANameAndANumber("second 5"))
+T       Err(.NoSuchSetting("second"))
+T         = Err(NoSuchSetting("second"))
+T ok a line that is not a name and a number is named
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L16
+E 0
+N 1
+H b4d7b68b1f42acec03f58ad7dd7445a39a34c021f8cd15984a3f93552043bc5e
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 29 passed, 0 failed
+T
+C book/a-file-of-settings.md:L3659
+E 0
+N 0
+H 15ead4320779a7f893c5146c322349400c429c7fcf115831d3038b3e5e8d498d
+T dbg line 4: fs.read_text("tusk.txt") = Ok("hearts 5\nspeed 1.5\nrange 110\n")
+T dbg line 5: fs.read_text("tusk.text") = Err(NotFound{path: "tusk.text"})
+T dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
+T
+C book/a-file-of-settings.md:L3707
+E 0
+N 0
+H cd468ce606ed6cc6efbad2b44687eb0e89f8f51a2b611b4d8421e02ce8c394e4
+T dbg line 2: String.words("speed 1.5") = ["speed", "1.5"]
+T dbg line 3: described("speed 1.5") = "speed is set to 1.5"
+T dbg line 4: described("   ") = "an empty line"
+T dbg line 5: described("speed") = "not a name and a number"
+T dbg line 6: described("speed is 1.5") = "not a name and a number"
+T
+C book/a-file-of-settings.md:L9003
+E 0
+N 1
+H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 33 passed, 0 failed
+T
+C book/a-first-picture.md:L110
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L152
+C book/a-first-picture.md:L153
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L19
+C book/a-first-picture.md:L20
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L57
+C book/a-first-picture.md:L58
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-first-picture.md:L79
+C book/a-first-picture.md:L80
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L1019
+C book/a-function-with-no-name.md:L14
+E 0
+N 1
+H 06865ac287d99d52082b3e5e3c1a46cc972d2d8412b20ab8438246746c487903
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab walks left 1.2 a tick, and past the left edge it comes back at the right
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 11 passed, 0 failed
+T
+C book/a-function-with-no-name.md:L2822
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-function-with-no-name.md:L3502
 E 0
 N 0
 H 1f6daccf19a669c5a076723f7d0e76743115b3343b5d9ba3df48aacec53f04c5
 T dbg line 4: scaled(numbers, 10) = [10, 20, 30]
 T dbg line 5: scaled(numbers, 2) = [2, 4, 6]
 T
-C book/a-function-with-no-name.md:L1063
+C book/a-function-with-no-name.md:L3543
 E 1
 N 1
-H 445d23ef2fc3e28b99cb151afa069e9b27ee1c9d45217b287f791929fff1a72e
-T FAIL two rocks both move 10 to the right
-T   line 13: assertion failed
-T     assert all_shifted(rocks, 10) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+H 09e07dabb4a94c0127b1858f7dbf0d565073706f47726672b502bb3eef2f0538
+T FAIL two crabs both move 10 to the right
+T   line 11: assertion failed
+T     assert all_shifted(crabs, 10) == [Place{x: 10, y: 0}, Place{x: 60, y: 20}]
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       all_shifted(rocks, 10)
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 10.0, y: 20.0}]
-T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
+T       crabs
+T         = [Place{x: 0.0, y: 0.0}, Place{x: 50.0, y: 20.0}]
+T       all_shifted(crabs, 10)
+T         = [Place{x: 10.0, y: 0.0}, Place{x: 10.0, y: 20.0}]
+T       [Place{x: 10, y: 0}, Place{x: 60, y: 20}]
+T         = [Place{x: 10.0, y: 0.0}, Place{x: 60.0, y: 20.0}]
 T FAIL a negative number moves them to the left
-T   line 19: assertion failed
-T     assert all_shifted(rocks, -25) == [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
+T   line 17: assertion failed
+T     assert all_shifted(crabs, -25) == [Place{x: 5, y: 5}, Place{x: -65, y: 0}]
 T     values:
-T       rocks
-T         = [Rock{x: 30.0, y: 5.0}, Rock{x: -40.0, y: 0.0}]
+T       crabs
+T         = [Place{x: 30.0, y: 5.0}, Place{x: -40.0, y: 0.0}]
 T       -25
 T         = -25.0
-T       all_shifted(rocks, -25)
-T         = [Rock{x: -25.0, y: 5.0}, Rock{x: -25.0, y: 0.0}]
-T       [Rock{x: 5, y: 5}, Rock{x: -65, y: 0}]
-T         = [Rock{x: 5.0, y: 5.0}, Rock{x: -65.0, y: 0.0}]
-T ok no rocks stay no rocks
+T       all_shifted(crabs, -25)
+T         = [Place{x: -25.0, y: 5.0}, Place{x: -25.0, y: 0.0}]
+T       [Place{x: 5, y: 5}, Place{x: -65, y: 0}]
+T         = [Place{x: 5.0, y: 5.0}, Place{x: -65.0, y: 0.0}]
+T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-function-with-no-name.md:L1150
+C book/a-function-with-no-name.md:L3627
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L16
+C book/a-list-of-crabs.md:L20
+E 0
+N 1
+H cbe409f51a9ce2e6f9b040ef74c900d936538813397c6176b9efd675082341ef
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 9 passed, 0 failed
+T
+C book/a-list-of-crabs.md:L2068
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-function-with-no-name.md:L928
+C book/a-list-of-crabs.md:L2124
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H 29aafc41ba757a25206e6191176e46d4e4dab19563100115858b36de845d5226
+T dbg line 6: doubles = [2, 4, 6]
+T dbg line 7: numbers = [1, 2, 3]
 T
-C book/a-list-of-rocks.md:L1143
+C book/a-list-of-crabs.md:L2758
 E 1
 N 1
-H ff59572525fe73c74924a71e5849562c854377d9cd0feba89b2813d86139cbeb
-T FAIL two rocks both move 10 to the right
-T   line 15: assertion failed
-T     assert all_nudged(rocks) == [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
+H ecefbc82d4c63ffd83856fd2dc816381f0c15304a901678691455df734646a60
+T FAIL two crabs both move 10 to the right
+T   line 26: assertion failed
+T     assert all_nudged(crabs) == [
+T         Enemy{place: Place{x: 10, y: 0}},
+T         Enemy{place: Place{x: 60, y: 20}},
+T     ]
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       all_nudged(rocks)
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 50.0, y: 20.0}]
-T       [Rock{x: 10, y: 0}, Rock{x: 60, y: 20}]
-T         = [Rock{x: 10.0, y: 0.0}, Rock{x: 60.0, y: 20.0}]
-T FAIL one rock moves
-T   line 19: assertion failed
-T     assert all_nudged([Rock{x: -5, y: 7}]) == [Rock{x: 5, y: 7}]
+T       crabs
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 50.0, y: 20.0}}]
+T       all_nudged(crabs)
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 50.0, y: 20.0}}]
+T       [
+T           Enemy{place: Place{x: 10, y: 0}},
+T           Enemy{place: Place{x: 60, y: 20}},
+T       ]
+T         = [Enemy{place: Place{x: 10.0, y: 0.0}}, Enemy{place: Place{x: 60.0, y: 20.0}}]
+T FAIL one crab moves
+T   line 36: assertion failed
+T     assert all_nudged([crab]) == [moved]
 T     values:
-T       [Rock{x: -5, y: 7}]
-T         = [Rock{x: -5.0, y: 7.0}]
-T       all_nudged([Rock{x: -5, y: 7}])
-T         = [Rock{x: -5.0, y: 7.0}]
-T       [Rock{x: 5, y: 7}]
-T         = [Rock{x: 5.0, y: 7.0}]
-T ok no rocks stay no rocks
+T       [crab]
+T         = [Enemy{place: Place{x: -5.0, y: 7.0}}]
+T       all_nudged([crab])
+T         = [Enemy{place: Place{x: -5.0, y: 7.0}}]
+T       [moved]
+T         = [Enemy{place: Place{x: 5.0, y: 7.0}}]
+T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-rocks.md:L1228
+C book/a-list-of-crabs.md:L2861
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L18
+C book/a-list-of-crabs.md:L3026
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-rocks.md:L1802
+C book/a-small-game.md:L14
+E 0
+N 1
+H c83a12fbb11e8955d8682eaf9a4d6133f10b654a5dc3b5d27a2c7eaf0c999b8c
+T ok the narwhal swims its drift, and turns back at a wall
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T test result: ok. 4 passed, 0 failed
+T
+C book/a-small-game.md:L1688
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H f55a94e5ff17bfae6273fb575e7bb62cd9051db611a74c057806cd99e6851e65
+T dbg line 7: across(canvas.idle) = 0.0
+T dbg line 8: across(right) = 1.0
+T dbg line 9: across(both) = -1.0
 T
-C book/a-list-of-rocks.md:L799
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-list-of-rocks.md:L870
-E 0
-N 0
-H ee0fd860b3e42bb1cabd33735fb891a0b7c1a38c64af1df97e19b55ec441cdfb
-T dbg line 9: doubles = [2, 4, 6]
-T dbg line 10: numbers = [1, 2, 3]
-T
-C book/a-small-game.md:L1189
+C book/a-small-game.md:L2920
 E 1
 N 1
-H c09eb1a247774323f52d3bff5f52fe2fa39e3405919b12e7ca8a19245613f0ca
-T ok nothing held
-T ok the right arrow
-T FAIL the left arrow
+H 6f1b8dedac771bd35f41deb67672295fec13d3e8f3e80ba5057a68d22d169ad2
+T ok the up arrow
+T FAIL W swims up
 T   line 34: assertion failed
-T     assert step(ship, left).x == -4
+T     assert up(w) == 1
 T     values:
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       left
-T         = Input{keys: Set[ArrowLeft], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
-T       step(ship, left).x
+T       w
+T         = Input{keys: Set[W], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       up(w)
 T         = 0.0
-T       -4
-T         = -4.0
-T test result: FAILED. 2 passed, 1 failed
+T FAIL S swims down
+T   line 40: assertion failed
+T     assert up(s) == -1
+T     values:
+T       s
+T         = Input{keys: Set[S], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       up(s)
+T         = 0.0
+T       -1
+T         = -1.0
+T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-small-game.md:L1363
+C book/a-small-game.md:L3023
 E 1
 N 1
-H 128eb9f839c99788239b90bed87ec48f2b89f51b1e8ccad42a989f7f42c4881e
-T ok the star is on the ship
-T ok the star is far to the right
-T FAIL the star is far above
-T   line 29: assertion failed
-T     assert not has_caught?(game)
+H 740e8def683b16a27453b828ba3ecba04e2b388e85c68631b247a3f656546174
+T ok the sand dollar is on the narwhal
+T ok the sand dollar is far to the right
+T FAIL the sand dollar is far above
+T   line 25: assertion failed
+T     assert not in_reach?(Place{x: 0, y: 100}, Place{x: 0, y: 0})
 T     values:
-T       game
-T         = Game{score: 0, ship: Ship{speed: 4.0, x: 0.0, y: 0.0}, star: Star{x: 0.0, y: 100.0}}
+T       Place{x: 0, y: 100}
+T         = Place{x: 0.0, y: 100.0}
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L1527
+C book/a-small-game.md:L3095
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L17
+C book/a-table.md:L17
+E 0
+N 1
+H 6026885e1807d434985690e63145fbb265d58565a31bd672d17b073572be8a36
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok every sixth enemy to arrive is a shark
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok the time survived reads as minutes and seconds
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 18 passed, 0 failed
+T
+C book/a-table.md:L6599
 E 0
 N 0
-H 342f1156c90c813a40a174845cb2dd9c0e595d1e3f4ad5a49a40c5f5d593ea2a
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
-T dbg line 16: moved.speed = 2.0
+H 6e924dc6a1c80d641c18e4d7d01029b7251059c9e03bd2cab668c223f06025ef
+T dbg line 6: player = "grace"
+T dbg line 7: score + 1 = 8
+T dbg line 9: (41, 150) > (30, 400) = True
+T dbg line 10: (41, 150) > (41, 90) = True
+T dbg line 14: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
 T
-C book/a-small-game.md:L544
-E 0
-N 0
-H 11bbd9943caa3f2ab2ecd3a9fa5e98f78a48ba0deebc641f55085b8fb147b894
-T dbg line 12: step(ship, nothing).x = 0.0
-T dbg line 13: step(ship, right).x = 4.0
-T dbg line 14: step(ship, both).x = 0.0
-T
-C book/a-table.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-table.md:L2581
-E 0
-N 0
-H 6b388afa428f6f74fb1dadbe85e3bf13c7bf0c1b1695223929c4a92bb31104a9
-T dbg line 4: row = ("grace", 7)
-T dbg line 8: player = "grace"
-T dbg line 9: score + 1 = 8
-T dbg line 13: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
-T dbg line 21: numbered = ["1. linus", "2. edsger", "3. grace"]
-T
-C book/a-table.md:L2637
+C book/a-table.md:L6646
 E 0
 N 0
 H 1be3fcab05cef634783a73b66b1e2ca50fb22fe3151785939b53c185d761cd05
@@ -461,7 +656,7 @@ T edsger.....9
 T grace......7
 T linus.....12
 T
-C book/a-table.md:L2701
+C book/a-table.md:L6711
 E 0
 N 0
 H dbc2215831ea623b87fa653b95d1d598d68896b5d0212545763edea584b01a3a
@@ -471,114 +666,149 @@ T dbg line 6: Iter.sort_by(words, .Descending, fn word -> String.length(word)) =
 T dbg line 7: Iter.to_list(Iter.take(words, 2)) = ["pear", "fig"]
 T dbg line 8: Iter.to_list(Iter.take(Iter.sort(words), 9)) = ["banana", "fig", "kiwi", "pear"]
 T
-C book/a-table.md:L2735
+C book/a-table.md:L6745
 E 1
 N 1
-H 4ece3f49a7b745b623e4f56ca274de2b3d1a0305cc06033cbd452b7274fd40b3
-T FAIL the two cheapest, cheapest first
+H 4b0a913be8bbc28e0be30ee204af3fd4ae3362374dbf6689a42e94812bcacfbe
+T FAIL the two worst, worst first
 T   line 22: assertion failed
-T     assert cheapest(items) == ["tea", "soup"]
+T     assert worst(runs) == [3, 7]
 T     values:
-T       items
-T         = [Item{name: "cake", price: 5}, Item{name: "tea", price: 2}, Item{name: "soup", price: 4}]
-T       cheapest(items)
-T         = ["cake", "soup"]
-T ok one item
+T       runs
+T         = [Run{dollars: 12, seconds: 80}, Run{dollars: 3, seconds: 25}, Run{dollars: 7, seconds: 50}]
+T       worst(runs)
+T         = [12, 7]
+T ok one run
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-table.md:L2808
+C book/a-table.md:L6819
 E 1
 N 1
-H 5f0358a250c9b4793d16efa9536f97f5466328192b97941e3643611f68470acc
-T FAIL three words
-T   line 7: assertion failed
-T     assert longest_first(["fig", "banana", "pear"]) == ["banana", "pear", "fig"]
+H 82438e9ebabb695d1cacfb5abbf775e511c39a864cae5f1756eb9ba0463a53d5
+T FAIL three crabs
+T   line 16: assertion failed
+T     assert right_to_left([middle, left, right]) == [right, middle, left]
 T     values:
-T       longest_first(["fig", "banana", "pear"])
-T         = ["fig", "pear", "banana"]
+T       [middle, left, right]
+T         = [Place{x: 30.0, y: -70.0}, Place{x: -120.0, y: 40.0}, Place{x: 140.0, y: 20.0}]
+T       right_to_left([middle, left, right])
+T         = [Place{x: -120.0, y: 40.0}, Place{x: 30.0, y: -70.0}, Place{x: 140.0, y: 20.0}]
+T       [right, middle, left]
+T         = [Place{x: 140.0, y: 20.0}, Place{x: 30.0, y: -70.0}, Place{x: -120.0, y: 40.0}]
 T FAIL already in order
-T   line 11: assertion failed
-T     assert longest_first(["cherry", "plum"]) == ["cherry", "plum"]
+T   line 23: assertion failed
+T     assert right_to_left([right, left]) == [right, left]
 T     values:
-T       longest_first(["cherry", "plum"])
-T         = ["plum", "cherry"]
+T       [right, left]
+T         = [Place{x: 50.0, y: 0.0}, Place{x: -50.0, y: 0.0}]
+T       right_to_left([right, left])
+T         = [Place{x: -50.0, y: 0.0}, Place{x: 50.0, y: 0.0}]
+T       [right, left]
+T         = [Place{x: 50.0, y: 0.0}, Place{x: -50.0, y: 0.0}]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-table.md:L2851
+C book/a-table.md:L6886
 E 1
 N 1
-H 5e3b3b775bbf27993078d8faa7e875480e55a0add914142e71259d97974aa0d6
-T FAIL three names
-T   line 10: assertion failed
-T     assert numbered(["ada", "grace", "linus"]) == ["1. ada", "2. grace", "3. linus"]
-T     values:
-T       numbered(["ada", "grace", "linus"])
-T         = ["0. ada", "1. grace", "2. linus"]
-T FAIL one name
-T   line 14: assertion failed
-T     assert numbered(["alan"]) == ["1. alan"]
-T     values:
-T       numbered(["alan"])
-T         = ["0. alan"]
-T test result: FAILED. 0 passed, 2 failed
-T
-C book/a-table.md:L2902
-E 1
-N 1
-H 0d1f4358142925c27c2a7063c08973a813e01d86731f386946e813f8f4074b21
-T FAIL the three fastest, fastest first
+H 61339f86c0b7123ddb799a9ac96f6ca8aa953434ac02bc45647ab4cef66a159d
+T FAIL three runs
 T   line 21: assertion failed
-T     assert podium(runners) == ["SAM", "ELI", "MO"]
+T     assert numbered(runs) == ["1. 41 sand dollars", "2. 30 sand dollars", "3. 9 sand dollars"]
 T     values:
-T       runners
-T         = [Runner{name: "mo", seconds: 62}, Runner{name: "eli", seconds: 58}, Runner{name: "ana", seconds: 71}, Runner{name: "sam", seconds: 55}]
-T       podium(runners)
-T         = ["MO", "ELI", "ANA", "SAM"]
-T FAIL two runners
-T   line 27: assertion failed
-T     assert podium(runners) == ["ELI", "MO"]
+T       runs
+T         = [Run{dollars: 41, seconds: 150}, Run{dollars: 30, seconds: 120}, Run{dollars: 9, seconds: 40}]
+T       numbered(runs)
+T         = ["0. 41 sand dollars", "1. 30 sand dollars", "2. 9 sand dollars"]
+T FAIL one run
+T   line 25: assertion failed
+T     assert numbered([Run{dollars: 5, seconds: 30}]) == ["1. 5 sand dollars"]
 T     values:
-T       runners
-T         = [Runner{name: "mo", seconds: 62}, Runner{name: "eli", seconds: 58}]
-T       podium(runners)
-T         = ["MO", "ELI"]
+T       numbered([Run{dollars: 5, seconds: 30}])
+T         = ["0. 5 sand dollars"]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-thing-with-parts.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-thing-with-parts.md:L315
-E 0
-N 0
-H 13ceaf4635c41f5598f088a7cfdc0c7abd2719a2855e0ea6c93b3408f747dede
-T dbg line 11: moved.x = 150.0
-T dbg line 12: moved.size = 1.0
-T dbg line 13: ship.x = 0.0
-T dbg line 14: moved = Ship{x: 150.0, y: 50.0, size: 1.0}
-T
-C book/a-thing-with-parts.md:L519
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/a-thing-with-parts.md:L645
+C book/a-table.md:L6959
 E 1
 N 1
-H 5cef7a42d154cf0b1ca2b25fce1abc78371d65b89830954d07433041bb198039
-T FAIL grown doubles the size
-T   line 15: assertion failed
-T     assert grown(ship).size == 100%
+H 83d6ed2ac7e75c24d3a11284442e4f378e2b09038c343ec4c3e76914e23e65c1
+T FAIL the three longest, longest first
+T   line 21: assertion failed
+T     assert longest(runs) == [71, 62, 58]
 T     values:
-T       ship
-T         = Ship{size: 0.5, x: 10.0, y: 20.0}
-T       grown(ship).size
-T         = 0.5
+T       runs
+T         = [Run{dollars: 12, seconds: 62}, Run{dollars: 30, seconds: 58}, Run{dollars: 4, seconds: 71}, Run{dollars: 9, seconds: 55}]
+T       longest(runs)
+T         = [62, 58, 71, 55]
+T FAIL two runs
+T   line 27: assertion failed
+T     assert longest(runs) == [98, 62]
+T     values:
+T       runs
+T         = [Run{dollars: 12, seconds: 62}, Run{dollars: 30, seconds: 98}]
+T       longest(runs)
+T         = [62, 98]
+T test result: FAILED. 0 passed, 2 failed
+T
+C book/a-thing-with-parts.md:L1144
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L1498
+E 1
+N 1
+H 602cdb23741a2f01c42ff91586a5366d9b124b44abfc01eafe0d19cb529c76d2
+T FAIL grown doubles the size
+T   line 16: assertion failed
+T     assert grown(narwhal).size == 200%
+T     values:
+T       narwhal
+T         = Narwhal{age: 0, size: 1.0, x: 10.0, y: 20.0}
+T       grown(narwhal).size
+T         = 1.0
 T ok grown keeps the place
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-thing-with-parts.md:L711
+C book/a-thing-with-parts.md:L1566
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/a-thing-with-parts.md:L19
+E 0
+N 1
+H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T test result: ok. 3 passed, 0 failed
+T
+C book/a-thing-with-parts.md:L749
+E 0
+N 0
+H e27c9e5f37f196b57bef75b978685dcc61b63275f2bb029f489447a4dffede32
+T dbg line 12: moved.x = 150.0
+T dbg line 13: moved.size = 2.0
+T dbg line 14: narwhal.x = 0.0
+T dbg line 15: moved = Narwhal{x: 150.0, y: 50.0, size: 2.0, age: 0}
+T
+C book/and-or-not.md:L1212
+E 0
+N 0
+H 0183640391636802a862d5c16d5561dac97cf087e2be030d02c5e190099ad066
+T dbg line 2: 3 < 5 and 5 < 4 = False
+T dbg line 3: 3 < 5 or 5 < 4 = True
+T dbg line 4: not (3 < 5) = False
+T dbg line 5: lap(750) = 350
+T dbg line 6: safe?(750) = True
+T dbg line 7: safe?(250) = False
+T
+C book/and-or-not.md:L1272
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/and-or-not.md:L1434
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -588,28 +818,26 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/and-or-not.md:L369
+C book/boiling-it-down.md:L15
 E 0
-N 0
-H a67c478737686468d18b68da653247bd2b4c64edbf11f985cb90217e14b1a542
-T dbg line 2: 3 < 5 and 5 < 4 = False
-T dbg line 3: 3 < 5 or 5 < 4 = True
-T dbg line 4: not (3 < 5) = False
-T dbg line 5: hour(100) = 10
-T dbg line 6: day?(100) = True
-T dbg line 7: day?(200) = False
+N 1
+H 62887f80a6c2f8d4c2191d1564403369ef5f0cceee38f7eaf2f69b20b3e96db5
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 13 passed, 0 failed
 T
-C book/and-or-not.md:L413
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/and-or-not.md:L512
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/boiling-it-down.md:L1542
+C book/boiling-it-down.md:L5092
 E 0
 N 0
 H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
@@ -619,7 +847,7 @@ T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
 T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L1587
+C book/boiling-it-down.md:L5134
 E 0
 N 0
 H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
@@ -629,191 +857,463 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
 T dbg line 9: Iter.empty?(high) = True
 T
-C book/boiling-it-down.md:L1626
+C book/boiling-it-down.md:L5173
 E 1
 N 1
-H 3a3bb1c475721b55d58184f6b0cf8d1a77b08ab44536d1f469bc33acc56b85f5
-T FAIL three rounds
+H 4aa75b01ac1c1c384aded285ca17d1ee95cf28a07c3a27aacb4855ba9492eac9
+T FAIL three games
 T   line 7: assertion failed
-T     assert all_points([3, 0, 5]) == 8
+T     assert all_dollars([3, 0, 5]) == 8
 T     values:
-T       all_points([3, 0, 5])
+T       all_dollars([3, 0, 5])
 T         = 3
-T FAIL one round
+T FAIL one game
 T   line 11: assertion failed
-T     assert all_points([4]) == 4
+T     assert all_dollars([4]) == 4
 T     values:
-T       all_points([4])
+T       all_dollars([4])
 T         = 1
-T ok no rounds
+T ok no games
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1677
+C book/boiling-it-down.md:L5225
 E 1
 N 1
-H fcf9bf55cd676cca5ebf1ee6c0c48bde3dd0f5ade3c6b329ebe2776ab0a689e9
-T FAIL two of the three rocks are low
-T   line 11: assertion failed
-T     assert count_low(rocks) == 2
+H e845533b3145a86d045d39ae0d0c5274ad02a69d00b352178b01723514ac0a9c
+T FAIL two of the three crabs are on the left
+T   line 23: assertion failed
+T     assert count_left(crabs) == 2
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: -100.0}, Rock{x: 50.0, y: 40.0}, Rock{x: -80.0, y: -60.0}]
-T       count_low(rocks)
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 20.0}}, Enemy{place: Place{x: 50.0, y: 40.0}}, Enemy{place: Place{x: -80.0, y: -60.0}}]
+T       count_left(crabs)
 T         = 3
-T FAIL high rocks do not count
-T   line 17: assertion failed
-T     assert count_low(rocks) == 0
+T FAIL crabs on the right do not count
+T   line 32: assertion failed
+T     assert count_left(crabs) == 0
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 10.0}, Rock{x: 20.0, y: 90.0}]
-T       count_low(rocks)
+T       crabs
+T         = [Enemy{place: Place{x: 10.0, y: 0.0}}, Enemy{place: Place{x: 120.0, y: 90.0}}]
+T       count_left(crabs)
 T         = 2
-T ok no rocks
+T ok no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L1761
+C book/boiling-it-down.md:L5325
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/boiling-it-down.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/change-the-game.md:L195
+C book/change-the-game.md:L1167
 E 0
 N 1
-H 1668682f7011bf3700169e1c497972f8d91b602edc6019a5ffd80025977e92a0
-T ok a ship past the right wall is put back on it
-T ok a ship below the floor is put back on it
-T ok a ship in the middle stays where it is
+H cbe409f51a9ce2e6f9b040ef74c900d936538813397c6176b9efd675082341ef
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 9 passed, 0 failed
+T
+C book/change-the-game.md:L36
+E 0
+N 1
+H 1dd5c0ea5b269b4b55e75d2975536fb4f9eeaa8f459f64f20292f1ab631b28d7
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok a held arrow or letter key moves the narwhal its speed that way
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 7 passed, 0 failed
+T
+C book/change-the-game.md:L515
+E 0
+N 1
+H a4e1372f1f29f3e975f8657e6e9ec501a69fbeea73ea149c0593b949b0116379
+T ok between keeps a number inside its limits
+T ok a narwhal past a wall is put back on it
+T test result: ok. 2 passed, 0 failed
+T
+C book/change-the-game.md:L560
+E 0
+N 0
+H 22eb62c76fc5adb9abb6573c44a335d9889c696dcf63a527622ecf7b344a7ed3
+T dbg line 2: between(0, -188, 188) = 0.0
+T dbg line 3: between(188, -188, 188) = 188.0
+T dbg line 4: between(190, -188, 188) = 188.0
+T dbg line 5: between(-500, -188, 188) = -188.0
+T
+C book/change-the-game.md:L610
+E 0
+N 1
+H 05fc9760e3cfa48c8a304f541eff40c0c6deb5e0a5e63ae6429591bc66f147e8
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok between keeps a number inside its limits
+T ok a held arrow or letter key moves the narwhal its speed that way
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 8 passed, 0 failed
+T
+C book/checking-your-work.md:L101
+E 0
+N 1
+H 0a578949d489246c77b07aa8f371a1bff8d89c10b1cd43dbf8606971d8b1bf79
+T ok the narwhal starts at the left, heading right
+T ok it turns back at the right edge
+T ok a lap later it starts again
+T ok the crab hides while the narwhal comes close
+T ok the crab peeks out once the narwhal swims away past the middle
+T ok the tail swings from one side to the other and back
+T ok the swing starts again every 40 ticks
+T ok the narwhal blinks, but never while the crab is out
+T test result: ok. 8 passed, 0 failed
+T
+C book/checking-your-work.md:L18
+E 0
+N 1
+H 292266f63b354dfd6052b4d8506180eaa3ce4c75b224951e4d10849ddc8d2133
+T ok the narwhal starts at the left, heading right
+T ok it turns back at the right edge
+T ok a lap later it starts again
 T test result: ok. 3 passed, 0 failed
 T
-C book/change-the-game.md:L258
+C book/checking-your-work.md:L202
 E 0
 N 0
-H 8aad01167833833c356e45d86f5cee172a5cb342aff8a93812653d87576f4498
-T dbg line 2: between(0, -155, 155) = 0.0
-T dbg line 3: between(155, -155, 155) = 155.0
-T dbg line 4: between(160, -155, 155) = 155.0
-T dbg line 5: between(-400, -155, 155) = -155.0
+H f2723c974efb769ab8ae23f2ab9a926e516a13cf6fbb43e57d0937ef9effe703
+T dbg line 2: heading_right?(199) = True
+T dbg line 3: safe?(250) = False
+T dbg line 4: across(300) == 0 = True
 T
-C book/change-the-game.md:L289
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/change-the-game.md:L34
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/checking-your-work.md:L118
-E 0
-N 0
-H a0497be07d0f63763da161b5ff60450e7fbd7fabc687e72d87ced9d8d4686f6e
-T dbg line 2: day?(60) = True
-T dbg line 3: day?(180) = False
-T dbg line 4: hour(239) == 23 = True
-T
-C book/checking-your-work.md:L154
+C book/checking-your-work.md:L252
 E 1
 N 1
-H 19c4b81a34e0ffbaa9e81097a6f5d1b611421659e9420e1c5909d4fd181aad26
-T ok hour 19 is evening
-T ok the afternoon is not evening
-T FAIL hour 23 is night, not evening
-T   line 19: assertion failed
-T     assert not evening?(230)
+H 4954747b102b22fc3c08f38c27b5ff5d7a4691acf31db9d94fe51d568d5695d4
+T ok the tail starts all the way to one side
+T FAIL halfway, it is all the way to the other side
+T   line 17: assertion failed
+T     assert swing(20) == 10
 T     values:
-T       230
-T         = 230
-T test result: FAILED. 2 passed, 1 failed
+T       swing(20)
+T         = -10.0
+T FAIL then it swings back
+T   line 22: assertion failed
+T     assert swing(35) == -5
+T     values:
+T       swing(35)
+T         = 5.0
+T       -5
+T         = -5.0
+T test result: FAILED. 1 passed, 2 failed
 T
-C book/checking-your-work.md:L17
-E 0
-N 1
-H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
-T ok noon is day
-T ok midnight is not day
-T ok the day starts at six
-T test result: ok. 3 passed, 0 failed
-T
-C book/checking-your-work.md:L215
+C book/checking-your-work.md:L319
 E 1
 N 1
-H a8ff0ac06ea760b32973432053e9474830b48b2c1f03b26e158c6c6491c45b7d
-T ok noon is not night
-T FAIL six in the morning is night
+H 888fe2ae8eceb79d10a6d30de184fcef0e795e9be6133ade665ab97a46705567
+T ok the narwhal heads right at the start
+T FAIL at tick 200 it still heads right
 T   line 15: assertion failed
-T     assert night?(60)
+T     assert heading_right?(200)
 T     values:
-T       60
-T         = 60
-T ok the evening is night
+T       200
+T         = 200
+T ok on the way back it heads left
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/checking-your-work.md:L79
+C book/choosing-tests.md:L11116
 E 0
 N 1
-H 53eebafd0b60b4fd4f8ae75174cd314aa2aa326bef4fd1f790c52330618b1ef1
-T ok noon is day
-T ok midnight is not day
-T ok the day starts at six
-T test result: ok. 3 passed, 0 failed
+H 4b1b1193bf3e2cdfb3ff8b995b9eab8c93b2e6d763dcf825394c4be32f9f9dbd
+T ok a grown-up pays the full price
+T ok under 4 comes in free, and 4 pays
+T ok 11 pays the child's price, and 12 the full price
+T ok 64 pays the full price, and 65 less
+T ok an age below 0 has no price
+T test result: ok. 5 passed, 0 failed
 T
-C book/color-and-place.md:L17
+C book/choosing-tests.md:L11176
+E 0
+N 0
+H e630837adfcd75179ad103bc29566611739f5c2b597d3129357eb457b8178f46
+T dbg line 2: close?(16.9) = True
+T dbg line 3: close?(17) = False
+T dbg line 4: hits([3, 20, 5, 17]) = 2
+T dbg line 5: hits([16.9, 16.9]) = 2
+T dbg line 6: hits([]) = 0
+T
+C book/choosing-tests.md:L11217
+E 0
+N 1
+H b347cbb8cff83f61461cbdb0a5e0bddf01e41e323d0a9deeec4444ae956d432e
+T ok a tall rider and a short one
+T test result: ok. 1 passed, 0 failed
+T
+C book/choosing-tests.md:L11269
+E 0
+N 1
+H f80e6ea60bb2eb9abd584959c101862de4478840dcdfea9c7dd8ea4352617a04
+T ok no days, a warm day and a cold day
+T test result: ok. 1 passed, 0 failed
+T
+C book/choosing-tests.md:L11322
+E 1
+N 1
+H 17ddfb9a9edfbbb5f2574800efe007b5b2fbe7cbe55e0cb9b0ce1a866546337e
+T ok a ride takes one
+T ok the last ride leaves none
+T FAIL a pass with no rides left is refused
+T   line 25: assertion failed
+T     assert ride(Pass{rides: 0}) is Err(_)
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/choosing-tests.md:L16
+E 0
+N 1
+H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 33 passed, 0 failed
+T
+C book/color-and-place.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L210
+C book/color-and-place.md:L218
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L255
+C book/color-and-place.md:L263
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L300
+C book/color-and-place.md:L308
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/color-and-place.md:L67
+C book/color-and-place.md:L66
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L16
+C book/decisions.md:L1370
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L347
+C book/decisions.md:L15
 E 0
 N 0
-H 17a383f9816f5837c14931056c1f21a54c3106982f3db7638dceadf62d513425
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/decisions.md:L929
+E 0
+N 0
+H adb64de994f161b5dae9a58f63c0dd9688f22b5448df273211dc04a645e0ff14
 T dbg line 2: 3 < 5 = True
 T dbg line 3: 4 == 5 = False
-T dbg line 4: hour(50) = 5
-T dbg line 5: morning?(50) = True
-T dbg line 6: morning?(150) = False
+T dbg line 4: lap(450) = 50
+T dbg line 5: heading_right?(450) = True
+T dbg line 6: heading_right?(650) = False
 T
-C book/decisions.md:L389
+C book/decisions.md:L973
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/decisions.md:L476
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+C book/finding-the-bug.md:L2316
+E 1
+N 1
+H abe92732f227789ae9bb88c62665f235b1e441df55ed6a3b7c3a36f0284f0dcd
+T FAIL key 1 picks the first card, key 2 the second and key 3 the third
+T   line 51: assertion failed
+T     assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
+T     values:
+T       {..canvas.idle, keys: [.Digit1]}
+T         = Input{keys: Set[Digit1], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       slot({..canvas.idle, keys: [.Digit1]})
+T         = Some(1)
+T test result: FAILED. 0 passed, 1 failed
 T
-C book/functions-that-use-functions.md:L117
+C book/finding-the-bug.md:L2449
+E 1
+N 1
+H 4a14de5c7eff7a63cc03d99f53f64c035264635307ad31df410aef12b8d378f2
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T FAIL newcomers take turns at the top, right, bottom and left edges
+T   line 107: assertion failed
+T     assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+T     values:
+T       wave
+T         = Wave{boost: 1.0, gap: 60, length: 900, number: 1, sharks: None}
+T       Wave.newcomer(wave, 0).place.y
+T         = -150.0
+T       screen.high / 2
+T         = 150.0
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T test result: FAILED. 20 passed, 1 failed
+T
+C book/finding-the-bug.md:L34
+E 0
+N 1
+H 334458e426083cff365f383f446f8e972594fe9dade90c064e83951d39474f3c
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 42 passed, 0 failed
+T
+C book/finding-the-bug.md:L4341
+E 0
+N 1
+H 2889834f72f572fa06acc03e7e86782df9ba0fab56e2736fe2cfc4e8143c1c60
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 45 passed, 0 failed
+T
+C book/functions-that-use-functions.md:L1384
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -823,27 +1323,139 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L214
+C book/functions-that-use-functions.md:L2253
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L362
+C book/functions-that-use-functions.md:L2978
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L546
+C book/functions-that-use-functions.md:L345
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/functions-that-use-functions.md:L706
+C book/functions-that-use-functions.md:L604
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L1023
+C book/it-worked-or-why-not.md:L17
+E 0
+N 1
+H e3ad331380b76fbaf1a8fbef554684e6b7228e9534e024a32af251138b9b01c6
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 24 passed, 0 failed
+T
+C book/it-worked-or-why-not.md:L8246
+E 0
+N 0
+H 98d6045ac9d1838b92776b2937087de270e80ee62bb1406f3e325058dcb0ac66
+T Here are your pretzels. Change: 2
+T Sold out.
+T Put in 3 more.
+T No snack has that code.
+T dbg line 61: two(snacks, "A1", "B1", 10) = Ok(3)
+T dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
+T
+C book/it-worked-or-why-not.md:L8335
+E 0
+N 0
+H 2c64652a80d8784ddaa653b4dca0afae8655f180d9083c2bba321496a064c3d6
+T dbg line 2: half(10) = Ok(5)
+T dbg line 3: quarter(12) = Ok(3)
+T dbg line 4: quarter(10) = Err("5 is odd")
+T dbg line 5: quarter(7) = Err("7 is odd")
+T dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
+T
+C book/it-worked-or-why-not.md:L8379
+E 1
+N 1
+H e9cd9d27ba9a0e32c6945206a81c1b8a34f72206a17625821c5212bca676b0ec
+T ok enough is paid
+T FAIL three short
+T   line 24: assertion failed
+T     assert ticket(10, 5, 2) is Err(.NotEnough(3))
+T ok none left
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/it-worked-or-why-not.md:L8456
+E 1
+N 1
+H 58ed8c06fd635c75ed6714e9829fa81e91e496dfe02ab42dcaa70f34ef17e745
+T ok tall enough
+T ok too short
+T FAIL no such ride
+T   line 42: assertion failed
+T     assert board(rides, "moon swing", 120) is Err(.NoSuchRide)
+T     values:
+T       rides
+T         = [Ride{least: 90, name: "carousel"}]
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/it-worked-or-why-not.md:L8562
+E 1
+N 1
+H 1788413ca9445cb20068b928d69981562ec6610de7bff14db68ce1c967cc97fa
+T ok both rides
+T ok the second ride refuses
+T FAIL the first ride refuses
+T   line 58: assertion failed
+T     assert both(rides, "pirate ship", "carousel", 120) is Err(.TooShort(10))
+T     values:
+T       rides
+T         = [Ride{least: 90, name: "carousel", tickets: 2}, Ride{least: 130, name: "pirate ship", tickets: 5}]
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/keeping-some.md:L17
+E 0
+N 1
+H 3355ae4188edb4e9f26b575297029b2b7a78defee49bfad5dac78ee56cbc2a55
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 11 passed, 0 failed
+T
+C book/keeping-some.md:L2958
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/keeping-some.md:L3023
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -851,7 +1463,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L1059
+C book/keeping-some.md:L3059
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -870,77 +1482,82 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L1120
+C book/keeping-some.md:L3120
 E 1
 N 1
-H fce5e9330e3bb0a87ace645743e80ec80c2ea89849f352d8c3654fa8e7ebed62
-T FAIL the rock by the ship breaks
-T   line 21: assertion failed
-T     assert rocks_left(rocks, ship) == [Rock{x: -100, y: 50}, Rock{x: 120, y: 0}]
+H 8968debcb19fc609d05e82e6c7971039fde9234a18a80bfa4a67af3af4c90a34
+T FAIL the crab by the narwhal bites and is gone
+T   line 15: assertion failed
+T     assert crabs_left([far, near, other], narwhal) == [far, other]
 T     values:
-T       rocks
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 10.0, y: 5.0}, Rock{x: 120.0, y: 0.0}]
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       rocks_left(rocks, ship)
-T         = [Rock{x: 10.0, y: 5.0}]
-T       [Rock{x: -100, y: 50}, Rock{x: 120, y: 0}]
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
-T FAIL rocks far from the ship all stay
-T   line 28: assertion failed
-T     assert rocks_left(rocks, ship) == rocks
+T       [far, near, other]
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 10.0, y: 5.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T       narwhal
+T         = Narwhal{place: Place{x: 0.0, y: 0.0}}
+T       crabs_left([far, near, other], narwhal)
+T         = [Enemy{place: Place{x: 10.0, y: 5.0}}]
+T       [far, other]
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T FAIL crabs far from the narwhal all stay
+T   line 26: assertion failed
+T     assert crabs_left(crabs, narwhal) == crabs
 T     values:
-T       rocks
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       rocks_left(rocks, ship)
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T       narwhal
+T         = Narwhal{place: Place{x: 0.0, y: 0.0}}
+T       crabs_left(crabs, narwhal)
 T         = []
-T       rocks
-T         = [Rock{x: -100.0, y: 50.0}, Rock{x: 120.0, y: 0.0}]
-T FAIL when every rock hits the ship, none are left
-T   line 35: assertion failed
-T     assert rocks_left(rocks, ship) == []
+T       crabs
+T         = [Enemy{place: Place{x: -100.0, y: 50.0}}, Enemy{place: Place{x: 120.0, y: 0.0}}]
+T FAIL when every crab touches the narwhal, none are left
+T   line 37: assertion failed
+T     assert crabs_left(crabs, narwhal) == []
 T     values:
-T       rocks
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
-T       ship
-T         = Ship{speed: 4.0, x: 0.0, y: 0.0}
-T       rocks_left(rocks, ship)
-T         = [Rock{x: 0.0, y: 0.0}, Rock{x: 20.0, y: -10.0}]
+T       crabs
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 12.0, y: -10.0}}]
+T       narwhal
+T         = Narwhal{place: Place{x: 0.0, y: 0.0}}
+T       crabs_left(crabs, narwhal)
+T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 12.0, y: -10.0}}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L1244
+C book/keeping-some.md:L3270
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L19
+C book/lists-from-numbers.md:L17
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H 028981815f8c2557baff8c3afa8f51d80e691bbd37065bd1010cca75c2e83cdc
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 14 passed, 0 failed
 T
-C book/keeping-some.md:L958
+C book/lists-from-numbers.md:L4831
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/lists-from-numbers.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/lists-from-numbers.md:L1923
-E 0
-N 0
-H e32b598ef98473bcb6e28e1a13ee100e711be8ff10dd15cf487b8b3baa52a9d2
+H 9f184bcd9803806a4f5713143abcab4103e2953e24c2e1889d5f1a033690030d
 T dbg line 4: Iter.count(1..=15) = 15
-T dbg line 5: Iter.count("rocks") = 5
+T dbg line 5: Iter.count("crabs") = 5
 T dbg line 6: Iter.count(held) = 2
 T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L1965
+C book/lists-from-numbers.md:L4872
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -950,7 +1567,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L2001
+C book/lists-from-numbers.md:L4910
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -969,36 +1586,158 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L2056
+C book/lists-from-numbers.md:L4966
 E 1
 N 1
-H 50a23d1cc3e08cd653088701b989f49d905fc56e59cfa4c65dcf1b4d6cb8273c
-T FAIL up to ten
-T   line 7: assertion failed
-T     assert sum_to(10) == 55
+H e6a65feb24234794dc0b5a5c0bf2b03b3be48e02922b717fd58e5a2945e06d9a
+T FAIL three hearts
+T   line 9: assertion failed
+T     assert heart_spots(3) == [14, 28, 42]
 T     values:
-T       sum_to(10)
-T         = 54
-T FAIL up to four
-T   line 11: assertion failed
-T     assert sum_to(4) == 10
+T       heart_spots(3)
+T         = [0.0, 14.0, 28.0, 42.0]
+T       [14, 28, 42]
+T         = [14.0, 28.0, 42.0]
+T FAIL one heart
+T   line 13: assertion failed
+T     assert heart_spots(1) == [14]
 T     values:
-T       sum_to(4)
-T         = 9
-T FAIL up to one
-T   line 15: assertion failed
-T     assert sum_to(1) == 1
+T       heart_spots(1)
+T         = [0.0, 14.0]
+T       [14]
+T         = [14.0]
+T FAIL no hearts left
+T   line 17: assertion failed
+T     assert heart_spots(0) == []
 T     values:
-T       sum_to(1)
-T         = 0
+T       heart_spots(0)
+T         = [0.0]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L2108
+C book/lists-from-numbers.md:L5023
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L119
+C book/making-it-feel-alive.md:L11197
+E 0
+N 0
+H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
+T 0: 0.0, 100.0 to go
+T 1: 25.0, 75.0 to go
+T 2: 43.8, 56.2 to go
+T 3: 57.8, 42.2 to go
+T 4: 68.4, 31.6 to go
+T 5: 76.3, 23.7 to go
+T 6: 82.2, 17.8 to go
+T 7: 86.7, 13.3 to go
+T 8: 90.0, 10.0 to go
+T 9: 92.5, 7.5 to go
+T 10: 94.4, 5.6 to go
+T
+C book/making-it-feel-alive.md:L11242
+E 0
+N 0
+H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
+T dbg line 2: eased(0, 100, 50%) = 50.0
+T dbg line 3: eased(50, 100, 50%) = 75.0
+T dbg line 4: eased(0, 100, 100%) = 100.0
+T dbg line 5: eased(100, 0, 50%) = 50.0
+T
+C book/making-it-feel-alive.md:L11274
+E 1
+N 1
+H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
+T ok each cue is a tick older
+T FAIL a cue that reaches 20 is gone
+T   line 22: assertion failed
+T     assert aged([Cue{mark: "pop", age: 19}]) == []
+T     values:
+T       [Cue{mark: "pop", age: 19}]
+T         = [Cue{age: 19, mark: "pop"}]
+T       aged([Cue{mark: "pop", age: 19}])
+T         = [Cue{age: 20, mark: "pop"}]
+T ok no cues stay no cues
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/making-it-feel-alive.md:L11347
+E 1
+N 1
+H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
+T ok from 0, a quarter of the way to 100 is 25
+T FAIL from 80, a quarter of the way to 100 is 85
+T   line 12: assertion failed
+T     assert eased(80, 100, 25%) == 85
+T     values:
+T       eased(80, 100, 25%)
+T         = 105.0
+T FAIL a number already there stays there
+T   line 16: assertion failed
+T     assert eased(100, 100, 25%) == 100
+T     values:
+T       eased(100, 100, 25%)
+T         = 125.0
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/making-it-feel-alive.md:L11401
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/making-it-feel-alive.md:L21
+E 0
+N 1
+H 48fd5093719f5d0380f0f407c62df6ab8f973ada036636054d94ac908eaf0fd2
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok each effect changes one thing about the narwhal
+T ok an effect says what it does
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 47 passed, 0 failed
+T
+C book/many-shapes.md:L118
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1008,42 +1747,319 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L160
+C book/many-shapes.md:L154
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L259
+C book/many-shapes.md:L310
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/many-shapes.md:L63
+C book/many-shapes.md:L60
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L127
+C book/maybe-nothing.md:L20
+E 0
+N 1
+H fe7c910be7707f10b764c7fd219d069eeb666d0c71be45baacc65f0e11ce9bf5
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok every sixth enemy to arrive is a shark
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 19 passed, 0 failed
+T
+C book/maybe-nothing.md:L5308
+E 0
+N 0
+H fbf82941a2f4a6f8ea93abfa558f88a825b2093ce9c3a74654f3bf174b37f434
+T dbg line 7: Iter.first(queue) = Some("ada")
+T dbg line 8: Iter.first(nobody) = None
+T Next up: ada
+T Nobody is waiting
+T dbg line 13: String.to_int("41") = Some(41)
+T dbg line 14: String.to_int("forty") = None
+T Next year you will be 42
+T "forty" is not a number
+T
+C book/maybe-nothing.md:L5370
+E 0
+N 0
+H d3798a4a691eb5437cade381f4571ab79bdefd2d3392da7b6f251e8a629d765e
+T dbg line 4: Iter.min_by(words, fn word -> String.length(word)) = Some("fig")
+T dbg line 5: Iter.first(Iter.filter(words, fn word -> String.length(word) > 9)) = None
+T dbg line 6: String.to_int("twelve") = None
+T dbg line 7: doubled(String.to_int("21")) = 42
+T dbg line 8: doubled(String.to_int("twelve")) = 0
+T
+C book/maybe-nothing.md:L5410
+E 1
+N 1
+H bda053f5aad92fb117b224c19d79d98da11ac08fb4e8444a46f63beaffecef1e
+T ok a number
+T FAIL not a number
+T   line 17: assertion failed
+T     assert hearts("lots") == 5
+T     values:
+T       hearts("lots")
+T         = 0
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/maybe-nothing.md:L5468
+E 1
+N 1
+H a08e8081e805b9f34fcce5cfb55d776d3ccf0619af553178c9576e6412824d9b
+T FAIL the nearest of three
+T   line 21: assertion failed
+T     assert nearest(Place{x: 0, y: 0}, [left, near, high]) == Some(near)
+T     values:
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       [left, near, high]
+T         = [Place{x: -90.0, y: 0.0}, Place{x: 30.0, y: 10.0}, Place{x: 0.0, y: 120.0}]
+T       nearest(Place{x: 0, y: 0}, [left, near, high])
+T         = Some(Place{x: 0.0, y: 120.0})
+T       Some(near)
+T         = Some(Place{x: 30.0, y: 10.0})
+T ok none to find
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/maybe-nothing.md:L5540
+E 1
+N 1
+H 2c7db1e0a2b2889862c419c57033de579e23b8d8c1d29119acda6a573f94f530
+T FAIL a crab close by
+T   line 23: assertion failed
+T     assert in_range(Some(crab), Place{x: 0, y: 0}, 110) == Some(crab)
+T     values:
+T       Some(crab)
+T         = Some(Place{x: 30.0, y: 40.0})
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       in_range(Some(crab), Place{x: 0, y: 0}, 110)
+T         = None
+T       Some(crab)
+T         = Some(Place{x: 30.0, y: 40.0})
+T FAIL a crab far away
+T   line 27: assertion failed
+T     assert in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110) == None
+T     values:
+T       Some(Place{x: 300, y: 0})
+T         = Some(Place{x: 300.0, y: 0.0})
+T       Place{x: 0, y: 0}
+T         = Place{x: 0.0, y: 0.0}
+T       in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110)
+T         = Some(Place{x: 300.0, y: 0.0})
+T ok no crab at all
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L11724
+E 0
+N 0
+H bf6aaf790bd771789b7c18d0f0d5412647d47c933d13d3ccf5497c1071243df0
+T Notebook........3.49
+T Pencils.........1.99
+T Backpack.......24.99
+T Subtotal.......30.47
+T 15% off........-4.57
+T Tax 8.25%.......2.14
+T Total..........28.04
+T
+C book/money.md:L11781
+E 0
+N 0
+H 3ac150e65492302ea7fdcff495a9cd759ce08fb977395c02c45413e7d3f9730b
+T dbg line 3: price + 1 = 3.50d
+T dbg line 4: price * 2 = 5.00d
+T dbg line 5: price * 15% = 0.3750d
+T dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
+T dbg line 7: price == 2.5 = True
+T
+C book/money.md:L11812
+E 1
+N 1
+H 4547ec2ab57c1d81a220e84e933cf4a1cb89d9ad458284c6117917aca0eaa910
+T ok one apple
+T FAIL three apples
+T   line 12: assertion failed
+T     assert cost(3, 0.10) == 0.30
+T     values:
+T       cost(3, 0.10)
+T         = 0.30000000000000004
+T ok no apples
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/money.md:L11866
+E 1
+N 1
+H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
+T ok a quarter off
+T FAIL a third off
+T   line 12: assertion failed
+T     assert sale(9.99, 33%) == 6.69
+T     values:
+T       sale(9.99, 33%)
+T         = 6.6933d
+T FAIL the price is written with two places
+T   line 16: assertion failed
+T     assert "${sale(10.00, 25%)}" == "7.50"
+T     values:
+T       "${sale(10.00, 25%)}"
+T         = "7.5000"
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L11920
+E 1
+N 1
+H 7b13f7684cb23b9cda01e90fc47da32f54533298493d09d0d093c58b3885d029
+T ok this year
+T FAIL next year
+T   line 13: assertion failed
+T     assert later(20.00, 1) == 22.00
+T     values:
+T       later(20.00, 1)
+T         = 2.00d
+T FAIL in two years
+T   line 17: assertion failed
+T     assert later(20.00, 2) == 24.20
+T     values:
+T       later(20.00, 2)
+T         = 0.20d
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L18
+E 0
+N 1
+H 2889834f72f572fa06acc03e7e86782df9ba0fab56e2736fe2cfc4e8143c1c60
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 45 passed, 0 failed
+T
+C book/money.md:L2204
+E 0
+N 0
+H 5657214b47cfe4e9442fa22163e4858be4a2d4ae276ca04869d3899a80bc4552
+T dbg line 3: dime + 0.20 = 0.30000000000000004
+T dbg line 4: dime + 0.70 >= 0.80 = False
+T dbg line 7: exact + 0.20 = 0.30d
+T dbg line 8: exact + 0.70 >= 0.80 = True
+T
+C book/more-than-one-file.md:L1024
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+C book/more-than-one-file.md:L1618
+E 1
+N 1
+H 68ab181466243c544ed762a33fbdc9c9a341e18ec3101081d0a6a87ddd89bcf2
+T FAIL a narwhal of 50% grows to 100%
+T   line 8: assertion failed
+T     assert Narwhal.grown(narwhal).size == 100%
+T     values:
+T       narwhal
+T         = Narwhal{age: 0, size: 0.5, x: 10.0, y: 20.0}
+T       Narwhal.grown(narwhal).size
+T         = 0.6
+T FAIL a narwhal of 200% grows to 400%
+T   line 14: assertion failed
+T     assert Narwhal.grown(narwhal).size == 400%
+T     values:
+T       narwhal
+T         = Narwhal{age: 0, size: 2.0, x: 10.0, y: 20.0}
+T       Narwhal.grown(narwhal).size
+T         = 2.1
+T test result: FAILED. 0 passed, 2 failed
 T
-C book/more-than-one-file.md:L245
+C book/more-than-one-file.md:L17
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T test result: ok. 3 passed, 0 failed
 T
-C book/more-than-one-file.md:L352
+C book/more-than-one-file.md:L300
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T test result: ok. 3 passed, 0 failed
 T
-C book/more-than-one-file.md:L461
+C book/more-than-one-file.md:L661
+E 0
+N 1
+H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T test result: ok. 3 passed, 0 failed
+T
+C book/more-than-one-file.md:L950
 E 0
 N 0
 H ff050541fdaa4755d6cda7a58cf84120bab54f17a0d0224e615ff166efb76cd0
@@ -1052,74 +2068,64 @@ T dbg line 19: Box.area(wide) = 24.0
 T dbg line 20: wide.width = 6.0
 T dbg line 21: small.width = 3.0
 T
-C book/more-than-one-file.md:L539
+C book/names.md:L19
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/more-than-one-file.md:L761
-E 1
+C book/names.md:L208
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L317
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L353
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L386
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L558
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/names.md:L77
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/one-of-several-kinds.md:L16
+E 0
 N 1
-H f649a99ff6e4b016dfa6c39e8c82d90a40222148017427a4bb54ec0c3fdcfda9
-T FAIL a ship of 50% grows to 100%
-T   line 8: assertion failed
-T     assert Ship.grown(ship).size == 100%
-T     values:
-T       ship
-T         = Ship{size: 0.5, x: 10.0, y: 20.0}
-T       Ship.grown(ship).size
-T         = 0.6
-T FAIL a ship of 100% grows to 200%
-T   line 14: assertion failed
-T     assert Ship.grown(ship).size == 200%
-T     values:
-T       ship
-T         = Ship{size: 1.0, x: 10.0, y: 20.0}
-T       Ship.grown(ship).size
-T         = 1.1
-T test result: FAILED. 0 passed, 2 failed
+H 939e15b9ce0a68ddd57dc1602c4e8e0ac5410b3085e6c8cf11d7315ec3a04458
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the hearts are as many as the health
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 16 passed, 0 failed
 T
-C book/names.md:L172
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/names.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/names.md:L237
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/names.md:L273
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/names.md:L306
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/names.md:L381
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/names.md:L70
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/one-of-several-kinds.md:L18
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/one-of-several-kinds.md:L1977
+C book/one-of-several-kinds.md:L4269
 E 0
 N 0
 H dd39b7a80282ee77a3cff8781554316c35835ca45fdae79cc0b9c25f68ff5379
@@ -1129,7 +2135,7 @@ T dbg line 10: price(bigger(.Small)) = 3
 T dbg line 11: price(bigger(bigger(.Small))) = 4
 T dbg line 12: price(bigger(.Large)) = 4
 T
-C book/one-of-several-kinds.md:L2028
+C book/one-of-several-kinds.md:L4320
 E 1
 N 1
 H 9774bc529295b9a7ea4a3d5047ead301f103fbe2c4c01e7ef578e5b979e5b813
@@ -1145,62 +2151,180 @@ T       cents(.Dime)
 T         = 5
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-of-several-kinds.md:L2099
+C book/one-of-several-kinds.md:L4392
 E 1
 N 1
-H b984ac4c2ef760561ce01367cf07969382f258f4311e85ef11f7865bbcf59dd4
-T ok after spring
-T ok after fall
-T FAIL after winter
-T   line 36: assertion failed
-T     assert name(after(.Winter)) == "spring"
+H f9934616c5feb0b0fc9bd86028025e2e2a060d7d0f0db414a22ff6916cdeae12
+T ok a crab is small and quick
+T FAIL a shark is slower than a crab
+T   line 28: assertion failed
+T     assert Kind.traits(.Shark).speed < Kind.traits(.Crab).speed
 T     values:
-T       .Winter
-T         = Winter
-T       after(.Winter)
-T         = Winter
-T       name(after(.Winter))
-T         = "winter"
-T test result: FAILED. 2 passed, 1 failed
+T       .Shark
+T         = Shark
+T       .Crab
+T         = Crab
+T       Kind.traits(.Shark).speed
+T         = 1.2
+T       Kind.traits(.Crab).speed
+T         = 1.2
+T FAIL a shark is more than twice as big as a crab
+T   line 32: assertion failed
+T     assert Kind.traits(.Shark).size > 2 * Kind.traits(.Crab).size
+T     values:
+T       .Shark
+T         = Shark
+T       .Crab
+T         = Crab
+T       Kind.traits(.Shark).size
+T         = 9.0
+T       2 * Kind.traits(.Crab).size
+T         = 18.0
+T test result: FAILED. 1 passed, 2 failed
 T
-C book/one-of-several-kinds.md:L2193
+C book/one-of-several-kinds.md:L4478
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/remembering.md:L20
+C book/one-shot-or-none.md:L17
+E 0
+N 1
+H b285f048961f3f8638c1e83ca4b8855f1a5f7ee64fa9783a0246daf820dacfbb
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok every sixth enemy to arrive is a shark
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T test result: ok. 21 passed, 0 failed
+T
+C book/one-shot-or-none.md:L7301
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H 324c1e8db003f1748a6305708a37eb272bdb169f38f8818b97f800e22af3b56a
+T dbg line 2: next_year("41") = Some(42)
+T dbg line 3: next_year("forty") = None
+T dbg line 8: called(line) = Some("Ada, your order is ready")
+T dbg line 9: called(nobody) = None
 T
-C book/remembering.md:L421
+C book/one-shot-or-none.md:L7339
 E 0
 N 0
-H ce588e4f2303e5925e176c3fd116b05201bf4b8ad07a9ddc53373e1c387f909b
-T dbg line 8: second.x = 3.0
-T dbg line 9: third.x = 6.0
-T dbg line 10: first.x = 0.0
+H 5095b919645051249d9591ced3023caa35ea4aaa45061a99dac91f518f12bb12
+T dbg line 2: Option.map(String.to_int("0"), fn n -> n + 5) = Some(5)
+T dbg line 3: Option.map(String.to_int("O"), fn n -> n + 5) = None
+T dbg line 4: Option.map(Iter.first([3, 1, 2]), fn n -> n * 10) = Some(30)
+T dbg line 5: Option.map(Iter.first([3, 1, 2]), fn n -> n > 5) = Some(False)
 T
-C book/remembering.md:L609
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/remembering.md:L777
+C book/one-shot-or-none.md:L7369
 E 1
 N 1
-H d8bb3086aa05320cc89c13008d88180b83559bdc26fc36ef541995a9c9832411
-T ok past the right wall
-T FAIL past the left wall
-T   line 17: assertion failed
-T     assert at_wall?(ship)
+H 960a44816a9ddccbe6503fcb8e7da8642151b8b8750b4590be192530725166ea
+T FAIL the first number is doubled
+T   line 8: assertion failed
+T     assert first_doubled([4, 9, 2]) == Some(8)
 T     values:
-T       ship
-T         = Ship{speed: -2.0, x: -151.0, y: 0.0}
-T ok in the middle
+T       first_doubled([4, 9, 2])
+T         = Some(4)
+T ok an empty list has no first number
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/one-shot-or-none.md:L7415
+E 1
+N 1
+H 310d1df1110501fa3b28d4653012f4080b99a3efe2da050880c2689ce0acb00f
+T ok a bubble rises
+T ok no bubble stays no bubble
+T FAIL a bubble that rises above 100 pops
+T   line 22: assertion failed
+T     assert risen(Some(Bubble{x: 5, y: 95})) == None
+T     values:
+T       Some(Bubble{x: 5, y: 95})
+T         = Some(Bubble{x: 5.0, y: 95.0})
+T       risen(Some(Bubble{x: 5, y: 95}))
+T         = Some(Bubble{x: 5.0, y: 105.0})
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/remembering.md:L901
+C book/one-shot-or-none.md:L7490
+E 1
+N 1
+H 63340ca5f9b9dd3aa01e0bdc2b536631d5207806763fe343e74daa6f6989f48f
+T ok with none in flight, the narwhal fires at its target
+T ok with no target, the narwhal does not fire
+T FAIL a shot in flight is kept
+T   line 37: assertion failed
+T     assert fired(Some(old), home, Some(Place{x: 60, y: 20})) == Some(old)
+T     values:
+T       Some(old)
+T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: -50.0, y: 0.0}})
+T       home
+T         = Place{x: 0.0, y: 0.0}
+T       Some(Place{x: 60, y: 20})
+T         = Some(Place{x: 60.0, y: 20.0})
+T       fired(Some(old), home, Some(Place{x: 60, y: 20}))
+T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: 60.0, y: 20.0}})
+T       Some(old)
+T         = Some(Shot{from: Place{x: 0.0, y: 0.0}, to: Place{x: -50.0, y: 0.0}})
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/remembering.md:L1098
+E 0
+N 0
+H 4c3b57e1127e0f841f9b5cb5162d82e365e619db679fa57cb1d52807279e5029
+T dbg line 6: second.place.x = 3.0
+T dbg line 7: third.place.x = 6.0
+T dbg line 8: first.place.x = 0.0
+T
+C book/remembering.md:L16
+E 0
+N 1
+H 4ae4e0568feaf9311bef44f7f25bf57eebc9908ccedb9bc11bec548365009c0c
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T test result: ok. 3 passed, 0 failed
+T
+C book/remembering.md:L1736
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/remembering.md:L2365
+E 1
+N 1
+H ea521833ea25fbebd3a11d0704126a08a8e54d32cee40712d998b26841a2c59f
+T ok at the right wall it turns back
+T FAIL at the left wall it turns back
+T   line 83: assertion failed
+T     assert turned.drift.across == 1.5
+T     values:
+T       turned.drift.across
+T         = -1.5
+T ok in the middle it keeps going
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/remembering.md:L2569
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/round-and-round.md:L1117
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1210,7 +2334,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L310
+C book/round-and-round.md:L666
 E 0
 N 0
 H b17b8cd2f53607c331230e63c684cff7c97bde35d068ba9fb0fc5aa5fb2b7ca4
@@ -1220,172 +2344,493 @@ T dbg line 4: hour(95) = 9
 T dbg line 5: hour(239) = 23
 T dbg line 6: hour(240) = 0
 T
-C book/round-and-round.md:L346
+C book/round-and-round.md:L702
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/round-and-round.md:L483
+C book/text-is-data-too.md:L18
 E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+N 1
+H b36319c205731999869f3336cd39026fccee0d8c4f8a2054e7165b7e57ec584e
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the hearts are as many as the health
+T ok every sixth enemy to arrive is a shark
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T test result: ok. 17 passed, 0 failed
 T
-C book/text-is-data-too.md:L19
+C book/text-is-data-too.md:L6094
 E 0
 N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H 9c49155b32c4ecf37c77699cc633a15d42009334d5a9174498e1abeba931d559
+T TUSK
+T ADA.......12   1:05
+T GRACE......7  10:00
+T LINUS....104   0:09
 T
-C book/text-is-data-too.md:L1972
+C book/text-is-data-too.md:L6149
 E 0
 N 0
-H 3aa5f4404391f43ea78e66e15c25e62716bbd684ee4e9877c0bf9aae3f5609a9
-T TOP SCORES
-T ADA.......12
-T GRACE......7
-T LINUS....104
-T
-C book/text-is-data-too.md:L2021
-E 0
-N 0
-H 5a7d412cf7dc752f32279e83109773779b0c5e2b8c5502abc4e3ba7bf0d8727a
-T dbg line 4: String.length(kinds) = 19
-T dbg line 5: String.words(kinds) = ["silver", "gold", "emerald"]
+H 18ee205e9bd0b72a5b21a09b26485eeb3b2927ad8f20bf5c3c406d67fb5c8416
+T dbg line 4: String.length(kinds) = 18
+T dbg line 5: String.words(kinds) = ["crab", "shark", "narwhal"]
 T dbg line 6: Iter.count(String.words(kinds)) = 3
-T dbg line 14: titles = "Silver, Gold, Emerald"
+T dbg line 14: names = "Crab, Shark, Narwhal"
 T
-C book/text-is-data-too.md:L2059
+C book/text-is-data-too.md:L6187
 E 0
 N 0
-H ab7735523f53155952f947822ca3d7a708c610e633ae4f4779c2595d42a521c4
-T dbg line 2: String.length("star") = 4
-T dbg line 3: String.uppercase("star") = "STAR"
-T dbg line 4: String.pad_end("star", 6, "*") = "star**"
+H d67260db64eadc32db7d48943b8b12273b8ee8e4fa1130ca0a3aa587a17f6981
+T dbg line 2: String.length("crab") = 4
+T dbg line 3: String.uppercase("crab") = "CRAB"
+T dbg line 4: String.pad_end("crab", 6, "*") = "crab**"
 T dbg line 5: String.pad_start("7", 3, "0") = "007"
-T dbg line 6: String.length(String.trim("  star  ")) = 4
-T dbg line 7: String.pad_end("emerald", 4, ".") = "emerald"
+T dbg line 6: String.length(String.trim("  crab  ")) = 4
+T dbg line 7: String.pad_end("narwhal", 4, ".") = "narwhal"
 T
-C book/text-is-data-too.md:L2091
+C book/text-is-data-too.md:L6219
 E 1
 N 1
-H 2ff315cd5adcfad5fa11bc7bd5f4bb32e9896aea6da9d942a378ebe8d443c51b
+H 0b9a16476924f1640e833f73134090af3e1eb57a2b4334a3996477fd5bbdd2e3
 T FAIL a word
 T   line 7: assertion failed
-T     assert shout("stop") == "STOP!"
+T     assert banner("bitten") == "BITTEN!"
 T     values:
-T       shout("stop")
-T         = "stop!"
-T FAIL a word with capitals already
+T       banner("bitten")
+T         = "bitten!"
+T FAIL words with capitals already
 T   line 11: assertion failed
-T     assert shout("Go") == "GO!"
+T     assert banner("Game over") == "GAME OVER!"
 T     values:
-T       shout("Go")
-T         = "Go!"
+T       banner("Game over")
+T         = "Game over!"
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/text-is-data-too.md:L2136
+C book/text-is-data-too.md:L6264
 E 1
 N 1
-H 6d3db37498bdd8256ad125fee88f3ca9e2cbb86525b5c22a932fe81891fcefad
+H 578aaafeef2b1c9ed24f1509ceeb1514036948f9da636016af3d388e4d0307d7
 T ok a tidy name
 T FAIL spaces around the name
 T   line 11: assertion failed
-T     assert tag("  grace ") == "Hello, Grace"
+T     assert title("  pearl ") == "Pearl the narwhal"
 T     values:
-T       tag("  grace ")
-T         = "Hello,   grace "
+T       title("  pearl ")
+T         = "  pearl  the narwhal"
 T ok all capitals
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/text-is-data-too.md:L2193
+C book/text-is-data-too.md:L6321
 E 1
 N 1
-H 7459677a0eeccc45ecc95a6a7b778fad72de608bae270fab8f24308a302154bf
-T FAIL a short item
+H e9d475596366e8cb6f622e2dc4fc55232600f252cdec6653d9b706dcf2e3427c
+T FAIL a crab
 T   line 7: assertion failed
-T     assert row("tea", 3) == "tea..........3"
+T     assert row("crab", 3) == "crab.........3"
 T     values:
-T       row("tea", 3)
-T         = "tea........3"
-T FAIL a long item
+T       row("crab", 3)
+T         = "crab.......3"
+T FAIL a shark
 T   line 11: assertion failed
-T     assert row("sandwich", 12) == "sandwich....12"
+T     assert row("shark", 12) == "shark.......12"
 T     values:
-T       row("sandwich", 12)
-T         = "sandwich..12"
+T       row("shark", 12)
+T         = "shark.....12"
 T FAIL every row is 14 wide
 T   line 15: assertion failed
-T     assert String.length(row("cake", 105)) == 14
+T     assert String.length(row("jellyfish", 105)) == 14
 T     values:
-T       row("cake", 105)
-T         = "cake.....105"
-T       String.length(row("cake", 105))
-T         = 12
+T       row("jellyfish", 105)
+T         = "jellyfish.105"
+T       String.length(row("jellyfish", 105))
+T         = 13
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/time-is-a-number.md:L14
+C book/time-is-a-number.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L309
+C book/time-is-a-number.md:L582
 E 0
 N 0
-H 06ffdb0edd17e74a0c686af2ae1f33fe42918cae206983e7425e96cc969060fa
-T dbg line 2: sun_x(0) = -200.0
-T dbg line 3: sun_x(60) = -140.0
-T dbg line 4: sun_x(400) = 200.0
+H aedfada1cb8d7d6c71f1cbced706a903be237259e9061ee3add9a5e4699964ce
+T dbg line 2: narwhal_x(0) = -200.0
+T dbg line 3: narwhal_x(60) = -140.0
+T dbg line 4: narwhal_x(400) = 200.0
 T
-C book/time-is-a-number.md:L349
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/time-is-a-number.md:L423
+C book/time-is-a-number.md:L624
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/time-is-a-number.md:L550
+C book/time-is-a-number.md:L833
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L110
+C book/time-is-a-number.md:L977
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L15
+C book/types-that-rule-things-out.md:L16
+E 0
+N 1
+H bb4dac35c56503842c282c36ed748c59b34a22e5a08dd482eb13f1d72c8bb2fe
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 41 passed, 0 failed
+T
+C book/types-that-rule-things-out.md:L7813
+E 0
+N 0
+H d782fecd13806b1cd9079f515cd04d97088a21827cb086e2cf21a790136156e4
+T dbg line 8: lucky = 6
+T dbg line 9: lucky + 1 = 7
+T dbg line 10: Roll.option_from(4) = Some(4)
+T dbg line 11: Roll.option_from(7) = None
+T
+C book/types-that-rule-things-out.md:L9674
+E 0
+N 0
+H 5bd0f01733372868cd2ad4a4a06ad1bf7413b9be666d1f6bbf21db2433737aeb
+T dbg line 17: Month.days(2) = 28
+T dbg line 18: Month.days(7) = 31
+T Month 4 has 30 days
+T Month 12 has 31 days
+T 13 is not a month
+T 0 is not a month
+T June is not a month
+T
+C book/types-that-rule-things-out.md:L9732
+E 0
+N 0
+H 160d803d9cedd518463d53ade0fed5f4cdc9f858fc04594e5de0e498dc06f2ee
+T dbg line 2: PositiveInt.option_from(3) = Some(3)
+T dbg line 3: PositiveInt.option_from(0) = None
+T dbg line 4: NonNegativeInt.option_from(0) = Some(0)
+T dbg line 5: NonZeroInt.option_from(-2) = Some(-2)
+T dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
+T
+C book/types-that-rule-things-out.md:L9762
+E 1
+N 1
+H 0f81dfedd44f1ff96d9fbb83b8506d497afc705965c2e6394254eabb3bad379c
+T ok three players
+T FAIL no players is no game
+T   line 13: assertion failed
+T     assert players("0") is None
+T ok minus one and words are no number of players
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/types-that-rule-things-out.md:L9820
+E 1
+N 1
+H a764aec0d63e6595e2abfe65f0a6a06f075ac1dfc5747bfde49017ad4012328c
+T ok the ace and the ten
+T FAIL the king is a rank
+T   line 24: assertion failed
+T     assert Rank.option_from(13) |> Option.map(name) == Some("king")
+T     values:
+T       Rank.option_from(13) |> Option.map(name)
+T         = None
+T ok there is no rank 0 or 14
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/wave-after-wave.md:L18
+E 0
+N 1
+H 688b5a5ca2dc4a5076028a1516c4709d5f1ef2acde56358def3b69003636a6f4
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok every sixth enemy to arrive is a shark
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T test result: ok. 22 passed, 0 failed
+T
+C book/wave-after-wave.md:L8359
+E 0
+N 0
+H 01d886bc546a09529d0d731d40fa157236fc8655fdf6294c20cf56923cbf7172
+T Waiting to be sent
+T On its way, 3 days to go
+T Arrives tomorrow
+T At your door
+T dbg line 15: next(.Waiting) = OnItsWay(3)
+T dbg line 16: next(.OnItsWay(3)) = OnItsWay(2)
+T dbg line 17: next(.OnItsWay(1)) = Delivered
+T dbg line 18: next(.Delivered) = Delivered
+T
+C book/wave-after-wave.md:L8421
+E 0
+N 0
+H 2f67c6d5556665e5fbf59e1a2c0b4aa7d8ce4cd20853d403d8a40ca0daf0fe5b
+T dbg line 8: score(.Ring(1)) = 50
+T dbg line 9: score(.Ring(4)) = 20
+T dbg line 10: score(.Ring(9)) = 1
+T dbg line 11: score(.Miss) = 0
+T
+C book/wave-after-wave.md:L8463
+E 1
+N 1
+H ff94c932a32d5bc1d33463323722b8c7cca43d539cbc00035b4f9e4a4869440d
+T ok a sleeping pet
+T FAIL a hungry pet says how many treats it wants
+T   line 21: assertion failed
+T     assert says(.Hungry(3)) == "I want 3 treats"
+T     values:
+T       .Hungry(3)
+T         = Hungry(3)
+T       says(.Hungry(3))
+T         = "I want treats"
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/wave-after-wave.md:L8528
+E 1
+N 1
+H 56a41c89a21cdf025641960665902f0d0f7fd2dd8fe527a9ff1260d67aaae3bb
+T ok a second goes by
+T FAIL at 0 it rings
+T   line 22: assertion failed
+T     assert ticked(.Counting(0)) is .Ringing
+T     values:
+T       .Counting(0)
+T         = Counting(0)
+T ok a ringing timer keeps ringing
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/wave-after-wave.md:L8602
+E 1
+N 1
+H 5fefaf006be1b4f9a28360b3a95c7febdd0bf1881e2f31bdc8fc4ed05082d607
+T ok today
+T FAIL tomorrow
+T   line 15: assertion failed
+T     assert due(1) == "tomorrow"
+T     values:
+T       due(1)
+T         = "in 1 days"
+T ok later
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/what-you-own.md:L12143
+E 0
+N 0
+H a552efbe05fd84e160234468f6d433e3fbcf42b6b3b6e5fe1a84609c646bc4e7
+T extra cheese, 1.50: 1 more cheese
+T hot peppers, 1.00: 2 hotter
+T chili oil, 0.50: 1 hotter
+T mushrooms, 1.25: no change
+T With all four: heat 3, cheese 2, 12.25
+T
+C book/what-you-own.md:L12228
+E 0
+N 0
+H 9a5c9d8b78d3f7b8215990b61127235484739da7e758083ccd3ca2969be80e71
+T dbg line 23: Bonus.applied(.Points(5), start) = Score{points: 15, stars: 0}
+T dbg line 24: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{points: 30, stars: 0}
+T dbg line 25: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
+T dbg line 26: Bonus.applied(.Star, start).points = 10
+T
+C book/what-you-own.md:L12275
+E 1
+N 1
+H 7a309db941445a12b2306acc3f5b6c5cff9b93a28335faaf3f9c435c33e82f50
+T FAIL a potion of 2 adds 2 hearts
+T   line 23: assertion failed
+T     assert Effect.applied(.Heal(2), hero).hearts == 5
+T     values:
+T       .Heal(2)
+T         = Heal(2)
+T       hero
+T         = Hero{hearts: 3, speed: 1.0}
+T       Effect.applied(.Heal(2), hero).hearts
+T         = 2
+T ok boots make the hero half again as fast
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-you-own.md:L12354
+E 1
+N 1
+H 4613d1a802c8dc751cdcc7acbbb3a7c3b383fee60b2262aaa17900b398eb0441
+T ok lemonade is on the menu
+T FAIL cocoa is on the menu, and warms you by 3
+T   line 28: pattern did not match
+T     assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
+T     actual: None
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-you-own.md:L12439
+E 1
+N 1
+H 90c24487887262b4d15a6731430bcc6fc71d37bd520351cee950e6badf29712b
+T FAIL a purse of 5 gives 5 gold
+T   line 30: assertion failed
+T     assert Effect.applied(.Richer(5), hero).gold == 15
+T     values:
+T       .Richer(5)
+T         = Richer(5)
+T       hero
+T         = Hero{gold: 10, hearts: 3}
+T       Effect.applied(.Richer(5), hero).gold
+T         = 10
+T ok a potion still heals
+T ok each effect says what it does
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/what-you-own.md:L19
+E 0
+N 1
+H 9df2fab29ccdcb36253d6bec86fb5c125bbc723a8fae9f07690176be10cd2b68
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 46 passed, 0 failed
+T
+C book/words.md:L100
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L178
+C book/words.md:L16
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L225
+C book/words.md:L168
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L256
+C book/words.md:L215
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L359
+C book/words.md:L247
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L61
+C book/words.md:L329
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L127
+C book/words.md:L63
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1395,17 +2840,22 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L188
+C book/your-own-shapes.md:L241
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L224
+C book/your-own-shapes.md:L513
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/your-own-shapes.md:L342
+C book/your-own-shapes.md:L549
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/your-own-shapes.md:L893
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1432,21 +2882,21 @@ H 5cace7f82b57f5da8eb4446d7142d3943cb755a3fb19a84cf2c2e2a5e4d31832
 T ok types and calls
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L344
+C cheat-sheet.md:L343
 E 0
 N 1
 H 6d65127ae100e990e3de457f13ed5f47d5ea10e74c1f126a28a90ca853fce147
 T ok branching and errors
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L431
+C cheat-sheet.md:L430
 E 0
 N 1
 H f93402d5f2460f2e7ce11bf4175a8483b47b3beb1f84ad9600867ec51dc039af
 T ok iteration and pipes
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L473
+C cheat-sheet.md:L472
 E 0
 N 0
 H fc3a7d7e7bca1e9452fd5f3ff98774dba2bb482ac70438aacc41fba680b88a47
@@ -1460,7 +2910,7 @@ H 43d4e6551530ef28b9999096eab53b4c94adb056747d99c43519d2f927f6bb81
 T ok bindings and functions
 T test result: ok. 1 passed, 0 failed
 T
-C cheat-sheet.md:L537
+C cheat-sheet.md:L536
 E 0
 N 1
 H a7280413a9dcc66fb588d5b17d2c6fc7da6a1dccdf02b01bcc260d8151ebd48f
@@ -1469,7 +2919,7 @@ T ok greetings / app fields
 T ok greetings / tasks
 T test result: ok. 2 passed, 0 failed
 T
-C cheat-sheet.md:L602
+C cheat-sheet.md:L601
 E 0
 N 1
 H 43911209f40f5e5955ceae3cae77b7a2282d57af2df59c6f8e4eaeb909587d9f
@@ -1479,12 +2929,12 @@ T
 C collections.md:L137
 E 0
 N 0
-H 420f5db3a113f97007b4e2b9bc5942d310fd2b202ac41962c17ce71457918053
+H 992d921c31a77040ac6e7ae998d90ae675987038a028fc47ace3e1d4196f4a0e
 T dbg line 4: names = Vector["Ada", "Grace", "Katherine"]
 T dbg line 5: Vector.length(names) = 3
 T dbg line 6: Vector.get(names, 1) = Some("Grace")
 T dbg line 7: Vector.get(names, 5) = None
-T dbg line 8: Vector.get(names, 1)! = "Grace"
+T dbg line 8: must Vector.get(names, 1) = "Grace"
 T dbg line 9: names + ["Dorothy"] = Vector["Ada", "Grace", "Katherine", "Dorothy"]
 T
 C collections.md:L188
@@ -3130,7 +4580,7 @@ H aada28850a6e283a0445642bf09590bf2e44429176ea1fe4ac3c83115e6867b4
 T ok the same program
 T test result: ok. 1 passed, 0 failed
 T
-C frontends.md:L144
+C frontends.md:L147
 E 0
 N 0
 H 5087e06afbd58b0d12e9d117411fc70455df8ab0f6f7aab349cf764ac1d7e8bf
@@ -3139,10 +4589,10 @@ T
 C frontends.md:L37
 E 0
 N 0
-H 61dd03b3c7dea4986079580c71f8091974a6566a62c24ded26d9c06e7591d07b
-T dbg line 12: post("ada@example.com").status = Status(303)
-T dbg line 14: bad.status = Status(422)
-T dbg line 15: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+H ed7b177b71e5472f1594af0934824800323b79c1a7936f35d6689bf0ecac4c59
+T dbg line 15: post("ada@example.com").status = Status(303)
+T dbg line 17: bad.status = Status(422)
+T dbg line 18: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 T
 C functions-and-lambdas.md:L12
 E 0
@@ -3274,16 +4724,16 @@ T
 C http.md:L500
 E 0
 N 0
-H ca25d055e8276b8f5d0d513f41afb2a40175be07b0dda07b5fb1ef7622f39498
-T dbg line 29: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
-T dbg line 30: app(testing.request(.Get, "/dashboard")).status = Status(303)
-T dbg line 37: app(Request.add_cookie(forged, cookie)).status = Status(403)
+H 34b04bac0ec49c59ffa395be8e12785c1a6b3c3ab7cb9e90671b7dc7dd9a7a88
+T dbg line 31: Response.text(app(Request.add_cookie(testing.request(.Get, "/dashboard"), cookie))) = Ok("<h1>Hello, Ada</h1>")
+T dbg line 32: app(testing.request(.Get, "/dashboard")).status = Status(303)
+T dbg line 39: app(Request.add_cookie(forged, cookie)).status = Status(403)
 T
-C http.md:L609
+C http.md:L611
 E 0
 N 0
-H fe9d2f6eaadfb0fd80106f49b9ae4712e0ec5b91e0d8f9a71f3d7aaa051f183a
-T dbg line 11: "${save_avatar(store, 7, String.to_bytes("png"))!}" = "/files/avatars/7.png"
+H fe652a666c2d4a2f1a523899068b34b33a9b1c23fc79ee162be429444d160e72
+T dbg line 11: "${must save_avatar(store, 7, String.to_bytes("png"))}" = "/files/avatars/7.png"
 T dbg line 16: Headers.get(response.headers, "Content-Type") = Some("image/png")
 T
 C http.md:L67
@@ -3294,7 +4744,7 @@ T dbg line 10: Response.text(found) = Ok("user 7")
 T dbg line 11: Router.serve(router, testing.request(.Get, "/users/ann")).status = Status(404)
 T dbg line 12: "${Route.path_with(user, {id: 8})}" = "/users/8"
 T
-C http.md:L728
+C http.md:L730
 E 0
 N 1
 H b15893906451bcb5240d4d6eef8c96b3a7a0215aa35368c9214a36d2814ef0b4
@@ -3636,7 +5086,7 @@ N 0
 H 9e0daff0129964211741849d85732cb6e83ae96a1c958c48015de96959a68174
 T dbg line 3: if age >= 18 then "adult" else "young" = "young"
 T
-C learn/filter.md:L40
+C learn/filter.md:L41
 E 1
 N 1
 H f901f40328a477e0adaf6b966aeb8acf9477d9956908e5dc28e8fd66251c7ffc
@@ -3663,8 +5113,8 @@ T
 C learn/filter.md:L9
 E 0
 N 0
-H 3a86b98bf493d25c5b8e8665a5212067456a59ed7108c994674701ac727dc430
-T dbg line 2:
+H 879c71cd39bba86b45e187ab62e89f27d0ecdc989cd28097b317aaeb6188dfb6
+T dbg line 6:
 T   [1, 2, 3, 4]
 T   |> Iter.filter(fn n -> n > 2)
 T   |> Iter.map(fn n -> n * 10)
@@ -3778,14 +5228,14 @@ T
 C learn/pipes.md:L14
 E 0
 N 0
-H 8418412a8a4ee8cc298316d4c62950c4bf783c35a5e412484e3fd837bd4f5ee6
-T dbg line 2:
+H 7b6f0ba10414c21fab3e81a9f06ca6853d12f59457342403ad99156f4e945634
+T dbg line 5:
 T   [1, 2, 3]
 T   |> Iter.map(fn n -> n * 10)
 T   |> Iter.to_list()
 T   = [10, 20, 30]
 T
-C learn/pipes.md:L45
+C learn/pipes.md:L49
 E 1
 N 1
 H 5933362b6e13ba56290a922115a5e443005e25707af79104ccb02a9429176b06
@@ -4401,21 +5851,21 @@ H 8e2f8cbcbab2178f82dc2bf661bbd1dc5133d5b4c5a8cbd25c3cc7242a71610b
 T got 3 words
 T GO NORTH NOW
 T
-C pipes.md:L234
+C pipes.md:L236
 E 0
 N 0
 H daa821cb713c357747a65e3bd33781c500dab2ee2acce84fc1b2442db89eb65a
 T dbg line 2: parse("  21  ") = Some(42)
 T dbg line 3: parse("abc") = None
 T
-C pipes.md:L260
+C pipes.md:L262
 E 0
 N 1
 H 6466c7087e99d349b351e11d2c93f7b122939dd4b964973e2d18dcfd315aa648
 T ok pipeline result is true
 T test result: ok. 1 passed, 0 failed
 T
-C pipes.md:L276
+C pipes.md:L278
 E 0
 N 0
 H 7d4a90134dff33994d57b59f97684002da7793b5f3cc0f14e7f77f1fcc574c0b
@@ -4994,9 +6444,9 @@ T
 C validated-types-and-subtypes.md:L391
 E 0
 N 0
-H 9c2b40b039d8cb3043246900d067bc5eeed595c13611aad0ef9b223d41ef7625
+H a0d5f1e2cb934fe022f6881a6641008dc738ac42adcfd0635293cf9290ddf53a
 T dbg line 2: greet(["Ada", "Bo"]) = "Hello, Ada"
-T dbg line 5: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+T dbg line 5: NonEmptyList.option_from(typed) |> Option.map(greet) = Some("Hello, Cy")
 T dbg line 6: welcome(typed) = "Hello, Cy"
 T dbg line 10: greet(typed) = "Hello, Cy"
 T
@@ -5011,10 +6461,10 @@ T
 C validated-types-and-subtypes.md:L86
 E 0
 N 0
-H d49e37e77ee14ca29094e907e801f6b8c173f03703eda370b74da84b2e88525b
+H 0d1cfdd2027db4eef6456244c2dc81010459f8f324d85d57e2bf59cc71595978
 T dbg line 6: serve(8080) = "listening on 8080"
-T dbg line 10: Port.try_from(base + 80) = Some(8080)
-T dbg line 11: Port.try_from(base * 10) = None
+T dbg line 10: Port.option_from(base + 80) = Some(8080)
+T dbg line 11: Port.option_from(base * 10) = None
 T dbg line 15: scale(10.0, half) = 5.0
 T dbg line 16: Float.floor(half) = 0.0
 T

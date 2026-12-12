@@ -12,7 +12,7 @@ import (
 // subtype_reads.go). A call of a reader's function at a subtype reaches its
 // base's impl, and the record the checker answers for it at the call's
 // types (analysis.FileAnalysis.SubtypeReadAt) says how the value it makes
-// is checked: each of the subtype's checks, `S.try_from(v)`, is called on
+// is checked: each of the subtype's checks, `S.option_from(v)`, is called on
 // the value, and the call answers what the base's impl answered when each
 // is Some, and the record's breach when one is not. The value is not
 // rebuilt: a subtype's value is its base's. A container needs no pass of
@@ -138,7 +138,7 @@ func (bl *irScalarBuilder) subtypeTest(p ast.Node, s analysis.Type, value ir.Tem
 }
 
 // subtypeHolds is whether value, of the subtype's base kind k, satisfies
-// c's rules: c's call `S.try_from(value)`, which the record names, is Some.
+// c's rules: c's call `S.option_from(value)`, which the record names, is Some.
 // t is the node the check is made for, and i numbers c among its checks.
 func (bl *irScalarBuilder) subtypeHolds(t ast.Node, i int, value ir.Temp, k kind, c analysis.SubtypeCheck) (ir.Temp, bool) {
 	line, col := nodePos(t)
@@ -152,7 +152,7 @@ func (bl *irScalarBuilder) subtypeHolds(t ast.Node, i int, value ir.Temp, k kind
 	bl.orJoin = join
 	rc := analysis.PositionalCall(1, 1)
 	rc.Callee = c.Call
-	call := bl.g.synthIfaceCall(line, analysis.Elaborate(c.Type).String(), "try_from", bl.g.madeRead(name, key, line, 0), rc)
+	call := bl.g.synthIfaceCall(line, analysis.Elaborate(c.Type).String(), "option_from", bl.g.madeRead(name, key, line, 0), rc)
 	m, mk, _, ok := bl.lower(call)
 	if !ok {
 		return ir.NoTemp, false
@@ -162,7 +162,7 @@ func (bl *irScalarBuilder) subtypeHolds(t ast.Node, i int, value ir.Temp, k kind
 		some = mk.def.variant("Some")
 	}
 	if mk.tag != tagNamed || some == nil {
-		panic("irbuild: a subtype's try_from that answers no Option: " + mk.nomi())
+		panic("irbuild: a subtype's option_from that answers no Option: " + mk.nomi())
 	}
 	test := bl.variantTest(t, m, mk.def, some)
 	bl.b.Append(test)

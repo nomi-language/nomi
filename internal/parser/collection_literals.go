@@ -71,7 +71,7 @@ func (p *Parser) braceOpensMap(offset int) bool {
 func (p *Parser) sigilError(pattern bool) error {
 	tok := p.peek()
 	next := p.peekAt(1)
-	if tok.Type == token.HASH && next.Type == token.BANG && adjacent(tok, next) {
+	if tok.Type == token.HASH && isMark(next) && next.Lexeme == "!" && adjacent(tok, next) {
 		return errorAt(tok.Line, tok.Col, "a `#!` line is allowed only as the first line of a file, starting at its first byte")
 	}
 	if tok.Type == token.HASH && next.Type == token.LPAREN && adjacent(tok, next) {

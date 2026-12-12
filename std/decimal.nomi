@@ -73,7 +73,7 @@ pub host type Decimal
     /// Use it when the answer's places are fixed, as cents are; `a / b`
     /// keeps 34 significant digits instead, and `divide_exact` never rounds.
     /// `b` is a `NonZeroDecimal`, so `Decimal.divide(a, 0d, 2, mode)` is a
-    /// compile error and a computed `b` goes through `NonZeroDecimal.try_from`.
+    /// compile error and a computed `b` goes through `NonZeroDecimal.option_from`.
     /// A `scale` past Decimal's, -2147483648 to 2147483647, traps.
     //! assert Decimal.divide(10d, 3d, 2, RoundingMode.HalfEven) == 3.33d
     //! assert Decimal.divide(10.00d, 4d, 2, RoundingMode.Down) == 2.50d
@@ -134,7 +134,7 @@ pub host type Decimal
     /// `sqrt_exact` is the form that refuses to round; a `scale` past
     /// Decimal's, -2147483648 to 2147483647, traps. `d` is a
     /// `NonNegativeDecimal`, and so is its root; a value from data goes
-    /// through `NonNegativeDecimal.try_from`.
+    /// through `NonNegativeDecimal.option_from`.
     //! assert Decimal.sqrt(2d, 4, RoundingMode.HalfEven) == 1.4142d
     //! assert Decimal.sqrt(2d, 4, RoundingMode.Up) == 1.4143d
     //! assert Decimal.to_string(Decimal.sqrt(6.25d, 3, RoundingMode.Down)) == "2.500"
@@ -170,7 +170,7 @@ pub host type Decimal
     //! assert Decimal.abs(-1.50d) == 1.50d
     //
     pub fn abs(d: Decimal) -> NonNegativeDecimal
-        NonNegativeDecimal.unchecked(if d < 0d then 0d - d else d)
+        must NonNegativeDecimal.option_from(if d < 0d then 0d - d else d)
     end
 
     /// Returns -d (scale preserved). Negating zero stays zero.
@@ -277,7 +277,7 @@ pub host type Decimal
     /// parts still sum to it, and each part has that many digits. `ratios`
     /// are `Ratios`, so an empty list, a negative ratio, or ratios that are
     /// all zero are compile errors in a literal, and ratios computed when
-    /// the program runs go through `Ratios.try_from`. `scale` is a
+    /// the program runs go through `Ratios.option_from`. `scale` is a
     /// `NonNegativeInt`. There is a part per ratio, so the result is a
     /// NonEmptyList.
     //! import std::decimal.Ratios
@@ -288,7 +288,7 @@ pub host type Decimal
     //! assert Decimal.allocate(1.5d, [1, 1], 0) == [0.8d, 0.7d]
     //!
     //! prices = [3, 1]
-    //! shares = Ratios.try_from(prices)!
+    //! shares = must Ratios.option_from(prices)
     //! assert Decimal.allocate(1d, shares, 2) == [0.75d, 0.25d]
     //
     pub fn allocate(d: Decimal, ratios: Ratios, scale: NonNegativeInt) -> NonEmptyList<Decimal>
@@ -350,7 +350,7 @@ pub host type Decimal
     ) -> String
         // d times 100 ends in two more zeros than d has digits to lose,
         // so the scale drops by two without rounding.
-        percent = Decimal.round_exact(d * 100d, Int.max(Decimal.scale(d) - 2, 0))!
+        percent = must Decimal.round_exact(d * 100d, Int.max(Decimal.scale(d) - 2, 0))
         (min, max) = fraction_bounds(fraction, Decimal.scale(d) - 2)
         shown = Decimal.fraction_digits(percent, min, max, mode)
         decimal_format_percent(locale, Display.to_string(shown), min, max)
@@ -438,7 +438,7 @@ end
 // apart, so a negative amount splits as its magnitude does.
 fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> NonEmptyList<Decimal>
     digits: NonNegativeInt =
-        case NonNegativeInt.try_from(Decimal.scale(d))
+        case NonNegativeInt.option_from(Decimal.scale(d))
             Some(own) -> if own > scale then own else scale
             None      -> scale
         end
@@ -450,7 +450,7 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> NonEmptyLi
     magnitude = Int.abs(units)
     // Ratios keeps a ratio above zero and none below, so the sum is above
     // zero.
-    total = PositiveInt.try_from(Iter.sum(ratios))!
+    total = must PositiveInt.option_from(Iter.sum(ratios))
     left = magnitude - Iter.sum_by(ratios, fn r -> magnitude * r / total)
 
     // How many nonzero ratios come up to and including each one.
@@ -465,7 +465,7 @@ fn allocated(d: Decimal, ratios: List<Int>, scale: NonNegativeInt) -> NonEmptyLi
     end)
     |> Iter.to_list()
     // A part per ratio, and Ratios keeps at least one.
-    |> NonEmptyList.try_from()!
+    |> must NonEmptyList.option_from()
 end
 
 host fn decimal_format(
@@ -607,11 +607,11 @@ impl Steppable for Decimal
 end
 
 /// A Decimal that is not zero, so dividing by one cannot trap. A literal is
-/// checked when the program is compiled; `NonZeroDecimal.try_from(d)`
+/// checked when the program is compiled; `NonZeroDecimal.option_from(d)`
 /// checks a value at run time. It is in the prelude.
 //! d: NonZeroDecimal = 4d
 //! assert 10d / d == 2.5d
-//! assert NonZeroDecimal.try_from(0.00d) == None
+//! assert NonZeroDecimal.option_from(0.00d) == None
 //
 pub subtype NonZeroDecimal Decimal
     when fn d -> d != 0d
@@ -619,11 +619,11 @@ end
 
 /// A Decimal that is zero or more: an amount, a rate, what `Decimal.sqrt`
 /// takes. A literal is checked when the program is compiled;
-/// `NonNegativeDecimal.try_from(d)` checks a value at run time. It is in the
+/// `NonNegativeDecimal.option_from(d)` checks a value at run time. It is in the
 /// prelude.
 //! r: NonNegativeDecimal = 6.25d
 //! assert Decimal.sqrt(r, 1, RoundingMode.HalfEven) == 2.5d
-//! assert NonNegativeDecimal.try_from(-0.01d) == None
+//! assert NonNegativeDecimal.option_from(-0.01d) == None
 //
 pub subtype NonNegativeDecimal Decimal
     when fn d -> d >= 0d
@@ -632,8 +632,8 @@ end
 /// A Decimal greater than zero. It is a subtype of both `NonNegativeDecimal` and
 /// `NonZeroDecimal`, so a PositiveDecimal passes wherever either, or a
 /// Decimal, is expected. It is in the prelude.
-//! assert PositiveDecimal.try_from(0.5d) == Some(0.5d)
-//! assert PositiveDecimal.try_from(0d) == None
+//! assert PositiveDecimal.option_from(0.5d) == Some(0.5d)
+//! assert PositiveDecimal.option_from(0d) == None
 //
 pub subtype PositiveDecimal NonNegativeDecimal and NonZeroDecimal
     when fn d -> d > 0d
@@ -642,16 +642,16 @@ end
 /// The ratios `Decimal.allocate` and `Money.allocate` split an amount by: at
 /// least one, none negative, and not all zero, so every part has a share to
 /// take. A literal, `[70, 30]`, is checked when the program is compiled;
-/// `Ratios.try_from(xs)` checks ratios computed when it runs. It is not in
+/// `Ratios.option_from(xs)` checks ratios computed when it runs. It is not in
 /// the prelude: `import std::decimal.Ratios` to name it.
 //! import std::decimal.Ratios
 //!
 //! r: Ratios = [70, 0, 30]
 //! assert Decimal.allocate(10d, r, 2) == [7d, 0d, 3d]
-//! assert Ratios.try_from([]) == None
-//! assert Ratios.try_from([1, -1]) == None
-//! assert Ratios.try_from([0, 0]) == None
-//! assert Ratios.try_from([0, 2]) == Some([0, 2])
+//! assert Ratios.option_from([]) == None
+//! assert Ratios.option_from([1, -1]) == None
+//! assert Ratios.option_from([0, 0]) == None
+//! assert Ratios.option_from([0, 2]) == Some([0, 2])
 //
 pub subtype Ratios List<Int>
     when fn ratios ->

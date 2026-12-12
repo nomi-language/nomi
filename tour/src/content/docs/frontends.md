@@ -42,7 +42,10 @@ import
 end
 
 fn main()
-    router = Router.new([Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)])!
+    router = must Router.new(
+        [Route.to("GET /signup", show_signup), Route.to("POST /signup", signup)]
+    )
+
     app = Router.handler(router) |> http.cross_origin_protection(CrossOrigin{})
     post = fn email: String -> app(testing.form_request(.Post, "/signup", [("email", email)]))
 
@@ -90,9 +93,9 @@ fn show_signup(Request) -> Html
 end
 ```
 <!-- expect
-dbg line 12: post("ada@example.com").status = Status(303)
-dbg line 14: bad.status = Status(422)
-dbg line 15: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
+dbg line 15: post("ada@example.com").status = Status(303)
+dbg line 17: bad.status = Status(422)
+dbg line 18: Response.text(bad) = Ok("<html>\n  <head>\n    <title>Sign up</title>\n    <script src='/static/htmx.min.js' defer></script>\n  </head>\n  <body><form method='post' action='/signup'>\n  <input name='email' value='&lt;ada&gt;'>\n  <p class='error'>That is not an email address.</p>\n  <button>Sign up</button>\n</form></body>\n</html>")
 -->
 
 Each `${...}` is escaped for where it stands, so the `<ada>` typed into the
@@ -263,14 +266,14 @@ end
 
 fn main() -> Result<Unit, http.Error>
     frontend = http.file_server_embedded(
-        Files.sub(web, "web/dist")!,
+        must Files.sub(web, "web/dist"),
         single_page: True,
         immutable:   ["assets/**"],
     )
 
     routes = [Route.to("GET /api/todos", api.list_todos), Route.to("/", frontend)]
-    listener = http.listen(Server{address: ":8080"})?
-    http.serve(listener, Router.handler(Router.new(routes)?), App.server)
+    listener = try http.listen(Server{address: ":8080"})
+    http.serve(listener, Router.handler(try Router.new(routes)), App.server)
     Ok(Unit)
 end
 

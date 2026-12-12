@@ -31,7 +31,7 @@ end
 fn block_boundary() -> String
     outcome =
         concurrent
-            v = fails()?
+            v = try fails()
 
             Ok(v + 1)
         end
@@ -50,7 +50,7 @@ end
 fn block_boundary_ok() -> String
     outcome =
         concurrent
-            v = works()?
+            v = try works()
 
             Ok(v + 1)
         end
@@ -70,7 +70,7 @@ fn lambda_boundary() -> String
         concurrent
             f =
                 fn n: Int ->
-                    v = fails()?
+                    v = try fails()
 
                     Ok(v + n)
                 end

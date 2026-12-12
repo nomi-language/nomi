@@ -20,7 +20,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `list.map { it.name }` | `Iter.map(list, .name)`: there are no method calls on a value |
 | `fun String.shout() = ..`, `"a".shout()` | A plain function, `shout("a")`, or one in `impl` called through its type |
 | `String?`, `?.`, `?:` | `Option<String>`, `Option.map`, `Option.with_default`, or `Option.otherwise` when the fallback may be missing too |
-| `throw`, `runCatching` | Return `Result<T, E>`; a postfix `?` passes an `Err` up |
+| `throw`, `runCatching` | Return `Result<T, E>`; `try` in front of a call passes an `Err` up |
 | `x.toDouble()`, `x as Shape` | `Int.to_float(x)`. Nomi's `x as T` never casts or throws: it only states a type the value already fits (`[] as List<String>`) |
 | `a / b` throws `ArithmeticException` when `b` is 0, and an `Int` wraps on overflow | `/` on two `Int`s and `Int.remainder` take a `NonZeroInt` divisor, so the check for zero comes before the division: a literal other than 0 is one, and so is `b` after `if b == 0 then return ..`. Nomi has no `%` operator: Kotlin's `a % b` is `Int.remainder(a, b)`, with the dividend's sign. An `Int` is exact at any size and never overflows. |
 | `for (x in xs) { .. }`, `while` | `Iter.each(xs, fn x -> ..)`, a fold, recursion, or `Iter.loop` |
@@ -102,7 +102,7 @@ fn apply(account: Account, event: Event) -> Result<Account, String>
 end
 
 fn replay(account: Account, events: List<Event>) -> Result<Account, String>
-    Iter.try_reduce(events, account, apply)
+    Iter.reduce_ok(events, account, apply)
 end
 
 fn find_owner(accounts: List<Account>, owner: String) -> Option<Account>
@@ -125,6 +125,6 @@ ok the same program
 test result: ok. 1 passed, 0 failed
 -->
 
-`Iter.try_reduce` is the fold that stops at the first `Err`, which Kotlin
+`Iter.reduce_ok` is the fold that stops at the first `Err`, which Kotlin
 spells with `mapCatching`. `{..account, balance:}` is `copy`: a new value
 with one field replaced.

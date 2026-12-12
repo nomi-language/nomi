@@ -73,12 +73,12 @@ type Row
 end
 
 fn annotated() -> Result<Int, String>
-    n: Int = Row.get(3)?
+    n: Int = try Row.get(3)
     Ok(n + 1)
 end
 
 fn operand() -> Result<Int, String>
-    Ok(1 + Row.get(4)?)
+    Ok(1 + try Row.get(4))
 end
 
 fn main()

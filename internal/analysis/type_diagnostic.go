@@ -30,7 +30,7 @@ import (
 // qualifies `Point` and leaves `List` alone. Arguments whose renders already
 // differ are left as they are, so every other message is byte-identical to
 // fmt.Sprintf's. A message read beside types it does not print
-// (typefBeside: the `From` impls a `?` could not use) qualifies an argument
+// (typefBeside: the `From` impls a `try` could not use) qualifies an argument
 // that prints as one of them the same way. distinctTypeTexts is the one
 // rendering; a message that builds its text without typef, such as a list
 // of impl candidates or a bound's hint, renders its types through it too.

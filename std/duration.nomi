@@ -120,7 +120,7 @@ pub opaque type Duration Int
     //! assert Duration.abs(Duration.seconds(5)) == Duration.seconds(5)
     //
     pub fn abs(Duration(ns)) -> NonNegativeDuration
-        NonNegativeDuration.unchecked(Duration(Int.abs(ns)))
+        must NonNegativeDuration.option_from(Duration(Int.abs(ns)))
     end
 
     /// The Duration in nanoseconds, exactly. A negative Duration gives a
@@ -255,11 +255,11 @@ pub opaque type Duration Int
 
         if hours_end == hours_at then return Err(unexpected(text, hours_at))
 
-        _ = mark(text, hours_end, ":")?
-        minutes = sixty(text, hours_end + 1)?
-        _ = mark(text, hours_end + 3, ":")?
-        seconds = sixty(text, hours_end + 4)?
-        nanos = fraction(text, hours_end + 6)?
+        _ = try mark(text, hours_end, ":")
+        minutes = try sixty(text, hours_end + 1)
+        _ = try mark(text, hours_end + 3, ":")
+        seconds = try sixty(text, hours_end + 4)
+        nanos = try fraction(text, hours_end + 6)
 
         Some(hours) = number(text, hours_at, hours_end - hours_at) else
             return Err(NumberParseError.OutOfRange)
@@ -292,7 +292,7 @@ pub opaque type Duration Int
         if String.length(text) == 0 then return Err(NumberParseError.Empty)
 
         negative = String.take(text, 1) == "-"
-        (hours, rest) = parts(text, if negative then 1 else 0, -1, 0, 0)?
+        (hours, rest) = try parts(text, if negative then 1 else 0, -1, 0, 0)
         magnitude = hours * 3_600_000_000_000 + rest
         Ok(Duration(if negative then -magnitude else magnitude))
     end
@@ -339,11 +339,11 @@ derive Hashable for Duration
 derive Comparable for Duration
 
 /// A Duration that is not zero long. A typed literal is checked when the
-/// program is compiled; `NonZeroDuration.try_from(d)` checks a Duration
+/// program is compiled; `NonZeroDuration.option_from(d)` checks a Duration
 /// computed at run time.
 //! step: NonZeroDuration = Duration"-1s"
 //! assert step == Duration.seconds(-1)
-//! assert NonZeroDuration.try_from(Duration.seconds(0)) == None
+//! assert NonZeroDuration.option_from(Duration.seconds(0)) == None
 //
 pub subtype NonZeroDuration Duration
     when fn d -> Duration.as_nanos(d) != 0
@@ -351,11 +351,11 @@ end
 
 /// A Duration of zero or more: how long something took, or how long to
 /// wait. `Duration.abs` returns one. A typed literal is checked when the
-/// program is compiled; `NonNegativeDuration.try_from(d)` checks a Duration
+/// program is compiled; `NonNegativeDuration.option_from(d)` checks a Duration
 /// computed at run time.
 //! wait: NonNegativeDuration = Duration"0s"
 //! assert wait == Duration.seconds(0)
-//! assert NonNegativeDuration.try_from(Duration.seconds(-1)) == None
+//! assert NonNegativeDuration.option_from(Duration.seconds(-1)) == None
 //
 pub subtype NonNegativeDuration Duration
     when fn d -> Duration.as_nanos(d) >= 0
@@ -365,14 +365,14 @@ end
 /// `jobs.Schedule.every` takes. It is a subtype of both `NonNegativeDuration` and
 /// `NonZeroDuration`, so a PositiveDuration passes wherever either, or a
 /// Duration, is expected. A typed literal is checked when the program is
-/// compiled; `PositiveDuration.try_from(d)` checks a Duration computed at
+/// compiled; `PositiveDuration.option_from(d)` checks a Duration computed at
 /// run time.
 //! every: PositiveDuration = Duration"15m"
 //! assert every == Duration.minutes(15)
 //! wait: NonNegativeDuration = every
 //! assert wait == every
-//! assert PositiveDuration.try_from(Duration.seconds(0)) == None
-//! assert PositiveDuration.try_from(Duration.seconds(-1)) == None
+//! assert PositiveDuration.option_from(Duration.seconds(0)) == None
+//! assert PositiveDuration.option_from(Duration.seconds(-1)) == None
 //
 pub subtype PositiveDuration NonNegativeDuration and NonZeroDuration
     when fn d ->
@@ -424,7 +424,7 @@ end
 impl Divide<NonZeroInt, Duration> for Duration
     /// Divide a Duration by a `NonZeroInt`, truncating toward zero. A
     /// literal divisor is checked when the program is compiled;
-    /// `NonZeroInt.try_from(n)` checks one computed at run time.
+    /// `NonZeroInt.option_from(n)` checks one computed at run time.
     //! assert Duration.seconds(6) / 3 == Duration.seconds(2)
     //! assert Duration.nanoseconds(-7) / 2 == Duration.nanoseconds(-3)
     //

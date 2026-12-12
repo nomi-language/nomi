@@ -61,7 +61,7 @@ end
 
 fn main()
   _ = Vector.get("", 0)
-  _ = Vector.get(1, 0)!
+  _ = must Vector.get(1, 0)
   _ = Task.await(1)
   _ = Vector.length([1])
   _ = List.first(Vector[1])
@@ -79,7 +79,7 @@ end
 	}
 	want := []string{
 		"11:18 argument 1: expected Vector<T>, got String",
-		"12:18 argument 1: expected Vector<T>, got Int",
+		"12:23 argument 1: expected Vector<T>, got Int",
 		"13:18 argument 1: expected Task<T>, got Int",
 		"15:18 argument 1: expected List<T>, got Vector<Int>",
 		"16:13 argument 1: expected Vector<T>, got UserId",

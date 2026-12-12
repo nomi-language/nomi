@@ -460,7 +460,7 @@ module.exports = grammar({
       alias($._import_path_keyword, $.identifier),
     ),
 
-    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|not|once|opaque|or|pub|refute|return|self|setup|struct|subtype|tap|test|then|todo|type(alias)?|unreachable|when|where|with/)),
+    _import_path_keyword: _ => token(prec(-1, /and|as|assert|begin|break|case|continue|dbg|defer|else|end|enum|export|extern|fn|for|if|impl|import|in|interface|is|must|not|once|opaque|or|pub|refute|return|self|setup|struct|subtype|tap|test|then|todo|try|type(alias)?|unreachable|when|where|with/)),
 
     import_selector: $ => prec.right(seq(
       ':',
@@ -1228,7 +1228,7 @@ module.exports = grammar({
     // so it is parsed from `_lambda_body_expression`, which has no pipe; a
     // body below the `->`, closed by `end`, keeps a pipe inside it. `x |> then &f(a, &1)` applies a
     // capture, which ends with its body.
-    then_stage: $ => seq('then', optional($.question), choice(
+    then_stage: $ => seq('then', choice(
       field('lambda', alias($._then_lambda, $.lambda)),
       field('capture', $.capture),
     )),
@@ -2269,7 +2269,13 @@ module.exports = grammar({
     // `x |> not f() |> g()` is `(x |> not f()) |> g()`, so the stage binds
     // above `|>` (6).
     _not_stage: $ => prec.right(7, seq('not', choice($._expression, alias($._not_stage, $.unary_expression)))),
-    pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, alias($._not_stage, $.unary_expression), $.pipe_if_expression, $.then_stage, $.tap_stage))),
+    // A `then` or `if` stage that can fail takes `try` or `must` in front:
+    // `x |> try then fn v -> parse(v)`, `x |> must if then a else b`. In
+    // front of a call or a `case` stage the keyword is a try_expression or
+    // an unwrap_expression already.
+    _try_stage: $ => prec(10, seq('try', field('value', choice($.then_stage, $.pipe_if_expression)))),
+    _must_stage: $ => prec(10, seq('must', field('value', choice($.then_stage, $.pipe_if_expression)))),
+    pipe_expression: $ => prec.left(6, seq($._expression, '|>', choice($.bare_assertion, $.assertion, $._expression, alias($._not_stage, $.unary_expression), $.pipe_if_expression, $.then_stage, $.tap_stage, alias($._try_stage, $.try_expression), alias($._must_stage, $.unwrap_expression)))),
     dbg_expression: $ => prec.right(1, seq('dbg', optional(seq($._same_line, field('value', $._expression))))),
     // A placeholder for code not yet written, with its reason:
     // `todo "reason"`. The reason is a string literal; the compiler rejects
@@ -2384,22 +2390,17 @@ module.exports = grammar({
       ')',
     ))),
 
-    // A postfix `!`, `Map.get(m, k)!`, `user.nickname!`: unwraps the
-    // Result or Option of the expression it is written against. It binds as
-    // tightly as a call or a field access, so `a.b!.c` reads `(a.b)!.c`.
-    // `!=` is longer, so the lexer takes it where both could stand.
-    unwrap_expression: $ => prec(12, seq(field('value', $._expression), $.bang)),
-    lambda_body_unwrap_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.bang)),
-    bang: _ => token.immediate('!'),
-    // A postfix `?`, `parse(text)?`: on an Ok or a Some the payload, and on
-    // an Err or a None the enclosing function returns it. It binds as a `!`
-    // does. In a pipe, `x |> f()?` reads the `?` against the stage. After a
-    // lowercase name the `?` is the name's (`identifier`), so a try on a
-    // name is written `(found)?`. Two in a row, `f()??`, parse as nested;
-    // the Go parser refuses them, and `(f()?)?` is how Nomi writes it.
-    try_expression: $ => prec(12, seq(field('value', $._expression), $.question)),
-    lambda_body_try_expression: $ => prec(12, seq(field('value', $._lambda_body_expression), $.question)),
-    question: _ => token.immediate('?'),
+    // `must Map.get(m, k)`: unwraps the Result or Option of its operand,
+    // and stops the program on an Err or a None. `must` binds as prefix `-`
+    // does (10), so `must a.b` unwraps the field and `must a() + 1` adds to
+    // the payload. In a pipe, `x |> must f()` unwraps the stage.
+    unwrap_expression: $ => prec(10, seq('must', field('value', $._expression))),
+    lambda_body_unwrap_expression: $ => prec(10, seq('must', field('value', $._lambda_body_expression))),
+    // `try parse(text)`: on an Ok or a Some the payload, and on an Err or a
+    // None the enclosing function returns it. It binds as `must` does. In a
+    // pipe, `x |> try f()` tries the stage.
+    try_expression: $ => prec(10, seq('try', field('value', $._expression))),
+    lambda_body_try_expression: $ => prec(10, seq('try', field('value', $._lambda_body_expression))),
 
     field_access: $ => choice(
       prec(12, seq($.type_identifier, token.immediate('.'), $._field_identifier)),
@@ -2420,11 +2421,9 @@ module.exports = grammar({
     _field_identifier: $ => prec(1, $.identifier),
     // A lowercase name, which may end in one `?`, the mark of a function
     // that returns Bool: `empty?(xs)`, `Int.even?`. A `?` written right
-    // after a name is always the name's, so `found?` is a name and a try on
-    // it is `(found)?`. The `?` is its own immediate token, never read across
-    // a space, and its lexical precedence wins over `question` where both
-    // could stand. A reserved word is a keyword token, not a `_name`, so
-    // `then?` and `end?` are the word and the try operator.
+    // after a name is always the name's, so `found?` is a name. The `?` is
+    // its own immediate token, never read across a space. A reserved word is
+    // a keyword token, not a `_name`, so `then?` and `end?` are errors.
     identifier: $ => seq($._name, optional($._name_mark)),
     _name_mark: _ => token.immediate(prec(1, '?')),
     _name: _ => /[a-z_][a-zA-Z0-9_]*/,

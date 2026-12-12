@@ -1,13 +1,13 @@
 //# The `From` interface: a value of one type made from a value of another.
-//# A `?` applies it when the error it propagates is not the function's
-//# declared error type. `TryFrom` makes one when the value allows it.
+//# A `try` applies it when the error it propagates is not the function's
+//# declared error type. `OptionFrom` makes one when the value allows it.
 
 import option.Option
 
-/// A type made from an `E`: `ApiError.from(e)`. A `?` on a `Result<T, E>`
+/// A type made from an `E`: `ApiError.from(e)`. A `try` on a `Result<T, E>`
 /// in a function that returns `Result<_, F>` applies `F`'s `From<E>` impl
 /// to the error it propagates, so a domain error type that wraps the errors
-/// of the libraries it calls writes one impl per wrapped type, and each `?`
+/// of the libraries it calls writes one impl per wrapped type, and each `try`
 /// converts:
 ///
 /// ```nomi
@@ -23,25 +23,25 @@ import option.Option
 /// end
 ///
 /// fn count(conn: Conn) -> Result<Int, ApiError>
-///     n = db.count(conn)?
+///     n = try db.count(conn)
 ///     Ok(n)
 /// end
 /// ```
 ///
 /// The impl sits on the target type. `E` is an input, so a package may
 /// write `impl From<MyError> for TheirError` as well as `impl
-/// From<TheirError> for MyError`. A `?` applies one impl, never a chain of
+/// From<TheirError> for MyError`. A `try` applies one impl, never a chain of
 /// them, and a type needs no impl to convert to itself.
 pub interface From<E>
     fn from(e: E) -> self
 end
 
 /// A type made from an `E` when the `E` allows it: `Some` of the value, or
-/// `None`. A `type` with a rule in its chain implements `TryFrom` of its
+/// `None`. A `type` with a rule in its chain implements `OptionFrom` of its
 /// base because of its rule: with `type Percent Int when fn n -> n >= 0
-/// and n <= 100`, `Percent.try_from(42)` checks the base's rules and then
-/// its own and is `Some(Percent(42))`, and `Percent.try_from(142)` is
-/// `None`. The compiler supplies that impl, so writing `impl TryFrom<Int>
+/// and n <= 100`, `Percent.option_from(42)` checks the base's rules and then
+/// its own and is `Some(Percent(42))`, and `Percent.option_from(142)` is
+/// `None`. The compiler supplies that impl, so writing `impl OptionFrom<Int>
 /// for Percent` is an error. Impls from other types are written as `From`'s
 /// are, one per source type:
 ///
@@ -54,15 +54,15 @@ end
 ///     when fn k -> k >= 0.0
 /// end
 ///
-/// impl TryFrom<Celsius> for Kelvin
-///     fn try_from(Celsius(c)) -> Option<Kelvin>
-///         Kelvin.try_from(c + 273.15)
+/// impl OptionFrom<Celsius> for Kelvin
+///     fn option_from(Celsius(c)) -> Option<Kelvin>
+///         Kelvin.option_from(c + 273.15)
 ///     end
 /// end
 /// ```
 ///
-/// A generic function bounded by `TryFrom<E>` checks a value into any type
-/// that has one, `where T: TryFrom<Int>` and then `T.try_from(n)`.
-pub interface TryFrom<E>
-    fn try_from(value: E) -> Option<self>
+/// A generic function bounded by `OptionFrom<E>` checks a value into any type
+/// that has one, `where T: OptionFrom<Int>` and then `T.option_from(n)`.
+pub interface OptionFrom<E>
+    fn option_from(value: E) -> Option<self>
 end

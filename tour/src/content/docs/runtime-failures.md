@@ -12,7 +12,7 @@ a run stops today.
 
 A program stops where it asks to:
 
-- A `!` on an `Err` or a `None` stops at the `!`'s line and quotes the
+- A `must` on an `Err` or a `None` stops at the `must`'s line and quotes the
   expression ([Calls that cannot fail](/pattern-matching/#calls-that-cannot-fail)).
 - An [`unreachable`](/functions-and-lambdas/#code-that-cannot-be-reached)
   that the program reaches stops with its reason.
@@ -25,8 +25,8 @@ A program stops where it asks to:
 
 ```nomi-run error
 fn main()
-    dbg half(10)!
-    dbg half(3)!
+    dbg must half(10)
+    dbg must half(3)
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -38,7 +38,7 @@ fn half(n: Int) -> Result<Int, String>
 end
 ```
 <!-- expect
-dbg line 2: half(10)! = 5
+dbg line 2: must half(10) = 5
 line 3: `half(3)` failed: 3 is odd
 -->
 
@@ -46,7 +46,7 @@ A stop is never caught inside the program. It ends the task it happens in.
 In `main` it ends the program with status 1, and in a spawned task it is
 the task's `Failed` outcome, which a supervisor may restart.
 
-Write `!` where you know a fact the types cannot see, such as a key that came
+Write `must` where you know a fact the types cannot see, such as a key that came
 from the map itself. Each place a program can stop is then written in its
 source.
 
@@ -120,7 +120,7 @@ These fail to compile, or answer with a value instead of stopping:
   size.
 - A value of a [subtype](/validated-types-and-subtypes/#subtypes) satisfies
   its rule. The compiler checks a literal, and a value known only at run
-  time goes through a check such as `try_from`, which returns an `Option`.
+  time goes through a check such as `option_from`, which returns an `Option`.
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
 - `Sender.send` on a closed channel returns an `Err`

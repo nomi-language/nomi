@@ -9,10 +9,10 @@ fn total(xs: List<Meters>) -> Float
 end
 
 test "a subtype of another file's subtype checks the whole chain"
-    assert Hill.try_from(300.0) == Some(300.0)
-    assert Hill.try_from(3000.0) == None
-    assert Hill.try_from(-3.0) == None
-    assert Height.try_from(9500.0) == None
+    assert Hill.option_from(300.0) == Some(300.0)
+    assert Hill.option_from(3000.0) == None
+    assert Hill.option_from(-3.0) == None
+    assert Height.option_from(9500.0) == None
 end
 
 test "values of another file's subtypes convert up"

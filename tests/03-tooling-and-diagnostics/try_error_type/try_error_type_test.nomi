@@ -25,7 +25,7 @@ test "`?` may not launder the error type"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = parse(s)?
+            n = try parse(s)
 
             Ok(n)
           end
@@ -41,7 +41,7 @@ test "`?` may not launder the error type"
     // Both types are named, and the message points at the `?`.
     assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` error type mismatch: expected String, got Int",
+        "`try` error type mismatch: expected String, got Int",
     )
 end
 
@@ -53,7 +53,7 @@ test "a matching `?` error type is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = parse(s)?
+            n = try parse(s)
 
             Ok(n)
           end
@@ -75,7 +75,7 @@ test "converting the error at the `?` site is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = Result.map_err(parse(s), fn code -> Int.to_string(code))?
+            n = try Result.map_err(parse(s), fn code -> Int.to_string(code))
 
             Ok(n)
           end
@@ -97,7 +97,7 @@ test "`?` on an Option may not propagate out of a Result boundary"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = find(s)?
+            n = try find(s)
 
             Ok(n)
           end
@@ -110,7 +110,7 @@ test "`?` on an Option may not propagate out of a Result boundary"
 
     assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` on an Option cannot propagate out of a function returning Result<Int, String>",
+        "`try` on an Option cannot propagate out of a function returning Result<Int, String>",
     )
 end
 
@@ -122,7 +122,7 @@ test "`?` needs a Result or Option boundary to propagate into"
           end
 
           fn describe(s: String) -> Int
-            n = parse(s)?
+            n = try parse(s)
 
             n
           end
@@ -135,7 +135,7 @@ test "`?` needs a Result or Option boundary to propagate into"
 
     assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` cannot propagate a Result out of a function returning Int",
+        "`try` cannot propagate a Result out of a function returning Int",
     )
 end
 
@@ -155,7 +155,7 @@ test "a `?` with no From impl names the impl and Result.map_err"
           end
 
           fn high() -> Result<Int, High>
-            n = low()?
+            n = try low()
 
             Ok(n)
           end
@@ -170,7 +170,7 @@ test "a `?` with no From impl names the impl and Result.map_err"
 
     assert test_helpers.has_diagnostic?(
         diagnostics,
-        "write `impl From<Low> for High` and the `?` converts the error, or convert it before the `?` with Result.map_err",
+        "write `impl From<Low> for High` and the `try` converts the error, or convert it before the `try` with Result.map_err",
     )
 end
 
@@ -206,7 +206,7 @@ test "a `?` applies one From impl, never a chain"
           end
 
           fn high() -> Result<Int, High>
-            n = low()?
+            n = try low()
 
             Ok(n)
           end
@@ -219,6 +219,6 @@ test "a `?` applies one From impl, never a chain"
 
     assert test_helpers.has_diagnostic?(
         diagnostics,
-        "`?` error type mismatch: expected High, got Low",
+        "`try` error type mismatch: expected High, got Low",
     )
 end

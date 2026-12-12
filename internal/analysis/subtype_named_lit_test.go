@@ -12,7 +12,7 @@ import (
 )
 
 // A subtype of a list, vector, set or map takes the named literal (spec §3
-// *Literal forms*, §4 *Literals, `try_from` and `unchecked`*): a literal
+// *Literal forms*, §4 *Literals and `option_from`*): a literal
 // with the subtype's name in front is the unnamed literal where the subtype
 // is expected, generic or not, checked against its rules.
 
@@ -67,7 +67,7 @@ end
 `
 
 // checkSubtypeLits checks src as written, with what the front end writes
-// for its declarations, the subtypes' `try_from` among them, and answers
+// for its declarations, the subtypes' `option_from` among them, and answers
 // the analysis with its errors.
 func checkSubtypeLits(src string) (*analysis.FileAnalysis, []analysis.TypeError) {
 	fa, _, errs := checkSubtypeNodes(src)
@@ -220,8 +220,8 @@ func TestSubtypeNamedLit_TheLiteralsOfAGenericSubtypeAreRecorded(t *testing.T) {
 					t.Errorf("the %s literal has no rule to check", analysis.Elaborate(rec.Type))
 				}
 				for _, step := range rec.Steps {
-					if step.Check == nil && step.TryFrom == nil {
-						t.Errorf("the %s literal's check against %s names no `try_from`", analysis.Elaborate(rec.Type), step.Type)
+					if step.Check == nil && step.OptionFrom == nil {
+						t.Errorf("the %s literal's check against %s names no `option_from`", analysis.Elaborate(rec.Type), step.Type)
 					}
 				}
 			}

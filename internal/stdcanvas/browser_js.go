@@ -580,7 +580,7 @@ func (b *Browser) step(s Step, depth int) int {
 	case OpTurn:
 		c.Call("rotate", s.Degrees*math.Pi/180)
 	case OpScale:
-		c.Call("scale", s.Factor, s.Factor)
+		c.Call("scale", s.Wide, s.Tall)
 	case OpOpacity:
 		c.Set("globalAlpha", min(max(s.Amount, 0), 1))
 	case OpCircle:
@@ -594,18 +594,18 @@ func (b *Browser) step(s Step, depth int) int {
 		c.Call("beginPath")
 		c.Call("rect", -s.Width/2, -s.Height/2, s.Width, s.Height)
 		b.paint(s.Fill, s.Outline)
+	case OpOval:
+		// A context refuses an ellipse of negative radius.
+		if s.Width > 0 && s.Height > 0 {
+			c.Call("beginPath")
+			c.Call("ellipse", 0, 0, s.Width/2, s.Height/2, 0, 0, 2*math.Pi)
+			b.paint(s.Fill, s.Outline)
+		}
 	case OpLine:
 		if s.Thickness > 0 {
 			c.Call("beginPath")
 			c.Call("moveTo", 0, 0)
 			c.Call("lineTo", s.X, s.Y)
-			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
-		}
-	case OpRing:
-		// Its edge alone, with nothing filled inside.
-		if s.Radius > 0 && s.Thickness > 0 {
-			c.Call("beginPath")
-			c.Call("arc", 0, 0, s.Radius, 0, 2*math.Pi)
 			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
 	case OpText:
@@ -615,8 +615,10 @@ func (b *Browser) step(s Step, depth int) int {
 		c.Set("font", textFont)
 		c.Set("textAlign", "center")
 		c.Set("textBaseline", "middle")
-		c.Set("fillStyle", css(s.Fill))
-		c.Call("fillText", s.Words, 0, 0)
+		if s.Fill != nil {
+			c.Set("fillStyle", css(*s.Fill))
+			c.Call("fillText", s.Words, 0, 0)
+		}
 		if s.Outline != nil {
 			b.stroke(*s.Outline, "strokeText", s.Words, 0, 0)
 		}
@@ -632,14 +634,43 @@ func (b *Browser) step(s Step, depth int) int {
 			c.Call("closePath")
 			b.paint(s.Fill, s.Outline)
 		}
+	case OpCurve:
+		// Fewer than three points enclose nothing.
+		if n := len(s.Points); n >= 3 {
+			c.Call("beginPath")
+			c.Call("moveTo", s.Points[0].X, s.Points[0].Y)
+			for i := range n {
+				c1, c2, end := curveSegment(s.Points, i)
+				c.Call("bezierCurveTo", c1.X, c1.Y, c2.X, c2.Y, end.X, end.Y)
+			}
+			c.Call("closePath")
+			b.paint(s.Fill, s.Outline)
+		}
 	}
 	return depth
 }
 
-// paint fills the path just made, then draws its outline when it has one.
-func (b *Browser) paint(fill Paint, outline *Outline) {
-	b.ctx.Set("fillStyle", css(fill))
-	b.ctx.Call("fill")
+// curveSegment is the edge of a curve through points from its point i to
+// the next, the last back to the first, as a cubic Bézier: its two control
+// points and its end. It is a closed uniform Catmull-Rom spline: with p0
+// the point before i, p1 point i, p2 the next and p3 the one after, the
+// controls are p1 + (p2 - p0)/6 and p2 - (p3 - p1)/6, so the edge passes
+// through each point and bends there to meet the next.
+func curveSegment(points []Point, i int) (c1, c2, end Point) {
+	n := len(points)
+	p0, p1, p2, p3 := points[(i+n-1)%n], points[i], points[(i+1)%n], points[(i+2)%n]
+	c1 = Point{X: p1.X + (p2.X-p0.X)/6, Y: p1.Y + (p2.Y-p0.Y)/6}
+	c2 = Point{X: p2.X - (p3.X-p1.X)/6, Y: p2.Y - (p3.Y-p1.Y)/6}
+	return c1, c2, p2
+}
+
+// paint fills the path just made when it has a fill, then draws its
+// outline when it has one.
+func (b *Browser) paint(fill *Paint, outline *Outline) {
+	if fill != nil {
+		b.ctx.Set("fillStyle", css(*fill))
+		b.ctx.Call("fill")
+	}
 	if outline != nil {
 		b.stroke(*outline, "stroke")
 	}

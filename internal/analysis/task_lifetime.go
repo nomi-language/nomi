@@ -219,7 +219,7 @@ func (tl *taskLifetime) collectTaskBindings(block *ast.Block) []taskBinding {
 // `subtests` body) settles nothing outside it. A branch that always
 // leaves its block (FileAnalysis.leaves: a `return`, `break` or
 // `continue`, an `unreachable`, a call that never returns) asks nothing,
-// and neither does the path a `?` takes out: every exit from a
+// and neither does the path a `try` takes out: every exit from a
 // `concurrent` block but its end cancels the tasks still running in it
 // (spec §16 *Errors and cancellation*). A lambda settles its parameter when
 // its body settles it on every path, by the same rules; a capture, when
@@ -573,12 +573,12 @@ func (w *settleWalk) isSettler(n ast.Node) bool {
 
 // isTaskSettleSymbol reports whether sym is one of std's functions that
 // settle every task they are given: they await it, or cancel it, or both
-// (`Task.try_await_all` awaits each task and, at the first `Err`, cancels
+// (`Task.await_all_ok` awaits each task and, at the first `Err`, cancels
 // the rest and waits for them to stop). The other functions std/tasks
 // declares over a task do neither: `Debug.inspect` renders a handle, and
 // `Task.race` and `Task.within` take bodies, not tasks.
 func isTaskSettleSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	for _, name := range [...]string{"await", "await_all", "try_await_all", "outcome", "cancel"} {
+	for _, name := range [...]string{"await", "await_all", "await_all_ok", "outcome", "cancel"} {
 		if isTaskFunctionSymbol(fa, sym, name) {
 			return true
 		}

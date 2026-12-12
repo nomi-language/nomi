@@ -84,7 +84,7 @@ longer.
 - Every path to the block's end must await or cancel each handle; an await in one branch of an `if` only, or in a lambda that captures
   the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block,
   returned or sent on a channel, is `Task<T> cannot escape its enclosing concurrent block`.
-- `return`, `?`, `break` and `continue` in the block leave the block, as in
+- `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A task body is a lambda, so it can't `assert`. An `assert` in the block's
   own body needs the block's value to be a `Result<_, AssertionFailure>`.
@@ -117,7 +117,7 @@ at once will use up the connection pool.
 
 [`Task.spawn_all`](/reference/tasks/#taskspawn_all) starts a batch with a
 limit on how many run at once. `Task.await_all` collects the results in
-order, and `Task.try_await_all` stops at the first `Err`:
+order, and `Task.await_all_ok` stops at the first `Err`:
 
 ```nomi-run
 // FILE: main.nomi
@@ -143,7 +143,7 @@ fn main()
         concurrent
             paths
             |> Task.spawn_all(words, max_running: 8)
-            |> Task.try_await_all()
+            |> Task.await_all_ok()
         end
 
     dbg all_or_nothing
@@ -152,7 +152,7 @@ end
 // How many words a file holds.
 fn words(path: String) -> Result<Int, io.Error>
     path
-    |> fs.read_text()?
+    |> try fs.read_text()
     |> String.words()
     |> Iter.count()
     |> Ok()
@@ -179,7 +179,7 @@ not the order they finished: `b.txt`, `a.txt`, then `missing.txt`. `words`
 returns a `Result`, so the file that isn't there is an `Err` in the list, and
 the other two still finish. Use it when you want every answer.
 
-[`Task.try_await_all`](/reference/tasks/#tasktry_await_all) is for a batch
+[`Task.await_all_ok`](/reference/tasks/#taskawait_all_ok) is for a batch
 where one `Err` makes the rest useless. It returns `Ok` with every value in
 order, or the first `Err` to arrive, in the order the tasks finish. When an
 `Err` arrives, it cancels the tasks still running and waits for them to stop
@@ -214,8 +214,8 @@ One limit for the whole block couldn't do both. For a source too long to start a
 
 ## Errors cancel siblings
 
-Outside a batch, a `?` does the stopping. Suppose one task in a block returns
-an `Err`. When a `?` sees that `Err` from
+Outside a batch, a `try` does the stopping. Suppose one task in a block returns
+an `Err`. When a `try` sees that `Err` from
 [`Task.await`](/reference/tasks/#taskawait), the block stops. It cancels the
 other tasks, waits for them to stop, and returns the error:
 
@@ -231,8 +231,8 @@ fn main()
         concurrent
             short = Task.spawn(short_fail)
             long = Task.spawn(long_sleep)
-            n = Task.await(short)?
-            _ = Task.await(long)?
+            n = try Task.await(short)
+            _ = try Task.await(long)
             Ok(n)
         end
 
@@ -261,21 +261,21 @@ await the task that has it. It doesn't watch all its tasks in the
 background. Swap the two awaits above:
 
 ```nomi
-_ = Task.await(long)? // blocks the full five seconds
+_ = try Task.await(long) // blocks the full five seconds
 
-n = Task.await(short)? // the Err has been sitting here the whole time
+n = try Task.await(short) // the Err has been sitting here the whole time
 ```
 
 Now the program takes five seconds. It still returns `Err("boom")`, but only
 after waiting for the slow task.
 
-A runtime failure, such as a `!` on `None`, works the same way. You find
+A runtime failure, such as a `must` on `None`, works the same way. You find
 out about it when you await that task. So await first the task you most want
 to hear from.
 
-[`Task.await_all` and `Task.try_await_all`](#running-a-batch) are different.
+[`Task.await_all` and `Task.await_all_ok`](#running-a-batch) are different.
 They wait for a whole batch, so a failure in any task of the batch, or for
-`try_await_all` an `Err`, shows up as soon as it happens.
+`await_all_ok` an `Err`, shows up as soon as it happens.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -496,7 +496,7 @@ A task ends in one of three ways:
 canceled or failed, `await` passes that on to the code that awaited it, as
 if it had happened there.
 
-A task that returns `Err` completed; `?` passes the `Err` on, as in
+A task that returns `Err` completed; `try` passes the `Err` on, as in
 [Errors cancel siblings](#errors-cancel-siblings). A failed or canceled
 task is passed on by `Task.await` itself, up through owners until
 `Task.outcome`, a supervisor or the top of the program stops it. Nothing at
@@ -545,7 +545,7 @@ teaches both.
 
 ## Channels
 
-`Task.race`, `Task.try_await_all`, `timer.every` and std's agents and actors
+`Task.race`, `Task.await_all_ok`, `timer.every` and std's agents and actors
 are written over channels, and most programs need no channel of their own.
 Use one for a stream of events: signals, file changes, messages from a
 websocket, or values one task makes and another reads as they come. Use

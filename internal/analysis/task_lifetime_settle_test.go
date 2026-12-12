@@ -48,7 +48,7 @@ func notSettled(errs []analysis.TypeError) map[string]analysis.TypeError {
 func TestTaskLifetime_SettlingPositions_OK(t *testing.T) {
 	for _, tc := range []struct{ name, use string }{
 		{"await and await_all", "_ = Task.await(t)\n    _ = Task.await_all(hs)"},
-		{"outcome and try_await_all", "_ = Task.outcome(t)\n    _ = Task.try_await_all(hs)"},
+		{"outcome and await_all_ok", "_ = Task.outcome(t)\n    _ = Task.await_all_ok(hs)"},
 		{"cancel, and a settling function as an argument", "Task.cancel(t)\n    Iter.each(hs, Task.cancel)"},
 		{"a handle inside an argument", "_ = Task.await_all([t])\n    _ = Task.await_all(Iter.to_list(hs))"},
 		{"a lambda that settles its parameter", "Task.cancel(t)\n    Iter.each(hs, fn h -> Task.cancel(h))"},

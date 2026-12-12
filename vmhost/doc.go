@@ -374,7 +374,7 @@
 //
 // A literal the checker typed as a subtype (spec §4 *Subtypes*)
 // is checked here too (subtypes.go): irbuild lists each one as a
-// SubtypeSite with the `try_from` of every subtype on its chain, and
+// SubtypeSite with the `option_from` of every subtype on its chain, and
 // checkSubtypes calls each on the literal, a validated struct's on the
 // record its literal fields build. A struct literal that leaves a field
 // out builds it from the field's default, any expression, so a literal
@@ -383,13 +383,13 @@
 // NonNegativeFloat: <rule> is false` at the literal, and a trap in a rule
 // is an error carrying its message. No literal passes unchecked: one whose
 // check irbuild could not make (SubtypeSite.Unchecked) or whose
-// `try_from` no linked module defines is an `internal:` error at the
+// `option_from` no linked module defines is an `internal:` error at the
 // literal (UncheckedSubtypeCode), and one whose check reaches what the
 // machine cannot run is an error there that names it. Each declared rule
 // (irbuild.Result.SubtypeRules) is refused when it can reach an effect,
 // whether or not a literal is checked against it, and a literal of a
 // subtype so refused is not reported again. A generic subtype's rule
-// is walked through its `try_from` at its bounds' interfaces, whose calls
+// is walked through its `option_from` at its bounds' interfaces, whose calls
 // dispatch to every implementation the program retains, at a witness
 // type, at every instance the linked program has, and with every function
 // of every impl of its bounds' interfaces, concrete or an instance of a

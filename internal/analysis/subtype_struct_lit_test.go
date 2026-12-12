@@ -7,8 +7,8 @@ import (
 )
 
 // A subtype of a struct takes the struct's literal, and a subtype of an
-// enum one of the enum's variants (spec §3 *Literal forms*, §4 *Literals,
-// `try_from` and `unchecked`*): a struct literal whose every field is a
+// enum one of the enum's variants (spec §3 *Literal forms*, §4 *Literals and
+// `option_from`*): a struct literal whose every field is a
 // literal, written with the struct's name, with no name, or with the
 // subtype's own name in front of the braces, and a variant with literal
 // payloads, each where the subtype is expected or in the subtype's call
@@ -235,23 +235,23 @@ func TestSubtypeOfEnum_AVariantIsItsLiteral(t *testing.T) {
 }
 
 // A field that is no literal is the one error, which names the field, and
-// whose help names `try_from` and the subtype's pattern. A punned field
+// whose help names `option_from` and the subtype's pattern. A punned field
 // reads a binding, so it is none.
 func TestSubtypeOfStruct_AFieldThatIsNoLiteralIsNamed(t *testing.T) {
 	fields := func(name, kind, field string) string {
 		return name + " is " + kind + ": a literal of it is checked when the program is compiled, so each of its fields is a literal, and `" + field + "` is not"
 	}
-	const tryFrom = "build a Right from values known only when the program runs with `Right.try_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`"
+	const optionFrom = "build a Right from values known only when the program runs with `Right.option_from(...)`, an `Option<Right>`, which checks `fn p -> p.x >= 0`"
 	const pattern = "or test a value with the pattern `Right(name)`: in a `case` arm, as `if Right(name) = value`, or as `value is Right(_)`"
 	for _, tc := range []struct {
 		name, body, want string
 		hints            []string
 	}{
-		{"under the subtype's name", "_a = Right{x: n}", fields("Right", "a subtype", "x"), []string{tryFrom, pattern}},
-		{"in the struct's literal where the subtype is expected", "_a: Right = Point{x: n}", fields("Right", "a subtype", "x"), []string{tryFrom, pattern}},
-		{"in the unnamed literal where the subtype is expected", "_a: Right = {x: 1, y: n}", fields("Right", "a subtype", "y"), []string{tryFrom, pattern}},
-		{"in the call form", "_a = Right(Point{x: n})", fields("Right", "a subtype", "x"), []string{tryFrom, pattern}},
-		{"a punned field", "_a = Right{x:}", fields("Right", "a subtype", "x"), []string{tryFrom, pattern}},
+		{"under the subtype's name", "_a = Right{x: n}", fields("Right", "a subtype", "x"), []string{optionFrom, pattern}},
+		{"in the struct's literal where the subtype is expected", "_a: Right = Point{x: n}", fields("Right", "a subtype", "x"), []string{optionFrom, pattern}},
+		{"in the unnamed literal where the subtype is expected", "_a: Right = {x: 1, y: n}", fields("Right", "a subtype", "y"), []string{optionFrom, pattern}},
+		{"in the call form", "_a = Right(Point{x: n})", fields("Right", "a subtype", "x"), []string{optionFrom, pattern}},
+		{"a punned field", "_a = Right{x:}", fields("Right", "a subtype", "x"), []string{optionFrom, pattern}},
 		{"a computed part of a nested field", "_a: Line = [Point{x: n}]", "Line is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not", nil},
 		{"a field of a struct-shaped variant", "_a: Round = .Square{side: fl}", fields("Round", "a subtype", "side"), nil},
 		{"a field of a subtype of a validated struct", "_a = Tight{low: n, high: 2}",

@@ -345,7 +345,7 @@ func (*SelfType) typeExpr()            {}
 func (n *SelfType) TypeString() string { return "self" }
 
 // SubtypeBaseType is the type a subtype's values are built from, in
-// the `try_from` and `unchecked` the front end generates for it (spec §4
+// the `option_from` the front end generates for it (spec §4
 // *Subtypes*): the base at the end of a distinct subtype's chain
 // of parents (`Float` for `PositiveFloat`), or the record of a struct
 // subtype's fields. No source writes one: the declaring file may not
@@ -1256,13 +1256,13 @@ type Dbg struct {
 func (*Dbg) NodeType() string { return "Dbg" }
 func (n *Dbg) LineNum() int   { return n.Line }
 
-// Unwrap is `expr!`, a postfix `!` written against an expression whose type
-// is a Result or an Option: `Map.get(m, k)!`, `user.nickname!`. Its value is
-// the payload of Ok or Some; an Err or a None traps at the `!`'s line. Line
-// and Col are the `!`'s position.
+// Unwrap is `must expr`, whose expression's type is a Result or an Option:
+// `must Map.get(m, k)`. Its value is the payload of Ok or Some; an Err or a
+// None traps at the keyword's line. Line and Col are the keyword's
+// position.
 //
-// As a pipe stage, `text |> String.to_int()!` unwraps the stage's result:
-// the pipe's Right is the Unwrap, and its Expr the stage.
+// As a pipe stage, `text |> must String.to_int()` unwraps the stage's
+// result: the pipe's Right is the Unwrap, and its Expr the stage.
 type Unwrap struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1329,7 +1329,7 @@ func (n *Unreachable) ReasonText() string {
 
 // ConcurrentBlock is `concurrent { body }` — the structured-
 // concurrency scope from spec §16. The body type-checks
-// like a lambda body (last expression is the value; `return` / `?`
+// like a lambda body (last expression is the value; `return` / `try`
 // unwind to the block boundary, not the enclosing fn). At runtime
 // `Task.spawn(fn -> ...)` calls inside this block spawn goroutines that
 // must all be awaited (or explicitly discarded via `_ = Task.await(t)`)
@@ -1982,9 +1982,9 @@ func (*BindingElse) NodeType() string { return "BindingElse" }
 func (n *BindingElse) LineNum() int   { return n.Line }
 
 // UncheckedSubtype builds a value of a subtype from Value, a value of
-// its base, without evaluating its rule: the body of the `unchecked` the
-// front end generates for a subtype, and the last step of its
-// `try_from` (spec §4 *Subtypes*). No source writes one.
+// its base, without evaluating its rule: the last step of the `option_from`
+// the front end generates for a subtype, once the rules hold (spec §4
+// *Subtypes*). No source writes one.
 type UncheckedSubtype struct {
 	TriviaCarrier
 	SpanCarrier
@@ -1999,8 +1999,8 @@ func (*UncheckedSubtype) NodeType() string { return "UncheckedSubtype" }
 func (n *UncheckedSubtype) LineNum() int   { return n.Line }
 
 // SubtypeRule is the call of a subtype's rule, Rule, on Value that a
-// generated `try_from` makes (spec §4 *Subtypes*): a Bool, and
-// False when the rule traps, so `try_from` answers None for a value whose
+// generated `option_from` makes (spec §4 *Subtypes*): a Bool, and
+// False when the rule traps, so `option_from` answers None for a value whose
 // rule traps. No source writes one.
 type SubtypeRule struct {
 	TriviaCarrier
@@ -2014,12 +2014,12 @@ type SubtypeRule struct {
 func (*SubtypeRule) NodeType() string { return "SubtypeRule" }
 func (n *SubtypeRule) LineNum() int   { return n.Line }
 
-// SubtypeParentCheck is the test a generated `try_from` makes of its
+// SubtypeParentCheck is the test a generated `option_from` makes of its
 // argument against the subtype's parent, the type it narrows. The front
 // end writes both forms, since a parent declared in another file may or may
 // not be a subtype itself; the checker checks the one that applies and
 // records which (analysis.FileAnalysis.SubtypeParents). Subtype is
-// `Parent.try_from(value)`, for a parent that is a subtype; Plain is
+// `Parent.option_from(value)`, for a parent that is a subtype; Plain is
 // `Some(value)`, for a parent that is the base. Both are Option<Parent>.
 type SubtypeParentCheck struct {
 	TriviaCarrier
@@ -2971,13 +2971,13 @@ type Continue struct {
 func (*Continue) NodeType() string { return "Continue" }
 func (n *Continue) LineNum() int   { return n.Line }
 
-// TryOp is a postfix `?`, `parse(text)?`: on an Ok or a Some its value is
+// TryOp is `try expr`, `try parse(text)`: on an Ok or a Some its value is
 // the payload, and on an Err or a None the enclosing function, lambda or
-// test returns that value. Line and Col are the `?`'s position.
+// test returns that value. Line and Col are the keyword's position.
 //
-// Expr is nil for a `?` stage of a pipe, whose operand is the pipe's Left:
-// `text |> parse()?` is the pipe `text |> parse()` and then a `?` stage, and
-// so is the `?` of `|> then? fn v -> ...`.
+// Expr is nil for a `try` stage of a pipe, whose operand is the pipe's
+// Left: `text |> try parse()` is the pipe `text |> parse()` and then a
+// `try` stage, and so is the `try` of `|> try then fn v -> ...`.
 type TryOp struct {
 	TriviaCarrier
 	SpanCarrier

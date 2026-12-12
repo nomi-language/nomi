@@ -41,7 +41,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 		carried[i] = u.payloads[i].k
 	}
 	if conv := bl.g.recordedTryConversion(t); conv != nil {
-		// A `?` the checker converts through the boundary's `From` impl
+		// A `try` the checker converts through the boundary's `From` impl
 		// exits to a fn's declared result only.
 		if concurrent || testBoundary {
 			return no()
@@ -49,7 +49,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 		return bl.convertingTry(t, operand, whole, src, k, pure, conv)
 	}
 	if testBoundary {
-		// An AssertionFailure payload (`testing.check(e)?`) reports the
+		// An AssertionFailure payload (`try testing.check(e)`) reports the
 		// failed check itself: the VM's runner reads the propagated failure
 		// back into its report.
 		if _, anchored := assertionFailureKind(); !anchored {
@@ -59,7 +59,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 		if irTryWidens(bl.returnKind, d, carried) {
 			// The operand's error inhabits the boundary's: an interface
 			// it implements, an enum that embeds it, a structure at wider
-			// type arguments (tryfrom.go).
+			// type arguments (optionfrom.go).
 			return bl.wideningTry(t, operand, whole, src, k, pure)
 		}
 		return no()

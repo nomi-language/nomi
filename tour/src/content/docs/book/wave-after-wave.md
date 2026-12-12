@@ -1,0 +1,8676 @@
+---
+title: "28. Wave after wave"
+description: "Learn Programming with Nomi, chapter 28: write an enum whose kinds carry values, take each value out in a case, and send the enemies in waves with a rest between them."
+---
+
+The fight of chapter 27 never lets up: an enemy arrives every second until
+your hearts are gone. In this chapter the enemies come in waves, with a
+rest between them, and each wave is harder than the last. To say which of
+these the game is in, you write an enum whose kinds carry values, as
+`Some` carries one.
+
+Start with the game you finished in chapter 27, with two more tabs,
+`fight.nomi` and `waves.nomi`. Each holds only a comment so far. Press
+**Play**, click the picture and swim: the enemies keep coming at the same
+pace until your five hearts are gone. In this chapter you change this
+program, step by step, until they come in waves.
+
+```nomi-run build
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    drops.Drop
+    enemies.Enemy
+    hud
+    narwhal.Narwhal
+    place.Place
+    screen
+    shots.Shot
+end
+
+// `age` counts the ticks of this run. `runs` are the runs finished since
+// the page was opened.
+struct Game
+    narwhal: Narwhal
+    dollars: Int
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+    runs:    List<hud.Run>
+
+    fn ticked(game: Game) -> Game
+        {..game, age: game.age + 1}
+    end
+
+    // A new enemy arrives every 60 ticks.
+    fn joined(game: Game) -> Game
+        if Int.remainder(game.age, 60) == 0 then
+            {..game, enemies: [..game.enemies, Enemy.arriving(game.age / 60)]}
+        else
+            game
+        end
+    end
+
+    fn advanced(game: Game, narwhal: Narwhal) -> Game
+        {..game, enemies: [..Iter.map(game.enemies, fn enemy -> Enemy.stepped(enemy, narwhal))]}
+    end
+
+    // The shot in flight moves on. With none in flight, the narwhal fires
+    // one at its target.
+    fn fired(game: Game, narwhal: Narwhal) -> Game
+        case game.shot
+            Some(shot) ->
+                moved = Shot.moved(shot)
+
+                {..game, shot: if Shot.spent?(moved) then None else Some(moved)}
+
+            None ->
+                aimed =
+                    Narwhal.target(narwhal, game.enemies)
+                    |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
+
+                {..game, shot: aimed}
+        end
+    end
+
+    // A shot that reaches an enemy hits it and is gone. A beaten enemy
+    // leaves a sand dollar.
+    fn struck(game: Game) -> Game
+        hit = [..Iter.map(game.enemies, fn enemy -> Enemy.hit(enemy, Game.hits_on(game, enemy)))]
+        beaten = [..Iter.filter(hit, Enemy.beaten?)]
+
+        {
+            ..game,
+            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
+            shot:    if Game.landed?(game) then None else game.shot,
+            drops:   [..game.drops, ..Iter.map(beaten, Enemy.dropped)],
+        }
+    end
+
+    // 1 when the shot in flight reaches the enemy, else 0.
+    fn hits_on(game: Game, enemy: Enemy) -> Int
+        case game.shot
+            Some(shot) -> if Shot.hit?(shot, enemy) then 1 else 0
+            None       -> 0
+        end
+    end
+
+    fn landed?(game: Game) -> Bool
+        Iter.any_match?(game.enemies, fn enemy -> Game.hits_on(game, enemy) > 0)
+    end
+
+    // The enemies touching the narwhal. Each bites once and is gone.
+    fn biting(game: Game, narwhal: Narwhal) -> List<Enemy>
+        [..Iter.filter(game.enemies, fn enemy -> Enemy.touching?(enemy, narwhal))]
+    end
+
+    fn bitten(game: Game, narwhal: Narwhal) -> Game
+        {
+            ..game,
+            enemies: [..Iter.filter(game.enemies, fn enemy -> not Enemy.touching?(enemy, narwhal))],
+        }
+    end
+
+    // The sand dollars close enough for the narwhal to pick up.
+    fn in_reach(game: Game, narwhal: Narwhal) -> List<Drop>
+        [..Iter.filter(game.drops, fn drop -> Drop.near?(drop, narwhal))]
+    end
+
+    fn gathered(game: Game, narwhal: Narwhal) -> Game
+        {..game, drops: [..Iter.filter(game.drops, fn drop -> not Drop.near?(drop, narwhal))]}
+    end
+
+    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    fn aim(game: Game) -> Option<Place>
+        Narwhal.nearest(game.narwhal, game.enemies) |> Option.map(.place)
+    end
+end
+
+fn main()
+    canvas.run(fresh([]), step, scene)
+end
+
+fn fresh(runs: List<hud.Run>) -> Game
+    Game{narwhal: Narwhal.new(), dollars: 0, enemies: [], shot: None, drops: [], age: 0, runs:}
+end
+
+// One tick of the game: played, or over until Enter starts a new one.
+fn step(game: Game, input: Input) -> Game
+    if Narwhal.beaten?(game.narwhal) then
+        if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    else
+        played(game, input)
+    end
+end
+
+// The stages run in this order: time passes, an enemy may arrive, the
+// enemies advance, the narwhal fires, the shot lands, enemies bite, and the
+// narwhal gathers what is in reach.
+fn played(game: Game, input: Input) -> Game
+    narwhal =
+        game.narwhal
+        |> Narwhal.steered(input)
+        |> Narwhal.turned(Game.aim(game))
+
+    clashed =
+        game
+        |> Game.ticked()
+        |> Game.joined()
+        |> Game.advanced(narwhal)
+        |> Game.fired(narwhal)
+        |> Game.struck()
+
+    bitten = Narwhal.bitten(narwhal, Iter.count(Game.biting(clashed, narwhal)))
+    dollars = game.dollars + total(Game.in_reach(clashed, narwhal))
+
+    cleared =
+        clashed
+        |> Game.bitten(narwhal)
+        |> Game.gathered(narwhal)
+
+    after = {..cleared, narwhal: bitten, dollars:}
+
+    if Narwhal.beaten?(bitten) then
+        {..after, runs: [..game.runs, hud.Run{dollars:, seconds: after.age / 60}]}
+    else
+        after
+    end
+end
+
+fn total(drops: List<Drop>) -> Int
+    drops
+    |> Iter.map(fn drop -> drop.worth)
+    |> Iter.sum()
+end
+
+// The picture of the game.
+fn scene(game: Game) -> Picture
+    if Narwhal.beaten?(game.narwhal) then
+        draw_over(game)
+    else
+        draw_playing(game)
+    end
+end
+
+fn draw_playing(game: Game) -> Picture
+    bubble =
+        case game.shot
+            Some(shot) -> Shot.draw(shot)
+            None       -> picture.empty
+        end
+
+    [
+        screen.floor(),
+        ..Iter.map(game.drops, Drop.draw),
+        ..Iter.map(game.enemies, fn enemy -> Enemy.draw(enemy, game.narwhal)),
+        bubble,
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+    ]
+    |> picture.group()
+end
+
+fn draw_over(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.game_over(game.age / 60, game.runs),
+    ]
+    |> picture.group()
+end
+
+fn draw_top(game: Game) -> Picture
+    hud.draw(game.narwhal.health, game.age / 60, game.dollars)
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    game = {..fresh([]), drops: [near, far]}
+
+    assert Game.in_reach(game, narwhal) == [near]
+    assert Game.gathered(game, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    game = {..fresh([]), enemies: [one, two]}
+    moved = Game.advanced(game, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal), Enemy.stepped(two, narwhal)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [near, far]}
+
+    assert Game.bitten(game, narwhal).enemies == [far]
+end
+
+// FILE: drops.nomi
+//# A sand dollar lying in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Drop
+    place: Place
+    worth: Int
+
+    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
+        Place.distance(drop.place, narwhal.place) < narwhal.pickup
+    end
+
+    fn big?(drop: Drop) -> Bool
+        drop.worth > 1
+    end
+
+    fn draw(drop: Drop) -> Picture
+        coin =
+            if Drop.big?(drop) then
+                picture.circle(6)
+                |> picture.fill(.Rgb((255, 200, 60)))
+                |> picture.outline(.Rgb((200, 140, 20)), 1)
+            else
+                picture.circle(4)
+                |> picture.fill(.Rgb((240, 225, 190)))
+            end
+
+        Place.moved_to(coin, drop.place)
+    end
+end
+
+// FILE: enemies.nomi
+//# The enemies: the kinds there are, what each kind is like, and one enemy
+//# in the arena.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    narwhal.Narwhal
+    place.Place
+    screen
+end
+
+struct Traits
+    health: Int
+    speed:  Float
+    size:   Float
+    worth:  Int
+    color:  picture.Color
+end
+
+enum Kind
+    Crab
+    Shark
+
+    fn traits(kind: Kind) -> Traits
+        case kind
+            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
+            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
+        end
+    end
+end
+
+struct Enemy
+    place:  Place
+    kind:   Kind
+    health: Int
+    stung:  Int
+
+    fn new(place: Place, kind: Kind) -> Enemy
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
+    end
+
+    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // sixth is a shark.
+    fn arriving(n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
+        kind = if Int.remainder(n, 6) == 0 then Kind.Shark else Kind.Crab
+
+        edge =
+            if Int.remainder(n, 4) == 0 then
+                Place{x: across, y: top}
+            else if Int.remainder(n, 4) == 1 then
+                Place{x: side, y: up}
+            else if Int.remainder(n, 4) == 2 then
+                Place{x: across, y: -top}
+            else
+                Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
+    end
+
+    fn traits(enemy: Enemy) -> Traits
+        Kind.traits(enemy.kind)
+    end
+
+    fn stepped(enemy: Enemy, narwhal: Narwhal) -> Enemy
+        {
+            ..enemy,
+            place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed),
+            stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
+        }
+    end
+
+    fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
+        Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
+    end
+
+    fn hit(enemy: Enemy, hits: Int) -> Enemy
+        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
+    end
+
+    fn beaten?(enemy: Enemy) -> Bool
+        enemy.health <= 0
+    end
+
+    fn dropped(enemy: Enemy) -> Drop
+        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
+    end
+
+    fn draw(enemy: Enemy, narwhal: Narwhal) -> Picture
+        color =
+            if enemy.stung > 0 then
+                picture.Color.White
+            else
+                Enemy.traits(enemy).color
+            end
+
+        shape =
+            case enemy.kind
+                .Crab -> crab(color)
+                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color))
+                .Shark -> shark(color)
+            end
+
+        Place.moved_to(shape, enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    limbs: List<(Float, Float, Float, Float)> = [
+        (-7, 3,  -5, 6),
+        (7,  3,  5,  6),
+        (-8, -1, -5, -4),
+        (8,  -1, 5,  -4),
+        (-6, -4, -4, -5),
+        (6,  -4, 4,  -5),
+        (-3, 4,  0,  5),
+        (3,  4,  0,  5),
+    ]
+
+    legs =
+        limbs
+        |> Iter.map(fn (x, y, across, up) ->
+            picture.line(across, up)
+            |> picture.outline(color, 2)
+            |> picture.move(x, y)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    claws =
+        [-12.0, 12.0]
+        |> Iter.map(fn x ->
+            picture.oval(6, 8)
+            |> picture.fill(color)
+            |> picture.move(x, 10)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn shark(color: picture.Color) -> Picture
+    belly = picture.Color.Rgb((225, 230, 235))
+
+    tail =
+        picture.curve([(-22, 0), (-33, 12), (-36, 13), (-30, 1), (-34, -9), (-31, -9)])
+        |> picture.fill(color)
+
+    fin =
+        picture.curve([(6, 7), (-2, 19), (-5, 19), (-8, 7)])
+        |> picture.fill(color)
+
+    flipper =
+        picture.curve([(6, -5), (0, -14), (-3, -13), (-2, -6)])
+        |> picture.fill(color)
+
+    body =
+        picture.curve([
+            (27,  1),
+            (20,  7),
+            (6,   9),
+            (-10, 7),
+            (-24, 2),
+            (-24, -2),
+            (-10, -6),
+            (6,   -8),
+            (20,  -6),
+        ])
+        |> picture.fill(color)
+
+    under =
+        picture.curve([(22, -4), (6, -8), (-10, -6), (-20, -3), (-8, -3), (8, -4)])
+        |> picture.fill(belly)
+
+    gills =
+        [9.0, 6.0, 3.0]
+        |> Iter.map(fn x ->
+            picture.line(1, 6)
+            |> picture.outline(.Black, 0.6)
+            |> picture.fade(50%)
+            |> picture.move(x, -2)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    mouth =
+        picture.line(-9, 1)
+        |> picture.outline(.Black, 1)
+        |> picture.move(24, -3)
+
+    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "every sixth enemy to arrive is a shark"
+    assert Enemy.arriving(6).kind is .Shark
+    assert Enemy.arriving(7).kind is .Crab
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Enemy.arriving(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
+// FILE: fight.nomi
+//# One wave's fight: the enemies, the shot and the sand dollars in the
+//# arena, and what one tick does to them.
+
+// FILE: hud.nomi
+//# The row along the top of the arena: hearts, the time survived and the
+//# sand dollars. The game over card is here too.
+
+import
+    std::picture.{self, Picture}
+    screen
+end
+
+// A finished run: the sand dollars it gathered and how long it lasted.
+struct Run
+    dollars: Int
+    seconds: Int
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw(health: Int, seconds: Int, dollars: Int) -> Picture
+    [
+        hearts(health),
+        screen.words(time(seconds), .Medium, .White, 0, row),
+        screen.purse(dollars, screen.wide / 2 - 30, row),
+    ]
+    |> picture.group()
+end
+
+fn hearts(health: Int) -> Picture
+    left = 4 - screen.wide / 2
+
+    [..Iter.map(1..=health, fn n -> heart() |> picture.move(left + Int.to_float(n) * 14, row))]
+    |> picture.group()
+end
+
+fn heart() -> Picture
+    [
+        picture.circle(3.2) |> picture.move(-2.8, 1.6),
+        picture.circle(3.2) |> picture.move(2.8, 1.6),
+        picture.polygon([(-5.7, 0.2), (5.7, 0.2), (0, -6.5)]),
+    ]
+    |> picture.group()
+    |> picture.fill(.Red)
+end
+
+// Seconds as minutes and seconds: 65 is "1:05".
+fn time(seconds: Int) -> String
+    "${seconds / 60}:${String.pad_start("${Int.remainder(seconds, 60)}", 2, "0")}"
+end
+
+// The best three runs, the most sand dollars first.
+fn best(runs: List<Run>) -> List<Run>
+    runs
+    |> Iter.sort_by(.Descending, fn run -> (run.dollars, run.seconds))
+    |> Iter.take(3)
+    |> Iter.to_list()
+end
+
+fn board(runs: List<Run>) -> Picture
+    best(runs)
+    |> Iter.with_index()
+    |> Iter.map(fn (n, run) ->
+        screen.words(
+            "${n + 1}.  ${run.dollars} sand dollars   ${time(run.seconds)}",
+            .Small,
+            .White,
+            0,
+            -34 - Int.to_float(n) * 11,
+        )
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn game_over(seconds: Int, runs: List<Run>) -> Picture
+    shade =
+        picture.rectangle(screen.wide, screen.high)
+        |> picture.fill(.Black)
+        |> picture.fade(55%)
+
+    [
+        shade,
+        screen.card(230, 190),
+        screen.words("Game over", .Large, .Rgb((255, 120, 110)), 0, 68),
+        screen.words("You lasted", .Small, .Rgb((170, 190, 215)), 0, 44),
+        screen.words(time(seconds), .Large, .Rgb((255, 200, 60)), 0, 22),
+        screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
+        board(runs),
+        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+    ]
+    |> picture.group()
+end
+
+test "the board keeps the three runs with the most sand dollars"
+    runs = [
+        Run{dollars: 9, seconds: 40},
+        Run{dollars: 80, seconds: 300},
+        Run{dollars: 30, seconds: 120},
+        Run{dollars: 41, seconds: 150},
+    ]
+
+    assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the time survived reads as minutes and seconds"
+    assert time(65) == "1:05"
+    assert time(600) == "10:00"
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: it swims, aims its tusk and takes bites.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    place.{Drift, Place, between}
+    pose.Pose
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    pose:   Pose
+    health: Int
+    speed:  Float
+    range:  Float
+    pickup: Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            pose:   Pose.fresh(),
+            health: 5,
+            speed:  2.5,
+            range:  110,
+            pickup: 25,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(input, [.ArrowRight, .D], [.ArrowLeft, .A])
+        up = axis(input, [.ArrowUp, .W], [.ArrowDown, .S])
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            pose: Pose.swum(narwhal.pose, drift),
+        }
+    end
+
+    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    end
+
+    fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        case Narwhal.nearest(narwhal, enemies)
+            Some(enemy) ->
+                if Place.distance(enemy.place, narwhal.place) < narwhal.range then
+                    Some(enemy)
+                else
+                    None
+                end
+
+            None ->
+                None
+        end
+    end
+
+    // The narwhal turns its tusk toward the place it aims at.
+    fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
+        wanted = Option.map(aim, fn at ->
+            Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        end)
+
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
+        {..narwhal, health: narwhal.health - bites}
+    end
+
+    fn beaten?(narwhal: Narwhal) -> Bool
+        narwhal.health <= 0
+    end
+
+    fn draw(narwhal: Narwhal) -> Picture
+        ring =
+            picture.circle(narwhal.range)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        reach =
+            picture.circle(narwhal.pickup)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        [ring, reach, Pose.draw(narwhal.pose)]
+        |> picture.group()
+        |> Place.moved_to(narwhal.place)
+    end
+end
+
+// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
+// neither.
+fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
+    ahead = if down?(input, forward) then 1.0 else 0.0
+    behind = if down?(input, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "bites take hearts, and none left is the end"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.bitten(narwhal, 2).health == 3
+    assert not Narwhal.beaten?(narwhal)
+    assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+// FILE: place.nomi
+//# A point in the arena, distances between points, and how fast a thing is
+//# moving.
+
+import std::picture.{self, Picture}
+
+struct Place
+    x: Float
+    y: Float
+
+    fn distance(a: Place, b: Place) -> Float
+        Float.hypot(a.x - b.x, a.y - b.y)
+    end
+
+    fn toward(from: Place, to: Place, pace: Float) -> Place
+        Place{
+            x: from.x + between(to.x - from.x, -pace, pace),
+            y: from.y + between(to.y - from.y, -pace, pace),
+        }
+    end
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+
+    fn speed(drift: Drift) -> Float
+        Float.hypot(drift.across, drift.up)
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "toward moves no farther than the pace, and stops on arrival"
+    from = Place{x: 0, y: 0}
+
+    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+    assert Drift.speed(Drift{across: 3, up: 4}) == 5
+end
+
+// FILE: pose.nomi
+//# How the narwhal looks from one tick to the next: which way it faces and
+//# how far through a tail beat it is. None of it changes the game's rules.
+
+import
+    std::angle.Angle
+    std::picture.{self, Picture}
+    place.Drift
+end
+
+struct Pose
+    age:    Int
+    stroke: Int
+    facing: Angle
+    roll:   Float
+
+    fn fresh() -> Pose
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
+    end
+
+    // One tick of swimming at the drift now.
+    fn swum(pose: Pose, now: Drift) -> Pose
+        // The tail beats only while the narwhal moves.
+        beat = if Drift.speed(now) > 0.2 then 1 else 0
+
+        {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
+    end
+
+    // One tick of turning toward the angle that is wanted, if there is one,
+    // the short way around. The roll is 1 when the narwhal is upright and -1
+    // when it is mirrored; facing left it rolls over, a quarter of the way
+    // each tick, so it never swims on its back.
+    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+        facing =
+            case wanted
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                None        -> pose.facing
+            end
+
+        upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
+
+        {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
+    end
+
+    // The narwhal at 0, 0, pointing its tusk along its facing.
+    fn draw(pose: Pose) -> Picture
+        // The roll squeezes the narwhal from top to bottom and brings it back
+        // as its mirror image. It is never drawn thinner than 70%: a flat
+        // picture squeezed to nothing is a line, and a real narwhal rolling
+        // over is not. The tusk stays on the line it points along.
+        thick =
+            if pose.roll < -0.7 then
+                pose.roll
+            else if pose.roll < 0 then
+                -0.7
+            else if pose.roll < 0.7 then
+                0.7
+            else
+                pose.roll
+            end
+
+        [tail(pose.stroke), tusk(), body(pose.stroke), flipper(pose.stroke), eye(pose.age)]
+        |> picture.group()
+        |> picture.stretch(1, thick)
+        |> picture.turn(pose.facing)
+    end
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "a turn goes 5 degrees a tick and stops at the angle wanted"
+    first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
+
+    assert first.facing == Angle"5deg"
+    assert there.facing == Angle"90deg"
+end
+
+test "with nothing to aim at, the narwhal keeps facing where it was"
+    pose = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+
+    assert Pose.turned(pose, None).facing == pose.facing
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Pose.swum(Pose.fresh(), Drift.still())
+    moving = Pose.swum(Pose.fresh(), Drift{across: 1, up: 0})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the text, cards and sand dollar count drawn on
+//# it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+enum Size
+    Small
+    Medium
+    Large
+
+    fn scale(size: Size) -> Float
+        case size
+            .Small  -> 36%
+            .Medium -> 45%
+            .Large  -> 90%
+        end
+    end
+end
+
+fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
+    picture.text(text)
+    |> picture.scale(Size.scale(size))
+    |> picture.fill(color)
+    |> picture.move(x, y)
+end
+
+fn card(width: Float, height: Float) -> Picture
+    picture.rectangle(width, height)
+    |> picture.fill(.Rgb((12, 32, 54)))
+    |> picture.outline(.Rgb((90, 130, 170)), 2)
+    |> picture.fade(8%)
+end
+
+fn purse(dollars: Int, x: Float, y: Float) -> Picture
+    amount = "${dollars}"
+    half = Int.to_float(String.length(amount)) * 2.7
+
+    coin =
+        picture.circle(5)
+        |> picture.fill(.Rgb((255, 200, 60)))
+        |> picture.outline(.Rgb((200, 140, 20)), 1)
+        |> picture.move(x - half - 9, y)
+
+    picture.group([coin, words(amount, .Medium, .White, x, y)])
+end
+
+// FILE: shots.nomi
+//# A shot from the narwhal's tusk.
+
+import
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Shot
+    place: Place
+    dx:    Float
+    dy:    Float
+    life:  Int
+
+    fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        Shot{
+            place: narwhal.place,
+            dx:    (enemy.place.x - narwhal.place.x) / 8,
+            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            life:  12,
+        }
+    end
+
+    fn moved(shot: Shot) -> Shot
+        {
+            ..shot,
+            place: Place{x: shot.place.x + shot.dx, y: shot.place.y + shot.dy},
+            life:  shot.life - 1,
+        }
+    end
+
+    fn spent?(shot: Shot) -> Bool
+        shot.life <= 0
+    end
+
+    fn hit?(shot: Shot, enemy: Enemy) -> Bool
+        Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
+    end
+
+    fn draw(shot: Shot) -> Picture
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 235, 255)))
+        |> Place.moved_to(shot.place)
+    end
+end
+
+// FILE: waves.nomi
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
+```
+<!-- expect
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab that touches the narwhal bites and is gone
+ok every sixth enemy to arrive is a shark
+ok a crab touches the narwhal closer than 19, and not at 19
+ok every arriving enemy starts outside the arena
+ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+ok the board keeps the three runs with the most sand dollars
+ok the time survived reads as minutes and seconds
+ok the hearts are as many as the health
+ok the narwhal glides: it speeds up over several ticks
+ok the narwhal stays in the arena
+ok bites take hearts, and none left is the end
+ok between keeps a number inside its limits
+ok toward moves no farther than the pace, and stops on arrival
+ok an eased drift goes a share of the way
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok a turn goes 5 degrees a tick and stops at the angle wanted
+ok with nothing to aim at, the narwhal keeps facing where it was
+ok the tail beats only while the narwhal moves
+test result: ok. 22 passed, 0 failed
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: -182.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -168.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -154.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -140.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -126.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "0:00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+Save
+Move{x: 158.3, y: 136.0}
+Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
+Restore
+Save
+Move{x: 170.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Opacity{amount: 0.050000000000000044}
+Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: -182.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -168.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -154.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -140.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -126.0, y: 136.0}
+Save
+Move{x: -2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 2.8, y: 1.6}
+Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "0:00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+Save
+Move{x: 158.3, y: 136.0}
+Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
+Restore
+Save
+Move{x: 170.0, y: 136.0}
+Save
+Scale{wide: 0.45, tall: 0.45}
+Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Restore
+Restore
+reads input
+-->
+
+## One fight in one value
+
+### What moves
+
+Most of `main.nomi` is about the fight: the enemies, the shot in flight,
+the sand dollars on the floor, the ticks in `age`, and the functions that
+step them. A rest between waves has none of these. So they move together
+into a struct of their own, `Fight`, in `fight.nomi`:
+
+```nomi
+struct Fight
+    wave:    Wave
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+```
+
+`ticked`, `joined`, `advanced`, `fired`, `struck` and the rest move with
+them, with `Fight` in place of `Game`. `age` now counts the ticks of one
+fight, from 0. The tests of crabs stepping, biting and gathering move with
+them to the end of `fight.nomi`. Each one starts from
+`Fight.new(Wave.at(1))` where it started from `fresh([])`.
+
+`Fight.step` runs a tick's stages in the same order as before. The
+narwhal and the sand dollar count belong to `Game`, so `step` hands back
+what the game needs as an `Outcome`:
+
+```nomi
+// What one tick of a fight gives back: the fight after it, how many times
+// the narwhal was bitten and the sand dollars the narwhal picked up.
+struct Outcome
+    fight: Fight
+    bites: Int
+    found: Int
+end
+```
+
+In `main.nomi`, `fought` calls `Fight.step` and uses all three parts: the
+bites take hearts, `found` is added to `dollars`, and the fight goes back
+into the game.
+
+### A wave
+
+`waves.nomi` holds `Wave`, which says what a fight is like: its number, its
+length in ticks, the ticks between one arrival and the next, and a boost
+to the enemies' speed.
+
+```nomi
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+
+    // Every wave is the same, for now.
+    fn at(number: Int) -> Wave
+        Wave{number:, length: 900, gap: 60, boost: 1}
+    end
+```
+
+`Wave.at(1)` is the first wave: an enemy every 60 ticks, at the speed they
+always had. Nothing reads `length` yet. `Enemy.arriving` moves here as
+`Wave.newcomer`, with its test, and `Wave.arrival` hands back `Some`
+enemy on the ticks the gap says and `None` on the others. It checks
+`gap != 0` first: Nomi will not divide by an `Int` that might be 0, and
+after the check it knows `gap` is not. `Enemy.stepped` multiplies each enemy's speed by `boost`.
+
+The top row shows "Wave 1" where the time was, and each run on the card is
+the wave it reached and its sand dollars. `hud.nomi` also has `clock`, a
+bar that empties as a wave goes by. Nothing draws it yet.
+
+Moving all this by hand is a lot of cutting and pasting, and none of it is
+new. Press the lines under **Your program** below, then **Reset to this
+step** and **Are you sure?**, and read `fight.nomi` and `waves.nomi`.
+
+<!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    fight.Fight
+    hud
+    narwhal.Narwhal
+    screen
+    waves.Wave
+end
+
+// `runs` are the runs finished since the page was opened.
+struct Game
+    narwhal: Narwhal
+    dollars: Int
+    wave:    Wave
+    fight:   Fight
+    runs:    List<hud.Run>
+end
+
+fn main()
+    canvas.run(fresh([]), step, scene)
+end
+
+fn fresh(runs: List<hud.Run>) -> Game
+    first = Wave.at(1)
+
+    Game{
+        narwhal: Narwhal.new(),
+        dollars: 0,
+        wave:    first,
+        fight:   Fight.new(first),
+        runs:,
+    }
+end
+
+// One tick of the game: played, or over until Enter starts a new one.
+fn step(game: Game, input: Input) -> Game
+    if Narwhal.beaten?(game.narwhal) then
+        if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    else
+        fought(game, game.fight, input)
+    end
+end
+
+fn fought(game: Game, fight: Fight, input: Input) -> Game
+    narwhal =
+        game.narwhal
+        |> Narwhal.steered(input)
+        |> Narwhal.turned(Fight.aim(fight, game.narwhal))
+
+    outcome = Fight.step(fight, narwhal)
+    bitten = Narwhal.bitten(narwhal, outcome.bites)
+
+    dollars = game.dollars + outcome.found
+    after = {..game, narwhal: bitten, dollars:}
+
+    if Narwhal.beaten?(bitten) then
+        {..after, runs: [..game.runs, hud.Run{wave: game.wave.number, dollars:}]}
+    else
+        {..after, fight: outcome.fight}
+    end
+end
+
+// The picture of the game.
+fn scene(game: Game) -> Picture
+    if Narwhal.beaten?(game.narwhal) then
+        draw_over(game)
+    else
+        draw_playing(game, game.fight)
+    end
+end
+
+fn draw_playing(game: Game, fight: Fight) -> Picture
+    [
+        screen.floor(),
+        Fight.draw(fight, game.narwhal),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+    ]
+    |> picture.group()
+end
+
+fn draw_over(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.game_over(game.wave.number, game.runs),
+    ]
+    |> picture.group()
+end
+
+fn draw_top(game: Game) -> Picture
+    hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+// FILE: drops.nomi
+//# A sand dollar lying in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Drop
+    place: Place
+    worth: Int
+
+    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
+        Place.distance(drop.place, narwhal.place) < narwhal.pickup
+    end
+
+    fn big?(drop: Drop) -> Bool
+        drop.worth > 1
+    end
+
+    fn draw(drop: Drop) -> Picture
+        coin =
+            if Drop.big?(drop) then
+                picture.circle(6)
+                |> picture.fill(.Rgb((255, 200, 60)))
+                |> picture.outline(.Rgb((200, 140, 20)), 1)
+            else
+                picture.circle(4)
+                |> picture.fill(.Rgb((240, 225, 190)))
+            end
+
+        Place.moved_to(coin, drop.place)
+    end
+end
+
+// FILE: enemies.nomi
+//# The enemies: the kinds there are, what each kind is like, and one enemy
+//# in the arena.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Traits
+    health: Int
+    speed:  Float
+    size:   Float
+    worth:  Int
+    color:  picture.Color
+end
+
+enum Kind
+    Crab
+    Shark
+
+    fn traits(kind: Kind) -> Traits
+        case kind
+            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
+            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
+        end
+    end
+end
+
+struct Enemy
+    place:  Place
+    kind:   Kind
+    health: Int
+    stung:  Int
+
+    fn new(place: Place, kind: Kind) -> Enemy
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
+    end
+
+    fn traits(enemy: Enemy) -> Traits
+        Kind.traits(enemy.kind)
+    end
+
+    fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        {
+            ..enemy,
+            place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
+            stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
+        }
+    end
+
+    fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
+        Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
+    end
+
+    fn hit(enemy: Enemy, hits: Int) -> Enemy
+        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
+    end
+
+    fn beaten?(enemy: Enemy) -> Bool
+        enemy.health <= 0
+    end
+
+    fn dropped(enemy: Enemy) -> Drop
+        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
+    end
+
+    fn draw(enemy: Enemy, narwhal: Narwhal) -> Picture
+        color =
+            if enemy.stung > 0 then
+                picture.Color.White
+            else
+                Enemy.traits(enemy).color
+            end
+
+        shape =
+            case enemy.kind
+                .Crab -> crab(color)
+                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color))
+                .Shark -> shark(color)
+            end
+
+        Place.moved_to(shape, enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    limbs: List<(Float, Float, Float, Float)> = [
+        (-7, 3,  -5, 6),
+        (7,  3,  5,  6),
+        (-8, -1, -5, -4),
+        (8,  -1, 5,  -4),
+        (-6, -4, -4, -5),
+        (6,  -4, 4,  -5),
+        (-3, 4,  0,  5),
+        (3,  4,  0,  5),
+    ]
+
+    legs =
+        limbs
+        |> Iter.map(fn (x, y, across, up) ->
+            picture.line(across, up)
+            |> picture.outline(color, 2)
+            |> picture.move(x, y)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    claws =
+        [-12.0, 12.0]
+        |> Iter.map(fn x ->
+            picture.oval(6, 8)
+            |> picture.fill(color)
+            |> picture.move(x, 10)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn shark(color: picture.Color) -> Picture
+    belly = picture.Color.Rgb((225, 230, 235))
+
+    tail =
+        picture.curve([(-22, 0), (-33, 12), (-36, 13), (-30, 1), (-34, -9), (-31, -9)])
+        |> picture.fill(color)
+
+    fin =
+        picture.curve([(6, 7), (-2, 19), (-5, 19), (-8, 7)])
+        |> picture.fill(color)
+
+    flipper =
+        picture.curve([(6, -5), (0, -14), (-3, -13), (-2, -6)])
+        |> picture.fill(color)
+
+    body =
+        picture.curve([
+            (27,  1),
+            (20,  7),
+            (6,   9),
+            (-10, 7),
+            (-24, 2),
+            (-24, -2),
+            (-10, -6),
+            (6,   -8),
+            (20,  -6),
+        ])
+        |> picture.fill(color)
+
+    under =
+        picture.curve([(22, -4), (6, -8), (-10, -6), (-20, -3), (-8, -3), (8, -4)])
+        |> picture.fill(belly)
+
+    gills =
+        [9.0, 6.0, 3.0]
+        |> Iter.map(fn x ->
+            picture.line(1, 6)
+            |> picture.outline(.Black, 0.6)
+            |> picture.fade(50%)
+            |> picture.move(x, -2)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    mouth =
+        picture.line(-9, 1)
+        |> picture.outline(.Black, 1)
+        |> picture.move(24, -3)
+
+    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
+// FILE: fight.nomi
+//# One wave's fight: the enemies, the shot and the sand dollars in the
+//# arena, and what one tick does to them.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+    shots.Shot
+    waves.Wave
+end
+
+// What one tick of a fight gives back: the fight after it, how many times
+// the narwhal was bitten and the sand dollars the narwhal picked up.
+struct Outcome
+    fight: Fight
+    bites: Int
+    found: Int
+end
+
+struct Fight
+    wave:    Wave
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+
+    fn new(wave: Wave) -> Fight
+        Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
+    end
+
+    // One tick. The stages run in this order: time passes, an enemy may
+    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    // bite, and the narwhal gathers what is in reach.
+    fn step(fight: Fight, narwhal: Narwhal) -> Outcome
+        clashed =
+            fight
+            |> Fight.ticked()
+            |> Fight.joined()
+            |> Fight.advanced(narwhal)
+            |> Fight.fired(narwhal)
+            |> Fight.struck()
+
+        Outcome{
+            fight: clashed |> Fight.bitten(narwhal) |> Fight.gathered(narwhal),
+            bites: Iter.count(Fight.biting(clashed, narwhal)),
+            found: total(Fight.in_reach(clashed, narwhal)),
+        }
+    end
+
+    fn ticked(fight: Fight) -> Fight
+        {..fight, age: fight.age + 1}
+    end
+
+    fn joined(fight: Fight) -> Fight
+        case Wave.arrival(fight.wave, fight.age)
+            Some(enemy) -> {..fight, enemies: [..fight.enemies, enemy]}
+            None        -> fight
+        end
+    end
+
+    fn advanced(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.map(fight.enemies, fn enemy ->
+                    Enemy.stepped(enemy, narwhal, fight.wave.boost)
+                end)
+            ],
+        }
+    end
+
+    // The shot in flight moves on. With none in flight, the narwhal fires
+    // one at its target.
+    fn fired(fight: Fight, narwhal: Narwhal) -> Fight
+        case fight.shot
+            Some(shot) ->
+                moved = Shot.moved(shot)
+
+                {..fight, shot: if Shot.spent?(moved) then None else Some(moved)}
+
+            None ->
+                aimed =
+                    Narwhal.target(narwhal, fight.enemies)
+                    |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
+
+                {..fight, shot: aimed}
+        end
+    end
+
+    // A shot that reaches an enemy hits it and is gone. A beaten enemy
+    // leaves a sand dollar.
+    fn struck(fight: Fight) -> Fight
+        hit = [..Iter.map(fight.enemies, fn enemy -> Enemy.hit(enemy, Fight.hits_on(fight, enemy)))]
+        beaten = [..Iter.filter(hit, Enemy.beaten?)]
+
+        {
+            ..fight,
+            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
+            shot:    if Fight.landed?(fight) then None else fight.shot,
+            drops:   [..fight.drops, ..Iter.map(beaten, Enemy.dropped)],
+        }
+    end
+
+    // 1 when the shot in flight reaches the enemy, else 0.
+    fn hits_on(fight: Fight, enemy: Enemy) -> Int
+        case fight.shot
+            Some(shot) -> if Shot.hit?(shot, enemy) then 1 else 0
+            None       -> 0
+        end
+    end
+
+    fn landed?(fight: Fight) -> Bool
+        Iter.any_match?(fight.enemies, fn enemy -> Fight.hits_on(fight, enemy) > 0)
+    end
+
+    // The enemies touching the narwhal. Each bites once and is gone.
+    fn biting(fight: Fight, narwhal: Narwhal) -> List<Enemy>
+        [..Iter.filter(fight.enemies, fn enemy -> Enemy.touching?(enemy, narwhal))]
+    end
+
+    fn bitten(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.filter(fight.enemies, fn enemy -> not Enemy.touching?(enemy, narwhal))
+            ],
+        }
+    end
+
+    // The sand dollars close enough for the narwhal to pick up.
+    fn in_reach(fight: Fight, narwhal: Narwhal) -> List<Drop>
+        [..Iter.filter(fight.drops, fn drop -> Drop.near?(drop, narwhal))]
+    end
+
+    fn gathered(fight: Fight, narwhal: Narwhal) -> Fight
+        {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
+    end
+
+    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
+        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+    end
+
+    fn draw(fight: Fight, narwhal: Narwhal) -> Picture
+        bubble =
+            case fight.shot
+                Some(shot) -> Shot.draw(shot)
+                None       -> picture.empty
+            end
+
+        [
+            ..Iter.map(fight.drops, Drop.draw),
+            ..Iter.map(fight.enemies, fn enemy -> Enemy.draw(enemy, narwhal)),
+            bubble,
+        ]
+        |> picture.group()
+    end
+end
+
+fn total(drops: List<Drop>) -> Int
+    drops
+    |> Iter.map(fn drop -> drop.worth)
+    |> Iter.sum()
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
+// FILE: hud.nomi
+//# The row along the top of the arena: hearts, the wave and its clock, and
+//# the sand dollars. The game over card is here too.
+
+import
+    std::picture.{self, Picture}
+    screen
+end
+
+// A finished run: the wave it reached and the sand dollars it had.
+struct Run
+    wave:    Int
+    dollars: Int
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw(health: Int, wave: Int, dollars: Int) -> Picture
+    [
+        hearts(health),
+        screen.words("Wave ${wave}", .Medium, .White, 0, row),
+        screen.purse(dollars, screen.wide / 2 - 30, row),
+    ]
+    |> picture.group()
+end
+
+fn hearts(health: Int) -> Picture
+    left = 4 - screen.wide / 2
+
+    [..Iter.map(1..=health, fn n -> heart() |> picture.move(left + Int.to_float(n) * 14, row))]
+    |> picture.group()
+end
+
+fn heart() -> Picture
+    [
+        picture.circle(3.2) |> picture.move(-2.8, 1.6),
+        picture.circle(3.2) |> picture.move(2.8, 1.6),
+        picture.polygon([(-5.7, 0.2), (5.7, 0.2), (0, -6.5)]),
+    ]
+    |> picture.group()
+    |> picture.fill(.Red)
+end
+
+// A bar under the wave's name. `left` is the share of the wave still to
+// come, from 1 down to 0.
+fn clock(left: Float) -> Picture
+    track =
+        picture.rectangle(70, 4)
+        |> picture.fill(.White)
+        |> picture.fade(80%)
+
+    bar =
+        picture.rectangle(70 * left, 4)
+        |> picture.fill(.Rgb((120, 200, 255)))
+        |> picture.move(-35 * (1 - left), 0)
+
+    picture.group([track, bar])
+    |> picture.move(0, row - 11)
+end
+
+// The best three runs, the farthest wave first.
+fn best(runs: List<Run>) -> List<Run>
+    runs
+    |> Iter.sort_by(.Descending, fn run -> (run.wave, run.dollars))
+    |> Iter.take(3)
+    |> Iter.to_list()
+end
+
+fn board(runs: List<Run>) -> Picture
+    best(runs)
+    |> Iter.with_index()
+    |> Iter.map(fn (n, run) ->
+        screen.words(
+            "${n + 1}.  Wave ${run.wave}   ${run.dollars}",
+            .Small,
+            .White,
+            0,
+            -34 - Int.to_float(n) * 11,
+        )
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn game_over(wave: Int, runs: List<Run>) -> Picture
+    shade =
+        picture.rectangle(screen.wide, screen.high)
+        |> picture.fill(.Black)
+        |> picture.fade(55%)
+
+    [
+        shade,
+        screen.card(230, 190),
+        screen.words("Game over", .Large, .Rgb((255, 120, 110)), 0, 68),
+        screen.words("You reached", .Small, .Rgb((170, 190, 215)), 0, 44),
+        screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
+        screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
+        board(runs),
+        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+    ]
+    |> picture.group()
+end
+
+test "the board keeps the three runs that got farthest"
+    runs = [
+        Run{wave: 2, dollars: 9},
+        Run{wave: 7, dollars: 80},
+        Run{wave: 4, dollars: 30},
+        Run{wave: 4, dollars: 41},
+    ]
+
+    assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
+    assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: it swims, aims its tusk and takes bites.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    place.{Drift, Place, between}
+    pose.Pose
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    pose:   Pose
+    health: Int
+    speed:  Float
+    range:  Float
+    pickup: Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            pose:   Pose.fresh(),
+            health: 5,
+            speed:  2.5,
+            range:  110,
+            pickup: 25,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(input, [.ArrowRight, .D], [.ArrowLeft, .A])
+        up = axis(input, [.ArrowUp, .W], [.ArrowDown, .S])
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            pose: Pose.swum(narwhal.pose, drift),
+        }
+    end
+
+    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    end
+
+    fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        case Narwhal.nearest(narwhal, enemies)
+            Some(enemy) ->
+                if Place.distance(enemy.place, narwhal.place) < narwhal.range then
+                    Some(enemy)
+                else
+                    None
+                end
+
+            None ->
+                None
+        end
+    end
+
+    // The narwhal turns its tusk toward the place it aims at.
+    fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
+        wanted = Option.map(aim, fn at ->
+            Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        end)
+
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
+        {..narwhal, health: narwhal.health - bites}
+    end
+
+    fn beaten?(narwhal: Narwhal) -> Bool
+        narwhal.health <= 0
+    end
+
+    fn draw(narwhal: Narwhal) -> Picture
+        ring =
+            picture.circle(narwhal.range)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        reach =
+            picture.circle(narwhal.pickup)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        [ring, reach, Pose.draw(narwhal.pose)]
+        |> picture.group()
+        |> Place.moved_to(narwhal.place)
+    end
+end
+
+// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
+// neither.
+fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
+    ahead = if down?(input, forward) then 1.0 else 0.0
+    behind = if down?(input, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "bites take hearts, and none left is the end"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.bitten(narwhal, 2).health == 3
+    assert not Narwhal.beaten?(narwhal)
+    assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+// FILE: place.nomi
+//# A point in the arena, distances between points, and how fast a thing is
+//# moving.
+
+import std::picture.{self, Picture}
+
+struct Place
+    x: Float
+    y: Float
+
+    fn distance(a: Place, b: Place) -> Float
+        Float.hypot(a.x - b.x, a.y - b.y)
+    end
+
+    fn toward(from: Place, to: Place, pace: Float) -> Place
+        Place{
+            x: from.x + between(to.x - from.x, -pace, pace),
+            y: from.y + between(to.y - from.y, -pace, pace),
+        }
+    end
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+
+    fn speed(drift: Drift) -> Float
+        Float.hypot(drift.across, drift.up)
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "toward moves no farther than the pace, and stops on arrival"
+    from = Place{x: 0, y: 0}
+
+    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+    assert Drift.speed(Drift{across: 3, up: 4}) == 5
+end
+
+// FILE: pose.nomi
+//# How the narwhal looks from one tick to the next: which way it faces and
+//# how far through a tail beat it is. None of it changes the game's rules.
+
+import
+    std::angle.Angle
+    std::picture.{self, Picture}
+    place.Drift
+end
+
+struct Pose
+    age:    Int
+    stroke: Int
+    facing: Angle
+    roll:   Float
+
+    fn fresh() -> Pose
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
+    end
+
+    // One tick of swimming at the drift now.
+    fn swum(pose: Pose, now: Drift) -> Pose
+        // The tail beats only while the narwhal moves.
+        beat = if Drift.speed(now) > 0.2 then 1 else 0
+
+        {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
+    end
+
+    // One tick of turning toward the angle that is wanted, if there is one,
+    // the short way around. The roll is 1 when the narwhal is upright and -1
+    // when it is mirrored; facing left it rolls over, a quarter of the way
+    // each tick, so it never swims on its back.
+    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+        facing =
+            case wanted
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                None        -> pose.facing
+            end
+
+        upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
+
+        {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
+    end
+
+    // The narwhal at 0, 0, pointing its tusk along its facing.
+    fn draw(pose: Pose) -> Picture
+        // The roll squeezes the narwhal from top to bottom and brings it back
+        // as its mirror image. It is never drawn thinner than 70%: a flat
+        // picture squeezed to nothing is a line, and a real narwhal rolling
+        // over is not. The tusk stays on the line it points along.
+        thick =
+            if pose.roll < -0.7 then
+                pose.roll
+            else if pose.roll < 0 then
+                -0.7
+            else if pose.roll < 0.7 then
+                0.7
+            else
+                pose.roll
+            end
+
+        [tail(pose.stroke), tusk(), body(pose.stroke), flipper(pose.stroke), eye(pose.age)]
+        |> picture.group()
+        |> picture.stretch(1, thick)
+        |> picture.turn(pose.facing)
+    end
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "a turn goes 5 degrees a tick and stops at the angle wanted"
+    first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
+
+    assert first.facing == Angle"5deg"
+    assert there.facing == Angle"90deg"
+end
+
+test "with nothing to aim at, the narwhal keeps facing where it was"
+    pose = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+
+    assert Pose.turned(pose, None).facing == pose.facing
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Pose.swum(Pose.fresh(), Drift.still())
+    moving = Pose.swum(Pose.fresh(), Drift{across: 1, up: 0})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the text, cards and sand dollar count drawn on
+//# it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+enum Size
+    Small
+    Medium
+    Large
+
+    fn scale(size: Size) -> Float
+        case size
+            .Small  -> 36%
+            .Medium -> 45%
+            .Large  -> 90%
+        end
+    end
+end
+
+fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
+    picture.text(text)
+    |> picture.scale(Size.scale(size))
+    |> picture.fill(color)
+    |> picture.move(x, y)
+end
+
+fn card(width: Float, height: Float) -> Picture
+    picture.rectangle(width, height)
+    |> picture.fill(.Rgb((12, 32, 54)))
+    |> picture.outline(.Rgb((90, 130, 170)), 2)
+    |> picture.fade(8%)
+end
+
+fn purse(dollars: Int, x: Float, y: Float) -> Picture
+    amount = "${dollars}"
+    half = Int.to_float(String.length(amount)) * 2.7
+
+    coin =
+        picture.circle(5)
+        |> picture.fill(.Rgb((255, 200, 60)))
+        |> picture.outline(.Rgb((200, 140, 20)), 1)
+        |> picture.move(x - half - 9, y)
+
+    picture.group([coin, words(amount, .Medium, .White, x, y)])
+end
+
+// FILE: shots.nomi
+//# A shot from the narwhal's tusk.
+
+import
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Shot
+    place: Place
+    dx:    Float
+    dy:    Float
+    life:  Int
+
+    fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        Shot{
+            place: narwhal.place,
+            dx:    (enemy.place.x - narwhal.place.x) / 8,
+            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            life:  12,
+        }
+    end
+
+    fn moved(shot: Shot) -> Shot
+        {
+            ..shot,
+            place: Place{x: shot.place.x + shot.dx, y: shot.place.y + shot.dy},
+            life:  shot.life - 1,
+        }
+    end
+
+    fn spent?(shot: Shot) -> Bool
+        shot.life <= 0
+    end
+
+    fn hit?(shot: Shot, enemy: Enemy) -> Bool
+        Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
+    end
+
+    fn draw(shot: Shot) -> Picture
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 235, 255)))
+        |> Place.moved_to(shot.place)
+    end
+end
+
+// FILE: waves.nomi
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
+
+import
+    enemies.{Enemy, Kind}
+    place.Place
+    screen
+end
+
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+
+    // Every wave is the same, for now.
+    fn at(number: Int) -> Wave
+        Wave{number:, length: 900, gap: 60, boost: 1}
+    end
+
+    fn arrival(wave: Wave, age: Int) -> Option<Enemy>
+        gap = wave.gap
+
+        if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
+    end
+
+    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // sixth is a shark.
+    fn newcomer(n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
+        kind = if Int.remainder(n, 6) == 0 then Kind.Shark else Kind.Crab
+
+        edge =
+            if Int.remainder(n, 4) == 0 then
+                Place{x: across, y: top}
+            else if Int.remainder(n, 4) == 1 then
+                Place{x: side, y: up}
+            else if Int.remainder(n, 4) == 2 then
+                Place{x: across, y: -top}
+            else
+                Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
+    end
+end
+
+test "an enemy arrives when the gap says so"
+    wave = Wave.at(1)
+
+    assert Wave.arrival(wave, 60) is Some(_)
+    assert Wave.arrival(wave, 61) is None
+end
+
+test "every sixth newcomer is a shark"
+    assert Wave.newcomer(6).kind is .Shark
+    assert Wave.newcomer(7).kind is .Crab
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+```
+
+Press **Play**. The game plays as it did, with "Wave 1" at the top.
+
+## Three phases
+
+### Kinds that carry a value
+
+The game is always in one of three phases: a wave's fight, a rest before
+the next wave, or over. Only the first has a fight, and only the second
+needs to count its ticks. `Option` is an enum whose `Some` carries a value
+and whose `None` carries nothing. You can write an enum like it. In
+`main.nomi`, add this above `struct Game`:
+
+```nomi
+// Where the game is: in a wave's fight, resting before the next wave, or
+// over. `Resting` counts down the ticks of the rest.
+enum Phase
+    Playing Fight
+    Resting Int
+    Over
+end
+```
+
+- `Playing Fight` is a kind that carries a `Fight`.
+- `Resting Int` carries a number, the ticks of rest still to go.
+- `Over` carries nothing, as `Crab` and `Shark` do.
+
+A kind that carries a value is written with the value in round brackets,
+as `Some(enemy)` is: `.Playing(Fight.new(first))`, `.Resting(180)`. `.Over`
+is written alone.
+
+In `Game`, change `fight:   Fight` to `phase:   Phase`. In `fresh`, change
+the line with `Fight.new` to this:
+
+```nomi
+        phase:   .Playing(Fight.new(first)),
+```
+
+### Taking the value out
+
+What a tick does depends on the phase, so `step` is a `case`. Change it to
+this:
+
+```nomi
+// One tick of the game. Each phase has its own function below.
+fn step(game: Game, input: Input) -> Game
+    case game.phase
+        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
+        .Playing(fight) -> fought(game, fight, input)
+        .Resting(0) -> next_wave(game)
+        .Resting(left) -> {..game, phase: .Resting(left - 1)}
+        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    end
+end
+```
+
+`.Playing(fight)` matches a phase that is `Playing`, and gives the name
+`fight` to the fight it carries, as `Some(shot)` names the shot in
+`Fight.fired`. The arm can then use it.
+
+- The first arm has a guard. A fight that is done is followed by a rest of
+  180 ticks, three seconds.
+- Any other fight goes on in `fought`.
+- `.Over` waits for Enter, as before.
+
+A fight is done when its age reaches the wave's length. Add these to
+`Fight`, below `new`:
+
+```nomi
+fn done?(fight: Fight) -> Bool
+    fight.age >= fight.wave.length
+end
+
+// The share of the wave still to come, from 1 down to 0.
+fn time_left(fight: Fight) -> Float
+    1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
+end
+```
+
+`time_left` is for the clock. `fought` hands back the game with its next
+phase. Change its last lines to these:
+
+```nomi
+    if Narwhal.beaten?(bitten) then
+        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, dollars:}]}
+    else
+        {..after, phase: .Playing(outcome.fight)}
+    end
+```
+
+A beaten narwhal ends the run with `.Over`. Otherwise the fight after
+this tick goes back into `.Playing`.
+
+### Counting down
+
+The two `.Resting` arms in `step` count the rest down:
+
+```nomi
+        .Resting(0) -> next_wave(game)
+        .Resting(left) -> {..game, phase: .Resting(left - 1)}
+```
+
+`.Resting(0)` has a number where a name would be. It matches only a rest
+with 0 ticks to go, and then the next wave starts. `.Resting(left)`
+matches a rest with any number and names it, and the game rests one tick
+less. Arms are tried from the top, so a rest at 0 never reaches the second
+arm. Add `next_wave` below `fought`:
+
+```nomi
+fn next_wave(game: Game) -> Game
+    coming = Wave.at(game.wave.number + 1)
+
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
+end
+```
+
+### Drawing each phase
+
+`scene` draws by the phase too. Change it to this, and add `draw_resting`
+below `draw_playing`:
+
+```nomi
+// The picture of the game. Each phase has its own function below.
+fn scene(game: Game) -> Picture
+    case game.phase
+        .Playing(fight) -> draw_playing(game, fight)
+        .Resting(_)     -> draw_resting(game)
+        .Over           -> draw_over(game)
+    end
+end
+
+// The rest between waves names the wave to come.
+fn draw_resting(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        screen.card(230, 90),
+        screen.words("Wave ${game.wave.number + 1}", .Large, .Rgb((255, 200, 60)), 0, 8),
+        screen.words("Get ready", .Small, .White, 0, -22),
+    ]
+    |> picture.group()
+end
+```
+
+`draw_resting` does not need the count, so its arm is `.Resting(_)`. `_`
+matches any value and gives it no name.
+
+Last, draw the clock: in `draw_playing`, add this line below
+`draw_top(game),`:
+
+```nomi
+        hud.clock(Fight.time_left(fight)),
+```
+
+<!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    fight.Fight
+    hud
+    narwhal.Narwhal
+    screen
+    waves.Wave
+end
+
+// Where the game is: in a wave's fight, resting before the next wave, or
+// over. `Resting` counts down the ticks of the rest.
+enum Phase
+    Playing Fight
+    Resting Int
+    Over
+end
+
+// `runs` are the runs finished since the page was opened.
+struct Game
+    narwhal: Narwhal
+    dollars: Int
+    wave:    Wave
+    phase:   Phase
+    runs:    List<hud.Run>
+end
+
+fn main()
+    canvas.run(fresh([]), step, scene)
+end
+
+fn fresh(runs: List<hud.Run>) -> Game
+    first = Wave.at(1)
+
+    Game{
+        narwhal: Narwhal.new(),
+        dollars: 0,
+        wave:    first,
+        phase:   .Playing(Fight.new(first)),
+        runs:,
+    }
+end
+
+// One tick of the game. Each phase has its own function below.
+fn step(game: Game, input: Input) -> Game
+    case game.phase
+        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
+        .Playing(fight) -> fought(game, fight, input)
+        .Resting(0) -> next_wave(game)
+        .Resting(left) -> {..game, phase: .Resting(left - 1)}
+        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    end
+end
+
+fn fought(game: Game, fight: Fight, input: Input) -> Game
+    narwhal =
+        game.narwhal
+        |> Narwhal.steered(input)
+        |> Narwhal.turned(Fight.aim(fight, game.narwhal))
+
+    outcome = Fight.step(fight, narwhal)
+    bitten = Narwhal.bitten(narwhal, outcome.bites)
+
+    dollars = game.dollars + outcome.found
+    after = {..game, narwhal: bitten, dollars:}
+
+    if Narwhal.beaten?(bitten) then
+        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, dollars:}]}
+    else
+        {..after, phase: .Playing(outcome.fight)}
+    end
+end
+
+fn next_wave(game: Game) -> Game
+    coming = Wave.at(game.wave.number + 1)
+
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
+end
+
+// The picture of the game. Each phase has its own function below.
+fn scene(game: Game) -> Picture
+    case game.phase
+        .Playing(fight) -> draw_playing(game, fight)
+        .Resting(_)     -> draw_resting(game)
+        .Over           -> draw_over(game)
+    end
+end
+
+fn draw_playing(game: Game, fight: Fight) -> Picture
+    [
+        screen.floor(),
+        Fight.draw(fight, game.narwhal),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.clock(Fight.time_left(fight)),
+    ]
+    |> picture.group()
+end
+
+// The rest between waves names the wave to come.
+fn draw_resting(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        screen.card(230, 90),
+        screen.words("Wave ${game.wave.number + 1}", .Large, .Rgb((255, 200, 60)), 0, 8),
+        screen.words("Get ready", .Small, .White, 0, -22),
+    ]
+    |> picture.group()
+end
+
+fn draw_over(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.game_over(game.wave.number, game.runs),
+    ]
+    |> picture.group()
+end
+
+fn draw_top(game: Game) -> Picture
+    hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+// FILE: drops.nomi
+//# A sand dollar lying in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Drop
+    place: Place
+    worth: Int
+
+    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
+        Place.distance(drop.place, narwhal.place) < narwhal.pickup
+    end
+
+    fn big?(drop: Drop) -> Bool
+        drop.worth > 1
+    end
+
+    fn draw(drop: Drop) -> Picture
+        coin =
+            if Drop.big?(drop) then
+                picture.circle(6)
+                |> picture.fill(.Rgb((255, 200, 60)))
+                |> picture.outline(.Rgb((200, 140, 20)), 1)
+            else
+                picture.circle(4)
+                |> picture.fill(.Rgb((240, 225, 190)))
+            end
+
+        Place.moved_to(coin, drop.place)
+    end
+end
+
+// FILE: enemies.nomi
+//# The enemies: the kinds there are, what each kind is like, and one enemy
+//# in the arena.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Traits
+    health: Int
+    speed:  Float
+    size:   Float
+    worth:  Int
+    color:  picture.Color
+end
+
+enum Kind
+    Crab
+    Shark
+
+    fn traits(kind: Kind) -> Traits
+        case kind
+            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
+            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
+        end
+    end
+end
+
+struct Enemy
+    place:  Place
+    kind:   Kind
+    health: Int
+    stung:  Int
+
+    fn new(place: Place, kind: Kind) -> Enemy
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
+    end
+
+    fn traits(enemy: Enemy) -> Traits
+        Kind.traits(enemy.kind)
+    end
+
+    fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        {
+            ..enemy,
+            place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
+            stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
+        }
+    end
+
+    fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
+        Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
+    end
+
+    fn hit(enemy: Enemy, hits: Int) -> Enemy
+        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
+    end
+
+    fn beaten?(enemy: Enemy) -> Bool
+        enemy.health <= 0
+    end
+
+    fn dropped(enemy: Enemy) -> Drop
+        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
+    end
+
+    fn draw(enemy: Enemy, narwhal: Narwhal) -> Picture
+        color =
+            if enemy.stung > 0 then
+                picture.Color.White
+            else
+                Enemy.traits(enemy).color
+            end
+
+        shape =
+            case enemy.kind
+                .Crab -> crab(color)
+                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color))
+                .Shark -> shark(color)
+            end
+
+        Place.moved_to(shape, enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    limbs: List<(Float, Float, Float, Float)> = [
+        (-7, 3,  -5, 6),
+        (7,  3,  5,  6),
+        (-8, -1, -5, -4),
+        (8,  -1, 5,  -4),
+        (-6, -4, -4, -5),
+        (6,  -4, 4,  -5),
+        (-3, 4,  0,  5),
+        (3,  4,  0,  5),
+    ]
+
+    legs =
+        limbs
+        |> Iter.map(fn (x, y, across, up) ->
+            picture.line(across, up)
+            |> picture.outline(color, 2)
+            |> picture.move(x, y)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    claws =
+        [-12.0, 12.0]
+        |> Iter.map(fn x ->
+            picture.oval(6, 8)
+            |> picture.fill(color)
+            |> picture.move(x, 10)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn shark(color: picture.Color) -> Picture
+    belly = picture.Color.Rgb((225, 230, 235))
+
+    tail =
+        picture.curve([(-22, 0), (-33, 12), (-36, 13), (-30, 1), (-34, -9), (-31, -9)])
+        |> picture.fill(color)
+
+    fin =
+        picture.curve([(6, 7), (-2, 19), (-5, 19), (-8, 7)])
+        |> picture.fill(color)
+
+    flipper =
+        picture.curve([(6, -5), (0, -14), (-3, -13), (-2, -6)])
+        |> picture.fill(color)
+
+    body =
+        picture.curve([
+            (27,  1),
+            (20,  7),
+            (6,   9),
+            (-10, 7),
+            (-24, 2),
+            (-24, -2),
+            (-10, -6),
+            (6,   -8),
+            (20,  -6),
+        ])
+        |> picture.fill(color)
+
+    under =
+        picture.curve([(22, -4), (6, -8), (-10, -6), (-20, -3), (-8, -3), (8, -4)])
+        |> picture.fill(belly)
+
+    gills =
+        [9.0, 6.0, 3.0]
+        |> Iter.map(fn x ->
+            picture.line(1, 6)
+            |> picture.outline(.Black, 0.6)
+            |> picture.fade(50%)
+            |> picture.move(x, -2)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    mouth =
+        picture.line(-9, 1)
+        |> picture.outline(.Black, 1)
+        |> picture.move(24, -3)
+
+    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
+// FILE: fight.nomi
+//# One wave's fight: the enemies, the shot and the sand dollars in the
+//# arena, and what one tick does to them.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+    shots.Shot
+    waves.Wave
+end
+
+// What one tick of a fight gives back: the fight after it, how many times
+// the narwhal was bitten and the sand dollars the narwhal picked up.
+struct Outcome
+    fight: Fight
+    bites: Int
+    found: Int
+end
+
+struct Fight
+    wave:    Wave
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+
+    fn new(wave: Wave) -> Fight
+        Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
+    end
+
+    fn done?(fight: Fight) -> Bool
+        fight.age >= fight.wave.length
+    end
+
+    // The share of the wave still to come, from 1 down to 0.
+    fn time_left(fight: Fight) -> Float
+        1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
+    end
+
+    // One tick. The stages run in this order: time passes, an enemy may
+    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    // bite, and the narwhal gathers what is in reach.
+    fn step(fight: Fight, narwhal: Narwhal) -> Outcome
+        clashed =
+            fight
+            |> Fight.ticked()
+            |> Fight.joined()
+            |> Fight.advanced(narwhal)
+            |> Fight.fired(narwhal)
+            |> Fight.struck()
+
+        Outcome{
+            fight: clashed |> Fight.bitten(narwhal) |> Fight.gathered(narwhal),
+            bites: Iter.count(Fight.biting(clashed, narwhal)),
+            found: total(Fight.in_reach(clashed, narwhal)),
+        }
+    end
+
+    fn ticked(fight: Fight) -> Fight
+        {..fight, age: fight.age + 1}
+    end
+
+    fn joined(fight: Fight) -> Fight
+        case Wave.arrival(fight.wave, fight.age)
+            Some(enemy) -> {..fight, enemies: [..fight.enemies, enemy]}
+            None        -> fight
+        end
+    end
+
+    fn advanced(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.map(fight.enemies, fn enemy ->
+                    Enemy.stepped(enemy, narwhal, fight.wave.boost)
+                end)
+            ],
+        }
+    end
+
+    // The shot in flight moves on. With none in flight, the narwhal fires
+    // one at its target.
+    fn fired(fight: Fight, narwhal: Narwhal) -> Fight
+        case fight.shot
+            Some(shot) ->
+                moved = Shot.moved(shot)
+
+                {..fight, shot: if Shot.spent?(moved) then None else Some(moved)}
+
+            None ->
+                aimed =
+                    Narwhal.target(narwhal, fight.enemies)
+                    |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
+
+                {..fight, shot: aimed}
+        end
+    end
+
+    // A shot that reaches an enemy hits it and is gone. A beaten enemy
+    // leaves a sand dollar.
+    fn struck(fight: Fight) -> Fight
+        hit = [..Iter.map(fight.enemies, fn enemy -> Enemy.hit(enemy, Fight.hits_on(fight, enemy)))]
+        beaten = [..Iter.filter(hit, Enemy.beaten?)]
+
+        {
+            ..fight,
+            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
+            shot:    if Fight.landed?(fight) then None else fight.shot,
+            drops:   [..fight.drops, ..Iter.map(beaten, Enemy.dropped)],
+        }
+    end
+
+    // 1 when the shot in flight reaches the enemy, else 0.
+    fn hits_on(fight: Fight, enemy: Enemy) -> Int
+        case fight.shot
+            Some(shot) -> if Shot.hit?(shot, enemy) then 1 else 0
+            None       -> 0
+        end
+    end
+
+    fn landed?(fight: Fight) -> Bool
+        Iter.any_match?(fight.enemies, fn enemy -> Fight.hits_on(fight, enemy) > 0)
+    end
+
+    // The enemies touching the narwhal. Each bites once and is gone.
+    fn biting(fight: Fight, narwhal: Narwhal) -> List<Enemy>
+        [..Iter.filter(fight.enemies, fn enemy -> Enemy.touching?(enemy, narwhal))]
+    end
+
+    fn bitten(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.filter(fight.enemies, fn enemy -> not Enemy.touching?(enemy, narwhal))
+            ],
+        }
+    end
+
+    // The sand dollars close enough for the narwhal to pick up.
+    fn in_reach(fight: Fight, narwhal: Narwhal) -> List<Drop>
+        [..Iter.filter(fight.drops, fn drop -> Drop.near?(drop, narwhal))]
+    end
+
+    fn gathered(fight: Fight, narwhal: Narwhal) -> Fight
+        {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
+    end
+
+    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
+        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+    end
+
+    fn draw(fight: Fight, narwhal: Narwhal) -> Picture
+        bubble =
+            case fight.shot
+                Some(shot) -> Shot.draw(shot)
+                None       -> picture.empty
+            end
+
+        [
+            ..Iter.map(fight.drops, Drop.draw),
+            ..Iter.map(fight.enemies, fn enemy -> Enemy.draw(enemy, narwhal)),
+            bubble,
+        ]
+        |> picture.group()
+    end
+end
+
+fn total(drops: List<Drop>) -> Int
+    drops
+    |> Iter.map(fn drop -> drop.worth)
+    |> Iter.sum()
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
+// FILE: hud.nomi
+//# The row along the top of the arena: hearts, the wave and its clock, and
+//# the sand dollars. The game over card is here too.
+
+import
+    std::picture.{self, Picture}
+    screen
+end
+
+// A finished run: the wave it reached and the sand dollars it had.
+struct Run
+    wave:    Int
+    dollars: Int
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw(health: Int, wave: Int, dollars: Int) -> Picture
+    [
+        hearts(health),
+        screen.words("Wave ${wave}", .Medium, .White, 0, row),
+        screen.purse(dollars, screen.wide / 2 - 30, row),
+    ]
+    |> picture.group()
+end
+
+fn hearts(health: Int) -> Picture
+    left = 4 - screen.wide / 2
+
+    [..Iter.map(1..=health, fn n -> heart() |> picture.move(left + Int.to_float(n) * 14, row))]
+    |> picture.group()
+end
+
+fn heart() -> Picture
+    [
+        picture.circle(3.2) |> picture.move(-2.8, 1.6),
+        picture.circle(3.2) |> picture.move(2.8, 1.6),
+        picture.polygon([(-5.7, 0.2), (5.7, 0.2), (0, -6.5)]),
+    ]
+    |> picture.group()
+    |> picture.fill(.Red)
+end
+
+// A bar under the wave's name. `left` is the share of the wave still to
+// come, from 1 down to 0.
+fn clock(left: Float) -> Picture
+    track =
+        picture.rectangle(70, 4)
+        |> picture.fill(.White)
+        |> picture.fade(80%)
+
+    bar =
+        picture.rectangle(70 * left, 4)
+        |> picture.fill(.Rgb((120, 200, 255)))
+        |> picture.move(-35 * (1 - left), 0)
+
+    picture.group([track, bar])
+    |> picture.move(0, row - 11)
+end
+
+// The best three runs, the farthest wave first.
+fn best(runs: List<Run>) -> List<Run>
+    runs
+    |> Iter.sort_by(.Descending, fn run -> (run.wave, run.dollars))
+    |> Iter.take(3)
+    |> Iter.to_list()
+end
+
+fn board(runs: List<Run>) -> Picture
+    best(runs)
+    |> Iter.with_index()
+    |> Iter.map(fn (n, run) ->
+        screen.words(
+            "${n + 1}.  Wave ${run.wave}   ${run.dollars}",
+            .Small,
+            .White,
+            0,
+            -34 - Int.to_float(n) * 11,
+        )
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn game_over(wave: Int, runs: List<Run>) -> Picture
+    shade =
+        picture.rectangle(screen.wide, screen.high)
+        |> picture.fill(.Black)
+        |> picture.fade(55%)
+
+    [
+        shade,
+        screen.card(230, 190),
+        screen.words("Game over", .Large, .Rgb((255, 120, 110)), 0, 68),
+        screen.words("You reached", .Small, .Rgb((170, 190, 215)), 0, 44),
+        screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
+        screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
+        board(runs),
+        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+    ]
+    |> picture.group()
+end
+
+test "the board keeps the three runs that got farthest"
+    runs = [
+        Run{wave: 2, dollars: 9},
+        Run{wave: 7, dollars: 80},
+        Run{wave: 4, dollars: 30},
+        Run{wave: 4, dollars: 41},
+    ]
+
+    assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
+    assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: it swims, aims its tusk and takes bites.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    place.{Drift, Place, between}
+    pose.Pose
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    pose:   Pose
+    health: Int
+    speed:  Float
+    range:  Float
+    pickup: Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            pose:   Pose.fresh(),
+            health: 5,
+            speed:  2.5,
+            range:  110,
+            pickup: 25,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(input, [.ArrowRight, .D], [.ArrowLeft, .A])
+        up = axis(input, [.ArrowUp, .W], [.ArrowDown, .S])
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            pose: Pose.swum(narwhal.pose, drift),
+        }
+    end
+
+    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    end
+
+    fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        case Narwhal.nearest(narwhal, enemies)
+            Some(enemy) ->
+                if Place.distance(enemy.place, narwhal.place) < narwhal.range then
+                    Some(enemy)
+                else
+                    None
+                end
+
+            None ->
+                None
+        end
+    end
+
+    // The narwhal turns its tusk toward the place it aims at.
+    fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
+        wanted = Option.map(aim, fn at ->
+            Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        end)
+
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
+        {..narwhal, health: narwhal.health - bites}
+    end
+
+    fn beaten?(narwhal: Narwhal) -> Bool
+        narwhal.health <= 0
+    end
+
+    fn draw(narwhal: Narwhal) -> Picture
+        ring =
+            picture.circle(narwhal.range)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        reach =
+            picture.circle(narwhal.pickup)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        [ring, reach, Pose.draw(narwhal.pose)]
+        |> picture.group()
+        |> Place.moved_to(narwhal.place)
+    end
+end
+
+// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
+// neither.
+fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
+    ahead = if down?(input, forward) then 1.0 else 0.0
+    behind = if down?(input, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "bites take hearts, and none left is the end"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.bitten(narwhal, 2).health == 3
+    assert not Narwhal.beaten?(narwhal)
+    assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+// FILE: place.nomi
+//# A point in the arena, distances between points, and how fast a thing is
+//# moving.
+
+import std::picture.{self, Picture}
+
+struct Place
+    x: Float
+    y: Float
+
+    fn distance(a: Place, b: Place) -> Float
+        Float.hypot(a.x - b.x, a.y - b.y)
+    end
+
+    fn toward(from: Place, to: Place, pace: Float) -> Place
+        Place{
+            x: from.x + between(to.x - from.x, -pace, pace),
+            y: from.y + between(to.y - from.y, -pace, pace),
+        }
+    end
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+
+    fn speed(drift: Drift) -> Float
+        Float.hypot(drift.across, drift.up)
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "toward moves no farther than the pace, and stops on arrival"
+    from = Place{x: 0, y: 0}
+
+    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+    assert Drift.speed(Drift{across: 3, up: 4}) == 5
+end
+
+// FILE: pose.nomi
+//# How the narwhal looks from one tick to the next: which way it faces and
+//# how far through a tail beat it is. None of it changes the game's rules.
+
+import
+    std::angle.Angle
+    std::picture.{self, Picture}
+    place.Drift
+end
+
+struct Pose
+    age:    Int
+    stroke: Int
+    facing: Angle
+    roll:   Float
+
+    fn fresh() -> Pose
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
+    end
+
+    // One tick of swimming at the drift now.
+    fn swum(pose: Pose, now: Drift) -> Pose
+        // The tail beats only while the narwhal moves.
+        beat = if Drift.speed(now) > 0.2 then 1 else 0
+
+        {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
+    end
+
+    // One tick of turning toward the angle that is wanted, if there is one,
+    // the short way around. The roll is 1 when the narwhal is upright and -1
+    // when it is mirrored; facing left it rolls over, a quarter of the way
+    // each tick, so it never swims on its back.
+    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+        facing =
+            case wanted
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                None        -> pose.facing
+            end
+
+        upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
+
+        {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
+    end
+
+    // The narwhal at 0, 0, pointing its tusk along its facing.
+    fn draw(pose: Pose) -> Picture
+        // The roll squeezes the narwhal from top to bottom and brings it back
+        // as its mirror image. It is never drawn thinner than 70%: a flat
+        // picture squeezed to nothing is a line, and a real narwhal rolling
+        // over is not. The tusk stays on the line it points along.
+        thick =
+            if pose.roll < -0.7 then
+                pose.roll
+            else if pose.roll < 0 then
+                -0.7
+            else if pose.roll < 0.7 then
+                0.7
+            else
+                pose.roll
+            end
+
+        [tail(pose.stroke), tusk(), body(pose.stroke), flipper(pose.stroke), eye(pose.age)]
+        |> picture.group()
+        |> picture.stretch(1, thick)
+        |> picture.turn(pose.facing)
+    end
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "a turn goes 5 degrees a tick and stops at the angle wanted"
+    first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
+
+    assert first.facing == Angle"5deg"
+    assert there.facing == Angle"90deg"
+end
+
+test "with nothing to aim at, the narwhal keeps facing where it was"
+    pose = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+
+    assert Pose.turned(pose, None).facing == pose.facing
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Pose.swum(Pose.fresh(), Drift.still())
+    moving = Pose.swum(Pose.fresh(), Drift{across: 1, up: 0})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the text, cards and sand dollar count drawn on
+//# it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+enum Size
+    Small
+    Medium
+    Large
+
+    fn scale(size: Size) -> Float
+        case size
+            .Small  -> 36%
+            .Medium -> 45%
+            .Large  -> 90%
+        end
+    end
+end
+
+fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
+    picture.text(text)
+    |> picture.scale(Size.scale(size))
+    |> picture.fill(color)
+    |> picture.move(x, y)
+end
+
+fn card(width: Float, height: Float) -> Picture
+    picture.rectangle(width, height)
+    |> picture.fill(.Rgb((12, 32, 54)))
+    |> picture.outline(.Rgb((90, 130, 170)), 2)
+    |> picture.fade(8%)
+end
+
+fn purse(dollars: Int, x: Float, y: Float) -> Picture
+    amount = "${dollars}"
+    half = Int.to_float(String.length(amount)) * 2.7
+
+    coin =
+        picture.circle(5)
+        |> picture.fill(.Rgb((255, 200, 60)))
+        |> picture.outline(.Rgb((200, 140, 20)), 1)
+        |> picture.move(x - half - 9, y)
+
+    picture.group([coin, words(amount, .Medium, .White, x, y)])
+end
+
+// FILE: shots.nomi
+//# A shot from the narwhal's tusk.
+
+import
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Shot
+    place: Place
+    dx:    Float
+    dy:    Float
+    life:  Int
+
+    fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        Shot{
+            place: narwhal.place,
+            dx:    (enemy.place.x - narwhal.place.x) / 8,
+            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            life:  12,
+        }
+    end
+
+    fn moved(shot: Shot) -> Shot
+        {
+            ..shot,
+            place: Place{x: shot.place.x + shot.dx, y: shot.place.y + shot.dy},
+            life:  shot.life - 1,
+        }
+    end
+
+    fn spent?(shot: Shot) -> Bool
+        shot.life <= 0
+    end
+
+    fn hit?(shot: Shot, enemy: Enemy) -> Bool
+        Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
+    end
+
+    fn draw(shot: Shot) -> Picture
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 235, 255)))
+        |> Place.moved_to(shot.place)
+    end
+end
+
+// FILE: waves.nomi
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
+
+import
+    enemies.{Enemy, Kind}
+    place.Place
+    screen
+end
+
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+
+    // Every wave is the same, for now.
+    fn at(number: Int) -> Wave
+        Wave{number:, length: 900, gap: 60, boost: 1}
+    end
+
+    fn arrival(wave: Wave, age: Int) -> Option<Enemy>
+        gap = wave.gap
+
+        if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
+    end
+
+    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // sixth is a shark.
+    fn newcomer(n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
+        kind = if Int.remainder(n, 6) == 0 then Kind.Shark else Kind.Crab
+
+        edge =
+            if Int.remainder(n, 4) == 0 then
+                Place{x: across, y: top}
+            else if Int.remainder(n, 4) == 1 then
+                Place{x: side, y: up}
+            else if Int.remainder(n, 4) == 2 then
+                Place{x: across, y: -top}
+            else
+                Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
+    end
+end
+
+test "an enemy arrives when the gap says so"
+    wave = Wave.at(1)
+
+    assert Wave.arrival(wave, 60) is Some(_)
+    assert Wave.arrival(wave, 61) is None
+end
+
+test "every sixth newcomer is a shark"
+    assert Wave.newcomer(6).kind is .Shark
+    assert Wave.newcomer(7).kind is .Crab
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+```
+
+Press **Play** and stay alive for fifteen seconds. The bar under "Wave 1"
+empties and the arena is cleared. A card says "Wave 2" and "Get ready" for
+three seconds, then the next wave starts, the same as the first for now.
+
+### A phase left out
+
+In `scene`, delete the `.Over` arm and press **Play**. The program does
+not run. The error says "non-exhaustive case on Phase: missing Over". As
+with `Kind`, a `case` on `Phase` must say what happens in every phase. Its
+help offers a second way: "or a `_` arm". Put the arm back.
+
+### Anything else
+
+An arm that is only `_` takes whatever the arms above it did not.
+`Narwhal.target` can use one. In `narwhal.nomi`, change the arms of the
+`case` in `target` to these:
+
+```nomi
+            Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
+                Some(enemy)
+
+            _ ->
+                None
+```
+
+The first arm takes a nearest enemy in range. `_` takes the rest: no enemy
+at all, and an enemy too far away. The test of `arrival` in `waves.nomi`
+uses `_` too: `is Some(_)` asks for a `Some` with anything in it.
+
+A `case` with nothing after it asks questions instead. Each arm starts
+with a question, the first arm whose answer is `True` is taken, and `_`
+is the arm for when none is. In `pose.nomi`, change `thick` in `draw` to
+this:
+
+```nomi
+        thick =
+            case
+                pose.roll < -0.7 -> pose.roll
+                pose.roll < 0    -> -0.7
+                pose.roll < 0.7  -> 0.7
+                _                -> pose.roll
+            end
+```
+
+<!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    fight.Fight
+    hud
+    narwhal.Narwhal
+    screen
+    waves.Wave
+end
+
+// Where the game is: in a wave's fight, resting before the next wave, or
+// over. `Resting` counts down the ticks of the rest.
+enum Phase
+    Playing Fight
+    Resting Int
+    Over
+end
+
+// `runs` are the runs finished since the page was opened.
+struct Game
+    narwhal: Narwhal
+    dollars: Int
+    wave:    Wave
+    phase:   Phase
+    runs:    List<hud.Run>
+end
+
+fn main()
+    canvas.run(fresh([]), step, scene)
+end
+
+fn fresh(runs: List<hud.Run>) -> Game
+    first = Wave.at(1)
+
+    Game{
+        narwhal: Narwhal.new(),
+        dollars: 0,
+        wave:    first,
+        phase:   .Playing(Fight.new(first)),
+        runs:,
+    }
+end
+
+// One tick of the game. Each phase has its own function below.
+fn step(game: Game, input: Input) -> Game
+    case game.phase
+        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
+        .Playing(fight) -> fought(game, fight, input)
+        .Resting(0) -> next_wave(game)
+        .Resting(left) -> {..game, phase: .Resting(left - 1)}
+        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    end
+end
+
+fn fought(game: Game, fight: Fight, input: Input) -> Game
+    narwhal =
+        game.narwhal
+        |> Narwhal.steered(input)
+        |> Narwhal.turned(Fight.aim(fight, game.narwhal))
+
+    outcome = Fight.step(fight, narwhal)
+    bitten = Narwhal.bitten(narwhal, outcome.bites)
+
+    dollars = game.dollars + outcome.found
+    after = {..game, narwhal: bitten, dollars:}
+
+    if Narwhal.beaten?(bitten) then
+        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, dollars:}]}
+    else
+        {..after, phase: .Playing(outcome.fight)}
+    end
+end
+
+fn next_wave(game: Game) -> Game
+    coming = Wave.at(game.wave.number + 1)
+
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
+end
+
+// The picture of the game. Each phase has its own function below.
+fn scene(game: Game) -> Picture
+    case game.phase
+        .Playing(fight) -> draw_playing(game, fight)
+        .Resting(_)     -> draw_resting(game)
+        .Over           -> draw_over(game)
+    end
+end
+
+fn draw_playing(game: Game, fight: Fight) -> Picture
+    [
+        screen.floor(),
+        Fight.draw(fight, game.narwhal),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.clock(Fight.time_left(fight)),
+    ]
+    |> picture.group()
+end
+
+// The rest between waves names the wave to come.
+fn draw_resting(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        screen.card(230, 90),
+        screen.words("Wave ${game.wave.number + 1}", .Large, .Rgb((255, 200, 60)), 0, 8),
+        screen.words("Get ready", .Small, .White, 0, -22),
+    ]
+    |> picture.group()
+end
+
+fn draw_over(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.game_over(game.wave.number, game.runs),
+    ]
+    |> picture.group()
+end
+
+fn draw_top(game: Game) -> Picture
+    hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+// FILE: drops.nomi
+//# A sand dollar lying in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Drop
+    place: Place
+    worth: Int
+
+    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
+        Place.distance(drop.place, narwhal.place) < narwhal.pickup
+    end
+
+    fn big?(drop: Drop) -> Bool
+        drop.worth > 1
+    end
+
+    fn draw(drop: Drop) -> Picture
+        coin =
+            if Drop.big?(drop) then
+                picture.circle(6)
+                |> picture.fill(.Rgb((255, 200, 60)))
+                |> picture.outline(.Rgb((200, 140, 20)), 1)
+            else
+                picture.circle(4)
+                |> picture.fill(.Rgb((240, 225, 190)))
+            end
+
+        Place.moved_to(coin, drop.place)
+    end
+end
+
+// FILE: enemies.nomi
+//# The enemies: the kinds there are, what each kind is like, and one enemy
+//# in the arena.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Traits
+    health: Int
+    speed:  Float
+    size:   Float
+    worth:  Int
+    color:  picture.Color
+end
+
+enum Kind
+    Crab
+    Shark
+
+    fn traits(kind: Kind) -> Traits
+        case kind
+            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
+            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
+        end
+    end
+end
+
+struct Enemy
+    place:  Place
+    kind:   Kind
+    health: Int
+    stung:  Int
+
+    fn new(place: Place, kind: Kind) -> Enemy
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
+    end
+
+    fn traits(enemy: Enemy) -> Traits
+        Kind.traits(enemy.kind)
+    end
+
+    fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        {
+            ..enemy,
+            place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
+            stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
+        }
+    end
+
+    fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
+        Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
+    end
+
+    fn hit(enemy: Enemy, hits: Int) -> Enemy
+        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
+    end
+
+    fn beaten?(enemy: Enemy) -> Bool
+        enemy.health <= 0
+    end
+
+    fn dropped(enemy: Enemy) -> Drop
+        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
+    end
+
+    fn draw(enemy: Enemy, narwhal: Narwhal) -> Picture
+        color =
+            if enemy.stung > 0 then
+                picture.Color.White
+            else
+                Enemy.traits(enemy).color
+            end
+
+        shape =
+            case enemy.kind
+                .Crab -> crab(color)
+                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color))
+                .Shark -> shark(color)
+            end
+
+        Place.moved_to(shape, enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    limbs: List<(Float, Float, Float, Float)> = [
+        (-7, 3,  -5, 6),
+        (7,  3,  5,  6),
+        (-8, -1, -5, -4),
+        (8,  -1, 5,  -4),
+        (-6, -4, -4, -5),
+        (6,  -4, 4,  -5),
+        (-3, 4,  0,  5),
+        (3,  4,  0,  5),
+    ]
+
+    legs =
+        limbs
+        |> Iter.map(fn (x, y, across, up) ->
+            picture.line(across, up)
+            |> picture.outline(color, 2)
+            |> picture.move(x, y)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    claws =
+        [-12.0, 12.0]
+        |> Iter.map(fn x ->
+            picture.oval(6, 8)
+            |> picture.fill(color)
+            |> picture.move(x, 10)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn shark(color: picture.Color) -> Picture
+    belly = picture.Color.Rgb((225, 230, 235))
+
+    tail =
+        picture.curve([(-22, 0), (-33, 12), (-36, 13), (-30, 1), (-34, -9), (-31, -9)])
+        |> picture.fill(color)
+
+    fin =
+        picture.curve([(6, 7), (-2, 19), (-5, 19), (-8, 7)])
+        |> picture.fill(color)
+
+    flipper =
+        picture.curve([(6, -5), (0, -14), (-3, -13), (-2, -6)])
+        |> picture.fill(color)
+
+    body =
+        picture.curve([
+            (27,  1),
+            (20,  7),
+            (6,   9),
+            (-10, 7),
+            (-24, 2),
+            (-24, -2),
+            (-10, -6),
+            (6,   -8),
+            (20,  -6),
+        ])
+        |> picture.fill(color)
+
+    under =
+        picture.curve([(22, -4), (6, -8), (-10, -6), (-20, -3), (-8, -3), (8, -4)])
+        |> picture.fill(belly)
+
+    gills =
+        [9.0, 6.0, 3.0]
+        |> Iter.map(fn x ->
+            picture.line(1, 6)
+            |> picture.outline(.Black, 0.6)
+            |> picture.fade(50%)
+            |> picture.move(x, -2)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    mouth =
+        picture.line(-9, 1)
+        |> picture.outline(.Black, 1)
+        |> picture.move(24, -3)
+
+    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
+// FILE: fight.nomi
+//# One wave's fight: the enemies, the shot and the sand dollars in the
+//# arena, and what one tick does to them.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+    shots.Shot
+    waves.Wave
+end
+
+// What one tick of a fight gives back: the fight after it, how many times
+// the narwhal was bitten and the sand dollars the narwhal picked up.
+struct Outcome
+    fight: Fight
+    bites: Int
+    found: Int
+end
+
+struct Fight
+    wave:    Wave
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+
+    fn new(wave: Wave) -> Fight
+        Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
+    end
+
+    fn done?(fight: Fight) -> Bool
+        fight.age >= fight.wave.length
+    end
+
+    // The share of the wave still to come, from 1 down to 0.
+    fn time_left(fight: Fight) -> Float
+        1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
+    end
+
+    // One tick. The stages run in this order: time passes, an enemy may
+    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    // bite, and the narwhal gathers what is in reach.
+    fn step(fight: Fight, narwhal: Narwhal) -> Outcome
+        clashed =
+            fight
+            |> Fight.ticked()
+            |> Fight.joined()
+            |> Fight.advanced(narwhal)
+            |> Fight.fired(narwhal)
+            |> Fight.struck()
+
+        Outcome{
+            fight: clashed |> Fight.bitten(narwhal) |> Fight.gathered(narwhal),
+            bites: Iter.count(Fight.biting(clashed, narwhal)),
+            found: total(Fight.in_reach(clashed, narwhal)),
+        }
+    end
+
+    fn ticked(fight: Fight) -> Fight
+        {..fight, age: fight.age + 1}
+    end
+
+    fn joined(fight: Fight) -> Fight
+        case Wave.arrival(fight.wave, fight.age)
+            Some(enemy) -> {..fight, enemies: [..fight.enemies, enemy]}
+            None        -> fight
+        end
+    end
+
+    fn advanced(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.map(fight.enemies, fn enemy ->
+                    Enemy.stepped(enemy, narwhal, fight.wave.boost)
+                end)
+            ],
+        }
+    end
+
+    // The shot in flight moves on. With none in flight, the narwhal fires
+    // one at its target.
+    fn fired(fight: Fight, narwhal: Narwhal) -> Fight
+        case fight.shot
+            Some(shot) ->
+                moved = Shot.moved(shot)
+
+                {..fight, shot: if Shot.spent?(moved) then None else Some(moved)}
+
+            None ->
+                aimed =
+                    Narwhal.target(narwhal, fight.enemies)
+                    |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
+
+                {..fight, shot: aimed}
+        end
+    end
+
+    // A shot that reaches an enemy hits it and is gone. A beaten enemy
+    // leaves a sand dollar.
+    fn struck(fight: Fight) -> Fight
+        hit = [..Iter.map(fight.enemies, fn enemy -> Enemy.hit(enemy, Fight.hits_on(fight, enemy)))]
+        beaten = [..Iter.filter(hit, Enemy.beaten?)]
+
+        {
+            ..fight,
+            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
+            shot:    if Fight.landed?(fight) then None else fight.shot,
+            drops:   [..fight.drops, ..Iter.map(beaten, Enemy.dropped)],
+        }
+    end
+
+    // 1 when the shot in flight reaches the enemy, else 0.
+    fn hits_on(fight: Fight, enemy: Enemy) -> Int
+        case fight.shot
+            Some(shot) -> if Shot.hit?(shot, enemy) then 1 else 0
+            None       -> 0
+        end
+    end
+
+    fn landed?(fight: Fight) -> Bool
+        Iter.any_match?(fight.enemies, fn enemy -> Fight.hits_on(fight, enemy) > 0)
+    end
+
+    // The enemies touching the narwhal. Each bites once and is gone.
+    fn biting(fight: Fight, narwhal: Narwhal) -> List<Enemy>
+        [..Iter.filter(fight.enemies, fn enemy -> Enemy.touching?(enemy, narwhal))]
+    end
+
+    fn bitten(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.filter(fight.enemies, fn enemy -> not Enemy.touching?(enemy, narwhal))
+            ],
+        }
+    end
+
+    // The sand dollars close enough for the narwhal to pick up.
+    fn in_reach(fight: Fight, narwhal: Narwhal) -> List<Drop>
+        [..Iter.filter(fight.drops, fn drop -> Drop.near?(drop, narwhal))]
+    end
+
+    fn gathered(fight: Fight, narwhal: Narwhal) -> Fight
+        {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
+    end
+
+    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
+        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+    end
+
+    fn draw(fight: Fight, narwhal: Narwhal) -> Picture
+        bubble =
+            case fight.shot
+                Some(shot) -> Shot.draw(shot)
+                None       -> picture.empty
+            end
+
+        [
+            ..Iter.map(fight.drops, Drop.draw),
+            ..Iter.map(fight.enemies, fn enemy -> Enemy.draw(enemy, narwhal)),
+            bubble,
+        ]
+        |> picture.group()
+    end
+end
+
+fn total(drops: List<Drop>) -> Int
+    drops
+    |> Iter.map(fn drop -> drop.worth)
+    |> Iter.sum()
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
+// FILE: hud.nomi
+//# The row along the top of the arena: hearts, the wave and its clock, and
+//# the sand dollars. The game over card is here too.
+
+import
+    std::picture.{self, Picture}
+    screen
+end
+
+// A finished run: the wave it reached and the sand dollars it had.
+struct Run
+    wave:    Int
+    dollars: Int
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw(health: Int, wave: Int, dollars: Int) -> Picture
+    [
+        hearts(health),
+        screen.words("Wave ${wave}", .Medium, .White, 0, row),
+        screen.purse(dollars, screen.wide / 2 - 30, row),
+    ]
+    |> picture.group()
+end
+
+fn hearts(health: Int) -> Picture
+    left = 4 - screen.wide / 2
+
+    [..Iter.map(1..=health, fn n -> heart() |> picture.move(left + Int.to_float(n) * 14, row))]
+    |> picture.group()
+end
+
+fn heart() -> Picture
+    [
+        picture.circle(3.2) |> picture.move(-2.8, 1.6),
+        picture.circle(3.2) |> picture.move(2.8, 1.6),
+        picture.polygon([(-5.7, 0.2), (5.7, 0.2), (0, -6.5)]),
+    ]
+    |> picture.group()
+    |> picture.fill(.Red)
+end
+
+// A bar under the wave's name. `left` is the share of the wave still to
+// come, from 1 down to 0.
+fn clock(left: Float) -> Picture
+    track =
+        picture.rectangle(70, 4)
+        |> picture.fill(.White)
+        |> picture.fade(80%)
+
+    bar =
+        picture.rectangle(70 * left, 4)
+        |> picture.fill(.Rgb((120, 200, 255)))
+        |> picture.move(-35 * (1 - left), 0)
+
+    picture.group([track, bar])
+    |> picture.move(0, row - 11)
+end
+
+// The best three runs, the farthest wave first.
+fn best(runs: List<Run>) -> List<Run>
+    runs
+    |> Iter.sort_by(.Descending, fn run -> (run.wave, run.dollars))
+    |> Iter.take(3)
+    |> Iter.to_list()
+end
+
+fn board(runs: List<Run>) -> Picture
+    best(runs)
+    |> Iter.with_index()
+    |> Iter.map(fn (n, run) ->
+        screen.words(
+            "${n + 1}.  Wave ${run.wave}   ${run.dollars}",
+            .Small,
+            .White,
+            0,
+            -34 - Int.to_float(n) * 11,
+        )
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn game_over(wave: Int, runs: List<Run>) -> Picture
+    shade =
+        picture.rectangle(screen.wide, screen.high)
+        |> picture.fill(.Black)
+        |> picture.fade(55%)
+
+    [
+        shade,
+        screen.card(230, 190),
+        screen.words("Game over", .Large, .Rgb((255, 120, 110)), 0, 68),
+        screen.words("You reached", .Small, .Rgb((170, 190, 215)), 0, 44),
+        screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
+        screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
+        board(runs),
+        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+    ]
+    |> picture.group()
+end
+
+test "the board keeps the three runs that got farthest"
+    runs = [
+        Run{wave: 2, dollars: 9},
+        Run{wave: 7, dollars: 80},
+        Run{wave: 4, dollars: 30},
+        Run{wave: 4, dollars: 41},
+    ]
+
+    assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
+    assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: it swims, aims its tusk and takes bites.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    place.{Drift, Place, between}
+    pose.Pose
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    pose:   Pose
+    health: Int
+    speed:  Float
+    range:  Float
+    pickup: Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            pose:   Pose.fresh(),
+            health: 5,
+            speed:  2.5,
+            range:  110,
+            pickup: 25,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(input, [.ArrowRight, .D], [.ArrowLeft, .A])
+        up = axis(input, [.ArrowUp, .W], [.ArrowDown, .S])
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            pose: Pose.swum(narwhal.pose, drift),
+        }
+    end
+
+    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    end
+
+    fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        case Narwhal.nearest(narwhal, enemies)
+            Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
+                Some(enemy)
+
+            _ ->
+                None
+        end
+    end
+
+    // The narwhal turns its tusk toward the place it aims at.
+    fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
+        wanted = Option.map(aim, fn at ->
+            Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        end)
+
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
+        {..narwhal, health: narwhal.health - bites}
+    end
+
+    fn beaten?(narwhal: Narwhal) -> Bool
+        narwhal.health <= 0
+    end
+
+    fn draw(narwhal: Narwhal) -> Picture
+        ring =
+            picture.circle(narwhal.range)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        reach =
+            picture.circle(narwhal.pickup)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        [ring, reach, Pose.draw(narwhal.pose)]
+        |> picture.group()
+        |> Place.moved_to(narwhal.place)
+    end
+end
+
+// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
+// neither.
+fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
+    ahead = if down?(input, forward) then 1.0 else 0.0
+    behind = if down?(input, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "bites take hearts, and none left is the end"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.bitten(narwhal, 2).health == 3
+    assert not Narwhal.beaten?(narwhal)
+    assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+// FILE: place.nomi
+//# A point in the arena, distances between points, and how fast a thing is
+//# moving.
+
+import std::picture.{self, Picture}
+
+struct Place
+    x: Float
+    y: Float
+
+    fn distance(a: Place, b: Place) -> Float
+        Float.hypot(a.x - b.x, a.y - b.y)
+    end
+
+    fn toward(from: Place, to: Place, pace: Float) -> Place
+        Place{
+            x: from.x + between(to.x - from.x, -pace, pace),
+            y: from.y + between(to.y - from.y, -pace, pace),
+        }
+    end
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+
+    fn speed(drift: Drift) -> Float
+        Float.hypot(drift.across, drift.up)
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "toward moves no farther than the pace, and stops on arrival"
+    from = Place{x: 0, y: 0}
+
+    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+    assert Drift.speed(Drift{across: 3, up: 4}) == 5
+end
+
+// FILE: pose.nomi
+//# How the narwhal looks from one tick to the next: which way it faces and
+//# how far through a tail beat it is. None of it changes the game's rules.
+
+import
+    std::angle.Angle
+    std::picture.{self, Picture}
+    place.Drift
+end
+
+struct Pose
+    age:    Int
+    stroke: Int
+    facing: Angle
+    roll:   Float
+
+    fn fresh() -> Pose
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
+    end
+
+    // One tick of swimming at the drift now.
+    fn swum(pose: Pose, now: Drift) -> Pose
+        // The tail beats only while the narwhal moves.
+        beat = if Drift.speed(now) > 0.2 then 1 else 0
+
+        {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
+    end
+
+    // One tick of turning toward the angle that is wanted, if there is one,
+    // the short way around. The roll is 1 when the narwhal is upright and -1
+    // when it is mirrored; facing left it rolls over, a quarter of the way
+    // each tick, so it never swims on its back.
+    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+        facing =
+            case wanted
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                None        -> pose.facing
+            end
+
+        upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
+
+        {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
+    end
+
+    // The narwhal at 0, 0, pointing its tusk along its facing.
+    fn draw(pose: Pose) -> Picture
+        // The roll squeezes the narwhal from top to bottom and brings it back
+        // as its mirror image. It is never drawn thinner than 70%: a flat
+        // picture squeezed to nothing is a line, and a real narwhal rolling
+        // over is not. The tusk stays on the line it points along.
+        thick =
+            case
+                pose.roll < -0.7 -> pose.roll
+                pose.roll < 0    -> -0.7
+                pose.roll < 0.7  -> 0.7
+                _                -> pose.roll
+            end
+
+        [tail(pose.stroke), tusk(), body(pose.stroke), flipper(pose.stroke), eye(pose.age)]
+        |> picture.group()
+        |> picture.stretch(1, thick)
+        |> picture.turn(pose.facing)
+    end
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "a turn goes 5 degrees a tick and stops at the angle wanted"
+    first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
+
+    assert first.facing == Angle"5deg"
+    assert there.facing == Angle"90deg"
+end
+
+test "with nothing to aim at, the narwhal keeps facing where it was"
+    pose = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+
+    assert Pose.turned(pose, None).facing == pose.facing
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Pose.swum(Pose.fresh(), Drift.still())
+    moving = Pose.swum(Pose.fresh(), Drift{across: 1, up: 0})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the text, cards and sand dollar count drawn on
+//# it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+enum Size
+    Small
+    Medium
+    Large
+
+    fn scale(size: Size) -> Float
+        case size
+            .Small  -> 36%
+            .Medium -> 45%
+            .Large  -> 90%
+        end
+    end
+end
+
+fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
+    picture.text(text)
+    |> picture.scale(Size.scale(size))
+    |> picture.fill(color)
+    |> picture.move(x, y)
+end
+
+fn card(width: Float, height: Float) -> Picture
+    picture.rectangle(width, height)
+    |> picture.fill(.Rgb((12, 32, 54)))
+    |> picture.outline(.Rgb((90, 130, 170)), 2)
+    |> picture.fade(8%)
+end
+
+fn purse(dollars: Int, x: Float, y: Float) -> Picture
+    amount = "${dollars}"
+    half = Int.to_float(String.length(amount)) * 2.7
+
+    coin =
+        picture.circle(5)
+        |> picture.fill(.Rgb((255, 200, 60)))
+        |> picture.outline(.Rgb((200, 140, 20)), 1)
+        |> picture.move(x - half - 9, y)
+
+    picture.group([coin, words(amount, .Medium, .White, x, y)])
+end
+
+// FILE: shots.nomi
+//# A shot from the narwhal's tusk.
+
+import
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Shot
+    place: Place
+    dx:    Float
+    dy:    Float
+    life:  Int
+
+    fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        Shot{
+            place: narwhal.place,
+            dx:    (enemy.place.x - narwhal.place.x) / 8,
+            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            life:  12,
+        }
+    end
+
+    fn moved(shot: Shot) -> Shot
+        {
+            ..shot,
+            place: Place{x: shot.place.x + shot.dx, y: shot.place.y + shot.dy},
+            life:  shot.life - 1,
+        }
+    end
+
+    fn spent?(shot: Shot) -> Bool
+        shot.life <= 0
+    end
+
+    fn hit?(shot: Shot, enemy: Enemy) -> Bool
+        Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
+    end
+
+    fn draw(shot: Shot) -> Picture
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 235, 255)))
+        |> Place.moved_to(shot.place)
+    end
+end
+
+// FILE: waves.nomi
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
+
+import
+    enemies.{Enemy, Kind}
+    place.Place
+    screen
+end
+
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+
+    // Every wave is the same, for now.
+    fn at(number: Int) -> Wave
+        Wave{number:, length: 900, gap: 60, boost: 1}
+    end
+
+    fn arrival(wave: Wave, age: Int) -> Option<Enemy>
+        gap = wave.gap
+
+        if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
+    end
+
+    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // sixth is a shark.
+    fn newcomer(n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
+        kind = if Int.remainder(n, 6) == 0 then Kind.Shark else Kind.Crab
+
+        edge =
+            if Int.remainder(n, 4) == 0 then
+                Place{x: across, y: top}
+            else if Int.remainder(n, 4) == 1 then
+                Place{x: side, y: up}
+            else if Int.remainder(n, 4) == 2 then
+                Place{x: across, y: -top}
+            else
+                Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
+    end
+end
+
+test "an enemy arrives when the gap says so"
+    wave = Wave.at(1)
+
+    assert Wave.arrival(wave, 60) is Some(_)
+    assert Wave.arrival(wave, 61) is None
+end
+
+test "every sixth newcomer is a shark"
+    assert Wave.newcomer(6).kind is .Shark
+    assert Wave.newcomer(7).kind is .Crab
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+```
+
+## Waves that grow
+
+`Wave.at` makes a wave from its number, so formulas can make each part
+from it, and a later wave can be harder. In `waves.nomi`, add a `sharks`
+field to `Wave` and change `at` to this:
+
+```nomi
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+    sharks: Option<Int>
+
+    fn at(number: Int) -> Wave
+        Wave{
+            number:,
+            length: 900,
+            gap:    Wave.gap_at(number),
+            boost:  1 + Int.to_float(number - 1) / 10,
+            sharks: Wave.sharks_at(number),
+        }
+    end
+```
+
+Then add these two below `at`:
+
+```nomi
+fn gap_at(number: Int) -> Int
+    ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
+
+    case Float.to_int(Float.round(ticks))
+        Some(gap) when gap > 8 -> gap
+        _                      -> 8
+    end
+end
+
+fn sharks_at(number: Int) -> Option<Int>
+    case number
+        1             -> None
+        n when n < 5  -> Some(6)
+        n when n < 8  -> Some(5)
+        n when n < 11 -> Some(4)
+        _             -> Some(3)
+    end
+end
+```
+
+Here is what the formulas make for three waves:
+
+- **Wave 1**: an enemy every 60 ticks, a boost of 1, so the speed they
+  always had, and no sharks. About 15 enemies in all.
+- **Wave 2**: every 54 ticks, a boost of 1.1, a tenth faster, and every
+  sixth newcomer a shark, `Some(6)`.
+- **Wave 5**: every 39 ticks, a boost of 1.4, and every fifth a shark.
+  About 23 enemies.
+
+A few things in them are new:
+
+- `Float.pow(90%, 4)` is 90% of 90% of 90% of 90%, about 0.66. So each
+  wave's gap is 90% of the gap before it.
+- `Float.round` rounds to a whole number, and `Float.to_int` makes it an
+  `Int`. It hands back an `Option`, since a Float can be too big to be an
+  `Int`. `_` takes `None` and every gap of 8 or less, so from wave 20 on
+  an enemy comes every 8 ticks and no faster.
+- In `sharks_at`, `1` is a number pattern, as the 0 in `.Resting(0)` is.
+  `n` alone matches any number and names it, so its guard can ask about
+  it.
+
+`newcomer` reads `sharks`, so it takes the wave now. In `arrival`, change
+`Wave.newcomer(age / gap)` to `Wave.newcomer(wave, age / gap)`. Change
+the first line of `newcomer` to `fn newcomer(wave: Wave, n: Int) -> Enemy`,
+delete the comment above it, and change its `kind` and `edge` to these:
+
+```nomi
+        kind =
+            case wave.sharks
+                Some(every) when every != 0 and Int.remainder(n, every) == 0 -> Kind.Shark
+                _ -> Kind.Crab
+            end
+
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+```
+
+The edge is a `case` on a number now, with an arm for each of 0, 1 and 2,
+and `_` for 3, the one left. The tests at the end of `waves.nomi` check
+the new formulas, and the next step has them.
+
+<!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    fight.Fight
+    hud
+    narwhal.Narwhal
+    screen
+    waves.Wave
+end
+
+// Where the game is: in a wave's fight, resting before the next wave, or
+// over. `Resting` counts down the ticks of the rest.
+enum Phase
+    Playing Fight
+    Resting Int
+    Over
+end
+
+// `runs` are the runs finished since the page was opened.
+struct Game
+    narwhal: Narwhal
+    dollars: Int
+    wave:    Wave
+    phase:   Phase
+    runs:    List<hud.Run>
+end
+
+fn main()
+    canvas.run(fresh([]), step, scene)
+end
+
+fn fresh(runs: List<hud.Run>) -> Game
+    first = Wave.at(1)
+
+    Game{
+        narwhal: Narwhal.new(),
+        dollars: 0,
+        wave:    first,
+        phase:   .Playing(Fight.new(first)),
+        runs:,
+    }
+end
+
+// One tick of the game. Each phase has its own function below.
+fn step(game: Game, input: Input) -> Game
+    case game.phase
+        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
+        .Playing(fight) -> fought(game, fight, input)
+        .Resting(0) -> next_wave(game)
+        .Resting(left) -> {..game, phase: .Resting(left - 1)}
+        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    end
+end
+
+fn fought(game: Game, fight: Fight, input: Input) -> Game
+    narwhal =
+        game.narwhal
+        |> Narwhal.steered(input)
+        |> Narwhal.turned(Fight.aim(fight, game.narwhal))
+
+    outcome = Fight.step(fight, narwhal)
+    bitten = Narwhal.bitten(narwhal, outcome.bites)
+
+    dollars = game.dollars + outcome.found
+    after = {..game, narwhal: bitten, dollars:}
+
+    if Narwhal.beaten?(bitten) then
+        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, dollars:}]}
+    else
+        {..after, phase: .Playing(outcome.fight)}
+    end
+end
+
+fn next_wave(game: Game) -> Game
+    coming = Wave.at(game.wave.number + 1)
+
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
+end
+
+// The picture of the game. Each phase has its own function below.
+fn scene(game: Game) -> Picture
+    case game.phase
+        .Playing(fight) -> draw_playing(game, fight)
+        .Resting(_)     -> draw_resting(game)
+        .Over           -> draw_over(game)
+    end
+end
+
+fn draw_playing(game: Game, fight: Fight) -> Picture
+    [
+        screen.floor(),
+        Fight.draw(fight, game.narwhal),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.clock(Fight.time_left(fight)),
+    ]
+    |> picture.group()
+end
+
+// The rest between waves names the wave to come.
+fn draw_resting(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        screen.card(230, 90),
+        screen.words("Wave ${game.wave.number + 1}", .Large, .Rgb((255, 200, 60)), 0, 8),
+        screen.words("Get ready", .Small, .White, 0, -22),
+    ]
+    |> picture.group()
+end
+
+fn draw_over(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.game_over(game.wave.number, game.runs),
+    ]
+    |> picture.group()
+end
+
+fn draw_top(game: Game) -> Picture
+    hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+// FILE: drops.nomi
+//# A sand dollar lying in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Drop
+    place: Place
+    worth: Int
+
+    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
+        Place.distance(drop.place, narwhal.place) < narwhal.pickup
+    end
+
+    fn big?(drop: Drop) -> Bool
+        drop.worth > 1
+    end
+
+    fn draw(drop: Drop) -> Picture
+        coin =
+            if Drop.big?(drop) then
+                picture.circle(6)
+                |> picture.fill(.Rgb((255, 200, 60)))
+                |> picture.outline(.Rgb((200, 140, 20)), 1)
+            else
+                picture.circle(4)
+                |> picture.fill(.Rgb((240, 225, 190)))
+            end
+
+        Place.moved_to(coin, drop.place)
+    end
+end
+
+// FILE: enemies.nomi
+//# The enemies: the kinds there are, what each kind is like, and one enemy
+//# in the arena.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Traits
+    health: Int
+    speed:  Float
+    size:   Float
+    worth:  Int
+    color:  picture.Color
+end
+
+enum Kind
+    Crab
+    Shark
+
+    fn traits(kind: Kind) -> Traits
+        case kind
+            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
+            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
+        end
+    end
+end
+
+struct Enemy
+    place:  Place
+    kind:   Kind
+    health: Int
+    stung:  Int
+
+    fn new(place: Place, kind: Kind) -> Enemy
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
+    end
+
+    fn traits(enemy: Enemy) -> Traits
+        Kind.traits(enemy.kind)
+    end
+
+    fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        {
+            ..enemy,
+            place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
+            stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
+        }
+    end
+
+    fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
+        Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
+    end
+
+    fn hit(enemy: Enemy, hits: Int) -> Enemy
+        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
+    end
+
+    fn beaten?(enemy: Enemy) -> Bool
+        enemy.health <= 0
+    end
+
+    fn dropped(enemy: Enemy) -> Drop
+        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
+    end
+
+    fn draw(enemy: Enemy, narwhal: Narwhal) -> Picture
+        color =
+            if enemy.stung > 0 then
+                picture.Color.White
+            else
+                Enemy.traits(enemy).color
+            end
+
+        shape =
+            case enemy.kind
+                .Crab -> crab(color)
+                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color))
+                .Shark -> shark(color)
+            end
+
+        Place.moved_to(shape, enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    limbs: List<(Float, Float, Float, Float)> = [
+        (-7, 3,  -5, 6),
+        (7,  3,  5,  6),
+        (-8, -1, -5, -4),
+        (8,  -1, 5,  -4),
+        (-6, -4, -4, -5),
+        (6,  -4, 4,  -5),
+        (-3, 4,  0,  5),
+        (3,  4,  0,  5),
+    ]
+
+    legs =
+        limbs
+        |> Iter.map(fn (x, y, across, up) ->
+            picture.line(across, up)
+            |> picture.outline(color, 2)
+            |> picture.move(x, y)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    claws =
+        [-12.0, 12.0]
+        |> Iter.map(fn x ->
+            picture.oval(6, 8)
+            |> picture.fill(color)
+            |> picture.move(x, 10)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn shark(color: picture.Color) -> Picture
+    belly = picture.Color.Rgb((225, 230, 235))
+
+    tail =
+        picture.curve([(-22, 0), (-33, 12), (-36, 13), (-30, 1), (-34, -9), (-31, -9)])
+        |> picture.fill(color)
+
+    fin =
+        picture.curve([(6, 7), (-2, 19), (-5, 19), (-8, 7)])
+        |> picture.fill(color)
+
+    flipper =
+        picture.curve([(6, -5), (0, -14), (-3, -13), (-2, -6)])
+        |> picture.fill(color)
+
+    body =
+        picture.curve([
+            (27,  1),
+            (20,  7),
+            (6,   9),
+            (-10, 7),
+            (-24, 2),
+            (-24, -2),
+            (-10, -6),
+            (6,   -8),
+            (20,  -6),
+        ])
+        |> picture.fill(color)
+
+    under =
+        picture.curve([(22, -4), (6, -8), (-10, -6), (-20, -3), (-8, -3), (8, -4)])
+        |> picture.fill(belly)
+
+    gills =
+        [9.0, 6.0, 3.0]
+        |> Iter.map(fn x ->
+            picture.line(1, 6)
+            |> picture.outline(.Black, 0.6)
+            |> picture.fade(50%)
+            |> picture.move(x, -2)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    mouth =
+        picture.line(-9, 1)
+        |> picture.outline(.Black, 1)
+        |> picture.move(24, -3)
+
+    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
+// FILE: fight.nomi
+//# One wave's fight: the enemies, the shot and the sand dollars in the
+//# arena, and what one tick does to them.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+    shots.Shot
+    waves.Wave
+end
+
+// What one tick of a fight gives back: the fight after it, how many times
+// the narwhal was bitten and the sand dollars the narwhal picked up.
+struct Outcome
+    fight: Fight
+    bites: Int
+    found: Int
+end
+
+struct Fight
+    wave:    Wave
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+
+    fn new(wave: Wave) -> Fight
+        Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
+    end
+
+    fn done?(fight: Fight) -> Bool
+        fight.age >= fight.wave.length
+    end
+
+    // The share of the wave still to come, from 1 down to 0.
+    fn time_left(fight: Fight) -> Float
+        1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
+    end
+
+    // One tick. The stages run in this order: time passes, an enemy may
+    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    // bite, and the narwhal gathers what is in reach.
+    fn step(fight: Fight, narwhal: Narwhal) -> Outcome
+        clashed =
+            fight
+            |> Fight.ticked()
+            |> Fight.joined()
+            |> Fight.advanced(narwhal)
+            |> Fight.fired(narwhal)
+            |> Fight.struck()
+
+        Outcome{
+            fight: clashed |> Fight.bitten(narwhal) |> Fight.gathered(narwhal),
+            bites: Iter.count(Fight.biting(clashed, narwhal)),
+            found: total(Fight.in_reach(clashed, narwhal)),
+        }
+    end
+
+    fn ticked(fight: Fight) -> Fight
+        {..fight, age: fight.age + 1}
+    end
+
+    fn joined(fight: Fight) -> Fight
+        case Wave.arrival(fight.wave, fight.age)
+            Some(enemy) -> {..fight, enemies: [..fight.enemies, enemy]}
+            None        -> fight
+        end
+    end
+
+    fn advanced(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.map(fight.enemies, fn enemy ->
+                    Enemy.stepped(enemy, narwhal, fight.wave.boost)
+                end)
+            ],
+        }
+    end
+
+    // The shot in flight moves on. With none in flight, the narwhal fires
+    // one at its target.
+    fn fired(fight: Fight, narwhal: Narwhal) -> Fight
+        case fight.shot
+            Some(shot) ->
+                moved = Shot.moved(shot)
+
+                {..fight, shot: if Shot.spent?(moved) then None else Some(moved)}
+
+            None ->
+                aimed =
+                    Narwhal.target(narwhal, fight.enemies)
+                    |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
+
+                {..fight, shot: aimed}
+        end
+    end
+
+    // A shot that reaches an enemy hits it and is gone. A beaten enemy
+    // leaves a sand dollar.
+    fn struck(fight: Fight) -> Fight
+        hit = [..Iter.map(fight.enemies, fn enemy -> Enemy.hit(enemy, Fight.hits_on(fight, enemy)))]
+        beaten = [..Iter.filter(hit, Enemy.beaten?)]
+
+        {
+            ..fight,
+            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
+            shot:    if Fight.landed?(fight) then None else fight.shot,
+            drops:   [..fight.drops, ..Iter.map(beaten, Enemy.dropped)],
+        }
+    end
+
+    // 1 when the shot in flight reaches the enemy, else 0.
+    fn hits_on(fight: Fight, enemy: Enemy) -> Int
+        case fight.shot
+            Some(shot) -> if Shot.hit?(shot, enemy) then 1 else 0
+            None       -> 0
+        end
+    end
+
+    fn landed?(fight: Fight) -> Bool
+        Iter.any_match?(fight.enemies, fn enemy -> Fight.hits_on(fight, enemy) > 0)
+    end
+
+    // The enemies touching the narwhal. Each bites once and is gone.
+    fn biting(fight: Fight, narwhal: Narwhal) -> List<Enemy>
+        [..Iter.filter(fight.enemies, fn enemy -> Enemy.touching?(enemy, narwhal))]
+    end
+
+    fn bitten(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.filter(fight.enemies, fn enemy -> not Enemy.touching?(enemy, narwhal))
+            ],
+        }
+    end
+
+    // The sand dollars close enough for the narwhal to pick up.
+    fn in_reach(fight: Fight, narwhal: Narwhal) -> List<Drop>
+        [..Iter.filter(fight.drops, fn drop -> Drop.near?(drop, narwhal))]
+    end
+
+    fn gathered(fight: Fight, narwhal: Narwhal) -> Fight
+        {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
+    end
+
+    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
+        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+    end
+
+    fn draw(fight: Fight, narwhal: Narwhal) -> Picture
+        bubble =
+            case fight.shot
+                Some(shot) -> Shot.draw(shot)
+                None       -> picture.empty
+            end
+
+        [
+            ..Iter.map(fight.drops, Drop.draw),
+            ..Iter.map(fight.enemies, fn enemy -> Enemy.draw(enemy, narwhal)),
+            bubble,
+        ]
+        |> picture.group()
+    end
+end
+
+fn total(drops: List<Drop>) -> Int
+    drops
+    |> Iter.map(fn drop -> drop.worth)
+    |> Iter.sum()
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
+// FILE: hud.nomi
+//# The row along the top of the arena: hearts, the wave and its clock, and
+//# the sand dollars. The game over card is here too.
+
+import
+    std::picture.{self, Picture}
+    screen
+end
+
+// A finished run: the wave it reached and the sand dollars it had.
+struct Run
+    wave:    Int
+    dollars: Int
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw(health: Int, wave: Int, dollars: Int) -> Picture
+    [
+        hearts(health),
+        screen.words("Wave ${wave}", .Medium, .White, 0, row),
+        screen.purse(dollars, screen.wide / 2 - 30, row),
+    ]
+    |> picture.group()
+end
+
+fn hearts(health: Int) -> Picture
+    left = 4 - screen.wide / 2
+
+    [..Iter.map(1..=health, fn n -> heart() |> picture.move(left + Int.to_float(n) * 14, row))]
+    |> picture.group()
+end
+
+fn heart() -> Picture
+    [
+        picture.circle(3.2) |> picture.move(-2.8, 1.6),
+        picture.circle(3.2) |> picture.move(2.8, 1.6),
+        picture.polygon([(-5.7, 0.2), (5.7, 0.2), (0, -6.5)]),
+    ]
+    |> picture.group()
+    |> picture.fill(.Red)
+end
+
+// A bar under the wave's name. `left` is the share of the wave still to
+// come, from 1 down to 0.
+fn clock(left: Float) -> Picture
+    track =
+        picture.rectangle(70, 4)
+        |> picture.fill(.White)
+        |> picture.fade(80%)
+
+    bar =
+        picture.rectangle(70 * left, 4)
+        |> picture.fill(.Rgb((120, 200, 255)))
+        |> picture.move(-35 * (1 - left), 0)
+
+    picture.group([track, bar])
+    |> picture.move(0, row - 11)
+end
+
+// The best three runs, the farthest wave first.
+fn best(runs: List<Run>) -> List<Run>
+    runs
+    |> Iter.sort_by(.Descending, fn run -> (run.wave, run.dollars))
+    |> Iter.take(3)
+    |> Iter.to_list()
+end
+
+fn board(runs: List<Run>) -> Picture
+    best(runs)
+    |> Iter.with_index()
+    |> Iter.map(fn (n, run) ->
+        screen.words(
+            "${n + 1}.  Wave ${run.wave}   ${run.dollars}",
+            .Small,
+            .White,
+            0,
+            -34 - Int.to_float(n) * 11,
+        )
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn game_over(wave: Int, runs: List<Run>) -> Picture
+    shade =
+        picture.rectangle(screen.wide, screen.high)
+        |> picture.fill(.Black)
+        |> picture.fade(55%)
+
+    [
+        shade,
+        screen.card(230, 190),
+        screen.words("Game over", .Large, .Rgb((255, 120, 110)), 0, 68),
+        screen.words("You reached", .Small, .Rgb((170, 190, 215)), 0, 44),
+        screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
+        screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
+        board(runs),
+        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+    ]
+    |> picture.group()
+end
+
+test "the board keeps the three runs that got farthest"
+    runs = [
+        Run{wave: 2, dollars: 9},
+        Run{wave: 7, dollars: 80},
+        Run{wave: 4, dollars: 30},
+        Run{wave: 4, dollars: 41},
+    ]
+
+    assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
+    assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: it swims, aims its tusk and takes bites.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    place.{Drift, Place, between}
+    pose.Pose
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    pose:   Pose
+    health: Int
+    speed:  Float
+    range:  Float
+    pickup: Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            pose:   Pose.fresh(),
+            health: 5,
+            speed:  2.5,
+            range:  110,
+            pickup: 25,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(input, [.ArrowRight, .D], [.ArrowLeft, .A])
+        up = axis(input, [.ArrowUp, .W], [.ArrowDown, .S])
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            pose: Pose.swum(narwhal.pose, drift),
+        }
+    end
+
+    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    end
+
+    fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        case Narwhal.nearest(narwhal, enemies)
+            Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
+                Some(enemy)
+
+            _ ->
+                None
+        end
+    end
+
+    // The narwhal turns its tusk toward the place it aims at.
+    fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
+        wanted = Option.map(aim, fn at ->
+            Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        end)
+
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
+        {..narwhal, health: narwhal.health - bites}
+    end
+
+    fn beaten?(narwhal: Narwhal) -> Bool
+        narwhal.health <= 0
+    end
+
+    fn draw(narwhal: Narwhal) -> Picture
+        ring =
+            picture.circle(narwhal.range)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        reach =
+            picture.circle(narwhal.pickup)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        [ring, reach, Pose.draw(narwhal.pose)]
+        |> picture.group()
+        |> Place.moved_to(narwhal.place)
+    end
+end
+
+// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
+// neither.
+fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
+    ahead = if down?(input, forward) then 1.0 else 0.0
+    behind = if down?(input, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "bites take hearts, and none left is the end"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.bitten(narwhal, 2).health == 3
+    assert not Narwhal.beaten?(narwhal)
+    assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+// FILE: place.nomi
+//# A point in the arena, distances between points, and how fast a thing is
+//# moving.
+
+import std::picture.{self, Picture}
+
+struct Place
+    x: Float
+    y: Float
+
+    fn distance(a: Place, b: Place) -> Float
+        Float.hypot(a.x - b.x, a.y - b.y)
+    end
+
+    fn toward(from: Place, to: Place, pace: Float) -> Place
+        Place{
+            x: from.x + between(to.x - from.x, -pace, pace),
+            y: from.y + between(to.y - from.y, -pace, pace),
+        }
+    end
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+
+    fn speed(drift: Drift) -> Float
+        Float.hypot(drift.across, drift.up)
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "toward moves no farther than the pace, and stops on arrival"
+    from = Place{x: 0, y: 0}
+
+    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+    assert Drift.speed(Drift{across: 3, up: 4}) == 5
+end
+
+// FILE: pose.nomi
+//# How the narwhal looks from one tick to the next: which way it faces and
+//# how far through a tail beat it is. None of it changes the game's rules.
+
+import
+    std::angle.Angle
+    std::picture.{self, Picture}
+    place.Drift
+end
+
+struct Pose
+    age:    Int
+    stroke: Int
+    facing: Angle
+    roll:   Float
+
+    fn fresh() -> Pose
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
+    end
+
+    // One tick of swimming at the drift now.
+    fn swum(pose: Pose, now: Drift) -> Pose
+        // The tail beats only while the narwhal moves.
+        beat = if Drift.speed(now) > 0.2 then 1 else 0
+
+        {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
+    end
+
+    // One tick of turning toward the angle that is wanted, if there is one,
+    // the short way around. The roll is 1 when the narwhal is upright and -1
+    // when it is mirrored; facing left it rolls over, a quarter of the way
+    // each tick, so it never swims on its back.
+    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+        facing =
+            case wanted
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                None        -> pose.facing
+            end
+
+        upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
+
+        {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
+    end
+
+    // The narwhal at 0, 0, pointing its tusk along its facing.
+    fn draw(pose: Pose) -> Picture
+        // The roll squeezes the narwhal from top to bottom and brings it back
+        // as its mirror image. It is never drawn thinner than 70%: a flat
+        // picture squeezed to nothing is a line, and a real narwhal rolling
+        // over is not. The tusk stays on the line it points along.
+        thick =
+            case
+                pose.roll < -0.7 -> pose.roll
+                pose.roll < 0    -> -0.7
+                pose.roll < 0.7  -> 0.7
+                _                -> pose.roll
+            end
+
+        [tail(pose.stroke), tusk(), body(pose.stroke), flipper(pose.stroke), eye(pose.age)]
+        |> picture.group()
+        |> picture.stretch(1, thick)
+        |> picture.turn(pose.facing)
+    end
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "a turn goes 5 degrees a tick and stops at the angle wanted"
+    first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
+
+    assert first.facing == Angle"5deg"
+    assert there.facing == Angle"90deg"
+end
+
+test "with nothing to aim at, the narwhal keeps facing where it was"
+    pose = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+
+    assert Pose.turned(pose, None).facing == pose.facing
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Pose.swum(Pose.fresh(), Drift.still())
+    moving = Pose.swum(Pose.fresh(), Drift{across: 1, up: 0})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the text, cards and sand dollar count drawn on
+//# it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+enum Size
+    Small
+    Medium
+    Large
+
+    fn scale(size: Size) -> Float
+        case size
+            .Small  -> 36%
+            .Medium -> 45%
+            .Large  -> 90%
+        end
+    end
+end
+
+fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
+    picture.text(text)
+    |> picture.scale(Size.scale(size))
+    |> picture.fill(color)
+    |> picture.move(x, y)
+end
+
+fn card(width: Float, height: Float) -> Picture
+    picture.rectangle(width, height)
+    |> picture.fill(.Rgb((12, 32, 54)))
+    |> picture.outline(.Rgb((90, 130, 170)), 2)
+    |> picture.fade(8%)
+end
+
+fn purse(dollars: Int, x: Float, y: Float) -> Picture
+    amount = "${dollars}"
+    half = Int.to_float(String.length(amount)) * 2.7
+
+    coin =
+        picture.circle(5)
+        |> picture.fill(.Rgb((255, 200, 60)))
+        |> picture.outline(.Rgb((200, 140, 20)), 1)
+        |> picture.move(x - half - 9, y)
+
+    picture.group([coin, words(amount, .Medium, .White, x, y)])
+end
+
+// FILE: shots.nomi
+//# A shot from the narwhal's tusk.
+
+import
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Shot
+    place: Place
+    dx:    Float
+    dy:    Float
+    life:  Int
+
+    fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        Shot{
+            place: narwhal.place,
+            dx:    (enemy.place.x - narwhal.place.x) / 8,
+            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            life:  12,
+        }
+    end
+
+    fn moved(shot: Shot) -> Shot
+        {
+            ..shot,
+            place: Place{x: shot.place.x + shot.dx, y: shot.place.y + shot.dy},
+            life:  shot.life - 1,
+        }
+    end
+
+    fn spent?(shot: Shot) -> Bool
+        shot.life <= 0
+    end
+
+    fn hit?(shot: Shot, enemy: Enemy) -> Bool
+        Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
+    end
+
+    fn draw(shot: Shot) -> Picture
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 235, 255)))
+        |> Place.moved_to(shot.place)
+    end
+end
+
+// FILE: waves.nomi
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
+
+import
+    enemies.{Enemy, Kind}
+    place.Place
+    screen
+end
+
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+    sharks: Option<Int>
+
+    fn at(number: Int) -> Wave
+        Wave{
+            number:,
+            length: 900,
+            gap:    Wave.gap_at(number),
+            boost:  1 + Int.to_float(number - 1) / 10,
+            sharks: Wave.sharks_at(number),
+        }
+    end
+
+    fn gap_at(number: Int) -> Int
+        ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
+
+        case Float.to_int(Float.round(ticks))
+            Some(gap) when gap > 8 -> gap
+            _                      -> 8
+        end
+    end
+
+    fn sharks_at(number: Int) -> Option<Int>
+        case number
+            1             -> None
+            n when n < 5  -> Some(6)
+            n when n < 8  -> Some(5)
+            n when n < 11 -> Some(4)
+            _             -> Some(3)
+        end
+    end
+
+    fn arrival(wave: Wave, age: Int) -> Option<Enemy>
+        gap = wave.gap
+
+        if gap != 0 and Int.remainder(age, gap) == 0 then
+            Some(Wave.newcomer(wave, age / gap))
+        else
+            None
+        end
+    end
+
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
+        kind =
+            case wave.sharks
+                Some(every) when every != 0 and Int.remainder(n, every) == 0 -> Kind.Shark
+                _ -> Kind.Crab
+            end
+
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
+    end
+end
+
+test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
+    assert Wave.gap_at(1) == 60
+    assert Wave.gap_at(2) == 54
+    assert Wave.gap_at(40) == 8
+end
+
+test "the first wave has no sharks"
+    assert Wave.sharks_at(1) is None
+    assert Wave.sharks_at(2) is Some(6)
+end
+
+test "an enemy arrives when the gap says so"
+    wave = Wave.at(1)
+
+    assert Wave.arrival(wave, 60) is Some(_)
+    assert Wave.arrival(wave, 61) is None
+end
+
+test "every sixth newcomer of wave 2 is a shark"
+    wave = Wave.at(2)
+
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+```
+
+Press **Play** and stay alive. In wave 2, sharks join the crabs, and each
+wave the enemies come a little sooner and a little faster.
+
+## Change it
+
+Make these changes, and press **Play** after each.
+
+1. In `step`, change `.Resting(180)` to `.Resting(600)`. The rest lasts
+   ten seconds. Put back 180.
+2. In `Wave.at`, change `length: 900` to `length: 300`. Each wave lasts
+   five seconds, so the later waves come sooner. Put back 900.
+3. In `step`, move the `.Resting(0)` arm below the `.Resting(left)` arm.
+   The program runs, but the "Get ready" card never goes away:
+   `.Resting(left)` takes 0 too, and the count goes on to -1, -2 and
+   down. Put it back.
+4. In `Wave.sharks_at`, change `1 -> None` to `1 -> Some(2)`. In wave 1,
+   every other newcomer is a shark. Put back `None`.
+5. Press **Reset to this step** above your program, and then **Are you
+   sure?**. Your program is back as it was before these changes.
+
+<!-- edit here -->
+
+```nomi-step
+// FILE: main.nomi
+//# The game: its state, what one tick does to it, and what it looks like.
+//# Start at `main`, then read `step` and `scene`.
+
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    fight.Fight
+    hud
+    narwhal.Narwhal
+    screen
+    waves.Wave
+end
+
+// Where the game is: in a wave's fight, resting before the next wave, or
+// over. `Resting` counts down the ticks of the rest.
+enum Phase
+    Playing Fight
+    Resting Int
+    Over
+end
+
+// `runs` are the runs finished since the page was opened.
+struct Game
+    narwhal: Narwhal
+    dollars: Int
+    wave:    Wave
+    phase:   Phase
+    runs:    List<hud.Run>
+end
+
+fn main()
+    canvas.run(fresh([]), step, scene)
+end
+
+fn fresh(runs: List<hud.Run>) -> Game
+    first = Wave.at(1)
+
+    Game{
+        narwhal: Narwhal.new(),
+        dollars: 0,
+        wave:    first,
+        phase:   .Playing(Fight.new(first)),
+        runs:,
+    }
+end
+
+// One tick of the game. Each phase has its own function below.
+fn step(game: Game, input: Input) -> Game
+    case game.phase
+        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
+        .Playing(fight) -> fought(game, fight, input)
+        .Resting(0) -> next_wave(game)
+        .Resting(left) -> {..game, phase: .Resting(left - 1)}
+        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+    end
+end
+
+fn fought(game: Game, fight: Fight, input: Input) -> Game
+    narwhal =
+        game.narwhal
+        |> Narwhal.steered(input)
+        |> Narwhal.turned(Fight.aim(fight, game.narwhal))
+
+    outcome = Fight.step(fight, narwhal)
+    bitten = Narwhal.bitten(narwhal, outcome.bites)
+
+    dollars = game.dollars + outcome.found
+    after = {..game, narwhal: bitten, dollars:}
+
+    if Narwhal.beaten?(bitten) then
+        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, dollars:}]}
+    else
+        {..after, phase: .Playing(outcome.fight)}
+    end
+end
+
+fn next_wave(game: Game) -> Game
+    coming = Wave.at(game.wave.number + 1)
+
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
+end
+
+// The picture of the game. Each phase has its own function below.
+fn scene(game: Game) -> Picture
+    case game.phase
+        .Playing(fight) -> draw_playing(game, fight)
+        .Resting(_)     -> draw_resting(game)
+        .Over           -> draw_over(game)
+    end
+end
+
+fn draw_playing(game: Game, fight: Fight) -> Picture
+    [
+        screen.floor(),
+        Fight.draw(fight, game.narwhal),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.clock(Fight.time_left(fight)),
+    ]
+    |> picture.group()
+end
+
+// The rest between waves names the wave to come.
+fn draw_resting(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        screen.card(230, 90),
+        screen.words("Wave ${game.wave.number + 1}", .Large, .Rgb((255, 200, 60)), 0, 8),
+        screen.words("Get ready", .Small, .White, 0, -22),
+    ]
+    |> picture.group()
+end
+
+fn draw_over(game: Game) -> Picture
+    [
+        screen.floor(),
+        Narwhal.draw(game.narwhal),
+        draw_top(game),
+        hud.game_over(game.wave.number, game.runs),
+    ]
+    |> picture.group()
+end
+
+fn draw_top(game: Game) -> Picture
+    hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+// FILE: drops.nomi
+//# A sand dollar lying in the arena.
+
+import
+    std::picture.{self, Picture}
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Drop
+    place: Place
+    worth: Int
+
+    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
+        Place.distance(drop.place, narwhal.place) < narwhal.pickup
+    end
+
+    fn big?(drop: Drop) -> Bool
+        drop.worth > 1
+    end
+
+    fn draw(drop: Drop) -> Picture
+        coin =
+            if Drop.big?(drop) then
+                picture.circle(6)
+                |> picture.fill(.Rgb((255, 200, 60)))
+                |> picture.outline(.Rgb((200, 140, 20)), 1)
+            else
+                picture.circle(4)
+                |> picture.fill(.Rgb((240, 225, 190)))
+            end
+
+        Place.moved_to(coin, drop.place)
+    end
+end
+
+// FILE: enemies.nomi
+//# The enemies: the kinds there are, what each kind is like, and one enemy
+//# in the arena.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Traits
+    health: Int
+    speed:  Float
+    size:   Float
+    worth:  Int
+    color:  picture.Color
+end
+
+enum Kind
+    Crab
+    Shark
+
+    fn traits(kind: Kind) -> Traits
+        case kind
+            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
+            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
+        end
+    end
+end
+
+struct Enemy
+    place:  Place
+    kind:   Kind
+    health: Int
+    stung:  Int
+
+    fn new(place: Place, kind: Kind) -> Enemy
+        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
+    end
+
+    fn traits(enemy: Enemy) -> Traits
+        Kind.traits(enemy.kind)
+    end
+
+    fn stepped(enemy: Enemy, narwhal: Narwhal, boost: Float) -> Enemy
+        {
+            ..enemy,
+            place: Place.toward(enemy.place, narwhal.place, Enemy.traits(enemy).speed * boost),
+            stung: if enemy.stung > 0 then enemy.stung - 1 else 0,
+        }
+    end
+
+    fn touching?(enemy: Enemy, narwhal: Narwhal) -> Bool
+        Place.distance(enemy.place, narwhal.place) < Enemy.traits(enemy).size + 10
+    end
+
+    fn hit(enemy: Enemy, hits: Int) -> Enemy
+        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
+    end
+
+    fn beaten?(enemy: Enemy) -> Bool
+        enemy.health <= 0
+    end
+
+    fn dropped(enemy: Enemy) -> Drop
+        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
+    end
+
+    fn draw(enemy: Enemy, narwhal: Narwhal) -> Picture
+        color =
+            if enemy.stung > 0 then
+                picture.Color.White
+            else
+                Enemy.traits(enemy).color
+            end
+
+        shape =
+            case enemy.kind
+                .Crab -> crab(color)
+                .Shark when narwhal.place.x < enemy.place.x -> picture.flip(shark(color))
+                .Shark -> shark(color)
+            end
+
+        Place.moved_to(shape, enemy.place)
+    end
+end
+
+fn eye(x: Float, y: Float) -> Picture
+    [
+        picture.circle(2)
+        |> picture.fill(.White),
+
+        picture.circle(1)
+        |> picture.fill(.Black),
+    ]
+    |> picture.group()
+    |> picture.move(x, y)
+end
+
+fn crab(color: picture.Color) -> Picture
+    shell =
+        picture.curve([(-9, 0), (-6, 5), (6, 5), (9, 0), (6, -5), (-6, -5)])
+        |> picture.fill(color)
+
+    limbs: List<(Float, Float, Float, Float)> = [
+        (-7, 3,  -5, 6),
+        (7,  3,  5,  6),
+        (-8, -1, -5, -4),
+        (8,  -1, 5,  -4),
+        (-6, -4, -4, -5),
+        (6,  -4, 4,  -5),
+        (-3, 4,  0,  5),
+        (3,  4,  0,  5),
+    ]
+
+    legs =
+        limbs
+        |> Iter.map(fn (x, y, across, up) ->
+            picture.line(across, up)
+            |> picture.outline(color, 2)
+            |> picture.move(x, y)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    claws =
+        [-12.0, 12.0]
+        |> Iter.map(fn x ->
+            picture.oval(6, 8)
+            |> picture.fill(color)
+            |> picture.move(x, 10)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    picture.group([legs, claws, shell, eye(-3, 10), eye(3, 10)])
+end
+
+fn shark(color: picture.Color) -> Picture
+    belly = picture.Color.Rgb((225, 230, 235))
+
+    tail =
+        picture.curve([(-22, 0), (-33, 12), (-36, 13), (-30, 1), (-34, -9), (-31, -9)])
+        |> picture.fill(color)
+
+    fin =
+        picture.curve([(6, 7), (-2, 19), (-5, 19), (-8, 7)])
+        |> picture.fill(color)
+
+    flipper =
+        picture.curve([(6, -5), (0, -14), (-3, -13), (-2, -6)])
+        |> picture.fill(color)
+
+    body =
+        picture.curve([
+            (27,  1),
+            (20,  7),
+            (6,   9),
+            (-10, 7),
+            (-24, 2),
+            (-24, -2),
+            (-10, -6),
+            (6,   -8),
+            (20,  -6),
+        ])
+        |> picture.fill(color)
+
+    under =
+        picture.curve([(22, -4), (6, -8), (-10, -6), (-20, -3), (-8, -3), (8, -4)])
+        |> picture.fill(belly)
+
+    gills =
+        [9.0, 6.0, 3.0]
+        |> Iter.map(fn x ->
+            picture.line(1, 6)
+            |> picture.outline(.Black, 0.6)
+            |> picture.fade(50%)
+            |> picture.move(x, -2)
+        end)
+        |> Iter.to_list()
+        |> picture.group()
+
+    mouth =
+        picture.line(-9, 1)
+        |> picture.outline(.Black, 1)
+        |> picture.move(24, -3)
+
+    picture.group([tail, fin, flipper, body, under, gills, mouth, eye(17, 3)])
+end
+
+test "a crab touches the narwhal closer than 19, and not at 19"
+    narwhal = Narwhal.new()
+
+    assert Enemy.touching?(Enemy.new(Place{x: 18.9, y: 0}, .Crab), narwhal)
+    assert not Enemy.touching?(Enemy.new(Place{x: 19, y: 0}, .Crab), narwhal)
+end
+
+test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
+    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
+    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
+
+    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
+    assert Enemy.dropped(shark).worth == 5
+end
+
+// FILE: fight.nomi
+//# One wave's fight: the enemies, the shot and the sand dollars in the
+//# arena, and what one tick does to them.
+
+import
+    std::picture.{self, Picture}
+    drops.Drop
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+    shots.Shot
+    waves.Wave
+end
+
+// What one tick of a fight gives back: the fight after it, how many times
+// the narwhal was bitten and the sand dollars the narwhal picked up.
+struct Outcome
+    fight: Fight
+    bites: Int
+    found: Int
+end
+
+struct Fight
+    wave:    Wave
+    enemies: List<Enemy>
+    shot:    Option<Shot>
+    drops:   List<Drop>
+    age:     Int
+
+    fn new(wave: Wave) -> Fight
+        Fight{wave:, enemies: [], shot: None, drops: [], age: 0}
+    end
+
+    fn done?(fight: Fight) -> Bool
+        fight.age >= fight.wave.length
+    end
+
+    // The share of the wave still to come, from 1 down to 0.
+    fn time_left(fight: Fight) -> Float
+        1 - Int.to_float(fight.age) / Int.to_float(fight.wave.length)
+    end
+
+    // One tick. The stages run in this order: time passes, an enemy may
+    // arrive, the enemies advance, the narwhal fires, the shot lands, enemies
+    // bite, and the narwhal gathers what is in reach.
+    fn step(fight: Fight, narwhal: Narwhal) -> Outcome
+        clashed =
+            fight
+            |> Fight.ticked()
+            |> Fight.joined()
+            |> Fight.advanced(narwhal)
+            |> Fight.fired(narwhal)
+            |> Fight.struck()
+
+        Outcome{
+            fight: clashed |> Fight.bitten(narwhal) |> Fight.gathered(narwhal),
+            bites: Iter.count(Fight.biting(clashed, narwhal)),
+            found: total(Fight.in_reach(clashed, narwhal)),
+        }
+    end
+
+    fn ticked(fight: Fight) -> Fight
+        {..fight, age: fight.age + 1}
+    end
+
+    fn joined(fight: Fight) -> Fight
+        case Wave.arrival(fight.wave, fight.age)
+            Some(enemy) -> {..fight, enemies: [..fight.enemies, enemy]}
+            None        -> fight
+        end
+    end
+
+    fn advanced(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.map(fight.enemies, fn enemy ->
+                    Enemy.stepped(enemy, narwhal, fight.wave.boost)
+                end)
+            ],
+        }
+    end
+
+    // The shot in flight moves on. With none in flight, the narwhal fires
+    // one at its target.
+    fn fired(fight: Fight, narwhal: Narwhal) -> Fight
+        case fight.shot
+            Some(shot) ->
+                moved = Shot.moved(shot)
+
+                {..fight, shot: if Shot.spent?(moved) then None else Some(moved)}
+
+            None ->
+                aimed =
+                    Narwhal.target(narwhal, fight.enemies)
+                    |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
+
+                {..fight, shot: aimed}
+        end
+    end
+
+    // A shot that reaches an enemy hits it and is gone. A beaten enemy
+    // leaves a sand dollar.
+    fn struck(fight: Fight) -> Fight
+        hit = [..Iter.map(fight.enemies, fn enemy -> Enemy.hit(enemy, Fight.hits_on(fight, enemy)))]
+        beaten = [..Iter.filter(hit, Enemy.beaten?)]
+
+        {
+            ..fight,
+            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
+            shot:    if Fight.landed?(fight) then None else fight.shot,
+            drops:   [..fight.drops, ..Iter.map(beaten, Enemy.dropped)],
+        }
+    end
+
+    // 1 when the shot in flight reaches the enemy, else 0.
+    fn hits_on(fight: Fight, enemy: Enemy) -> Int
+        case fight.shot
+            Some(shot) -> if Shot.hit?(shot, enemy) then 1 else 0
+            None       -> 0
+        end
+    end
+
+    fn landed?(fight: Fight) -> Bool
+        Iter.any_match?(fight.enemies, fn enemy -> Fight.hits_on(fight, enemy) > 0)
+    end
+
+    // The enemies touching the narwhal. Each bites once and is gone.
+    fn biting(fight: Fight, narwhal: Narwhal) -> List<Enemy>
+        [..Iter.filter(fight.enemies, fn enemy -> Enemy.touching?(enemy, narwhal))]
+    end
+
+    fn bitten(fight: Fight, narwhal: Narwhal) -> Fight
+        {
+            ..fight,
+            enemies: [
+                ..Iter.filter(fight.enemies, fn enemy -> not Enemy.touching?(enemy, narwhal))
+            ],
+        }
+    end
+
+    // The sand dollars close enough for the narwhal to pick up.
+    fn in_reach(fight: Fight, narwhal: Narwhal) -> List<Drop>
+        [..Iter.filter(fight.drops, fn drop -> Drop.near?(drop, narwhal))]
+    end
+
+    fn gathered(fight: Fight, narwhal: Narwhal) -> Fight
+        {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
+    end
+
+    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
+        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+    end
+
+    fn draw(fight: Fight, narwhal: Narwhal) -> Picture
+        bubble =
+            case fight.shot
+                Some(shot) -> Shot.draw(shot)
+                None       -> picture.empty
+            end
+
+        [
+            ..Iter.map(fight.drops, Drop.draw),
+            ..Iter.map(fight.enemies, fn enemy -> Enemy.draw(enemy, narwhal)),
+            bubble,
+        ]
+        |> picture.group()
+    end
+end
+
+fn total(drops: List<Drop>) -> Int
+    drops
+    |> Iter.map(fn drop -> drop.worth)
+    |> Iter.sum()
+end
+
+test "a sand dollar in reach is gathered and one out of reach is not"
+    narwhal = Narwhal.new()
+    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
+    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
+    fight = {..Fight.new(Wave.at(1)), drops: [near, far]}
+
+    assert Fight.in_reach(fight, narwhal) == [near]
+    assert Fight.gathered(fight, narwhal).drops == [far]
+end
+
+test "every crab takes its step each tick"
+    narwhal = Narwhal.new()
+    one = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    two = Enemy.new(Place{x: 100, y: 50}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [one, two]}
+    moved = Fight.advanced(fight, narwhal)
+
+    assert moved.enemies == [Enemy.stepped(one, narwhal, 1), Enemy.stepped(two, narwhal, 1)]
+end
+
+test "a crab that touches the narwhal bites and is gone"
+    narwhal = Narwhal.new()
+    near = Enemy.new(Place{x: 10, y: 0}, .Crab)
+    far = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [near, far]}
+
+    assert Fight.bitten(fight, narwhal).enemies == [far]
+end
+
+// FILE: hud.nomi
+//# The row along the top of the arena: hearts, the wave and its clock, and
+//# the sand dollars. The game over card is here too.
+
+import
+    std::picture.{self, Picture}
+    screen
+end
+
+// A finished run: the wave it reached and the sand dollars it had.
+struct Run
+    wave:    Int
+    dollars: Int
+end
+
+// How far the top row sits above the middle of the screen.
+once row: Float = screen.high / 2 - 14
+
+fn draw(health: Int, wave: Int, dollars: Int) -> Picture
+    [
+        hearts(health),
+        screen.words("Wave ${wave}", .Medium, .White, 0, row),
+        screen.purse(dollars, screen.wide / 2 - 30, row),
+    ]
+    |> picture.group()
+end
+
+fn hearts(health: Int) -> Picture
+    left = 4 - screen.wide / 2
+
+    [..Iter.map(1..=health, fn n -> heart() |> picture.move(left + Int.to_float(n) * 14, row))]
+    |> picture.group()
+end
+
+fn heart() -> Picture
+    [
+        picture.circle(3.2) |> picture.move(-2.8, 1.6),
+        picture.circle(3.2) |> picture.move(2.8, 1.6),
+        picture.polygon([(-5.7, 0.2), (5.7, 0.2), (0, -6.5)]),
+    ]
+    |> picture.group()
+    |> picture.fill(.Red)
+end
+
+// A bar under the wave's name. `left` is the share of the wave still to
+// come, from 1 down to 0.
+fn clock(left: Float) -> Picture
+    track =
+        picture.rectangle(70, 4)
+        |> picture.fill(.White)
+        |> picture.fade(80%)
+
+    bar =
+        picture.rectangle(70 * left, 4)
+        |> picture.fill(.Rgb((120, 200, 255)))
+        |> picture.move(-35 * (1 - left), 0)
+
+    picture.group([track, bar])
+    |> picture.move(0, row - 11)
+end
+
+// The best three runs, the farthest wave first.
+fn best(runs: List<Run>) -> List<Run>
+    runs
+    |> Iter.sort_by(.Descending, fn run -> (run.wave, run.dollars))
+    |> Iter.take(3)
+    |> Iter.to_list()
+end
+
+fn board(runs: List<Run>) -> Picture
+    best(runs)
+    |> Iter.with_index()
+    |> Iter.map(fn (n, run) ->
+        screen.words(
+            "${n + 1}.  Wave ${run.wave}   ${run.dollars}",
+            .Small,
+            .White,
+            0,
+            -34 - Int.to_float(n) * 11,
+        )
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+fn game_over(wave: Int, runs: List<Run>) -> Picture
+    shade =
+        picture.rectangle(screen.wide, screen.high)
+        |> picture.fill(.Black)
+        |> picture.fade(55%)
+
+    [
+        shade,
+        screen.card(230, 190),
+        screen.words("Game over", .Large, .Rgb((255, 120, 110)), 0, 68),
+        screen.words("You reached", .Small, .Rgb((170, 190, 215)), 0, 44),
+        screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
+        screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
+        board(runs),
+        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+    ]
+    |> picture.group()
+end
+
+test "the board keeps the three runs that got farthest"
+    runs = [
+        Run{wave: 2, dollars: 9},
+        Run{wave: 7, dollars: 80},
+        Run{wave: 4, dollars: 30},
+        Run{wave: 4, dollars: 41},
+    ]
+
+    assert Iter.map(best(runs), fn run -> run.wave) |> Iter.to_list() == [7, 4, 4]
+    assert Iter.map(best(runs), fn run -> run.dollars) |> Iter.to_list() == [80, 41, 30]
+end
+
+test "the hearts are as many as the health"
+    shapes = picture.steps(hearts(3))
+
+    assert Iter.count(Iter.filter(shapes, fn step -> step is .Polygon{..})) == 3
+    assert picture.steps(hearts(0)) == []
+end
+
+// FILE: narwhal.nomi
+//# The narwhal the player steers: it swims, aims its tusk and takes bites.
+
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    place.{Drift, Place, between}
+    pose.Pose
+    screen
+end
+
+struct Narwhal
+    place:  Place
+    drift:  Drift
+    pose:   Pose
+    health: Int
+    speed:  Float
+    range:  Float
+    pickup: Float
+
+    fn new() -> Narwhal
+        Narwhal{
+            place:  Place{x: 0, y: 0},
+            drift:  Drift.still(),
+            pose:   Pose.fresh(),
+            health: 5,
+            speed:  2.5,
+            range:  110,
+            pickup: 25,
+        }
+    end
+
+    fn steered(narwhal: Narwhal, input: Input) -> Narwhal
+        side = screen.wide / 2 - 12
+        top = screen.high / 2 - 32
+        bottom = 12 - screen.high / 2
+
+        // The keys say how fast to go. The narwhal gets there a little at a
+        // time, so it glides to a stop when they are let go.
+        across = axis(input, [.ArrowRight, .D], [.ArrowLeft, .A])
+        up = axis(input, [.ArrowUp, .W], [.ArrowDown, .S])
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+
+        {
+            ..narwhal,
+            place: Place{
+                x: between(narwhal.place.x + drift.across, -side, side),
+                y: between(narwhal.place.y + drift.up, bottom, top),
+            },
+            drift:,
+            pose: Pose.swum(narwhal.pose, drift),
+        }
+    end
+
+    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    end
+
+    fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        case Narwhal.nearest(narwhal, enemies)
+            Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
+                Some(enemy)
+
+            _ ->
+                None
+        end
+    end
+
+    // The narwhal turns its tusk toward the place it aims at.
+    fn turned(narwhal: Narwhal, aim: Option<Place>) -> Narwhal
+        wanted = Option.map(aim, fn at ->
+            Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        end)
+
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
+        {..narwhal, health: narwhal.health - bites}
+    end
+
+    fn beaten?(narwhal: Narwhal) -> Bool
+        narwhal.health <= 0
+    end
+
+    fn draw(narwhal: Narwhal) -> Picture
+        ring =
+            picture.circle(narwhal.range)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        reach =
+            picture.circle(narwhal.pickup)
+            |> picture.fill(.Black)
+            |> picture.fade(95%)
+
+        [ring, reach, Pose.draw(narwhal.pose)]
+        |> picture.group()
+        |> Place.moved_to(narwhal.place)
+    end
+end
+
+// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
+// neither.
+fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
+    ahead = if down?(input, forward) then 1.0 else 0.0
+    behind = if down?(input, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+fn down?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+test "the narwhal glides: it speeds up over several ticks"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+    one = Narwhal.steered(Narwhal.new(), right)
+    two = Narwhal.steered(one, right)
+
+    assert one.place.x > 0
+    assert two.place.x - one.place.x > one.place.x
+end
+
+test "the narwhal stays in the arena"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
+
+    assert far.place.x == screen.wide / 2 - 12
+end
+
+test "bites take hearts, and none left is the end"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.bitten(narwhal, 2).health == 3
+    assert not Narwhal.beaten?(narwhal)
+    assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+// FILE: place.nomi
+//# A point in the arena, distances between points, and how fast a thing is
+//# moving.
+
+import std::picture.{self, Picture}
+
+struct Place
+    x: Float
+    y: Float
+
+    fn distance(a: Place, b: Place) -> Float
+        Float.hypot(a.x - b.x, a.y - b.y)
+    end
+
+    fn toward(from: Place, to: Place, pace: Float) -> Place
+        Place{
+            x: from.x + between(to.x - from.x, -pace, pace),
+            y: from.y + between(to.y - from.y, -pace, pace),
+        }
+    end
+
+    fn moved_to(shape: Picture, place: Place) -> Picture
+        picture.move(shape, place.x, place.y)
+    end
+end
+
+// How far a thing moves each tick, across and up.
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    // The drift a share of the way to the one that is wanted. Called every
+    // tick, it speeds a thing up gently and lets it glide to a stop.
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+
+    fn speed(drift: Drift) -> Float
+        Float.hypot(drift.across, drift.up)
+    end
+end
+
+fn between(n: Float, low: Float, high: Float) -> Float
+    capped = if n > high then high else n
+
+    if capped < low then low else capped
+end
+
+test "between keeps a number inside its limits"
+    assert between(5, 0, 10) == 5
+    assert between(-3, 0, 10) == 0
+    assert between(12, 0, 10) == 10
+end
+
+test "toward moves no farther than the pace, and stops on arrival"
+    from = Place{x: 0, y: 0}
+
+    assert Place.toward(from, Place{x: 10, y: -10}, 2) == Place{x: 2, y: -2}
+    assert Place.toward(from, Place{x: 1, y: 0}, 2) == Place{x: 1, y: 0}
+end
+
+test "an eased drift goes a share of the way"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+    assert Drift.speed(Drift{across: 3, up: 4}) == 5
+end
+
+// FILE: pose.nomi
+//# How the narwhal looks from one tick to the next: which way it faces and
+//# how far through a tail beat it is. None of it changes the game's rules.
+
+import
+    std::angle.Angle
+    std::picture.{self, Picture}
+    place.Drift
+end
+
+struct Pose
+    age:    Int
+    stroke: Int
+    facing: Angle
+    roll:   Float
+
+    fn fresh() -> Pose
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1}
+    end
+
+    // One tick of swimming at the drift now.
+    fn swum(pose: Pose, now: Drift) -> Pose
+        // The tail beats only while the narwhal moves.
+        beat = if Drift.speed(now) > 0.2 then 1 else 0
+
+        {..pose, age: pose.age + 1, stroke: pose.stroke + beat}
+    end
+
+    // One tick of turning toward the angle that is wanted, if there is one,
+    // the short way around. The roll is 1 when the narwhal is upright and -1
+    // when it is mirrored; facing left it rolls over, a quarter of the way
+    // each tick, so it never swims on its back.
+    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+        facing =
+            case wanted
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                None        -> pose.facing
+            end
+
+        upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
+
+        {..pose, facing:, roll: pose.roll + (upright - pose.roll) * 25%}
+    end
+
+    // The narwhal at 0, 0, pointing its tusk along its facing.
+    fn draw(pose: Pose) -> Picture
+        // The roll squeezes the narwhal from top to bottom and brings it back
+        // as its mirror image. It is never drawn thinner than 70%: a flat
+        // picture squeezed to nothing is a line, and a real narwhal rolling
+        // over is not. The tusk stays on the line it points along.
+        thick =
+            case
+                pose.roll < -0.7 -> pose.roll
+                pose.roll < 0    -> -0.7
+                pose.roll < 0.7  -> 0.7
+                _                -> pose.roll
+            end
+
+        [tail(pose.stroke), tusk(), body(pose.stroke), flipper(pose.stroke), eye(pose.age)]
+        |> picture.group()
+        |> picture.stretch(1, thick)
+        |> picture.turn(pose.facing)
+    end
+end
+
+fn swing(tick: Int) -> Float
+    -10 * Angle.cos(Angle.turns(Int.to_float(tick) / 40))
+end
+
+fn blinking?(tick: Int) -> Bool
+    Int.remainder(tick, 60) < 6
+end
+
+// How far the body is pulled sideways at `x`, when its tail end is pulled by
+// `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
+// -23, so the body bends in one smooth curl.
+fn curl(x: Float, pull: Float) -> Float
+    along = (11 - x) / 34
+
+    pull * along * along
+end
+
+fn tail(tick: Int) -> Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5))
+    |> picture.move(-22, 2.5 + curl(-22, swing(tick) / 5))
+end
+
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+
+fn flipper(tick: Int) -> Picture
+    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
+    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5))
+end
+
+fn tusk() -> Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye(tick: Int) -> Picture
+    tall = if blinking?(tick) then 0.6 else 3.2
+
+    picture.oval(2.6, tall)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+test "the swing starts at -10, reaches 10 halfway round and comes back"
+    assert swing(0) == -10
+    assert swing(20) == 10
+    assert swing(40) == swing(0)
+    assert Float.equal_within?(swing(10), 0, 0.001)
+end
+
+test "the narwhal blinks for 6 ticks of every 60"
+    assert blinking?(0)
+    assert blinking?(5)
+    assert not blinking?(6)
+    assert blinking?(60)
+end
+
+test "the nose does not curl and the tail end curls the whole pull"
+    assert curl(11, 9) == 0
+    assert curl(-23, 9) == 9
+end
+
+test "a turn goes 5 degrees a tick and stops at the angle wanted"
+    first = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    there = Pose.turned({..Pose.fresh(), facing: Angle"88deg"}, Some(Angle"90deg"))
+
+    assert first.facing == Angle"5deg"
+    assert there.facing == Angle"90deg"
+end
+
+test "with nothing to aim at, the narwhal keeps facing where it was"
+    pose = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+
+    assert Pose.turned(pose, None).facing == pose.facing
+end
+
+test "the tail beats only while the narwhal moves"
+    still = Pose.swum(Pose.fresh(), Drift.still())
+    moving = Pose.swum(Pose.fresh(), Drift{across: 1, up: 0})
+
+    assert still.stroke == 0
+    assert moving.stroke == 1
+    assert still.age == 1
+end
+
+// FILE: screen.nomi
+//# The screen's size, and the text, cards and sand dollar count drawn on
+//# it.
+
+import std::picture.{self, Picture}
+
+once wide: Float = 400
+once high: Float = 300
+
+fn floor() -> Picture
+    picture.rectangle(wide, high)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+enum Size
+    Small
+    Medium
+    Large
+
+    fn scale(size: Size) -> Float
+        case size
+            .Small  -> 36%
+            .Medium -> 45%
+            .Large  -> 90%
+        end
+    end
+end
+
+fn words(text: String, size: Size, color: picture.Color, x: Float, y: Float) -> Picture
+    picture.text(text)
+    |> picture.scale(Size.scale(size))
+    |> picture.fill(color)
+    |> picture.move(x, y)
+end
+
+fn card(width: Float, height: Float) -> Picture
+    picture.rectangle(width, height)
+    |> picture.fill(.Rgb((12, 32, 54)))
+    |> picture.outline(.Rgb((90, 130, 170)), 2)
+    |> picture.fade(8%)
+end
+
+fn purse(dollars: Int, x: Float, y: Float) -> Picture
+    amount = "${dollars}"
+    half = Int.to_float(String.length(amount)) * 2.7
+
+    coin =
+        picture.circle(5)
+        |> picture.fill(.Rgb((255, 200, 60)))
+        |> picture.outline(.Rgb((200, 140, 20)), 1)
+        |> picture.move(x - half - 9, y)
+
+    picture.group([coin, words(amount, .Medium, .White, x, y)])
+end
+
+// FILE: shots.nomi
+//# A shot from the narwhal's tusk.
+
+import
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+end
+
+struct Shot
+    place: Place
+    dx:    Float
+    dy:    Float
+    life:  Int
+
+    fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        Shot{
+            place: narwhal.place,
+            dx:    (enemy.place.x - narwhal.place.x) / 8,
+            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            life:  12,
+        }
+    end
+
+    fn moved(shot: Shot) -> Shot
+        {
+            ..shot,
+            place: Place{x: shot.place.x + shot.dx, y: shot.place.y + shot.dy},
+            life:  shot.life - 1,
+        }
+    end
+
+    fn spent?(shot: Shot) -> Bool
+        shot.life <= 0
+    end
+
+    fn hit?(shot: Shot, enemy: Enemy) -> Bool
+        Place.distance(shot.place, enemy.place) < Enemy.traits(enemy).size + 8
+    end
+
+    fn draw(shot: Shot) -> Picture
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 235, 255)))
+        |> Place.moved_to(shot.place)
+    end
+end
+
+// FILE: waves.nomi
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
+
+import
+    enemies.{Enemy, Kind}
+    place.Place
+    screen
+end
+
+struct Wave
+    number: Int
+    length: Int
+    gap:    Int
+    boost:  Float
+    sharks: Option<Int>
+
+    fn at(number: Int) -> Wave
+        Wave{
+            number:,
+            length: 900,
+            gap:    Wave.gap_at(number),
+            boost:  1 + Int.to_float(number - 1) / 10,
+            sharks: Wave.sharks_at(number),
+        }
+    end
+
+    fn gap_at(number: Int) -> Int
+        ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
+
+        case Float.to_int(Float.round(ticks))
+            Some(gap) when gap > 8 -> gap
+            _                      -> 8
+        end
+    end
+
+    fn sharks_at(number: Int) -> Option<Int>
+        case number
+            1             -> None
+            n when n < 5  -> Some(6)
+            n when n < 8  -> Some(5)
+            n when n < 11 -> Some(4)
+            _             -> Some(3)
+        end
+    end
+
+    fn arrival(wave: Wave, age: Int) -> Option<Enemy>
+        gap = wave.gap
+
+        if gap != 0 and Int.remainder(age, gap) == 0 then
+            Some(Wave.newcomer(wave, age / gap))
+        else
+            None
+        end
+    end
+
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
+        kind =
+            case wave.sharks
+                Some(every) when every != 0 and Int.remainder(n, every) == 0 -> Kind.Shark
+                _ -> Kind.Crab
+            end
+
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
+    end
+end
+
+test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
+    assert Wave.gap_at(1) == 60
+    assert Wave.gap_at(2) == 54
+    assert Wave.gap_at(40) == 8
+end
+
+test "the first wave has no sharks"
+    assert Wave.sharks_at(1) is None
+    assert Wave.sharks_at(2) is Some(6)
+end
+
+test "an enemy arrives when the gap says so"
+    wave = Wave.at(1)
+
+    assert Wave.arrival(wave, 60) is Some(_)
+    assert Wave.arrival(wave, 61) is None
+end
+
+test "every sixth newcomer of wave 2 is a shark"
+    wave = Wave.at(2)
+
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
+end
+
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
+
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    end)
+end
+```
+
+## Away from the game
+
+An enum whose kinds carry values fits anything that is in one of a few
+states, with facts that belong to only one of them. A parcel is waiting to
+be sent, on its way, or at your door, and only a parcel on its way has
+days to go.
+
+```nomi-run
+import std::io
+
+// A parcel: not sent yet, on its way with some days to go, or at the door.
+enum Parcel
+    Waiting
+    OnItsWay Int
+    Delivered
+end
+
+fn main()
+    [Parcel.Waiting, .OnItsWay(3), .OnItsWay(1), .Delivered]
+    |> Iter.map(label)
+    |> Iter.each(io.print)
+
+    dbg next(.Waiting)
+    dbg next(.OnItsWay(3))
+    dbg next(.OnItsWay(1))
+    dbg next(.Delivered)
+end
+
+fn label(parcel: Parcel) -> String
+    case parcel
+        .Waiting        -> "Waiting to be sent"
+        .OnItsWay(1)    -> "Arrives tomorrow"
+        .OnItsWay(days) -> "On its way, ${days} days to go"
+        .Delivered      -> "At your door"
+    end
+end
+
+// What a parcel is a day later.
+fn next(parcel: Parcel) -> Parcel
+    case parcel
+        .Waiting        -> .OnItsWay(3)
+        .OnItsWay(1)    -> .Delivered
+        .OnItsWay(days) -> .OnItsWay(days - 1)
+        .Delivered      -> .Delivered
+    end
+end
+```
+<!-- expect
+Waiting to be sent
+On its way, 3 days to go
+Arrives tomorrow
+At your door
+dbg line 15: next(.Waiting) = OnItsWay(3)
+dbg line 16: next(.OnItsWay(3)) = OnItsWay(2)
+dbg line 17: next(.OnItsWay(1)) = Delivered
+dbg line 18: next(.Delivered) = Delivered
+-->
+
+- In `label`, the arm for `.OnItsWay(1)` comes before the arm for any
+  number of days.
+- `next` is the parcel a day later. It counts the days down, as `step`
+  counts the rest.
+- `dbg` shows a value with the value its kind carries: `OnItsWay(2)`.
+
+## Predict it
+
+This program draws nothing. Decide what the four lines print, then press
+**Show me**.
+
+```nomi-run predict
+// Where a dart lands: nowhere on the board, or in a ring, 1 in the middle.
+enum Dart
+    Miss
+    Ring Int
+end
+
+fn main()
+    dbg score(.Ring(1))
+    dbg score(.Ring(4))
+    dbg score(.Ring(9))
+    dbg score(.Miss)
+end
+
+fn score(dart: Dart) -> Int
+    case dart
+        .Ring(1)            -> 50
+        .Ring(n) when n > 5 -> 1
+        .Ring(n)            -> 10 * (6 - n)
+        _                   -> 0
+    end
+end
+```
+<!-- expect
+dbg line 8: score(.Ring(1)) = 50
+dbg line 9: score(.Ring(4)) = 20
+dbg line 10: score(.Ring(9)) = 1
+dbg line 11: score(.Miss) = 0
+-->
+
+Ring 1 matches the first arm, so it scores 50. Ring 4 is not 1 and not
+more than 5, so it reaches the third arm: 10 times 2, 20. Ring 9 takes
+the guard's arm and scores 1. A miss is no ring at all, and only `_`
+matches it.
+
+## Your turn
+
+### What the pet wants
+
+`says` should say how many treats a hungry pet wants. Its arm for
+`.Hungry` throws the number away. Fix it until both tests pass.
+
+```nomi-run lesson
+enum Pet
+    Sleeping
+    Hungry Int
+    Playing
+end
+
+fn says(pet: Pet) -> String
+    case pet
+        .Sleeping  -> "Zzz"
+        .Hungry(_) -> "I want treats"
+        .Playing   -> "Throw the ball!"
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "a sleeping pet"
+    assert says(.Sleeping) == "Zzz"
+end
+
+test "a hungry pet says how many treats it wants"
+    assert says(.Hungry(3)) == "I want 3 treats"
+    assert says(.Hungry(5)) == "I want 5 treats"
+end
+```
+
+```nomi-hint
+_ matches the number and gives it no name. Give it a name, and use the name in the text.
+```
+
+```nomi-hint
+Write .Hungry(treats) -> "I want ${treats} treats".
+```
+
+```nomi-solution
+enum Pet
+    Sleeping
+    Hungry Int
+    Playing
+end
+
+fn says(pet: Pet) -> String
+    case pet
+        .Sleeping       -> "Zzz"
+        .Hungry(treats) -> "I want ${treats} treats"
+        .Playing        -> "Throw the ball!"
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "a sleeping pet"
+    assert says(.Sleeping) == "Zzz"
+end
+
+test "a hungry pet says how many treats it wants"
+    assert says(.Hungry(3)) == "I want 3 treats"
+    assert says(.Hungry(5)) == "I want 5 treats"
+end
+```
+
+### A timer that rings
+
+`ticked` should count a timer down and ring when it reaches 0. A timer at
+0 never rings. Fix it until all three tests pass.
+
+```nomi-run lesson
+// A kitchen timer: counting down the seconds left, or ringing.
+enum Timer
+    Counting Int
+    Ringing
+end
+
+// The timer one second later.
+fn ticked(timer: Timer) -> Timer
+    case timer
+        .Counting(left) -> .Counting(left - 1)
+        .Counting(0)    -> .Ringing
+        .Ringing        -> .Ringing
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "a second goes by"
+    assert ticked(.Counting(3)) is .Counting(2)
+end
+
+test "at 0 it rings"
+    assert ticked(.Counting(0)) is .Ringing
+end
+
+test "a ringing timer keeps ringing"
+    assert ticked(.Ringing) is .Ringing
+end
+```
+
+```nomi-hint
+Arms are tried from the top. Which arm does .Counting(0) match first?
+```
+
+```nomi-hint
+Move the .Counting(0) arm above the .Counting(left) arm.
+```
+
+```nomi-solution
+// A kitchen timer: counting down the seconds left, or ringing.
+enum Timer
+    Counting Int
+    Ringing
+end
+
+// The timer one second later.
+fn ticked(timer: Timer) -> Timer
+    case timer
+        .Counting(0)    -> .Ringing
+        .Counting(left) -> .Counting(left - 1)
+        .Ringing        -> .Ringing
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "a second goes by"
+    assert ticked(.Counting(3)) is .Counting(2)
+end
+
+test "at 0 it rings"
+    assert ticked(.Counting(0)) is .Ringing
+end
+
+test "a ringing timer keeps ringing"
+    assert ticked(.Ringing) is .Ringing
+end
+```
+
+### Today or tomorrow
+
+`due` should say when a parcel arrives: "today", "tomorrow", or "in 4
+days". For one day it says "in 1 days". Add an arm until all three tests
+pass.
+
+```nomi-run lesson
+// When a parcel arrives, in words.
+fn due(days: Int) -> String
+    case days
+        0 -> "today"
+        _ -> "in ${days} days"
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "today"
+    assert due(0) == "today"
+end
+
+test "tomorrow"
+    assert due(1) == "tomorrow"
+end
+
+test "later"
+    assert due(4) == "in 4 days"
+end
+```
+
+```nomi-hint
+A number in a pattern matches only that number, as 0 does here.
+```
+
+```nomi-hint
+Add 1 -> "tomorrow" below the arm for 0. It must be above _, since _ takes every number.
+```
+
+```nomi-solution
+// When a parcel arrives, in words.
+fn due(days: Int) -> String
+    case days
+        0 -> "today"
+        1 -> "tomorrow"
+        _ -> "in ${days} days"
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "today"
+    assert due(0) == "today"
+end
+
+test "tomorrow"
+    assert due(1) == "tomorrow"
+end
+
+test "later"
+    assert due(4) == "in 4 days"
+end
+```
+
+## What you learned
+
+- A kind of an enum can carry a value: `Resting Int` is a rest with a
+  number of ticks. `Some` is a kind like that.
+- A kind that carries a value is written with it in round brackets:
+  `.Resting(180)`.
+- In a `case`, `.Playing(fight)` matches the kind and names the value it
+  carries, for the arm to use.
+- A number in a pattern, as in `.Resting(0)`, matches only that number.
+  Put it above the arm that takes any number.
+- `_` matches anything and names nothing. An arm that is only `_` takes
+  whatever the arms above it did not.
+- A `case` with nothing after it has a question in each arm and ends with
+  `_`.
+- A value that exists only some of the time, such as the fight, belongs in
+  the kind it goes with.
+
+Next: [It worked, or why not](/book/it-worked-or-why-not/), where a shop
+opens between the waves, and buying something there either works or says
+why not.

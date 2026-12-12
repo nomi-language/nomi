@@ -28,7 +28,7 @@ fn point_at(n: Int) -> Option<Point>
 end
 
 fn sum_all(texts: List<String>) -> Result<Int, ParseError>
-    numbers = texts |> Iter.map(&parse(&1)) |> Result.collect()?
+    numbers = texts |> Iter.map(&parse(&1)) |> try Result.collect()
 
     Ok(Iter.sum(numbers))
 end

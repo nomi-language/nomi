@@ -437,7 +437,7 @@ import std::io
 fn main()
     raw = String.to_bytes("café")
     dbg Bytes.length(raw)
-    dbg raw |> Iter.map(Byte.to_int) |> Iter.to_list()
+    raw |> Iter.map(Byte.to_int) |> Iter.to_list() |> dbg
 
     prefix = Bytes.from_list([0x67, 0x6F, 0x3A])
 
@@ -502,7 +502,7 @@ fn main()
         |> Builder.push_string("hi")
         |> Builder.to_bytes()
 
-    dbg frame |> Iter.map(Byte.to_int) |> Iter.to_list()
+    frame |> Iter.map(Byte.to_int) |> Iter.to_list() |> dbg
 
     case Cursor.read_uint16_be(Cursor.new(frame))
         Some((kind, rest)) -> io.print("kind ${kind}, ${Cursor.remaining(rest)} bytes left")
@@ -651,7 +651,7 @@ dbg line 15: String.find_all(text, Regex`(?i)order \d+`) = ["Order 1042", "order
 as `Regex"\\d+"`, is checked the same way, but inside double quotes a
 backslash starts an escape, so the pattern's `\d` is written `\\d`. A
 pattern with a `${...}` slot is compiled when the program runs, so it is a
-`Result` that you unwrap with `?` or `case`.
+`Result` that you unwrap with `try` or `case`.
 
 ## See it in action
 

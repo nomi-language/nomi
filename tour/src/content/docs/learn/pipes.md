@@ -13,18 +13,22 @@ that starts with `|>` carries on the line above it:
 
 ```nomi-run
 fn main()
-    dbg [1, 2, 3]
+    [1, 2, 3]
     |> Iter.map(fn n -> n * 10)
     |> Iter.to_list()
+    |> dbg
 end
 ```
 <!-- expect
-dbg line 2:
+dbg line 5:
   [1, 2, 3]
   |> Iter.map(fn n -> n * 10)
   |> Iter.to_list()
   = [10, 20, 30]
 -->
+
+The last step, `|> dbg`, shows the value that reaches it. In a pipe, `dbg`
+is always a step of its own.
 
 `Iter.map` changes every value with a function. `fn n -> n * 10` is a
 function with no name: it takes `n` and gives back `n * 10`. You write it

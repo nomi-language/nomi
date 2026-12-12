@@ -133,7 +133,7 @@ end
 }
 
 // A distinct type's and a subtype's bodies hold their functions and
-// onces after the rule, and a subtype's body sits beside the `try_from` its
+// onces after the rule, and a subtype's body sits beside the `option_from` its
 // rule provides: another file calls both through the type.
 func TestTypeBody_DistinctTypesAndSubtypesHoldItems(t *testing.T) {
 	p := incrementalProject{name: "type and subtype bodies", entry: "main", texts: map[string]string{
@@ -150,7 +150,7 @@ pub subtype Port Int
     pub once http: Port = 80
 
     pub fn next(p: Port) -> Option<Port>
-        Port.try_from(p + 1)
+        Port.option_from(p + 1)
     end
 end
 
@@ -164,7 +164,7 @@ end
 fn main()
     Meters(m) = Meters.double(Meters(3))
     io.print(m)
-    io.print(Port.next(Port.http) == Port.try_from(81))
+    io.print(Port.next(Port.http) == Port.option_from(81))
     _ = Expired
 end
 `,

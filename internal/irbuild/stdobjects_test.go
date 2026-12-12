@@ -109,6 +109,7 @@ func TestStdObjects_ProgramsLinkAsTheirWholeLowering(t *testing.T) {
 // may declare one), so the log only notes it.
 var sharedModuleHolds = map[string]string{
 	"add":               "imported by a held module",
+	"angle":             "host fn",
 	"assertions":        "host fn",
 	"averageable":       "host fn",
 	"base64":            "host fn",

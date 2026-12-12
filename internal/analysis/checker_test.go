@@ -721,12 +721,12 @@ end`
 	expectNoErrors(t, errs)
 }
 
-func TestCheckPipeDbgExpressionStage(t *testing.T) {
+func TestCheckPipeDbgStageAfterACall(t *testing.T) {
 	src := `fn double(n: Int) -> Int
     n + n
 end
 fn f() -> Int
-  5 |> dbg double()
+  5 |> double() |> dbg
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)
@@ -3039,7 +3039,7 @@ func TestCheckTryOpResult(t *testing.T) {
     Err E
 end
 fn demo(r: Result<Int, String>) -> Result<Int, String>
-  v = (r)?
+  v = try r
   Result.Ok(v + 1)
 end`
 	_, errs := checkSource(src)
@@ -3052,7 +3052,7 @@ func TestCheckTryOpOption(t *testing.T) {
     None
 end
 fn demo(m: Option<Int>) -> Option<Int>
-  v = (m)?
+  v = try m
   Option.Some(v + 1)
 end`
 	_, errs := checkSource(src)
@@ -3068,7 +3068,7 @@ fn safe_div(a: Int, b: Int) -> Result<Int, String>
   if b == 0 then Result.Err("div by zero") else Result.Ok(a / b)
 end
 fn calc(a: Int, b: Int) -> Result<Int, String>
-  result = safe_div(a, b)?
+  result = try safe_div(a, b)
   Result.Ok(result + 1)
 end`
 	_, errs := checkSource(src)
@@ -3093,7 +3093,7 @@ end
 fn demo(m: Option<Int>) -> Result<Int, String>
   n =
     m
-    |> to_result()?
+    |> try to_result()
   Result.Ok(n + 1)
 end`
 	_, errs := checkSource(src)
@@ -3116,7 +3116,7 @@ fn to_result(m: Option<Int>) -> Result<Int, String>
   end
 end
 fn demo(m: Option<Int>) -> Result<Int, String>
-  n = m |> to_result()?
+  n = m |> try to_result()
   Result.Ok(n)
 end`
 	_, errs := checkSource(src)
@@ -3160,11 +3160,11 @@ end`
 
 func TestCheckTryOpNonResultOption(t *testing.T) {
 	src := `fn demo() -> Int
-  v = 42?
+  v = try 42
   v
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`?` requires a Result or Option")
+	expectError(t, errs, "`try` requires a Result or Option")
 }
 
 func TestCheckTryOpWrongEnum(t *testing.T) {
@@ -3174,11 +3174,11 @@ func TestCheckTryOpWrongEnum(t *testing.T) {
     Blue
 end
 fn demo() -> Color
-  c = Color.Red?
+  c = try Color.Red
   c
 end`
 	_, errs := checkSource(src)
-	expectError(t, errs, "`?` requires a Result or Option")
+	expectError(t, errs, "`try` requires a Result or Option")
 }
 
 // --- Argument count mismatch tests ---

@@ -20,7 +20,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // matrix reads the record (patternTestsSubtype), since a pattern that tests
 // covers only the values that pass; patternFacts reads it for what the
 // pattern proves of a binding it is matched against; and the IR builder
-// reads it to run the test through the subtype's `try_from`
+// reads it to run the test through the subtype's `option_from`
 // (SubtypeCheckCalls), the one place a rule is evaluated.
 
 // A SubtypePattern is what the checker knows of a pattern whose head names a
@@ -103,7 +103,7 @@ func subtypePatternPayload(p ast.Node) ast.Node {
 // head, a head that names a variant of valueTy's base, no type, a type that
 // is no subtype, an intersection (which no declaration names: its members
 // are tested one by one), a subtype of another base, or one its file
-// declares no `try_from` for, each of which the other arms of checkPattern
+// declares no `option_from` for, each of which the other arms of checkPattern
 // read. It reports nothing.
 func (c *checker) subtypePatternOf(head ast.TypeExpr, valueTy Type) (SubtypePattern, bool) {
 	valueTy = resolveTypeVar(valueTy)
@@ -131,8 +131,8 @@ func (c *checker) subtypePatternOf(head ast.TypeExpr, valueTy Type) (SubtypePatt
 		return SubtypePattern{}, false
 	}
 	is := TypesIdentical(valueTy, inst) || subtypeWidensTo(valueTy, inst)
-	if home := c.fa.fileOfOrigin(inst.Origin); !is && home != nil && home.LookupTypeMethod(inst.Name, "try_from") == nil {
-		// No `try_from` to test the rules with.
+	if home := c.fa.fileOfOrigin(inst.Origin); !is && home != nil && home.LookupTypeMethod(inst.Name, "option_from") == nil {
+		// No `option_from` to test the rules with.
 		return SubtypePattern{}, false
 	}
 	return SubtypePattern{Subtype: inst, Tests: !is}, true

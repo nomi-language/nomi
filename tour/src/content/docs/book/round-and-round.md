@@ -1,19 +1,20 @@
 ---
 title: "9. Round and round"
-description: "Learn Programming with Nomi, chapter 9: make the sun come back after it leaves, with the remainder of a division, and change its speed."
+description: "Learn Programming with Nomi, chapter 9: make the narwhal come back after it leaves, with the remainder of a division, change its speed, and make its tail flick."
 ---
 
-In [chapter 8](/book/time-is-a-number/) the sun crossed the sky once and
-was gone. In this chapter it comes back, again and again. That takes one
-new function, `Int.remainder`.
+In [chapter 8](/book/time-is-a-number/) the narwhal swam across the sea
+once and was gone. In this chapter it comes back, again and again, and
+its tail flicks. That takes one new function, `Int.remainder`.
 
 Start with the program below. It is the program you finished chapter 8
-with. Press **Play**: the sun crosses the sky in a little under seven
-seconds and leaves. In this chapter you change this program, step by
-step, until the sun comes back.
+with. Press **Play**: the narwhal swims across in about eight seconds and
+leaves. In this chapter you change this program, step by step, until the
+narwhal comes back.
 
 ```nomi-run build
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -23,80 +24,214 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time = Int.to_float(tick)
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
+    |> picture.move(-22, 2.5)
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -200.0, y: 30.0}
+Save
+Scale{wide: 3.0, tall: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue: 72}), outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -170.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Move{x: -170.0, y: 30.0}
+Save
+Scale{wide: 3.0, tall: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 90.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue: 72}), outline: None}
 Restore
 -->
 
-## A sun that comes back
+## A narwhal that comes back
 
-The sun leaves because its place grows with the tick, and the tick never
-stops growing. To bring the sun back, `sun` needs a number that counts up
-and then starts again from 0. `Int.remainder` gives one. Change `sun` to
-this:
+The narwhal leaves because its place grows with the tick, and the tick
+never stops growing. To bring it back, `narwhal` needs a number that
+counts up and then starts again from 0. `Int.remainder` gives one. Change
+`narwhal` to this:
 
 ```nomi
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time =
         tick
         |> Int.remainder(400)
         |> dbg
         |> Int.to_float()
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 ```
 
-`main`, `scene`, `sky` and `ground` stay as they are.
+`main`, `scene`, `water`, `sand` and the narwhal's parts stay as they are.
 
 `time` is made by a pipeline. It starts from `tick`, hands it to
 `Int.remainder`, and hands that result on to `Int.to_float`, as a picture
-is handed on to `picture.fill`. A pipe puts the value in as the first
+is handed on to `picture.scale`. A pipe puts the value in as the first
 input, so `tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
 
 The `|> dbg` stage in the middle prints what reaches it, the remainder,
@@ -107,6 +242,7 @@ the picture shows at each tick.
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -116,37 +252,93 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time =
         tick
         |> Int.remainder(400)
         |> dbg
         |> Int.to_float()
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
+    |> picture.move(-22, 2.5)
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Play**. The sun crosses, jumps back to the left edge at tick 400,
-and crosses again. Drag the slider across tick 400 and watch **Output**
-go from 399 back to 0, at the moment the sun jumps back.
+Press **Play**. The narwhal swims across, jumps back to the left edge at
+tick 400, and swims across again. Drag the slider across tick 400 and
+watch **Output** go from 399 back to 0, at the moment the narwhal jumps
+back.
 
 ### What is left over
 
@@ -163,24 +355,25 @@ Here is `Int.remainder(tick, 400)` as the ticks go by:
 - At tick 401 it is 1, and at tick 850 it is 50: two 400s, and 50 left.
 
 So `Int.remainder(tick, 400)` counts from 0 up to 399 and then starts
-again at 0, however big `tick` gets. The sun moves to `time - 200`, so its
-place runs from the left edge to the right edge and starts again.
+again at 0, however big `tick` gets. The narwhal moves to `time - 200`, so
+its place runs from the left edge to the right edge and starts again.
 
 A clock does the same. After 12 comes 1, not 13.
 
 **Output** has shown you the numbers, so the `|> dbg` stage can go. Take
-it out of `sun`:
+it out of `narwhal`:
 
 ```nomi
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time =
         tick
         |> Int.remainder(400)
         |> Int.to_float()
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 ```
 
@@ -188,6 +381,7 @@ end
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -197,54 +391,144 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time =
         tick
         |> Int.remainder(400)
         |> Int.to_float()
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 200, 30)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn tail(tick: Int) -> picture.Picture
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(Int.to_float(tick) * 3))
+    |> picture.move(-22, 2.5)
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Press **Play**: the sun goes round as before, and **Output** shows
+Press **Play**: the narwhal goes round as before, and **Output** shows
 nothing.
 
 ## Change it
 
-Make these changes to your program in the `sun` function, and press **Play**
-after each.
+Make these changes in `narwhal`, and press **Play** after each.
 
-1. Watch the edges first: the sun appears and vanishes half on the canvas.
-   Change `400` to `460` and `200` to `230`. The lap is now 60 longer, the
-   width of the sun, and it starts and ends fully off the canvas, so the
-   sun glides in and out.
-2. Change `tick`, the first line of the pipeline, to `tick * 2`. The sun
-   crosses twice as fast.
-3. Change `tick * 2` to `tick / 2`. The sun crosses at half the first
-   speed.
+1. The narwhal appears and vanishes with half of it on the canvas. Change
+   `400` to `560` and `200` to `280`. The lap is now 160 longer, and the
+   narwhal swims in and out.
+2. Change `tick`, the first line of the pipeline, to `tick * 2`. The
+   narwhal swims twice as fast.
+3. Change `tick * 2` to `tick / 2`. It swims at half the first speed.
+   Then change it back to `tick`.
+
+A remainder can stop the tail spinning too. Change `tail` to this:
+
+```nomi
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
+    |> picture.move(-22, 2.5)
+end
+```
+
+`flick` counts from 0 to 19 and starts again, so the turn goes from -20
+degrees to 18 and jumps back to -20. The `* 2` and `- 20` come after the
+remainder, so they change how far the tail turns, not how often.
+
+A bubble can go round the same way, upward. Add this function, and put
+`bubble(tick)` in the list in `scene`, after `water()`:
+
+```nomi
+fn bubble(tick: Int) -> picture.Picture
+    time =
+        tick * 2
+        |> Int.remainder(300)
+        |> Int.to_float()
+
+    picture.circle(5)
+    |> picture.fill(.White)
+    |> picture.move(-120, time - 150)
+end
+```
 
 <!-- edit here -->
 
 ```nomi-step
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -254,36 +538,109 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), bubble(tick), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn bubble(tick: Int) -> picture.Picture
     time =
-        tick
-        |> Int.remainder(400)
+        tick * 2
+        |> Int.remainder(300)
         |> Int.to_float()
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 200, 100)
+    picture.circle(5)
+    |> picture.fill(.White)
+    |> picture.move(-120, time - 150)
 end
 
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
+fn narwhal(tick: Int) -> picture.Picture
+    time =
+        tick
+        |> Int.remainder(560)
+        |> Int.to_float()
+
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 280, 30)
+end
+
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
+    |> picture.move(-22, 2.5)
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 
-Multiplying the tick makes time pass faster for the sun, and dividing it
-makes time pass slower. The multiplying or dividing comes first, and
-`Int.remainder` works on its result.
+Press **Play**. Every 20 ticks the tail sweeps down and snaps back up. The
+bubble rises out of the sand to the top of the sea, and starts again.
+Multiplying the tick makes time pass faster, as `tick * 2` does for the
+bubble, and dividing it makes time pass slower. The multiplying or
+dividing comes first, and `Int.remainder` works on its result.
 
 ## A clock
 
@@ -299,8 +656,7 @@ end
 - The remainder by 24 makes the count start again after 23, as the hours
   of a day do.
 
-A whole day is 240 ticks, which is four seconds. The next three chapters
-use this function, so that their programs can talk about hours.
+A whole day is 240 ticks, which is four seconds.
 
 ## Predict it
 
@@ -338,13 +694,14 @@ Each of these programs has a goal picture that moves. **Play** runs the goal
 and yours side by side, tick by tick; pause, or drag the slider, to compare
 them at any tick. Change the program until yours moves the same way.
 
-### A sun that starts in the middle
+### A narwhal that starts in the middle
 
-This sun starts its lap off the left edge. Make it start in the middle of
-the sky, and go round from there as before.
+This narwhal starts its lap at the left edge. Make it start in the middle
+of the sea, and go round from there as before.
 
 ```nomi-run lesson
 import
+    std::angle.Angle
     std::canvas
     std::picture
 end
@@ -354,206 +711,523 @@ fn main()
 end
 
 fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [water(), narwhal(tick), sand()]
     |> picture.group()
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
+fn narwhal(tick: Int) -> picture.Picture
     time =
         tick
-        |> Int.remainder(460)
+        |> Int.remainder(560)
         |> Int.to_float()
 
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 230, 100)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -230.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: -200.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
-
-```nomi-hint
-The lap is 460 ticks long, and the middle of the sky is halfway round it. The sun has to start 230 ticks into its lap.
-```
-
-```nomi-hint
-Start the pipeline from tick + 230 in place of tick.
-```
-
-```nomi-solution
-import
-    std::canvas
-    std::picture
-end
-
-fn main()
-    canvas.animate(scene)
-end
-
-fn scene(tick: Int) -> picture.Picture
-    [sky(), sun(tick), ground()]
+    [tail(tick), tusk(), body(), eye()]
     |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 280, 30)
 end
 
-fn sky() -> picture.Picture
-    picture.rectangle(400, 300)
-    |> picture.fill(.Blue)
-end
-
-fn sun(tick: Int) -> picture.Picture
-    time =
-        tick + 230
-        |> Int.remainder(460)
-        |> Int.to_float()
-
-    picture.circle(30)
-    |> picture.fill(.Yellow)
-    |> picture.move(time - 230, 100)
-end
-
-fn ground() -> picture.Picture
-    picture.rectangle(400, 100)
-    |> picture.fill(.Green)
-    |> picture.move(0, -100)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 0.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Paint{red: 0, green: 0, blue: 255}, outline: None}
-Save
-Move{x: 30.0, y: 100.0}
-Circle{radius: 30.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: -100.0}
-Rectangle{width: 400.0, height: 100.0, fill: Paint{red: 0, green: 128, blue: 0}, outline: None}
-Restore
--->
-
-### A ball that starts again
-
-This ball rolls to the right and is never seen again. Make it start again
-every 20 ticks.
-
-```nomi-run lesson
-import
-    std::canvas
-    std::picture
-end
-
-fn main()
-    canvas.animate(ball)
-end
-
-fn ball(tick: Int) -> picture.Picture
-    time = Int.to_float(tick)
-
-    picture.circle(20)
-    |> picture.fill(.Red)
-    |> picture.move(time * 5 - 50, 0)
-end
-```
-<!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Save
-Move{x: -50.0, y: 0.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
-later frame:
-Stage{width: 400, height: 300}
-Save
-Move{x: 100.0, y: 0.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
-Restore
--->
-
-```nomi-hint
-The ball's place comes from the tick, and the tick only goes up. The ball needs a count that starts again every 20 ticks.
-```
-
-```nomi-hint
-That count is Int.remainder(tick, 20). Make time from it in place of tick, with a pipeline as in the chapter's sun function: start from tick, then |> Int.remainder(20), then |> Int.to_float().
-```
-
-```nomi-solution
-import
-    std::canvas
-    std::picture
-end
-
-fn main()
-    canvas.animate(ball)
-end
-
-fn ball(tick: Int) -> picture.Picture
-    time =
+fn tail(tick: Int) -> picture.Picture
+    flick =
         tick
         |> Int.remainder(20)
         |> Int.to_float()
 
-    picture.circle(20)
-    |> picture.fill(.Red)
-    |> picture.move(time * 5 - 50, 0)
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
+    |> picture.move(-22, 2.5)
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: -50.0, y: 0.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: -280.0, y: 30.0}
+Save
+Scale{wide: 3.0, tall: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue: 72}), outline: None}
 Restore
 later frame:
 Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Circle{radius: 20.0, fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Move{x: -250.0, y: 30.0}
+Save
+Scale{wide: 3.0, tall: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue: 72}), outline: None}
+Restore
+-->
+
+```nomi-hint
+The lap is 560 ticks long, and the middle of the sea is halfway round it. The narwhal has to start 280 ticks into its lap.
+```
+
+```nomi-hint
+Start the pipeline from tick + 280 in place of tick.
+```
+
+```nomi-solution
+import
+    std::angle.Angle
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [water(), narwhal(tick), sand()]
+    |> picture.group()
+end
+
+fn narwhal(tick: Int) -> picture.Picture
+    time =
+        tick + 280
+        |> Int.remainder(560)
+        |> Int.to_float()
+
+    [tail(tick), tusk(), body(), eye()]
+    |> picture.group()
+    |> picture.scale(300%)
+    |> picture.move(time - 280, 30)
+end
+
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
+    |> picture.move(-22, 2.5)
+end
+
+fn body() -> picture.Picture
+    back =
+        picture.curve([
+            (11,    0),
+            (8,     6.5),
+            (1,     9.5),
+            (-8,    8.5),
+            (-16,   5.5),
+            (-23,   3.5),
+            (-23.5, 1),
+            (-17,   -2.5),
+            (-8,    -7),
+            (1,     -9),
+            (8,     -6.5),
+        ])
+        |> picture.fill(.Rgb((125, 170, 230)))
+
+    flipper =
+        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
+        |> picture.fill(.Rgb((95, 140, 205)))
+
+    [back, flipper]
+    |> picture.group()
+end
+
+fn tusk() -> picture.Picture
+    horn =
+        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        |> picture.fill(.Rgb((240, 232, 208)))
+
+    [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
+    |> picture.group()
+    |> picture.move(8, 1)
+end
+
+fn groove(x: Float, tall: Float) -> picture.Picture
+    picture.line(1.4, tall)
+    |> picture.outline(.Rgb((190, 175, 140)), 0.35)
+    |> picture.move(x - 0.7, 0 - tall / 2)
+end
+
+fn eye() -> picture.Picture
+    picture.oval(2.6, 3.2)
+    |> picture.fill(.Rgb((20, 30, 48)))
+    |> picture.move(5, 3)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+
+fn sand() -> picture.Picture
+    picture.rectangle(400, 30)
+    |> picture.fill(.Rgb((70, 78, 72)))
+    |> picture.move(0, -135)
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 30.0}
+Save
+Scale{wide: 3.0, tall: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue: 72}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 30.0, y: 30.0}
+Save
+Scale{wide: 3.0, tall: 3.0}
+Save
+Move{x: -22.0, y: 2.5}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (8.0, 6.5), (1.0, 9.5), (-8.0, 8.5), (-16.0, 5.5), (-23.0, 3.5), (-23.5, 1.0), (-17.0, -2.5), (-8.0, -7.0), (1.0, -9.0), (8.0, -6.5)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(-1.0, -6.0), (-5.0, -11.0), (-9.0, -13.5), (-4.0, -12.5), (2.0, -8.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Save
+Move{x: 0.0, y: -135.0}
+Rectangle{width: 400.0, height: 30.0, fill: Some(Paint{red: 70, green: 78, blue: 72}), outline: None}
+Restore
+-->
+
+### A tail that starts again
+
+This is the narwhal's tail alone, five times bigger. It spins all the way
+around. Make its turn start again every 20 ticks.
+
+```nomi-run lesson
+import
+    std::angle.Angle
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [water(), tail(tick)]
+    |> picture.group()
+end
+
+fn tail(tick: Int) -> picture.Picture
+    flick = Int.to_float(tick)
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
+    |> picture.scale(500%)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Scale{wide: 5.0, tall: 5.0}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Scale{wide: 5.0, tall: 5.0}
+Save
+Turn{degrees: 40.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+-->
+
+```nomi-hint
+The tail's turn comes from the tick, and the tick only goes up. The turn needs a count that starts again every 20 ticks.
+```
+
+```nomi-hint
+That count is Int.remainder(tick, 20). Make flick from it in place of tick, with a pipeline as in the chapter's tail function: start from tick, then |> Int.remainder(20), then |> Int.to_float().
+```
+
+```nomi-solution
+import
+    std::angle.Angle
+    std::canvas
+    std::picture
+end
+
+fn main()
+    canvas.animate(scene)
+end
+
+fn scene(tick: Int) -> picture.Picture
+    [water(), tail(tick)]
+    |> picture.group()
+end
+
+fn tail(tick: Int) -> picture.Picture
+    flick =
+        tick
+        |> Int.remainder(20)
+        |> Int.to_float()
+
+    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
+    |> picture.fill(.Rgb((95, 140, 205)))
+    |> picture.turn(Angle.degrees(flick * 2 - 20))
+    |> picture.scale(500%)
+end
+
+fn water() -> picture.Picture
+    picture.rectangle(400, 300)
+    |> picture.fill(.Rgb((18, 48, 78)))
+end
+```
+<!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Scale{wide: 5.0, tall: 5.0}
+Save
+Turn{degrees: -20.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Scale{wide: 5.0, tall: 5.0}
+Save
+Turn{degrees: 0.0}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
 Restore
 -->
 
@@ -570,4 +1244,6 @@ Restore
 - When a line has several signs, `*` and `/` are worked out before `+` and
   `-`.
 
-Next: [Decisions](/book/decisions/), where day turns to night.
+The tail still snaps back, where a real tail swings back. Next:
+[Decisions](/book/decisions/), where a decision makes it swing and the
+narwhal turns around at the edge.

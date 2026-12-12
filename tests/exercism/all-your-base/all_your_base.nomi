@@ -13,9 +13,9 @@ end
 /// in `input_base`, written in `output_base`. Zero, and an empty list of
 /// digits, come out as `[0]`.
 pub fn rebase(input_base: Int, digits: List<Int>, output_base: Int) -> Result<List<Int>, Error>
-    Some(from) = Radix.try_from(input_base) else return Err(.InvalidInputBase)
+    Some(from) = Radix.option_from(input_base) else return Err(.InvalidInputBase)
     Some(number) = Int.from_digits(digits, from) else return Err(.InvalidDigit)
-    Some(to) = Radix.try_from(output_base) else return Err(.InvalidOutputBase)
+    Some(to) = Radix.option_from(output_base) else return Err(.InvalidOutputBase)
 
     Ok(Int.to_digits(number, to))
 end

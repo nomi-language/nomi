@@ -156,14 +156,14 @@ pub enum Json
 end
 
 /// A `Json` value that is an object, `Json.Obj`: what a struct's derived
-/// `ToJson` writes, and what `jwt.sign_as` signs. `JsonObject.try_from(json)`
+/// `ToJson` writes, and what `jwt.sign_as` signs. `JsonObject.option_from(json)`
 /// checks a value, so `ToJson.to_json(x)` of any `ToJson` becomes one, and
 /// `JsonObject.fields` reads its keys and values back.
 //! import std::json.JsonObject
 //!
-//! object = JsonObject.try_from(ToJson.to_json({id: 7}))!
+//! object = must JsonObject.option_from(ToJson.to_json({id: 7}))
 //! assert JsonObject.fields(object) == {"id" => Json.Int(7)}
-//! assert JsonObject.try_from(Json.Int(7)) == None
+//! assert JsonObject.option_from(Json.Int(7)) == None
 //
 pub subtype JsonObject Json
     when fn json ->

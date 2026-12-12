@@ -872,7 +872,7 @@ func (dm *DocumentManager) build(uri, content string) builtAnalysis {
 // its declarations. The other two branches build and check prog: the
 // document's declarations completed with the impl blocks the front end
 // writes for them (SynthesizeUniversalDebug: an opaque type's Debug, a
-// subtype's `try_from` and `unchecked`), as the front end's Prepare
+// subtype's `option_from`), as the front end's Prepare
 // completes a file's. A project build given a slice without them writes
 // them into a copy it keeps to itself, and the checks here would run over
 // the slice that lacks them: the written functions would have symbols and

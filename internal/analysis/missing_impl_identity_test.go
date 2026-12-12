@@ -238,7 +238,7 @@ func TestImplIdentity_TheStdlibErrorsAreSeparateConformances(t *testing.T) {
 // identity index judges every (type, iface) pair the stdlib's bare table
 // claims, the impls of generic interfaces included (`impl Add<Days, Date>
 // for Date`, `impl CheckedLiteral<Display, Url> for Url`, Codepoint's
-// synthesized `TryFrom<Int64>`): each is keyed by its receiver's identity
+// synthesized `OptionFrom<Int64>`): each is keyed by its receiver's identity
 // and the interface's bare name, the name a lookup asks by. A pair listed
 // here is one some supplier of which has a receiver whose origin did not
 // resolve, so a same-named type of another file would borrow its impl.
@@ -280,8 +280,8 @@ pub enum Weekday
     Tuesday
 end
 
-impl TryFrom<Int> for Weekday
-    fn try_from(value: Int) -> Option<Weekday>
+impl OptionFrom<Int> for Weekday
+    fn option_from(value: Int) -> Option<Weekday>
         _ = value
         Some(Weekday.Monday)
     end
@@ -351,9 +351,9 @@ fn keep(w: lib.Weekday, m: lib.Money, t: lib.Tag) -> (lib.Weekday, lib.Money, li
 end
 `
 	for _, c := range []struct{ name, body, want string }{
-		{"a TryFrom call", `_ = Weekday.try_from(2)`, "type 'Weekday' has no member 'try_from'"},
-		{"a TryFrom bound", `day: Option<Weekday> = load(2)
-    _ = day`, "Weekday does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)"},
+		{"an OptionFrom call", `_ = Weekday.option_from(2)`, "type 'Weekday' has no member 'option_from'"},
+		{"an OptionFrom bound", `day: Option<Weekday> = load(2)
+    _ = day`, "Weekday does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)"},
 		{"an operator", `_ = Money{cents: 1} + Money{cents: 2}`, "no impl of `Add` for `"},
 		{"an operator whose arguments are not the receiver", `_ = Money{cents: 1} * 2`, "`*` needs two values of one type, and these are Money and Int"},
 		{"a checked literal", `_ = Tag"hello"`, "type 'Tag' has no typed-literal handler"},
@@ -367,8 +367,8 @@ end
 end
 
 ` + decls + `
-fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
+fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+    T.option_from(n)
 end
 
 fn twice<T>(x: T) -> T where T: Scale<Int>

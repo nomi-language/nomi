@@ -13,6 +13,8 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 // FILE: prism.nomi
 //# Follows a laser beam through an array of prisms that turn it.
 
+import std::angle.Angle
+
 /// Where a laser beam is and the direction it travels in, in degrees
 /// counterclockwise from the positive x axis.
 pub struct Laser
@@ -59,9 +61,9 @@ end
 /// The nearest prism ahead of `beam` on its line, other than the one it
 /// leaves.
 fn next_hit(beam: Laser, from: Option<Int>, prisms: List<Prism>) -> Option<Prism>
-    radians = beam.angle * Float.pi / 180.0
-    across = Float.cos(radians)
-    up = Float.sin(radians)
+    heading = Angle.degrees(beam.angle)
+    across = Angle.cos(heading)
+    up = Angle.sin(heading)
 
     prisms
     |> Iter.filter(fn prism -> Some(prism.id) != from)

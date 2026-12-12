@@ -190,7 +190,7 @@ type StructType struct {
 	// Rule is a validated struct's rule, its body's last item, on one
 	// line (RuleText), and empty for a struct with none. Every value of the struct
 	// satisfies it: a literal is checked when the program is compiled, any
-	// other value goes through the generated `try_from` (subtype.go).
+	// other value goes through the generated `option_from` (subtype.go).
 	Rule string
 	// unbuilt is set while the declaration's body is not built yet, on the
 	// declaration and on each instance taken from it (unbuilt_decl.go).

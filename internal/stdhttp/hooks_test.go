@@ -30,7 +30,7 @@ fn who(request: Request) -> Response
 end
 
 fn main()
-    certificate = Certificate.load("CERT", "KEY")!
+    certificate = must Certificate.load("CERT", "KEY")
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
     states: Channel<String> = Channel.buffered(64)
     shutdowns: Channel<String> = Channel.buffered(4)
@@ -52,24 +52,24 @@ fn main()
         end),
     }
 
-    listener = http.listen(server)!
+    listener = must http.listen(server)
     _ = Supervisor.spawn(App.web, fn -> http.serve(listener, who, App.web))
     tracer = Tracer.new()
 
-    client = Client.new() |> Client.with_tls({
+    client = Client.new() |> must Client.with_tls({
         ..trusted,
         server_name: Some("localhost"),
         verify: Some(fn s: ConnectionState -> if s.server_name == "localhost" then Ok(Unit) else Err("wrong name")),
-    })!
+    })
 
-    url = Url.parse("https://${Listener.address(listener)}/")!
-    response = Client.fetch(client, Request{url:, trace: Some(tracer)})!
-    io.print("served ${Response.text(response)!}")
+    url = must Url.parse("https://${Listener.address(listener)}/")
+    response = must Client.fetch(client, Request{url:, trace: Some(tracer)})
+    io.print("served ${must Response.text(response)}")
     io.print("response tls ${response.tls |> Option.map(fn s -> s.handshake_complete)}")
     events = Tracer.events(tracer)
     io.print("traced ${Iter.any_match?(events, fn e -> e == TraceEvent.TlsStart)} ${Iter.any_match?(events, fn e -> e == TraceEvent.FirstResponseByte)}")
 
-    refusing = Client.new() |> Client.with_tls({..trusted, server_name: Some("localhost"), verify: Some(fn _s: ConnectionState -> Err("no thanks"))})!
+    refusing = Client.new() |> must Client.with_tls({..trusted, server_name: Some("localhost"), verify: Some(fn _s: ConnectionState -> Err("no thanks"))})
 
     refused = Client.fetch(refusing, Request{url:}) |> Result.map(fn _ -> "fetched") |> Result.map_err(fn e -> String.contains?("${e}", "no thanks"))
     io.print("refused ${refused}")
@@ -77,34 +77,34 @@ fn main()
     io.print("hello seen ${Receiver.receive(states.receiver)}")
     io.print("shutdown seen ${Receiver.receive_within(shutdowns.receiver, Duration.seconds(5)) |> Result.ok?()}")
 
-    upgrades = http.listen(Server{address: "127.0.0.1:0"})!
+    upgrades = must http.listen(Server{address: "127.0.0.1:0"})
     _ = Supervisor.spawn(App.web, fn ->
         http.serve(upgrades, fn _r: Request ->
             Response.upgrade(headers: Headers[("Upgrade", "echo")], on_connection: fn c: Connection ->
-                line = Reader.read_line(Connection.reader(c))! |> Option.with_default("")
+                line = must Reader.read_line(Connection.reader(c)) |> Option.with_default("")
                 _ = Writer.write_text(Connection.writer(c), "upgraded ${line}\n")
             end)
         end, App.web)
     end)
 
-    conn = net.dial(Listener.address(upgrades))!
+    conn = must net.dial(Listener.address(upgrades))
     _ = Writer.write_text(Connection.writer(conn), "GET / HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: echo\r\n\r\nping\n")
-    status_line = Reader.read_line(Connection.reader(conn))! |> Option.with_default("")
+    status_line = must Reader.read_line(Connection.reader(conn)) |> Option.with_default("")
     io.print("upgrade ${status_line}")
     _ = Reader.read_line(Connection.reader(conn))
     _ = Reader.read_line(Connection.reader(conn))
-    io.print("over it ${Reader.read_line(Connection.reader(conn))! |> Option.with_default("-")}")
+    io.print("over it ${must Reader.read_line(Connection.reader(conn)) |> Option.with_default("-")}")
     Connection.close(conn)
     Listener.shutdown(upgrades)
 
-    plain = net.listen("127.0.0.1:0")!
-    secure = tls.wrap_listener(plain, ServerConfig{certificates: [certificate]})!
+    plain = must net.listen("127.0.0.1:0")
+    secure = must tls.wrap_listener(plain, ServerConfig{certificates: [certificate]})
     _ = Supervisor.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
         _ = Writer.write_text(Connection.writer(c), "wrapped\n")
     end, App.web))
-    (sconn, keys) = Writer.collect(fn log -> tls.dial(net.Listener.address(secure), {..trusted, server_name: Some("localhost"), key_log: Some(log)})!)
-    io.print("key log ${String.contains?(Bytes.to_string(keys)!, "SECRET")}")
-    io.print("wrap ${Reader.read_line(Connection.reader(sconn))! |> Option.with_default("-")}")
+    (sconn, keys) = Writer.collect(fn log -> must tls.dial(net.Listener.address(secure), {..trusted, server_name: Some("localhost"), key_log: Some(log)}))
+    io.print("key log ${String.contains?(must Bytes.to_string(keys), "SECRET")}")
+    io.print("wrap ${must Reader.read_line(Connection.reader(sconn)) |> Option.with_default("-")}")
     Connection.close(sconn)
     net.Listener.close(secure)
 end

@@ -11,7 +11,7 @@ fn parse_id(s: String) -> Result<Int, String>
 end
 
 fn parsed_id(s: String) -> Result<Int, String>
-    id = s |> parse_id()?
+    id = s |> try parse_id()
 
     Ok(id)
 end

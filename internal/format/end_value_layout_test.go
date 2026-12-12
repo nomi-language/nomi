@@ -215,22 +215,22 @@ end
 `,
 		},
 		{
-			// A postfix mark after the `end` ends the same line.
+			// A `?` after the `end` is a `try` before the value.
 			"postfix mark",
 			`fn f(xs: List<Int>) -> Option<Int>
-    first = case xs
+    first = try case xs
         [] -> None
         [x, ..] -> Some(x)
-    end?
+    end
     Some(first)
 end
 `,
 			`fn f(xs: List<Int>) -> Option<Int>
     first =
-        case xs
+        try case xs
             []      -> None
             [x, ..] -> Some(x)
-        end?
+        end
 
     Some(first)
 end

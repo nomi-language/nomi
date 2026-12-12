@@ -12,7 +12,7 @@ import (
 // Checking values into subtypes (subtype.go). A literal of the base
 // written where a distinct subtype is expected is that subtype, and
 // the compiler evaluates the rules on it when it builds the program; any
-// other value of the base is an error that names `try_from`.
+// other value of the base is an error that names `option_from`.
 
 // SubtypeLiteral is a literal checked as a subtype
 // (FileAnalysis.SubtypeLiterals).
@@ -27,20 +27,20 @@ type SubtypeLiteral struct {
 }
 
 // SubtypeStep is one subtype a SubtypeLiteral is checked against and
-// its generated `try_from`, whose Some or None says whether the literal
+// its generated `option_from`, whose Some or None says whether the literal
 // satisfies its rule and every rule of its ancestors.
 type SubtypeStep struct {
-	Type    Type
-	TryFrom ast.Node
-	// Check is set for a generic subtype, whose `try_from` is
+	Type       Type
+	OptionFrom ast.Node
+	// Check is set for a generic subtype, whose `option_from` is
 	// instantiated per type arguments, for a checked `type`, and for a
-	// step whose `try_from` reads another value than the `try_from` of the
-	// literal's own type does: the call `Type.try_from(v)` at the
+	// step whose `option_from` reads another value than the `option_from` of the
+	// literal's own type does: the call `Type.option_from(v)` at the
 	// literal's type arguments, checked as written in the literal's file,
 	// whose argument is the identifier SubtypeLiteralName standing for
 	// the literal's value at the type the step reads (subtypeCheckCall).
-	// Nil otherwise: every step with TryFrom set reads one value, the one
-	// the literal's own type's `try_from` reads.
+	// Nil otherwise: every step with OptionFrom set reads one value, the one
+	// the literal's own type's `option_from` reads.
 	Check ast.Node
 	// Via are the types between the literal's type and Type, along the
 	// first path of parents and wrapped types that reaches it
@@ -396,7 +396,7 @@ func (c *checker) recordSubtypeLiteral(node ast.Node, t Type) {
 // subtype, so the literal satisfies every rule it names: `Over(S3["a",
 // "b"])` over `type Over S when ...` is checked as an S, an S3 and an
 // Over. own's steps come first, in their order, since a subtype's
-// `try_from` checks its ancestors' rules too and the first step that fails
+// `option_from` checks its ancestors' rules too and the first step that fails
 // is the one a diagnostic names. A validated struct's step keeps the struct
 // literal own's names (SubtypeStep.Record), which node, a call form on it,
 // is not.
@@ -427,7 +427,7 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 		}
 	}
 	rec := &SubtypeLiteral{Type: t}
-	// What t's own `try_from` reads, which the steps called by name read
+	// What t's own `option_from` reads, which the steps called by name read
 	// with it.
 	reads := subtypeBaseOf(resolveTypeVar(t))
 	// Each parent's rules before t's own (SubtypeChecks), so the first
@@ -445,13 +445,13 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 		}
 		dt := subtypeOf(check)
 		if dt == nil || len(dt.TypeArgs) == 0 {
-			// A checked `type`'s `try_from` is its TryFrom impl's, which a
+			// A checked `type`'s `option_from` is its OptionFrom impl's, which a
 			// call written in this file reaches (subtypeCheckCall).
 			dt = checkedDistinctOf(check)
 		} else if dt.Intersection {
 			dt = nil
 		}
-		// The steps whose `try_from` is called by name are called on one
+		// The steps whose `option_from` is called by name are called on one
 		// value, the one t's own reads. A step that reads another is a call
 		// of its own too, on the value it reads: a validated struct's reads
 		// the record of its fields, where a subtype of the struct reads the
@@ -480,13 +480,13 @@ func (c *checker) recordSubtypeChecks(node ast.Node, t Type, checks []Type, own 
 					c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 						"this %s literal cannot be checked when the program is compiled: the program has no declaration of %s to check it through",
 						formatTypeForError(t), owner)}.WithHint(fmt.Sprintf(
-						"build the value with `%s.try_from(...)`", owner)))
+						"build the value with `%s.option_from(...)`", owner)))
 				}
 				return
 			}
 		} else if origin, nominal := nominalOrigin(check); nominal {
-			if sym := c.lookupTypeMethodSymbol(check.String(), "try_from", origin); sym != nil {
-				step.TryFrom = sym.Node
+			if sym := c.lookupTypeMethodSymbol(check.String(), "option_from", origin); sym != nil {
+				step.OptionFrom = sym.Node
 			}
 		}
 		rec.Steps = append(rec.Steps, step)
@@ -550,7 +550,7 @@ func (c *checker) refuseOpenSubtypeLiterals() {
 			"this %s literal cannot be checked when the program is compiled: `%s` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments",
 			formatTypeForError(t), tp.Name_)}.Spanning(node)
 		if _, owner := ruleOwnerName(t); owner != "" {
-			e = e.WithHint(fmt.Sprintf("build the value with `%s.try_from(...)`, an `Option<%s>`, which checks the rule when the program runs", owner, formatTypeForError(t)))
+			e = e.WithHint(fmt.Sprintf("build the value with `%s.option_from(...)`, an `Option<%s>`, which checks the rule when the program runs", owner, formatTypeForError(t)))
 		}
 		c.report(e)
 	}
@@ -570,7 +570,7 @@ func firstTypeParam(t Type) *TypeParam_ {
 }
 
 // ruleOwnerName is the declaring file and the name of t, a type whose
-// `try_from` checks a rule: a subtype, a `type` with a rule in its chain or
+// `option_from` checks a rule: a subtype, a `type` with a rule in its chain or
 // a validated struct. The name is empty for any other type and for an
 // intersection, which no declaration names.
 func ruleOwnerName(t Type) (origin, name string) {
@@ -618,11 +618,11 @@ func (c *checker) subtypeDeclSymbol(t Type) *Symbol {
 // no source can write.
 const SubtypeLiteralName = "subtype literal"
 
-// subtypeCheckCall is the call `Name.try_from(v)` that checks the
+// subtypeCheckCall is the call `Name.option_from(v)` that checks the
 // literal node against t, a generic subtype, a checked `type` or a
 // validated struct (ruleOwnerName), its step-th check, at t's type
 // arguments, typed as a call written in this file would be, with v
-// (SubtypeLiteralName) what t's `try_from` reads (subtypeBaseOf). Its
+// (SubtypeLiteralName) what t's `option_from` reads (subtypeBaseOf). Its
 // owner is t's declaration (subtypeDeclSymbol), recorded at the owner's
 // node, so the call needs no name of this file. Its nodes stand at the
 // literal's line and at columns below zero, unique per literal and step,
@@ -645,7 +645,7 @@ func (c *checker) subtypeCheckCall(node ast.Node, t Type, step int) (ast.Node, *
 	at := -(col*64 + step*4)
 	owner := &ast.TypeIdent{Name: name, Line: line, Col: at - 1}
 	value := identExpr(SubtypeLiteralName, line, at-3)
-	call := &ast.Call{Func: fieldAccess(owner, "try_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
+	call := &ast.Call{Func: fieldAccess(owner, "option_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
 	c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
 	base := subtypeBaseOf(resolveTypeVar(t))
 	c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: SubtypeLiteralName, Kind: SymbolBinding, Type: base, Pos: Pos{Line: line, Col: at - 3}}
@@ -665,11 +665,11 @@ func (c *checker) subtypeCheckCall(node ast.Node, t Type, step int) (ast.Node, *
 
 // SubtypeRuleCheck is a generic subtype's rule as its declaration
 // checks it for effects (FileAnalysis.SubtypeRuleChecks). Type is the
-// subtype. Tries are the calls `Name.try_from(v)` its declaration
+// subtype. Tries are the calls `Name.option_from(v)` its declaration
 // typed, each at one set of type arguments, in order; the IR builder
 // lowers each. Empty when none checks;
 // vmhost still checks every impl of its bounds' interfaces and every
-// instance of its `try_from` the program has.
+// instance of its `option_from` the program has.
 type SubtypeRuleCheck struct {
 	Type  *DistinctType
 	Tries []SubtypeRuleTry
@@ -705,11 +705,11 @@ func boundWitness(tp *TypeParam_) Type {
 }
 
 // recordSubtypeRuleCheck types, for the generic subtype n, the call
-// `Name.try_from(v)` at the type arguments its declaration is checked at,
+// `Name.option_from(v)` at the type arguments its declaration is checked at,
 // and records them (FileAnalysis.SubtypeRuleChecks). The IR builder
 // lowers each and vmhost refuses the rule when one can reach an effect, so
 // a rule is checked whether or not a literal of it is, as a non-generic
-// one is through its `try_from`.
+// one is through its `option_from`.
 //
 // The first try gives each parameter the interface of its bounds
 // (boundWitness), which meets them whichever they are, so a rule whose
@@ -720,7 +720,7 @@ func boundWitness(tp *TypeParam_) Type {
 // ruleWitnesses that checks, for a rule whose first instance the machine
 // cannot run (`a <= b` on two interface values). vmhost
 // adds every impl of a bound's interface and every instance of the rule's
-// `try_from` the program has (irbuild.SubtypeRuleSite).
+// `option_from` the program has (irbuild.SubtypeRuleSite).
 //
 // Each try's nodes stand at the `when` keyword's line, at columns below
 // every literal check's (subtypeCheckCall).
@@ -754,7 +754,7 @@ func (c *checker) recordSubtypeRuleCheck(n *ast.TypeDef) {
 		at := -(1<<20 + n.RuleCol*64 + i*4)
 		owner := &ast.TypeIdent{Name: n.Name, Line: line, Col: at - 1}
 		value := identExpr(SubtypeLiteralName, line, at-3)
-		call := &ast.Call{Func: fieldAccess(owner, "try_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
+		call := &ast.Call{Func: fieldAccess(owner, "option_from", line, at-2), Args: []ast.Node{value}, Line: line, Col: at}
 		c.fa.References[Pos{Line: line, Col: at - 1}] = typeSym
 		c.fa.References[Pos{Line: line, Col: at - 3}] = &Symbol{Name: SubtypeLiteralName, Kind: SymbolBinding, Type: arg, Pos: Pos{Line: line, Col: at - 3}}
 		mark, undeterminedMark := len(c.errors), len(c.undetermined)
@@ -879,7 +879,7 @@ func (c *checker) callFormArg(arg ast.Node, dt *DistinctType, form callSpelling)
 
 // subtypeCtorArg checks the one argument of a distinct subtype's call
 // form, `Port(8080)`: a literal is checked as a dt; any other value is an
-// error naming `try_from`, since its rules would have to run when the
+// error naming `option_from`, since its rules would have to run when the
 // program does.
 func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelling) {
 	if subtypeLiteral(arg) {
@@ -936,7 +936,7 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 // error says the call is not needed (callFormNotNeeded), where a subtype's
 // call form takes such a value as the position that expects the subtype
 // does (subtypeCtorArg). A value computed when the program runs is the
-// error that names `try_from` (subtypeNeedsCheck, checkedNeedsCheck). A
+// error that names `option_from` (subtypeNeedsCheck, checkedNeedsCheck). A
 // literal (nonLiteralPart) is computed by nothing: it is a literal of
 // another type than dt's literal is written as, and the error says so and
 // names that type, `Smallest(Small(5))` over `subtype Smallest Small when
@@ -965,7 +965,7 @@ func (c *checker) callFormRefusal(arg ast.Node, dt *DistinctType, got Type, form
 // call form that builds a got: the call form of a `type` with a rule in its
 // chain or of a validated struct, which takes a literal, given a value that
 // is one already. The call builds nothing the value is not, and the
-// `try_from` every other refusal names takes what the type is built from,
+// `option_from` every other refusal names takes what the type is built from,
 // so the help says to use the value. Through an enum that embeds the type
 // (form.enum) it is the error every embedded spelling draws for a value
 // already built, which says the value widens (alreadyBuiltMessage); forms
@@ -1087,7 +1087,7 @@ func checkedKindText(dt *DistinctType) string {
 // distinct type (checkedDistinctOf), `Email("a@b.c")` or `UserId(5)`: a
 // literal is checked against the type's rules when the program is
 // compiled, a value already of a `type`'s inner subtype passes when the
-// type adds no rule, and any other value is an error naming `try_from`.
+// type adds no rule, and any other value is an error naming `option_from`.
 // The literal of a `type` over another `type` is that type's own, as a
 // subtype's is (writesBaseLiteral): `Outer(Inner(5))`.
 func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelling) {
@@ -1096,7 +1096,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 		// which ends the form's check and drops every error below
 		// (endRefused). What the refusal does not undo is the literal's
 		// record: a literal argument would be recorded for dt's rules, with
-		// a check call of `dt.try_from` that is refused in its turn, at the
+		// a check call of `dt.option_from` that is refused in its turn, at the
 		// literal, for a form that builds nothing. So the argument is
 		// checked as the expression it is and nothing is recorded.
 		c.checkNode(arg)
@@ -1160,7 +1160,7 @@ func (c *checker) checkedCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 }
 
 // checkedNeedsCheck is the error for a computed value given to the call
-// form of a checked distinct type: it names `T.try_from` on the argument.
+// form of a checked distinct type: it names `T.option_from` on the argument.
 func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, arg ast.Node) TypeError {
 	argText := RenderLiteral(arg)
 	inner := typeAsWritten(dt, DistinctInner(dt))
@@ -1178,12 +1178,12 @@ func checkedNeedsCheck(line, col int, dt *DistinctType, got Type, label string, 
 			label, ArticleFor(inner), inner, dt.Name, inner, ArticleFor(formatTypeForError(got)), formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(%s)`, an `Option<%s>`", dt.Name, argText, typeAsWritten(dt, dt)))
+		"check the value with `%s.option_from(%s)`, an `Option<%s>`", dt.Name, argText, typeAsWritten(dt, dt)))
 }
 
 // subtypeNeedsCheck is the error for a value of a subtype's base, or
 // of an ancestor, where the subtype is expected: its rules are checked
-// only on a literal, so the value goes through `try_from`, or through the
+// only on a literal, so the value goes through `option_from`, or through the
 // subtype's pattern, which tests them.
 func subtypeNeedsCheck(line, col int, dt *DistinctType, got Type, what string) TypeError {
 	msg := fmt.Sprintf("%s takes a literal: %s is a subtype, and %s %s computed when the program runs may not satisfy its rule",
@@ -1192,13 +1192,13 @@ func subtypeNeedsCheck(line, col int, dt *DistinctType, got Type, what string) T
 		msg = fmt.Sprintf("type mismatch: expected %s, got %s", dt.Name, formatTypeForError(got))
 	}
 	return TypeError{Line: line, Col: col, Message: msg}.WithHint(fmt.Sprintf(
-		"check the value with `%s.try_from(...)`, which is `Some` %s", dt.Name, tryFromSomeWhen(dt))).WithHint(subtypePatternHint(dt, "it"))
+		"check the value with `%s.option_from(...)`, which is `Some` %s", dt.Name, optionFromSomeWhen(dt))).WithHint(subtypePatternHint(dt, "it"))
 }
 
-// tryFromSomeWhen says when dt's try_from answers Some: when its rule
+// optionFromSomeWhen says when dt's option_from answers Some: when its rule
 // holds, or, for a subtype with no rule of its own (`subtype Pixels
 // PositiveInt and Int64`), when the value is each of its parents.
-func tryFromSomeWhen(dt *DistinctType) string {
+func optionFromSomeWhen(dt *DistinctType) string {
 	if dt.Rule == "" {
 		return fmt.Sprintf("when it is each of %s, and `None` when not", subtypeParentsText(dt))
 	}
@@ -1210,12 +1210,12 @@ func tryFromSomeWhen(dt *DistinctType) string {
 // type. Every help that names a way to build a value asks it first:
 //
 //   - t is opaque outside this file (opaqueOutside): its call form, its
-//     literal, its variants and its `try_from` are its file's, so the help
+//     literal, its variants and its `option_from` are its file's, so the help
 //     points at the functions that file exports;
 //   - t is a subtype of a `type` that is opaque outside this file, or a
 //     `type` with a rule built from one (literalTypeOf): t's literal is that
 //     type's, which this file cannot write, so a value one of that file's
-//     functions answered is checked with t's `try_from`.
+//     functions answered is checked with t's `option_from`.
 func (c *checker) opaqueBuildHelp(t Type) (string, bool) {
 	if name, home := c.opaqueOutside(t); name != "" {
 		// `e: Email = s` outside email.nomi.
@@ -1238,12 +1238,12 @@ func (c *checker) opaqueBuildHelp(t Type) (string, bool) {
 	if dt.Subtype {
 		is = "is a subtype of " + under.Name
 	}
-	return fmt.Sprintf("%s %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.try_from(...)`",
+	return fmt.Sprintf("%s %s, which is opaque outside %s: get %s %s from a function that file exports, and check it with `%s.option_from(...)`",
 		dt.Name, is, home, ArticleFor(under.Name), under.Name, dt.Name), true
 }
 
 // subtypeMismatchHint is the help for `type mismatch: expected Port, got
-// Int`: a value of a subtype's base or ancestor goes through try_from. It
+// Int`: a value of a subtype's base or ancestor goes through option_from. It
 // names only forms this file can write (opaqueBuildHelp).
 func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 	if cd := checkedDistinctOf(want); cd != nil && have != nil && !containsTypeVar(have) {
@@ -1255,12 +1255,12 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 			}
 		}
 		if direct {
-			return fmt.Sprintf("%s is a new type, which nothing converts to; build one with `%s(...)` from a literal, or check a value with `%s.try_from(...)`",
+			return fmt.Sprintf("%s is a new type, which nothing converts to; build one with `%s(...)` from a literal, or check a value with `%s.option_from(...)`",
 				cd.Name, cd.Name, cd.Name), true
 		}
 		if under != nil {
 			// `Outer(5)` over `type Inner Int`: an Int is no Inner.
-			return fmt.Sprintf("%s is built from %s %s, so its call form takes %s's literal: write `%s(%s(...))`, or check %s %s with `%s.try_from(...)`",
+			return fmt.Sprintf("%s is built from %s %s, so its call form takes %s's literal: write `%s(%s(...))`, or check %s %s with `%s.option_from(...)`",
 				cd.Name, ArticleFor(under.Name), under.Name, under.Name, cd.Name, under.Name, ArticleFor(under.Name), under.Name, cd.Name), true
 		}
 	}
@@ -1284,7 +1284,7 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 			which = fmt.Sprintf(", and %s %s need not be %s", ArticleFor(formatTypeForError(have)), formatTypeForError(have), strings.Join(lacks, " or "))
 		}
 		// A test per member narrows the value to each, and what they prove
-		// meets; `try_from` on one member answers a value that is no longer
+		// meets; `option_from` on one member answers a value that is no longer
 		// the others.
 		return fmt.Sprintf("a value is %s when it is each of them%s: test it with a pattern for each it is not yet, as in `if %s`, which narrows it, or pass a subtype below all of them",
 			dt.Name, which, strings.Join(tests, " and ")), true
@@ -1294,7 +1294,7 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 			return help, true
 		}
 		// `Admin(5)` over `type UserId Int`: an Int is no UserId.
-		return fmt.Sprintf("%s is a subtype of %s, so its literal is %s's: write `%s(...)`, or check %s %s with `%s.try_from(...)`",
+		return fmt.Sprintf("%s is a subtype of %s, so its literal is %s's: write `%s(...)`, or check %s %s with `%s.option_from(...)`",
 			dt.Name, base.Name, base.Name, base.Name, ArticleFor(base.Name), base.Name, dt.Name), true
 	}
 	for _, anc := range SubtypeAncestors(dt) {
@@ -1303,8 +1303,8 @@ func (c *checker) subtypeMismatchHint(want, have Type) (string, bool) {
 		args := map[*TypeParam_]Type{}
 		matchTypeParams(anc, have, args)
 		if TypesIdentical(anc, have) || len(args) > 0 && TypesIdentical(Substitute(anc, args), have) {
-			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.try_from(...)`, which is `Some` %s",
-				dt.Name, subtypeParentsText(dt), dt.Name, tryFromSomeWhen(dt)), true
+			return fmt.Sprintf("%s is a subtype of %s; check the value with `%s.option_from(...)`, which is `Some` %s",
+				dt.Name, subtypeParentsText(dt), dt.Name, optionFromSomeWhen(dt)), true
 		}
 	}
 	return "", false
@@ -1329,14 +1329,13 @@ func literalTypeUnder(t *DistinctType, have Type) *DistinctType {
 	return nil
 }
 
-// checkUncheckedSubtype types a generated `unchecked`'s body: the value,
-// of the subtype's base, as the subtype.
+// checkUncheckedSubtype types the value a generated `option_from` builds once
+// the rules hold: the value, of the subtype's base, as the subtype.
 func (c *checker) checkUncheckedSubtype(n *ast.UncheckedSubtype) Type {
 	t := c.reg.Lookup(n.Subtype)
 	if dt, ok := t.(*DistinctType); ok && len(dt.TypeParamDefs) > 0 {
 		// A generic subtype at fresh type arguments, which the value
-		// solves: `NonEmptyList.unchecked(xs)` with xs a List<Int> is a
-		// NonEmptyList<Int>.
+		// solves: built from xs, a List<Int>, it is a NonEmptyList<Int>.
 		t = c.freshDistinct(dt, nil)
 	}
 	base := subtypeBaseOf(t)
@@ -1354,7 +1353,7 @@ func (c *checker) checkUncheckedSubtype(n *ast.UncheckedSubtype) Type {
 	return resolveSolvedVars(t)
 }
 
-// checkSubtypeRule types a generated `try_from`'s call of its rule: the
+// checkSubtypeRule types a generated `option_from`'s call of its rule: the
 // rule, a `(P) -> Bool`, applied to the value, a P, is a Bool.
 func (c *checker) checkSubtypeRule(n *ast.SubtypeRule) Type {
 	rule := c.checkNode(n.Rule)
@@ -1376,12 +1375,12 @@ func (c *checker) checkSubtypeRule(n *ast.SubtypeRule) Type {
 	return TypeBool
 }
 
-// checkSubtypeParentCheck types a generated `try_from`'s check against
-// the subtype's parent: the parent's own `try_from` when the parent is a
+// checkSubtypeParentCheck types a generated `option_from`'s check against
+// the subtype's parent: the parent's own `option_from` when the parent is a
 // subtype, and `Some(value)` when it is the base. Only the one that
 // applies is checked, and which one is recorded for the IR builder. The
 // parent's type expression is resolved, and so recorded, whether or not the
-// front end wrote a `try_from` call for it: a tuple or function type names
+// front end wrote an `option_from` call for it: a tuple or function type names
 // no subtype and has none.
 func (c *checker) checkSubtypeParentCheck(n *ast.SubtypeParentCheck, expected Type) Type {
 	viaSubtype := false
@@ -1407,7 +1406,7 @@ func (c *checker) checkSubtypeParentCheck(n *ast.SubtypeParentCheck, expected Ty
 	return c.checkNodeExpecting(n.Plain, expected)
 }
 
-// SubtypeParentChoice answers the expression a generated `try_from`'s
+// SubtypeParentChoice answers the expression a generated `option_from`'s
 // parent check stands for (checkSubtypeParentCheck).
 func SubtypeParentChoice(fa *FileAnalysis, n *ast.SubtypeParentCheck) ast.Node {
 	if fa != nil && fa.SubtypeParents[n] {
@@ -1472,7 +1471,7 @@ func (b *builder) validateSubtypeDecls(nodes []ast.Node) {
 
 // checkBodyTypesOverSubtypes reports a `type` inside a body whose inner
 // type resolves to a subtype, `type Local PositiveInt`. Such a type is a
-// validated type, built only through `try_from`, which is a generated impl
+// validated type, built only through `option_from`, which is a generated impl
 // block, and an impl cannot stand in a body; so it is declared at the top
 // of a file, as a subtype and a type with a rule are
 // (validateSubtypeDecls). Whether the inner type is a subtype is known
@@ -1493,7 +1492,7 @@ func (c *checker) checkBodyTypesOverSubtypes(nodes []ast.Node) {
 			sym := c.fa.Definitions[Pos{Line: td.Line, Col: td.Col}]
 			if sym != nil && checkedDistinctOf(sym.Type) != nil {
 				c.addError(td.Line, td.Col, fmt.Sprintf(
-					"a type over a subtype is declared at the top of a file: move `%s` out of the body, so that it has `%s.try_from`",
+					"a type over a subtype is declared at the top of a file: move `%s` out of the body, so that it has `%s.option_from`",
 					td.Name, td.Name))
 			}
 			return true
@@ -1604,13 +1603,13 @@ func (c *checker) checkSubtypeHasARule(n *ast.TypeDef, dt *DistinctType) bool {
 // checkSubtypeImpl reports an interface impl whose receiver is a
 // distinct subtype: the subtype's value is its base's at run time,
 // so it has its base's impls and none of its own (subtype.go). An
-// inherent block, and the functions generated for it, are allowed.
+// inherent block, and the `option_from` generated for it, are allowed.
 func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 	if n.Interface == nil && !IsSynthesizedLine(n.Line) && n.Receiver != nil {
-		// The generated functions' names are taken.
+		// The generated function's name is taken.
 		if recv, err := ResolveTypeExpr(n.Receiver, c.reg, nil, nil); err == nil && IsSubtype(recv) {
 			for _, item := range n.Items {
-				if fd, ok := item.(*ast.FuncDef); ok && (fd.Name == "try_from" || fd.Name == "unchecked") {
+				if fd, ok := item.(*ast.FuncDef); ok && fd.Name == "option_from" {
 					c.addError(fd.Line, fd.Col, fmt.Sprintf("`%s.%s` is generated for `%s`; name this function otherwise", recv, fd.Name, recv))
 				}
 			}
@@ -1619,8 +1618,8 @@ func (c *checker) checkSubtypeImpl(n *ast.ImplBlock) {
 	if n.Interface == nil || n.Receiver == nil {
 		return
 	}
-	if !IsSynthesizedLine(n.Line) && implInterfaceName(c.fa, n.Interface) == "TryFrom" {
-		if c.reportSuppliedTryFrom(n) {
+	if !IsSynthesizedLine(n.Line) && implInterfaceName(c.fa, n.Interface) == "OptionFrom" {
+		if c.reportSuppliedOptionFrom(n) {
 			return
 		}
 	}
@@ -1780,7 +1779,7 @@ func (c *checker) checkCollectionSubtypeLit(n ast.Node, ty Type) Type {
 // literal of NonEmptyList, NonEmptyVector, NonEmptyMap or NonEmptySet, or
 // of a `type` over one that adds no rule, that holds something by its
 // shape (literalHoldsSomething) needs no literal parts: its shape proves
-// the rule. Any other is an error naming `try_from`, since its rules would
+// the rule. Any other is an error naming `option_from`, since its rules would
 // have to run when the program does.
 func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node, own *SubtypeLiteral) {
 	if line, _ := startOf(n); IsSynthesizedLine(line) {
@@ -1807,7 +1806,7 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node, o
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 			"`%s` may be empty, and a %s holds something: none of its spreads holds something, and it writes no element",
 			RenderLiteral(n), holds.Name)}.WithHint(fmt.Sprintf(
-			"write an element beside the spread, spread a %s, or check the value with `%s.try_from(...)`, an `Option<%s>`",
+			"write an element beside the spread, spread a %s, or check the value with `%s.option_from(...)`, an `Option<%s>`",
 			holds.Name, dt.Name, formatTypeForError(dt))))
 		return
 	}
@@ -1830,7 +1829,7 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node, o
 	switch {
 	case dt.Rule != "":
 	case dt.Subtype:
-		checks = "which is `Some` " + tryFromSomeWhen(dt)
+		checks = "which is `Some` " + optionFromSomeWhen(dt)
 	default:
 		checks = "which checks the rules of " + formatTypeForError(DistinctInner(dt))
 	}
@@ -1838,7 +1837,7 @@ func (c *checker) checkLiteralRule(n ast.Node, dt *DistinctType, bad ast.Node, o
 	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 		"%s is %s: a literal of it is checked when the program is compiled, so each of its %s is a literal, and `%s` is not",
 		dt.Name, checkedKindText(dt), parts, part)}.WithHint(fmt.Sprintf(
-		"build %s %s from values known only when the program runs with `%s.try_from(...)`, an `Option<%s>`, %s",
+		"build %s %s from values known only when the program runs with `%s.option_from(...)`, an `Option<%s>`, %s",
 		ArticleFor(dt.Name), dt.Name, dt.Name, formatTypeForError(dt), checks))
 	if dt.Subtype && !dt.Intersection {
 		e = e.WithHint(subtypePatternHint(dt, "a value"))
@@ -1925,8 +1924,8 @@ func nonEmptyByType(t Type) bool {
 }
 
 // holdsSomething reports whether the value of n, a checked expression,
-// holds at least one element or character (spec §4 *Literals, `try_from`
-// and `unchecked`*): its type is non-empty (nonEmptyByType), it is a
+// holds at least one element or character (spec §4 *Literals and
+// `option_from`*): its type is non-empty (nonEmptyByType), it is a
 // literal that holds something (literalHoldsSomething), a read of a
 // binding whose value proved it (bindRange), or a block whose last
 // expression, or an `if` or `case` whose every branch that finishes,
@@ -2090,7 +2089,7 @@ func (c *checker) nonLiteralPart(n ast.Node) ast.Node {
 
 // checkStructSubtypeLit checks a literal of the validated struct st:
 // one whose every field is written as a literal is recorded for the
-// compile-time check of its rule; any other is an error naming `try_from`,
+// compile-time check of its rule; any other is an error naming `option_from`,
 // as is a patch, whose result could break the rule.
 func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patch bool) {
 	if IsSynthesizedLine(lit.Line) {
@@ -2105,7 +2104,7 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 		// not build. So nothing is recorded.
 		return
 	}
-	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.try_from({...})`, an `Option<%s>`, which checks `%s`",
+	hint := fmt.Sprintf("build a %s from values known only when the program runs with `%s.option_from({...})`, an `Option<%s>`, which checks `%s`",
 		st.Name, st.Name, st.Name, st.Rule)
 	if patch {
 		c.report(TypeError{Line: lit.Line, Col: lit.Col, Message: fmt.Sprintf(
@@ -2145,7 +2144,7 @@ func (c *checker) checkStructSubtypeLit(lit *ast.StructLit, st *StructType, patc
 func validatedStructNeedsLiteral(arg ast.Node, st *StructType, label string) TypeError {
 	return errAt(arg, fmt.Sprintf(
 		"%s(...) takes a literal: %s is a validated struct, and a record computed when the program runs may not satisfy its rule", label, st.Name)).WithHint(fmt.Sprintf(
-		"check the record with `%s.try_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule))
+		"check the record with `%s.option_from(...)`, which is `Some` when it satisfies `%s` and `None` when not", st.Name, st.Rule))
 }
 
 // checkIntersections reports each `A and B` the file writes whose members
@@ -2228,12 +2227,12 @@ func (c *checker) checkAliasBounds(gt *ast.GenericType) {
 	}
 }
 
-// reportSuppliedTryFrom reports a hand-written `impl TryFrom<Base> for T`
+// reportSuppliedOptionFrom reports a hand-written `impl OptionFrom<Base> for T`
 // where T is a `type` with a rule in its chain over Base: T has that impl
 // because of its rule, as every distinct type satisfies `Distinct<T>`, so
 // it cannot be written. An impl from another source type is the program's.
 // It answers whether it reported.
-func (c *checker) reportSuppliedTryFrom(n *ast.ImplBlock) bool {
+func (c *checker) reportSuppliedOptionFrom(n *ast.ImplBlock) bool {
 	gt, ok := n.Interface.(*ast.GenericType)
 	if !ok || len(gt.Params) != 1 {
 		return false
@@ -2255,7 +2254,7 @@ func (c *checker) reportSuppliedTryFrom(n *ast.ImplBlock) bool {
 		return false
 	}
 	c.report(TypeError{Line: n.Line, Col: n.Col, Message: fmt.Sprintf(
-		"`TryFrom<%s>` for %s is supplied by its rule and cannot be implemented; every `type` with a rule over %s satisfies `TryFrom<%s>` automatically — remove this `impl TryFrom<%s> for %s`",
+		"`OptionFrom<%s>` for %s is supplied by its rule and cannot be implemented; every `type` with a rule over %s satisfies `OptionFrom<%s>` automatically — remove this `impl OptionFrom<%s> for %s`",
 		formatTypeForError(base), checked.Name, formatTypeForError(base), formatTypeForError(base), formatTypeForError(base), checked.Name)})
 	return true
 }

@@ -81,13 +81,13 @@ pub host fn check(source: String) -> List<Diagnostic>
 /// not parse.
 //! import std::compiler
 //!
-//! formatted = compiler.format(
+//! formatted = try compiler.format(
 //!     """
 //!     fn  double(n:Int)->Int
 //!     n*2
 //!     end
 //!     """
-//! )?
+//! )
 //!
 //! assert formatted == "fn double(n: Int) -> Int\n    n * 2\nend\n"
 //! assert Err(_) = compiler.format("fn (")
@@ -133,14 +133,14 @@ pub host fn run_file(run: RunFile) -> Result<String, String>
 /// line and column numbers.
 //! import std::compiler
 //!
-//! hover = compiler.hover(
+//! hover = try compiler.hover(
 //!     """
 //!     fn main()
 //!       ansˇwer = 42
 //!       _ = answer
 //!     end
 //!     """
-//! )?
+//! )
 //!
 //! assert hover.signature == "answer: Int"
 //

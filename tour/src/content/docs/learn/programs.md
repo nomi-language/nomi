@@ -36,7 +36,7 @@ works with `Iter` functions like a list does:
 
 ```nomi-run
 fn main()
-    dbg 1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list()
+    1..=5 |> Iter.map(fn n -> n * n) |> Iter.to_list() |> dbg
 end
 ```
 <!-- expect

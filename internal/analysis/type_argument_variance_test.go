@@ -108,7 +108,7 @@ func TestTypeArgumentVariance_CovariantConverts(t *testing.T) {
 		"embedded type, contravariant": `s = Sink{take: radius}; u: Sink<Circle> = s; dbg u.take(Circle{r: 1})`,
 		"argument":                     `xs = [1]; dbg take(xs)`,
 		"named argument":               `xs = [1]; dbg take(xs:)`,
-		"pipe":                         `xs = [1]; dbg xs |> take()`,
+		"pipe":                         `xs = [1]; xs |> take() |> dbg`,
 		"field":                        `xs = [Pt{x: 1}]; g = Gallery{items: xs}; dbg Iter.count(g.items)`,
 		"result":                       `dbg Iter.count(widen([1]))`,
 		"branches":                     `a = [1]; b = ["x"]; c: List<Display> = if True then a else b; dbg Iter.count(c)`,
@@ -241,7 +241,7 @@ end
 		"an embedded type, contravariant distinct, narrowing": `hs: Handlers<Shape> = Handlers([radius]); circle_handlers(hs)`,
 		"an embedded type, contravariant struct, narrowing":   `s = Sink{take: radius}; circle_sink(s)`,
 		"an embedded type, covariant distinct":                `xs: Ids<Circle> = Ids([Circle{r: 1}]); ids(xs)`,
-		"a subtype of a covariant argument":                   `xs = NonEmptyList.try_from([Circle{r: 1}])!; shapes(xs)`,
+		"a subtype of a covariant argument":                   `xs = must NonEmptyList.option_from([Circle{r: 1}]); shapes(xs)`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := decls + "\nfn main()\n  " + body + "\nend\n"

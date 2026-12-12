@@ -1,5 +1,5 @@
 // The prelude's non-empty collections: literals checked when compiled,
-// try_from and the constructors that cannot fail, functions that need no
+// option_from and the constructors that cannot fail, functions that need no
 // Option, and functions that keep the guarantee.
 interface Named
     fn name(value: self) -> String
@@ -45,8 +45,8 @@ test "NonEmptyList"
     assert NonEmptyList.push(empty, 9) == [9]
     assert NonEmptyList.concat(xs, empty) == [3, 1, 4]
     assert NonEmptyList.of(0, xs) == [0, 3, 1, 4]
-    assert NonEmptyList.try_from(empty) == None
-    assert NonEmptyList.try_from([5]) == Some([5])
+    assert NonEmptyList.option_from(empty) == None
+    assert NonEmptyList.option_from([5]) == Some([5])
     assert sizes(xs) == 8
 
     cats: NonEmptyList<Cat> = NonEmptyList.of(Cat{called: "Tom"}, [Cat{called: "Kit"}])
@@ -69,7 +69,7 @@ test "NonEmptyVector"
     assert Vector.push(empty, 1) |> NonEmptyVector.first() == 1
     assert NonEmptyVector.concat(v, empty) == Vector[5, 2, 8]
     assert NonEmptyVector.of(1, empty) == Vector[1]
-    assert NonEmptyVector.try_from(empty) == None
+    assert NonEmptyVector.option_from(empty) == None
     assert Vector.get(v, 2) == Some(8)
 end
 
@@ -88,7 +88,7 @@ test "NonEmptyMap"
     assert Map.put(empty, "z", 26) |> NonEmptyMap.first_entry() == ("z", 26)
     assert NonEmptyMap.merge(m, {"a" => 7}) == {"a" => 7, "b" => 2}
     assert NonEmptyMap.of("k", 0, empty) == {"k" => 0}
-    assert NonEmptyMap.try_from(empty) == None
+    assert NonEmptyMap.option_from(empty) == None
     assert Map.get(m, "a") == Some(1)
 end
 
@@ -104,7 +104,7 @@ test "NonEmptySet"
     assert Set.insert(empty, 4) |> NonEmptySet.min() == 4
     assert NonEmptySet.union(s, empty) == Set[3, 1]
     assert NonEmptySet.of(2, empty) == Set[2]
-    assert NonEmptySet.try_from(empty) == None
+    assert NonEmptySet.option_from(empty) == None
     assert 3 in s
 end
 

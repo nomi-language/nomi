@@ -469,15 +469,17 @@ func escapeMarks(s string) string {
 // rowsBlock is a block for items when they are rows: two or more tuples of
 // one length, or calls of one callee with one argument count, each with
 // two or more elements, none holding a comment or ending in a lambda. Each
-// column after the first aligns. Otherwise it is the zero alignBlock.
+// column after the first aligns. Otherwise it is the zero alignBlock. An
+// item is read as rowItem gives it, so a row in parentheses the formatter
+// drops aligns now and not only on the next format.
 func rowsBlock(items []ast.Node) alignBlock {
 	if len(items) < 2 {
 		return alignBlock{}
 	}
-	switch first := items[0].(type) {
+	switch first := rowItem(items[0]).(type) {
 	case *ast.TupleLit:
 		for _, n := range items {
-			t, ok := n.(*ast.TupleLit)
+			t, ok := rowItem(n).(*ast.TupleLit)
 			if !ok || len(t.Items) != len(first.Items) || len(t.Items) < 2 || nodeHasDangling(t) {
 				return alignBlock{}
 			}
@@ -488,7 +490,7 @@ func rowsBlock(items []ast.Node) alignBlock {
 	case *ast.Call:
 		head := Render(callHead(first), unboundedWidth)
 		for _, n := range items {
-			c, ok := n.(*ast.Call)
+			c, ok := rowItem(n).(*ast.Call)
 			if !ok || len(c.Args) != len(first.Args) || len(c.Args) < 2 || nodeHasDangling(c) {
 				return alignBlock{}
 			}
@@ -505,9 +507,22 @@ func rowsBlock(items []ast.Node) alignBlock {
 	return newAlignBlock(alignRows)
 }
 
+// rowItem is n without the parentheses emitGroupedExpr drops around it
+// (stripDroppedParens), peeled while they carry no comment beside them,
+// which withDangling would write around the row.
+func rowItem(n ast.Node) ast.Node {
+	for {
+		g, ok := n.(*ast.GroupedExpr)
+		if !ok || nodeHasDangling(g) || stripDroppedParens(g) == n {
+			return n
+		}
+		n = g.Expr
+	}
+}
+
 // callHead is what a call writes before its arguments.
 func callHead(c *ast.Call) Doc {
-	callee := emit(c.Func)
+	callee := emitPostfixed(c.Func)
 	if len(c.TypeArgs) > 0 {
 		callee = Concat(callee, emitTypeArgs(c.TypeArgs))
 	}
@@ -517,7 +532,7 @@ func callHead(c *ast.Call) Doc {
 // emitRow writes n, an item rowsBlock accepted, as item it, each element
 // after the first a column.
 func emitRow(n ast.Node, it alignItem) Doc {
-	switch v := n.(type) {
+	switch v := rowItem(n).(type) {
 	case *ast.TupleLit:
 		elems := make([]Doc, len(v.Items))
 		for i, e := range v.Items {

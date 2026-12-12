@@ -1,11 +1,12 @@
 ---
 title: "4. Words"
-description: "Learn Programming with Nomi, chapter 4: put words on the canvas, build a sign, and see what happens when a function gets the wrong kind of value."
+description: "Learn Programming with Nomi, chapter 4: put words on the canvas, draw a game's start screen, and see what happens when a function gets the wrong kind of value."
 ---
 
-In this chapter you put words on the canvas and build a sign. You also
-meet a mistake the computer catches for you: giving a function the wrong
-kind of value.
+In this chapter you put words on the canvas and draw a start screen. It is
+the first screen of Tusk, the game this book builds. You meet its narwhal
+in chapter 7. You also meet a mistake the computer catches for you: giving
+a function the wrong kind of value.
 
 ## Words on the canvas
 
@@ -26,7 +27,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Text{words: "Hello", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Hello", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 The words sit between two double quotes, `"`. The quotes tell the computer
@@ -35,7 +36,7 @@ where the text starts and where it ends. Text written this way is called a
 
 A string is a value, as the number 60 is. Change it and the program's
 result changes. It can hold letters, spaces, digits, and small pictures
-such as 🚀.
+such as 🐚.
 
 The words are a picture like any other, so the steps you know work on
 them:
@@ -46,16 +47,17 @@ them:
 
 ## Change it
 
-The program below draws a sign from a list of three pictures: a post, a
-board, and the words. The words come last, so they are drawn on top of the
-board. Make these changes in it.
+The program below draws the start screen from a list of two pictures: the
+dark sea, which fills the canvas, and the game's name. The words come last,
+so they are drawn on top of the sea. Make these changes in it.
 
-1. Change `Rocket rides 🚀` to words of your own and press **Run**.
-2. Color the words. Click at the end of the line `picture.text(...)`, press
-   Enter, type this line, and press **Run**:
+1. Change `Tusk 🌊` to a name of your own for the game and press **Run**.
+2. Black words are hard to see on the dark sea. Color them cream.
+   Click at the end of the line `picture.text(...)`, press Enter, type this
+   line, and press **Run**:
 
    ```nomi
-   |> picture.fill(.Red)
+   |> picture.fill(.Rgb((240, 225, 190)))
    ```
 
 ```nomi-run frame
@@ -66,15 +68,10 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
-        |> picture.move(0, 40),
-
-        picture.text("Rocket rides 🚀")
+        picture.text("Tusk 🌊")
         |> picture.move(0, 40),
     ]
     |> picture.group()
@@ -84,17 +81,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 40.0}
-Text{words: "Rocket rides 🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Tusk 🌊", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -121,7 +111,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ### What the message says
@@ -198,11 +188,11 @@ first frame:
 Stage{width: 400, height: 300}
 Save
 Move{x: -80.0, y: 0.0}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Save
 Move{x: 80.0, y: 0.0}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -236,7 +226,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Text{words: "picture.circle(60)", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "picture.circle(60)", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 It draws the words `picture.circle(60)`, not a circle. Everything between
@@ -250,8 +240,9 @@ picture matches it, and press **Run** to compare.
 
 ### A second line
 
-This sign says `Rocket rides`. Add a second line of words under the
-first: the text `Half price`, filled with `.Red` and moved to 0, 20.
+This screen says `Tusk`. Add a second line of words under the first, to
+say who made the game: the text `by Ada`, filled with `.Yellow` and moved
+to 0, 20. Once your picture matches, change `Ada` to your own name.
 
 ```nomi-run lesson frame
 import
@@ -261,15 +252,11 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
-        |> picture.move(0, 40),
-
-        picture.text("Rocket rides")
+        picture.text("Tusk")
+        |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 60),
     ]
     |> picture.group()
@@ -279,17 +266,10 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 -->
 
@@ -298,7 +278,7 @@ The second line is one more picture at the end of the list, after the last comma
 ```
 
 ```nomi-hint
-It takes three lines: picture.text("Half price"), then a pipe and picture.fill(.Red), then a pipe and picture.move(0, 20) with a comma after it.
+It takes three lines: picture.text("by Ada"), then a pipe and picture.fill(.Yellow), then a pipe and picture.move(0, 20) with a comma after it.
 ```
 
 ```nomi-solution
@@ -309,19 +289,15 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
-        |> picture.move(0, 40),
-
-        picture.text("Rocket rides")
+        picture.text("Tusk")
+        |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 60),
 
-        picture.text("Half price")
-        |> picture.fill(.Red)
+        picture.text("by Ada")
+        |> picture.fill(.Yellow)
         |> picture.move(0, 20),
     ]
     |> picture.group()
@@ -331,30 +307,24 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 60.0}
-Text{words: "Rocket rides", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 20.0}
-Text{words: "Half price", fill: Paint{red: 255, green: 0, blue: 0}, outline: None}
+Text{words: "by Ada", fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
 Restore
 -->
 
-### A bigger rocket
+### Bigger words
 
-The rocket on this sign is too small to see from the road. Make it three
-times as big, which is a scale of 300%. The rocket grows where it is, as
-the circle did in [chapter 2](/book/color-and-place/#predict-it), so it
-stays in its place on the sign.
+Under the words, this screen has a sand dollar: a cream circle with five
+small tan dots in a ring. The game's name is too small for a title. Make
+it bigger, which is a scale of 350%. The words grow where they are, as
+the circle did in [chapter 2](/book/color-and-place/#predict-it), so they
+stay in their place, above the sand dollar.
 
 ```nomi-run lesson frame
 import
@@ -364,16 +334,36 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.text("Tusk")
+        |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 40),
 
-        picture.text("🚀")
-        |> picture.move(0, 40),
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -60),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(0, -50),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(9, -57),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-9, -57),
     ]
     |> picture.group()
     |> canvas.show()
@@ -382,22 +372,39 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: 40.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Move{x: 0.0, y: -60.0}
+Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -50.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: 9.0, y: -57.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: 6.0, y: -68.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: -6.0, y: -68.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: -9.0, y: -57.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 -->
 
 ```nomi-hint
-Add one line after picture.text("🚀"): a pipe, then picture.scale(300%).
+Add one line after the words' picture.fill(...): a pipe, then picture.scale(350%).
 ```
 
 ```nomi-solution
@@ -408,17 +415,37 @@ end
 
 fn main()
     [
-        picture.rectangle(20, 140)
-        |> picture.fill(.Brown)
-        |> picture.move(0, -80),
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
 
-        picture.rectangle(240, 100)
-        |> picture.fill(.Yellow)
+        picture.text("Tusk")
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.scale(350%)
         |> picture.move(0, 40),
 
-        picture.text("🚀")
-        |> picture.scale(300%)
-        |> picture.move(0, 40),
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -60),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(0, -50),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(9, -57),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-6, -68),
+
+        picture.circle(3)
+        |> picture.fill(.Rgb((200, 180, 140)))
+        |> picture.move(-9, -57),
     ]
     |> picture.group()
     |> canvas.show()
@@ -427,20 +454,37 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Save
-Move{x: 0.0, y: -80.0}
-Rectangle{width: 20.0, height: 140.0, fill: Paint{red: 165, green: 42, blue: 42}, outline: None}
-Restore
-Save
-Move{x: 0.0, y: 40.0}
-Rectangle{width: 240.0, height: 100.0, fill: Paint{red: 255, green: 255, blue: 0}, outline: None}
-Restore
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
 Move{x: 0.0, y: 40.0}
 Save
-Scale{factor: 3.0}
-Text{words: "🚀", fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Scale{wide: 3.5, tall: 3.5}
+Text{words: "Tusk", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
+Restore
+Save
+Move{x: 0.0, y: -60.0}
+Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -50.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: 9.0, y: -57.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: 6.0, y: -68.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: -6.0, y: -68.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
+Restore
+Save
+Move{x: -9.0, y: -57.0}
+Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 -->
 
@@ -460,5 +504,5 @@ Restore
 - Everything between two quotes is text. The computer never follows it as
   part of the program.
 
-Next: [Names](/book/names/), where you give a value a name and use it
-twice.
+Next: [Names](/book/names/), where you go back to the crab, give its
+parts names, and give it legs.

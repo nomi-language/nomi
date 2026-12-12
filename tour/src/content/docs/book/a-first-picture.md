@@ -1,20 +1,21 @@
 ---
 title: "1. A first picture"
-description: "Learn Programming with Nomi, chapter 1: run a program that draws a circle, then change its numbers to draw other circles and rectangles."
+description: "Learn Programming with Nomi, chapter 1: run a program that draws a sand dollar, then change its numbers to draw other circles and rectangles."
 ---
 
-In this chapter you run a program that draws a circle. Then you change its
-numbers to draw other circles and rectangles.
+In this chapter you run a program that draws a sand dollar, a flat round
+shell from the beach. Then you change its numbers to draw other circles and
+rectangles.
 
 ## A program that draws
 
 A **program** is text that tells a computer what to do. Below is one. The
 white box under it is the **canvas**, and the circle on it is what this
-program draws.
+program draws: a sand dollar, black for now.
 
 Find the `60` in the program and change it to `120`. Then press **Run**,
-just above the canvas, and watch the circle. Change it again, to `20`, and
-press **Run** once more.
+just above the canvas, and watch the sand dollar. Change it again, to `20`,
+and press **Run** once more.
 
 ```nomi-run frame
 import
@@ -30,15 +31,15 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
-The circle grew to twice its size, then shrank. You changed the text, and
-each time you pressed **Run** the computer followed the new text.
+The sand dollar grew to twice its size, then shrank. You changed the text,
+and each time you pressed **Run** the computer followed the new text.
 
 A number like `60` or `120` is called a **value**: a piece of information
-the program works with. This one says how far the circle reaches from its
-center to its edge.
+the program works with. This one says how far the sand dollar reaches from
+its center to its edge.
 
 In this chapter you only change numbers.
 [Chapter 2](/book/color-and-place/) explains the rest of the program. The
@@ -68,7 +69,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 160.0, height: 100.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 160.0, height: 100.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ## Predict it
@@ -90,7 +91,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 20.0, height: 200.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 20.0, height: 200.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 If the picture is not what you expected, look at the two numbers again.
@@ -102,9 +103,9 @@ Now you finish two programs yourself. Each one has a goal picture. Change
 the program until your picture matches it. Press **Run**, and the page shows
 your picture and tells you whether it matches the goal.
 
-### A bigger circle
+### A bigger sand dollar
 
-This program draws a circle of 30. Make it draw a circle of 100.
+This program draws a sand dollar of 30. Make it draw one of 100.
 
 ```nomi-run lesson frame
 import
@@ -120,7 +121,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 30.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ```nomi-hint
@@ -141,13 +142,13 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 100.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Circle{radius: 100.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
-### A door standing up
+### A bottle standing up
 
-A door is taller than it is wide. This door is 80 wide and 160 tall, but
-it lies on its side. Stand it up.
+A bottle is taller than it is wide. This bottle is 80 wide and 160 tall,
+but it washed up on its side. Stand it up.
 
 ```nomi-run lesson frame
 import
@@ -163,7 +164,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 160.0, height: 80.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 160.0, height: 80.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ```nomi-hint
@@ -184,7 +185,7 @@ end
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Rectangle{width: 80.0, height: 160.0, fill: Paint{red: 0, green: 0, blue: 0}, outline: None}
+Rectangle{width: 80.0, height: 160.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 ## What you learned
@@ -199,4 +200,6 @@ Rectangle{width: 80.0, height: 160.0, fill: Paint{red: 0, green: 0, blue: 0}, ou
   tall.
 
 Next: [Color and place](/book/color-and-place/), where you find out what
-the rest of the program says, and the circle becomes a yellow sun.
+the rest of the program says, and the sand dollar gets its sandy color and
+its place on the canvas. By the end of the book, a narwhal swims
+around collecting them.

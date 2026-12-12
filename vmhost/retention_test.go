@@ -31,7 +31,7 @@ end
 
 group "an Err in setup"
   setup begin
-    n = parse("")?
+    n = try parse("")
     {n:}
   end
 
@@ -43,7 +43,7 @@ end
 
 group "a None in setup"
   setup begin
-    n = find("")?
+    n = try find("")
     {n:}
   end
 
@@ -55,7 +55,7 @@ end
 
 group "an Ok in setup"
   setup begin
-    n = parse("abc")?
+    n = try parse("abc")
     {n:}
   end
 
@@ -149,7 +149,7 @@ end
 
 fn main()
   fn doubled(s: String) -> Result<Int, String>
-    n = parse(s)?
+    n = try parse(s)
     Ok(n * 2)
   end
 

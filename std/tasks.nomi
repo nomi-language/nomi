@@ -1,7 +1,7 @@
 //# Tasks: work running in parallel inside a `concurrent` block.
 //# `Task.spawn` starts one and `Task.await` waits for its value;
 //# `Task.spawn_all` and `Task.await_all` do the same for many at once,
-//# with a bound on how many run together, and `Task.try_await_all` stops
+//# with a bound on how many run together, and `Task.await_all_ok` stops
 //# at the first task that answers `Err`. `Task.race` answers with the
 //# first of several bodies to finish, and `Task.within` with a body's
 //# value if it finishes within a wait. `Task.stream` is a lazy pipeline
@@ -150,14 +150,14 @@ pub host type Task<T>
     /// The first `Err` is the first to arrive, in the order the tasks
     /// finish, not their order in the list, and it is the answer as soon as
     /// it arrives: the tasks still running are canceled, and
-    /// `try_await_all` waits for them to stop before it returns it. A task
+    /// `await_all_ok` waits for them to stop before it returns it. A task
     /// that fails stops the wait as it does in `Task.await_all`: the call
     /// traps with that task's fault as soon as it fails.
     //! answers =
     //!     concurrent
     //!         [1, 2, 3]
     //!         |> Task.spawn_all(fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
-    //!         |> Task.try_await_all()
+    //!         |> Task.await_all_ok()
     //!     end
     //!
     //! assert answers == Err(2)
@@ -166,14 +166,14 @@ pub host type Task<T>
     //!     concurrent
     //!         [1, 3]
     //!         |> Task.spawn_all(fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
-    //!         |> Task.try_await_all()
+    //!         |> Task.await_all_ok()
     //!     end
     //!
     //! assert all_ok == Ok([10, 30])
     //
-    pub fn try_await_all<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<List<U>, E>
-        case PositiveInt.try_from(List.length(tasks))
-            Some(size) -> try_await_each(tasks, size)
+    pub fn await_all_ok<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<List<U>, E>
+        case PositiveInt.option_from(List.length(tasks))
+            Some(size) -> await_each_ok(tasks, size)
             None       -> Ok([])
         end
     end
@@ -210,7 +210,7 @@ pub host type Task<T>
                     max_running: size,
                 )
 
-            first = Receiver.receive(finished.receiver)!
+            first = must Receiver.receive(finished.receiver)
 
             runners
             |> Iter.with_index()
@@ -218,7 +218,7 @@ pub host type Task<T>
             |> Iter.map(.second)
             |> stop_all()
 
-            Task.await(Iter.get(runners, first)!)
+            Task.await(must Iter.get(runners, first))
         end
     end
 
@@ -306,7 +306,7 @@ pub host type Task<T>
     //! // A body that traps is `Failed`, and the program carries on.
     //! failed =
     //!     concurrent
-    //!         task = Task.spawn(fn -> Iter.find([1, 2], &(&1 > 5))!)
+    //!         task = Task.spawn(fn -> must Iter.find([1, 2], &(&1 > 5)))
     //!         Task.outcome(task)
     //!     end
     //!
@@ -434,13 +434,13 @@ fn read_next<U>(
 ) -> (List<(Int, Task<U>)>, Bool)
     number =
         if ordered then
-            (oldest, _) = List.first(window)!
+            (oldest, _) = must List.first(window)
             oldest
         else
-            Receiver.receive(finished)!
+            must Receiver.receive(finished)
         end
 
-    (_, task) = Iter.find(window, fn (n, _) -> n == number)!
+    (_, task) = must Iter.find(window, fn (n, _) -> n == number)
     rest = window |> Iter.reject(fn (n, _) -> n == number) |> Iter.to_list()
     (rest, yield(Task.await(task)))
 end
@@ -461,11 +461,11 @@ fn read_rest?<U>(
     end
 end
 
-// `try_await_all` over tasks that are there. A watcher per task awaits it
+// `await_all_ok` over tasks that are there. A watcher per task awaits it
 // and reports its index from a `defer`, so a task that traps reports too,
 // and the reports arrive in the order the tasks finish. Awaiting a
 // watcher then returns its task's `Result`, or traps with its fault.
-fn try_await_each<U, E>(tasks: List<Task<Result<U, E>>>, size: PositiveInt) -> Result<List<U>, E>
+fn await_each_ok<U, E>(tasks: List<Task<Result<U, E>>>, size: PositiveInt) -> Result<List<U>, E>
     finished = Channel.buffered<NonNegativeInt>(size)
 
     concurrent
@@ -499,8 +499,8 @@ fn read_reports<U, E>(
     if left == 0 then
         Ok(Unit)
     else
-        index = Receiver.receive(finished)!
-        _ = Task.await(Vector.get(watchers, index)!)?
+        index = must Receiver.receive(finished)
+        _ = try Task.await(must Vector.get(watchers, index))
         read_reports(finished, watchers, left - 1)
     end
 end

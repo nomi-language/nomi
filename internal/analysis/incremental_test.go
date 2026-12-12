@@ -32,7 +32,7 @@ import (
 // sequences to small projects declared here (layered imports, phrase
 // catalogs, dispatch, application types) and to a sample of the
 // multi-file corpus directories, every one under NOMI_CORPUS_WALKS=full
-// (about a minute). TestIncrementalMatchesFullForATryFromImpl adds and removes
+// (about a minute). TestIncrementalMatchesFullForAOptionFromImpl adds and removes
 // the `From` impl a `?` in another file converts through.
 // TestIncrementalHarnessCatchesAStaleResult proves a stale
 // recheck fails it. FuzzIncrementalMatchesFull (incremental_fuzz_test.go)

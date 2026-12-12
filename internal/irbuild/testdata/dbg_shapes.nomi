@@ -28,10 +28,10 @@
 // in rt/dbg_test.go.
 //
 // The PIPE rows are the other half. `21 |> double() |> dbg` renders the LEFT
-// operand — the text of the thing piped IN — and `5 |> dbg double()` is the
-// SAME shape because the parser desugars a keyword-prefixed stage into
-// `(5 |> double()) |> dbg`. The formatter re-sugars a pipe, so both render as
-// pipes, and both call one function on one node.
+// operand — the text of the thing piped IN — and `5 |> double() |> dbg` in a
+// binding's value is the SAME shape: a `dbg` in a pipeline is always a stage
+// of its own, so both are a `dbg` stage after `double()`, and both call one
+// function on one node.
 import std::io
 
 struct Rev
@@ -76,7 +76,7 @@ fn main()
     }
     io.print("f=${f.zeta}")
 
-    g = 5 |> dbg double()
+    g = 5 |> double() |> dbg
     io.print("g=${g}")
 
     // A String is its literal, so a multi-line one reads on one line.

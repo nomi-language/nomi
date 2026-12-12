@@ -3,7 +3,7 @@ package vmhost_test
 import "testing"
 
 // A derived FromJson for a validated struct builds the struct through its
-// `try_from` (spec §12 *Derive*, §4 *Subtypes*): fields that break the rule
+// `option_from` (spec §12 *Derive*, §4 *Subtypes*): fields that break the rule
 // are the shape error a subtype's read answers, at the top, in a field, a
 // list element, an anonymous struct, an enum that embeds the struct, and
 // where a field's default completes the value. Fields that keep the rule

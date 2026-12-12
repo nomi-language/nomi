@@ -4,24 +4,27 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"fmt"
 	"sync"
 	"syscall/js"
 
 	"github.com/nomi-language/nomi/internal/stdcanvas"
-	"github.com/nomi-language/nomi/internal/tourpackages"
+	"github.com/nomi-language/nomi/internal/stdio"
+	"github.com/nomi-language/nomi/vmrunner"
 )
 
-// A block that draws runs on its own goroutine, since its main waits for
+// A picture's program runs on its own goroutine, since its main waits for
 // each tick (std::canvas's next_input) and a Go function JavaScript calls
 // must not block. vmrunner's calls_js.go runs a page's calls the same way.
-// nomiDraw starts a block's pictures, each a program on its own canvas,
+// draw starts a block's pictures, each a program on its own canvas,
 // and returns at once; each run reports to the page through the object it
 // was given. The pictures share one clock (stdcanvas.Clock), so their
 // programs pass their ticks together: a goal lesson whose goal moves runs
 // the goal's program beside the reader's, on the reader's input, and
 // compares their frames tick by tick (follow). One block's pictures are
 // live at a time: starting them stops the ones before (their screens'
-// Stop) and waits for them to return before loading the next.
+// Stop) and waits for them to return before starting the next.
 
 // liveRun is a block's drawing runs that have started and not all
 // returned.
@@ -36,15 +39,15 @@ var live *liveRun
 
 // pageScreen is the screen a drawing run draws on: a Browser over the
 // page's canvas, watched to the tick a goal lesson's recording ends
-// (tourpackages.ScreenTicks). For a goal lesson it holds the goal, and
+// (stdcanvas.TourTicks). For a goal lesson it holds the goal, and
 // tells the page how the run compares with it (compare). Beside a goal
 // that moves it holds the comparison of the two programs' frames, which
 // both pictures' frames reach (drawing.judge).
 type pageScreen struct {
 	*stdcanvas.Watch
 	page js.Value
-	// out is the run's output, runSource's buffer, which the screen keeps a
-	// tick at a time (NextInput).
+	// out is the run's output, its standard output and standard error,
+	// which the screen keeps a tick at a time (NextInput).
 	out  *bytes.Buffer
 	goal *stdcanvas.Seen // nil when the run has no goal
 	// beside compares the run's frames with those of the goal's program
@@ -95,7 +98,7 @@ func (s *pageScreen) NextInput() (stdcanvas.Input, bool) {
 // differ, a match once they have been the same through the recording's
 // last tick, and after a match the first difference. A run that ends with
 // none of these told is judged as the doctest judges it, by the goal's
-// recorded frames (comparison), an ending with no later frame as a
+// recorded frames (stdcanvas.Judge), an ending with no later frame as a
 // picture that stops moving.
 func (s *pageScreen) compare(ended bool) {
 	if s.goal == nil {
@@ -104,7 +107,7 @@ func (s *pageScreen) compare(ended bool) {
 	yours, drew := s.Seen()
 	if s.beside != nil {
 		if v, tell := s.beside.Verdict(); tell {
-			s.page.Call("compared", verdict(v, yours.First))
+			s.page.Call("compared", v.Answer(yours.First))
 			return
 		}
 		if !ended || s.beside.End() {
@@ -114,7 +117,7 @@ func (s *pageScreen) compare(ended bool) {
 		return
 	}
 	s.compared = true
-	s.page.Call("compared", comparison(*s.goal, yours))
+	s.page.Call("compared", stdcanvas.Judge(*s.goal, yours).Answer(yours.First))
 }
 
 // shown takes a frame one of the two pictures beside a goal that moves
@@ -125,13 +128,16 @@ func (s *pageScreen) shown(goal bool, tick int, frame stdcanvas.Frame) {
 	s.compare(false)
 }
 
-// drawing is one picture of a block that draws: its program's source, the
-// page's side of its run, its goal, the screen it draws on and the screen
-// its program draws on through it. judge is the reader's screen when the
-// picture is one of the two beside a goal that moves, whose frames it
-// compares, and solution is set for the goal's picture of the two.
+// drawing is one picture of a block that draws: its program's image, the
+// files its run starts with, the page's side of its run, its goal, the
+// screen it draws on and the screen its program draws on through it. judge
+// is the reader's screen when the picture is one of the two beside a goal
+// that moves, whose frames it compares, and solution is set for the goal's
+// picture of the two.
 type drawing struct {
-	src      string
+	image    []byte
+	files    map[string][]byte
+	dir      string
 	page     js.Value
 	goal     *stdcanvas.Seen
 	screen   *stdcanvas.Browser
@@ -143,24 +149,30 @@ type drawing struct {
 
 // draw starts the pictures of a block that draws, args[0], an array of
 //
-//	{ source, context, page, goal?, later? }
+//	{ image, files, dir, context, page, goal?, later? }
 //
 // each a program and the 2D drawing context it draws on (an
-// OffscreenCanvas's, in the worker), on one clock, and answers for each
+// OffscreenCanvas's, in the worker), on one clock. image, files and dir
+// are what the compiler's nomiBuildPicture answers for the program: its
+// image, a Uint8Array, and the files its run starts with, each a
+// Uint8Array by its path from the block's root, in a file system whose
+// working directory is dir under that root (stdio.BlockMemory). It
+// answers for each
 // picture the functions the page calls with what its reader does:
 // key(code, down), pointer(x, y), button(down), letGo(), resize(width,
 // height), pause(), resume(), seek(tick) and stop()
 // (stdcanvas.Browser.Events), or null for a picture that does not start.
 // page is the page's side of a picture's run:
 //
-//	{ presented(tick, output), drawn(), done({ output, error, stage }), compared({ frame, matches, difference, tick }) }
+//	{ presented(tick, output), drawn(), done({ output, error }), compared({ frame, matches, difference, tick }) }
 //
 // presented is called after each frame the program's screen draws, with
 // its tick (stdcanvas.Browser.OnShow) and the output the program wrote at
 // that tick, "" for none (pageScreen.NextInput), drawn once its main has
-// returned (its tests run after), and done with what nomiRun answers for
-// the block, its tests' report included, but for a program that passed
-// ticks, whose output is its last tick's and what it wrote after. pause
+// returned, and done after it with the run's output, its last tick's and
+// what it wrote after for a program that passed ticks, and its failure as
+// the tour shows one (vmrunner.FormatFailure), "" for none. The page
+// hands both to the compiler's nomiPictureEnd, which runs the tests. pause
 // holds the program at its next next_input until resume, seek sets its
 // time and holds it there, which runs main again for an earlier tick
 // (stdcanvas.Browser.Seek, Ended), and stop closes the screen, so the
@@ -172,8 +184,8 @@ type drawing struct {
 // no goal. The run calls compared as soon as it knows how it compares
 // with the goal (pageScreen.compare): once for a goal that stands still,
 // and beside a goal that moves a match and then perhaps a difference. A
-// run that ends with no error before anything was told is compared as it
-// ended, before done.
+// run whose main returns with no error before anything was told is
+// compared as it ended, before done.
 func draw(this js.Value, args []js.Value) any {
 	if len(args) < 1 || args[0].Type() != js.TypeObject {
 		return nil
@@ -190,13 +202,20 @@ func draw(this js.Value, args []js.Value) any {
 			}
 			return v.String(), true
 		}
-		d := &drawing{page: pic.Get("page")}
-		d.src, _ = text("source")
+		d := &drawing{page: pic.Get("page"), image: goBytes(pic.Get("image")), files: map[string][]byte{}}
+		d.dir, _ = text("dir")
+		if files := pic.Get("files"); files.Type() == js.TypeObject {
+			names := js.Global().Get("Object").Call("keys", files)
+			for i := 0; i < names.Length(); i++ {
+				name := names.Index(i).String()
+				d.files[name] = goBytes(files.Get(name))
+			}
+		}
 		if first, ok := text("goal"); ok {
 			later, _ := text("later")
-			want, err := parseGoal(first, later)
+			want, err := stdcanvas.ParseGoal(first, later)
 			if err != nil {
-				d.page.Call("done", result("", err.Error()))
+				d.page.Call("done", map[string]any{"output": "", "error": err.Error()})
 				continue
 			}
 			d.goal = &want
@@ -204,7 +223,7 @@ func draw(this js.Value, args []js.Value) any {
 		d.screen = clock.Browser(pic.Get("context"))
 		d.screen.Record()
 		d.screen.OnShow(d.shown)
-		d.ps = &pageScreen{Watch: stdcanvas.NewWatch(d.screen, tourpackages.ScreenTicks), page: d.page, out: new(bytes.Buffer), goal: d.goal}
+		d.ps = &pageScreen{Watch: stdcanvas.NewWatch(d.screen, stdcanvas.TourTicks), page: d.page, out: new(bytes.Buffer), goal: d.goal}
 		d.events = d.screen.Events()
 		drawings = append(drawings, d)
 		answers[i] = d.events
@@ -277,7 +296,7 @@ func follow(drawings []*drawing) {
 	if reader == nil || len(drawings) < 2 {
 		return
 	}
-	reader.ps.beside = stdcanvas.NewInStep(tourpackages.ScreenTicks)
+	reader.ps.beside = stdcanvas.NewInStep(stdcanvas.TourTicks)
 	for _, d := range drawings {
 		d.judge = reader.ps
 		if d != reader {
@@ -287,38 +306,88 @@ func follow(drawings []*drawing) {
 	}
 }
 
-// run runs the picture's program on its screen, and its tests after, and
-// tells the page how it ended. A seek to an earlier tick runs main again
-// (stdcanvas.Browser.Ended). Its screen is stopped however the run ends,
-// so it leaves the clock and the block's other pictures go on without it,
-// and beside a goal that moves nothing more is compared.
+// run runs the picture's program on its screen and tells the page how it
+// ended. A seek to an earlier tick runs main again
+// (stdcanvas.Browser.Ended), on the same files, as a run of the compiler's
+// would. Its screen is stopped however the run ends, so it leaves the clock
+// and the block's other pictures go on without it, and beside a goal that
+// moves nothing more is compared.
 func (d *drawing) run() {
-	res := runSource(d.src, d.ps.out, d.ps, true, func() {
-		d.screen.Stop()
-		d.page.Call("drawn")
-	}, func() bool {
-		if !d.screen.Ended() {
-			return false
+	files := stdio.BlockMemory(d.dir, d.files)
+	stopped := ""
+	for {
+		err := d.main(files)
+		// Main runs again for a seek back, so it has passed a tick, and
+		// its screen dropped what was written before that tick's input
+		// (pageScreen.NextInput): all out holds is this main's.
+		if d.again() {
+			d.ps.out.Reset()
+			continue
 		}
-		d.ps.Restart()
-		if d.judge != nil {
-			d.judge.beside.Restart()
+		if err != nil {
+			stopped = vmrunner.FormatFailure(err)
 		}
-		return true
-	})
+		break
+	}
 	d.screen.Stop()
-	if res.(map[string]any)["error"] == "" {
+	d.page.Call("drawn")
+	if stopped == "" {
 		d.ps.compare(true)
 	}
 	if d.judge != nil {
 		d.judge.beside.End()
 	}
-	d.page.Call("done", res)
+	d.page.Call("done", map[string]any{"output": d.ps.out.String(), "error": stopped})
 	// The page drops these with the run, and a later call of one would
 	// stop the runtime.
 	for _, fn := range d.events {
 		fn.(js.Func).Release()
 	}
+}
+
+// main boots the picture's program and runs its main once, on its screen
+// and files, its output and standard error to the run's output, and
+// answers how it ended. A panic is the run's failure, with its text.
+func (d *drawing) main(files stdio.Backend) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("%v", r)
+		}
+	}()
+	in, err := vmrunner.Boot(d.image, d.ps.out, d.ps.out, nil, nil, vmrunner.WithDisplay(d.ps), vmrunner.WithFiles(files))
+	if err != nil {
+		return err
+	}
+	if err := in.Main(context.Background()); err != nil {
+		in.Close()
+		return err
+	}
+	return in.Close()
+}
+
+// again answers whether main runs again from its start once it has
+// returned, as a seek back on its screen asks (stdcanvas.Browser.Ended),
+// and readies the screen and the comparison beside a goal that moves for
+// it.
+func (d *drawing) again() bool {
+	if !d.screen.Ended() {
+		return false
+	}
+	d.ps.Restart()
+	if d.judge != nil {
+		d.judge.beside.Restart()
+	}
+	return true
+}
+
+// goBytes is v, a Uint8Array, as bytes, or nil for anything else.
+func goBytes(v js.Value) []byte {
+	if v.Type() != js.TypeObject || !v.InstanceOf(js.Global().Get("Uint8Array")) {
+		return nil
+	}
+	out := make([]byte, v.Get("length").Int())
+	js.CopyBytesToGo(out, v)
+	return out
 }
 
 // still draws args[1], a frame's text (stdcanvas.Frame.Text), on args[0], a

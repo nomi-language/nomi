@@ -9,7 +9,7 @@ formatter for all code, tasks and channels, and a single executable from
 `nomi build`. A Nomi program calls no Go packages of its own: the standard
 library covers what Go's does, and a library that needs native code carries
 it as WebAssembly and runs it through [std::wasm](/reference/wasm/). What
-differs most: values never change, errors pass up with a postfix `?`, and a
+differs most: values never change, errors pass up with `try`, and a
 type implements an interface by saying so.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
@@ -30,7 +30,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `float64(x)` | `Int.to_float(x)`. Nomi's `x as T` converts nothing: it only states a type the value already fits (`[] as List<String>`) |
 | `a / b` panics when `b` is 0, and an `int` wraps on overflow | `/` on two `Int`s and `Int.remainder` take a `NonZeroInt` divisor, so the check for zero comes before the division: a literal other than 0 is one, and so is `b` after `if b == 0 then return ..`. Nomi has no `%` operator: Go's `a % b` is `Int.remainder(a, b)`, with the dividend's sign. An `Int` is exact at any size and never overflows. |
 | `go f()`, `sync.WaitGroup` | `Task.spawn(fn -> f())` inside `concurrent` ... `end`, which waits for its tasks |
-| `errgroup.Group` with `SetLimit(8)` | `Task.spawn_all(xs, f, max_running: 8)`, then `Task.try_await_all`, where the first `Err` cancels the rest, or `Task.await_all` for every result. A batch needs no channel. |
+| `errgroup.Group` with `SetLimit(8)` | `Task.spawn_all(xs, f, max_running: 8)`, then `Task.await_all_ok`, where the first `Err` cancels the rest, or `Task.await_all` for every result. A batch needs no channel. |
 | `context.WithTimeout`, `select` on `time.After`, or the first of several goroutines to answer | `Task.within(wait, fn -> ..)`, `Err(TimedOut)` when the wait runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running and wait for it to stop. |
 | `time.NewTicker(d)` in a `for` loop | `timer.every(d, fn -> ..)`. The wait starts when a run ends, so runs never overlap. It repeats until the program shuts down or its task is canceled. |
 | `make(chan int, 8)`, `close(ch)` | `Channel.buffered<Int>(8)`, a `Sender` and a `Receiver`. Only the sender closes, a send on a closed channel is an `Err` rather than a panic, and `Receiver.iter` reads until the close. A channel with no buffer is `Channel.unbuffered()`. |
@@ -58,7 +58,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 In Go, `func NewPort(n int) (Port, error)` and a comment asking callers to
 use it are a convention: `Port(0)` still compiles. A Nomi `subtype` puts the
 rule in the type. A literal is checked when the program compiles, any other
-value goes through `Port.try_from`, which returns an `Option<Port>`, and a
+value goes through `Port.option_from`, which returns an `Option<Port>`, and a
 `Port` is still an `Int` wherever one is expected. A check the code already
 makes counts too: inside `if n >= 1 and n <= 65535`, `n` is a `Port`. See
 [Validated Types & Subtypes](/validated-types-and-subtypes/).
@@ -78,7 +78,7 @@ fn listen(port: Port) -> String
 end
 
 fn open(n: Int) -> String
-    case Port.try_from(n)
+    case Port.option_from(n)
         Some(port) -> listen(port)
         None       -> "${n} is not a port"
     end
@@ -125,7 +125,7 @@ fn parse_port(text: String) -> Result<Int, String>
     n =
         text
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")?
+        |> try Option.to_result("not a number: ${text}")
 
     if n < 1 or n > 65535 then
         Err("out of range: ${n}")

@@ -45,7 +45,11 @@ end
 
 fn tail(x: List<Int>, y: List<Int>, z: List<Int>) -> List<Int>
     if shorter_than?(y, x) then
-        tail(tail(List.tail(x)!, y, z), tail(List.tail(y)!, z, x), tail(List.tail(z)!, x, y))
+        tail(
+            tail(must List.tail(x), y, z),
+            tail(must List.tail(y), z, x),
+            tail(must List.tail(z), x, y),
+        )
     else
         z
     end

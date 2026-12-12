@@ -461,19 +461,19 @@ fn parse(s: String) -> Result<Int, String>
 end
 
 fn tried(x: Int) -> Result<Int, String>
-    _n = parse(case x
+    _n = try parse(case x
         0 -> return Ok(100)
         _ -> return Err("no")
-    end)?
+    end)
 end
 
 fn tried_arm(s: String) -> Result<Int, String>
-    _n = parse(case s
+    _n = try parse(case s
         "" -> return Err("empty")
         _ ->
-            m = parse(s)?
+            m = try parse(s)
             return Ok(m * 2)
-    end)?
+    end)
 end
 
 fn in_arm(x: Int, y: Int) -> Int

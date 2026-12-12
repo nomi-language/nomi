@@ -12,7 +12,7 @@ import (
 
 // Subtypes at load and at run time (subtypes.go): a literal is
 // checked against each rule of its chain before anything runs, a rule with
-// effects is an error at its declaration, and `try_from` checks a value
+// effects is an error at its declaration, and `option_from` checks a value
 // when the program runs.
 
 const subtypeChecksSrc = `import
@@ -144,7 +144,7 @@ func TestSubtype_LiteralsAreCheckedWhenTheProgramIsCompiled(t *testing.T) {
 			"this Run<Int> literal breaks its rule: `fn xs -> List.length(xs) <= 3` is false"},
 		{"    ms: List<Many<PositiveInt>> = [[1], [0]]\n    io.inspect(ms)\n",
 			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
-		{"    c = Port.try_from(1) == None\n    n: NonNegativeInt = if c then 1 else -1\n    io.inspect(n)\n",
+		{"    c = Port.option_from(1) == None\n    n: NonNegativeInt = if c then 1 else -1\n    io.inspect(n)\n",
 			"-1 is not a NonNegativeInt: `fn n -> n >= 0` is false"},
 	} {
 		ds := literalDiagnostics(t, subtypeChecksSrc+"fn main()\n"+tc.body+"end\n")
@@ -189,7 +189,7 @@ func TestSubtype_RangeSubtypesCheckBoundsThatMustAgree(t *testing.T) {
 }
 
 // A range's parts read the same for every element type, a range computed
-// when the program runs goes through try_from, and clamp and random take
+// when the program runs goes through option_from, and clamp and random take
 // the range subtypes: an unbounded range clamps only below, and a range
 // with a NaN end is no ClosedRange.
 func TestSubtype_RangeSubtypesRunOverTheirParts(t *testing.T) {
@@ -210,15 +210,15 @@ fn main()
     v1 = Version{major: 1}
     v3 = Version{major: 3}
     io.inspect(Range.stop(v1..=v3))
-    io.inspect(Version.clamp(Version{major: 9}, ClosedRange.try_from(v1..=v3)!))
-    io.inspect(ClosedRange.try_from(v3..=v1))
+    io.inspect(Version.clamp(Version{major: 9}, must ClosedRange.option_from(v1..=v3)))
+    io.inspect(ClosedRange.option_from(v3..=v1))
     io.inspect((Int.clamp(-4, Range.from(0)), Int.clamp(40, Range.from(0)), Int.clamp(40, 0..=11)))
-    io.inspect(ClosedRange.try_from(0.0..=Float.nan()))
-    io.inspect(BoundedRange.try_from(0.0..1.0))
-    io.inspect(BoundedRange.try_from(Range.from(1)))
+    io.inspect(ClosedRange.option_from(0.0..=Float.nan()))
+    io.inspect(BoundedRange.option_from(0.0..1.0))
+    io.inspect(BoundedRange.option_from(Range.from(1)))
     n = 3
-    io.inspect(BoundedRange.try_from(n..n))
-    (x, _) = Generator.step(Generator.int(BoundedRange.try_from(n..=n)!), Seed.from_int(1))
+    io.inspect(BoundedRange.option_from(n..n))
+    (x, _) = Generator.step(Generator.int(must BoundedRange.option_from(n..=n)), Seed.from_int(1))
     io.inspect(x)
     io.inspect(Iter.map([1..=2, 5..9], Range.start) |> Iter.to_list())
 end
@@ -237,7 +237,7 @@ end
 }
 
 // A subtype a listed std module declares (std::process's ExitCode) is lowered
-// with the listed modules, which name its `try_from` by its impl block, as a
+// with the listed modules, which name its `option_from` by its impl block, as a
 // program's own are (irbuild's implFuncLink): its literals are checked as a
 // shared module's are, in a field and an argument alike.
 func TestSubtype_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
@@ -260,7 +260,7 @@ func TestSubtype_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
 }
 
 // A literal of a generic subtype another file declares is checked through
-// that declaration's `try_from`, whatever the literal's file names: a file
+// that declaration's `option_from`, whatever the literal's file names: a file
 // that imports only a function taking the subtype checks its literal
 // arguments, an import of the subtype's name alone for them is unused, and
 // a file declaring its own type of the same name still checks against the
@@ -275,7 +275,7 @@ func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 		"end\n" +
 		"\n" +
 		"pub fn first(xs: Many<Int>) -> Int\n" +
-		"    Iter.first(xs)!\n" +
+		"    must Iter.first(xs)\n" +
 		"end\n" +
 		"\n" +
 		"pub fn top<T>(xs: Asc<T>) -> Option<T> where T: Comparable\n" +
@@ -332,14 +332,14 @@ func TestSubtype_AGenericSubtypesLiteralNeedsNoNameInScope(t *testing.T) {
 // test block, and a validated type, generic or not, built through an
 // alias. Each main file's own type has a rule the literal breaks where the
 // other file's holds, or holds where the other file's breaks, so a check
-// run through the local type's `try_from` fails the case.
+// run through the local type's `option_from` fails the case.
 func TestSubtype_ALiteralKeepsItsTypesRuleBesideALocalTypeOfItsName(t *testing.T) {
 	const many = "pub subtype Many<T> List<T>\n" +
 		"    when fn xs -> List.length(xs) > 1\n" +
 		"end\n" +
 		"\n" +
 		"pub fn first(xs: Many<Int>) -> Int\n" +
-		"    Iter.first(xs)!\n" +
+		"    must Iter.first(xs)\n" +
 		"end\n"
 	const code = "pub type Code Int\n    when fn n -> n > 1\nend\n\npub fn f(c: Code) -> Code\n    c\nend\n"
 	const pair = "pub type Pair<T> List<T>\n" +
@@ -476,21 +476,21 @@ func TestSubtype_ARuleThatCannotBeEvaluated(t *testing.T) {
 		"    when spin?\n" +
 		"end\n" +
 		"subtype Trapping Int\n" +
-		"    when fn n -> 10 / NonZeroInt.try_from(n)! > 1\n" +
+		"    when fn n -> 10 / must NonZeroInt.option_from(n) > 1\n" +
 		"end\n" +
 		"subtype Padded String\n" +
 		"    when fn s -> String.length(String.repeat(s, 2)) < 10\n" +
 		"end\n" +
 		"\n"
 	for _, tc := range []struct{ body, want string }{
-		{"    io.inspect(Noisy.try_from(1))\n",
+		{"    io.inspect(Noisy.option_from(1))\n",
 			"the rule of Noisy has effects (loud? calls io.print): a rule is a pure function of the value it checks"},
 		{"    p: Padded = \"ab\"\n    io.inspect(p)\n",
 			"the rule of Padded calls a function whose cost grows with its argument (lambda calls strings.String.repeat): a rule must be bounded"},
 		{"    s: Slow = 1\n    io.inspect(s)\n",
 			"1 cannot be checked as a Slow when the program is compiled: its rule `spin?` did not finish within 1000000 steps"},
 		{"    t: Trapping = 0\n    io.inspect(t)\n",
-			"0 is not a Trapping: Trapping's rule `fn n -> 10 / NonZeroInt.try_from(n)! > 1` failed: "},
+			"0 is not a Trapping: Trapping's rule `fn n -> 10 / must NonZeroInt.option_from(n) > 1` failed: "},
 	} {
 		ds := literalDiagnostics(t, decls+"fn main()\n"+tc.body+"end\n")
 		found := false
@@ -507,7 +507,7 @@ func TestSubtype_ARuleThatCannotBeEvaluated(t *testing.T) {
 
 // A generic subtype's rule is checked for effects at its declaration,
 // as a non-generic one's is, whether or not any literal of it is checked
-// or its `try_from` called: each is reported once, at its `when`, and a
+// or its `option_from` called: each is reported once, at its `when`, and a
 // literal of it is not reported again. A pure one is no error.
 func TestSubtype_AGenericRuleWithEffectsIsAnErrorAtItsDeclaration(t *testing.T) {
 	const src = "import std::io\n" +
@@ -669,8 +669,8 @@ func TestSubtype_AGenericRuleOverPureImplsIsAccepted(t *testing.T) {
 		"end\n"+
 		"\n"+
 		"fn main()\n"+
-		"    io.inspect(Shown.try_from([Quiet{n: 1}]) |> Option.some?())\n"+
-		"    io.inspect(Sorted.try_from([Quiet{n: 2}, Quiet{n: 1}]) |> Option.some?())\n"+
+		"    io.inspect(Shown.option_from([Quiet{n: 1}]) |> Option.some?())\n"+
+		"    io.inspect(Sorted.option_from([Quiet{n: 2}, Quiet{n: 1}]) |> Option.some?())\n"+
 		"    s: Sorted<Int> = [1, 2]\n"+
 		"    io.inspect(s)\n"+
 		"end\n")
@@ -740,16 +740,16 @@ func TestSubtype_ARuleMayCallStdsPureParsers(t *testing.T) {
 	}
 }
 
-func TestSubtype_TryFromChecksTheChainWhenTheProgramRuns(t *testing.T) {
+func TestSubtype_OptionFromChecksTheChainWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", subtypeChecksSrc+`fn main()
-    io.inspect(Probability.try_from(0.25))
-    io.inspect(Probability.try_from(1.25))
-    io.inspect(Probability.try_from(-0.25))
-    io.inspect(Port.try_from(8080))
-    io.inspect(PositiveInt.try_from(0))
+    io.inspect(Probability.option_from(0.25))
+    io.inspect(Probability.option_from(1.25))
+    io.inspect(Probability.option_from(-0.25))
+    io.inspect(Port.option_from(8080))
+    io.inspect(PositiveInt.option_from(0))
     io.inspect(per_slot(10, 3))
-    io.inspect(Span.try_from({low: 2, high: 1}))
-    io.inspect(Span.try_from({low: 1, high: 2}))
+    io.inspect(Span.option_from({low: 2, high: 1}))
+    io.inspect(Span.option_from({low: 1, high: 2}))
     q: Probability = 0.5
     io.inspect(chance(q))
     xs: List<Probability> = [0.1, 0.2]
@@ -801,14 +801,14 @@ end
 	}
 }
 
-// TestSubtype_ARuleThatTrapsIsFalseWhenTheProgramRuns: `try_from` is
+// TestSubtype_ARuleThatTrapsIsFalseWhenTheProgramRuns: `option_from` is
 // None for a value whose rule traps, up the chain too, and the program goes
 // on; a trap outside a rule still stops it.
 func TestSubtype_ARuleThatTrapsIsFalseWhenTheProgramRuns(t *testing.T) {
 	p, err := LoadSource("main", `import std::io
 
 subtype Ratio Int
-    when fn n -> 10 / NonZeroInt.try_from(n)! > 1
+    when fn n -> 10 / must NonZeroInt.option_from(n) > 1
 end
 
 subtype SmallRatio Ratio
@@ -818,17 +818,17 @@ end
 struct Fraction
     top:    Int
     bottom: Int
-    when fn f -> f.top / NonZeroInt.try_from(f.bottom)! < 1
+    when fn f -> f.top / must NonZeroInt.option_from(f.bottom) < 1
 end
 
 fn main()
-    io.inspect(Ratio.try_from(0))
-    io.inspect(Ratio.try_from(2))
-    io.inspect(SmallRatio.try_from(0))
-    io.inspect(SmallRatio.try_from(3))
-    io.inspect(Fraction.try_from({top: 1, bottom: 0}))
+    io.inspect(Ratio.option_from(0))
+    io.inspect(Ratio.option_from(2))
+    io.inspect(SmallRatio.option_from(0))
+    io.inspect(SmallRatio.option_from(3))
+    io.inspect(Fraction.option_from({top: 1, bottom: 0}))
     zero = Iter.sum([0])
-    io.inspect(10 / NonZeroInt.try_from(zero)!)
+    io.inspect(10 / must NonZeroInt.option_from(zero))
 end
 `)
 	if err != nil {
@@ -846,7 +846,7 @@ end
 }
 
 // A literal whose check the builder cannot find is an internal error at the
-// literal, naming the subtype and the `try_from` it looked for, never a
+// literal, naming the subtype and the `option_from` it looked for, never a
 // literal let through unchecked: the builder is made to miss the check
 // (irbuild.PlantMissingSubtypeCheckForTest), as a linkage name built
 // wrong did for a listed std module's ExitCode. A rule the program
@@ -864,21 +864,21 @@ func TestSubtype_ALiteralWhoseCheckIsMissingIsAnInternalError(t *testing.T) {
 		{"a program's subtype", "Port",
 			"subtype Port Int\n    when fn p -> p >= 1\nend\n\nfn main()\n    p: Port = 80\n    dbg p\nend\n",
 			[]want{
-				{2, 5, "internal: the check of Port's rule could not be found (Port.try_from)"},
-				{6, 15, "internal: the check for this Port literal could not be found (Port.try_from)"},
+				{2, 5, "internal: the check of Port's rule could not be found (Port.option_from)"},
+				{6, 15, "internal: the check for this Port literal could not be found (Port.option_from)"},
 			}},
 		{"a listed std module's subtype", "ExitCode",
 			"import std::process.Exit\n\nfn main() -> Result<Unit, Exit>\n    Err(Exit{code: 3})\nend\n",
-			[]want{{4, 20, "internal: the check for this ExitCode literal could not be found (std/process.ExitCode.try_from)"}}},
+			[]want{{4, 20, "internal: the check for this ExitCode literal could not be found (std/process.ExitCode.option_from)"}}},
 		{"a parent's rule", "NonNegativeInt",
 			"fn main()\n    n: PositiveInt = 5\n    dbg n\nend\n",
-			[]want{{2, 22, "internal: the check for this PositiveInt literal could not be found (std/int.NonNegativeInt.try_from)"}}},
+			[]want{{2, 22, "internal: the check for this PositiveInt literal could not be found (std/int.NonNegativeInt.option_from)"}}},
 		{"a subtype of a tuple, by a tuple and by its elements", "Asc",
 			"subtype Asc (Int, Int)\n    when fn p -> p.first <= p.second\nend\n\nfn main()\n    a: Asc = (1, 2)\n    dbg a\n    dbg Asc(3, 4)\nend\n",
 			[]want{
-				{2, 5, "internal: the check of Asc's rule could not be found (Asc.try_from)"},
-				{6, 14, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
-				{8, 9, "internal: the check for this Asc literal could not be found (Asc.try_from)"},
+				{2, 5, "internal: the check of Asc's rule could not be found (Asc.option_from)"},
+				{6, 14, "internal: the check for this Asc literal could not be found (Asc.option_from)"},
+				{8, 9, "internal: the check for this Asc literal could not be found (Asc.option_from)"},
 			}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -973,7 +973,7 @@ func TestSubtype_EveryFormOfLiteralIsChecked(t *testing.T) {
 }
 
 // A validated type's rule is checked for effects at its `when` whether or
-// not anything builds one, as a subtype's is: its `try_from` is its TryFrom
+// not anything builds one, as a subtype's is: its `option_from` is its OptionFrom
 // impl's, which the builder names with the interface's arguments.
 func TestSubtype_AValidatedTypesRuleWithEffectsIsAnError(t *testing.T) {
 	const src = "import std::io\n" +
@@ -1066,10 +1066,10 @@ func TestSubtype_ARuleOverIntsReachesNoEquatableOfTheProgram(t *testing.T) {
 
 	for _, tc := range []struct{ rule, use, want string }{
 		{"subtype Scored Score\n    when fn s -> s != Score{points: 0}\nend\n\n",
-			"    io.inspect(Scored.try_from(Score{points: 1}))\n",
+			"    io.inspect(Scored.option_from(Score{points: 1}))\n",
 			"the rule of Scored has effects (Equatable.equal? for Score calls io.print): a rule is a pure function of the value it checks"},
 		{"subtype Unique List<Score>\n    when fn xs -> Iter.count(Iter.to_set(xs)) == List.length(xs)\nend\n\n",
-			"    io.inspect(Unique.try_from([Score{points: 1}]))\n",
+			"    io.inspect(Unique.option_from([Score{points: 1}]))\n",
 			"the rule of Unique has effects (Equatable.equal? for Score calls io.print): a rule is a pure function of the value it checks"},
 	} {
 		ds := literalDiagnostics(t, decls+tc.rule+"fn main()\n"+tc.use+"end\n")
@@ -1092,7 +1092,7 @@ func TestSubtype_ARuleReachesOnlyTheDisplayOfTypesItRenders(t *testing.T) {
 		"derive Display for Point\n\n"
 	p, err := LoadSource("main", decls+
 		"subtype Shown Point\n    when fn p -> \"${(p, 1)}\" != \"\"\nend\n\n"+
-		"fn main()\n    io.inspect(Shown.try_from(Point{x: 1}))\nend\n")
+		"fn main()\n    io.inspect(Shown.option_from(Point{x: 1}))\nend\n")
 	if err != nil {
 		t.Fatalf("the program does not load: %v", err)
 	}
@@ -1106,7 +1106,7 @@ func TestSubtype_ARuleReachesOnlyTheDisplayOfTypesItRenders(t *testing.T) {
 
 	ds := literalDiagnostics(t, decls+
 		"subtype Shown Point\n    when fn p -> \"${(p, Loud{n: p.x})}\" != \"\"\nend\n\n"+
-		"fn main()\n    io.inspect(Shown.try_from(Point{x: 1}))\nend\n")
+		"fn main()\n    io.inspect(Shown.option_from(Point{x: 1}))\nend\n")
 	const want = "the rule of Shown has effects (Display.to_string for Loud calls io.print): a rule is a pure function of the value it checks"
 	if len(ds) != 1 || ds[0].Message != want || ds[0].Code != InvalidSubtypeCode {
 		t.Errorf("a rule that renders a Loud: diagnostics = %v, want one reading %q", ds, want)

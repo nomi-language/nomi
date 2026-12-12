@@ -40,16 +40,16 @@ fn shout(s: String) -> String
 end
 
 fn piped_check() -> Result<Bool, AssertionFailure>
-    found = testing.check(
+    found = try testing.check(
         "Ada Lovelace"
         |> String.contains?("Grace")
-    )?
+    )
 
     Ok(found)
 end
 
 fn unpiped_check() -> Result<Bool, AssertionFailure>
-    found = testing.check(String.contains?("Ada Lovelace", "Grace"))?
+    found = try testing.check(String.contains?("Ada Lovelace", "Grace"))
 
     Ok(found)
 end

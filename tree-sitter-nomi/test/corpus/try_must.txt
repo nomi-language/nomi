@@ -1,0 +1,419 @@
+================================================================================
+A prefix try
+================================================================================
+
+once a = try parse(text)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (call_expression
+        (identifier)
+        (identifier)))))
+
+================================================================================
+A prefix must
+================================================================================
+
+once a = must Iter.first(xs)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (unwrap_expression
+      (call_expression
+        (field_access
+          (type_identifier)
+          (identifier))
+        (identifier)))))
+
+================================================================================
+A try binds tighter than arithmetic and looser than a field read
+================================================================================
+
+once b = try load().name + 1
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (binary_expression
+      (try_expression
+        (field_access
+          (call_expression
+            (identifier))
+          (identifier)))
+      (integer))))
+
+================================================================================
+A try on a name
+================================================================================
+
+once c = try acc
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (identifier))))
+
+================================================================================
+A try stage in a pipe
+================================================================================
+
+once d = text |> try parse() |> connect(timeout)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (pipe_expression
+        (identifier)
+        (try_expression
+          (call_expression
+            (identifier))))
+      (call_expression
+        (identifier)
+        (identifier)))))
+
+================================================================================
+A must stage negated
+================================================================================
+
+once e = xs |> not must Iter.empty?()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (unary_expression
+        (unwrap_expression
+          (call_expression
+            (field_access
+              (type_identifier)
+              (identifier))))))))
+
+================================================================================
+A try binds tighter than a pipe
+================================================================================
+
+once b = try a() |> b()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (try_expression
+        (call_expression
+          (identifier)))
+      (call_expression
+        (identifier)))))
+
+================================================================================
+A try on a parenthesized field chain
+================================================================================
+
+once c = try (a.b.c)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (paren_expression
+        (field_access
+          (field_access
+            (identifier)
+            (identifier))
+          (identifier))))))
+
+================================================================================
+try_send is a plain identifier
+================================================================================
+
+once e = try_send(c)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (call_expression
+      (identifier)
+      (identifier))))
+
+================================================================================
+A field of the payload
+================================================================================
+
+once h = (try load()).name
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (field_access
+      (paren_expression
+        (try_expression
+          (call_expression
+            (identifier))))
+      (identifier))))
+
+================================================================================
+A must over a try
+================================================================================
+
+once i = must (try load())
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (unwrap_expression
+      (paren_expression
+        (try_expression
+          (call_expression
+            (identifier)))))))
+
+================================================================================
+A try then stage
+================================================================================
+
+once j = x |> try then fn v -> f(v)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (try_expression
+        (then_stage
+          (lambda
+            (lambda_parameter
+              (identifier))
+            (call_expression
+              (identifier)
+              (identifier))))))))
+
+================================================================================
+A must then stage with a capture
+================================================================================
+
+once j2 = x |> must then &f(&1)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (unwrap_expression
+        (then_stage
+          (capture
+            (call_expression
+              (identifier)
+              (placeholder))))))))
+
+================================================================================
+A try case stage
+================================================================================
+
+once j3 = x |> try case
+    _ -> f()
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (try_expression
+        (case_expression
+          (guard_branch
+            (identifier)
+            (call_expression
+              (identifier))))))))
+
+================================================================================
+A must if stage
+================================================================================
+
+once j4 = x |> must if then f() else g()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (unwrap_expression
+        (pipe_if_expression
+          (call_expression
+            (identifier))
+          (call_expression
+            (identifier)))))))
+
+================================================================================
+A try if stage with a condition
+================================================================================
+
+once j5 = x |> try if ok?() then f() else g()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (identifier)
+      (try_expression
+        (if_expression
+          (call_expression
+            (identifier))
+          (call_expression
+            (identifier))
+          (call_expression
+            (identifier)))))))
+
+================================================================================
+A ? after a name is the name's
+================================================================================
+
+once k = found?
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (identifier)))
+
+================================================================================
+A try on a call of a name that ends in ?
+================================================================================
+
+once l = try ok?(x)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (try_expression
+      (call_expression
+        (identifier)
+        (identifier)))))
+
+================================================================================
+A ? after a field name is the name's
+================================================================================
+
+once o = user.admin?
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (field_access
+      (identifier)
+      (identifier))))
+
+================================================================================
+A must on a name, and != compares with a name that ends in ?
+================================================================================
+
+once p = must found != ready?
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (binary_expression
+      (unwrap_expression
+        (identifier))
+      (identifier))))
+
+================================================================================
+A must on a field, then a field of the payload
+================================================================================
+
+once city = (must user.address).city
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (field_access
+      (paren_expression
+        (unwrap_expression
+          (field_access
+            (identifier)
+            (identifier))))
+      (identifier))))
+
+================================================================================
+A must stage
+================================================================================
+
+once n = "4" |> must String.to_int()
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (pipe_expression
+      (string
+        (string_content))
+      (unwrap_expression
+        (call_expression
+          (field_access
+            (type_identifier)
+            (identifier)))))))
+
+================================================================================
+Not equal and negation keep their meaning
+================================================================================
+
+once d = a != must b and not must c
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (once_binding
+    (identifier)
+    (binary_expression
+      (binary_expression
+        (identifier)
+        (unwrap_expression
+          (identifier)))
+      (unary_expression
+        (unwrap_expression
+          (identifier))))))

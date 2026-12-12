@@ -8,9 +8,9 @@ import (
 
 // A help that says how to build a value names only forms the file can
 // write. Outside an opaque type's file its call form, its literal, its
-// variants and its `try_from` are that file's, so every such help points at
+// variants and its `option_from` are that file's, so every such help points at
 // the functions the file exports, and a type built from an opaque type is
-// helped with its own `try_from` on a value one of them answered. One rule
+// helped with its own `option_from` on a value one of them answered. One rule
 // answers them all (opaqueBuildHelp).
 
 const opaqueHelpLib = `pub opaque type Meters Int end
@@ -96,15 +96,15 @@ func TestOpaqueHelp_NamesOnlyFormsTheFileCanWrite(t *testing.T) {
 			[][2]string{{"`Status` is an enum, not a struct, so a struct literal cannot build it", fmt.Sprintf(opaque, "Status")}}},
 		{"a struct literal headed by a subtype of an opaque type", "m", "    _a = Far{value: 1}\n",
 			[][2]string{{"`Far` is a subtype of Meters, not a struct, so a struct literal cannot build it",
-				"Far is a subtype of Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Far.try_from(...)`"}}},
+				"Far is a subtype of Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Far.option_from(...)`"}}},
 		{"a struct literal headed by a type built from an opaque type", "m", "    _a = Mine{value: 1}\n",
 			[][2]string{{"`Mine` is a distinct type, not a struct, so a struct literal cannot build it",
-				"Mine is built from a Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Mine.try_from(...)`"}}},
+				"Mine is built from a Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Mine.option_from(...)`"}}},
 		{"a struct literal headed by a type the file builds", "m", "    _a = Ours{value: 1}\n",
 			[][2]string{{"`Ours` is a distinct type, not a struct, so a struct literal cannot build it", "build one with `Ours(...)`"}}},
 		{"a value of the opaque type where a type built from it is expected", "m", "    _a: Mine = m\n",
 			[][2]string{{"type mismatch: expected Mine, got Meters",
-				"Mine is built from a Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Mine.try_from(...)`"}}},
+				"Mine is built from a Meters, which is opaque outside `lib.nomi`: get a Meters from a function that file exports, and check it with `Mine.option_from(...)`"}}},
 		{"an opaque enum named as a value", "m", "    _a = Status\n",
 			[][2]string{{"`Status` is a type, not a value", fmt.Sprintf(opaque, "Status")}}},
 		{"an opaque enum called", "m", "    _a = Status(1)\n",
@@ -180,9 +180,9 @@ end
 }
 
 // What the helps name checks: a value a function of the opaque type's file
-// answered, given to the `try_from` of a type built from it.
+// answered, given to the `option_from` of a type built from it.
 func TestOpaqueHelp_WhatTheHelpNamesChecks(t *testing.T) {
-	main := fmt.Sprintf(opaqueHelpHead, "m", "    _a = Mine.try_from(m)\n    _b = Far.try_from(m)\n")
+	main := fmt.Sprintf(opaqueHelpHead, "m", "    _a = Mine.option_from(m)\n    _b = Far.option_from(m)\n")
 	if _, errs := opaqueProject(t, map[string]string{"lib.nomi": opaqueHelpLib, "main.nomi": main}); len(errs) != 0 {
 		t.Fatalf("the checker rejects the forms the helps name: %v", errs)
 	}

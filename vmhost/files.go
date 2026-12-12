@@ -58,21 +58,10 @@ func blockFiles(project virtualproject.Project) *MemoryFiles {
 }
 
 // projectFiles is files, by their paths from a block's root, under `/work`,
-// with the working directory at the block's project.
+// with the working directory at the block's project (stdio.BlockMemory).
 func projectFiles(project virtualproject.Project, files map[string]string) *MemoryFiles {
-	if project.Dir == "" {
-		return NewMemoryFiles(DataFileBytes(files))
-	}
-	m := stdio.NewMemory("/work/" + project.Dir)
-	paths := make([]string, 0, len(files))
-	for p := range files {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
-	for _, p := range paths {
-		m.Put("/work/"+p, []byte(files[p]))
-	}
-	return &MemoryFiles{backendFiles: backendFiles{m}, m: m, root: "/work"}
+	m := stdio.BlockMemory(project.Dir, DataFileBytes(files))
+	return &MemoryFiles{backendFiles: backendFiles{m}, m: m, root: stdio.BlockRoot}
 }
 
 // Files is every file it holds now, by path: relative to `/work` for one

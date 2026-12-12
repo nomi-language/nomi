@@ -28,6 +28,7 @@ import (
 	"github.com/nomi-language/nomi/internal/frontend"
 	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
+	"github.com/nomi-language/nomi/internal/stdcanvas"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/tourpackages"
 	"github.com/nomi-language/nomi/internal/virtualproject"
@@ -292,14 +293,14 @@ func vmOpenProgram(path string, out, errOut io.Writer) (*vm.Machine, *ir.Module,
 
 // asTourBlock is m as a staged tour block at path runs, as the tour's
 // recorded runs run it: over its data files (tourFiles), drawing on the
-// screen of every recorded run (tourpackages.Screen). A program that is no
+// screen of every recorded run (stdcanvas.TourScreen). A program that is no
 // staged block is m.
 func asTourBlock(m *vm.Machine, path string) *vm.Machine {
 	files := tourFiles(path)
 	if files == nil {
 		return m
 	}
-	return m.WithFiles(files).WithDisplay(tourpackages.Screen())
+	return m.WithFiles(files).WithDisplay(stdcanvas.TourScreen())
 }
 
 // programLocales is the CLDR data prog runs with, as vmhost gives it: the

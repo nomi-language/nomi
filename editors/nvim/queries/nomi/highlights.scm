@@ -151,6 +151,8 @@
 "typealias" @keyword.type
 "in" @keyword
 "is" @keyword
+"must" @keyword.exception
+"try" @keyword.exception
 "not" @keyword
 "or" @keyword
 "and" @keyword
@@ -679,12 +681,6 @@
   name: (type_identifier) @constant)
 (once_binding
   name: (identifier) @constant)
-
-; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
-; does, and a postfix `?` (`parse(s)?`) can return from it, as `return`
-; does, so both read as keywords.
-(question) @keyword.exception
-(bang) @keyword
 
 ; A name that ends in `?` after a type's name is a function that returns
 ; Bool, read as a value: `Iter.filter(xs, Int.even?)`. A bare one

@@ -102,17 +102,17 @@ func TestSubtypeJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
 		"\n"
 	for _, tc := range []struct{ name, body, want, at string }{
 		{"a subtype and its base", "    j = if c then nn else i\n    _ = (count(j), nz)",
-			"argument 1: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "j"},
+			"argument 1: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "j"},
 		{"siblings", "    _ = (nonzero(if c then nn else nz), i)",
-			"argument 1: expected NonZeroInt, got Int\nhelp: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not", "if c then nn else nz"},
+			"argument 1: expected NonZeroInt, got Int\nhelp: NonZeroInt is a subtype of Int; check the value with `NonZeroInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n != 0` and `None` when not", "if c then nn else nz"},
 		{"the expected type checks each branch", "    n: NonNegativeInt = if c then nn else i\n    _ = (n, nz)",
-			"type mismatch: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "if c then nn else i"},
+			"type mismatch: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "if c then nn else i"},
 		{"a parameter a function argument takes", "    _ = (apply(count, i), nz)",
-			"argument 2: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.try_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "i"},
+			"argument 2: expected NonNegativeInt, got Int\nhelp: NonNegativeInt is a subtype of Int; check the value with `NonNegativeInt.option_from(...)`, which is `Some` when it satisfies `fn n -> n >= 0` and `None` when not", "i"},
 		{"different bases", "    s: NonEmptyString = \"a\"\n    v = if c then nn else s\n    _ = (v, nz, i)",
 			"if/else branch type mismatch: then is NonNegativeInt, else is NonEmptyString", "s"},
 		{"a subtype with no rule of its own", "    _ = (both(i), nn, nz)",
-			"argument 1: expected Both, got Int\nhelp: Both is a subtype of NonNegativeInt and NonZeroInt; check the value with `Both.try_from(...)`, which is `Some` when it is each of NonNegativeInt and NonZeroInt, and `None` when not", "i"},
+			"argument 1: expected Both, got Int\nhelp: Both is a subtype of NonNegativeInt and NonZeroInt; check the value with `Both.option_from(...)`, which is `Some` when it is each of NonNegativeInt and NonZeroInt, and `None` when not", "i"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := decls + "fn main()\n    c = True\n    nn: NonNegativeInt = 1\n    nz: NonZeroInt = -1\n    i = int_of(c)\n" + tc.body + "\nend\n"
@@ -123,7 +123,7 @@ func TestSubtypeJoin_NoNearerThanTheSharedAncestor(t *testing.T) {
 }
 
 // Std's lengths, sizes, counts and indices are NonNegativeInts (spec §4
-// *Literals, `try_from` and `unchecked`*), so each passes where one is
+// *Literals and `option_from`*), so each passes where one is
 // expected, and a literal or a lambda's computed result beside one is an
 // Int: a later argument, a range's other endpoint, an accumulator a lambda
 // computes.

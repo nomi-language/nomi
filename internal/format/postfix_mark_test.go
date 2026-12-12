@@ -2,41 +2,26 @@ package format
 
 import "testing"
 
-// A parenthesized `_` under a postfix `!` or `?` keeps its parentheses:
-// `(_)!` parses, and `_!` does not.
-func TestFormat_UnderscoreKeepsItsParenthesesUnderAMark(t *testing.T) {
-	for name, src := range map[string]string{
-		"unwrap":         "fn main()\n    f((_)!)\nend\n",
-		"unwrap, called": "fn main()\n    f((_)!(0))\nend\n",
-		"try":            "fn main()\n    f((_)?)\nend\n",
+// A parenthesized `_` under `must` or `try` is written with no
+// parentheses: `must (_)` is `must _`.
+func TestFormat_AnUnderscoreUnderAKeywordLosesItsParentheses(t *testing.T) {
+	for _, c := range []struct{ src, want string }{
+		{"fn main()\n    f(must (_))\nend\n", "fn main()\n    f(must _)\nend\n"},
+		{"fn main()\n    f((must (_))(0))\nend\n", "fn main()\n    f((must _)(0))\nend\n"},
+		{"fn main()\n    f(try (_))\nend\n", "fn main()\n    f(try _)\nend\n"},
+		{"fn main()\n    f(must ((_)))\nend\n", "fn main()\n    f(must _)\nend\n"},
 	} {
-		t.Run(name, func(t *testing.T) {
-			got, err := Format(src)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got != src {
-				t.Fatalf("got:\n%s\nwant:\n%s", got, src)
-			}
-		})
-	}
-	got, err := Format("fn main()\n    f(((_))!)\nend\n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "fn main()\n    f((_)!)\nend\n"; got != want {
-		t.Errorf("doubled parentheses: got:\n%s\nwant:\n%s", got, want)
+		formatsKeepingMeaning(t, c.src, c.want)
 	}
 }
 
-// A postfix mark follows a string of several lines on the string's last
-// line, so the parentheses the formatter drops around the string leave a
-// mark the parser reads.
-func TestFormat_AMarkFollowsAStringOfSeveralLines(t *testing.T) {
-	for _, mark := range []string{"!", "?"} {
-		src := "fn main()\n    x = (\n        \"\"\"\n        a\n        \"\"\"\n    )" + mark + "\n\n    dbg x\nend\n"
-		want := "fn main()\n    x = \"\"\"\n        a\n        \"\"\"" + mark + "\n\n    dbg x\nend\n"
-		t.Run(mark, func(t *testing.T) {
+// A keyword before a parenthesized string of several lines is written
+// before the string, and the parentheses go.
+func TestFormat_AKeywordBeforeAStringOfSeveralLines(t *testing.T) {
+	for _, word := range []string{"must", "try"} {
+		src := "fn main()\n    x = " + word + " (\n        \"\"\"\n        a\n        \"\"\"\n    )\n\n    dbg x\nend\n"
+		want := "fn main()\n    x = " + word + " \"\"\"\n        a\n        \"\"\"\n\n    dbg x\nend\n"
+		t.Run(word, func(t *testing.T) {
 			formatsKeepingMeaning(t, src, want)
 		})
 	}

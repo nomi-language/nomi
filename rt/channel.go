@@ -140,7 +140,7 @@ type ChannelClosed struct{}
 // std declares capacity a PositiveInt rather than aliasing 0 to the
 // unbuffered constructor: "a channel is buffered or it is a rendezvous, and 0
 // is not a spelling of the second one". A computed capacity goes through
-// `PositiveInt.try_from`, so it cannot slide silently from hand-off to
+// `PositiveInt.option_from`, so it cannot slide silently from hand-off to
 // rendezvous.
 func ChannelBuffered[T any](capacity int64) Channel[T] {
 	return channelOf[T](newChannel(capacity))

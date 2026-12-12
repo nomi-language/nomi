@@ -85,7 +85,7 @@ func plantedRefusal(name string) string {
 // test made the builder fail to find, or nil: callee is its name.
 var plantedMissingSubtypeCheck atomic.Pointer[declinePlant]
 
-// PlantMissingSubtypeCheckForTest makes the builder find no `try_from`
+// PlantMissingSubtypeCheckForTest makes the builder find no `option_from`
 // for the subtype named typeName when it lists a literal's checks
 // (subtypeSites), as a linkage name built wrong would, until restore is
 // called: a test that such a literal is an internal error at the literal,

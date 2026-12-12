@@ -91,12 +91,6 @@
   (identifier) @function .
   (#match? @function "\\?$"))
 
-; A postfix `!` (`Map.get(m, k)!`) can stop the program, as `unreachable`
-; does, and a postfix `?` (`parse(s)?`) can return from it, as `return`
-; does, so both read as keywords.
-(bang) @keyword
-(question) @keyword
-
 ; Once bindings (the only "set once, never changes" declaration)
 (once_binding
   name: (identifier) @constant)
@@ -625,6 +619,8 @@
 "and" @keyword
 "or" @keyword
 "not" @keyword
+"try" @keyword
+"must" @keyword
 "is" @keyword
 "in" @keyword
 "typealias" @keyword

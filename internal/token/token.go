@@ -38,8 +38,6 @@ const (
 	STAR       // *
 	SLASH      // /
 	PERCENT    // %, which no operator spells (the parser's remainderError)
-	BANG       // ! (postfix: unwrap an Ok or a Some, or trap; the parser diagnoses a prefix `!x`)
-	QUESTION   // ? (postfix: propagate an Err or a None)
 	EQ         // = (binding)
 	DOT        // .
 	COMMA      // ,
@@ -113,6 +111,8 @@ const (
 	TAP         // tap — pipe stage that runs a Unit lambda on the piped value and passes it on
 	END         // end — closes a body opened by a header line
 	BEGIN       // begin — opens a block expression, closed by `end`
+	TRY         // try — prefix: propagates the failure of its operand, `try parse(text)`
+	MUST        // must — prefix: traps on the failure of its operand, `must Iter.first(xs)`
 	DOC_COMMENT // /// doc comment text
 	COMMENT     // // line comment
 	TEST_PROMPT // //! attached test line prompt
@@ -255,6 +255,13 @@ type DollarRef struct {
 // after `&` is none.
 const CaptureBodyProblem = "a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)`"
 
-// DoubledTryProblem is the error for `??` or `!!`, which the lexer reads as
-// one ILLEGAL token: the try operators are a single `?` and `!`.
-const DoubledTryProblem = "`??` and `!!` are not operators: the try operators are `?` and `!`, so write `parse(s)?` to propagate a failure and `parse(s)!` to unwrap"
+// QuestionProblem is the error for a `?` no name took, which the lexer reads
+// as an ILLEGAL token: a failure is passed up with the keyword `try` in
+// front of the expression (spec §11 *Propagating with `try`*).
+const QuestionProblem = "`?` is not an operator: pass a failure up with `try` in front of the expression, as in `try parse(text)`"
+
+// BangProblem is the error for a `!` that starts no `!=`, which the lexer
+// reads as an ILLEGAL token: a failure stops the program with the keyword
+// `must` in front of the expression (spec §11 *Unwrapping with `must`*),
+// and logical not is `not`.
+const BangProblem = "`!` is not an operator: stop the program on a failure with `must` in front of the expression, as in `must parse(text)`, and write logical not as `not`"

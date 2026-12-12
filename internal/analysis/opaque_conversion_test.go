@@ -8,16 +8,16 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// The functions the compiler provides for a type with a rule in its chain,
-// `try_from` and `unchecked` (spec §4 *Validated types*), build a value of
-// the type from something else. For an opaque type that is construction,
+// The `option_from` the compiler provides for a type with a rule in its chain
+// (spec §4 *Validated types*) builds a value of the type from something
+// else. For an opaque type that is construction,
 // private to its defining file, as its call form is (spec §4 *Opaque distinct types*). An opaque enum has no rule and
 // so no provided conversion.
 
 // conversionsModule declares an opaque type over a subtype (Uid), an opaque
 // validated type (Pct), an opaque validated struct (Span), a validated type
 // that is not opaque (Open), and an opaque validated type whose file writes
-// an `impl TryFrom<Celsius>` of its own beside the provided one (Kelvin).
+// an `impl OptionFrom<Celsius>` of its own beside the provided one (Kelvin).
 // Its own functions call each provided conversion.
 const conversionsModule = `pub opaque type Uid PositiveInt end
 
@@ -43,26 +43,26 @@ pub opaque type Kelvin Float
     when fn k -> k >= 0.0
 end
 
-impl TryFrom<Celsius> for Kelvin
-    fn try_from(Celsius(c)) -> Option<Kelvin>
-        Kelvin.try_from(c + 273.15)
+impl OptionFrom<Celsius> for Kelvin
+    fn option_from(Celsius(c)) -> Option<Kelvin>
+        Kelvin.option_from(c + 273.15)
     end
 end
 
 pub fn uid(n: Int) -> Option<Uid>
-    Uid.try_from(n)
+    Uid.option_from(n)
 end
 
 pub fn pct(n: Int) -> Option<Pct>
-    Pct.try_from(n)
+    Pct.option_from(n)
 end
 
 pub fn clamped(n: Int) -> Pct
-    Pct.unchecked(if n < 0 then 0 else if n > 100 then 100 else n)
+    must Pct.option_from(if n < 0 then 0 else if n > 100 then 100 else n)
 end
 
 pub fn span(low: Int, high: Int) -> Option<Span>
-    Span.try_from({low:, high:})
+    Span.option_from({low:, high:})
 end
 `
 
@@ -101,7 +101,7 @@ func diagList(errs []analysis.TypeError) string {
 
 // TestOpaqueConversion_RefusedOutsideTheDefiningFile: each provided
 // conversion of an opaque type, called, named as a value, captured, or
-// chosen among the type's `TryFrom` impls, is an error
+// chosen among the type's `OptionFrom` impls, is an error
 // outside the type's file, a test file beside it included, at the
 // function's name, coded as opaque construction.
 func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
@@ -109,14 +109,13 @@ func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
 		name, body, typ, member string
 		col                     int
 	}{
-		{"a type over a subtype", "    dbg Uid.try_from(5)\n", "Uid", "try_from", 13},
-		{"a validated type", "    dbg Pct.try_from(5)\n", "Pct", "try_from", 13},
-		{"a validated struct", "    dbg Span.try_from({low: 1, high: 2})\n", "Span", "try_from", 14},
-		{"unchecked", "    dbg Pct.unchecked(5)\n", "Pct", "unchecked", 13},
-		{"a function value", "    f = Pct.try_from\n    dbg f(5)\n", "Pct", "try_from", 13},
-		{"a capture", "    f = &Pct.try_from(&1)\n    dbg f(5)\n", "Pct", "try_from", 14},
-		{"chosen among the impls", "    dbg Kelvin.try_from(20.0)\n", "Kelvin", "try_from", 16},
-		{"a std type", "    dbg Codepoint.try_from(65)\n", "Codepoint", "try_from", 19},
+		{"a type over a subtype", "    dbg Uid.option_from(5)\n", "Uid", "option_from", 13},
+		{"a validated type", "    dbg Pct.option_from(5)\n", "Pct", "option_from", 13},
+		{"a validated struct", "    dbg Span.option_from({low: 1, high: 2})\n", "Span", "option_from", 14},
+		{"a function value", "    f = Pct.option_from\n    dbg f(5)\n", "Pct", "option_from", 13},
+		{"a capture", "    f = &Pct.option_from(&1)\n    dbg f(5)\n", "Pct", "option_from", 14},
+		{"chosen among the impls", "    dbg Kelvin.option_from(20.0)\n", "Kelvin", "option_from", 16},
+		{"a std type", "    dbg Codepoint.option_from(65)\n", "Codepoint", "option_from", 19},
 	}
 	for _, tc := range cases {
 		for _, entry := range []string{"main", "ids_test"} {
@@ -144,9 +143,9 @@ func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
 
 // TestOpaqueConversion_AdmittedWhereConstructionIs: the provided
 // conversions of an opaque type are callable in its own file (the module's
-// functions); a `try_from` the type's file writes
+// functions); an `option_from` the type's file writes
 // itself is its public function; and a validated type that is not opaque
-// keeps its `try_from` public.
+// keeps its `option_from` public.
 func TestOpaqueConversion_AdmittedWhereConstructionIs(t *testing.T) {
 	errs := checkConversions(t, "main", map[string]string{
 		"main": `import ids.{self, Pct, Kelvin, Celsius, Open}
@@ -156,11 +155,11 @@ fn main()
     dbg ids.uid(5)
     dbg ids.clamped(500)
     dbg ids.span(1, 2)
-    dbg Kelvin.try_from(Celsius(20.0))
-    dbg Open.try_from(5)
-    f = Open.try_from
+    dbg Kelvin.option_from(Celsius(20.0))
+    dbg Open.option_from(5)
+    f = Open.option_from
     dbg f(5)
-    q: Option<Open> = TryFrom.try_from(7)
+    q: Option<Open> = OptionFrom.option_from(7)
     dbg q
     p: Option<Pct> = ids.pct(1)
     dbg p
@@ -172,20 +171,20 @@ end
 	}
 }
 
-// genericModule makes a value through a bound on `TryFrom`, and holds an
+// genericModule makes a value through a bound on `OptionFrom`, and holds an
 // impl whose `where` needs it.
 const genericModule = `import ids.Celsius
 
-pub fn make<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
+pub fn make<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+    T.option_from(n)
 end
 
-pub fn from_float<T>(x: Float) -> Option<T> where T: TryFrom<Float>
-    T.try_from(x)
+pub fn from_float<T>(x: Float) -> Option<T> where T: OptionFrom<Float>
+    T.option_from(x)
 end
 
-pub fn from_celsius<T>(c: Celsius) -> Option<T> where T: TryFrom<Celsius>
-    T.try_from(c)
+pub fn from_celsius<T>(c: Celsius) -> Option<T> where T: OptionFrom<Celsius>
+    T.option_from(c)
 end
 
 pub interface Maker
@@ -196,19 +195,19 @@ pub struct Box<T>
     v: T
 end
 
-impl Maker for Box<T> where T: TryFrom<Int>
+impl Maker for Box<T> where T: OptionFrom<Int>
     fn build(_box: Box<T>, n: Int) -> Int
-        if T.try_from(n) is Some(_) then 1 else 0
+        if T.option_from(n) is Some(_) then 1 else 0
     end
 end
 `
 
 // TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside: outside an opaque
-// type's file, the `TryFrom` impl the compiler provides for it does not
+// type's file, the `OptionFrom` impl the compiler provides for it does not
 // count toward a bound, at a generic call, an explicit type argument, a
-// generic function value, an impl's `where`, a conversion to a `TryFrom`
-// value and a call through `TryFrom`. Each is the missing-impl error with
-// the reason, coded as opaque construction. A `TryFrom` impl the type's
+// generic function value, an impl's `where`, a conversion to an `OptionFrom`
+// value and a call through `OptionFrom`. Each is the missing-impl error with
+// the reason, coded as opaque construction. An `OptionFrom` impl the type's
 // file writes itself meets a bound everywhere.
 func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 	bound := func(typ, iface string) string {
@@ -218,20 +217,20 @@ func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 		name, body, typ, want string
 		col                   int
 	}{
-		{"a bound the expected type solves", "    q: Option<Pct> = gen.make(5)\n    dbg q\n", "Pct", bound("Pct", "TryFrom<Int>"), 22},
-		{"an explicit type argument", "    dbg gen.make<Uid>(5)\n", "Uid", bound("Uid", "TryFrom<Int>"), 9},
-		{"a std type", "    dbg gen.make<Codepoint>(65)\n", "Codepoint", bound("Codepoint", "TryFrom<Int>"), 9},
-		{"a generic function value", "    f: (Int) -> Option<Pct> = gen.make\n    dbg f(5)\n", "Pct", bound("Pct", "TryFrom<Int>"), 34},
-		{"a type with a TryFrom of its own", "    dbg gen.from_float<Kelvin>(1.0)\n", "Kelvin", bound("Kelvin", "TryFrom<Float>"), 9},
-		{"an impl's where", "    dbg gen.Maker.build(gen.Box{v: ids.pct(5)!}, 7)\n", "Pct", "no impl of `TryFrom` for `Pct` (required by the call `gen.Maker.build`)", 24},
-		{"a TryFrom value", "    dbg take(ids.pct(5)!)\n", "Pct", "no impl of `TryFrom` for `Pct` (required by parameter `x` of `take`)", 21},
-		{"a call through TryFrom", "    q: Option<Pct> = TryFrom.try_from(7)\n    dbg q\n", "Pct", "no impl of `TryFrom` for `Pct` (required by the call `TryFrom.try_from`)", 38},
+		{"a bound the expected type solves", "    q: Option<Pct> = gen.make(5)\n    dbg q\n", "Pct", bound("Pct", "OptionFrom<Int>"), 22},
+		{"an explicit type argument", "    dbg gen.make<Uid>(5)\n", "Uid", bound("Uid", "OptionFrom<Int>"), 9},
+		{"a std type", "    dbg gen.make<Codepoint>(65)\n", "Codepoint", bound("Codepoint", "OptionFrom<Int>"), 9},
+		{"a generic function value", "    f: (Int) -> Option<Pct> = gen.make\n    dbg f(5)\n", "Pct", bound("Pct", "OptionFrom<Int>"), 34},
+		{"a type with an OptionFrom of its own", "    dbg gen.from_float<Kelvin>(1.0)\n", "Kelvin", bound("Kelvin", "OptionFrom<Float>"), 9},
+		{"an impl's where", "    dbg gen.Maker.build(gen.Box{v: must ids.pct(5)}, 7)\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by the call `gen.Maker.build`)", 24},
+		{"an OptionFrom value", "    dbg take(must ids.pct(5))\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by parameter `x` of `take`)", 26},
+		{"a call through OptionFrom", "    q: Option<Pct> = OptionFrom.option_from(7)\n    dbg q\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by the call `OptionFrom.option_from`)", 44},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := checkConversions(t, "main", map[string]string{
 				"gen":  genericModule,
-				"main": "import\n    ids.{self, Uid, Pct, Kelvin}\n    gen\nend\n\nfn take(x: TryFrom<Int>) -> Int\n    dbg x\n    1\nend\n\nfn main()\n" + tc.body + "end\n",
+				"main": "import\n    ids.{self, Uid, Pct, Kelvin}\n    gen\nend\n\nfn take(x: OptionFrom<Int>) -> Int\n    dbg x\n    1\nend\n\nfn main()\n" + tc.body + "end\n",
 			})
 			var found, others []analysis.TypeError
 			for _, e := range errs {
@@ -258,9 +257,9 @@ func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 }
 
 // TestOpaqueConversion_ProvidedImplMeetsBoundsInside: in an opaque type's
-// file, the `TryFrom` impl the compiler provides for
+// file, the `OptionFrom` impl the compiler provides for
 // it meets a bound, a generic one another file declares included; and a
-// `TryFrom` impl the type's file writes itself meets a bound outside.
+// `OptionFrom` impl the type's file writes itself meets a bound outside.
 func TestOpaqueConversion_ProvidedImplMeetsBoundsInside(t *testing.T) {
 	inside := conversionsModule + `
 pub fn made(n: Int) -> Option<Pct>

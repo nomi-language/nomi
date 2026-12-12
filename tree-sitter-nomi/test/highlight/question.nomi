@@ -1,6 +1,6 @@
-// A postfix `?` can return from the function, as `return` does, so it reads
-// as a keyword. The caret lines below each line name the highlight of the
-// token they point at.
+// `try` can return from the function, as `return` does, and `must` can
+// stop the program, so each reads as a keyword. The caret lines below each
+// line name the highlight of the token they point at.
 pub fn half(n: Int) -> Result<Int, String>
     if Int.remainder(n, 2) == 0 then
         Ok(n / 2)
@@ -10,19 +10,33 @@ pub fn half(n: Int) -> Result<Int, String>
 end
 
 pub fn quarter(n: Int) -> Result<Int, String>
-    half(half(n)?)
-    //          ^ keyword
+    half(try half(n))
+    //   ^^^ keyword
     // <- function.call
 end
 
 pub fn parsed(text: String) -> Option<Int>
-    n = String.to_int(text)?
-    //                     ^ keyword
+    n = try String.to_int(text)
+    //  ^^^ keyword
     Some(n + 1)
 end
 
 pub fn halved(n: Int) -> Result<Int, String>
-    m = n |> then? &half(&1)
-    //           ^ keyword
+    m = n |> try then &half(&1)
+    //       ^^^ keyword
+    //           ^^^^ keyword
     Ok(m)
+end
+
+pub fn eighth(n: Int) -> Result<Int, String>
+    m = try half(n)
+    // <- variable
+    //  ^^^ keyword
+    m |> try half() |> half()
+    //   ^^^ keyword
+end
+
+pub fn sixteenth(n: Int) -> Int
+    must half(n)
+    // <- keyword
 end

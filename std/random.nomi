@@ -45,16 +45,16 @@ end
 /// draw. It narrows `BoundedRange<Float>` to finite ends, so it has no NaN
 /// end either, and a backward or empty literal breaks `NonEmptyRange`'s
 /// rule. A literal with finite ends, `0.0..1.0`, is checked when the
-/// program is compiled; `FiniteRange.try_from(r)` checks a range computed
+/// program is compiled; `FiniteRange.option_from(r)` checks a range computed
 /// when it runs.
 //! import std::random.FiniteRange
 //!
 //! r: FiniteRange = 0.0..=1.0
 //! assert Range.contains?(r, 0.5)
-//! assert FiniteRange.try_from(Float.negative_infinity()..1.0) == None
-//! assert FiniteRange.try_from(0.0..Float.positive_infinity()) == None
-//! assert FiniteRange.try_from(1.0..0.0) == None
-//! assert FiniteRange.try_from(0.0..1.0) == Some(0.0..1.0)
+//! assert FiniteRange.option_from(Float.negative_infinity()..1.0) == None
+//! assert FiniteRange.option_from(0.0..Float.positive_infinity()) == None
+//! assert FiniteRange.option_from(1.0..0.0) == None
+//! assert FiniteRange.option_from(0.0..1.0) == Some(0.0..1.0)
 //
 pub subtype FiniteRange BoundedRange<Float>
     when fn r ->
@@ -151,7 +151,7 @@ end
 /// `Generator.uniform` or `Generator.weighted`, change it with `map` and
 /// `flat_map`, then run it with `Generator.step`. `Generator.weighted`
 /// returns a `Result`, since its weights may come from data: unwrap it with
-/// `?` or `case` before composing.
+/// `try` or `case` before composing.
 pub opaque struct Generator<T>
     run: (Seed) -> (T, Seed)
 
@@ -174,7 +174,7 @@ pub opaque struct Generator<T>
     /// Uniform integer in `range`, a `BoundedRange`: `1..=6` draws 1 to 6
     /// and `0..10` draws 0 to 9. A backward or empty range (`6..=1`,
     /// `4..4`) is an error when the program is compiled, and a range
-    /// computed when it runs goes through `BoundedRange.try_from`. Any range
+    /// computed when it runs goes through `BoundedRange.option_from`. Any range
     /// draws uniformly, the whole of `Int` included.
     //! die = Generator.int(1..=6)
     //! (roll, _) = Generator.step(die, Seed.from_int(123))
@@ -186,7 +186,7 @@ pub opaque struct Generator<T>
     //! (n, _) = Generator.step(Generator.int(-5..=9_223_372_036_854_775_807), Seed.from_int(7))
     //! assert n >= -5
     //! huge = Int.pow(10, 30)
-    //! wide = BoundedRange.try_from(huge..=huge * 2)!
+    //! wide = must BoundedRange.option_from(huge..=huge * 2)
     //! (big, _) = Generator.step(Generator.int(wide), Seed.from_int(7))
     //! assert big >= huge and big <= huge * 2
     //
@@ -199,7 +199,7 @@ pub opaque struct Generator<T>
     /// up to but not including 2.5. An inclusive range draws the same way,
     /// so `x..=x` always draws `x`. A backward or empty range is an error
     /// when the program is compiled, and a range computed when it runs goes
-    /// through `FiniteRange.try_from`, which also refuses a NaN or an
+    /// through `FiniteRange.option_from`, which also refuses a NaN or an
     /// infinite end. Ends whose difference is too large for a Float still
     /// draw uniformly.
     //! import std::random.FiniteRange
@@ -212,7 +212,7 @@ pub opaque struct Generator<T>
     //! (wide, _) = Generator.step(Generator.float(-1.0e308..1.0e308), Seed.from_int(7))
     //! assert Float.finite?(wide)
     //! low = 0.25
-    //! (y, _) = Generator.step(Generator.float(FiniteRange.try_from(low..1.0)!), Seed.from_int(7))
+    //! (y, _) = Generator.step(Generator.float(must FiniteRange.option_from(low..1.0)), Seed.from_int(7))
     //! assert y >= low and y < 1.0
     //
     pub fn float(range: FiniteRange) -> Generator<Float>
@@ -237,7 +237,7 @@ pub opaque struct Generator<T>
 
     /// Uniform choice among `options`, a `NonEmptyList`, which a list
     /// literal with an element is; a list built while the program runs goes
-    /// through `NonEmptyList.try_from`.
+    /// through `NonEmptyList.option_from`.
     ///
     /// ```nomi
     /// Generator.uniform(["rock", "paper", "scissors"])
@@ -251,7 +251,7 @@ pub opaque struct Generator<T>
     pub fn uniform<T>(options: NonEmptyList<T>) -> Generator<T>
         all = Iter.to_vector(options)
 
-        unsafe_int(0, Vector.length(all) - 1) |> map(&Vector.get(all, &1)!)
+        unsafe_int(0, Vector.length(all) - 1) |> map(&must Vector.get(all, &1))
     end
 
     /// Weighted choice among `options`, a `NonEmptyList`; each option carries
@@ -263,11 +263,11 @@ pub opaque struct Generator<T>
     //! (choice, _) = Generator.step(gen, Seed.from_int(123))
     //! assert choice == "always"
     //! assert Err(Error.ZeroWeightTotal) = Generator.weighted([(0.0, "never")])
-    //! endless = NonNegativeFloat.try_from(Float.positive_infinity())!
+    //! endless = must NonNegativeFloat.option_from(Float.positive_infinity())
     //! assert Err(Error.InvalidWeight{weight: _}) = Generator.weighted([(endless, "all")])
     //
     pub fn weighted<T>(options: NonEmptyList<(NonNegativeFloat, T)>) -> Result<Generator<T>, Error>
-        total = total_weight(options, 0.0)?
+        total = try total_weight(options, 0.0)
         first = NonEmptyList.first(options)
         rest = NonEmptyList.tail(options)
 

@@ -14,18 +14,18 @@ end
 
 fn doubled_sum(a: String, b: String) -> Result<Int, String>
     fn doubled(s: String) -> Result<Int, String>
-        n = parse(s)?
+        n = try parse(s)
         Ok(n * 2)
     end
 
-    x = doubled(a)?
-    y = doubled(b)?
+    x = try doubled(a)
+    y = try doubled(b)
     Ok(x + y)
 end
 
 test "`?` in a nested fn leaves the nested fn"
     fn doubled(s: String) -> Result<Int, String>
-        n = parse(s)?
+        n = try parse(s)
         Ok(n * 2)
     end
 
@@ -35,7 +35,7 @@ end
 
 test "`?` on an Option in a nested fn"
     fn plus_one(s: String) -> Option<Int>
-        n = find(s)?
+        n = try find(s)
         Some(n + 1)
     end
 
@@ -55,8 +55,8 @@ test "a recursive nested fn with `?`"
                 Ok(0)
 
             [x, ..rest] ->
-                n = parse(x)?
-                rest_total = total(rest)?
+                n = try parse(x)
+                rest_total = try total(rest)
                 Ok(n + rest_total)
         end
     end

@@ -858,7 +858,7 @@
 // ("Qualified calls from their records"), so a name this file binds to
 // another declaration of the same spelling never reaches it: a literal's
 // check of another file's `Many` in a file that declares its own `Many`
-// calls the other file's `try_from`.
+// calls the other file's `option_from`.
 //
 // The std calls `typeQualCall` lowers by a route of its own (a seeded
 // `Iter.reduce`, `ToJson.to_json` over a record, `Display.to_string` over a
@@ -1062,7 +1062,7 @@
 // renders: an interpolation hole's (analysis.FileAnalysis.HoleDisplays),
 // the error a typed literal is refused with at compile time, a fixed
 // literal's handler's or a checked literal's check's
-// (analysis.TypedLiteral.Failure), and the error a failed `!` shows
+// (analysis.TypedLiteral.Failure), and the error a failed `must` shows
 // (FileAnalysis.UnwrapFailures). `holeDisplay` (irdisplayhole.go) reads a
 // hole's record, `irErrorRenderFunc` a failure's (`literalRender`,
 // `bangRender`), and `renderDisplay` lowers one: a String is itself, a
@@ -1128,7 +1128,7 @@
 // whether a head names a subtype and whether the pattern tests its rules
 // (SubtypePatterns, subtypePattern: a subtype's value is its base's, so
 // `Port(n)` binds the value itself, and `Short[a, ..]` takes it apart as
-// `[a, ..]` does, after each `try_from` the checker names for the subtype
+// `[a, ..]` does, after each `option_from` the checker names for the subtype
 // answered Some where the pattern tests, subtypeTest),
 // whether the pattern can fail at all (IrrefutablePatterns), and what a
 // bracket pattern takes apart (ListPattern.Kind). The value's kind shapes
@@ -1605,9 +1605,9 @@
 //
 // So are each file's subtype literals and declared rules
 // ([KeptSubtype], KeptUnit.Rules): a literal's value and the
-// `try_from` of each step of its chain by linkage name, and a literal's
+// `option_from` of each step of its chain by linkage name, and a literal's
 // Build and each generic step's Check, the functions that make its value
-// and call a generic subtype's `try_from` at its type arguments, in an
+// and call a generic subtype's `option_from` at its type arguments, in an
 // object of its own (KeptUnit.Builds). A declared generic rule's Check is
 // not kept: its Instances prefix finds the instance it calls in the kept
 // objects. A lowering of one
@@ -1704,7 +1704,7 @@
 // template of an inherent block is generic over the block parameters its
 // signature names and no others (`stdTemplateParams`,
 // analysis.ImplFuncBlockParams), since a call determines no other: `fn
-// try_await_all<U, E>` in `impl Task<T>` is built at `U` and `E`. A struct or
+// await_all_ok<U, E>` in `impl Task<T>` is built at `U` and `E`. A struct or
 // variant construction is built at the instance the checker typed it as
 // (`literalTypeArgs`). An impl a receiver kind selects (`impl Display for
 // List<T>` at `List<Int>`) is the one instance of the block that receiver
@@ -1856,8 +1856,8 @@
 // qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
 // call form (`Span({...})`), the prefix of an attached literal and the
 // `Context` of `Context.value` by the checker's reference at the written
-// name; the value a subtype's `unchecked` builds by the type the
-// checker gave its body (`uncheckedSubtype`); the enum of a written
+// name; the value a subtype's `option_from` builds by the type the
+// checker gave it (`uncheckedSubtype`); the enum of a written
 // `Owner.Variant` by the checker's reference at the owner's last name
 // (`variantOwnerDef`: `Shape` in `shapes.Shape.Circle`, `Reading` in
 // `Probe.Reading.Spike`); and the enum of the `Enum.Variant` the builder
@@ -2219,7 +2219,7 @@
 // and all (`ids: Ids = [..xs, 9]`, `Ids[..xs, 9]`), the items of a constructor's tuple
 // payload, a run of a literal with spreads and a derived body's literal. A
 // generic struct's field default (`items: List<T> = []`, `items:
-// Option<Short<T>> = Short.try_from([])`) is recorded once, in terms of the
+// Option<Short<T>> = Short.option_from([])`) is recorded once, in terms of the
 // struct's `T`, and lowered for an instance inside that instance's frame
 // (declDefault), so its records are read at the instance's arguments as a
 // generic function's body's are. A std field's empty default
@@ -2419,44 +2419,46 @@
 // (subtypeKind) and a type the checker solved to it (project's
 // DistinctType arm) are its base's kind, every conversion up to a parent or
 // ancestor costs nothing, and a literal checked as a Port is the Int
-// constant. Its call form `Port(8080)`, its `unchecked` and its
-// destructuring `Port(n) = port` are the value itself. Its pattern over a
-// value that may be no Port, `Port(p)` over an Int, calls `Port.try_from`
+// constant. Its call form `Port(8080)`, the value its `option_from` builds
+// once the rules hold and its destructuring `Port(n) = port` are the
+// value itself. Its pattern over a
+// value that may be no Port, `Port(p)` over an Int, calls `Port.option_from`
 // on the value and matches where it answers Some (subtypeTest, which the
 // readers of a subtype share, subtyperead.go): the rule is evaluated
 // nowhere else. A subtype
 // implements no interface (the checker refuses an impl), so no dispatch
 // table can confuse it with its base.
 //
-// Its generated functions, `try_from` and `unchecked`
-// (analysis/subtype_synthesis.go), are an inherent block with no
+// Its generated `option_from` (analysis/subtype_synthesis.go) is an
+// inherent block with no
 // receiver kind of its own, an owner block reached by the subtype's name
-// as an interface's inherent block is (ownerimpl.go). `try_from` calls its
+// as an interface's inherent block is (ownerimpl.go). `option_from` calls its
 // rule through the VM intrinsic `vm.when_rule` (ast.SubtypeRule),
 // which answers False when the rule traps, so a value whose rule traps is
 // None; under vm.Machine.Evaluate the trap goes through, and vmhost reports
 // it at the literal. A parent named through a typealias is called by the
 // declaration the checker resolved the call to (typeQualCall), whether or
 // not the file has a name for it. A validated type, or a `type` over a
-// subtype, has a def, and its `try_from` is its TryFrom impl's; a generic one takes the
+// subtype, has a def, and its `option_from` is its OptionFrom impl's; a generic one takes the
 // base at its impl's parameters and is built at the
-// type arguments the checker solved for the generated `unchecked` node.
+// type arguments the checker solved for the ast.UncheckedSubtype node
+// that builds the value.
 //
 // `struct Span ... when ... end` is an ordinary struct; only its
-// construction is checked. Its `unchecked` builds it from the record of its
-// fields, as the call form `Span({...})` does.
+// construction is checked. Its `option_from` builds it from the record of
+// its fields, as the call form `Span({...})` does.
 //
 // A read of a subtype (subtyperead.go) is a call of FromJson's function at
 // a subtype, which reaches its base's impl: the checker's record of the
 // call at the instance's types (analysis.FileAnalysis.SubtypeReadAt)
-// names each `try_from` that decides the value, and the builder calls
+// names each `option_from` that decides the value, and the builder calls
 // them on what the base's impl answered (typeQualCall's readNarrowed, and
 // the field reads irrecordjson.go writes), answering the record's breach,
 // a ShapeError or None, when one is None. A record read from texts checks
 // each field of a subtype after its base's Parse (irparsefields.go), a
 // breach the record's None. A container needs nothing more: its impl
 // reads each element through the element's own call, in an instance that
-// reads the subtype and so is its own (subtypeinst.go). A `try_from` is
+// reads the subtype and so is its own (subtypeinst.go). An `option_from` is
 // called by the record the checker made of it, its reference carried at
 // the callee (carryCall, calleeRef) for a generic subtype's type
 // arguments, and reached from another module, a private subtype's
@@ -2465,12 +2467,12 @@
 // Each literal the checker typed as a subtype
 // (analysis.FileAnalysis.SubtypeLiterals) becomes a SubtypeSite: the
 // literal, placed on its whole extent from its first token (`Held` of
-// `Held({...})`, not its parenthesis), and the `try_from` of each
+// `Held({...})`, not its parenthesis), and the `option_from` of each
 // subtype whose rule it must satisfy (analysis.SubtypeChecks) by linkage
 // name (implFuncLink: a
 // shared std module's by the function's declaration, a listed one's and
 // a program's by its block, with an interface impl's written arguments,
-// `impl TryFrom<base(Email)> for Email`'s) with the path of parents to
+// `impl OptionFrom<base(Email)> for Email`'s) with the path of parents to
 // it, which vmhost calls on the literal before the program runs and names
 // in its diagnostic. A step of the subtype the literal's head names, whose
 // rule the type the literal builds does not hold, carries that subtype's
@@ -2482,7 +2484,7 @@
 // (subtypeBuild). The value a step's rule is checked on is a value of the
 // kind the checker gave its check (stepReads): the type of the argument
 // of a check call, and a subtype's own kind, which is its base's, for a
-// `try_from` called by name. The literal's value is taken out of each
+// `option_from` called by name. The literal's value is taken out of each
 // `type` it builds above that kind (checkedValue). A collection literal
 // that builds a `type` with a rule in its chain, named for it or written
 // where it is expected (`Ids[1, 2]`, `ids: Ids = [1, 2]`), lowers to the
@@ -2490,11 +2492,11 @@
 // literal need not read one kind: in `B([1, 2])`, with `type B A when
 // ...` over a validated `type A List<Int> when ...`, the list is an A,
 // which B's check reads as it is and A's check reads the list of. The
-// steps whose `try_from` is called by name do read one kind, since they
+// steps whose `option_from` is called by name do read one kind, since they
 // are called on the one value the site builds: the checker gives a step
 // that reads another value a check call (analysis.SubtypeStep.Check), so
 // in `Sub(["a"])`, with `subtype Sub Over` over `type Over S when ...`
-// over `subtype S List<String> when ...`, Sub's `try_from` is called on
+// over `subtype S List<String> when ...`, Sub's `option_from` is called on
 // the Over the site builds and S's check call reads the list of it. A call
 // the checker recorded builds a type over a tuple from the tuple's
 // elements, `Ordered(1, 2)` over `type Ordered (Int, Int) when ...`, and
@@ -2531,7 +2533,7 @@
 //
 // Every recorded literal becomes a site, and so does every declared rule.
 // One whose check the builder cannot make, a Build or a generic check
-// that does not lower or a `try_from` it cannot name, keeps its site with
+// that does not lower or an `option_from` it cannot name, keeps its site with
 // Unchecked saying why, and vmhost reports it at the literal (or the
 // `when`) as an internal error, never a literal let through:
 // PlantMissingSubtypeCheckForTest makes the builder miss one, so a
@@ -2546,14 +2548,14 @@
 // lowering retains as it does a body over the base. A
 // literal of one
 // is checked by a function of no arguments that builds the literal and
-// calls the subtype's `try_from` instance at the literal's type
+// calls the subtype's `option_from` instance at the literal's type
 // arguments, the call the checker typed (SubtypeSiteStep.Check,
 // subtypeCheckBuild), its owner the declaration the checker recorded,
 // whatever the file binds the subtype's name to (typeQualCall); the sites
 // are built before the late instances
 // other files asked for are flushed, so an instance such a call asks
 // another file for is built. Its declaration's SubtypeRuleSite has a
-// function of the base's value calling its `try_from` at each set of type
+// function of the base's value calling its `option_from` at each set of type
 // arguments the checker typed (analysis.SubtypeRuleCheck,
 // subtypeRuleCheckBuild), which vmhost never runs and only reads for
 // effects; each lowers its instance into the unit's module. The site also

@@ -30,11 +30,11 @@ type SubtypeSite struct {
 	// Type is the subtype the literal is checked as.
 	Type string
 	// Value is the literal's run-time value, the argument each step's
-	// `try_from` is called with. Nil for a validated struct's literal,
+	// `option_from` is called with. Nil for a validated struct's literal,
 	// whose Build makes it.
 	Value any
 	// Build, for a literal Value cannot hold (a validated struct's, whose
-	// record of fields its `try_from` is called with, a collection, a
+	// record of fields its `option_from` is called with, a collection, a
 	// typed literal or a Decimal), answers the value.
 	Build *ir.Func
 	// Compound is set for a struct or collection literal, which a
@@ -47,10 +47,10 @@ type SubtypeSite struct {
 	Wraps bool
 	// Steps are the subtypes whose rules the literal must satisfy, each
 	// parent's before its own (analysis.SubtypeChecks), each with its
-	// `try_from`'s linkage name.
+	// `option_from`'s linkage name.
 	Steps []SubtypeSiteStep
 	// Unchecked, when set, is why the builder could not make the literal's
-	// check ("could not be found (std/process.ExitCode.try_from)"): a
+	// check ("could not be found (std/process.ExitCode.option_from)"): a
 	// compiler bug, which vmhost reports at the literal rather than let
 	// the literal through.
 	Unchecked string
@@ -60,12 +60,12 @@ type SubtypeSite struct {
 type SubtypeSiteStep struct {
 	// Type is the subtype's name, Rule its rule as written.
 	Type, Rule string
-	// TryFrom is the linkage name of its `try_from`.
-	TryFrom string
-	// Check, for a generic subtype, whose `try_from` is an instance
+	// OptionFrom is the linkage name of its `option_from`.
+	OptionFrom string
+	// Check, for a generic subtype, whose `option_from` is an instance
 	// per type arguments, is a function of no arguments that builds the
-	// literal and answers its `try_from` at the literal's type arguments
-	// (analysis.SubtypeStep.Check), in place of TryFrom.
+	// literal and answers its `option_from` at the literal's type arguments
+	// (analysis.SubtypeStep.Check), in place of OptionFrom.
 	Check *ir.Func
 	// Via are the names of the subtypes between the literal's type and
 	// this one (analysis.SubtypeStep.Via), which a diagnostic names.
@@ -110,19 +110,19 @@ type SubtypeRuleSite struct {
 	Line, Col int
 	// Type is the subtype's name, Rule its rule as written.
 	Type, Rule string
-	// TryFrom is the linkage name of its `try_from`.
-	TryFrom string
-	// Check, for a generic subtype, whose `try_from` is an instance per
+	// OptionFrom is the linkage name of its `option_from`.
+	OptionFrom string
+	// Check, for a generic subtype, whose `option_from` is an instance per
 	// type arguments, is a function of the base's value at the first type
 	// arguments its declaration was checked at that answers that
-	// instance's `try_from` of it (analysis.SubtypeRuleCheck), in place
-	// of TryFrom.
+	// instance's `option_from` of it (analysis.SubtypeRuleCheck), in place
+	// of OptionFrom.
 	Check *ir.Func
 	// Key names the declaration (subtypeKey), as the steps of its
 	// literals' sites do.
 	Key string
 	// Instances, for a generic subtype, is the prefix of the linkage
-	// name of every instance of its `try_from`: each instance the program
+	// name of every instance of its `option_from`: each instance the program
 	// lowers, at whatever type arguments, is checked as Check is.
 	Instances string
 	// Bounds, for a generic subtype, are the interfaces its parameters'
@@ -130,7 +130,7 @@ type SubtypeRuleSite struct {
 	// program has is checked as Check is.
 	Bounds []string
 	// Unchecked, when set, is why the builder could not name the rule's
-	// `try_from`: a compiler bug, which vmhost reports at the `when`.
+	// `option_from`: a compiler bug, which vmhost reports at the `when`.
 	Unchecked string
 }
 
@@ -164,14 +164,14 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 		if rule == nil {
 			continue
 		}
-		tryFrom := func(recv kind) string {
+		optionFrom := func(recv kind) string {
 			for _, m := range g.nodes {
 				ib, isBlock := m.(*ast.ImplBlock)
-				if !isBlock || (ib.Interface != nil && analysis.TypeExprBaseName(ib.Interface) != "TryFrom") || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
+				if !isBlock || (ib.Interface != nil && analysis.TypeExprBaseName(ib.Interface) != "OptionFrom") || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
 					continue
 				}
 				for _, item := range ib.Items {
-					if fd, isFn := item.(*ast.FuncDef); isFn && fd.Name == "try_from" {
+					if fd, isFn := item.(*ast.FuncDef); isFn && fd.Name == "option_from" {
 						return g.implFuncLink(fd, recv)
 					}
 				}
@@ -187,10 +187,10 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 				continue
 			}
 			site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), Key: subtypeKey(rc.Type)}
-			if prefix := g.genericTryFromInstances(name, td.Subtype); prefix != "" && !plantedMissingCheck(name) {
+			if prefix := g.genericOptionFromInstances(name, td.Subtype); prefix != "" && !plantedMissingCheck(name) {
 				site.Instances = prefix
 			} else {
-				site.Unchecked = fmt.Sprintf("could not be found (%s)", tryFromName(rc.Type))
+				site.Unchecked = fmt.Sprintf("could not be found (%s)", optionFromName(rc.Type))
 			}
 			for _, tp := range rc.Type.TypeParamDefs {
 				for _, b := range tp.Bounds {
@@ -201,7 +201,7 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 			}
 			slices.Sort(site.Bounds)
 			for _, try := range rc.Tries {
-				// Each lowers its instance of the rule's `try_from` into
+				// Each lowers its instance of the rule's `option_from` into
 				// this unit's module, which Instances finds: one the
 				// machine cannot run is passed over there.
 				if check := g.subtypeRuleCheckBuild(td, try); site.Check == nil {
@@ -223,35 +223,35 @@ func (g *gen) subtypeRules() []SubtypeRuleSite {
 				recv = g.project(sym.Type)
 			}
 		}
-		site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), TryFrom: tryFrom(recv), Key: key}
-		if site.TryFrom == "" || plantedMissingCheck(name) {
-			site.TryFrom, site.Unchecked = "", fmt.Sprintf("could not be found (%s)", declaredTryFromName(fa, n, name))
+		site := SubtypeRuleSite{Path: path, Line: line, Col: col, Type: name, Rule: analysis.RuleText(rule), OptionFrom: optionFrom(recv), Key: key}
+		if site.OptionFrom == "" || plantedMissingCheck(name) {
+			site.OptionFrom, site.Unchecked = "", fmt.Sprintf("could not be found (%s)", declaredOptionFromName(fa, n, name))
 		}
 		out = append(out, site)
 	}
 	return out
 }
 
-// genericTryFromInstances is the prefix every instance's linkage name of
-// the `try_from` of name, a generic subtype this unit's file declares,
+// genericOptionFromInstances is the prefix every instance's linkage name of
+// the `option_from` of name, a generic subtype this unit's file declares,
 // starts with, or "" when the builder names no such function. A subtype's
-// `try_from` is in an inherent block, whose receiver key is the same at
-// every instance (`main.Small<T>[0].try_from<`). A validated type's is in
-// `impl TryFrom<base(Short)> for Short<T>`, whose receiver and interface
+// `option_from` is in an inherent block, whose receiver key is the same at
+// every instance (`main.Small<T>[0].option_from<`). A validated type's is in
+// `impl OptionFrom<base(Short)> for Short<T>`, whose receiver and interface
 // arguments are each instance's own
-// (`main.impl TryFrom<base(Short)> for Short<T>[6@main.Short<2>|9(:2)].try_from<{T=2}>`),
+// (`main.impl OptionFrom<base(Short)> for Short<T>[6@main.Short<2>|9(:2)].option_from<{T=2}>`),
 // so its prefix ends at the block's declaration: the block declares
-// `try_from` alone.
-func (g *gen) genericTryFromInstances(name string, subtype bool) string {
+// `option_from` alone.
+func (g *gen) genericOptionFromInstances(name string, subtype bool) string {
 	links := g.programLinks()
 	for _, m := range g.nodes {
 		ib, isBlock := m.(*ast.ImplBlock)
-		if !isBlock || (ib.Interface != nil && analysis.TypeExprBaseName(ib.Interface) != "TryFrom") || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
+		if !isBlock || (ib.Interface != nil && analysis.TypeExprBaseName(ib.Interface) != "OptionFrom") || ib.SynthOriginLine == 0 || analysis.TypeExprBaseName(ib.Receiver) != name {
 			continue
 		}
 		for _, item := range ib.Items {
 			fd, isFn := item.(*ast.FuncDef)
-			if !isFn || fd.Name != "try_from" {
+			if !isFn || fd.Name != "option_from" {
 				continue
 			}
 			if subtype {
@@ -273,7 +273,7 @@ func (g *gen) genericTryFromInstances(name string, subtype bool) string {
 // checker typed as a distinct subtype, in source order.
 //
 // Every literal the checker recorded becomes a site. One whose check the
-// builder cannot make (its value does not lower, or a step's `try_from`
+// builder cannot make (its value does not lower, or a step's `option_from`
 // has no linkage name here) keeps its site with Unchecked saying why, which
 // vmhost reports at the literal as an internal error: a literal is never
 // let through unchecked.
@@ -310,8 +310,8 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				site.Unchecked = why
 			}
 		}
-		// What a `try_from` called by name reads: every such step reads one
-		// value, the one the `try_from` of the literal's own type does, and
+		// What an `option_from` called by name reads: every such step reads one
+		// value, the one the `option_from` of the literal's own type does, and
 		// a step that reads another has a check call of its own
 		// (analysis.SubtypeStep.Check). A literal with none builds what its
 		// first step reads.
@@ -377,7 +377,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			}
 			if step.Check != nil {
 				if ss.Check = g.subtypeCheckBuild(n, fieldsRecord(step), step.Check, g.stepReads(step)); ss.Check == nil {
-					unchecked(fmt.Sprintf("could not be built (%s at the literal's type arguments does not lower)", tryFromName(step.Type)))
+					unchecked(fmt.Sprintf("could not be built (%s at the literal's type arguments does not lower)", optionFromName(step.Type)))
 				}
 				site.Steps = append(site.Steps, ss)
 				continue
@@ -386,15 +386,15 @@ func (g *gen) subtypeSites() []SubtypeSite {
 			if analysis.IsValidatedStruct(step.Type) || analysis.IsCheckedDistinct(step.Type) {
 				recv = g.project(step.Type)
 			}
-			// implFuncLink answers "" for a nil TryFrom too: a step the
-			// checker found no generated `try_from` for.
-			ss.TryFrom = g.implFuncLink(step.TryFrom, recv)
-			if link, built := g.programBuiltStdTryFrom(step.TryFrom); built {
-				ss.TryFrom = link
+			// implFuncLink answers "" for a nil OptionFrom too: a step the
+			// checker found no generated `option_from` for.
+			ss.OptionFrom = g.implFuncLink(step.OptionFrom, recv)
+			if link, built := g.programBuiltStdOptionFrom(step.OptionFrom); built {
+				ss.OptionFrom = link
 			}
-			if ss.TryFrom == "" || plantedMissingCheck(ss.Type) {
-				ss.TryFrom = ""
-				unchecked(fmt.Sprintf("could not be found (%s)", tryFromName(step.Type)))
+			if ss.OptionFrom == "" || plantedMissingCheck(ss.Type) {
+				ss.OptionFrom = ""
+				unchecked(fmt.Sprintf("could not be found (%s)", optionFromName(step.Type)))
 			}
 			site.Steps = append(site.Steps, ss)
 		}
@@ -408,24 +408,24 @@ func (g *gen) subtypeSites() []SubtypeSite {
 	return out
 }
 
-// declaredTryFromName is tryFromName for the subtype decl, which fa
+// declaredOptionFromName is optionFromName for the subtype decl, which fa
 // declares as name: the checker's type of the declaration.
-func declaredTryFromName(fa *analysis.FileAnalysis, decl ast.Node, name string) string {
+func declaredOptionFromName(fa *analysis.FileAnalysis, decl ast.Node, name string) string {
 	line, col := nodePos(decl)
 	if sym := fa.Definitions[analysis.Pos{Line: line, Col: col}]; sym != nil && sym.Type != nil {
-		return tryFromName(sym.Type)
+		return optionFromName(sym.Type)
 	}
-	return name + ".try_from"
+	return name + ".option_from"
 }
 
-// tryFromName names the `try_from` of the subtype t for a diagnostic:
+// optionFromName names the `option_from` of the subtype t for a diagnostic:
 // the module that declares it, then the type's name.
-func tryFromName(t analysis.Type) string {
+func optionFromName(t analysis.Type) string {
 	name := analysis.Elaborate(t).String()
 	if dt, ok := t.(*analysis.DistinctType); ok && strings.HasPrefix(dt.Origin, "std/") {
-		return strings.TrimSuffix(dt.Origin, ".nomi") + "." + name + ".try_from"
+		return strings.TrimSuffix(dt.Origin, ".nomi") + "." + name + ".option_from"
 	}
-	return name + ".try_from"
+	return name + ".option_from"
 }
 
 // compareNodePos orders two nodes of one file by where they start, then by
@@ -466,7 +466,7 @@ func fieldsRecord(step analysis.SubtypeStep) *ast.StructLit {
 }
 
 // subtypeBuild is a function of no arguments that answers the value the
-// steps of a subtype literal lit whose `try_from` is called by name are
+// steps of a subtype literal lit whose `option_from` is called by name are
 // called with, a value of kind reads; nil when it does not lower. It is
 // the literal's checked value (checkedValue), which for a validated
 // struct's own check is record (fieldsRecord).
@@ -490,7 +490,7 @@ func (g *gen) subtypeBuild(lit ast.Node, record *ast.StructLit, reads kind) *ir.
 
 // stepReads is the kind of the value the check of step, one rule of a
 // recorded literal, reads: the type the checker gave the argument of its
-// check call (analysis.SubtypeStep.Check), and for a `try_from` called by
+// check call (analysis.SubtypeStep.Check), and for an `option_from` called by
 // name, a subtype's, the subtype's kind, which is its base's. The steps of
 // one literal need not read one kind: for `type B A when ...` over a
 // validated `type A List<Int> when ...`, A's check reads the list and B's
@@ -547,7 +547,7 @@ func (bl *irScalarBuilder) checkedValue(lit ast.Node, record *ast.StructLit, rea
 }
 
 // subtypeCheckBuild is a function of no arguments that builds the
-// literal lit and answers check, the `try_from` of a generic subtype or
+// literal lit and answers check, the `option_from` of a generic subtype or
 // of a checked `type` called on it (analysis.SubtypeStep.Check), whose
 // argument names the literal as analysis.SubtypeLiteralName and is of
 // kind reads; nil when it does not lower.
@@ -576,7 +576,7 @@ func (g *gen) subtypeCheckBuild(lit ast.Node, record *ast.StructLit, check ast.N
 
 // subtypeRuleCheckBuild is a function of one argument, the base's value
 // at one try's type arguments, that answers the generic subtype td's
-// `try_from` of it (analysis.SubtypeRuleTry); nil when it does not
+// `option_from` of it (analysis.SubtypeRuleTry); nil when it does not
 // lower. It is never run: vmhost reads what it can reach.
 func (g *gen) subtypeRuleCheckBuild(td *ast.TypeDef, rc analysis.SubtypeRuleTry) *ir.Func {
 	at := g.irNodePos(td)
@@ -631,7 +631,7 @@ func (g *gen) implFuncLink(fd ast.Node, recv kind) string {
 				if !explicit {
 					return blockLink(d)
 				}
-				// `impl TryFrom<base(Email)> for Email`, a validated type's:
+				// `impl OptionFrom<base(Email)> for Email`, a validated type's:
 				// the interface's written arguments are the block's
 				// identity among the receiver's impls of it, as
 				// implItemLink spells them.
@@ -671,15 +671,15 @@ func (g *gen) implFuncLink(fd ast.Node, recv kind) string {
 	return ""
 }
 
-// programBuiltStdTryFrom is the linkage name of the instance a program
-// builds of fd, a std `try_from` the shared std lowering could not retain
+// programBuiltStdOptionFrom is the linkage name of the instance a program
+// builds of fd, a std `option_from` the shared std lowering could not retain
 // because its body reaches a generic std function (a std subtype whose
 // parent is a generic subtype: FiniteRange over BoundedRange<Float> calls
-// `BoundedRange.try_from`), built here as a call site would build it
+// `BoundedRange.option_from`), built here as a call site would build it
 // (stdInstCallAt): an instance with no arguments. built is false for a
-// `try_from` the shared lowering retains, and link is "" when the instance
+// `option_from` the shared lowering retains, and link is "" when the instance
 // does not build, which the caller reports at the literal.
-func (g *gen) programBuiltStdTryFrom(fd ast.Node) (link string, built bool) {
+func (g *gen) programBuiltStdOptionFrom(fd ast.Node) (link string, built bool) {
 	fn, isFunc := fd.(*ast.FuncDef)
 	if !isFunc || g.stdInsts == nil {
 		return "", false
@@ -793,8 +793,8 @@ func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, 
 	return v, k, mobile, ok, true
 }
 
-// uncheckedSubtype lowers the body of a subtype's `unchecked`, by the
-// type the checker gave it: a subtype's value is the base value itself, a
+// uncheckedSubtype lowers the value a generated `option_from` builds once
+// the rules hold (ast.UncheckedSubtype), by the type the checker gave it: a subtype's value is the base value itself, a
 // validated type is built from it as its constructor builds it, at the
 // instance the checker solved for a generic one, and a validated struct is
 // built from the record of its fields as its call form builds it. The
@@ -812,16 +812,16 @@ func (bl *irScalarBuilder) uncheckedSubtype(t *ast.UncheckedSubtype) (ir.Temp, k
 	} else if dst, k, mobile, ok := bl.structCallFormOf(t, t.Value, d); ok {
 		return dst, k, mobile, true
 	}
-	bl.g.dc.note("a subtype's `unchecked` whose type's constructor does not build its value: " + ty.String())
+	bl.g.dc.note("a subtype's `option_from` whose type's constructor does not build its value: " + ty.String())
 	return ir.NoTemp, kindInvalid, false, false
 }
 
-// irSubtypeRuleHost is the VM intrinsic a generated `try_from` calls its
+// irSubtypeRuleHost is the VM intrinsic a generated `option_from` calls its
 // rule through: it applies the rule to the value and answers False when the
 // rule traps (vm's subtypeRuleHost).
 const irSubtypeRuleHost = "vm.when_rule"
 
-// subtypeRule lowers a generated `try_from`'s call of its rule,
+// subtypeRule lowers a generated `option_from`'s call of its rule,
 // ast.SubtypeRule, as a call of irSubtypeRuleHost on the rule's
 // function value and the value.
 func (bl *irScalarBuilder) subtypeRule(t *ast.SubtypeRule) (ir.Temp, kind, bool, bool) {

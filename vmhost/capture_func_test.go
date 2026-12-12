@@ -405,7 +405,7 @@ fn err() -> Result<Int, Int>
 end
 
 fn nz(n: Int) -> Option<NonZeroInt>
-    NonZeroInt.try_from(n)
+    NonZeroInt.option_from(n)
 end
 
 fn main()

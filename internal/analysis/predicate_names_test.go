@@ -181,21 +181,21 @@ func TestPredicateName_ImportsAndAliases(t *testing.T) {
 // A name takes the `?` written against it, so an unknown `value?` where
 // `value` is in scope, and an unknown field `body?` where the field `body`
 // is the type's, is a try written without its parentheses: the help and the
-// fix write `(value)?` and `(resp.body)?`.
+// fix write `try value` and `(resp.body)?`.
 func TestPredicateName_UnknownNameSuggestsTheTryOperator(t *testing.T) {
 	for _, tc := range []struct{ name, src, code, hint, fixed string }{
 		{"a parameter",
 			"fn f(value: Option<Int>) -> Option<Int>\n  Some(value? + 1)\nend\n",
-			UndefinedVariableCode, "to pass up `value`'s failure, write `(value)?`",
-			"fn f(value: Option<Int>) -> Option<Int>\n  Some((value)? + 1)\nend\n"},
+			UndefinedVariableCode, "to pass up `value`'s failure, write `try value`",
+			"fn f(value: Option<Int>) -> Option<Int>\n  Some(try value + 1)\nend\n"},
 		{"a binding",
 			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some(found?)\nend\n",
-			UndefinedVariableCode, "to pass up `found`'s failure, write `(found)?`",
-			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some((found)?)\nend\n"},
+			UndefinedVariableCode, "to pass up `found`'s failure, write `try found`",
+			"fn f(xs: List<Int>) -> Option<Int>\n  found = List.first(xs)\n  Some(try found)\nend\n"},
 		{"a field",
 			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some(resp.body?)\nend\n",
-			NoFieldCode, "to pass up `resp.body`'s failure, write `(resp.body)?`",
-			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some((resp.body)?)\nend\n"},
+			NoFieldCode, "to pass up `resp.body`'s failure, write `try resp.body`",
+			"struct Resp\n  body: Option<String>\nend\n\nfn f(resp: Resp) -> Option<String>\n  Some(try resp.body)\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, errs := checkSource(tc.src)

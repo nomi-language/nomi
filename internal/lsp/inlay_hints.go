@@ -170,12 +170,19 @@ func (c *hintCollector) addTypeHint(line, col int, typeName string) {
 	})
 }
 
-// hintTryConversion names the `From` impl a `?` applies to the error it
-// propagates, after the `?`: `n = db.count(conn)? From<sql.Error>`.
-func (c *hintCollector) hintTryConversion(n *ast.TryOp) {
+// hintTryConversion names the `From` impl a `try` applies to the error it
+// propagates, after what it tries, written by `after`: `n = try
+// db.count(conn) From<sql.Error>`, and in a pipe after the stage the `try`
+// is written in front of.
+func (c *hintCollector) hintTryConversion(n *ast.TryOp, after ast.Node) {
 	if !c.req.settings.BindingTypes || n.Line <= 0 {
 		return
 	}
+	hs, ok := after.(ast.HasSpan)
+	if !ok || hs.GetSpan().IsZero() {
+		return
+	}
+	end := hs.GetSpan()
 	sym := c.fa.References[analysis.Pos{Line: n.Line, Col: n.Col}]
 	if sym == nil || sym.Kind != analysis.SymbolTryOp || sym.TryOp == nil || sym.TryOp.Convert == nil {
 		return
@@ -183,7 +190,7 @@ func (c *hintCollector) hintTryConversion(n *ast.TryOp) {
 	conv := sym.TryOp.Convert
 	kind := InlayHintKindType
 	c.hints = append(c.hints, InlayHint{
-		Position:    inlayHintPos(n.Line, n.Col+len("?")),
+		Position:    inlayHintPos(end.EndLine, end.EndCol),
 		Label:       conv.Label(),
 		Kind:        &kind,
 		Tooltip:     "the error converts to " + conv.To.String() + " through `impl " + conv.Label() + " for " + conv.To.String() + "`",
@@ -290,8 +297,11 @@ func (c *hintCollector) walkNode(node ast.Node) {
 			head, stages := flattenPipe(n)
 			c.hintPipeline(head, stages)
 			c.walkNode(head)
-			for _, st := range stages {
+			for i, st := range stages {
 				c.walkNode(st.Right)
+				if try, ok := st.Right.(*ast.TryOp); ok && try.Expr == nil && i > 0 {
+					c.hintTryConversion(try, stages[i-1].Right)
+				}
 			}
 			return
 		}
@@ -366,8 +376,8 @@ func (c *hintCollector) walkNode(node ast.Node) {
 	case *ast.TryOp:
 		if n.Expr != nil {
 			c.walkNode(n.Expr)
+			c.hintTryConversion(n, n.Expr)
 		}
-		c.hintTryConversion(n)
 
 	case *ast.Unwrap:
 		c.walkNode(n.Expr)

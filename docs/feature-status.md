@@ -28,7 +28,7 @@ match each item above.
 - **Interface composition / `extends`.** Multi-bound `where` clauses (`where T: A and B`) cover consumer-side composition, and `embeds` enums cover heterogeneous collections, so an interface-inheritance mechanism would add a second way to say both.
 - **Variants as types.** A variant declared inside an enum is not a type (spec §4 *Variants as Parameter Types*). `embeds` already makes a struct or distinct type declared on its own a variant, a subtype of the enum and a narrowing target, so a function that takes one variant takes that type. Making inline variants types too would add a second way to say it, and a rule for whether `Shape.Rectangle{...}` builds a `Rectangle` or a `Shape`. Rust, Swift, Haskell, F#, Elm and Gleam make the same choice and write the wrapping struct; Scala 3 and Kotlin, whose enum cases are classes, do not.
 - **Read-only (matchable but not constructable) fields.** `opaque` stays all-or-nothing: a type either exposes its fields for construction, matching and access, or hides all three behind its own functions.
-- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `try_from`, and is not checked again at each instance of that declaration (spec §4 *Literals, `try_from` and `unchecked`*).
+- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `option_from`, and is not checked again at each instance of that declaration (spec §4 *Literals and `option_from`*).
 
 ## Known quirks and open defects
 
@@ -42,9 +42,9 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 - **Subtypes and validated types.** A validated struct's literal is checked when the
   program is compiled only when it writes every field as a literal; one
-  that leaves a field to its default is an error naming `try_from`. `try_from` of a subtype
+  that leaves a field to its default is an error naming `option_from`. `option_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
-  parent, since a rule is reached only through its type's `try_from`.
+  parent, since a rule is reached only through its type's `option_from`.
   An element's range reaches only a lambda or capture passed straight to
   a std `Iter` function over a range literal, `Range.from`, `Iter.from`,
   a collection literal or an adapter chain of them (spec §4 *Value
@@ -107,9 +107,9 @@ Parts of a shipped feature that are not built. Each line is open work.
 ## Type checker
 
 - [ ] The compile-time `once` cycle check (spec §6 *`once` Bindings*) does not follow a call through a function value, an interface value or a type parameter, an operator's implementation or a default argument; a cycle closed through one traps at run time. It follows every branch, so a read on a branch initialization never takes still counts.
-- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader` whose body is `fs.open(path)!`), which a caller is not held to release.
+- [ ] The release rules (spec §9 *Releasing resources*) do not cover `fs.make_temp_dir`, whose directory is a `String`, nor a `Reader` or `Writer` that a program's own function returns outside a `Result` (`fn log() -> Reader` whose body is `must fs.open(path)`), which a caller is not held to release.
 - [ ] Unused file-private declarations are not reported.
-- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = Vector.get(v, i)!` can fail on an index past the end and is observable.
+- [ ] A discarded call (`_ = f(x)`) is not diagnosed. Deciding that it is dead needs effect tracking, and purity is not enough: Nomi traps, so `_ = must Vector.get(v, i)` can fail on an index past the end and is observable.
 
 ## Language server
 
@@ -119,7 +119,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - Code the compiler cannot lower yet, reported in the background as `nomi check` reports it.
 - Hover on a typed literal without slots shows its value, evaluated on the VM.
 - `embed`: hover on the name and on each pattern says what it matched, go to definition on a pattern opens the file or folder, and a bad pattern is a diagnostic at it.
-- Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, a postfix `?` or `!`, and a lambda's `fn` and `->`.
+- Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, `try` and `must`, and a lambda's `fn` and `->`.
 - Completion by position: keyword snippets, members, import paths, typed parameter names, constructors and fields that fit the expected type, field accessors, missing struct fields and `case` arms, missing impl functions, named arguments, derivable interfaces, pipe stages, typed-literal bodies, and auto-import.
 - Signature help and inlay hints (parameter names, binding types, pipe stage types), each hint kind with an `inlayHints.*` setting.
 - Go to definition, go to type definition, references, rename with prepare rename, document highlight, document symbols and the editor folder's symbols, document links on imports, and call hierarchy.

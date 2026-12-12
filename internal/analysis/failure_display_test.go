@@ -7,7 +7,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// The error a fixed typed literal's handler or a `!` over a Result shows
+// The error a fixed typed literal's handler or a `must` over a Result shows
 // when it fails is recorded as a hole of its type is (DisplayRender): an
 // impl's function for a program type and for a std type, the type
 // parameter's rendering in a generic body, which DisplayAt answers at an
@@ -47,14 +47,14 @@ fn coded(n: Int) -> Result<Int, (Int, Bad)>
 end
 
 fn force<E>(r: Result<Int, E>) -> Int where E: Display
-    r!
+    must r
 end
 
 fn total() -> Int
     _ = Word"x"
     _ = Bits"10"
     m: Option<Int> = Some(1)
-    half(4)! + coded(1)! + force(half(2)) + m!
+    must half(4) + must coded(1) + force(half(2)) + must m
 end
 `)
 	if len(errs) > 0 {
@@ -86,13 +86,13 @@ end
 	}
 	const forceLine, mainLine = 35, 42
 	if len(bangs[mainLine]) != 2 {
-		t.Fatalf("line %d: %d `!` over a Result recorded, want 2 (a `!` over an Option shows no error): %v", mainLine, len(bangs[mainLine]), bangs)
+		t.Fatalf("line %d: %d `must` over a Result recorded, want 2 (a `must` over an Option shows no error): %v", mainLine, len(bangs[mainLine]), bangs)
 	}
 	for _, n := range bangs[mainLine] {
 		r := fa.UnwrapFailures[n]
 		switch r.Form {
 		case analysis.DisplayImpl:
-			impl("half(4)!", r, "Bad")
+			impl("must half(4)", r, "Bad")
 		case analysis.DisplayParts:
 			if len(r.Parts) != 2 || r.Parts[0].Form != analysis.DisplayScalar {
 				t.Fatalf("coded(1)!: %+v, want an Int's and a Bad's parts", r.Parts)
@@ -119,5 +119,5 @@ end
 	if !resolved {
 		t.Fatalf("r! at E = Bad: not resolved")
 	}
-	impl("r! at E = Bad", at, "Bad")
+	impl("must r at E = Bad", at, "Bad")
 }

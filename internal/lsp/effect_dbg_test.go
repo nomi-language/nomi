@@ -30,7 +30,7 @@ fn first<T>(xs: List<T>) -> Option<T>
 end
 
 fn later(n: Int) -> Result<Int, String>
-    m = Ok(n)?
+    m = try Ok(n)
     if m > 0 then
         Ok(m)
     else
@@ -81,7 +81,7 @@ func TestSemanticTokens_ADbgKeywordIsNotMarked(t *testing.T) {
 			t.Errorf("the hover on %q lost the keyword's text: %q", needle, markup.Value)
 		}
 	}
-	for _, needle := range []string{"assert", "todo", "?\n"} {
+	for _, needle := range []string{"assert", "todo", "try Ok"} {
 		waitReachAt(t, s, c, uri, effectDbgMain, needle)
 	}
 	toks := semanticTokensOf(t, c, uri)

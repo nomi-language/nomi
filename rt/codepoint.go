@@ -29,13 +29,13 @@ import "unicode"
 //   - IntToCodepoint is `Int.to_codepoint`, the constructor outside
 //     std/code_points.nomi, and checks the domain itself. It is a host
 //     function because std/int cannot build the opaque type, and Codepoint's
-//     provided `try_from` is private to std/code_points.nomi.
-//   - Codepoint's provided `try_from` checks the rule. `Steppable.step_by`
+//     provided `option_from` is private to std/code_points.nomi.
+//   - Codepoint's provided `option_from` checks the rule. `Steppable.step_by`
 //     reaches new values through `Int.to_codepoint`.
 //   - StringToCodepoints decodes a Go string, whose runes are scalar values
-//     (an invalid byte decodes as U+FFFD), and CodepointRangeSeq and
-//     `Discrete.next` step from a scalar value over the surrogate block, so
-//     neither checks again (`next` builds with `unchecked`).
+//     (an invalid byte decodes as U+FFFD), and CodepointRangeSeq steps from
+//     a scalar value over the surrogate block, so neither checks again.
+//     `Discrete.next` builds its value with the provided `option_from`.
 //   - A codepoint literal is ASCII.
 //
 // So every Codepoint reaching CodepointToString is a scalar value, which is

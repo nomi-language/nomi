@@ -1,13 +1,13 @@
 ---
 title: "Pattern Matching, Option & Result"
-description: "`case` takes values apart by shape. Option and Result hold a result or its absence, and `?` passes a failure up."
+description: "`case` takes values apart by shape. Option and Result hold a result or its absence, and `try` passes a failure up."
 ---
 
 A `case` expression takes a value and runs the first arm whose pattern matches
 it. You saw simple `case` expressions in
 [Bindings & Expressions](/bindings-and-expressions/). This chapter covers more
 kinds of pattern, then [`Option<T>`](/reference/option/),
-[`Result<T, E>`](/reference/results/), and the `?` that passes a failure up.
+[`Result<T, E>`](/reference/results/), and the `try` that passes a failure up.
 
 A `case` must cover every possible value. If you leave out a variant of an
 enum, the program does not compile. You find out when you build, not when the
@@ -407,8 +407,8 @@ fn main()
 end
 
 fn calculate(x: Int, y: Int) -> Result<Int, String>
-    half = safe_div(x, 2)?
-    ratio = safe_div(half, y)?
+    half = try safe_div(x, 2)
+    ratio = try safe_div(half, y)
     Ok(ratio + 1)
 end
 
@@ -421,28 +421,28 @@ dbg line 2: calculate(100, 5) = Ok(11)
 dbg line 3: calculate(100, 0) = Err("div by zero")
 -->
 
-A `?` after an `Option` or `Result` value gives you the value inside, or returns
-the `None` or `Err` from the whole function at once. The function must return
-the same kind: an `Option`'s `?` needs a function that returns an `Option`. To turn
-one into the other, use `Option.to_result`, as below. When the `Err`'s type is
-not the function's error type, `?` applies that type's `From` impl
-([spec](/spec/failure/#propagating-with-)).
+`try` in front of an `Option` or `Result` value gives you the value inside, or
+returns the `None` or `Err` from the whole function at once. The function must
+return the same kind: a `try` on an `Option` needs a function that returns an
+`Option`. To turn one into the other, use `Option.to_result`, as below. When the
+`Err`'s type is not the function's error type, `try` applies that type's `From`
+impl ([spec](/spec/failure/#propagating-with-try)).
 
 In `calculate(100, 0)`, the second `safe_div` fails, so `calculate` returns
 `Err("div by zero")` and never reaches `Ok(ratio + 1)`.
 
-`main` can return `Result<Unit, E>`, and then you can use `?` in it:
+`main` can return `Result<Unit, E>`, and then you can use `try` in it:
 
 ```nomi-run error
 fn main() -> Result<Unit, String>
-    ratio = calculate(100, 0)?
+    ratio = try calculate(100, 0)
     dbg ratio
     Ok(Unit)
 end
 
 fn calculate(x: Int, y: Int) -> Result<Int, String>
-    half = safe_div(x, 2)?
-    ratio = safe_div(half, y)?
+    half = try safe_div(x, 2)
+    ratio = try safe_div(half, y)
     Ok(ratio + 1)
 end
 
@@ -467,11 +467,11 @@ To exit with a status other than 1, make `E` an `Exit` from `std::process` and
 return it in an `Err`, as [Input & Output](/input-and-output/#exit-codes)
 shows.
 
-Inside a lambda, a `?` returns from the lambda, not from the function around
+Inside a lambda, a `try` returns from the lambda, not from the function around
 it, just as `return` does.
 
 To parse a list of inputs, map each one to a `Result` and end the pipe with
-`Result.collect()?`:
+`try Result.collect()`:
 
 ```nomi-run
 fn main()
@@ -488,7 +488,7 @@ fn main()
 end
 
 fn total(inputs: List<String>) -> Result<Int, String>
-    numbers = inputs |> Iter.map(parse) |> Result.collect()?
+    numbers = inputs |> Iter.map(parse) |> try Result.collect()
 
     Ok(Iter.sum(numbers))
 end
@@ -520,24 +520,24 @@ and `Iter.flat_map` with a function that returns an `Option` keeps only the
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- `?` converts an error only through a `From` impl. With none, an `Err` of
+- `try` converts an error only through a `From` impl. With none, an `Err` of
   another type is an error that suggests converting first:
-  `status(text) |> Result.map_err(fn code -> "error ${code}")?`.
-- `?` binds as tightly as a call: `load()?.name` reads `name` from the
-  loaded value.
-- A name takes the `?` written against it, so `found?` is a name. A `?` on
-  a bare name or a field goes after parentheses: `(found)?`.
-- A `?` can't stand directly in a `once` initializer or a default value.
+  `status(text) |> try Result.map_err(fn code -> "error ${code}")`.
+- `try` binds as prefix `-` does: `try load().name` tries the field `name`,
+  and `(try load()).name` reads `name` from the loaded value. `try a() +
+  b()` is `(try a()) + b()`.
+- A `?` is only ever part of a `Bool`'s name, such as `found?`.
+- A `try` can't stand directly in a `once` initializer or a default value.
   There is no function for it to return from.
-- In a test body, a failing `?` ends the test and reports the value.
+- In a test body, a failing `try` ends the test and reports the value.
 
-Spec: [Propagating with `?`](/spec/failure/#propagating-with-).
+Spec: [Propagating with `try`](/spec/failure/#propagating-with-try).
 
 </div>
 
 ## Binding with `else`
 
-`?` passes a failure up. Sometimes you want to handle it right where it
+`try` passes a failure up. Sometimes you want to handle it right where it
 happens instead. Write the pattern you expect, then `else` and
 what to do when the value does not match:
 
@@ -609,15 +609,15 @@ Spec: [Bindings with `else`](/spec/patterns/#bindings-with-else).
 
 ## Calls that cannot fail
 
-A `!` written right after an expression unwraps its `Option` or `Result`:
+`must` in front of an expression unwraps its `Option` or `Result`:
 
 ```nomi-run error
 fn main()
     ages = {"Ada" => 36, "Grace" => 45}
-    dbg Map.get(ages, "Ada")!
-    dbg half(10)!
-    dbg "8" |> String.to_int()!
-    dbg Map.get(ages, "Alan")!
+    dbg must Map.get(ages, "Ada")
+    dbg must half(10)
+    "8" |> must String.to_int() |> dbg
+    dbg must Map.get(ages, "Alan")
 end
 
 fn half(n: Int) -> Result<Int, String>
@@ -629,24 +629,25 @@ fn half(n: Int) -> Result<Int, String>
 end
 ```
 <!-- expect
-dbg line 3: Map.get(ages, "Ada")! = 36
-dbg line 4: half(10)! = 5
-dbg line 5: "8" |> String.to_int()! = 8
+dbg line 3: must Map.get(ages, "Ada") = 36
+dbg line 4: must half(10) = 5
+dbg line 5: "8" |> must String.to_int() = 8
 line 6: `Map.get(ages, "Alan")` found nothing
 -->
 
-`Map.get(ages, "Ada")!` is `36`, not `Some(36)`. When the value is `None` or
-`Err`, the program stops at that line and quotes the expression. A `None`
-says it found nothing, as above, and an `Err` shows the error: `half(3)!`
+`must Map.get(ages, "Ada")` is `36`, not `Some(36)`. When the value is `None`
+or `Err`, the program stops at that line and quotes the expression. A `None`
+says it found nothing, as above, and an `Err` shows the error: `must half(3)`
 stops with ``line 4: `half(3)` failed: 3 is odd``.
 
-Use `!` when a failure would be a bug in your own code: the arguments are
+Use `must` when a failure would be a bug in your own code: the arguments are
 constants, the key came from the map itself, or the input was checked
-already. When the failure can really happen, pass it up with `?` or handle it
-with `case` or `else`.
+already. When the failure can really happen, pass it up with `try` or handle
+it with `case` or `else`.
 
-`!` works on any expression that is an `Option` or a `Result`: a call, a pipe
-stage (`"8" |> String.to_int()!`), a field (`user.nickname!`) or a name.
+`must` works on any expression that is an `Option` or a `Result`: a call, a
+pipe stage (`"8" |> must String.to_int()`), a field (`must user.nickname`)
+or a name.
 
 ## See it in action
 

@@ -10,7 +10,7 @@ import (
 )
 
 // The literals of a subtype of a struct and of a subtype of an enum (spec
-// §3 *Literal forms*, §4 *Literals, `try_from` and `unchecked`*): the
+// §3 *Literal forms*, §4 *Literals and `option_from`*): the
 // struct's literal, named, unnamed or headed by the subtype's own name,
 // and the enum's variants, each checked against every rule on the
 // subtype's chain when the program is compiled.

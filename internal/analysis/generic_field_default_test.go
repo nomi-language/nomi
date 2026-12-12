@@ -22,7 +22,7 @@ end
 `
 	for _, tc := range []struct{ name, field, want string }{
 		{"the empty list alone", "items: List<T> = []", "List<T>"},
-		{"given to a validated type's try_from", "items: Option<Short<T>> = Short.try_from([])", "List<T>"},
+		{"given to a validated type's option_from", "items: Option<Short<T>> = Short.option_from([])", "List<T>"},
 		{"given to a generic function", "items: Option<List<T>> = wrap([])", "List<T>"},
 		{"the empty map alone", "items: Map<String, T> = {}", "Map<String, T>"},
 	} {

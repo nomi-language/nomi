@@ -4,12 +4,12 @@ description: What carries over from Rust to Nomi, what differs, and the same pro
 ---
 
 Much of Rust carries over: enums with payloads, exhaustive matching,
-`Option`-style and `Result` values passed up by a postfix operator, interfaces
-with `impl Iface for Type` blocks, generics with bounds, `derive`, and blocks
-that are expressions. What differs most: every value is immutable, so values
-are shared freely and there are no ownership rules, borrows, lifetimes or
-`mut`; a type's own functions go in its declaration, not an `impl Type`
-block; and functions are called through their owner rather than as methods.
+`Option`-style and `Result` values passed up as `?` passes them (with `try`
+in front), interfaces with `impl Iface for Type` blocks, generics with
+bounds, `derive`, and blocks that are expressions. What differs most: every
+value is immutable, so values are shared freely and there are no ownership
+rules, borrows, lifetimes or `mut`; a type's own functions go in its
+declaration, not an `impl Type` block; and calls go through the owner.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
@@ -39,9 +39,9 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Point { x: 1 }` | `Point{x: 1}` |
 | `Point { x, .. }` in a pattern | `Point{x:, ..}`: as in Rust, a struct pattern names every field or ends in `..` |
 | `vec![1, 2]`, `HashMap` | `[1, 2]`, a list, or a vector where one is expected (`Vector[1, 2]` where nothing says which), `{"a" => 1}` |
-| `parse(s)?` | `parse(s)?` |
-| `Option<T>`, `.unwrap()` | `Option<T>`, a postfix `!` |
-| `impl From<sqlx::Error> for ApiError` and `?` | The same: `impl From<sql.Error> for ApiError`, and `?` applies it. There is no `Into`, and `?` converts once, never through a chain of impls. |
+| `parse(s)?` | `try parse(s)`: the same early return, written in front |
+| `Option<T>`, `.unwrap()`, `.expect(..)` | `Option<T>`, `must parse(s)`, which traps and quotes the expression |
+| `impl From<sqlx::Error> for ApiError` and `?` | The same: `impl From<sql.Error> for ApiError`, and `try` applies it. There is no `Into`, and `try` converts once, never through a chain of impls. |
 | `.unwrap_or(x)`, `.or(other)`, `.or_else(f)` | `Option.with_default(m, x)`, `Option.otherwise(m, other)`, `Option.or_else(m, f)` |
 | serde's `Option<Option<T>>` for a key missing or `null` | `Presence<Option<T>>`: `Absent`, `Present(None)` or `Present(Some(v))` |
 | `trait`, `fn f(&self)` | `interface`, `fn f(value: self)` |
@@ -143,7 +143,7 @@ fn parse_square(text: String) -> Result<Shape, String>
     side =
         String.trim(text)
         |> String.to_int()
-        |> Option.to_result("not a number: ${text}")?
+        |> try Option.to_result("not a number: ${text}")
 
     Ok(.Square{side:})
 end

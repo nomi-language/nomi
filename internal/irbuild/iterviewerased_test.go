@@ -267,27 +267,27 @@ end
 
 fn r(c: Bool) -> Result<Int, Iter<Display>>
     e: Result<Int, Vector<Int>> = if c then Err(Vector[1, 2]) else Ok(5)
-    n = (e)?
+    n = try e
     s: Result<Int, Set<Int>> = Err(Set[9])
-    m = (s)?
+    m = try s
     Ok(n + m)
 end
 
 fn rs() -> Result<Int, Iter<Display>>
     e: Result<Int, String> = Err("ab")
-    n = (e)?
+    n = try e
     Ok(n)
 end
 
 fn rr() -> Result<Int, Iter<Display>>
     e: Result<Int, Range<Int>> = Err(1..3)
-    n = (e)?
+    n = try e
     Ok(n)
 end
 
 fn rc() -> Result<Int, Iter<Display>>
     e: Result<Int, Countdown> = Err(Countdown{from: 2})
-    n = (e)?
+    n = try e
     Ok(n)
 end
 

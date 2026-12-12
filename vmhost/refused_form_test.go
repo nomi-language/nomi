@@ -71,7 +71,7 @@ end
 		{"a call form over a tuple, given one element", "    dbg lib.Date(1)\n", "Date"},
 		{"a variant given a value of another type", "    dbg lib.Status.Boxed(\"x\")\n", "Status"},
 		{"a struct literal that leaves a field out", "    dbg lib.Span{low: 1}\n", "Span"},
-		{"a value piped into the call form", "    dbg \"x\" |> lib.Meters()\n", "Meters"},
+		{"a value piped into the call form", "    \"x\" |> lib.Meters() |> dbg\n", "Meters"},
 		{"where another type is expected", "    n: Int = lib.Meters(1)\n    dbg n\n", "Meters"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -148,9 +148,9 @@ end
 	for _, tc := range []struct{ name, body, ty string }{
 		{"a literal that breaks the rule", "    dbg lib.Percent(150)\n", "Percent"},
 		{"a literal that keeps the rule", "    dbg lib.Percent(5)\n", "Percent"},
-		{"a literal piped into the call form", "    dbg 150 |> lib.Percent()\n", "Percent"},
-		{"the call form made a function", "    dbg Iter.map([1], &lib.Percent(&1)) |> Iter.to_list()\n", "Percent"},
-		{"the call form of a type with no rule made a function", "    dbg Iter.map([1], &lib.Meters(&1)) |> Iter.to_list()\n", "Meters"},
+		{"a literal piped into the call form", "    150 |> lib.Percent() |> dbg\n", "Percent"},
+		{"the call form made a function", "    Iter.map([1], &lib.Percent(&1)) |> Iter.to_list() |> dbg\n", "Percent"},
+		{"the call form of a type with no rule made a function", "    Iter.map([1], &lib.Meters(&1)) |> Iter.to_list() |> dbg\n", "Meters"},
 		{"a struct literal that breaks the rule", "    dbg lib.Span{low: 3, high: 1}\n", "Span"},
 		{"a struct's call form on a record literal", "    dbg lib.Span({low: 3, high: 1})\n", "Span"},
 	} {
