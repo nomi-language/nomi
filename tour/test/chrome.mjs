@@ -62,7 +62,7 @@ export function serve(page) {
     // The client as the source tree holds it, the rest as staged.
     let file = null;
     if (path === "/tour.css") file = join(TOUR, "src/styles/tour.css");
-    else if (name === "tour-client.mjs" || name === "highlight.mjs") file = join(TOUR, "src/lib", name);
+    else if (["tour-client.mjs", "highlight.mjs", "sound.mjs"].includes(name)) file = join(TOUR, "src/lib", name);
     else if (path.startsWith("/nomi/") && !name.includes("..")) file = join(TOUR, "public/nomi", name);
     if (!file || !existsSync(file)) {
       res.writeHead(404);

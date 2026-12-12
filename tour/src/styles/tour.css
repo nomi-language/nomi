@@ -1706,11 +1706,14 @@ button.nomi-grid-button:hover {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
-/* A picture's Full screen button (tour-client.mjs's fullButton), drawn as
-   the Grid button is, and the picture on the whole screen: the heading,
-   the canvas and the control in the middle, the canvas as large as the
-   screen's height lets it be. */
-.nomi-full-button {
+/* A picture's Full screen button (tour-client.mjs's fullButton) and Mute
+   button (muteButton), drawn as the Grid button is, and the picture on the
+   whole screen: the heading, the canvas and the control in the middle, the
+   canvas as large as the screen's height lets it be. The Mute button shows
+   a speaker, crossed and muted in color while the sound is off; its word,
+   "Mute", stays in the markup as its name and is not drawn. */
+.nomi-full-button,
+.nomi-mute-button {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -1728,7 +1731,8 @@ button.nomi-grid-button:hover {
   line-height: 1;
   cursor: pointer;
 }
-.nomi-full-button::before {
+.nomi-full-button::before,
+.nomi-mute-button::before {
   content: "";
   width: 14px;
   height: 14px;
@@ -1740,10 +1744,21 @@ button.nomi-grid-button:hover {
 .nomi-full-button[aria-pressed="true"]::before {
   --nomi-full-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4'/%3E%3C/svg%3E");
 }
-.nomi-full-button:hover {
+.nomi-mute-button::before {
+  --nomi-full-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h2.5L8 3v10l-3.5-3H2zM10.75 5.75a3 3 0 0 1 0 4.5M12.75 3.75a6 6 0 0 1 0 8.5'/%3E%3C/svg%3E");
+}
+.nomi-mute-button[aria-pressed="true"] {
+  color: color-mix(in srgb, var(--tour-fg) 55%, transparent);
+}
+.nomi-mute-button[aria-pressed="true"]::before {
+  --nomi-full-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h2.5L8 3v10l-3.5-3H2zM10.5 6l4 4M14.5 6l-4 4'/%3E%3C/svg%3E");
+}
+.nomi-full-button:hover,
+.nomi-mute-button:hover {
   border-color: color-mix(in srgb, var(--sl-color-accent) 45%, transparent);
 }
-.nomi-full-button:focus-visible {
+.nomi-full-button:focus-visible,
+.nomi-mute-button:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 1px;
 }
