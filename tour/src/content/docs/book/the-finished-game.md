@@ -13,6 +13,9 @@ inside its range. Swim over the sand dollars to pick them up. When the
 clock at the top reaches zero the shop opens: press 1, 2 or 3 to buy, and
 Enter to start the next wave.
 
+The game makes sound. The **Mute** button beside the picture's heading
+turns it off.
+
 Start reading at `main` in `main.nomi`, then `step` and `scene`. Each
 other file is one thing in the game. `tusk.txt` holds the narwhal's
 starting numbers, and you can change them there.
@@ -26,6 +29,7 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
+    std::sound.Playing
     controls.Controls
     fight.Fight
     hud
@@ -33,6 +37,7 @@ import
     screen
     settings.{Problem, Settings}
     shop.Shop
+    sounds
     waves.Wave
 end
 
@@ -66,7 +71,18 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run(fresh(settings, []), step, scene)
+    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
+        (step(game, input), tick + 1)
+    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
+        scene(game)
+    end)
+end
+
+fn heard(game: Game, tick: Int) -> List<Playing>
+    case game.phase
+        .Playing(fight) -> sounds.heard(fight, tick)
+        _               -> []
+    end
 end
 
 fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
@@ -2145,6 +2161,80 @@ test "a shot touches an enemy closer than its size and 8, and not at it"
     assert not Shot.hit?(at(30), shark)
 end
 
+// FILE: sounds.nomi
+//# What the game sounds like. Each sound is made here, and `heard` says
+//# which are sounding in a fight at a tick.
+
+import
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound.{self, Playing, Sound}
+    cues.{Cue, Mark}
+    fight.Fight
+    place.Place
+    waves.Wave
+end
+
+fn shot() -> Sound
+    sound.tone(Pitch"700hz", Duration"90ms")
+    |> sound.slide(Pitch"300hz")
+    |> sound.fading(Duration"90ms")
+    |> sound.volume(12%)
+end
+
+fn pop() -> Sound
+    sound.mix([
+        sound.noise(Duration"120ms") |> sound.fading(Duration"120ms") |> sound.volume(25%),
+
+        sound.tone(Pitch"220hz", Duration"140ms", .Triangle)
+        |> sound.slide(Pitch"80hz")
+        |> sound.fading(Duration"140ms")
+        |> sound.volume(40%),
+    ])
+end
+
+fn gain() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"E6", Duration"60ms", .Square) |> sound.fading(Duration"60ms"),
+        sound.tone(Pitch"A6", Duration"60ms", .Square) |> sound.fading(Duration"60ms"),
+    ])
+    |> sound.volume(15%)
+end
+
+fn ouch() -> Sound
+    sound.tone(Pitch"200hz", Duration"250ms", .Saw)
+    |> sound.slide(Pitch"90hz")
+    |> sound.fading(Duration"250ms")
+    |> sound.volume(30%)
+end
+
+fn of(mark: Mark) -> Sound
+    case mark
+        .Pop(_)  -> pop()
+        .Gain(_) -> gain()
+        .Ouch    -> ouch()
+    end
+end
+
+// A cue began `age` ticks ago, and a shot when its life was 12.
+fn heard(fight: Fight, tick: Int) -> List<Playing>
+    [
+        ..Iter.map(fight.cues, fn cue -> sound.at(of(cue.mark), tick - cue.age)),
+        ..Iter.map(fight.shots, fn flying -> sound.at(shot(), tick - (12 - flying.life)))
+    ]
+end
+
+test "a fight with nothing happening is silent"
+    assert heard(Fight.new(Wave.at(1)), 100) == []
+end
+
+test "a cue three ticks old began three ticks ago"
+    bite = Cue{place: Place{x: 0, y: 0}, mark: .Ouch, age: 3}
+    fight = {..Fight.new(Wave.at(1)), cues: [bite]}
+
+    assert heard(fight, 100) == [sound.at(ouch(), 97)]
+end
+
 // FILE: waves.nomi
 //# A wave: how long it lasts, how often enemies arrive and which kinds.
 
@@ -2320,6 +2410,8 @@ ok buying takes the price, marks the offer sold and changes the narwhal
 ok the shop says how much more is needed
 ok there is no fourth offer
 ok a shot touches an enemy closer than its size and 8, and not at it
+ok a fight with nothing happening is silent
+ok a cue three ticks old began three ticks ago
 ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
@@ -2327,7 +2419,7 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 53 passed, 0 failed
+test result: ok. 55 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
