@@ -195,7 +195,7 @@ func (b *Blocked) Error() string {
 		parts = append(parts, b.diags.Error())
 	}
 	if others := b.others(); len(others) > 0 {
-		parts = append(parts, "the VM cannot run this program:\n  "+strings.Join(others, "\n  "))
+		parts = append(parts, vmrunner.BlockedText(others))
 	}
 	return strings.Join(parts, "\n")
 }
@@ -778,7 +778,7 @@ func (p *Program) undeclined(name string) string {
 }
 
 func machineLimit(err error) string {
-	return "[vm] machine limit: " + err.Error()
+	return vmrunner.MachineLimit(err)
 }
 
 // IsBlocked reports whether err is a *Blocked.

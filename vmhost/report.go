@@ -1,7 +1,6 @@
 package vmhost
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -94,28 +93,9 @@ func WriteFailure(w io.Writer, err error) {
 }
 
 // FormatFailure is a program's failure as plain, uncolored text with no
-// trailing newline, for a host that shows it in its own UI (the tour).
-func FormatFailure(err error) string {
-	var exit *Exit
-	if errors.As(err, &exit) {
-		// The message the program prints, then the status it exits with,
-		// which a page has no other way to show.
-		status := fmt.Sprintf("exit status %d", exit.Code)
-		if exit.Message == "" {
-			return status
-		}
-		return exit.Message + "\n" + status
-	}
-	var assertionErr *rt.AssertionFailure
-	if errors.As(err, &assertionErr) {
-		return rt.FormatAssertionFailure(assertionErr)
-	}
-	var earlyErr *rt.EarlyReturnFailure
-	if errors.As(err, &earlyErr) {
-		return rt.FormatEarlyReturnFailure(earlyErr)
-	}
-	return err.Error()
-}
+// trailing newline, for a host that shows it in its own UI (the tour). It
+// is vmrunner's, so the tour's drawing runner shows the same failure.
+func FormatFailure(err error) string { return vmrunner.FormatFailure(err) }
 
 func splitMultiFile(src string) (string, string, map[string]string, *analysis.Manifest, error) {
 	project, err := virtualproject.FromMarkedSource(src)
