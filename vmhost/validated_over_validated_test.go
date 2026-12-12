@@ -44,8 +44,8 @@ func TestValidatedOverValidated_LiteralsThatKeepBothRulesRun(t *testing.T) {
     io.inspect(b)
     io.inspect(F([1, 2, 3, 4]))
     io.inspect(F(E[8]))
-    io.inspect(B.try_from(A[]))
-    io.inspect(B.try_from(A[5]))
+    io.inspect(B.option_from(A[]))
+    io.inspect(B.option_from(A[5]))
 end
 `)
 	if err != nil {
@@ -214,7 +214,7 @@ func TestValidatedOverType_EveryLiteralFormRuns(t *testing.T) {
     dbg Team{lead: Root(UserId(1))}
     all: List<Outer> = [Outer(Inner(1)), Outer(Inner(2))]
     dbg all
-    dbg (Outer.try_from(Inner(50)), Smallest.try_from(Smaller(Small(20))), o == Outer(Inner(5)))
+    dbg (Outer.option_from(Inner(50)), Smallest.option_from(Smaller(Small(20))), o == Outer(Inner(5)))
 end
 `)
 	if err != nil {
@@ -372,7 +372,7 @@ end
 		}
 		return Load(filepath.Join(dir, "main.nomi"))
 	}
-	p, err := load(t, "    dbg (Narrow(lib.Open(5)), Coded.try_from(lib.code()))\n")
+	p, err := load(t, "    dbg (Narrow(lib.Open(5)), Coded.option_from(lib.code()))\n")
 	if err != nil {
 		t.Fatalf("the program does not load, and a type over another file's type takes that type's literal: %v", err)
 	}
@@ -380,7 +380,7 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatal(err)
 	}
-	if want := "dbg line 20: (Narrow(lib.Open(5)), Coded.try_from(lib.code())) = (Narrow(Open(5)), Some(Coded(<opaque Code>)))\n"; out.String() != want {
+	if want := "dbg line 20: (Narrow(lib.Open(5)), Coded.option_from(lib.code())) = (Narrow(Open(5)), Some(Coded(<opaque Code>)))\n"; out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)
 	}
 	private := func(name string) string {

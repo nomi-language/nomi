@@ -5,14 +5,14 @@ test "ints convert to floats"
 end
 
 test "non-zero subtype validates divisors"
-    assert NonZeroInt.try_from(5)
-    assert NonZeroInt.try_from(-3)
-    assert NonZeroInt.try_from(0) == None
+    assert NonZeroInt.option_from(5)
+    assert NonZeroInt.option_from(-3)
+    assert NonZeroInt.option_from(0) == None
 end
 
 test "non-zero integers make division total"
-    assert Some(divisor) = NonZeroInt.try_from(3)
-    assert Some(negative_divisor) = NonZeroInt.try_from(2)
+    assert Some(divisor) = NonZeroInt.option_from(3)
+    assert Some(negative_divisor) = NonZeroInt.option_from(2)
 
     assert Int.divide(10, divisor) == 3
     assert Int.divide(-7, negative_divisor) == -3
@@ -67,13 +67,13 @@ test "modulo is the dividend less the divisor times the floored quotient"
 end
 
 test "positive subtype is stricter than non-zero"
-    assert PositiveInt.try_from(5)
-    assert PositiveInt.try_from(0) == None
-    assert PositiveInt.try_from(-3) == None
+    assert PositiveInt.option_from(5)
+    assert PositiveInt.option_from(0) == None
+    assert PositiveInt.option_from(-3) == None
 end
 
 fn divide_by_positive(x: Int, divisor: Int) -> Int
-    case PositiveInt.try_from(divisor)
+    case PositiveInt.option_from(divisor)
         .Some(p) -> Int.divide(x, p)
         .None    -> 0
     end

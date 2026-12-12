@@ -10,7 +10,7 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
-const tryFromHintSrc = `enum DiskError
+const optionFromHintSrc = `enum DiskError
     Full
 end
 
@@ -43,9 +43,9 @@ end
 // A `try` that converts its error through a `From` impl shows the impl as
 // an inlay hint after what it tries, and its hover says so. A `try` whose
 // error types agree shows neither.
-func TestTryFrom_HintAndHoverNameTheImpl(t *testing.T) {
+func TestOptionFrom_HintAndHoverNameTheImpl(t *testing.T) {
 	lib := loadStd()
-	nodes, errs := parser.ParseWithRecovery(lexer.Lex(tryFromHintSrc))
+	nodes, errs := parser.ParseWithRecovery(lexer.Lex(optionFromHintSrc))
 	nodes = ast.LowerTypeBodies(nodes)
 	if len(errs) > 0 {
 		t.Fatalf("parse errors: %v", errs)

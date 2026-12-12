@@ -299,7 +299,7 @@ func (c *checker) refuseDistinctUpdate(n *ast.StructLit, dt *DistinctType) bool 
 	} else if checkedDistinctOf(dt) != nil {
 		c.report(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
 			"an update cannot build %s %s, which is built only through a check of its rule", ArticleFor(dt.Name), dt.Name)}.
-			WithHint(fmt.Sprintf("check the updated value with `%s.try_from(...)`", dt.Name)))
+			WithHint(fmt.Sprintf("check the updated value with `%s.option_from(...)`", dt.Name)))
 		refused = true
 	}
 	if refused {

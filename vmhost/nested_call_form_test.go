@@ -25,7 +25,7 @@ end
     m = 5
     dbg Small(m)
     dbg Percent(Small(5))
-    dbg Percent.try_from(Small(m))
+    dbg Percent.option_from(Small(m))
 end
 `
 	p, err := LoadSource("main", decls+sound)
@@ -39,7 +39,7 @@ end
 	want := strings.Join([]string{
 		`dbg line 11: Small(m) = 5`,
 		`dbg line 12: Percent(Small(5)) = Percent(5)`,
-		`dbg line 13: Percent.try_from(Small(m)) = Some(Percent(5))`,
+		`dbg line 13: Percent.option_from(Small(m)) = Some(Percent(5))`,
 	}, "\n") + "\n"
 	if out.String() != want {
 		t.Errorf("output =\n%s\nwant\n%s", out.String(), want)

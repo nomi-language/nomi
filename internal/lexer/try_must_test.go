@@ -15,7 +15,7 @@ func TestTryAndMustAreKeywords(t *testing.T) {
 			t.Errorf("%s: got %s, reserved %v, want the keyword %s", word, tokens[0].Type, IsReservedWord(word), want)
 		}
 	}
-	for _, name := range []string{"try_send", "try_from", "trying", "must_have", "mustard", "try?"} {
+	for _, name := range []string{"try_send", "option_from", "trying", "must_have", "mustard", "try?"} {
 		tokens := Lex(name)
 		if name == "try?" {
 			// A reserved word takes no `?`: this is the keyword and an

@@ -58,7 +58,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 In Go, `func NewPort(n int) (Port, error)` and a comment asking callers to
 use it are a convention: `Port(0)` still compiles. A Nomi `subtype` puts the
 rule in the type. A literal is checked when the program compiles, any other
-value goes through `Port.try_from`, which returns an `Option<Port>`, and a
+value goes through `Port.option_from`, which returns an `Option<Port>`, and a
 `Port` is still an `Int` wherever one is expected. A check the code already
 makes counts too: inside `if n >= 1 and n <= 65535`, `n` is a `Port`. See
 [Validated Types & Subtypes](/validated-types-and-subtypes/).
@@ -78,7 +78,7 @@ fn listen(port: Port) -> String
 end
 
 fn open(n: Int) -> String
-    case Port.try_from(n)
+    case Port.option_from(n)
         Some(port) -> listen(port)
         None       -> "${n} is not a port"
     end

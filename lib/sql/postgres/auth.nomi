@@ -140,7 +140,7 @@ pub struct Scram
         iterations =
             try field(fields, "i")
             |> String.to_int()
-            |> Option.flat_map(PositiveInt.try_from)
+            |> Option.flat_map(PositiveInt.option_from)
             |> try Option.to_result("the server's iteration count is not a positive number")
 
         if not String.starts_with?(nonce, scram.nonce) then

@@ -6,10 +6,10 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// subtypeRuleHost is a generated `try_from`'s call of its subtype's
+// subtypeRuleHost is a generated `option_from`'s call of its subtype's
 // rule (spec §4 *Subtypes*; irbuild's subtypeRule): the rule,
 // a unary function, applied to the value. A rule that traps answers False,
-// so `try_from` is None for the value, and the trap is dropped: nothing
+// so `option_from` is None for the value, and the trap is dropped: nothing
 // reports or records it. Only a fault is caught; a machine limit, a
 // cancellation and a machine error still stop the call.
 //

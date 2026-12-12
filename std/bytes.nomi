@@ -6,7 +6,7 @@ import
     comparable.Comparable
     comparable.Ordering.{self, Equal, Greater, Less}
     contains.Contains
-    convert.TryFrom
+    convert.OptionFrom
     debug.Debug
     display.Display
     equatable.Equatable
@@ -65,7 +65,7 @@ end
 //# `Summable`, `Display`, `Debug`, `Equatable`, `Comparable` and `Hashable`.
 //# `Byte` does not implement the arithmetic operators; use `Byte.to_int` for
 //# numeric work, and `Int.to_byte` (`None` outside 0 to 255) to come back;
-//# `Byte.try_from` is the same check as a `TryFrom<Int>` impl. It
+//# `Byte.option_from` is the same check as a `OptionFrom<Int>` impl. It
 //# does have the bitwise operators that stay within 8 bits: `&&&`, `|||`,
 //# `^^^` and `~~~`.
 
@@ -129,15 +129,15 @@ impl Hashable for Byte
     end
 end
 
-impl TryFrom<Int> for Byte
+impl OptionFrom<Int> for Byte
     /// `value` as a Byte, or `None` when it is outside 0 to 255, as
     /// `Int.to_byte` answers. A generic function bounded by
-    /// `TryFrom<Int>` makes a Byte through it.
-    //! assert Option.map(Byte.try_from(65), Byte.to_int) == Some(65)
-    //! assert Byte.try_from(256) == None
-    //! assert Byte.try_from(-1) == None
+    /// `OptionFrom<Int>` makes a Byte through it.
+    //! assert Option.map(Byte.option_from(65), Byte.to_int) == Some(65)
+    //! assert Byte.option_from(256) == None
+    //! assert Byte.option_from(-1) == None
     //
-    fn try_from(value: Int) -> Option<Byte>
+    fn option_from(value: Int) -> Option<Byte>
         Int.to_byte(value)
     end
 end

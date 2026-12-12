@@ -56,7 +56,7 @@ subtype Port Int
     once http: Port = 80
 
     fn next(p: Port) -> Option<Port>
-        Port.try_from(p + 1)
+        Port.option_from(p + 1)
     end
 end
 
@@ -73,7 +73,7 @@ end
 `
 
 // Functions written in a type's body are the type's own: the program
-// lowers a function for each and runs them, beside the try_from a
+// lowers a function for each and runs them, beside the option_from a
 // subtype's rule provides.
 func TestTypeBody_FunctionsInEveryKindOfTypeRun(t *testing.T) {
 	p, err := LoadSource("main", typeBodyProgram)

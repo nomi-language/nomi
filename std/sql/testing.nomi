@@ -1050,7 +1050,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                             sql.transaction(conn, fn tx ->
                                 _ = try Conn.exec(tx, insert(1, None))
                                 // `!` on None traps.
-                                divisor = must NonZeroInt.try_from(Iter.count([]))
+                                divisor = must NonZeroInt.option_from(Iter.count([]))
                                 Ok(1 / divisor)
                             end)
                         end)
@@ -1151,7 +1151,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                         task = Task.spawn(fn ->
                             closing(conn, fn c ->
                                 _ = try Conn.exec(c, insert(1, None))
-                                divisor = must NonZeroInt.try_from(Iter.count([]))
+                                divisor = must NonZeroInt.option_from(Iter.count([]))
                                 Ok(1 / divisor)
                             end)
                         end)

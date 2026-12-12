@@ -28,7 +28,7 @@ match each item above.
 - **Interface composition / `extends`.** Multi-bound `where` clauses (`where T: A and B`) cover consumer-side composition, and `embeds` enums cover heterogeneous collections, so an interface-inheritance mechanism would add a second way to say both.
 - **Variants as types.** A variant declared inside an enum is not a type (spec §4 *Variants as Parameter Types*). `embeds` already makes a struct or distinct type declared on its own a variant, a subtype of the enum and a narrowing target, so a function that takes one variant takes that type. Making inline variants types too would add a second way to say it, and a rule for whether `Shape.Rectangle{...}` builds a `Rectangle` or a `Shape`. Rust, Swift, Haskell, F#, Elm and Gleam make the same choice and write the wrapping struct; Scala 3 and Kotlin, whose enum cases are classes, do not.
 - **Read-only (matchable but not constructable) fields.** `opaque` stays all-or-nothing: a type either exposes its fields for construction, matching and access, or hides all three behind its own functions.
-- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `try_from`, and is not checked again at each instance of that declaration (spec §4 *Literals and `try_from`*).
+- **Generic validated structs, and literals checked per instance.** A validated struct takes no type parameters; a generic subtype (`subtype Span<T> ...`) covers a rule over a generic type. A subtype literal whose type names a type parameter of the declaration around it (`Short[]` as a `Short<T>` in `fn empty<T>`) is an error naming `option_from`, and is not checked again at each instance of that declaration (spec §4 *Literals and `option_from`*).
 
 ## Known quirks and open defects
 
@@ -42,9 +42,9 @@ Parts of a shipped feature that are not built. Each line is open work.
 
 - **Subtypes and validated types.** A validated struct's literal is checked when the
   program is compiled only when it writes every field as a literal; one
-  that leaves a field to its default is an error naming `try_from`. `try_from` of a subtype
+  that leaves a field to its default is an error naming `option_from`. `option_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
-  parent, since a rule is reached only through its type's `try_from`.
+  parent, since a rule is reached only through its type's `option_from`.
   An element's range reaches only a lambda or capture passed straight to
   a std `Iter` function over a range literal, `Range.from`, `Iter.from`,
   a collection literal or an adapter chain of them (spec §4 *Value

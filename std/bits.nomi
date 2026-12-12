@@ -161,11 +161,11 @@ derive Equatable for Bits
 
 /// A bit pattern with a field letter, which `Bits.field` reads. A
 /// `Bits"..."` literal is checked when the program is compiled, so
-/// `f: FieldBits = Bits"10xx"` is an error; `FieldBits.try_from(pattern)`
+/// `f: FieldBits = Bits"10xx"` is an error; `FieldBits.option_from(pattern)`
 /// checks a pattern built when it runs.
 //! f: FieldBits = Bits"110a_aaaa"
 //! assert Bits.field(f, 0b1100_0011) == Some(3)
-//! assert FieldBits.try_from(Bits"10xx") == None
+//! assert FieldBits.option_from(Bits"10xx") == None
 //
 pub subtype FieldBits Bits
     when fn pattern -> pattern.field_mask != 0

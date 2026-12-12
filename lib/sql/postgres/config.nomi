@@ -254,7 +254,7 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
             Ok({..config, connect_timeout: timeout})
 
         "pool_max_conns" ->
-            n = String.to_int(value) |> Option.flat_map(PositiveInt.try_from)
+            n = String.to_int(value) |> Option.flat_map(PositiveInt.option_from)
 
             Ok(
                 {

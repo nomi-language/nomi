@@ -146,8 +146,8 @@ test "a literal builds a subtype of a collection subtype, and its call form take
     assert Scores({"x" => 2}) |> Map.get("x") == Some(2)
 end
 
-test "a value made by try_from iterates as its base"
-    case Pair.try_from([1, 2])
+test "a value made by option_from iterates as its base"
+    case Pair.option_from([1, 2])
         Some(p) -> assert Iter.sum(p) == 3
         None    -> assert False
     end

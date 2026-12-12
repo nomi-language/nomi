@@ -10,7 +10,7 @@ import "testing"
 // narrow as a `case` arm does, and the match's past it, as `assert Pattern
 // = value` does. A narrowed value is its base at run time, so the program
 // runs as written: each binding is read where a std non-empty or numeric
-// subtype is expected, with no `try_from`.
+// subtype is expected, with no `option_from`.
 func TestNarrowing_PatternsOutsideACaseRun(t *testing.T) {
 	const src = `import
     std::assertions.AssertionFailure
@@ -97,7 +97,7 @@ end
 // does, in the branches of an `if`, the right operand of `and` and `or`,
 // under `not`, in a `case` with no subject and past an `if` that leaves.
 // Two tests of a subtype joined by `and` make the binding both. The
-// program runs as written, with no `try_from`.
+// program runs as written, with no `option_from`.
 func TestNarrowing_AnIsTestRuns(t *testing.T) {
 	const src = `import std::io
 

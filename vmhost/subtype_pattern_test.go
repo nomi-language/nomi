@@ -95,7 +95,7 @@ False
 
 // Over a value of its base, or of another subtype of that base, a subtype's
 // pattern tests its rule (spec §4 *Subtype patterns*): the rule runs through
-// the subtype's `try_from` each time the pattern is tested, a value that
+// the subtype's `option_from` each time the pattern is tested, a value that
 // passes is bound as the subtype, and one that fails goes to the next arm,
 // the `else` or the false branch. The rule here is a named function, a
 // lambda, a generic subtype's and a std subtype's, in a `case`, nested in a

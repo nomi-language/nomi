@@ -76,8 +76,8 @@ func TestSubtypeImpls_AnInterfaceThatMakesAValueIsNotInherited(t *testing.T) {
 			if !strings.Contains(got[0].Message, tc.want) {
 				t.Fatalf("%s:\n got %q\nwant %q", tc.body, got[0].Message, tc.want)
 			}
-			if hint := strings.Join(got[0].Hints, "\n"); !strings.Contains(hint, ".try_from(...)`, which is `Some` when it satisfies") {
-				t.Fatalf("%s: the help does not name try_from: %q", tc.body, hint)
+			if hint := strings.Join(got[0].Hints, "\n"); !strings.Contains(hint, ".option_from(...)`, which is `Some` when it satisfies") {
+				t.Fatalf("%s: the help does not name option_from: %q", tc.body, hint)
 			}
 		})
 	}
@@ -131,7 +131,7 @@ end
 	if want := "Box<Port> does not implement FromJson (required by `where T: FromJson`)"; !strings.Contains(errs[0].Message, want) {
 		t.Fatalf("got %q, want %q", errs[0].Message, want)
 	}
-	if hint := strings.Join(errs[0].Hints, "\n"); !strings.Contains(hint, "read Box<Int> and check the value with `Port.try_from(...)`") {
+	if hint := strings.Join(errs[0].Hints, "\n"); !strings.Contains(hint, "read Box<Int> and check the value with `Port.option_from(...)`") {
 		t.Fatalf("the help does not name the read at the base: %q", hint)
 	}
 	if _, errs := checkSourceWithStdlib(strings.Replace(src, "decode_as<Box<Port>>", "decode_as<Box<Int>>", 1)); len(withoutUnusedBindingErrors(errs)) > 0 {
@@ -210,7 +210,7 @@ func TestSubtypeImpls_AValueMadeAtTheBaseIsNoSubtype(t *testing.T) {
 func TestSubtypeImpls_EveryStdInterfaceIsClassified(t *testing.T) {
 	makes := map[string]bool{
 		"Parse": true, "ParseFields": true, "FromJson": true, "FromSql": true, "Summable": true,
-		"Productable": true, "Discrete": true, "Steppable": true, "From": true, "TryFrom": true,
+		"Productable": true, "Discrete": true, "Steppable": true, "From": true, "OptionFrom": true,
 		"Variants": true, "Struct": true, "FromValue": true,
 	}
 	fa, errs := checkSourceWithStdlib("fn main()\n    dbg 1\nend\n")

@@ -201,7 +201,7 @@ func (s *Server) implExternFiles(fa *analysis.FileAnalysis) map[*ast.ExternFunc]
 // (analysis.IsSynthesizedLine), which names no line of the file. A derive's
 // answers its `derive Iface` entry (derivedLocation), read from the block
 // that holds it in the file the impl index names. Any other, which comes
-// with a type's declaration (a validated type's `TryFrom`, an opaque type's
+// with a type's declaration (a validated type's `OptionFrom`, an opaque type's
 // Debug), is no impl the source writes, and is not listed.
 func (s *Server) implLocationFor(fa *analysis.FileAnalysis, ifaceName string, fn *ast.FuncDef, openDocURI string) (protocol.Location, bool) {
 	key, ok := s.implFiles(fa)[fn]

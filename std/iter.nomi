@@ -821,7 +821,7 @@ impl Iter<T>
     /// it has fewer. An `n` of 0 yields nothing. The count is a
     /// `NonNegativeInt`: a literal is checked when the program is compiled,
     /// and a computed count needs a check that narrows it (`if n >= 0`) or
-    /// `NonNegativeInt.try_from`.
+    /// `NonNegativeInt.option_from`.
     ///
     /// It is how an infinite source is limited: the result is never infinite,
     /// and its `known_count` is `n` when `source` never ends, or the lesser
@@ -1022,7 +1022,7 @@ impl Iter<T>
     //
     pub fn chunks<T>(source: Iter<T>, size: PositiveInt) -> Iter<NonEmptyList<T>>
         Seq{run: fn yield: (List<T>) -> Bool -> chunks_each?(source, size, yield)}
-        |> map(fn chunk -> must NonEmptyList.try_from(chunk))
+        |> map(fn chunk -> must NonEmptyList.option_from(chunk))
     end
 
     /// Lazy: yields every run of `size` neighboring elements as a
@@ -1046,7 +1046,7 @@ impl Iter<T>
         source
         |> Iter.scan([], fn window: List<T>, item -> slide(window, item, size))
         |> Iter.filter(fn window -> Iter.count(window) == size)
-        |> Iter.map(fn window -> must NonEmptyList.try_from(window))
+        |> Iter.map(fn window -> must NonEmptyList.option_from(window))
     end
 
     /// Lazy: yields adjacent runs whose elements produce equal keys, each a
@@ -1070,7 +1070,7 @@ impl Iter<T>
         key_fn: (T) -> K,
     ) -> Iter<NonEmptyList<T>> where K: Equatable
         Seq{run: fn yield: (List<T>) -> Bool -> chunk_by_each?(source, key_fn, yield)}
-        |> map(fn run -> must NonEmptyList.try_from(run))
+        |> map(fn run -> must NonEmptyList.option_from(run))
     end
 
     /// Lazy: yields each run of equal neighboring elements as a NonEmptyList,
@@ -1515,7 +1515,7 @@ fn transpose_columns<T>(
             left
             |> Iter.flat_map(fn row -> Iter.take(row, 1))
             |> Iter.to_list()
-            |> must NonEmptyList.try_from()
+            |> must NonEmptyList.option_from()
 
         rests = left |> Iter.map(fn row -> row |> Iter.drop(1) |> Iter.to_list()) |> Iter.to_list()
         transpose_columns(rests, [column, ..columns])

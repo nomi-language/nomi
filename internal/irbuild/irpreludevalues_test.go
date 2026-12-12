@@ -82,7 +82,7 @@ fn present?(v: Option<PositiveInt>) -> Bool
     end
 end
 fn main()
-  positive = PositiveInt.try_from
+  positive = PositiveInt.option_from
   io.inspect(present?(positive(5)))
   io.inspect(present?(positive(0)))
 end`, "True\nFalse\n"},

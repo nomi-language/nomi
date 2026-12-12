@@ -25,7 +25,7 @@ end
 /// on all but the last.
 fn encode_one(n: Int) -> List<Byte>
     // A quantity is never negative.
-    digits = Int.to_digits(must NonNegativeInt.try_from(n), 128)
+    digits = Int.to_digits(must NonNegativeInt.option_from(n), 128)
     last = Iter.count(digits) - 1
 
     digits

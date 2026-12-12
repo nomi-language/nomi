@@ -27,7 +27,7 @@ import (
 // interface type. The checker's bound checks ask it
 // (checkExistentialBound), and so does impl matching
 // (typeSatisfiesInterfaceForImplMatch). A generic subtype's declaration
-// check is the one exception: it types the rule's `try_from` at its
+// check is the one exception: it types the rule's `option_from` at its
 // bounds' interfaces as a witness for every implementor, which the IR
 // builder lowers for the effect walk and never runs (ruleWitness).
 

@@ -1,6 +1,6 @@
 ---
 title: "32. Types that rule things out"
-description: "Learn Programming with Nomi, chapter 32: give a number a subtype that rules out the values it must never have, so a number written in the code is checked before the program runs and any other is checked once with try_from."
+description: "Learn Programming with Nomi, chapter 32: give a number a subtype that rules out the values it must never have, so a number written in the code is checked before the program runs and any other is checked once with option_from."
 next: false
 ---
 
@@ -2217,15 +2217,15 @@ an `Int`.
 
 `gap_at` works its number out while the program runs, from a `Float`.
 Nomi cannot know before then what the number will be.
-`PositiveInt.try_from` checks it: `PositiveInt.try_from(54)` is
-`Some(54)`, a `PositiveInt`, and `PositiveInt.try_from(0)` is `None`.
+`PositiveInt.option_from` checks it: `PositiveInt.option_from(54)` is
+`Some(54)`, a `PositiveInt`, and `PositiveInt.option_from(0)` is `None`.
 Change `gap_at` to this:
 
 ```nomi
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -2234,7 +2234,7 @@ Change `gap_at` to this:
 
 - `Float.to_int` hands back an `Option<Int>`, as before.
 - `Option.flat_map` is like `Option.map`, for a function that hands back
-  an `Option` itself, as `try_from` does. `Option.map` would make an
+  an `Option` itself, as `option_from` does. `Option.map` would make an
   `Option` inside an `Option`. `flat_map` hands back one: `Some` when
   both steps worked, and `None` when either did not.
 - The first arm takes a gap above 8, and it is a `PositiveInt` now. The 8
@@ -2302,7 +2302,7 @@ end
 ```
 <!-- expect
 main.nomi:8:19: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
-main.nomi:8:19: help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.try_from(...)`, an `Option<PositiveInt>`
+main.nomi:8:19: help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 -->
 
 The program does not run, not even its first line. `boxes` divides by
@@ -2311,7 +2311,7 @@ is refused, and the error names the rule it breaks. A **literal** is a
 value written in the code, such as `0` or `"Wave"`. The help says the
 rest of this chapter in one line: a literal is checked before the
 program runs, and a value known only when it runs goes through
-`try_from`.
+`option_from`.
 
 In `newcomer`, the first arm of the `case` on `wave.sharks` loses its
 check too. Change it to this:
@@ -2333,7 +2333,7 @@ this:
 ```nomi
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
         offers =
             shelf
@@ -2361,7 +2361,7 @@ the number divided: `Int.remainder(-4, 3)` is -1. Nomi does not know
 that waves start at 1. Without a check, it says "argument 2: expected
 NonNegativeInt, got Int".
 
-So `skip` is checked with `NonNegativeInt.try_from`. `Option.with_default`
+So `skip` is checked with `NonNegativeInt.option_from`. `Option.with_default`
 takes the number out of a `Some`, and gives 0 for a `None`, as
 `Result.with_default` does for an `Err`. A wave's number is never below
 0, so the 0 is never used, but the program says what it would do.
@@ -2426,15 +2426,15 @@ fn main()
     lucky: Roll = 6
     dbg lucky
     dbg lucky + 1
-    dbg Roll.try_from(4)
-    dbg Roll.try_from(7)
+    dbg Roll.option_from(4)
+    dbg Roll.option_from(7)
 end
 ```
 <!-- expect
 dbg line 8: lucky = 6
 dbg line 9: lucky + 1 = 7
-dbg line 10: Roll.try_from(4) = Some(4)
-dbg line 11: Roll.try_from(7) = None
+dbg line 10: Roll.option_from(4) = Some(4)
+dbg line 11: Roll.option_from(7) = None
 -->
 
 - `subtype Roll Int` names the new type and the type it narrows. Like
@@ -2445,8 +2445,8 @@ dbg line 11: Roll.try_from(7) = None
   of 6, the program would not run.
 - `lucky + 1` is 7. A `Roll` is an `Int`, so you can add to it, but the
   sum is no `Roll`.
-- `Roll.try_from` checks a number the program works out, as
-  `PositiveInt.try_from` does.
+- `Roll.option_from` checks a number the program works out, as
+  `PositiveInt.option_from` does.
 
 ## Change it
 
@@ -2461,7 +2461,7 @@ Make these changes, and press **Play** after each.
    `Iter.drop` expected a `NonNegativeInt` and got an `Int`. Put the line
    back.
 3. In `shop_opened`, change `game.wave.number` to `-1`. The remainder is
-   -1, `try_from` gives `None`, and `skip` is 0, so the Flippers come
+   -1, `option_from` gives `None`, and `skip` is 0, so the Flippers come
    first after every wave. Put back `game.wave.number`.
 4. In `arrival`, write `wave.gap != 0 and ` in front of `Int.remainder`.
    The game plays as before. The check can never be false now, so it does
@@ -3967,7 +3967,7 @@ struct Shop
 
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
         offers =
             shelf
@@ -4181,7 +4181,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -4303,7 +4303,7 @@ end
 
 // What the month typed in as `text` is, or why it is none.
 fn said(text: String) -> String
-    case String.to_int(text) |> Option.flat_map(Month.try_from)
+    case String.to_int(text) |> Option.flat_map(Month.option_from)
         Some(month) -> "Month ${month} has ${Month.days(month)} days"
         None        -> "${text} is not a month"
     end
@@ -4325,7 +4325,7 @@ June is not a month
 - `Month.days(2)` and `Month.days(7)` pass literals, checked before the
   program runs.
 - `said` reads text with `String.to_int` and checks the number with
-  `Month.try_from`, both in one `Option` through `Option.flat_map`. "13"
+  `Month.option_from`, both in one `Option` through `Option.flat_map`. "13"
   is a number but no month, and "June" is not a number at all. Both give
   `None`. After the check, `month` is a `Month`, and `Month.days` takes it
   with no more checks.
@@ -4337,24 +4337,24 @@ This program draws nothing. Decide what the five lines print, then press
 
 ```nomi-run predict
 fn main()
-    dbg PositiveInt.try_from(3)
-    dbg PositiveInt.try_from(0)
-    dbg NonNegativeInt.try_from(0)
-    dbg NonZeroInt.try_from(-2)
-    PositiveInt.try_from(-4) |> Option.with_default(1) |> dbg
+    dbg PositiveInt.option_from(3)
+    dbg PositiveInt.option_from(0)
+    dbg NonNegativeInt.option_from(0)
+    dbg NonZeroInt.option_from(-2)
+    PositiveInt.option_from(-4) |> Option.with_default(1) |> dbg
 end
 ```
 <!-- expect
-dbg line 2: PositiveInt.try_from(3) = Some(3)
-dbg line 3: PositiveInt.try_from(0) = None
-dbg line 4: NonNegativeInt.try_from(0) = Some(0)
-dbg line 5: NonZeroInt.try_from(-2) = Some(-2)
-dbg line 6: PositiveInt.try_from(-4) |> Option.with_default(1) = 1
+dbg line 2: PositiveInt.option_from(3) = Some(3)
+dbg line 3: PositiveInt.option_from(0) = None
+dbg line 4: NonNegativeInt.option_from(0) = Some(0)
+dbg line 5: NonZeroInt.option_from(-2) = Some(-2)
+dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
 -->
 
 3 is above 0, so it is a `PositiveInt`. 0 is not, but it is a
 `NonNegativeInt`, since that rule lets 0 in. -2 is below 0 but not 0, so
-it is a `NonZeroInt`. -4 is no `PositiveInt`, so `try_from` gives `None`,
+it is a `NonZeroInt`. -4 is no `PositiveInt`, so `option_from` gives `None`,
 and `Option.with_default` gives 1 in its place.
 
 ## Your turn
@@ -4369,7 +4369,7 @@ pass.
 // How many players the text typed in asks for. A game needs at least one
 // player, so the text "0" asks for no game at all.
 fn players(text: String) -> Option<NonNegativeInt>
-    String.to_int(text) |> Option.flat_map(NonNegativeInt.try_from)
+    String.to_int(text) |> Option.flat_map(NonNegativeInt.option_from)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -4399,7 +4399,7 @@ Change NonNegativeInt to PositiveInt, in both places.
 // How many players the text typed in asks for. A game needs at least one
 // player, so the text "0" asks for no game at all.
 fn players(text: String) -> Option<PositiveInt>
-    String.to_int(text) |> Option.flat_map(PositiveInt.try_from)
+    String.to_int(text) |> Option.flat_map(PositiveInt.option_from)
 end
 
 // The checks below run when you press Check. You don't need to change them.
@@ -4447,12 +4447,12 @@ test "the ace and the ten"
 end
 
 test "the king is a rank"
-    assert Rank.try_from(13) |> Option.map(name) == Some("king")
+    assert Rank.option_from(13) |> Option.map(name) == Some("king")
 end
 
 test "there is no rank 0 or 14"
-    assert Rank.try_from(0) is None
-    assert Rank.try_from(14) is None
+    assert Rank.option_from(0) is None
+    assert Rank.option_from(14) is None
 end
 ```
 
@@ -4488,12 +4488,12 @@ test "the ace and the ten"
 end
 
 test "the king is a rank"
-    assert Rank.try_from(13) |> Option.map(name) == Some("king")
+    assert Rank.option_from(13) |> Option.map(name) == Some("king")
 end
 
 test "there is no rank 0 or 14"
-    assert Rank.try_from(0) is None
-    assert Rank.try_from(14) is None
+    assert Rank.option_from(0) is None
+    assert Rank.option_from(14) is None
 end
 ```
 
@@ -4508,7 +4508,7 @@ end
   where a `PositiveInt` is needed.
 - A literal, a value written in the code, is checked before the program
   runs.
-- A value worked out while the program runs is checked with `try_from`,
+- A value worked out while the program runs is checked with `option_from`,
   which gives an `Option`. Check it once, where it comes in. After that,
   its type carries the check.
 - `Option.flat_map` runs a function that gives an `Option` on the value

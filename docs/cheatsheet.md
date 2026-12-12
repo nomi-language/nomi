@@ -185,7 +185,7 @@ test result: ok. 1 passed, 0 failed
 - `type UserId Int end` is a distinct type: `UserId(5)` builds one, and the pattern
   `UserId(n)` opens it.
 - `subtype Port Int` with `when fn p -> p >= 1` is an Int. A literal Port is
-  checked when compiling; another Int needs `Port.try_from(n)` or the
+  checked when compiling; another Int needs `Port.option_from(n)` or the
   pattern `Port(p)`. A validated `type` converts to nothing.
   `PositiveInt` is `NonNegativeInt and NonZeroInt`. `Int.clamp(n, 0..=10)`
   takes a range subtype.

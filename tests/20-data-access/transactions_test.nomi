@@ -121,7 +121,7 @@ test "a transaction rolls back when its body traps"
                 sql.transaction(fake, fn tx ->
                     try insert(tx, "Ada")
                     // `!` on None traps.
-                    divisor = must NonZeroInt.try_from(Iter.count([]))
+                    divisor = must NonZeroInt.option_from(Iter.count([]))
                     Ok(1 / divisor)
                 end)
             end)
@@ -215,7 +215,9 @@ end
 
 test "the suite closes every connection it opens"
     // One place per rule; the suite has rules, so the count is positive.
-    opened: Channel<Fake> = Channel.buffered(must PositiveInt.try_from(Iter.count(testing.rules())))
+    opened: Channel<Fake> = Channel.buffered(
+        must PositiveInt.option_from(Iter.count(testing.rules()))
+    )
 
     open =
         fn ->
@@ -475,7 +477,7 @@ fn add_then_trap(conn: Fake) -> Result<Int, sql.Error>
     defer sql.close_quietly(conn)
 
     try insert(conn, "Ada")
-    divisor = must NonZeroInt.try_from(Iter.count([]))
+    divisor = must NonZeroInt.option_from(Iter.count([]))
     Ok(1 / divisor)
 end
 

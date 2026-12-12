@@ -97,8 +97,8 @@ func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
 			if len(ds) != 1 || ds[0].Message != tc.want {
 				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
 			}
-			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".try_from(") {
-				t.Errorf("help = %q, want it to name try_from", help)
+			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".option_from(") {
+				t.Errorf("help = %q, want it to name option_from", help)
 			}
 		})
 	}
@@ -122,15 +122,15 @@ func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 			if len(ds) != 1 || ds[0].Message != tc.want {
 				t.Fatalf("diagnostics = %v, want one reading %q", ds, tc.want)
 			}
-			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".try_from`") {
-				t.Errorf("help = %q, want it to name try_from", help)
+			if help := strings.Join(ds[0].Hints, "\n"); !strings.Contains(help, ".option_from`") {
+				t.Errorf("help = %q, want it to name option_from", help)
 			}
 		})
 	}
 
 	p, err := LoadSource("main", "import std::io\n\n"+validatedEmbeds+`fn main()
     io.inspect(Iter.map([1, 2], Amount.Flat) |> Iter.to_list())
-    io.inspect(Iter.map([50, 150], &Percent.try_from(&1)) |> Iter.to_list())
+    io.inspect(Iter.map([50, 150], &Percent.option_from(&1)) |> Iter.to_list())
 end
 `)
 	if err != nil {

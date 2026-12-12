@@ -175,7 +175,7 @@ fn imports(files: Files) -> List<Import>
                     [
                         .I32(
                             on_file(files, fd, fn f ->
-                                File.truncate(f.file, try NonNegativeInt.try_from(size))
+                                File.truncate(f.file, try NonNegativeInt.option_from(size))
                                 |> Result.to_option()
                             end)
                         ),
@@ -256,7 +256,7 @@ fn imports(files: Files) -> List<Import>
             case args
                 [.I32(at), .I32(length)] ->
                     data = random.secure_bytes(
-                        NonNegativeInt.try_from(length)
+                        NonNegativeInt.option_from(length)
                         |> Option.with_default(0)
                     )
 
@@ -420,7 +420,7 @@ end
 fn write(files: Files, memory: Memory, fd: Int, at: Int, amount: Int, offset: Int) -> Int
     on_file(files, fd, fn f ->
         data = Memory.read(memory, at, amount) |> try Result.to_option()
-        position = try NonNegativeInt.try_from(offset)
+        position = try NonNegativeInt.option_from(offset)
         File.write_at(f.file, position, data) |> Result.to_option()
     end)
 end

@@ -8,9 +8,9 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// tryFromErrors declares a chain of error types, each with a `From` impl
+// optionFromErrors declares a chain of error types, each with a `From` impl
 // from the one below it: IoError -> DiskError -> ApiError.
-const tryFromErrors = `enum IoError
+const optionFromErrors = `enum IoError
     Closed
 end
 
@@ -84,8 +84,8 @@ func tryOpsMarked(t *testing.T, fa *analysis.FileAnalysis, src, mark string) []*
 // A `?` whose error the boundary's `From` impl takes converts it: the
 // program is accepted, and the `?` records the impl it applies, in the `E?`
 // spelling and as a pipe stage, with the impl's `from` as its dispatch.
-func TestTryFrom_TheImplConverts(t *testing.T) {
-	src := tryFromErrors + "fn count() -> Result<Int, ApiError>\n    n = try disk(False) // converts\n    m = True |> try disk() // converts\n    Ok(n + m)\nend\n"
+func TestOptionFrom_TheImplConverts(t *testing.T) {
+	src := optionFromErrors + "fn count() -> Result<Int, ApiError>\n    n = try disk(False) // converts\n    m = True |> try disk() // converts\n    Ok(n + m)\nend\n"
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) > 0 {
 		t.Fatalf("the front end rejects a `?` the From impl converts: %v", errs)
@@ -110,8 +110,8 @@ func TestTryFrom_TheImplConverts(t *testing.T) {
 
 // A `?` whose types agree, or whose interface-typed boundary takes the
 // error as an implementor, converts nothing: assignability is asked first.
-func TestTryFrom_AssignabilityComesFirst(t *testing.T) {
-	src := tryFromErrors + "fn same() -> Result<Int, DiskError>\n    n = try disk(True) // plain\n    Ok(n)\nend\n\n" +
+func TestOptionFrom_AssignabilityComesFirst(t *testing.T) {
+	src := optionFromErrors + "fn same() -> Result<Int, DiskError>\n    n = try disk(True) // plain\n    Ok(n)\nend\n\n" +
 		"fn problem() -> Result<Int, Problem>\n    n = try disk(True) // plain\n    Ok(n)\nend\n"
 	fa, errs := checkSourceWithStdlib(src)
 	if len(errs) > 0 {
@@ -129,7 +129,7 @@ func TestTryFrom_AssignabilityComesFirst(t *testing.T) {
 // ApiError only through DiskError, and the `?` does not follow the chain. A
 // lambda's boundary is inferred, so it has no declared error type to
 // convert to.
-func TestTryFrom_NoImplIsTheMismatch(t *testing.T) {
+func TestOptionFrom_NoImplIsTheMismatch(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"no impl",
 			"enum Other\n    Failed\nend\n\nfn f() -> Result<Int, Other>\n    n = try disk(True)\n    Ok(n)\nend\n",
@@ -148,7 +148,7 @@ func TestTryFrom_NoImplIsTheMismatch(t *testing.T) {
 			"type mismatch: expected Result<Int, ApiError>, got Result<Int, DiskError>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, errs := checkSourceWithStdlib(tryFromErrors + tc.src)
+			_, errs := checkSourceWithStdlib(optionFromErrors + tc.src)
 			if len(errs) == 0 {
 				t.Fatalf("the front end accepts a `?` that has no From impl to apply:\n%s", tc.src)
 			}
@@ -159,7 +159,7 @@ func TestTryFrom_NoImplIsTheMismatch(t *testing.T) {
 
 // `impl From<LocalErr> for String` is not an orphan: `From`'s `E` is an
 // input, so a module's own type there admits the impl for a foreign target.
-func TestTryFrom_ALocalSourceAdmitsAForeignTarget(t *testing.T) {
+func TestOptionFrom_ALocalSourceAdmitsAForeignTarget(t *testing.T) {
 	src := "enum LocalErr\n    Bad\nend\n\nimpl From<LocalErr> for String\n    fn from(_e: LocalErr) -> String\n        \"bad\"\n    end\nend\n\n" +
 		"fn local() -> Result<Int, LocalErr>\n    Err(.Bad)\nend\n\nfn f() -> Result<Int, String>\n    n = try local() // converts\n    Ok(n)\nend\n"
 	fa, errs := checkSourceWithStdlib(src)

@@ -127,7 +127,10 @@ end
 //
 pub fn size_of(stream: Stream) -> Option<Size>
     (columns, rows) = host.size(Stream.descriptor(stream))
-    Some(Size{columns: try PositiveInt.try_from(columns), rows: try PositiveInt.try_from(rows)})
+
+    Some(
+        Size{columns: try PositiveInt.option_from(columns), rows: try PositiveInt.option_from(rows)}
+    )
 end
 
 /// Whether to write color to `stream`. The environment decides first, by

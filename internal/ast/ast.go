@@ -345,7 +345,7 @@ func (*SelfType) typeExpr()            {}
 func (n *SelfType) TypeString() string { return "self" }
 
 // SubtypeBaseType is the type a subtype's values are built from, in
-// the `try_from` the front end generates for it (spec §4
+// the `option_from` the front end generates for it (spec §4
 // *Subtypes*): the base at the end of a distinct subtype's chain
 // of parents (`Float` for `PositiveFloat`), or the record of a struct
 // subtype's fields. No source writes one: the declaring file may not
@@ -1982,7 +1982,7 @@ func (*BindingElse) NodeType() string { return "BindingElse" }
 func (n *BindingElse) LineNum() int   { return n.Line }
 
 // UncheckedSubtype builds a value of a subtype from Value, a value of
-// its base, without evaluating its rule: the last step of the `try_from`
+// its base, without evaluating its rule: the last step of the `option_from`
 // the front end generates for a subtype, once the rules hold (spec §4
 // *Subtypes*). No source writes one.
 type UncheckedSubtype struct {
@@ -1999,8 +1999,8 @@ func (*UncheckedSubtype) NodeType() string { return "UncheckedSubtype" }
 func (n *UncheckedSubtype) LineNum() int   { return n.Line }
 
 // SubtypeRule is the call of a subtype's rule, Rule, on Value that a
-// generated `try_from` makes (spec §4 *Subtypes*): a Bool, and
-// False when the rule traps, so `try_from` answers None for a value whose
+// generated `option_from` makes (spec §4 *Subtypes*): a Bool, and
+// False when the rule traps, so `option_from` answers None for a value whose
 // rule traps. No source writes one.
 type SubtypeRule struct {
 	TriviaCarrier
@@ -2014,12 +2014,12 @@ type SubtypeRule struct {
 func (*SubtypeRule) NodeType() string { return "SubtypeRule" }
 func (n *SubtypeRule) LineNum() int   { return n.Line }
 
-// SubtypeParentCheck is the test a generated `try_from` makes of its
+// SubtypeParentCheck is the test a generated `option_from` makes of its
 // argument against the subtype's parent, the type it narrows. The front
 // end writes both forms, since a parent declared in another file may or may
 // not be a subtype itself; the checker checks the one that applies and
 // records which (analysis.FileAnalysis.SubtypeParents). Subtype is
-// `Parent.try_from(value)`, for a parent that is a subtype; Plain is
+// `Parent.option_from(value)`, for a parent that is a subtype; Plain is
 // `Some(value)`, for a parent that is the base. Both are Option<Parent>.
 type SubtypeParentCheck struct {
 	TriviaCarrier

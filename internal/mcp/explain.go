@@ -7,16 +7,16 @@ var explanations = map[string]string{
 	"literal-breaks-rule": "A literal stands where a subtype or a validated type is expected (`Port`, a `subtype Port Int` whose rule is " +
 		"`when fn p -> p >= 1`), and the type's rule, or a rule up its chain, is false for it: `Port(0)`, or `0` passed where a " +
 		"`Port` is expected. The rule runs when the program is compiled. Change the literal, or, for a value known only when the program runs, " +
-		"check it with `Port.try_from(x)`, which answers an `Option<Port>`.",
+		"check it with `Port.option_from(x)`, which answers an `Option<Port>`.",
 	"unchecked-literal": "A literal of a subtype or a validated type could not be checked against its rule when the program was compiled, " +
 		"so the program is refused rather than run with a value no rule vouched for. A message that starts `internal:` is a bug in Nomi: " +
 		"the compiler lost the function that checks the rule; report it. Otherwise the rule reaches something the compiler does not " +
-		"support yet; until it does, build the value with the type's `try_from`, which answers an `Option`.",
+		"support yet; until it does, build the value with the type's `option_from`, which answers an `Option`.",
 	"literal-of-open-type": "A literal of a generic subtype or validated type is checked against the rule when the program is compiled, at the " +
 		"literal's type arguments. Here a type argument is a type parameter of the declaration the literal is written in: `Short[]` as a " +
 		"`Short<T>` in the body of `fn empty<T>`, in the rule of a generic type, or as the default of a generic struct's field. The parameter " +
-		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `try_from`, " +
-		"which checks the rule when the program runs and answers an `Option`: `Short.try_from([])`. In a rule, take the value apart or compare " +
+		"stands for another type at each use, so the literal has no instance to be checked at. Build the value with the type's `option_from`, " +
+		"which checks the rule when the program runs and answers an `Option`: `Short.option_from([])`. In a rule, take the value apart or compare " +
 		"with an unnamed literal instead of writing one of the type: `fn Short(xs) -> not Iter.empty?(xs)`, or for a subtype `fn s -> s != []`. " +
 		"A literal whose type arguments are fixed, `Short<Int>` in a generic function, is checked as anywhere.",
 	"seeded-hash": "A subtype's rule, a typed literal's handler or a checked literal's `check` can reach a hash: `Hashable.hash`, " +
@@ -35,13 +35,13 @@ var explanations = map[string]string{
 		"`NonNegativeInt` count, so a checked program never divides by zero or shifts by a negative count. The operand here is not " +
 		"shown to be one. Check it first: after `if d == 0 then return ...`, or in the `else` of `if d == 0`, `d` is a `NonZeroInt`. " +
 		"Or take the subtype as the parameter's type (`fn per(total: Int, d: NonZeroInt)`), or check a computed value with " +
-		"`NonZeroInt.try_from(...)`, which answers an `Option`. A non-zero literal, and a value whose range rules zero out " +
+		"`NonZeroInt.option_from(...)`, which answers an `Option`. A non-zero literal, and a value whose range rules zero out " +
 		"(`n + 1` with `n` a `NonNegativeInt`), pass as they are.",
 	"inherited-impl-makes-base": "A subtype has its base's impls, except those of an interface with a function that makes a value " +
-		"of its type: `Parse`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `TryFrom`. The " +
+		"of its type: `Parse`, `FromSql`, `Summable`, `Productable`, `Discrete`, `Steppable`, `From`, `OptionFrom`. The " +
 		"base's impl makes a value of the base, which no rule of the subtype has checked, so `Parse.parse<Port>(text)` and " +
 		"`Summable.empty_sum<Port>()` are refused. Make a value " +
-		"of the base and check it: `Port.try_from(n)` answers an `Option<Port>`. A call whose type argument nothing pins to the " +
+		"of the base and check it: `Port.option_from(n)` answers an `Option<Port>`. A call whose type argument nothing pins to the " +
 		"subtype is made at the base instead, so with `ports` a `List<Port>`, `Iter.sum(ports)` is an `Int`. `FromJson` is a " +
 		"reader: it reads a subtype at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
 		"record read from texts reads a field of a subtype with its base's `Parse` and checks it the same way.",
@@ -235,9 +235,9 @@ var explanations = map[string]string{
 		"An interface value does not say which type it holds, and two of them may hold different types, which have no order. " +
 		"Take a type parameter bounded by the interface instead, so the values are one type: `fn less?<T>(a: T, b: T) -> Bool where T: Comparable`.",
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
-		"a variant, or the `try_from` the compiler provides for it, or it relies on the `TryFrom` impl " +
-		"the compiler provides for it: a generic call bounded by `TryFrom` at the type, an impl whose `where` needs it, a " +
-		"conversion to a `TryFrom` value, or `TryFrom.try_from` where the type is expected. An opaque type's construction is private " +
+		"a variant, or the `option_from` the compiler provides for it, or it relies on the `OptionFrom` impl " +
+		"the compiler provides for it: a generic call bounded by `OptionFrom` at the type, an impl whose `where` needs it, a " +
+		"conversion to a `OptionFrom` value, or `OptionFrom.option_from` where the type is expected. An opaque type's construction is private " +
 		"to its file. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function of its own or of its `impl` blocks, no " +

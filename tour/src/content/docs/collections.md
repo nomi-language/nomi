@@ -450,7 +450,7 @@ A function that needs a range with something in it takes a subtype of
 `Range`: `Int.clamp(n, 0..=10)` takes a `ClosedRange` and
 `Generator.int(1..=6)` a `BoundedRange`, so `Int.clamp(n, 10..=0)` is an
 error when the program is compiled. A range computed when it runs goes
-through `ClosedRange.try_from` or `BoundedRange.try_from`.
+through `ClosedRange.option_from` or `BoundedRange.option_from`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>

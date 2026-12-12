@@ -334,13 +334,13 @@ var mxFeatures = []mxFeature{
 		reject: "requires a determinable enum type|resolves only to enum variants|cannot be resolved here|is not determined"},
 	{name: "distinct", decls: "type Meters Int end", typ: "Meters", expr: "Meters(3)", want: "Meters(3)"},
 	{name: "subtype literal", decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Port", expr: "Port(3)", want: "3"},
-	{name: "subtype try_from", decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Option<Port>", expr: "Port.try_from(0)", want: "None"},
+	{name: "subtype option_from", decls: "subtype Port Int\n    when fn p -> p >= 1\nend", typ: "Option<Port>", expr: "Port.option_from(0)", want: "None"},
 	{name: "validated type", decls: "type Tag String\n    when fn s -> String.length(s) > 0\nend", typ: "Tag", expr: `Tag("a")`, want: `Tag("a")`},
-	{name: "type over a subtype", decls: "type UserId PositiveInt end", typ: "Option<UserId>", expr: "UserId.try_from(4)", want: "Some(UserId(4))"},
-	{name: "intersection parameter", typ: "NonNegativeInt and NonZeroInt", expr: "must PositiveInt.try_from(3)", want: "3"},
+	{name: "type over a subtype", decls: "type UserId PositiveInt end", typ: "Option<UserId>", expr: "UserId.option_from(4)", want: "Some(UserId(4))"},
+	{name: "intersection parameter", typ: "NonNegativeInt and NonZeroInt", expr: "must PositiveInt.option_from(3)", want: "3"},
 	{name: "collection subtype", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two([3, 4])",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
-	{name: "generic subtype", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "must Many.try_from([3, 4])",
+	{name: "generic subtype", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "must Many.option_from([3, 4])",
 		obs: `"${Iter.sum($v)} ${List.length($v)} ${$v == [3, 4]}"`, want: "7 2 True"},
 	// A subtype of a collection takes the named literal, its empty map
 	// form through the builder's `Name{}` (spec §3 *Literal forms*).
@@ -351,7 +351,7 @@ var mxFeatures = []mxFeature{
 	// A value of a subtype is read and matched as its base's (spec §4
 	// *Subtypes*): a field of a subtype of a struct, and a subtype of a
 	// collection named in front of a bracket pattern, which tests its rule.
-	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "must Right.try_from(Pt{x: 3, y: 4})",
+	{name: "struct subtype field read", decls: "struct Pt\n    x: Int\n    y: Int\nend\n\nsubtype Right Pt\n    when fn p -> p.x >= 0\nend", typ: "Right", expr: "must Right.option_from(Pt{x: 3, y: 4})",
 		obs: `"${$v.x + $v.y}"`, want: "7"},
 	{name: "collection subtype named pattern", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Int", expr: "(if Two[a, b] = [3, 4] then a + b else 0)", want: "7"},
 	// A subtype of a struct takes the struct's literal under its own name
@@ -1077,7 +1077,7 @@ var mxShells = []*mxContext{
 		// The row's name observes the value: it traps on a NonZeroInt
 		// of zero, which fails the row, unless the observation is the one
 		// expected.
-		return "test \"" + mxCase + "\"\n    subtests [" + mxIndentTail(e) + "], got, Int.to_string(100 / must NonZeroInt.try_from(if " + mxObs(obs, "got") + " == " +
+		return "test \"" + mxCase + "\"\n    subtests [" + mxIndentTail(e) + "], got, Int.to_string(100 / must NonZeroInt.option_from(if " + mxObs(obs, "got") + " == " +
 			mxString(want) + " then 1 else 0))\n        assert True\n    end\nend", nil, "\n--- " + mxCase + ": ok: <nil>\n"
 	}},
 	{name: "defer", shell: func(b *mxBuild, e, obs, want string) (string, []string, string) {
@@ -1493,9 +1493,9 @@ func mxStdFileImports(cell, hostImports, host string) string {
 		}
 	}
 	if mxValidatedType.MatchString(cell) {
-		// A `type` with a rule implements TryFrom, which its file names
+		// A `type` with a rule implements OptionFrom, which its file names
 		// as a written impl's would.
-		uses["TryFrom"] = true
+		uses["OptionFrom"] = true
 	}
 	if mxInOperator.MatchString(mxStrLit.ReplaceAllString(cell, `""`)) {
 		uses["Contains"] = true

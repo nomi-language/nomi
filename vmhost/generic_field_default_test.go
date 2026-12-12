@@ -26,7 +26,7 @@ fn pair<A, B>(a: List<A>, b: List<B>) -> (List<A>, List<B>)
 end
 
 pub struct Bag<T>
-    items: Option<Short<T>> = Short.try_from([])
+    items: Option<Short<T>> = Short.option_from([])
     plain: List<T> = []
     wrapped: Option<List<T>> = wrap([])
     both: (List<T>, List<Int>) = pair([], [1])
@@ -36,7 +36,7 @@ end
 
 pub struct Two<A, B>
     first: Option<List<A>> = wrap([])
-    second: Option<Short<B>> = Short.try_from([])
+    second: Option<Short<B>> = Short.option_from([])
     n: Int = 0
 end
 

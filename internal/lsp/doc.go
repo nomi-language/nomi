@@ -386,7 +386,7 @@
 // # Functions the source does not write
 //
 // A function the front end writes for a declaration (a subtype's, a
-// validated struct's and a validated type's `try_from`, an
+// validated struct's and a validated type's `option_from`, an
 // opaque type's Debug, a derive's function) stands at a synthesized
 // position (analysis.IsSynthesizedLine), which is no line of any file. The
 // checker records where the source declares it (analysis.WrittenFor: the

@@ -20,7 +20,7 @@ import (
 //     `Parse.parse`, and is `Some` of the record when every one is `Ok`,
 //     and `None` at the first that is not. A field of a subtype is read
 //     with its base's `Parse.parse` and checked by the subtype's
-//     `try_from` calls the checker names (analysis.FileAnalysis.SubtypeCheckCalls;
+//     `option_from` calls the checker names (analysis.FileAnalysis.SubtypeCheckCalls;
 //     subtyperead.go), and the record is `None` when one is `None`.
 //
 // The checker admits the record only when each field implements `Parse`

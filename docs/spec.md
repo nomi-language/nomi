@@ -600,7 +600,7 @@ Each type holds the literal to its values:
 
 Where a subtype of `Int`, `Float` or `Decimal` is expected, the literal is
 its base's and the subtype's rule is checked when the program is compiled
-(§4 *Literals and `try_from`*): `p: PositiveFloat = 2` is a
+(§4 *Literals and `option_from`*): `p: PositiveFloat = 2` is a
 `PositiveFloat`, and `p: PositiveFloat = 0` is an error.
 
 ### String Literals
@@ -826,7 +826,7 @@ defaults, `Kvs{}` the empty map of a type over one.
   no type to build, since its values are its base's (§4 *Subtypes*), so
   the named literal is the unnamed one where the subtype is expected: it
   is checked against the subtype's rules when the program is compiled
-  (§4 *Literals and `try_from`*), a generic subtype's at the
+  (§4 *Literals and `option_from`*), a generic subtype's at the
   type arguments its position expects or its elements give, and it
   passes where the base is expected, `xs: List<Int> = Short[1, 2]`. A
   subtype of a tuple writes no name before a bracket or a brace: its
@@ -2345,7 +2345,7 @@ type it starts from: `{..admin, name: "Bea"}` is an `Admin`. Its fields are
 not read with a dot: `admin.name` is `'Admin' has no field 'name'`.
 An update of a `type` with a rule is
 `` an update cannot build a Span, which is built only through a check of its rule ``,
-and builds one through `Span.try_from`.
+and builds one through `Span.option_from`.
 
 #### Opaque distinct types
 
@@ -2362,7 +2362,7 @@ functions. These are rejected:
 | Outside the defining file | |
 |---|---|
 | `PositiveInt(5)`, `Date{...}`, `Ids[1, 2]`, `Kvs{"a" => 1}`, `Status.Active` (construction) | rejected |
-| `Percent.try_from(n)` (construction through a provided function) | rejected |
+| `Percent.option_from(n)` (construction through a provided function) | rejected |
 | `PositiveInt(n) = p`, a `case` on its variants, `.Meters(n)` over an enum that embeds it (destructuring) | rejected |
 | `d.year`, a named tuple's `p.first` (field and item access) | rejected |
 | `Struct.update(d, {year: 1})`, `{..d, year: 1}` (a patch naming a field) | rejected |
@@ -2388,11 +2388,11 @@ none of the type's inside outside its file, in any spelling: `.Meters(n)`,
 the type. A pattern that reads nothing of the inside tests the variant
 alone, `.Meters(_)` and `.Box{}`, `.Box(b)` binds the `Box` itself, and
 the subject still narrows to the embedded type (§10 *Type Narrowing*).
-The `try_from` the compiler provides for a type with a rule in its chain
+The `option_from` the compiler provides for a type with a rule in its chain
 (*Validated types*) builds a value of it, so for an opaque type it is
 construction too: outside its file a call of it, or it named as a value,
-is ``` `Percent.try_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
-A `try_from` the file writes in an `impl TryFrom<E>` of its own is a
+is ``` `Percent.option_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
+A `option_from` the file writes in an `impl OptionFrom<E>` of its own is a
 public function like any other.
 A refused construction is the one error for its form. The form builds
 nothing, so nothing more is said of it: with `Meters` over an Int,
@@ -2418,15 +2418,15 @@ end
 Opacity restricts these operations and nothing else. An opaque type
 satisfies every interface a transparent one would, at bounds and as an
 interface value: `Struct`, `Distinct<T>`, `Debug`, `Display`, `Equatable`.
-The one exception is the `TryFrom` the compiler provides for it, which
+The one exception is the `OptionFrom` the compiler provides for it, which
 builds a value and so is construction: outside the file it counts toward
-no bound, so a generic call bounded by `TryFrom<Int>` at the type, an
-impl whose `where` needs it, a conversion to a `TryFrom<Int>` value and
-`TryFrom.try_from(n)` where the type is expected are each an error that
+no bound, so a generic call bounded by `OptionFrom<Int>` at the type, an
+impl whose `where` needs it, a conversion to a `OptionFrom<Int>` value and
+`OptionFrom.option_from(n)` where the type is expected are each an error that
 the type lacks the impl, at a bound
-``Percent does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``,
-with the help ``'Percent' is opaque, and its construction is private to `percent.nomi`: the `try_from` its rule provides builds a value, so its `TryFrom` impl counts only there; use an exported constructor function``.
-A `TryFrom` impl the file writes itself counts everywhere.
+``Percent does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)``,
+with the help ``'Percent' is opaque, and its construction is private to `percent.nomi`: the `option_from` its rule provides builds a value, so its `OptionFrom` impl counts only there; use an exported constructor function``.
+A `OptionFrom` impl the file writes itself counts everywhere.
 Its automatic `Debug` renders `<opaque T>`, inside and outside its file. An
 interface default that takes `self` apart or builds one does not apply to an
 opaque type implemented outside its file; that impl writes the function
@@ -2466,11 +2466,11 @@ end
 
 fn main()
     p: Positive = 2.5
-    dbg half(p)                          // 1.25
-    dbg Positive.try_from(-1.0)          // None
-    dbg Port(8080) + 1                   // 8081
-    dbg Tag.try_from("two words")        // None
-    dbg Span.try_from({low: 3, high: 1}) // None
+    dbg half(p)                             // 1.25
+    dbg Positive.option_from(-1.0)          // None
+    dbg Port(8080) + 1                      // 8081
+    dbg Tag.option_from("two words")        // None
+    dbg Span.option_from({low: 3, high: 1}) // None
 end
 
 subtype Tag String
@@ -2641,27 +2641,27 @@ A subtype does not have its base's impl of an interface that makes a
 value of its type: one with a function whose result names `self` and
 whose body each impl writes. In std these are `Parse`, `ParseFields`,
 `FromJson`, `FromSql`, `Summable`, `Productable`, `Discrete`,
-`Steppable`, `From`, `TryFrom`, `Variants` and `Struct`. The base's
+`Steppable`, `From`, `OptionFrom`, `Variants` and `Struct`. The base's
 impl makes a value of the base, which no rule of the subtype has
 checked. So `Parse.parse<Port>(text)` is the error
 ``Port has no impl of Parse (required by `Parse.parse`): Port is a subtype of Int, and Int's `Parse.parse` makes an Int that Port's rule has not checked``
 with the help
-``make an Int and check it with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
+``make an Int and check it with `Port.option_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and so is `Summable.empty_sum<Port>()`.
 
 A reader is the exception: an interface function that makes a value from
 outside data and reports a failure the compiler can build reads a
 subtype at its base and checks the subtype's rules, a value that breaks
 one being the read's failure. `FromJson` is the one: `from_json` at a
-`Port` is Int's `from_json` and then `Port.try_from` of the Int, and a
+`Port` is Int's `from_json` and then `Port.option_from` of the Int, and a
 breach is the `Json.ShapeError` that expects the subtype and got the
 value, `port: expected Port, got 0`. So `Json.decode_as<Port>(text)`,
 `Json.decode_as<List<Port>>(text)`, `Json.decode_as<{port: Port}>(text)`
 and a `derive FromJson` for a struct with a `Map<String, Port>` field
 each read Ints and check them, an intersection against each member's
-rules and a subtype of a subtype against every rule its `try_from`
+rules and a subtype of a subtype against every rule its `option_from`
 checks. A derived `FromJson` for a validated struct checks the struct's
-rule the same way, through `Span.try_from` of the fields it read, and a
+rule the same way, through `Span.option_from` of the fields it read, and a
 breach is `expected Span, got object` (§12 *Derive*). A record read from texts, std::parse's `ParseFields`, reads a
 field of a subtype with its base's `Parse` and checks it the same way, a
 breach the record's `None`: `parse.read_fields<{v: Port}>({"v" => "0"})`
@@ -2676,14 +2676,14 @@ subtype: with `struct Box<T>` deriving FromJson,
 `Json.decode_as<Box<Port>>(text)` is
 ``Box<Port> does not implement FromJson (required by `where T: FromJson`)``
 with the help
-``Box<Port> is read through an impl of FromJson that one generic type's instances share, which would read Port as its base; read Box<Int> and check the value with `Port.try_from(...)` ``.
+``Box<Port> is read through an impl of FromJson that one generic type's instances share, which would read Port as its base; read Box<Int> and check the value with `Port.option_from(...)` ``.
 
 A generic call whose arguments solve a type parameter to a subtype,
 under a bound of an interface that makes a value, is called at the base
 instead: with `ports` a `List<Port>`,
 `Iter.sum(ports)` is an `Int` and `Discrete.next(p)` an `Option<Int>`, so
 `total: Port = Iter.sum(ports)` is ``type mismatch: expected Port, got Int``,
-checked with `Port.try_from` as any Int is. A generic function named as a
+checked with `Port.option_from` as any Int is. A generic function named as a
 value is instantiated the same way, at the base, when its position solves
 such a parameter to a subtype: with `groups` a `List<List<Port>>`,
 `Iter.map(groups, Iter.sum)` sums Ints, as `Iter.sum(ports)` does. A range iterates through
@@ -2713,7 +2713,7 @@ end
 
 fn read_port(text: String) -> Option<Port>
     case Parse.parse<Int>(text)
-        Ok(n)  -> Port.try_from(n)
+        Ok(n)  -> Port.option_from(n)
         Err(_) -> None
     end
 end
@@ -2759,7 +2759,7 @@ A value that is not every member is refused, and the help names the test
 that makes it one (*Subtype patterns*): an `Even` where `Even and Port` is
 expected is `expected Even and Port, got Even`, with the help
 ``a value is Even and Port when it is each of them, and an Even need not be a Port: test it with a pattern for each it is not yet, as in `if value is Port(_)`, which narrows it, or pass a subtype below all of them``.
-An intersection has no `try_from` of its own, and a member's answers a
+An intersection has no `option_from` of its own, and a member's answers a
 value that is no longer the others.
 
 ```nomi
@@ -2812,8 +2812,8 @@ end
 
 fn main()
     r: Run<Int> = [1, 4, 9]
-    dbg Ascending.try_from([3, 1]) // None
-    dbg longest(["ab", "abc"])     // "abc"
+    dbg Ascending.option_from([3, 1]) // None
+    dbg longest(["ab", "abc"])        // "abc"
     a: Ascending<Int> = r
     dbg a // [1, 4, 9]
 end
@@ -2824,8 +2824,8 @@ end
 ```
 
 The rule is checked per instance. A literal of `Run<Int>` is checked when
-the program is compiled with `T` as `Int`, and `T.try_from(x)` is generic,
-its argument solving the type parameters: `Ascending.try_from(circles)`,
+the program is compiled with `T` as `Int`, and `T.option_from(x)` is generic,
+its argument solving the type parameters: `Ascending.option_from(circles)`,
 with `Circle` no `Comparable`, is the error
 ``Circle does not implement Comparable (required by `where T: Comparable`)``.
 The call form of a generic subtype solves its type arguments from its
@@ -2833,7 +2833,7 @@ literal, `NonEmpty([1, 2])` is a `NonEmpty<Int>`, and where a
 `NonEmpty<PositiveInt>` is expected it is one, its elements checked as
 `PositiveInt`s, as those of the unnamed literal `[1, 2]` and of the named
 one, `NonEmpty[1, 2]`, are there.
-A literal of a generic subtype is checked through the `try_from` of the
+A literal of a generic subtype is checked through the `option_from` of the
 subtype's declaration at the literal's type arguments, whatever the
 literal's file names: `first([1, 2])` checks its argument against a
 `NonEmpty<Int>` parameter of a module whose `NonEmpty` the file does not
@@ -2847,7 +2847,7 @@ is written in, `Ascending[]` as an `Ascending<T>` in the body of `fn
 none<T>`, in the rule of a generic type or as the default of a generic
 struct's field, is the error
 ``this Ascending<T> literal cannot be checked when the program is compiled: `T` is a type parameter, which stands for another type at each use, and a rule is checked at the literal's type arguments``,
-whose help names `Ascending.try_from(...)`. A generic rule takes its value
+whose help names `Ascending.option_from(...)`. A generic rule takes its value
 apart or compares it with an unnamed literal instead: `fn s -> s != []`.
 
 A generic rule is checked for effects at its declaration, whatever its
@@ -2870,7 +2870,7 @@ arguments joined: `Run<Int>` beside `Ascending<Int>` is an
 `Ascending<Int>`. A validated struct takes no type parameters:
 ``a validated struct takes no type parameters: `Span`'s rule is checked on values of one struct; a generic subtype narrows a type, `subtype Span<T> ...` with a `when` rule``.
 
-#### Literals and `try_from`
+#### Literals and `option_from`
 
 A value enters a subtype two ways, and a value whose range or a check
 proves the rule passes as one too (*Value ranges*, *Narrowing*):
@@ -2900,7 +2900,7 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
   `(UserId(1), [UserId(2)])` are where a subtype of that map or tuple is
   expected, and a field of a validated struct's literal may be written
   the same way. `[UserId(n)]` there is the error naming `n` and
-  `Team.try_from`. With `subtype Line List<Point>`, `[Point{x:
+  `Team.option_from`. With `subtype Line List<Point>`, `[Point{x:
   1, y: 2}, {x: 3, y: 4}]` is a `Line`, and a struct literal is a literal
   as a map's value, a tuple's item and a struct's field the same way. A
   struct update, `{..p, x: 1}`, spreads a value and is no literal, and a
@@ -2919,7 +2919,7 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
   ``this Late literal cannot be checked when the program is compiled: it leaves out a field whose default has effects (noisy calls io.print)``.
   A field that is no literal is
   ``Right is a subtype: a literal of it is checked when the program is compiled, so each of its fields is a literal, and `x` is not``,
-  whose help names `Right.try_from(...)` and the pattern `Right(name)`. A
+  whose help names `Right.option_from(...)` and the pattern `Right(name)`. A
   subtype of a validated struct is checked against the struct's rule and
   then its own: with `subtype Tight Span`, `Tight{low: 3, high:
   1}` is
@@ -2935,7 +2935,7 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
   checked. A variant called on a computed value is a value of the enum,
   as a `type`'s call form on one is: `r: Round = .Circle(x)` is `type
   mismatch: expected Round, got Shape`, whose help names
-  `Round.try_from`.
+  `Round.option_from`.
   A list, vector, set or map literal where `NonEmptyList`,
   `NonEmptyVector`, `NonEmptySet` or `NonEmptyMap` is expected needs no
   literal elements when its shape proves it holds something: it writes
@@ -2956,19 +2956,19 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
   unnamed literal does. So does one headed by the subtype's own name
   (§3 *Literal forms*): `Pair[1, 2]` is `[1, 2]` where a `Pair` is
   expected, `Pair[1, 2, 3]` and `Pair[]` break the rule, `Pair[1, n]` is
-  the error naming `n` and `Pair.try_from`, and `NonEmptyList[a, b]`
+  the error naming `n` and `Pair.option_from`, and `NonEmptyList[a, b]`
   holds something by its shape.
   A range literal whose endpoints are both literals is one where a subtype
   of `Range` is expected: with `subtype Wide Range<Int>` whose rule is `fn r ->
   Range.contains?(r, 0) and Range.contains?(r, 5)`, `w: Wide = 0..10` and
   `Wide(0..10)` are checked, and `0..n` there is an error naming `n` and
-  `Wide.try_from`.
+  `Wide.option_from`.
   A tuple literal whose every element is a literal is one where a subtype
   of a tuple is expected: with `subtype Asc (Int, Int)` whose rule is `fn p ->
   p.first <= p.second`, `a: Asc = (1, 2)` and `Asc((1, 2))` are checked,
   `(2, 1)` there is
   ``this Asc literal breaks its rule: `fn p -> p.first <= p.second` is false``,
-  and `(1, n)` there is an error naming `n` and `Asc.try_from`. The call
+  and `(1, n)` there is an error naming `n` and `Asc.option_from`. The call
   form of a subtype of a tuple takes the tuple or its elements, as a
   distinct type over a tuple's does (*Distinct Types*): `Asc(1, 2)` is
   `Asc((1, 2))`, the same literal checked the same way.
@@ -2994,7 +2994,7 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
   `One[1, 2, 3]` is
   ``this One literal breaks the rule of Few, a supertype of it: `fn xs -> List.length(xs) < 3` is false``.
   The type called on a computed value is no literal: `a: Admin =
-  UserId(n)` is the mismatch that names `Admin.try_from`. A literal that
+  UserId(n)` is the mismatch that names `Admin.option_from`. A literal that
   would build an opaque type outside its file is refused as the type's own
   forms are (*Opaque distinct types*).
   The compiler evaluates the rule of each ancestor that has one
@@ -3008,19 +3008,19 @@ proves the rule passes as one too (*Value ranges*, *Narrowing*):
   A rule that traps there is the error ``0 is not a Trapping: Trapping's rule `fn n -> 10 / n > 1` failed: ...``
   with the trap's message, and one that does not finish within the
   compiler's step limit is an error naming the rule.
-- `T.try_from(x)`, as public as the type, is
+- `T.option_from(x)`, as public as the type, is
   `Some(x)` as a `T` when `x` satisfies the rule of every ancestor and
-  T's own, checked through each parent's `try_from` in the order the
+  T's own, checked through each parent's `option_from` in the order the
   parents are written, and `None` when it does not. A rule two parents
   reach through their own parents runs once for each; a rule is pure, so
   that changes nothing but time. A rule that traps on `x` counts as false:
-  with `subtype Ratio Int` whose rule is `fn n -> 10 / n > 1`, `Ratio.try_from(0)` is
+  with `subtype Ratio Int` whose rule is `fn n -> 10 / n > 1`, `Ratio.option_from(0)` is
   `None`, and the program goes on. It takes a value of the base, or for a
   validated struct the record of its fields:
-  `Span.try_from({low: 1, high: 2})`. A subtype implements no interface,
-  so its `try_from` is its own function, not `TryFrom`'s. A function
+  `Span.option_from({low: 1, high: 2})`. A subtype implements no interface,
+  so its `option_from` is its own function, not `OptionFrom`'s. A function
   that keeps the rule (adding two non-negative values gives a
-  non-negative one) writes `must T.try_from(x)`, so a value of `T`
+  non-negative one) writes `must T.option_from(x)`, so a value of `T`
   always satisfies its rules.
 
 A binding with no type written keeps what its value proves about holding
@@ -3072,12 +3072,12 @@ end
 
 Any other value of the base where a subtype is expected, unless a check
 narrowed it (*Narrowing*), its range proves the rule (*Value ranges*) or
-it holds something (above), is an error that names `try_from`: with `n: Int`, `p: Port = n` is
+it holds something (above), is an error that names `option_from`: with `n: Int`, `p: Port = n` is
 `type mismatch: expected Port, got Int` with the help
-``Port is a subtype of Int; check the value with `Port.try_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
+``Port is a subtype of Int; check the value with `Port.option_from(...)`, which is `Some` when it satisfies `fn port -> port >= 1 and port <= 65535` and `None` when not``,
 and `Port(n)` is
 `Port(...) takes a literal: Port is a subtype, and an Int computed when the program runs may not satisfy its rule`,
-whose help names `Port.try_from(...)` and the pattern that tests the rule
+whose help names `Port.option_from(...)` and the pattern that tests the rule
 (*Subtype patterns*),
 ``or test it with the pattern `Port(name)`: in a `case` arm, as `if Port(name) = value`, or as `value is Port(_)` ``.
 A subtype is no new type, so its call form takes what a position that
@@ -3110,14 +3110,14 @@ form over a record value, a patch of one (`{..span, low: 0}`,
 literal (`Right{x: n, y: 2}`), and a collection or tuple subtype's
 literal with an element that is no literal or a spread (`[1, n]` as a
 `Pair`, `(1, n)` and `Asc(1, n)` as an `Asc`), except one of the std
-non-empty collections above, are errors naming `try_from` the same way,
+non-empty collections above, are errors naming `option_from` the same way,
 and for a subtype the pattern that tests its rule. An operand of a comparison is the exception: a
 literal compared with a value whose type holds a subtype is checked
 against that type with its subtypes erased, the type the two are
 compared at, so with `p` a `Pair`, `p == [1, n]` and `p == [1, 2, 3]`
 compare Lists, and with `names` a `NonEmptyList<String>`, `names == []`,
 `[] == names` and `Some(names) == Some([])` are `False`. A subtype named as a function value, `Iter.map(xs, Port)`, is the error ``` `Port` is a subtype and has no constructor function: its call form `Port(...)` takes only a literal ```.
-The name `try_from` is the subtype's: a function of that name in its
+The name `option_from` is the subtype's: a function of that name in its
 body is an error.
 
 The prelude holds subtypes of the numeric types and of String:
@@ -3140,7 +3140,7 @@ result always has: `Vector.push`, `Set.insert`, `Map.put` and
 `String.split` a `NonEmptyList<String>`, and `Iter.frequencies` a
 `Map<T, PositiveInt>`. Outside the prelude, std::int's `Int64` is the Ints
 from -2^63 to 2^63 - 1. A std
-function whose limit is 64 bits takes one, so `Int64.try_from(n)` checks a
+function whose limit is 64 bits takes one, so `Int64.option_from(n)` checks a
 computed value before the call. A std function whose argument
 would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
 `Int.bit_count`'s argument, a count of elements or characters
@@ -3166,12 +3166,12 @@ zero, at least one), `Generator.float` std::random's `FiniteRange` (a
 range with finite ends), std::csv's options a `Delimiter` (no quote, line
 break, U+FFFD or U+0000), `Bits.field` std::bits' `FieldBits` (a pattern
 with a field letter) and `jwt.sign_as` std::json's `JsonObject` (a
-`Json.Obj`). A computed argument goes through `try_from`, or a check that narrows it. A std function
+`Json.Obj`). A computed argument goes through `option_from`, or a check that narrows it. A std function
 whose result always satisfies one returns it: a length, size or count
 (`List.length`, `String.length`, `Map.size`, `Iter.count`) and an index
 (`Iter.with_index`'s, `Iter.find_index`'s) are `NonNegativeInt`s, and so
 are `Int.abs`, `Int.gcd` and `Int.sqrt`, so `Int.pow(2, List.length(xs))`
-needs no `try_from`. A group or a run is a `NonEmptyList`:
+needs no `option_from`. A group or a run is a `NonEmptyList`:
 `Iter.group_by`'s values and the elements of `Iter.chunks`,
 `Iter.windows`, `Iter.chunk_by` and `Iter.chunk_equal`. `Float.abs` is a
 Float, since the absolute value of NaN is NaN, which is no
@@ -3191,7 +3191,7 @@ fail depends on the value it is matched against:
   `PositiveInt`.
 - **Any other value of S's base,** the base itself or another subtype of
   it. The pattern tests the rule: it matches a value that satisfies the
-  rule of every ancestor of `S` and S's own, as `S.try_from` checks them.
+  rule of every ancestor of `S` and S's own, as `S.option_from` checks them.
   Over an `Int`, `Even(e)` binds an `Even`; over a `Port` it binds an
   `Even and Port`.
 
@@ -3279,7 +3279,7 @@ A pattern that tests is refutable, and covers only the values that pass:
   stand in for a value that failed a rule, so every path of a binding's
   `else` leaves.
 - The rule runs each time the pattern is tested, through the subtype's
-  `try_from`, so a rule that traps on the value counts as not matching.
+  `option_from`, so a rule that traps on the value counts as not matching.
 - A generic subtype is named with no type arguments and tested at the
   value's: `NonEmptyList(some)` over a `List<String>` binds a
   `NonEmptyList<String>`, and a `subtype Short<T> List<T>` is
@@ -3288,7 +3288,7 @@ A pattern that tests is refutable, and covers only the values that pass:
   type is ``pattern names Even, but the value is a String``. A validated
   type is a new type, so its pattern takes apart only a value of that
   type: `Email(s)` over a `String` is that error too, and
-  `Email.try_from` is the check.
+  `Email.option_from` is the check.
 - Over an enum, a name that is one of the enum's variants is the variant.
 - An intersection has no pattern of its own. A value is `A and B` when it
   passes each test: the patterns nest, `Even(Port(_) as port)`, or follow
@@ -3363,7 +3363,7 @@ A range comes from:
   argument's range in nanoseconds, so `Duration.minutes(p)` with `p` a
   `PositiveInt` is a `PositiveDuration`; `String.length`, `List.length`,
   `Vector.length`, `Map.size`, `Set.size` and `Iter.count` of a value
-  that holds something (*Literals and `try_from`*), as a
+  that holds something (*Literals and `option_from`*), as a
   value of a non-empty subtype does and a binding with no type written
   of `["a"]` does: positive, so with `names = ["a"]`,
   `List.length(names)` is a `PositiveInt`; `Int.max(a, b)`, `Decimal.max` and
@@ -3395,14 +3395,14 @@ the subtype's rules, with nothing run when the program does: a std
 numeric subtype, an intersection of them, or an Int subtype whose only
 parent is `Int` and whose rule is comparisons of its parameter with Int
 literals joined by `and`, as std::int's `Int64` is. With `k = 60 * 60`,
-`Int.pow(2, k)` needs no `try_from`, and with `subtype Digit Int` whose rule is `fn
+`Int.pow(2, k)` needs no `option_from`, and with `subtype Digit Int` whose rule is `fn
 n -> n >= 0 and n <= 9`, neither does `digit(n)` after `if n >= 0 and n
 <= 9`. A subtype whose rule is of any other form, or whose parent is
-another subtype, is checked through `try_from` as before.
+another subtype, is checked through `option_from` as before.
 
 An argument of a generic call converts the same way where the call's
 expected type gives its parameter the subtype, as a literal there is
-checked against it (*Literals and `try_from`*): with `n`
+checked against it (*Literals and `option_from`*): with `n`
 checked to be 1 to 65535, `Some(n)` is an `Option<Port>` where one is
 expected, `Ok(n)` a `Result<Port, E>`, and `wrap(n)` a `List<Port>` for a
 `fn wrap<T>(value: T) -> List<T>`. The expected type reaches one call: in
@@ -3466,7 +3466,7 @@ end
 
 A check of a parameter or local binding narrows its range in the code
 the check guards, so a value computed while the program runs needs no
-`try_from` there:
+`option_from` there:
 
 ```nomi
 fn main()
@@ -3531,7 +3531,7 @@ String to `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`
 or `NonEmptyString` at its type arguments, and prove that a binding of a
 user's subtype of one holds something (below); `xs |> Iter.empty?()` is
 `Iter.empty?(xs)`. So do `x == e` true and `x != e` false with `e` a
-literal that holds something (*Literals and `try_from`*):
+literal that holds something (*Literals and `option_from`*):
 after `if s == "yes"`, `s` is a `NonEmptyString`.
 
 A call of a subtype's rule is a check of it. When a subtype's rule is a
@@ -3577,7 +3577,7 @@ end
   expression equal to the rule prove nothing.
 - Where the call is false it proves nothing.
 - A validated type is a new type, so a call of its rule proves nothing of
-  the value: `Email.try_from` builds one.
+  the value: `Email.option_from` builds one.
 
 A pattern is a check of the value it is matched against, and narrows a
 value that is a parameter or local binding as that check does, wherever
@@ -3696,10 +3696,10 @@ inner type's rules.
 
 ```nomi
 fn main()
-    dbg user(Email("a@b.c"))   // "a@b.c"
-    dbg Email.try_from("nope") // None
-    dbg UserId(5)              // UserId(5)
-    dbg UserId.try_from(0)     // None
+    dbg user(Email("a@b.c"))      // "a@b.c"
+    dbg Email.option_from("nope") // None
+    dbg UserId(5)                 // UserId(5)
+    dbg UserId.option_from(0)     // None
 end
 
 type Email String
@@ -3722,17 +3722,17 @@ A value enters one through a literal, `Email("a@b.c")` or `UserId(5)`,
 checked when the program is compiled as a subtype's literal is
 (``"nope" is not an Email: `email?` is false``, ``0 is not a UserId:
 UserId wraps PositiveInt, which is a subtype of NonZeroInt, and
-NonZeroInt's rule `fn n -> n != 0` is false``); through `T.try_from(x)`
+NonZeroInt's rule `fn n -> n != 0` is false``); through `T.option_from(x)`
 on a value of the base, which for an opaque type is private to its file
 as its call form is (*Opaque distinct types*);
 and, for a `type` over a subtype with no rule of its own, from a value
 already of that subtype, `UserId(p)` with `p` a `PositiveInt`. Any other
-argument of the call form is an error that names `try_from` on it:
+argument of the call form is an error that names `option_from` on it:
 `UserId(n)` with `n` an `Int` is
 `UserId(...) takes a literal or a PositiveInt: UserId wraps the subtype PositiveInt, and an Int computed when the program runs may not be one`,
-with the help ``check the value with `UserId.try_from(n)`, an `Option<UserId>` ``.
+with the help ``check the value with `UserId.option_from(n)`, an `Option<UserId>` ``.
 A value that is of the type already has nothing to be built from, and
-`try_from` takes what the type wraps, so the error says to use the value:
+`option_from` takes what the type wraps, so the error says to use the value:
 with `e` an `Email`, `Email(e)` is
 ``Email(...) is not needed: `e` is already an Email``, with the help
 ``remove `Email(...)` and use `e` as it is``, and `e |> Email()` is
@@ -3740,17 +3740,17 @@ with `e` an `Email`, `Email(e)` is
 is such a value: `Email(Email("a@b.c"))`. A validated struct's call form
 on a value of the struct is that error too, `Span(s)` with `s` a `Span`.
 `e: Email = s` with `s` a String is `type mismatch: expected Email, got
-String`, whose help names `Email.try_from`. A validated type over a tuple
+String`, whose help names `Email.option_from`. A validated type over a tuple
 takes the tuple or its elements, as any type over a tuple does, and each
 is a literal checked the same way: with `type Ordered (Int, Int)` whose rule is `fn p
 -> p.first <= p.second`, `Ordered((2, 1))` and `Ordered(2, 1)` are
 ``this Ordered literal breaks its rule: `fn p -> p.first <= p.second` is false``,
-and `Ordered(1, n)` is an error naming `n` and `Ordered.try_from`. The
+and `Ordered(1, n)` is an error naming `n` and `Ordered.option_from`. The
 call form is checked the same way piped and through an enum that embeds
 the type (*Embedded Types*): with `enum Amount` embedding `type Percent
 Int` whose rule is `fn n -> n <= 100`, `Amount.Percent(150)` and `150 |>
 Amount.Percent()` are ``150 is not a Percent: `fn n -> n <= 100` is false``,
-and `Amount.Percent(n)` is the error naming `Percent.try_from(n)`. A
+and `Amount.Percent(n)` is the error naming `Percent.option_from(n)`. A
 validated struct an enum embeds is checked the same way in each spelling:
 with `enum Held` embedding the `Span` of *Subtypes*, `Held.Span{low: 3,
 high: 1}`, `Held.Span({low: 3, high: 1})` and `.Span{low: 3, high: 1}`
@@ -3763,14 +3763,14 @@ function value is an error as a subtype's is, and so is the embedded
 spelling made a function, `Iter.map(ns, Amount.Percent)` or
 `&Amount.Percent(&1)`:
 `` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
-with the help that names `Percent.try_from`. Destructuring,
+with the help that names `Percent.option_from`. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does, and a
 `type` over a subtype of a list, vector, set or map is taken apart by its
 name before a bracket or brace pattern, as a `type` over the collection
 is: with `type Ids NonEmptyList<Int> end`, `Ids[first, ..]` and, over an
 `Ids`, `[first, ..]`. A plain
 `type UserId Int end`, with no rule anywhere, keeps its plain call form and
-has no `try_from`. So does a `type` whose inner type holds a subtype
+has no `option_from`. So does a `type` whose inner type holds a subtype
 without being one, `type Ids List<PositiveInt> end`: its call form takes a
 `List<PositiveInt>`, whose elements are checked already, as `type Contact
 Email` takes an `Email`. Which `type`s wrap a subtype is decided by what
@@ -3789,17 +3789,17 @@ what the type wraps and then its own: `Few[1, 2, 3]` and `few: Few = [1,
 ``this Few literal breaks its rule: `fn xs -> List.length(xs) < 3` is false``,
 `Ids[]` is
 ``this Ids literal breaks the rule of NonEmptyList<Int>: Ids wraps NonEmptyList<Int>, and its rule `fn list -> not Iter.empty?(list)` is false``,
-and `Few[1, n]` is an error naming `n` and `Few.try_from`, as are
+and `Few[1, n]` is an error naming `n` and `Few.option_from`, as are
 `Few[..xs, 1]` and `few: Few = [..xs, 1]`, naming `xs`. A `type` over
 one of the std non-empty collections that adds no rule needs no literal
 elements where the literal's shape proves it holds something, as a literal
-of that collection needs none (*Literals and `try_from`*):
+of that collection needs none (*Literals and `option_from`*):
 `Ids[a, b]` and `ids: Ids = [a]`.
 
 A `type` with a rule, or over a subtype, may wrap another `type`,
 validated or not, or a subtype of one. Its call form takes a literal of
 that type, as the call form of a subtype of that type does (*Literals and
-`try_from`*): the type's named literal, the type's call
+`option_from`*): the type's named literal, the type's call
 form on a literal and, for a type over a list, vector, set or map, the
 unnamed literal. The literal is checked against every rule on the way,
 the innermost first, and then the type's own. With `type B Few` whose rule is `fn f -> f != Few[]`,
@@ -3808,26 +3808,26 @@ the innermost first, and then the type's own. With `type B Few` whose rule is `f
 and `B([])` is ``this B literal breaks its rule: `fn f -> f != Few[]` is false``.
 A literal headed by the name of a subtype says it is that subtype, and
 satisfies that subtype's rules wherever it is written: with the `One` of
-*Literals and `try_from`*, a subtype of `Few`, `B(One[1])`
+*Literals and `option_from`*, a subtype of `Few`, `B(One[1])`
 builds a `B`, and `B(One[1, 2])` is
 ``this One literal breaks its rule: `fn Few(xs) -> List.length(xs) == 1` is false``.
 The subtype's call form on a literal is that literal in its other
 spelling, so `B(One([1]))` builds the same `B` and `B(One([1, 2]))` is the
 same error, as `Percent(Small(5))` is checked as a `Small` and then as a
 `Percent` for `subtype Small Int` and `type Percent Int`.
-Its `try_from` takes a `Few`. With `type Inner Int end` and `type Outer Inner` whose rule is `fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
+Its `option_from` takes a `Few`. With `type Inner Int end` and `type Outer Inner` whose rule is `fn Inner(n) -> n < 10`, `Outer(Inner(5))` builds one, and with `type
 Tight Ordered when ...` over the `Ordered` above, `Tight(Ordered(1, 2))`
 does. A literal of what the wrapped type wraps is no literal of it:
 `Outer(5)` is `type mismatch: expected Outer, got Int`, since an Int is no
 Inner, with the help
-``Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.try_from(...)` ``.
+``Outer is built from an Inner, so its call form takes Inner's literal: write `Outer(Inner(...))`, or check an Inner with `Outer.option_from(...)` ``.
 The wrapped type called on a computed value is no literal: `Outer(Inner(n))`
-is the error that names `Outer.try_from(Inner(n))`. A literal that would
+is the error that names `Outer.option_from(Inner(n))`. A literal that would
 build an opaque type outside its file is refused as that type's own forms
 are (*Opaque distinct types*), and a help names only forms the file can
 write: with `Secret` opaque in `lib.nomi` and `type Mine Secret`
 in another file, the help for `Mine(5)` is
-``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.try_from(...)` ``,
+``Mine is built from a Secret, which is opaque outside `lib.nomi`: get a Secret from a function that file exports, and check it with `Mine.option_from(...)` ``,
 and a subtype of `Secret` is helped the same way. Every help that says how
 to build a value follows this: for `Secret{value: 1}` and for `self(...)`
 in an impl for `Secret` there, the help is
@@ -3835,23 +3835,23 @@ in an impl for `Secret` there, the help is
 as it is for an opaque struct or enum named as a value.
 
 A validated type, and a `type` over a subtype, is declared at the top of
-a file, as a subtype is, since its `try_from` comes with an impl and an
+a file, as a subtype is, since its `option_from` comes with an impl and an
 impl cannot stand in a body. Inside a body, `type Local PositiveInt end` is
-``a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.try_from` ``,
+``a type over a subtype is declared at the top of a file: move `Local` out of the body, so that it has `Local.option_from` ``,
 and `type Code String` with the rule `code?` in a body is
 ``a type with a rule is declared at the top of a file: move `Code` out of the body``.
 
-A validated type, and a `type` over a subtype, implements `TryFrom` of its
-base (§12 *TryFrom*) because of its rule and its base: `try_from` is
-`TryFrom`'s function, with a body the compiler supplies, which checks the
+A validated type, and a `type` over a subtype, implements `OptionFrom` of its
+base (§12 *OptionFrom*) because of its rule and its base: `option_from` is
+`OptionFrom`'s function, with a body the compiler supplies, which checks the
 base's rules, then the type's own, and answers `Some` or `None`. A
 generic one implements it at its parameters: `type Short<T> List<T>` whose rule is
-`fn xs -> List.length(xs) < 3` implements `TryFrom<List<T>>` for
+`fn xs -> List.length(xs) < 3` implements `OptionFrom<List<T>>` for
 `Short<T>`. An interface default that builds its implementor with
 `self(x)` checks no rule, so a validated type and a `type` over a subtype
 write that function in their impl (§12 *Defaults over distinct types*).
-`impl TryFrom<Int> for Percent`, with `type Percent Int` and a rule, is
-`` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
+`impl OptionFrom<Int> for Percent`, with `type Percent Int` and a rule, is
+`` `OptionFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `OptionFrom<Int>` automatically — remove this `impl OptionFrom<Int> for Percent` ``.
 
 ### Type Aliases
 
@@ -4805,7 +4805,7 @@ argument. `clamp(value, range)` holds `value` to a `ClosedRange<T>` (§3
 and an unbounded `Range.from(n)` clamps only below. A backward range
 (`10..=1`) or an exclusive one (`0..10`) is an error when the program is
 compiled, and a range computed when it runs goes through
-`ClosedRange.try_from`. `Float` overrides all three: `min` and `max` are IEEE
+`ClosedRange.option_from`. `Float` overrides all three: `min` and `max` are IEEE
 754-2019's `minimum` and `maximum` (NaN if either operand is NaN, and `-0.0`
 below `0.0`), and `clamp` keeps a NaN value NaN. A Float range with a NaN end
 holds no value, so it is no `ClosedRange`, and no literal is NaN.
@@ -5471,8 +5471,8 @@ An `&N` outside every capture is
 whose help writes the capture it most likely belongs to
 (`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
 form of a subtype or a validated type, which takes no value the program
-computes, the help writes the type's `try_from`: `Port(&1)` suggests
-`&Port.try_from(&1)`. The expression the `&N` stands in has no type, so
+computes, the help writes the type's `option_from`: `Port(&1)` suggests
+`&Port.option_from(&1)`. The expression the `&N` stands in has no type, so
 it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
 reports nothing about the call's argument or about `ys`. A capture with
 no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
@@ -5622,8 +5622,8 @@ end
   the `(Int) -> Id` that `Id` is, `&Ids(&1)` a `(List<Int>) -> Ids`, and
   `&Pair(&1, "x")` an `(Int) -> Pair`. A subtype and a type with a rule
   have no constructor function, so `&Port(&1)` is the error `Iter.map(xs,
-  Port)` is (§4 *Literals and `try_from`*), whose help names
-  `Port.try_from`.
+  Port)` is (§4 *Literals and `option_from`*), whose help names
+  `Port.option_from`.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is
@@ -6119,10 +6119,10 @@ two functions.
 
 ```nomi
 fn main()
-    dbg per_hour(120, 4)                               // 30
-    dbg average(10, 4)                                 // 2
-    dbg Int.remainder(7, 3)                            // 1
-    dbg Int.divide(9, must NonZeroInt.try_from(3 - 1)) // 4
+    dbg per_hour(120, 4)    // 30
+    dbg average(10, 4)      // 2
+    dbg Int.remainder(7, 3) // 1
+    dbg Int.divide(9, must NonZeroInt.option_from(3 - 1)) // 4
 end
 
 fn per_hour(count: Int, hours: Int) -> Int
@@ -6391,7 +6391,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 - The operands are a determining position for each other (§5): `k == .Deposit`
   resolves `.Deposit` against `k`'s enum. A subtype in one operand's type
   is no rule for the other, which is compared as the base
-  (§4 *Literals and `try_from`*): `names == []` with `names` a
+  (§4 *Literals and `option_from`*): `names == []` with `names` a
   `NonEmptyList<String>` is `False`.
 
 ### Logical operators
@@ -6650,7 +6650,7 @@ stage's.
   way: with `subtype Pair List<Int>` whose rule is `fn xs -> List.length(xs) == 2`,
   `[1, 2] |> Pair()` is `Pair([1, 2])`, a literal checked against Pair's
   rule when the program is compiled, and a computed list piped into it is
-  the error `Pair(xs)` is (§4 *Literals and `try_from`*).
+  the error `Pair(xs)` is (§4 *Literals and `option_from`*).
   A `.Variant` stage is written through its
   enum (`x |> Shape.Dot()`), since a bare `.Variant` cannot see its enum.
 - **A name is not a stage.** A name without parentheses is a function
@@ -8937,7 +8937,7 @@ end
   `` `Percent` has a rule, so it can't use `Scaled.scale`'s default, which
   builds one with `self(...)` and checks no rule; write `fn scale` in this
   impl ``. The impl writes the function, where it says what a result that
-  breaks the rule means, such as `Percent.try_from(n * by)`, and may do so
+  breaks the rule means, such as `Percent.option_from(n * by)`, and may do so
   even when the default is final. A default that only takes `self` apart
   stays the type's, since reading breaks no rule. A `type` with no rule of
   its own over a subtype or a validated type, `type Count PositiveInt end`,
@@ -9685,29 +9685,29 @@ end
 - **Bounds.** In a `where` clause `T: A and B` bounds `T` by each member
   (*Bounds and dispatch in generic code*).
 
-### TryFrom
+### OptionFrom
 
-`TryFrom<E>`, in the prelude beside `From`, makes a value from an `E`
+`OptionFrom<E>`, in the prelude beside `From`, makes a value from an `E`
 when the `E` allows it:
 
 ```nomi
-interface TryFrom<E>
-    fn try_from(value: E) -> Option<self>
+interface OptionFrom<E>
+    fn option_from(value: E) -> Option<self>
 end
 ```
 
 A `type` with a rule in its chain, its own `when` or a subtype it wraps
-(§4 *Validated types*), implements `TryFrom` of its base because of its
+(§4 *Validated types*), implements `OptionFrom` of its base because of its
 rule and its base, as every distinct type satisfies `Distinct<T>`:
-`try_from` is `TryFrom`'s function, with a body the compiler supplies,
+`option_from` is `OptionFrom`'s function, with a body the compiler supplies,
 which checks the base's rules, then the type's own, and answers `Some`
 or `None`. That impl cannot be written by hand:
-`impl TryFrom<Int> for Percent`, with `type Percent Int` and a rule, is
-`` `TryFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `TryFrom<Int>` automatically — remove this `impl TryFrom<Int> for Percent` ``.
+`impl OptionFrom<Int> for Percent`, with `type Percent Int` and a rule, is
+`` `OptionFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `OptionFrom<Int>` automatically — remove this `impl OptionFrom<Int> for Percent` ``.
 An impl from any other source type is the program's to write, one per
-source type as `From`'s are, and `T.try_from(x)` picks by the argument's
+source type as `From`'s are, and `T.option_from(x)` picks by the argument's
 type. A subtype implements no interface of its own (§4 *Subtypes*), so
-its `try_from` is its own function and no `TryFrom` impl.
+its `option_from` is its own function and no `OptionFrom` impl.
 
 ```nomi
 type Celsius Float
@@ -9718,9 +9718,9 @@ type Kelvin Float
     when fn k -> k >= 0.0
 end
 
-impl TryFrom<Celsius> for Kelvin
-    fn try_from(Celsius(c)) -> Option<Kelvin>
-        Kelvin.try_from(c + 273.15)
+impl OptionFrom<Celsius> for Kelvin
+    fn option_from(Celsius(c)) -> Option<Kelvin>
+        Kelvin.option_from(c + 273.15)
     end
 end
 
@@ -9729,8 +9729,8 @@ enum Weekday
     Tuesday
 end
 
-impl TryFrom<Int> for Weekday
-    fn try_from(value: Int) -> Option<Weekday>
+impl OptionFrom<Int> for Weekday
+    fn option_from(value: Int) -> Option<Weekday>
         case value
             1 -> Some(Weekday.Monday)
             2 -> Some(Weekday.Tuesday)
@@ -9740,24 +9740,24 @@ impl TryFrom<Int> for Weekday
 end
 
 fn main()
-    dbg Kelvin.try_from(Celsius(20.0)) // Some(Kelvin(293.15))
-    dbg Kelvin.try_from(-1.0)          // None
+    dbg Kelvin.option_from(Celsius(20.0)) // Some(Kelvin(293.15))
+    dbg Kelvin.option_from(-1.0)          // None
     day: Option<Weekday> = load(2)
     dbg day // Some(Tuesday)
 end
 
-fn load<T>(n: Int) -> Option<T> where T: TryFrom<Int>
-    T.try_from(n)
+fn load<T>(n: Int) -> Option<T> where T: OptionFrom<Int>
+    T.option_from(n)
 end
 ```
 
-A `type` with no rule anywhere, `type Plain Int end`, has no `TryFrom`:
+A `type` with no rule anywhere, `type Plain Int end`, has no `OptionFrom`:
 `load` at a `Plain` is
-``Plain does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
+``Plain does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)``.
 For an opaque type the impl the compiler supplies is construction, so it
 counts only in the type's file (§4 *Opaque distinct types*); outside it,
 `load` at a `Codepoint` is
-``Codepoint does not implement TryFrom<Int> (required by `where T: TryFrom<Int>`)``.
+``Codepoint does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)``.
 
 ### Display and Debug
 
@@ -10025,7 +10025,7 @@ Variants ``.
   base and checked against the subtype's rules, a value that breaks one
   the shape error `port: expected Port, got 0` (§4 *Subtypes*).
 - `derive FromJson` for a validated struct (§4 *Subtypes*) reads the
-  fields and builds the struct through its `try_from`, so fields that
+  fields and builds the struct through its `option_from`, so fields that
   break the rule are the shape error a subtype's read answers: with
   `struct Span` whose rule is `fn s -> s.lo <= s.hi`,
   `Json.decode_as<Span>("{\"lo\": 3, \"hi\": 2}")` is
@@ -10036,7 +10036,7 @@ Variants ``.
   `` `derive FromJson for Percent`: `Percent` is a validated type, and a
   value read from JSON may not satisfy its rule `fn n -> n <= 100`; write
   `impl FromJson for Percent` by hand, and build the value with
-  `Percent.try_from(...)` ``.
+  `Percent.option_from(...)` ``.
 - std implements `ToJson` and `FromJson` for `Map<String, V>` alone, since a
   JSON object's keys are strings, and a tuple implements neither (*Tuples,
   anonymous structs and functions*). A derive over a field that holds either,
@@ -10545,7 +10545,7 @@ Every file outside the standard library starts with the imports in `std/prelude.
 - the primitive and collection types `Int`, `Float`, `Decimal`, `String`, `Unit`, `Infallible`, `Byte`, `Bytes`, `Codepoint`, `List`, `Vector`, `Map`, `Set` and `Range`, and `Bool` with its variants `True` and `False`;
 - `Option` with `Some` and `None`, and `Result` with `Ok` and `Err`;
 - std's subtypes of the primitive and collection types (§4 *Subtypes*): `NonZeroInt`, `NonNegativeInt` and `PositiveInt`, the same three for `Float` and `Decimal` (`NonZeroFloat`, `PositiveDecimal`), `NonEmptyString`, `NonEmptyList`, `NonEmptyVector`, `NonEmptyMap`, `NonEmptySet`, and `NonEmptyRange`, `ClosedRange` and `BoundedRange`;
-- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `TryFrom` (§12 *TryFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
+- the interfaces `Add`, `Subtract`, `Multiply`, `Divide`, `Remainder`, `BitwiseAnd`, `BitwiseOr`, `BitwiseXor`, `BitwiseNot`, `ShiftLeft`, `ShiftRight`, `Averageable`, `Comparable`, `Contains`, `Debug`, `Discrete`, `Display`, `Distinct`, `Equatable`, `Hashable`, `Iter`, `Productable`, `Steppable`, `Struct`, `Summable` and `Variants`, `From` (§11 *Propagating with `try`*) and `OptionFrom` (§12 *OptionFrom*), and `Release` and `Commit` (§9 *Releasing resources*);
 - `Ordering`, `Type`, `Startup` and `Context`;
 - `Locale` (std::locale), and `Phrase` and `Noun` (§18 *Phrases*), so formatting a phrase needs no import.
 
@@ -10764,7 +10764,7 @@ fn run() -> Result<Unit, String>
 end // as `main`: prints `error: config file not found` and exits 1
 ```
 
-To choose the status, `main` returns std::process's `Exit` in its `Err`. `Exit` is a struct with the fields `code: ExitCode = 1` and `message: String = ""`, where `ExitCode` is std::process's `subtype ExitCode Int`, whose rule is `fn code -> code >= 0 and code <= 255`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to standard error, with no `error: ` before it, when the message is not empty, and exits with `e.code`. A code of 0 exits 0, and its message still prints. A literal code outside 0 to 255 does not compile (`300 is not an ExitCode: ...`), and a computed one goes through `ExitCode.try_from`.
+To choose the status, `main` returns std::process's `Exit` in its `Err`. `Exit` is a struct with the fields `code: ExitCode = 1` and `message: String = ""`, where `ExitCode` is std::process's `subtype ExitCode Int`, whose rule is `fn code -> code >= 0 and code <= 255`. A `main` declared `-> Result<Unit, Exit>` that returns `Err(e)` prints `e.message` and a newline to standard error, with no `error: ` before it, when the message is not empty, and exits with `e.code`. A code of 0 exits 0, and its message still prints. A literal code outside 0 to 255 does not compile (`300 is not an ExitCode: ...`), and a computed one goes through `ExitCode.option_from`.
 
 ```nomi
 import std::process.Exit
@@ -11207,7 +11207,7 @@ end
 - **The first listed ready arm wins.** When several arms can finish as the `select` starts, the first one in the list finishes and the others take and send nothing, so a run repeats exactly. An arm that is always ready therefore starves the arms listed after it; a loop that serves several channels fairly rotates its arms. While the `select` waits, the first arm to become ready wins.
 - **Closed channels are ready.** A receive arm on a closed and drained channel finishes at once with `None`, and a send arm on a closed channel with `Err(ChannelClosed)`. So a `select` whose channels are all closed runs its first listed channel arm.
 - **Timers count on the clock in force** from the start of the `select`: under `clock Clock.Virtual` a timer fires as soon as every task is waiting, with no real wait. A timer of zero or less is ready at once, so `Arm.after` of zero listed last makes a `select` that never waits.
-- **The arms are a `NonEmptyList<Arm<R>>`**, which a list literal of arms is, whatever its arms are (§4 *Subtypes*); a list built while the program runs goes through `NonEmptyList.try_from`.
+- **The arms are a `NonEmptyList<Arm<R>>`**, which a list literal of arms is, whatever its arms are (§4 *Subtypes*); a list built while the program runs goes through `NonEmptyList.option_from`.
 - **A waiting `select` is cancellable**: when its context is canceled it unwinds like any canceled wait, and no handler runs.
 
 `Receiver.receive_within(receiver, wait)` is the one-channel case: `Ok(Some(value))`, `Ok(None)` when the channel is closed and drained, or `Err(TimedOut)` when `wait` runs out first. A value already waiting is received even when `wait` is zero.
@@ -11544,8 +11544,8 @@ FAIL palindrome_test.nomi :: determines palindromes
 A row whose name trapped is listed under the rendered row with `its name trapped:` and the trap's text (without its own `line N:` when the trap is on the name's line), then the name as written:
 
 ```console
-  subtest 0: line 12: its name trapped: `NonZeroInt.try_from(n)` found nothing
-    "${10 / must NonZeroInt.try_from(n)}"
+  subtest 0: line 12: its name trapped: `NonZeroInt.option_from(n)` found nothing
+    "${10 / must NonZeroInt.option_from(n)}"
 ```
 
 **Cases.** Each row a test runs is a case in the run's totals. A test that runs `subtests` counts as many cases as rows it ran, summed over its statements, and a test with none counts one. A failed row is a failed case and a passing row a passed one, so 9 rows of which 1 failed add `8 passed, 1 failed`. A failure outside every row (an assertion after the rows, or a trap in a row) is one more failed case. A passing test prints one `ok` line with its count, `ok palindrome_test.nomi :: determines palindromes (3 cases)`.

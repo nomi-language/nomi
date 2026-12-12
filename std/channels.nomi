@@ -144,7 +144,7 @@ pub struct Channel<T>
     /// or less is ready at once, so `Arm.after` of zero listed last makes a
     /// `select` that never waits. The arms are a `NonEmptyList`, which a
     /// list literal of arms is; a list built while the program runs goes
-    /// through `NonEmptyList.try_from`.
+    /// through `NonEmptyList.option_from`.
     ///
     /// Waiting is cancellable, as `Receiver.receive` is: when the enclosing
     /// `concurrent` block's context fires, the wait ends and no handler runs.

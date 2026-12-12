@@ -215,7 +215,7 @@ end
 
 /// A size the engine answered, which is at least 1.
 fn pixels(n: Int) -> Pixels
-    must Pixels.try_from(n)
+    must Pixels.option_from(n)
 end
 
 /// `data`'s format and size, read from its header without decoding its

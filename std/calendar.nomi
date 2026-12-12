@@ -845,7 +845,7 @@ end
 // A component its caller has checked is within its field's range, which an
 // Int64 holds: the field's value.
 fn component(n: Int) -> Int64
-    case Int64.try_from(n)
+    case Int64.option_from(n)
         Some(checked) -> checked
         None          -> 0
     end

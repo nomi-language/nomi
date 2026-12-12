@@ -6,12 +6,12 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// withheldBlock is an impl of TryFrom for Code holding one function named
+// withheldBlock is an impl of OptionFrom for Code holding one function named
 // fn, withheld (ast.ImplBlock.Withhold) as synthesizeSubtypes withholds
 // a subtype's blocks.
 func withheldBlock(fn string) *ast.ImplBlock {
 	ib := &ast.ImplBlock{
-		Interface: &ast.SimpleType{Name: "TryFrom"},
+		Interface: &ast.SimpleType{Name: "OptionFrom"},
 		Receiver:  &ast.SimpleType{Name: "Code"},
 		Items:     []ast.Node{&ast.FuncDef{Name: fn}},
 	}
@@ -27,7 +27,7 @@ func withheldBlock(fn string) *ast.ImplBlock {
 // apart from a plain empty inherent block. A released block's fingerprint
 // is what the impl fingerprints (seenImpls) read.
 func TestFingerprint_WithheldBlockRendersItsSetAsideParts(t *testing.T) {
-	a, b := withheldBlock("try_from"), withheldBlock("other")
+	a, b := withheldBlock("option_from"), withheldBlock("other")
 	plain := &ast.ImplBlock{Receiver: &ast.SimpleType{Name: "Code"}}
 	fa, fb, fp := interfaceFingerprint([]ast.Node{a}), interfaceFingerprint([]ast.Node{b}), interfaceFingerprint([]ast.Node{plain})
 	if fa == fb {

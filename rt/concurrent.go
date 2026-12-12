@@ -639,7 +639,7 @@ func TaskCancel[T any](h Task[T]) Unit {
 //
 // std declares max_running a PositiveInt, so a bound of 0, which would spawn
 // tasks that never run, does not compile, and a computed one goes through
-// `PositiveInt.try_from`.
+// `PositiveInt.option_from`.
 func TaskSpawnAll[T, U any](fr *Frame, site Site, src Seq[T], f func(*Frame, T) U, maxRunning int64) *List[Task[U]] {
 	s := fr.scope
 	if s == nil {

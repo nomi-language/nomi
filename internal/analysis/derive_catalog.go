@@ -47,7 +47,7 @@ func deriveShapeError(iface string, decl ast.Node) string {
 // fromJsonDeriveError says why `derive FromJson for <decl>` cannot be
 // synthesized, or "" when it can. A derived `from_json` of a distinct type
 // reads the inner value and wraps it, and a `type` with a rule of its own
-// is built only from a literal or through its `try_from`: the value read
+// is built only from a literal or through its `option_from`: the value read
 // may break the rule. A `type` over a subtype with no rule of its own reads
 // the subtype, which std's readers check.
 func fromJsonDeriveError(decl ast.Node) string {
@@ -56,7 +56,7 @@ func fromJsonDeriveError(decl ast.Node) string {
 		return ""
 	}
 	return fmt.Sprintf("`derive FromJson for %s`: `%s` is a validated type, and a value read from JSON may not satisfy its rule `%s`; "+
-		"write `impl FromJson for %s` by hand, and build the value with `%s.try_from(...)`",
+		"write `impl FromJson for %s` by hand, and build the value with `%s.option_from(...)`",
 		td.Name, td.Name, RuleText(td.Rule), td.Name, td.Name)
 }
 

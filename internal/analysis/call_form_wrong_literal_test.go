@@ -43,12 +43,12 @@ end
 `
 
 func TestCallForm_ALiteralOfAnotherTypeIsNamedAsOne(t *testing.T) {
-	const viaTryFrom = "Smallest is a subtype of Small; check the value with `Smallest.try_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not"
+	const viaOptionFrom = "Smallest is a subtype of Small; check the value with `Smallest.option_from(...)`, which is `Some` when it satisfies `fn n -> n < 10` and `None` when not"
 	for _, tc := range []struct{ name, body, want, hint string }{
 		{"a parent subtype's call form", "_a = Smallest(Small(5))",
-			"Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small", viaTryFrom},
+			"Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small", viaOptionFrom},
 		{"a parent subtype's call form, piped", "_a = Small(5) |> Smallest()",
-			"Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small", viaTryFrom},
+			"Smallest(...) takes a literal of Int, and `Small(5)` is a literal of Small", viaOptionFrom},
 		{"another type's call form given to a subtype of a type", "_a = Admin(Other(5))",
 			"Admin(...) takes a literal of UserId, and `Other(5)` is a literal of Other", ""},
 		{"another type's call form given to a type with a rule", "_a = Outer(Other(5))",

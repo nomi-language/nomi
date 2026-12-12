@@ -11,7 +11,7 @@ import (
 // The checker applies the boundary error type F's `impl From<E>` at a `try`
 // on a `Result<T, E>` whose E does not inhabit F, and records it on the
 // `try`'s hover symbol: TryOpInfo.Convert, with the impl's `from` as the
-// symbol's DispatchImpl (internal/analysis/try_from.go). The `try` lowers as
+// symbol's DispatchImpl (internal/analysis/option_from.go). The `try` lowers as
 //
 //	case x { Ok(v) -> v, Err(e) -> return Err(F.from(e)) }
 //

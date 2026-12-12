@@ -130,7 +130,7 @@ func TestNestedSpawn_TrapFailsTheAwaiter(t *testing.T) {
 import std::tasks.Task
 
 fn divide(n: Int) -> Int
-  100 / must NonZeroInt.try_from(n)
+  100 / must NonZeroInt.option_from(n)
 end
 
 fn outer() -> Int

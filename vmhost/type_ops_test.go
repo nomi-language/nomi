@@ -315,7 +315,7 @@ var toTypes = []toType{
 		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]", json: true, badJSON: "[]"},
 	{name: "set subtype", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int>\n    when fn s -> Set.size(s) > 0\nend", typ: "Few", expr: "Few([1, 2])",
 		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]", json: true, badJSON: "[]"},
-	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "must Many.try_from([3, 4])",
+	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "must Many.option_from([3, 4])",
 		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "std NonEmptyList", subtype: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
 		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},

@@ -35,7 +35,7 @@ pub fn roman(number: Int) -> String
     (_left, parts) = Iter.map_reduce(numerals, number, fn left, (value, symbol) ->
         (
             Int.remainder(left, value),
-            String.repeat(symbol, must NonNegativeInt.try_from(left / value)),
+            String.repeat(symbol, must NonNegativeInt.option_from(left / value)),
         )
     end)
 

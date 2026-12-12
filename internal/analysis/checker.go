@@ -240,7 +240,7 @@ type checker struct {
 	openBounds []openBound
 	closing    bool
 	// ruleWitness is set while recordSubtypeRuleCheck types a generic
-	// subtype's `try_from` at its bounds' interfaces, a witness that
+	// subtype's `option_from` at its bounds' interfaces, a witness that
 	// stands for every implementor and is never run, so the rule for an
 	// interface type at a bound (checkExistentialBound) does not hold it.
 	ruleWitness       bool
@@ -6516,7 +6516,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	c.checkSubtypeImpl(n)
 	if IsSynthesizedLine(n.Line) && n.SynthOriginLine > 0 && n.Receiver != nil {
 		// An impl the compiler wrote (a derive, the universal Debug, a
-		// subtype's `try_from`) for a type with a part
+		// subtype's `option_from`) for a type with a part
 		// of no type, or with a part whose type holds one
 		// (hasPartOfNoType): the declaration's error says why, and the
 		// functions read the part at a type it does not have. A derive's
@@ -7792,7 +7792,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	}
 	if comparison && (subtypeInType(left) || subtypeInType(right)) {
 		// A subtype inside a compared value compares as its base, the
-		// value it is: `NonZeroInt.try_from(5) == Some(5)`.
+		// value it is: `NonZeroInt.option_from(5) == Some(5)`.
 		left, right = eraseSubtypes(left, 0), eraseSubtypes(right, 0)
 	}
 
@@ -8944,14 +8944,14 @@ func (c *checker) opaqueOutside(t Type) (name, home string) {
 
 // OpaqueConstructionCode tags the error for building a value of an opaque
 // type outside its defining file: its call form, its literal, a variant,
-// or the `try_from` the compiler provides for it.
+// or the `option_from` the compiler provides for it.
 // Its one argument is the type's name.
 const OpaqueConstructionCode = "opaque-construction"
 
 // refuseOpaqueConstruction reports, at line and col, a construction of t
 // when t is an opaque type this file may not build (opaqueOutside), and
 // answers whether it did. member is the function the compiler provides
-// for t that the construction calls (`try_from`), "" for the
+// for t that the construction calls (`option_from`), "" for the
 // type's own forms: its call form, its literal, a variant (spec §4
 // *Opaque distinct types*).
 //
@@ -12962,7 +12962,7 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, si
 		return true
 	}
 	if c.implementsOnlyByConstruction(concrete, iface.Name, iface.Origin) {
-		// An opaque type's provided `TryFrom` outside its file
+		// An opaque type's provided `OptionFrom` outside its file
 		// (opaque_bounds.go).
 		return false
 	}
@@ -13314,7 +13314,7 @@ func (c *checker) structCallFormArg(n *ast.Call, arg ast.Node, st, built *Struct
 	if st.Rule != "" && !IsSynthesizedLine(n.Line) {
 		if sameNominal(resolveTypeVar(argTy), st) {
 			// `Span(s)` with s a Span: the value is one already, and no
-			// record for `Span.try_from` to check.
+			// record for `Span.option_from` to check.
 			c.report(callFormNotNeeded(arg, argTy, callSpelling{label: st.Name, call: call}, ""))
 			return st
 		}
@@ -15356,7 +15356,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		tqBaseName = tqBaseName[i+1:]
 	}
 	if alias := c.qualifierAlias(n.Object); tqTypeName != "" && alias != nil && IsSynthesizedLine(n.Field.Line) {
-		// A generated `try_from`'s call of its parent's, a parent the
+		// A generated `option_from`'s call of its parent's, a parent the
 		// declaration names through an alias (`type Bit Tiny`,
 		// `typealias Tiny Small`): the call is the target's.
 		if owner := concreteTypeName(alias.Type); owner != "" {
@@ -15444,7 +15444,7 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 		if sym != nil {
 			c.fa.References[fieldPos] = sym
 			if c.calleeNode != ast.Node(n) {
-				// `f = Codepoint.try_from`: a function value. A call's
+				// `f = Codepoint.option_from`: a function value. A call's
 				// function is known once its impl is chosen
 				// (refuseProvidedConversionCalls).
 				c.refuseProvidedConversion(fieldPos, resolveRef(sym).Node, nil, sym.Type)
@@ -16342,7 +16342,7 @@ func (c *checker) unwrapTryResult(ty Type, at, operand ast.Node) Type {
 // (tryErrTypesAgree, whose last rung is `argMatchesParam`, so an
 // INTERFACE-typed declared error side accepts an implementer). When they do
 // not, the boundary's error type's `From` impl at the propagated one converts
-// it (applyTryFrom, try_from.go), and only with neither is it an error, whose
+// it (applyOptionFrom, option_from.go), and only with neither is it an error, whose
 // message names both fixes: the impl, when the orphan rule could admit it
 // here, and `Result.map_err` at the site.
 //
@@ -16401,7 +16401,7 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 	if got == nil || want == nil || c.tryErrTypesAgree(want, got, line, col) {
 		return
 	}
-	if c.applyTryFrom(want, got, line, col) {
+	if c.applyOptionFrom(want, got, line, col) {
 		return
 	}
 	// The message is read beside the errors want converts from already:
@@ -20567,7 +20567,7 @@ func (c *checker) nonStructLiteralError(t Type, line, col int) TypeError {
 			// (checkStructLit); this one narrows another type.
 			base := formatTypeForError(SubtypeBase(ty))
 			what = "a subtype of " + base
-			hint = fmt.Sprintf("its literal is %s %s's: write `%s(...)` on one, or check a value with `%s.try_from(...)`", ArticleFor(base), base, ty.Name, ty.Name)
+			hint = fmt.Sprintf("its literal is %s %s's: write `%s(...)` on one, or check a value with `%s.option_from(...)`", ArticleFor(base), base, ty.Name, ty.Name)
 		}
 	case *InterfaceType:
 		what = "an interface"
@@ -21406,7 +21406,7 @@ func (c *checker) recordDemandAt(resolved Type, ifaceName string, rec Recording)
 	}
 	if name := concreteTypeName(resolved); name != "" {
 		if c.implementsOnlyByConstruction(resolved, ifaceName, rec.IfaceOrigin) {
-			// Only an opaque type's provided `TryFrom` would meet the
+			// Only an opaque type's provided `OptionFrom` would meet the
 			// demand, and it counts only in the type's file
 			// (opaque_bounds.go).
 			c.constructionDemandError(resolved, ifaceName, rec)
@@ -21590,8 +21590,8 @@ func boundConformanceRecurses(ifaceName string) bool {
 //
 // origin is the receiver's declaring origin. An interface counts only when
 // the receiver supplies it by its own declaration (suppliesOrigin): a
-// program's `enum Weekday` gets no `try_from` from another file's
-// `impl TryFrom<Int> for Weekday`. OriginUnresolved keeps the bare-name
+// program's `enum Weekday` gets no `option_from` from another file's
+// `impl OptionFrom<Int> for Weekday`. OriginUnresolved keeps the bare-name
 // answer.
 func (c *checker) interfacesDeclaringMethod(typeName, origin, method string) []ifaceIdentity {
 	var out []ifaceIdentity

@@ -92,7 +92,7 @@ fn main()
     p: Port = 80
     Port(n) = p
     io.inspect(n)
-    Some(s) = Short.try_from(Meters(5)) else return
+    Some(s) = Short.option_from(Meters(5)) else return
     Short(short) = s
     Meters(mi) = short
     io.inspect(mi)

@@ -23,7 +23,7 @@
 //#
 //# Claims are a JSON object, a `Map<String, Json>`, or a `JsonObject`
 //# that `sign_as` takes, such as a struct's derived `ToJson` writes,
-//# checked by `JsonObject.try_from`; `verify_as` reads them as any type
+//# checked by `JsonObject.option_from`; `verify_as` reads them as any type
 //# that derives `FromJson`.
 //#
 //# There is no encryption (JWE), and no fetching of keys from a JWKS URL.
@@ -358,14 +358,14 @@ pub fn sign(claims: Map<String, Json>, key: SigningKey) -> NonEmptyString
 end
 
 /// A token holding `claims`, a `JsonObject`, signed by `key`: a struct's
-/// derived `ToJson` writes one, which `JsonObject.try_from` checks, so the
+/// derived `ToJson` writes one, which `JsonObject.option_from` checks, so the
 /// claims are an object by their type, not by a check when the token is
 /// signed.
 //! import std::json.{JsonObject, ToJson}
 //! import std::jwt.{self, SigningKey}
 //!
 //! key = must SigningKey.hs256(String.to_bytes("a secret of thirty-two bytes, or more"))
-//! claims = must JsonObject.try_from(ToJson.to_json({uid: 7}))
+//! claims = must JsonObject.option_from(ToJson.to_json({uid: 7}))
 //! token = jwt.sign_as(claims, key)
 //! assert String.starts_with?(token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.")
 //

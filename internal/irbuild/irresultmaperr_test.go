@@ -65,11 +65,11 @@ end
 fn main()
  io.inspect(Result.map_err(source(), fn n: Int ->
   io.print("callback")
-  1 / must NonZeroInt.try_from(n)
+  1 / must NonZeroInt.option_from(n)
  end))
  io.print("after")
 end
-`, "line 8: `NonZeroInt.try_from(n)` found nothing", "callback\n")
+`, "line 8: `NonZeroInt.option_from(n)` found nothing", "callback\n")
 }
 
 func TestIRScalarText_ConcreteCalls(t *testing.T) {

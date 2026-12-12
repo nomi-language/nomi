@@ -215,6 +215,6 @@ test "bit count and bit length"
 end
 
 test "a negative Int has no bit count, so bit_count takes a NonNegativeInt"
-    assert NonNegativeInt.try_from(-5) == None
+    assert NonNegativeInt.option_from(-5) == None
     assert Int.bit_count(Int.abs(-5)) == 2
 end

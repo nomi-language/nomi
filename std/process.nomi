@@ -98,10 +98,10 @@ pub struct Exit
 end
 
 /// A status a program can exit with: 0 to 255. A literal outside it does
-/// not compile; a computed code goes through `ExitCode.try_from`.
-//! assert ExitCode.try_from(255) == Some(255)
-//! assert ExitCode.try_from(256) == None
-//! assert ExitCode.try_from(-1) == None
+/// not compile; a computed code goes through `ExitCode.option_from`.
+//! assert ExitCode.option_from(255) == Some(255)
+//! assert ExitCode.option_from(256) == None
+//! assert ExitCode.option_from(-1) == None
 //
 pub subtype ExitCode Int
     when fn code -> code >= 0 and code <= 255

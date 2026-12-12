@@ -131,7 +131,7 @@ func TestSubtypeIntersection_AMemberTheValueIsNotRefusesIt(t *testing.T) {
 		{"a field", "    Server{port: even}.port",
 			"expected Even and Port, got Even", "an Even need not be a Port"},
 		{"a declared subtype of the members", "    named(even)",
-			"argument 1: expected EvenPort, got Even", "`EvenPort.try_from(...)`, which is `Some` when it is each of Even and Port"},
+			"argument 1: expected EvenPort, got Even", "`EvenPort.option_from(...)`, which is `Some` when it is each of Even and Port"},
 		{"a third member with a rule of another form", "    thirds(both)",
 			"argument 1: expected Even and Port and Third, got EvenPort", "an EvenPort need not be a Third"},
 		{"a range that proves one member of two", "    if n < 1 or n > 65535 then return 0\n    open(n)",

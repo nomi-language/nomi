@@ -120,7 +120,7 @@ These fail to compile, or answer with a value instead of stopping:
   size.
 - A value of a [subtype](/validated-types-and-subtypes/#subtypes) satisfies
   its rule. The compiler checks a literal, and a value known only at run
-  time goes through a check such as `try_from`, which returns an `Option`.
+  time goes through a check such as `option_from`, which returns an `Option`.
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
 - `Sender.send` on a closed channel returns an `Err`

@@ -2540,8 +2540,8 @@ N 0
 H c42f181caef20d79ac8bd07d1f6e016885e66d865434d4b477023e7054d6df9d
 T dbg line 8: lucky = 6
 T dbg line 9: lucky + 1 = 7
-T dbg line 10: Roll.try_from(4) = Some(4)
-T dbg line 11: Roll.try_from(7) = None
+T dbg line 10: Roll.option_from(4) = Some(4)
+T dbg line 11: Roll.option_from(7) = None
 T
 C book/types-that-rule-things-out.md:L4280
 E 0
@@ -2559,11 +2559,11 @@ C book/types-that-rule-things-out.md:L4338
 E 0
 N 0
 H 151c730cbb7dc63bfa7caccf1bde1fd2a137997f427501bd8b0b881f1ee2f4f9
-T dbg line 2: PositiveInt.try_from(3) = Some(3)
-T dbg line 3: PositiveInt.try_from(0) = None
-T dbg line 4: NonNegativeInt.try_from(0) = Some(0)
-T dbg line 5: NonZeroInt.try_from(-2) = Some(-2)
-T dbg line 6: PositiveInt.try_from(-4) |> Option.with_default(1) = 1
+T dbg line 2: PositiveInt.option_from(3) = Some(3)
+T dbg line 3: PositiveInt.option_from(0) = None
+T dbg line 4: NonNegativeInt.option_from(0) = Some(0)
+T dbg line 5: NonZeroInt.option_from(-2) = Some(-2)
+T dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
 T
 C book/types-that-rule-things-out.md:L4368
 E 1
@@ -2583,9 +2583,9 @@ H 0ce71546316efa874f1f3e0707ad1cf5989d89986d59a57a819a968e11edce16
 T ok the ace and the ten
 T FAIL the king is a rank
 T   line 24: assertion failed
-T     assert Rank.try_from(13) |> Option.map(name) == Some("king")
+T     assert Rank.option_from(13) |> Option.map(name) == Some("king")
 T     values:
-T       Rank.try_from(13) |> Option.map(name)
+T       Rank.option_from(13) |> Option.map(name)
 T         = None
 T ok there is no rank 0 or 14
 T test result: FAILED. 2 passed, 1 failed
@@ -6446,7 +6446,7 @@ E 0
 N 0
 H 9c2b40b039d8cb3043246900d067bc5eeed595c13611aad0ef9b223d41ef7625
 T dbg line 2: greet(["Ada", "Bo"]) = "Hello, Ada"
-T dbg line 5: NonEmptyList.try_from(typed) |> Option.map(greet) = Some("Hello, Cy")
+T dbg line 5: NonEmptyList.option_from(typed) |> Option.map(greet) = Some("Hello, Cy")
 T dbg line 6: welcome(typed) = "Hello, Cy"
 T dbg line 10: greet(typed) = "Hello, Cy"
 T
@@ -6463,8 +6463,8 @@ E 0
 N 0
 H d49e37e77ee14ca29094e907e801f6b8c173f03703eda370b74da84b2e88525b
 T dbg line 6: serve(8080) = "listening on 8080"
-T dbg line 10: Port.try_from(base + 80) = Some(8080)
-T dbg line 11: Port.try_from(base * 10) = None
+T dbg line 10: Port.option_from(base + 80) = Some(8080)
+T dbg line 11: Port.option_from(base * 10) = None
 T dbg line 15: scale(10.0, half) = 5.0
 T dbg line 16: Float.floor(half) = 0.0
 T

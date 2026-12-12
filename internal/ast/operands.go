@@ -122,7 +122,7 @@ var operandFields = map[string]map[string]operandRule{
 	"UncheckedSubtype": {"Value": evalNow},
 	"Unreachable":      {"Reason": evalNames},
 	"Unwrap":           {"Expr": evalNow},
-	// What a generated `try_from` holds: the rule is a function, and only
+	// What a generated `option_from` holds: the rule is a function, and only
 	// one of the two parent checks applies.
 	"SubtypeRule":        {"Rule": evalLater, "Value": evalNow},
 	"SubtypeParentCheck": {"Parent": evalNames, "Subtype": evalLater, "Plain": evalLater},

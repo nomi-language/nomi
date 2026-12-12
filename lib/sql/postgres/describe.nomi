@@ -281,7 +281,7 @@ fn byte_offset(text: String, position: Int) -> Int
     before =
         String.to_codepoints(text)
         |> Iter.take(
-            NonNegativeInt.try_from(position - 1)
+            NonNegativeInt.option_from(position - 1)
             |> Option.with_default(0)
         )
         |> Iter.to_list()

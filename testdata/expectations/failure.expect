@@ -1014,7 +1014,7 @@ T   line 13: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a stdlib trap through a program function
 T   line 9: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a lambda the stdlib runs
-T   line 21: `NonZeroInt.try_from(&1)` found nothing
+T   line 21: `NonZeroInt.option_from(&1)` found nothing
 T FAIL <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: a host function's trap
 T   line 26: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits
 T ok <root>/internal/irbuild/testdata/stdlib_trap_tests.nomi :: the next case still runs
@@ -1093,8 +1093,8 @@ T       sum
 T         = 4
 T   2 of 3 subtests failed
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a name that traps fails its row without running it
-T   subtest 0: line 31: its name trapped: `NonZeroInt.try_from(n)` found nothing
-T     "${10 / must NonZeroInt.try_from(n)}"
+T   subtest 0: line 31: its name trapped: `NonZeroInt.option_from(n)` found nothing
+T     "${10 / must NonZeroInt.option_from(n)}"
 T   subtest "10": line 32: assertion failed
 T     assert n > 1
 T     values:
@@ -1102,7 +1102,7 @@ T       n
 T         = 1
 T   2 of 3 subtests failed
 T FAIL <root>/internal/irbuild/testdata/subtests_names_report.nomi :: a name that traps in a function it calls
-T   subtest 0: line 37: its name trapped: line 9: `NonZeroInt.try_from(n)` found nothing
+T   subtest 0: line 37: its name trapped: line 9: `NonZeroInt.option_from(n)` found nothing
 T     label(n)
 T   1 of 1 subtest failed
 T ok <root>/internal/irbuild/testdata/subtests_names_report.nomi :: every named row passes (2 cases)
@@ -1154,7 +1154,7 @@ T       y
 T         = 3
 T   1 of 2 subtests failed
 T FAIL <root>/internal/irbuild/testdata/subtests_report.nomi :: a trap in a row fails the test as a trap
-T   line 46: `NonZeroInt.try_from(n)` found nothing
+T   line 46: `NonZeroInt.option_from(n)` found nothing
 T ok <root>/internal/irbuild/testdata/subtests_report.nomi :: every row passes (2 cases)
 T test result: FAILED. 8 passed, 6 failed
 T
@@ -1525,7 +1525,7 @@ E 1
 N 2
 H c62c5f3db9a5b00e917450664f9b4848efa9b8f98bb321efc8b6999d506d0d58
 T FAIL <root>/internal/irbuild/testdata/tests_trap.nomi :: a fault inside a test
-T   line 6: `NonZeroInt.try_from(zero)` found nothing
+T   line 6: `NonZeroInt.option_from(zero)` found nothing
 T ok <root>/internal/irbuild/testdata/tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
@@ -1672,7 +1672,7 @@ E 1
 N 2
 H 489c270a34edeeadcd0629221461af1fb5428ec97c0a6358bdf47380e65fef50
 T FAIL <root>/internal/irbuild/testdata/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
-T   line 27: `NonZeroInt.try_from(n)` found nothing
+T   line 27: `NonZeroInt.option_from(n)` found nothing
 T ok <root>/internal/irbuild/testdata/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T

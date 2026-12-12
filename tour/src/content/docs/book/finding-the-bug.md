@@ -1528,7 +1528,7 @@ struct Shop
 
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
         offers =
             shelf
@@ -1742,7 +1742,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -2477,7 +2477,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -3420,7 +3420,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -5851,7 +5851,7 @@ struct Shop
 
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
         offers =
             shelf
@@ -6065,7 +6065,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end

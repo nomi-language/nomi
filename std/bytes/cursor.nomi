@@ -65,7 +65,7 @@ pub opaque struct Cursor
     //! assert Cursor.new(Bytes.from_list([1, 2, 3])) |> Cursor.remaining() == 3
     //
     pub fn remaining(c: Cursor) -> NonNegativeInt
-        Bytes.length(c.data) - c.position |> NonNegativeInt.try_from() |> Option.with_default(0)
+        Bytes.length(c.data) - c.position |> NonNegativeInt.option_from() |> Option.with_default(0)
     end
 
     /// Whether no byte is left to read.

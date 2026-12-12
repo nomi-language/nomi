@@ -5,7 +5,7 @@
 //
 // `Result.map_err` converts at the site, for a conversion that is this
 // function's own; a `From` impl on the declared error type converts at every
-// `?` (try_from/).
+// `?` (option_from/).
 enum ParseError
     NotANumber String
     OutOfRange Int

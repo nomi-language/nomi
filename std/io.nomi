@@ -1119,13 +1119,13 @@ pub host type File
     /// Moves the position to `position`, counted in bytes from the start. A
     /// position past the end is allowed, and a write there fills the gap
     /// with zero bytes. A position counted back from the end or from here
-    /// is an Int, which `NonNegativeInt.try_from` checks: `None` when it is
+    /// is an Int, which `NonNegativeInt.option_from` checks: `None` when it is
     /// before the start.
     ///
     /// ```nomi
     /// try File.seek(f, 0)
     ///
-    /// case NonNegativeInt.try_from(try File.size(f) - 16)
+    /// case NonNegativeInt.option_from(try File.size(f) - 16)
     ///     Some(at) -> try File.seek(f, at)
     ///     None     -> try File.seek(f, 0)
     /// end

@@ -342,17 +342,17 @@ func subtypeMakesBaseError(line, col int, t Type, iface *InterfaceType, required
 }
 
 // subtypeMakesBaseHelp is the fix for a subtype with no impl of an interface
-// that makes a value: make the base's value and check it with try_from.
+// that makes a value: make the base's value and check it with option_from.
 func subtypeMakesBaseHelp(t Type) string {
 	base := formatTypeForError(SubtypeBase(t))
 	dt := subtypeOf(t)
 	if dt.Intersection {
-		// An intersection has no try_from of its own, and a member's
+		// An intersection has no option_from of its own, and a member's
 		// answers a value that is no longer the others: a test per member
 		// narrows the value to each.
 		return fmt.Sprintf("make %s %s and test it with a pattern for each of %s",
 			ArticleFor(base), base, subtypeParentsText(dt))
 	}
-	return fmt.Sprintf("make %s %s and check it with `%s.try_from(...)`, which is `Some` %s",
-		ArticleFor(base), base, dt.Name, tryFromSomeWhen(dt))
+	return fmt.Sprintf("make %s %s and check it with `%s.option_from(...)`, which is `Some` %s",
+		ArticleFor(base), base, dt.Name, optionFromSomeWhen(dt))
 }

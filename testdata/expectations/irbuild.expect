@@ -2840,7 +2840,7 @@ S                 count
 S
 S             // Stands in for a handler with a bug in it.
 S             Some(Request.Explode) ->
-S                 divisor = must NonZeroInt.try_from(0)
+S                 divisor = must NonZeroInt.option_from(0)
 S                 count / divisor
 S
 S             // The inbox closed and drained: no more work is coming.
@@ -2983,7 +2983,7 @@ T ok <dir>/group_test.nomi :: a message-driven worker / a handler that breaks re
 T ok <dir>/group_test.nomi :: a message-driven worker / a call observes every cast queued before it
 T test result: ok. 4 passed, 0 failed
 T --- stderr ---
-T nomi: background task errored (attempt 1): line 103: `NonZeroInt.try_from(0)` found nothing — retrying in <jitter>
+T nomi: background task errored (attempt 1): line 103: `NonZeroInt.option_from(0)` found nothing — retrying in <jitter>
 T
 C group_test.nomi@5b33bb4d3009e43a
 E 1
@@ -3637,7 +3637,7 @@ S   0
 S end
 S
 S pub fn boot() -> Result<App, String>
-S   Ok(App{context: Context.root(), n: 10 / must NonZeroInt.try_from(zero())})
+S   Ok(App{context: Context.root(), n: 10 / must NonZeroInt.option_from(zero())})
 S end
 S
 S fn main() end
@@ -3652,7 +3652,7 @@ S end
 S
 S
 T FAIL <dir>/group_test.nomi :: group / never reaches its body
-T   line 11: `NonZeroInt.try_from(zero())` found nothing
+T   line 11: `NonZeroInt.option_from(zero())` found nothing
 T test result: FAILED. 0 passed, 1 failed
 T
 C group_test.nomi@e0eab7c7a589e285
@@ -8269,7 +8269,7 @@ N 0
 H fff350577b32e77af0529d62c51bb91fb32efaa6c7da526f6c455f7493287c45
 T before
 T --- stderr ---
-T line 12: `NonZeroInt.try_from(divisor)` found nothing
+T line 12: `NonZeroInt.option_from(divisor)` found nothing
 T
 C internal/irbuild/testdata/stdlib_trap_shift.nomi@30d99e073346acac
 E 1
@@ -8858,7 +8858,7 @@ E 1
 N 0
 H f2049e71a9c9fb2b087da2a5c7d1d32c44a233fe4229ff34ac6df1b0434dd87f
 T FAIL <dir>/tests_trap.nomi :: a fault inside a test
-T   line 6: `NonZeroInt.try_from(zero)` found nothing
+T   line 6: `NonZeroInt.option_from(zero)` found nothing
 T ok <dir>/tests_trap.nomi :: the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
@@ -9310,7 +9310,7 @@ E 1
 N 0
 H 618bf95f560ce59752a6617bf7467393cfc509e61507f85bf5700d0210cd7b3b
 T FAIL <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the trap's own text survives the bubble
-T   line 27: `NonZeroInt.try_from(n)` found nothing
+T   line 27: `NonZeroInt.option_from(n)` found nothing
 T ok <dir>/virtual_clock_trap.nomi :: a fault under a virtual clock / the next case still runs
 T test result: FAILED. 1 passed, 1 failed
 T
@@ -9912,7 +9912,7 @@ S      n
 S  end)
 S  io.inspect(Iter.sort_with(xs, fn a, b ->
 S   io.print("compare")
-S   Int.compare(a / must NonZeroInt.try_from(b - b), b)
+S   Int.compare(a / must NonZeroInt.option_from(b - b), b)
 S  end))
 S end
 S
@@ -9921,7 +9921,7 @@ T 2
 T 1
 T compare
 T --- stderr ---
-T line 9: `NonZeroInt.try_from(b - b)` found nothing
+T line 9: `NonZeroInt.option_from(b - b)` found nothing
 T
 C main.nomi@877498feb0f87f85
 E 1
@@ -9980,7 +9980,7 @@ S import std::io
 S fn main()
 S  xs = Iter.map([1, 0, 2], fn n ->
 S   io.print(n)
-S   10 / must NonZeroInt.try_from(n)
+S   10 / must NonZeroInt.option_from(n)
 S  end)
 S  io.print("created")
 S  io.inspect(Iter.to_list(xs))
@@ -9991,7 +9991,7 @@ T created
 T 1
 T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T line 5: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@a22ea9f2c3210cb3
 E 1
@@ -10005,7 +10005,7 @@ S end
 S fn main()
 S  io.inspect(Result.map_err(source(), fn n: Int ->
 S   io.print("callback")
-S   1 / must NonZeroInt.try_from(n)
+S   1 / must NonZeroInt.option_from(n)
 S  end))
 S  io.print("after")
 S end
@@ -10013,7 +10013,7 @@ S
 S
 T callback
 T --- stderr ---
-T line 8: `NonZeroInt.try_from(n)` found nothing
+T line 8: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@a3fa665259e2557d
 E 1
@@ -10024,7 +10024,7 @@ S import std::io
 S fn main()
 S  xs = Iter.map([0, 1], fn n ->
 S   io.print(n)
-S   10 / must NonZeroInt.try_from(n)
+S   10 / must NonZeroInt.option_from(n)
 S  end)
 S  io.print("created")
 S  io.print(Iter.count(xs))
@@ -10034,7 +10034,7 @@ S
 T created
 T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T line 5: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@b2effdd841ce139e
 E 0
@@ -10208,7 +10208,7 @@ S import std::io
 S fn main()
 S  io.print(Iter.reduce([1, 0, 2], 10, fn acc, n ->
 S   io.print(n)
-S   acc / must NonZeroInt.try_from(n)
+S   acc / must NonZeroInt.option_from(n)
 S  end))
 S end
 S
@@ -10216,7 +10216,7 @@ S
 T 1
 T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T line 5: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@dfe50c0afca81c9f
 E 1
@@ -10242,7 +10242,7 @@ T  --> <dir>/main.nomi:9:19
 T   |
 T 9 |   Int.compare(a / (b - b), b)
 T   |                   ^
-T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.try_from(...)`
+T   = help: bind it and check it first (`d = ...`, then `if d == 0 then ...`), or check it with `NonZeroInt.option_from(...)`
 T
 C main.nomi@e379702a1f792931
 E 1
@@ -10253,7 +10253,7 @@ S import std::io
 S fn main()
 S  xs = Iter.map([0, 1], fn n ->
 S   io.print(n)
-S   10 / must NonZeroInt.try_from(n)
+S   10 / must NonZeroInt.option_from(n)
 S  end)
 S  io.print("created")
 S  io.print(Iter.empty?(xs))
@@ -10263,7 +10263,7 @@ S
 T created
 T 0
 T --- stderr ---
-T line 5: `NonZeroInt.try_from(n)` found nothing
+T line 5: `NonZeroInt.option_from(n)` found nothing
 T
 C main.nomi@e43ff89e9dab9cf6
 E 1

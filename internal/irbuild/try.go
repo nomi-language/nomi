@@ -32,7 +32,7 @@ import (
 // `try` propagates the operand's own `Err(e)` value, so the propagated value
 // must have the boundary's return type. The one exception is a `try` the
 // checker converts through the boundary error type's `From` impl, which
-// propagates `Err(F.from(e))` (tryfrom.go). Otherwise:
+// propagates `Err(F.from(e))` (optionfrom.go). Otherwise:
 //
 //	fn a() -> Result<Int, String> { v = m()?; Ok(v) }   // m(): Option<Int>
 //	fn b() -> Int                 { v = r()?; v }       // r(): Result<Int, Int>

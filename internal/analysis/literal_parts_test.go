@@ -6,7 +6,7 @@ import (
 )
 
 // What a literal is has one rule (spec §4 *Literals and
-// `try_from`*), read at the top of a literal and at every part of it: a
+// `option_from`*), read at the top of a literal and at every part of it: a
 // number, string, codepoint or Bool, a list, vector, set, map, tuple,
 // range or struct literal of literals, a variant on literals, and the call
 // form or named literal of a `type` on literals. So a `type`'s call form

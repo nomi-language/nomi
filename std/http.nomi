@@ -552,7 +552,7 @@ fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm
         [_, field, filename, count, ..rest] ->
             n =
                 String.to_int(text_of(count))
-                |> Option.flat_map(NonNegativeInt.try_from)
+                |> Option.flat_map(NonNegativeInt.option_from)
                 |> Option.with_default(0)
 
             texts = rest |> Iter.take(2 * n) |> Iter.map(text_of) |> Iter.to_list()
@@ -750,7 +750,9 @@ pub struct Request
     //!             ..testing.request(Method.Post, "/"),
     //!             headers: Headers[("Content-Type", "application/x-www-form-urlencoded")],
     //!             body: Body.Stream(
-    //!                 Reader.from_text("a=${String.repeat("x", must NonNegativeInt.try_from(size - 2))}")
+    //!                 Reader.from_text(
+    //!                     "a=${String.repeat("x", must NonNegativeInt.option_from(size - 2))}"
+    //!                 )
     //!             ),
     //!         }
     //!     end
@@ -816,7 +818,7 @@ pub struct Request
     //!         overhead = Bytes.length(FormPart.encode([file("")]).body)
     //!
     //!         encoded = FormPart.encode(
-    //!             [file(String.repeat("x", must NonNegativeInt.try_from(size - overhead)))]
+    //!             [file(String.repeat("x", must NonNegativeInt.option_from(size - overhead)))]
     //!         )
     //!
     //!         {
@@ -4469,7 +4471,7 @@ end
 /// `Compress.level` as std::compress takes it: 1 to 9, and the default
 /// for any other.
 fn gzip_level(level: Int) -> Level
-    case LevelNumber.try_from(level)
+    case LevelNumber.option_from(level)
         Some(n) -> .Custom(n)
         None    -> .Default
     end

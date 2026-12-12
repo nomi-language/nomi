@@ -16,7 +16,7 @@ func TestIRStdlibTrap_ReportsTheProgramsLine(t *testing.T) {
 		// function that ends in: the program's line is its call.
 		"stdlib_trap_deep.nomi": "line 11: Decimal.round: scale 4294967298 is past a Decimal's, which is -2147483648 to 2147483647\n",
 		// The lambda's own line, not the `Iter.map` stage's (line 10).
-		"stdlib_trap_lambda.nomi": "line 12: `NonZeroInt.try_from(divisor)` found nothing\n",
+		"stdlib_trap_lambda.nomi": "line 12: `NonZeroInt.option_from(divisor)` found nothing\n",
 		// A host function's text names no line; the call's is put first.
 		"stdlib_trap_host.nomi": "line 17: Int.pow: exponent 100000000000 is too large: the power would have more than 17179869184 bits\n",
 	} {

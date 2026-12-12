@@ -1528,7 +1528,7 @@ struct Shop
 
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
         offers =
             shelf
@@ -1742,7 +1742,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -3829,7 +3829,7 @@ struct Shop
 
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
         offers =
             shelf
@@ -4048,7 +4048,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end
@@ -4239,9 +4239,9 @@ offer:
 ```nomi
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
-        waves_done = NonNegativeInt.try_from(number - 1) |> Option.with_default(0)
+        waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
@@ -4262,7 +4262,7 @@ offer:
 `Decimal.pow(1.25, waves_done)` multiplies 1.25 by itself `waves_done`
 times: 1 in wave 1, 1.25 in wave 2, 1.5625 in wave 3. It takes a
 `NonNegativeInt`, since a power below zero would divide, so `number - 1`
-goes through `try_from`, as `skip` does on the line above.
+goes through `option_from`, as `skip` does on the line above.
 
 Add a test below the first one:
 
@@ -5870,9 +5870,9 @@ struct Shop
 
     fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.try_from(Int.remainder(number, 3)) |> Option.with_default(0)
+        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
 
-        waves_done = NonNegativeInt.try_from(number - 1) |> Option.with_default(0)
+        waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
@@ -6101,7 +6101,7 @@ struct Wave
     fn gap_at(number: Int) -> PositiveInt
         ticks = 60 * Float.pow(90%, Int.to_float(number - 1))
 
-        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.try_from)
+        case Float.to_int(Float.round(ticks)) |> Option.flat_map(PositiveInt.option_from)
             Some(gap) when gap > 8 -> gap
             _                      -> 8
         end

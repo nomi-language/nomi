@@ -954,7 +954,7 @@ func renderTypeExprSelfAware(te ast.TypeExpr, resolved analysis.Type, receiver a
 		return q.Member.TypeString()
 	}
 	if _, isBase := te.(*ast.SubtypeBaseType); isBase && resolved != nil {
-		// A subtype's generated `try_from` takes its base, which no
+		// A subtype's generated `option_from` takes its base, which no
 		// source spells there: the checker's type is its name.
 		return resolved.String()
 	}
@@ -1247,7 +1247,7 @@ func subtypeNote(name string, checked bool, t analysis.Type) string {
 		}
 	}
 	b.WriteString(". A literal where a " + name + " is expected is checked when the program is compiled; `" +
-		name + ".try_from(...)` checks a value when it runs.")
+		name + ".option_from(...)` checks a value when it runs.")
 	return b.String()
 }
 

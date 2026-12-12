@@ -365,7 +365,7 @@ pub struct Money
     /// digits. `ratios` are `Ratios` (std::decimal), so an empty list, a
     /// negative ratio, or ratios that are all zero are compile errors in a
     /// literal, and ratios computed when the program runs go through
-    /// `Ratios.try_from`.
+    /// `Ratios.option_from`.
     //! assert Money.allocate(Money"100.00 EUR", [1, 1, 1]) == [
     //!     Money"33.34 EUR",
     //!     Money"33.33 EUR",

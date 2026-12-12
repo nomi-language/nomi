@@ -66,9 +66,9 @@ end
 func TestGenericSubtype_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"a literal at its type arguments", "fn main()\n    xs: Many<Int> = [1, 2]\n    _ = xs\nend\n"},
-		{"try_from solves its type argument", "fn f(xs: List<String>) -> Option<Many<String>>\n    Many.try_from(xs)\nend\n"},
-		{"must try_from", "fn f(xs: List<Int>) -> Many<Int>\n    must Many.try_from(xs)\nend\n"},
-		{"a bounded rule's try_from", "fn f(xs: List<Int>) -> Option<Ascending<Int>>\n    Ascending.try_from(xs)\nend\n"},
+		{"option_from solves its type argument", "fn f(xs: List<String>) -> Option<Many<String>>\n    Many.option_from(xs)\nend\n"},
+		{"must option_from", "fn f(xs: List<Int>) -> Many<Int>\n    must Many.option_from(xs)\nend\n"},
+		{"a bounded rule's option_from", "fn f(xs: List<Int>) -> Option<Ascending<Int>>\n    Ascending.option_from(xs)\nend\n"},
 		{"up to its base", "fn f(xs: Many<Int>) -> List<Int>\n    xs\nend\n"},
 		{"up to its base, converting the elements", "fn f(xs: Many<Circle>) -> Int\n    plain(xs)\nend\n"},
 		{"to itself at a wider argument", "fn f(xs: Many<Circle>) -> Int\n    shapes(xs)\nend\n"},
@@ -114,19 +114,19 @@ func TestGenericSubtype_Accepted(t *testing.T) {
 func TestGenericSubtype_Rejected(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"down from its base", "fn f(xs: List<Int>) -> Many<Int>\n    xs\nend\n",
-			"return type mismatch: expected Many<Int>, got List<Int>\nhelp: Many is a subtype of List<Int>; check the value with `Many.try_from(...)`"},
+			"return type mismatch: expected Many<Int>, got List<Int>\nhelp: Many is a subtype of List<Int>; check the value with `Many.option_from(...)`"},
 		{"down from a parent", "fn f(xs: Many<Int>) -> Run<Int>\n    xs\nend\n",
 			"return type mismatch: expected Run<Int>, got Many<Int>"},
 		{"across siblings", "fn f(xs: Many<Int>) -> Ascending<Int>\n    xs\nend\n",
 			"return type mismatch: expected Ascending<Int>, got Many<Int>"},
 		{"a narrower covariant argument", "fn f(xs: Many<Int>) -> Many<PositiveInt>\n    xs\nend\n",
 			"return type mismatch: expected Many<PositiveInt>, got Many<Int>"},
-		{"try_from of a type its bound rules out", "fn f(xs: List<Circle>) -> Option<Ascending<Circle>>\n    Ascending.try_from(xs)\nend\n",
+		{"option_from of a type its bound rules out", "fn f(xs: List<Circle>) -> Option<Ascending<Circle>>\n    Ascending.option_from(xs)\nend\n",
 			"Circle does not implement Comparable"},
 		{"a literal with a computed element", "fn f(n: Int) -> Many<Int>\n    [n]\nend\n",
-			"Many is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.try_from(...)`, an `Option<Many<Int>>`"},
+			"Many is a subtype: a literal of it is checked when the program is compiled, so each of its elements is a literal, and `n` is not\nhelp: build a Many from values known only when the program runs with `Many.option_from(...)`, an `Option<Many<Int>>`"},
 		{"a std non-empty literal of spreads that may be empty", "fn f(xs: List<Int>) -> NonEmptyList<Int>\n    [..xs]\nend\n",
-			"`[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element\nhelp: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.try_from(...)`"},
+			"`[..xs]` may be empty, and a NonEmptyList holds something: none of its spreads holds something, and it writes no element\nhelp: write an element beside the spread, spread a NonEmptyList, or check the value with `NonEmptyList.option_from(...)`"},
 		{"a std non-empty literal's element of another type", "fn f(n: Int) -> NonEmptyList<PositiveInt>\n    [n]\nend\n",
 			"list element type mismatch: expected PositiveInt, got Int"},
 		{"a subtype over NonEmptyList keeps its rule", "subtype Short<T> NonEmptyList<T>\n    when fn xs -> List.length(xs) < 3\nend\n\nfn f(n: Int) -> Short<Int>\n    [n]\nend\n",
@@ -153,7 +153,7 @@ func TestGenericSubtype_Rejected(t *testing.T) {
 	}
 }
 
-// A generic subtype's declaration types its rule's `try_from` first
+// A generic subtype's declaration types its rule's `option_from` first
 // with each parameter a value of its bounds' interface, which meets them
 // whichever types implement them (Ordered only Rank does), then at the
 // first primitive witness its bounds admit (SubtypeRuleChecks).

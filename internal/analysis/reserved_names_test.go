@@ -173,7 +173,7 @@ var preludeInterfaceNames = []string{
 	"Add", "Averageable", "BitwiseAnd", "BitwiseNot", "BitwiseOr", "BitwiseXor", "Commit", "Comparable", "Contains", "Debug",
 	"Discrete", "Display", "Distinct", "Divide", "From", "ShiftLeft", "ShiftRight",
 	"Equatable", "Hashable", "Iter", "Multiply", "Productable", "Release", "Remainder", "Steppable", "Struct",
-	"Subtract", "Summable", "TryFrom", "Variants",
+	"Subtract", "Summable", "OptionFrom", "Variants",
 }
 
 // TestCheckReservedTypeName_PreludeInterfaceSetIsExactlyWhatPreludeInjects

@@ -1273,7 +1273,7 @@ func TestHover_InterfaceQualifiedCall_ExternImpl_RendersConcreteImpl(t *testing.
 
 func TestHover_FileFunctionRendersConcreteSignature(t *testing.T) {
 	inputWithMarker := `fn main()
-  PositiveInt.▮try_from(5)
+  PositiveInt.▮option_from(5)
 end
 `
 	input, pos := hoverMarkerPosition(t, inputWithMarker)
@@ -1288,10 +1288,10 @@ end
 
 	sym := doc.Analysis.SymbolAt(pos)
 	if sym == nil {
-		t.Fatal("no symbol at the try_from call-site position")
+		t.Fatal("no symbol at the option_from call-site position")
 	}
 	got := renderHover(sym)
-	if !strings.Contains(got, "fn try_from(value: Int) -> Option<PositiveInt>") {
+	if !strings.Contains(got, "fn option_from(value: Int) -> Option<PositiveInt>") {
 		t.Errorf("expected hover to render the subtype's base as the parameter type, got:\n%s", got)
 	}
 	if strings.Contains(got, "Option<self>") {

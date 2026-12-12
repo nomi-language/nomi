@@ -50,12 +50,12 @@ end
 /// quote, `\r`, `\n`, U+FFFD and U+0000, which a reader could not tell
 /// apart from the text around it. `Options` and `WriteOptions` take one, so
 /// `Options{delimiter: '"'}` is a compile error, and a delimiter read when
-/// the program runs goes through `Delimiter.try_from`.
+/// the program runs goes through `Delimiter.option_from`.
 //! tab: Delimiter = '\t'
 //! assert decode("a\tb", Options{delimiter: tab}) == Ok([["a", "b"]])
-//! assert Delimiter.try_from('"') == None
-//! assert Delimiter.try_from('\n') == None
-//! assert Delimiter.try_from(';') == Some(';')
+//! assert Delimiter.option_from('"') == None
+//! assert Delimiter.option_from('\n') == None
+//! assert Delimiter.option_from(';') == Some(';')
 //
 pub subtype Delimiter Codepoint
     when fn c ->

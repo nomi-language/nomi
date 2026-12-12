@@ -1141,9 +1141,9 @@ no answer, pick the first of these that fits (spec §4 *Subtypes*, §11
    and arithmetic keeps what its range proves (spec §4 *Value ranges*):
    after `if d == 0 then return Err(.DivisionByZero)`, `d` is a
    `NonZeroInt`, and after `if size > 1`, `size - 1` is a `PositiveInt`,
-   so a computed value often needs no `try_from`. Write the
+   so a computed value often needs no `option_from`. Write the
    check where the code already makes it; a value no check covers pays
-   one `try_from` where it enters. Two arguments that must agree are one
+   one `option_from` where it enters. Two arguments that must agree are one
    value with a rule: a range, or a struct with a `when`.
 2. **Define it.** When an input that looks wrong has the meaning a caller
    would want, give it that meaning: `String.take(s, 99)` is all of a
@@ -2025,7 +2025,7 @@ tolerance that is not negative), declare a subtype instead (spec §4
 A parameter typed with the subtype replaces a check that traps or a
 `Result` the function returns only for that argument: a literal argument
 is checked when the program compiles, and a computed one goes through
-`try_from` where it is made, once:
+`option_from` where it is made, once:
 
 ```nomi
 pub subtype Port Int
@@ -2061,7 +2061,7 @@ with an element needs no check, and neither does a binding of one with
 no type written. A function that needs a name or a key takes a
 `NonEmptyString` the same way, and a string literal with any text, or a
 binding of one, needs no check. A caller holding a List computed when the program runs
-checks it once, with `NonEmptyList.try_from`, where the list is made:
+checks it once, with `NonEmptyList.option_from`, where the list is made:
 
 ```nomi
 fn average(xs: NonEmptyList<Float>) -> Float

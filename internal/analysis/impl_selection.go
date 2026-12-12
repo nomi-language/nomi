@@ -17,7 +17,7 @@ import (
 // types of its arguments: every call form, `String.contains?(s, x)`,
 // `Contains.contains?(s, x)`, a pipe stage, an operator and a bound a generic
 // call solves, asks selectImpl, and so does a `try` that converts its error
-// (applyTryFrom). Two impls are one instantiation when their type arguments
+// (applyOptionFrom). Two impls are one instantiation when their type arguments
 // are identical (sameTypeArgs), as coherence decides it, so `From<Circle>`
 // and `From<Shape>` for a Shape that embeds Circle are two candidates. An
 // argument that fits several takes the most specific (mostSpecificImpl): a

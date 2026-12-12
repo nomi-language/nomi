@@ -90,7 +90,7 @@ const digestRule = "import\n" +
 	"\n" +
 	"fn main()\n" +
 	"    e: EvenCrc = 4\n" +
-	"    io.inspect((e, EvenCrc.try_from(3), checksum.crc32(String.to_bytes(\"4\")), hash.sha256_hex(String.to_bytes(\"4\"))))\n" +
+	"    io.inspect((e, EvenCrc.option_from(3), checksum.crc32(String.to_bytes(\"4\")), hash.sha256_hex(String.to_bytes(\"4\"))))\n" +
 	"end\n"
 
 // lineStarting is the line of out that starts with prefix.
@@ -157,7 +157,7 @@ func seededHashCases(t *testing.T) {
 		"\n" +
 		"fn main()\n" +
 		"    l: Listed = \"k\"\n" +
-		"    io.inspect((l, Listed.try_from(\"a\")))\n" +
+		"    io.inspect((l, Listed.option_from(\"a\")))\n" +
 		"end\n"
 	fmt.Printf("map rule: %s\n", runSeededHashProgram(t, mapped))
 
@@ -185,7 +185,7 @@ func seededHashCases(t *testing.T) {
 		"fn main()\n" +
 		"    e: EvenHash = 2\n" +
 		"    big = 100000000000000000000 * 3\n" +
-		"    io.inspect((e, Hashable.hash(big) == big, EvenHash.try_from(big), EvenHash.try_from(3)))\n" +
+		"    io.inspect((e, Hashable.hash(big) == big, EvenHash.option_from(big), EvenHash.option_from(3)))\n" +
 		"end\n"
 	if got, want := runSeededHashProgram(t, ints), "(2, True, Some(300000000000000000000), None)"; got != want {
 		t.Errorf("a rule over Int's hash prints %q, want %q", got, want)

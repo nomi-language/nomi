@@ -959,7 +959,7 @@ func (bl *irScalarBuilder) defaultElsewhere(d *typeDef) bool {
 // checker recorded the default once, in terms of the declaration's type
 // parameters, and the frame is what makes each record the instance's, an
 // empty literal's kind and a generic call's type arguments among them
-// (`items: Option<Short<T>> = Short.try_from([])`).
+// (`items: Option<Short<T>> = Short.option_from([])`).
 func (bl *irScalarBuilder) declDefault(d *typeDef, deflt ast.Node, want kind) (ir.Temp, bool) {
 	if d.genericOf != nil {
 		bl.g.pushGenericSubst(substType, d.genericOf, d.genericArgs, d.genericTypes)

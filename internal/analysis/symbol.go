@@ -117,7 +117,7 @@ type TryOpInfo struct {
 	// instead of unwinding.
 	Bang bool
 	// Convert is the `From` impl a `try` applies to the error it propagates,
-	// nil when the error types agree (try_from.go).
+	// nil when the error types agree (option_from.go).
 	Convert *TryConversion
 }
 

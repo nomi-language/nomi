@@ -98,7 +98,7 @@ T ok Byte.wrapping_shift_left
 T ok Byte.wrapping_shift_right
 T ok Byte.to_string (impl Display for Byte)
 T ok Byte.inspect (impl Debug for Byte)
-T ok Byte.try_from (impl TryFrom<Int> for Byte)
+T ok Byte.option_from (impl OptionFrom<Int> for Byte)
 T ok Byte.bitwise_and (impl BitwiseAnd<Byte, Byte> for Byte)
 T ok Byte.bitwise_or (impl BitwiseOr<Byte, Byte> for Byte)
 T ok Byte.bitwise_xor (impl BitwiseXor<Byte, Byte> for Byte)

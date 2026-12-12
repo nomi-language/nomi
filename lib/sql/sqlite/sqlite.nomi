@@ -376,7 +376,7 @@ end
 fn kept(stack: List<Int>, n: Int) -> List<Int>
     stack
     |> Iter.take(
-        NonNegativeInt.try_from(n)
+        NonNegativeInt.option_from(n)
         |> Option.with_default(0)
     )
     |> Iter.to_list()

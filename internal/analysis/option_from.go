@@ -42,13 +42,13 @@ func (tc *TryConversion) Label() string {
 	return "From<" + tc.From.String() + ">"
 }
 
-// applyTryFrom records the conversion a `try` at line:col applies, when the
+// applyOptionFrom records the conversion a `try` at line:col applies, when the
 // boundary's error type want has a `From` impl that takes the propagated
 // error type got, and reports whether it found one. The impl is the one
 // `want.from(e)` calls (selectImpl): at got's own type, or, where got
 // converts into another candidate's (a Circle into the Shape that embeds
 // it), the most specific one that takes it.
-func (c *checker) applyTryFrom(want, got Type, line, col int) bool {
+func (c *checker) applyOptionFrom(want, got Type, line, col int) bool {
 	if containsTypeVar(want) || containsTypeVar(got) {
 		return false
 	}

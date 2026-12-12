@@ -787,10 +787,10 @@ fn bits_of(value: Value) -> Result<(Int64, Int64), Error>
             end
 
         .F32(x) ->
-            Ok((2, must Int64.try_from(Float.to_bits_32(x))))
+            Ok((2, must Int64.option_from(Float.to_bits_32(x))))
 
         .F64(x) ->
-            Ok((3, must Int64.try_from(Float.to_bits(x))))
+            Ok((3, must Int64.option_from(Float.to_bits(x))))
     end
 end
 

@@ -68,10 +68,10 @@ func TestOpenLiteral_ATypeParameterInALiteralsTypeIsOneError(t *testing.T) {
 	}
 }
 
-// The help names a form that checks: `try_from` of the literal's type.
-func TestOpenLiteral_TheHelpNamesTryFrom(t *testing.T) {
+// The help names a form that checks: `option_from` of the literal's type.
+func TestOpenLiteral_TheHelpNamesOptionFrom(t *testing.T) {
 	_, errs := checkSubtypeLits(openLiteralDecls + "fn empty<T>() -> Short<T>\n    Short[]\nend\n")
-	const want = "build the value with `Short.try_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs"
+	const want = "build the value with `Short.option_from(...)`, an `Option<Short<T>>`, which checks the rule when the program runs"
 	if len(errs) != 1 || len(errs[0].Hints) != 1 || errs[0].Hints[0] != want {
 		t.Fatalf("errors %v, want one whose help is %q", errs, want)
 	}
@@ -80,12 +80,12 @@ func TestOpenLiteral_TheHelpNamesTryFrom(t *testing.T) {
 // What the help names checks, a rule written without a literal of the
 // parameter's type checks, and a literal in a generic body whose type names
 // no parameter is recorded for its check as anywhere.
-func TestOpenLiteral_ClosedLiteralsAndTryFromCheck(t *testing.T) {
+func TestOpenLiteral_ClosedLiteralsAndOptionFromCheck(t *testing.T) {
 	for _, tc := range []struct {
 		name, src string
 		want      []string
 	}{
-		{"try_from in a generic function", "fn empty<T>() -> Option<Short<T>>\n    Short.try_from([])\nend\n", nil},
+		{"option_from in a generic function", "fn empty<T>() -> Option<Short<T>>\n    Short.option_from([])\nend\n", nil},
 		{"a generic type's rule that takes its value apart", "type Wee<T> Short<T>\n    when fn Short(xs) -> not Iter.empty?(xs)\nend\n", nil},
 		{"a generic subtype's rule that compares with an unnamed literal", "subtype Wee<T> Few<T>\n    when fn s -> s != []\nend\n", nil},
 		{"a literal at fixed arguments in a generic function", "fn fixed<T>(_x: T) -> Short<Int>\n    Short[1]\nend\n", []string{"Short<Int>: Short<Int>"}},

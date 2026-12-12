@@ -316,7 +316,7 @@ derive Debug for Enqueued
 /// `PositiveDuration`, since a zero or negative one has no periods to
 /// count: a typed literal, `Duration"10m"`, is checked when the program is
 /// compiled, and a Duration computed at run time goes through
-/// `PositiveDuration.try_from`.
+/// `PositiveDuration.option_from`.
 pub struct Unique
     key:    String
     across: UniqueStates = UniqueStates.Live
@@ -378,7 +378,7 @@ pub opaque struct Schedule
     /// agrees on the ticks. The interval is a `PositiveDuration`: a typed
     /// literal, `Duration"15m"`, is checked when the program is compiled,
     /// and a Duration computed at run time goes through
-    /// `PositiveDuration.try_from`.
+    /// `PositiveDuration.option_from`.
     //! job = Job.new("sweep", fn _: Int -> Ok(Unit))
     //! sweep = Schedule.every("sweep", Duration"15m", job, 0)
     //! assert Schedule.name(sweep) == "sweep"

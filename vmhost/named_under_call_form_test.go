@@ -131,7 +131,7 @@ end
 }
 
 // The call form of a subtype on a literal is the literal its name in front
-// of the brackets is (spec §4 *Literals and `try_from`*): given
+// of the brackets is (spec §4 *Literals and `option_from`*): given
 // to the call form of a type with a rule it builds the same value, in every
 // position, and a rule it breaks is the same one diagnostic.
 func TestSubtype_TheCallFormSpellingUnderACallFormIsTheNamedLiteral(t *testing.T) {

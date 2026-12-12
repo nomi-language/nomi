@@ -398,7 +398,7 @@ fn leave(
                             Iter.take(
                                 state.tokens,
 
-                                NonNegativeInt.try_from(at.depth - 1)
+                                NonNegativeInt.option_from(at.depth - 1)
                                 |> Option.with_default(0),
                             )
                             |> Iter.to_list()

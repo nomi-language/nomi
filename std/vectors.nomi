@@ -243,7 +243,7 @@ end
 
 /// A Vector with at least one element, so its first, last, largest and
 /// smallest elements are values rather than `Option`s. A literal is checked
-/// when the program is compiled; `NonEmptyVector.try_from(v)` checks a
+/// when the program is compiled; `NonEmptyVector.option_from(v)` checks a
 /// Vector computed at run time, and `Vector.push(v, item)` builds one from
 /// any Vector. A NonEmptyVector is a Vector and passes wherever one is
 /// expected. It is in the prelude.
@@ -253,7 +253,7 @@ end
 //! assert Vector.get(v, 1) == Some(8)
 //!
 //! none: Vector<Int> = []
-//! assert NonEmptyVector.try_from(none) == None
+//! assert NonEmptyVector.option_from(none) == None
 //
 pub subtype NonEmptyVector<T> Vector<T>
     when fn vector -> Vector.length(vector) > 0
@@ -263,7 +263,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.of(1, [2, 3]) == Vector[1, 2, 3]
     //
     pub fn of<T>(first: T, rest: Vector<T>) -> NonEmptyVector<T>
-        must NonEmptyVector.try_from(Vector.concat([first], rest))
+        must NonEmptyVector.option_from(Vector.concat([first], rest))
     end
 
     /// The first element.
@@ -285,7 +285,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.take([4, 5, 6], 2) == Vector[4, 5]
     //
     pub fn take<T>(vector: NonEmptyVector<T>, n: PositiveInt) -> NonEmptyVector<T>
-        must NonEmptyVector.try_from(Vector.slice(vector, 0, n))
+        must NonEmptyVector.option_from(Vector.slice(vector, 0, n))
     end
 
     /// The last `n` elements in their order, or all of them when there are
@@ -294,7 +294,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //
     pub fn take_last<T>(vector: NonEmptyVector<T>, n: PositiveInt) -> NonEmptyVector<T>
         count = Vector.length(vector)
-        must NonEmptyVector.try_from(Vector.slice(vector, count - n, count))
+        must NonEmptyVector.option_from(Vector.slice(vector, count - n, count))
     end
 
     /// The number of elements, at least one.
@@ -369,7 +369,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.map([1, 2], fn n -> n + 1) == Vector[2, 3]
     //
     pub fn map<T, U>(vector: NonEmptyVector<T>, f: (T) -> U) -> NonEmptyVector<U>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.map(vector, f)
             |> Iter.to_vector()
         )
@@ -379,7 +379,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.with_index(["a"]) == Vector[(0, "a")]
     //
     pub fn with_index<T>(vector: NonEmptyVector<T>) -> NonEmptyVector<(NonNegativeInt, T)>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.with_index(vector)
             |> Iter.to_vector()
         )
@@ -389,7 +389,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.reverse([1, 2, 3]) == Vector[3, 2, 1]
     //
     pub fn reverse<T>(vector: NonEmptyVector<T>) -> NonEmptyVector<T>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.reverse(vector)
             |> Iter.to_vector()
         )
@@ -404,7 +404,7 @@ pub subtype NonEmptyVector<T> Vector<T>
         vector:    NonEmptyVector<T>,
         direction: Direction = Direction.Ascending,
     ) -> NonEmptyVector<T> where T: Comparable
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.sort(vector, direction)
             |> Iter.to_vector()
         )
@@ -426,7 +426,7 @@ pub subtype NonEmptyVector<T> Vector<T>
         direction: Direction = Direction.Ascending,
         key:       (T) -> K,
     ) -> NonEmptyVector<T> where K: Comparable
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.sort_by(vector, direction, key)
             |> Iter.to_vector()
         )
@@ -437,7 +437,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.sort_with([3, 1, 2], Int.compare) == Vector[1, 2, 3]
     //
     pub fn sort_with<T>(vector: NonEmptyVector<T>, compare: (T, T) -> Ordering) -> NonEmptyVector<T>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.sort_with(vector, compare)
             |> Iter.to_vector()
         )
@@ -448,7 +448,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.scan([3, 1, 4], 0, fn total, n -> total + n) == Vector[3, 4, 8]
     //
     pub fn scan<T, U>(vector: NonEmptyVector<T>, from: U, f: (U, T) -> U) -> NonEmptyVector<U>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.scan(vector, from, f)
             |> Iter.to_vector()
         )
@@ -459,7 +459,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.zip([1, 2, 3], ["a", "b"]) == Vector[(1, "a"), (2, "b")]
     //
     pub fn zip<T, U>(a: NonEmptyVector<T>, b: NonEmptyVector<U>) -> NonEmptyVector<(T, U)>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.zip(a, b)
             |> Iter.to_vector()
         )
@@ -470,7 +470,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.intersperse([1], 0) == Vector[1]
     //
     pub fn intersperse<T>(vector: NonEmptyVector<T>, separator: T) -> NonEmptyVector<T>
-        must NonEmptyVector.try_from(
+        must NonEmptyVector.option_from(
             Iter.intersperse(vector, separator)
             |> Iter.to_vector()
         )
@@ -485,7 +485,7 @@ pub subtype NonEmptyVector<T> Vector<T>
         vector: NonEmptyVector<T>,
         key_fn: (T) -> K,
     ) -> NonEmptyMap<K, NonEmptyList<T>>
-        must NonEmptyMap.try_from(Iter.group_by(vector, key_fn))
+        must NonEmptyMap.option_from(Iter.group_by(vector, key_fn))
     end
 
     /// How often each element occurs, as `Iter.frequencies` counts; a
@@ -493,14 +493,14 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.frequencies(["a", "b", "a"]) == {"a" => 2, "b" => 1}
     //
     pub fn frequencies<T>(vector: NonEmptyVector<T>) -> NonEmptyMap<T, PositiveInt>
-        must NonEmptyMap.try_from(Iter.frequencies(vector))
+        must NonEmptyMap.option_from(Iter.frequencies(vector))
     end
 
     /// The elements as a NonEmptyList, in order.
     //! assert NonEmptyVector.to_list([1, 2]) == [1, 2]
     //
     pub fn to_list<T>(vector: NonEmptyVector<T>) -> NonEmptyList<T>
-        must NonEmptyList.try_from(Iter.to_list(vector))
+        must NonEmptyList.option_from(Iter.to_list(vector))
     end
 
     /// The distinct elements as a NonEmptySet, in the order each first
@@ -508,7 +508,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.to_set([2, 1, 2]) == Set[2, 1]
     //
     pub fn to_set<T>(vector: NonEmptyVector<T>) -> NonEmptySet<T>
-        must NonEmptySet.try_from(Iter.to_set(vector))
+        must NonEmptySet.option_from(Iter.to_set(vector))
     end
 
     /// The elements of `a`, then those of `b`, which may be empty. The
@@ -517,7 +517,7 @@ pub subtype NonEmptyVector<T> Vector<T>
     //! assert NonEmptyVector.concat([1], Vector[2, 3]) == Vector[1, 2, 3]
     //
     pub fn concat<T>(a: NonEmptyVector<T>, b: Vector<T>) -> NonEmptyVector<T>
-        must NonEmptyVector.try_from(Vector.concat(a, b))
+        must NonEmptyVector.option_from(Vector.concat(a, b))
     end
 end
 

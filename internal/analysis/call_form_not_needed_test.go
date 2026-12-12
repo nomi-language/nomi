@@ -8,7 +8,7 @@ import (
 // The call form of a `type` with a rule in its chain, and of a validated
 // struct, builds a value from a literal (spec §4 *Validated types*). A value
 // that is of the type already has nothing to be built from: the error says
-// the call is not needed, and names no `try_from`, which takes what the type
+// the call is not needed, and names no `option_from`, which takes what the type
 // is built from. Through an enum that embeds the type it is the error every
 // embedded spelling draws for a value already built (spec §4 *Embedded
 // Types*). A subtype is no new type: its call form takes a value of the

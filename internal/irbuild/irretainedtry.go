@@ -59,7 +59,7 @@ func (bl *irScalarBuilder) tryValue(t *ast.TryOp, operand, whole ast.Node) (ir.T
 		if irTryWidens(bl.returnKind, d, carried) {
 			// The operand's error inhabits the boundary's: an interface
 			// it implements, an enum that embeds it, a structure at wider
-			// type arguments (tryfrom.go).
+			// type arguments (optionfrom.go).
 			return bl.wideningTry(t, operand, whole, src, k, pure)
 		}
 		return no()

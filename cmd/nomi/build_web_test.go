@@ -74,7 +74,7 @@ export fn describe(o: Outcome) -> String
 end
 
 export fn divide(a: Int, b: Int) -> Int
-  a / must NonZeroInt.try_from(b)
+  a / must NonZeroInt.option_from(b)
 end
 
 export fn nothing() end
@@ -118,7 +118,7 @@ end
 fn main()
   zero = String.length("")
   io.print("dividing")
-  io.print("${100 / must NonZeroInt.try_from(zero)}")
+  io.print("${100 / must NonZeroInt.option_from(zero)}")
 end
 `,
 	// A program that draws: its page has a canvas.
@@ -667,7 +667,7 @@ func TestBuildWeb(t *testing.T) {
 			}
 		}
 		for i, want := range map[int]string{
-			5: "line 45: `NonZeroInt.try_from(b)` found nothing",
+			5: "line 45: `NonZeroInt.option_from(b)` found nothing",
 			7: "argument `o` of `describe(o: Outcome) -> String`: expected Outcome, got \"Lost\"",
 			8: "no exported function `nope`; the exported functions are describe, divide, guess, new_game, nothing, outcome",
 		} {

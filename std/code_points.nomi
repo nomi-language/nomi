@@ -1,6 +1,6 @@
 import
     comparable.Comparable
-    convert.TryFrom
+    convert.OptionFrom
     debug.Debug
     discrete.Discrete
     display.Display
@@ -223,9 +223,9 @@ impl Discrete for Codepoint
         if n == 1_114_111 then
             None
         else if n == 55_295 then
-            Codepoint.try_from(57_344)
+            Codepoint.option_from(57_344)
         else
-            Codepoint.try_from(n + 1)
+            Codepoint.option_from(n + 1)
         end
     end
 
