@@ -132,7 +132,10 @@ section that ends with a `reads input` line marks a game, a program that
 reads its input (`data-nomi-reads-input`): the doctest writes it when a
 file of the program outside std reads a field of std::canvas's `Input` or
 calls `canvas.next_input` (`Program.ReadsInput` in `vmhost/display.go`).
-`splitFrame` cuts that line, so no frame holds it. `drawingStage` in `tour-client.mjs`
+A `sounds:` line after the frames opens the sounds the program started,
+one per line with its tick, which the doctest compares and the page does
+not use. `splitFrame` cuts those lines and the `reads input` line, so no
+frame holds them. `drawingStage` in `tour-client.mjs`
 puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
 pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second

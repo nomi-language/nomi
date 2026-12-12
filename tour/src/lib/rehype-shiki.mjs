@@ -315,14 +315,18 @@ function holdAnswer(parent, index) {
 // the lines after it. A program still running at the recording screen's
 // last tick, an animation, a goal lesson's goal that moves among them,
 // has its frame there in the section too, under a line that reads
-// LATER_FRAME_HEADING (doctest's LaterFrameHeading). A program that reads
-// its input ends the section with a line that reads INPUT_HEADING
-// (doctest's InputHeading). splitFrame answers the output before the
-// section, the first frame's text, or null for a block that draws nothing,
-// the later frame's text, or null for none, and whether the program reads
-// its input. Neither frame holds that line.
+// LATER_FRAME_HEADING (doctest's LaterFrameHeading). A program that starts
+// a sound holds, after its frames, a line that reads SOUNDS_HEADING
+// (doctest's SoundsHeading) and the sounds it started, one per line, which
+// the doctest compares and the page leaves out. A program that reads its
+// input ends the section with a line that reads INPUT_HEADING (doctest's
+// InputHeading). splitFrame answers the output before the section, the
+// first frame's text, or null for a block that draws nothing, the later
+// frame's text, or null for none, and whether the program reads its input.
+// No frame holds the sounds or that line.
 const FRAME_HEADING = "first frame:";
 const LATER_FRAME_HEADING = "later frame:";
+const SOUNDS_HEADING = "sounds:";
 const INPUT_HEADING = "reads input";
 function splitFrame(text) {
   const lines = text.split("\n");
@@ -331,6 +335,8 @@ function splitFrame(text) {
   let section = lines.slice(at + 1);
   const readsInput = section.at(-1) === INPUT_HEADING;
   if (readsInput) section = section.slice(0, -1);
+  const sounds = section.indexOf(SOUNDS_HEADING);
+  if (sounds >= 0) section = section.slice(0, sounds);
   const cut = section.indexOf(LATER_FRAME_HEADING);
   return {
     output: lines.slice(0, at).join("\n"),

@@ -5,7 +5,6 @@ package stdcanvas
 import (
 	"fmt"
 	"math"
-	"reflect"
 	"slices"
 	"sync"
 	"syscall/js"
@@ -80,15 +79,13 @@ type Browser struct {
 	// the program must end and run again from its start (Ended).
 	again bool
 
-	// sounding is what the program said sounds last (Sounding), each with
+	// sounds is what the program said sounds last (Sounding), each with
 	// the id the page knows it by, and told the ids the page was last told
-	// sound. lastID is the id given last. retell is set by a pause, and so
-	// by a seek, when the page silences the run: the next event it hears
-	// is a reset.
-	sounding []Sound
-	told     []int
-	lastID   int
-	retell   bool
+	// sound. retell is set by a pause, and so by a seek, when the page
+	// silences the run: the next event it hears is a reset.
+	sounds sounds
+	told   []int
+	retell bool
 }
 
 // NewBrowser is a display drawing on ctx, a CanvasRenderingContext2D or an
@@ -312,7 +309,7 @@ func (b *Browser) Ended() (again bool) {
 	if again {
 		b.tick = 0
 		// The run that starts again sounds nothing until it says so.
-		b.sounding = nil
+		b.sounds.now = nil
 	} else {
 		b.leave()
 	}
@@ -557,13 +554,6 @@ func (b *Browser) show(frame Frame, tick int) {
 	}
 }
 
-// Sound is a sound the program says sounds, with the id the page knows it
-// by.
-type Sound struct {
-	ID int
-	Playing
-}
-
 // SoundEvent is what a page that sounds hears at a frame drawn (OnSounds):
 // the display's tick, the ids of the sounds that stopped, and the sounds
 // that started. Reset says the page silenced the run for a pause or a
@@ -611,34 +601,16 @@ func (e SoundEvent) Value() map[string]any {
 	return map[string]any{"tick": e.Tick, "reset": e.Reset, "stop": stop, "start": start}
 }
 
-// Sounding takes what the program says sounds now. A playing with the
-// began and the voices of one sounding before is that sound, which keeps
-// its id; any other is a new sound with the next id. The page hears the
-// change at the next frame drawn (tell). A program that is to run again
-// says nothing.
+// Sounding takes what the program says sounds now, and keeps each sound's
+// id as sounds.say decides it. The page hears the change at the next
+// frame drawn (tell). A program that is to run again says nothing.
 func (b *Browser) Sounding(playing []Playing) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.stopped || b.again {
 		return
 	}
-	now := make([]Sound, 0, len(playing))
-	kept := make([]bool, len(b.sounding))
-	for _, p := range playing {
-		id := 0
-		for i, s := range b.sounding {
-			if !kept[i] && reflect.DeepEqual(s.Playing, p) {
-				kept[i], id = true, s.ID
-				break
-			}
-		}
-		if id == 0 {
-			b.lastID++
-			id = b.lastID
-		}
-		now = append(now, Sound{ID: id, Playing: p})
-	}
-	b.sounding = now
+	b.sounds.say(playing)
 }
 
 // tell has the page hear, at the frame of tick, what sounds changed since
@@ -660,8 +632,8 @@ func (b *Browser) tell(tick int) {
 	if b.retell {
 		b.told, b.retell = nil, false
 	}
-	ids := make([]int, len(b.sounding))
-	for i, s := range b.sounding {
+	ids := make([]int, len(b.sounds.now))
+	for i, s := range b.sounds.now {
 		ids[i] = s.ID
 		if !slices.Contains(b.told, s.ID) {
 			e.Start = append(e.Start, s)

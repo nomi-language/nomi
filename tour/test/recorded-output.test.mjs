@@ -78,6 +78,23 @@ test("the build carries each block's expect block into the page", async () => {
   assert.equal(recordedSpan(draws.pre), "first frame: is printed\nok a test");
   assert.equal(frameSpan(draws.pre), "Save\nRestore");
 
+  // The sounds a program started, under a `sounds:` line after its frames,
+  // are in neither its output nor a frame.
+  const sounds = "sounds:\ntick 0: Playing{began: 0, voices: []}\ntick 10: Playing{began: 10, voices: []}";
+  const sounding = runBlock("", [{ type: "comment", value: ` expect\nok a test\nfirst frame:\nSave\n${sounds}\n` }]);
+  await transform(sounding.tree);
+  assert.equal(sounding.pre.properties.dataNomiDraws, "1");
+  assert.equal(sounding.pre.properties.dataNomiAnimates, undefined, "the sounds are no later frame");
+  assert.equal(recordedSpan(sounding.pre), "ok a test");
+  assert.equal(frameSpan(sounding.pre), "Save");
+  const soundingGame = runBlock("", [
+    { type: "comment", value: ` expect\nfirst frame:\nSave\nlater frame:\nRestore\n${sounds}\nreads input\n` },
+  ]);
+  await transform(soundingGame.tree);
+  assert.equal(soundingGame.pre.properties.dataNomiAnimates, "1");
+  assert.equal(soundingGame.pre.properties.dataNomiReadsInput, "1");
+  assert.equal(frameSpan(soundingGame.pre), "Save");
+
   const predict = runBlock("predict", [{ type: "comment", value: " expect\nx < y\n" }]);
   await transform(predict.tree);
   assert.equal(predict.pre.properties.dataNomiPredict, "1");
