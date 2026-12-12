@@ -8,7 +8,7 @@ import (
 
 // A std function whose argument would otherwise trap takes a subtype, so a
 // literal that breaks it is a compile error at the literal, naming the rule
-// (spec §4 *Literals, `try_from` and `unchecked`): the named divisors, a bit
+// (spec §4 *Literals and `try_from`): the named divisors, a bit
 // count, the format functions' digit counts and fraction ranges, allocate's
 // Ratios, Generator.float's FiniteRange, csv's Delimiter and Bits.field's
 // FieldBits.

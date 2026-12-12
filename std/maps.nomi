@@ -286,7 +286,7 @@ pub subtype NonEmptyMap<K, V> Map<K, V>
     //! assert NonEmptyMap.of("a", 1, {"b" => 2}) == {"a" => 1, "b" => 2}
     //
     pub fn of<K, V>(key: K, value: V, rest: Map<K, V>) -> NonEmptyMap<K, V>
-        NonEmptyMap.unchecked(Map.merge({key => value}, rest))
+        must NonEmptyMap.try_from(Map.merge({key => value}, rest))
     end
 
     /// The number of entries, at least one. O(1).
@@ -353,7 +353,7 @@ pub subtype NonEmptyMap<K, V> Map<K, V>
     //! assert NonEmptyMap.map_values({"a" => 1}, fn n -> n * 2) == {"a" => 2}
     //
     pub fn map_values<K, V, U>(m: NonEmptyMap<K, V>, f: (V) -> U) -> NonEmptyMap<K, U>
-        NonEmptyMap.unchecked(Map.map_values(m, f))
+        must NonEmptyMap.try_from(Map.map_values(m, f))
     end
 
     /// Applies `f` to each key, as `Map.map_keys` does; keys that become one
@@ -361,7 +361,7 @@ pub subtype NonEmptyMap<K, V> Map<K, V>
     //! assert NonEmptyMap.map_keys({"a" => 1, "b" => 2}, fn _ -> "k") == {"k" => 2}
     //
     pub fn map_keys<K, V, J>(m: NonEmptyMap<K, V>, f: (K) -> J) -> NonEmptyMap<J, V>
-        NonEmptyMap.unchecked(Map.map_keys(m, f))
+        must NonEmptyMap.try_from(Map.map_keys(m, f))
     end
 
     /// The entries of `a`, then those of `b`, which may be empty; `b`'s
@@ -370,6 +370,6 @@ pub subtype NonEmptyMap<K, V> Map<K, V>
     //! assert NonEmptyMap.merge({"a" => 1}, {"a" => 5, "b" => 2}) == {"a" => 5, "b" => 2}
     //
     pub fn merge<K, V>(a: NonEmptyMap<K, V>, b: Map<K, V>) -> NonEmptyMap<K, V>
-        NonEmptyMap.unchecked(Map.merge(a, b))
+        must NonEmptyMap.try_from(Map.merge(a, b))
     end
 end

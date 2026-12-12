@@ -7,8 +7,8 @@ import (
 )
 
 // A subtype of a struct takes the struct's literal, and a subtype of an
-// enum one of the enum's variants (spec §3 *Literal forms*, §4 *Literals,
-// `try_from` and `unchecked`*): a struct literal whose every field is a
+// enum one of the enum's variants (spec §3 *Literal forms*, §4 *Literals and
+// `try_from`*): a struct literal whose every field is a
 // literal, written with the struct's name, with no name, or with the
 // subtype's own name in front of the braces, and a variant with literal
 // payloads, each where the subtype is expected or in the subtype's call

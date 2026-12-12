@@ -75,7 +75,7 @@ func renameTarget(dm *analysis.DocumentManager, doc *analysis.DocSnapshot, pos a
 	}
 	if analysis.IsSynthesizedLine(target.Pos.Line) && target.ImplInterface == "" {
 		// A function the front end wrote for a declaration (a subtype's
-		// `try_from` and `unchecked`): the source holds its uses and no
+		// `try_from`): the source holds its uses and no
 		// declaration of it to rename with them, whichever file declares
 		// the type. One that implements an interface (a derive's) is
 		// refused below as any impl's function is.

@@ -1121,8 +1121,8 @@
 // file declares is an orphan (detectInherentImplBlockOrphans). A REPL session
 // skips the first check, since an input may give a type an earlier input
 // declared more functions. A type declared in a function body holds no
-// items (LocalTypeFunctionsCode). A subtype's `try_from` and `unchecked`
-// are a block of their own in the synthesized band (subtype_synthesis.go),
+// items (LocalTypeFunctionsCode). A subtype's `try_from` is a block of
+// its own in the synthesized band (subtype_synthesis.go),
 // beside the body's block, since a `type` with no rule withholds that
 // block whole. Derive synthesis does not count a body's block among the
 // source's declarations (sourceIndices), so a declaration's synthesized
@@ -1821,8 +1821,7 @@
 // rule is a validated struct (StructType.Rule). A `type` with a rule is a validated type, and a
 // `type` whose inner type is a subtype is built the same checked way;
 // checkedDistinctOf answers both. Neither converts to anything; each
-// enters only through a literal, `try_from` or `unchecked`
-// (checkedCtorArg), and its literal's checks are its inner type's then
+// enters only through a literal or `try_from` (checkedCtorArg), and its literal's checks are its inner type's then
 // its own rule (SubtypeChecks). An interface default that builds its
 // implementor with `self(x)` checks no rule, so it is not such a type's:
 // the impl writes the function (selfDefaultRefusal, the rule that
@@ -1867,15 +1866,14 @@
 //
 // Whether a `type` with no rule of its own is over a subtype is a fact
 // about names, which the front end writes its functions before any
-// resolve: it writes the impl and the block with `unchecked` for every
-// `type` whose inner type is written as a name that could be one
-// (couldNameSubtype), and withholds both (ast.ImplBlock.Withhold), so
-// until they are released they are empty inherent blocks no pass sees
-// anything in. The annotation pass releases them (releaseWithheldSubtype)
-// when the inner type resolves, through the file's own references and an
-// alias's in its declaring file, to a subtype or an intersection with one;
-// it stubs them then, so a dropped block never had a symbol, a completion
-// or a TryFrom impl. Each build decides again, and a block a build of the
+// resolve: it writes the TryFrom impl for every `type` whose inner type
+// is written as a name that could be one (couldNameSubtype), and
+// withholds it (ast.ImplBlock.Withhold), so until it is released it is
+// an empty block no pass sees anything in. The annotation pass releases it
+// (releaseWithheldSubtype) when the inner type resolves, through the
+// file's own references and an alias's in its declaring file, to a
+// subtype or an intersection with one; it stubs it then, so a dropped
+// block never had a symbol, a completion or a TryFrom impl. Each build decides again, and a block a build of the
 // same nodes kept loses its symbols when a later one drops it. A parent a
 // declaration names through a typealias is checked through the target's
 // `try_from`: the checker resolves the generated call's owner through the
@@ -2256,11 +2254,9 @@
 //     the argument under a fresh one when the rule reads a `value`), which checks each parent's `try_from` in
 //     the order written and then its own rule on the first parent's value, each
 //     call of a rule an ast.SubtypeRule, a Bool that is False when the
-//     rule traps. A generic subtype's `try_from` and `unchecked` declare
-//     its type parameters and bounds as their own (subtypeHead), so a
-//     call instantiates them as std's functions on a generic type are;
-//   - `T.unchecked(x)`, which checks nothing, allowed only in the file
-//     that declares T;
+//     rule traps. A generic subtype's `try_from` declares its type
+//     parameters and bounds as its own (subtypeHead), so a call
+//     instantiates it as std's functions on a generic type are;
 //   - an impl or function that returns T, whose body built it one of the
 //     ways above.
 //
@@ -2344,8 +2340,7 @@
 // as its parameter (typeAsWritten), so no message of the call form shows
 // an unsolved variable.
 //
-// For an opaque T the generated `try_from` and `unchecked` are
-// construction, refused outside T's file as T's call
+// For an opaque T the generated `try_from` is construction, refused outside T's file as T's call
 // form is: one rule, refuseOpaqueConstruction, answers every construction
 // form of an opaque type. The refusal is the one error for the form it
 // refuses, whichever of its callers met it (refused_form.go): it notes the

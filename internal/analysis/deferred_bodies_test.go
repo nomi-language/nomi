@@ -28,7 +28,7 @@ func TestCheckDeferredBodies_TestsGoWhereTheSourceHasThem(t *testing.T) {
 end
 
 test "a small"
-    s: Small = Small.unchecked(1)
+    s: Small = must Small.try_from(1)
     assert s
 end
 `,

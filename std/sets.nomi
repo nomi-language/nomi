@@ -47,7 +47,7 @@ pub opaque struct Set<T>
     //! assert Set.insert(empty, 2) |> NonEmptySet.min() == 2
     //
     pub fn insert<T>(s: Set<T>, elem: T) -> NonEmptySet<T>
-        NonEmptySet.unchecked(Set{items: Map.put(s.items, elem, True)})
+        must NonEmptySet.try_from(Set{items: Map.put(s.items, elem, True)})
     end
 
     /// `s` without `elem`. A set that does not hold `elem` comes back
@@ -220,7 +220,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.of(1, Set[2, 1]) == Set[1, 2]
     //
     pub fn of<T>(first: T, rest: Set<T>) -> NonEmptySet<T>
-        NonEmptySet.unchecked(Set.union([first], rest))
+        must NonEmptySet.try_from(Set.union([first], rest))
     end
 
     /// The number of elements, at least one.
@@ -249,7 +249,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.take(Set[4, 5, 6], 2) == Set[4, 5]
     //
     pub fn take<T>(s: NonEmptySet<T>, n: PositiveInt) -> NonEmptySet<T>
-        NonEmptySet.unchecked(
+        must NonEmptySet.try_from(
             Iter.take(s, n)
             |> Iter.to_set()
         )
@@ -260,7 +260,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.take_last(Set[4, 5, 6], 2) == Set[5, 6]
     //
     pub fn take_last<T>(s: NonEmptySet<T>, n: PositiveInt) -> NonEmptySet<T>
-        NonEmptySet.unchecked(
+        must NonEmptySet.try_from(
             Iter.drop(s, Int.max(Set.size(s) - n, 0))
             |> Iter.to_set()
         )
@@ -324,7 +324,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.map([1, 2, 3], fn n -> Int.remainder(n, 2)) == Set[1, 0]
     //
     pub fn map<T, U>(s: NonEmptySet<T>, f: (T) -> U) -> NonEmptySet<U>
-        NonEmptySet.unchecked(
+        must NonEmptySet.try_from(
             Iter.map(s, f)
             |> Iter.to_set()
         )
@@ -359,7 +359,7 @@ pub subtype NonEmptySet<T> Set<T>
     //! assert NonEmptySet.union([1], Set[2]) == Set[1, 2]
     //
     pub fn union<T>(a: NonEmptySet<T>, b: Set<T>) -> NonEmptySet<T>
-        NonEmptySet.unchecked(Set.union(a, b))
+        must NonEmptySet.try_from(Set.union(a, b))
     end
 end
 

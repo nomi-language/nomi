@@ -8,9 +8,9 @@ import (
 	"github.com/nomi-language/nomi/internal/analysis"
 )
 
-// The functions the compiler provides for a type with a rule in its chain,
-// `try_from` and `unchecked` (spec §4 *Validated types*), build a value of
-// the type from something else. For an opaque type that is construction,
+// The `try_from` the compiler provides for a type with a rule in its chain
+// (spec §4 *Validated types*) builds a value of the type from something
+// else. For an opaque type that is construction,
 // private to its defining file, as its call form is (spec §4 *Opaque distinct types*). An opaque enum has no rule and
 // so no provided conversion.
 
@@ -58,7 +58,7 @@ pub fn pct(n: Int) -> Option<Pct>
 end
 
 pub fn clamped(n: Int) -> Pct
-    Pct.unchecked(if n < 0 then 0 else if n > 100 then 100 else n)
+    must Pct.try_from(if n < 0 then 0 else if n > 100 then 100 else n)
 end
 
 pub fn span(low: Int, high: Int) -> Option<Span>
@@ -112,7 +112,6 @@ func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
 		{"a type over a subtype", "    dbg Uid.try_from(5)\n", "Uid", "try_from", 13},
 		{"a validated type", "    dbg Pct.try_from(5)\n", "Pct", "try_from", 13},
 		{"a validated struct", "    dbg Span.try_from({low: 1, high: 2})\n", "Span", "try_from", 14},
-		{"unchecked", "    dbg Pct.unchecked(5)\n", "Pct", "unchecked", 13},
 		{"a function value", "    f = Pct.try_from\n    dbg f(5)\n", "Pct", "try_from", 13},
 		{"a capture", "    f = &Pct.try_from(&1)\n    dbg f(5)\n", "Pct", "try_from", 14},
 		{"chosen among the impls", "    dbg Kelvin.try_from(20.0)\n", "Kelvin", "try_from", 16},

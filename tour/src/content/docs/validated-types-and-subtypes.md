@@ -472,8 +472,8 @@ dbg line 17: sum([1, 2, 3]) = 0
 
 - The rule is a lambda or the name of a function returning `Bool`. It must
   be pure: a rule that prints or reads a file is an error.
-- `Port.unchecked(n)` skips the rule. Only the file declaring `Port` may call
-  it, where the rule is known to hold.
+- Every `Port` satisfies its rule. A function whose result keeps the rule
+  still builds it with `must Port.try_from(n)`.
 - A `struct` takes a rule as the last line of its body, after every field:
   `when fn s -> s.low <= s.high`.
 - A subtype can't be `opaque`. It may take type parameters, which its

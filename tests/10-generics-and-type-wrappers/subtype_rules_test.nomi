@@ -21,7 +21,7 @@ subtype Celsius Float
 
     fn warmer(c: Celsius, by: NonNegativeFloat) -> Celsius
         // The rule holds: a value at or above absolute zero, raised, stays there.
-        Celsius.unchecked(c + by)
+        must Celsius.try_from(c + by)
     end
 end
 
@@ -95,7 +95,7 @@ test "a container of a subtype passes as a container of its base"
     assert Option.with_default(Port.try_from(22), 1) == 22
 end
 
-test "a subtype's impl keeps its rule with unchecked"
+test "a subtype's function builds its value with try_from"
     cold: Celsius = -40.0
     by: NonNegativeFloat = 10.0
     assert Celsius.warmer(cold, by) == -30.0

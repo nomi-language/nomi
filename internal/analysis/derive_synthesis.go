@@ -631,7 +631,7 @@ func SynthesizeUniversalDebug(nodes []ast.Node) []ast.Node {
 		explicit[typeName] = true
 		synthesized = append(synthesized, synthesizeAutoDebug(n, synthSiteOf(index[i], n))...)
 	}
-	// Each subtype's `try_from` and `unchecked` (subtype_synthesis.go),
+	// Each subtype's `try_from` (subtype_synthesis.go),
 	// in this pass because it runs wherever a file's declarations are
 	// completed with what the front end writes for them.
 	synthesized = append(synthesized, synthesizeSubtypes(nodes, index)...)

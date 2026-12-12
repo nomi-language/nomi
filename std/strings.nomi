@@ -782,7 +782,7 @@ pub host type String
         quoted = to_literal(s)
 
         if quoted == "\"${s}\"" or String.contains?(s, "`") or String.contains?(s, "\n") then
-            NonEmptyString.unchecked(tag + quoted)
+            must NonEmptyString.try_from(tag + quoted)
         else
             "${tag}`${s}`"
         end
@@ -890,7 +890,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.first("👋🏽!") == "👋🏽"
     //
     pub fn first(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(must Iter.first(s))
+        must NonEmptyString.try_from(must Iter.first(s))
     end
 
     /// The last character, a grapheme cluster, as `Iter.last` reads it with
@@ -898,7 +898,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.last("café") == "é"
     //
     pub fn last(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(must Iter.last(s))
+        must NonEmptyString.try_from(must Iter.last(s))
     end
 
     /// The first `n` characters, grapheme clusters as `String.take` counts
@@ -907,7 +907,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.take("hello", 2) == "he"
     //
     pub fn take(s: NonEmptyString, n: PositiveInt) -> NonEmptyString
-        NonEmptyString.unchecked(String.take(s, n))
+        must NonEmptyString.try_from(String.take(s, n))
     end
 
     /// The last `n` characters, grapheme clusters as `String.take` counts
@@ -917,7 +917,7 @@ pub subtype NonEmptyString String
     //
     pub fn take_last(s: NonEmptyString, n: PositiveInt) -> NonEmptyString
         count = String.length(s)
-        NonEmptyString.unchecked(String.slice(s, count - n, count))
+        must NonEmptyString.try_from(String.slice(s, count - n, count))
     end
 
     /// `s` in upper case, as `String.uppercase` maps it; each letter maps to
@@ -925,14 +925,14 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.uppercase("hello") == "HELLO"
     //
     pub fn uppercase(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.uppercase(s))
+        must NonEmptyString.try_from(String.uppercase(s))
     end
 
     /// `s` in lower case, as `String.lowercase` maps it.
     //! assert NonEmptyString.lowercase("Hello") == "hello"
     //
     pub fn lowercase(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.lowercase(s))
+        must NonEmptyString.try_from(String.lowercase(s))
     end
 
     /// `s` capitalized, as `String.capitalize` does it: the first grapheme
@@ -940,7 +940,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.capitalize("hello WORLD") == "Hello world"
     //
     pub fn capitalize(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.capitalize(s))
+        must NonEmptyString.try_from(String.capitalize(s))
     end
 
     /// `s` with its characters in the opposite order, as `String.reverse`
@@ -948,7 +948,7 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.reverse("abc") == "cba"
     //
     pub fn reverse(s: NonEmptyString) -> NonEmptyString
-        NonEmptyString.unchecked(String.reverse(s))
+        must NonEmptyString.try_from(String.reverse(s))
     end
 
     /// `s` in the Unicode normalization form `form`, as `String.normalize`
@@ -956,14 +956,14 @@ pub subtype NonEmptyString String
     //! assert NonEmptyString.normalize("é", NormalForm.NFC) == "é"
     //
     pub fn normalize(s: NonEmptyString, form: NormalForm) -> NonEmptyString
-        NonEmptyString.unchecked(String.normalize(s, form))
+        must NonEmptyString.try_from(String.normalize(s, form))
     end
 
     /// `count` copies of `s`, at least one, as `String.repeat` writes them.
     //! assert NonEmptyString.repeat("ab", 2) == "abab"
     //
     pub fn repeat(s: NonEmptyString, count: PositiveInt) -> NonEmptyString
-        NonEmptyString.unchecked(String.repeat(s, count))
+        must NonEmptyString.try_from(String.repeat(s, count))
     end
 end
 

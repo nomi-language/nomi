@@ -11,7 +11,7 @@ import (
 
 // A value of a subtype of a tuple, and of a `type` over a tuple with a
 // rule in its chain, is built only from a literal the compiler checks
-// (spec §4 *Literals, `try_from` and `unchecked`*, *Validated types*): a
+// (spec §4 *Literals and `try_from`*, *Validated types*): a
 // tuple literal of literals where the subtype is expected or in the call
 // form, or the tuple's elements in the call form. Each is recorded for the
 // check of its rule (FileAnalysis.SubtypeLiterals); a tuple with a

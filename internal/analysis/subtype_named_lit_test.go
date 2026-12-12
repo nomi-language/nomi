@@ -12,7 +12,7 @@ import (
 )
 
 // A subtype of a list, vector, set or map takes the named literal (spec §3
-// *Literal forms*, §4 *Literals, `try_from` and `unchecked`*): a literal
+// *Literal forms*, §4 *Literals and `try_from`*): a literal
 // with the subtype's name in front is the unnamed literal where the subtype
 // is expected, generic or not, checked against its rules.
 

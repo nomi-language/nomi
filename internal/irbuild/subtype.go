@@ -793,8 +793,8 @@ func (bl *irScalarBuilder) subtypeCall(t *ast.Call) (v ir.Temp, k kind, mobile, 
 	return v, k, mobile, ok, true
 }
 
-// uncheckedSubtype lowers the body of a subtype's `unchecked`, by the
-// type the checker gave it: a subtype's value is the base value itself, a
+// uncheckedSubtype lowers the value a generated `try_from` builds once
+// the rules hold (ast.UncheckedSubtype), by the type the checker gave it: a subtype's value is the base value itself, a
 // validated type is built from it as its constructor builds it, at the
 // instance the checker solved for a generic one, and a validated struct is
 // built from the record of its fields as its call form builds it. The
@@ -812,7 +812,7 @@ func (bl *irScalarBuilder) uncheckedSubtype(t *ast.UncheckedSubtype) (ir.Temp, k
 	} else if dst, k, mobile, ok := bl.structCallFormOf(t, t.Value, d); ok {
 		return dst, k, mobile, true
 	}
-	bl.g.dc.note("a subtype's `unchecked` whose type's constructor does not build its value: " + ty.String())
+	bl.g.dc.note("a subtype's `try_from` whose type's constructor does not build its value: " + ty.String())
 	return ir.NoTemp, kindInvalid, false, false
 }
 

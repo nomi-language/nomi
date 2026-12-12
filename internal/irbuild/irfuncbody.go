@@ -1374,8 +1374,8 @@ func (bl *irScalarBuilder) structCallForm(t *ast.Call, ti *ast.TypeIdent) (ir.Te
 }
 
 // structCallFormOf is structCallForm at `at` over arg for d, the struct the
-// callee names: a subtype's `unchecked` names it by the type the checker
-// gave its body (uncheckedSubtype).
+// callee names: the value a subtype's `try_from` builds names it by the
+// type the checker gave it (uncheckedSubtype).
 func (bl *irScalarBuilder) structCallFormOf(at, arg ast.Node, d *typeDef) (ir.Temp, kind, bool, bool) {
 	if d == nil || !irRetainedStructKind(d) {
 		return ir.NoTemp, kindInvalid, false, false

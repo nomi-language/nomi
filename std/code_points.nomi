@@ -223,9 +223,9 @@ impl Discrete for Codepoint
         if n == 1_114_111 then
             None
         else if n == 55_295 then
-            Some(Codepoint.unchecked(57_344))
+            Codepoint.try_from(57_344)
         else
-            Some(Codepoint.unchecked(n + 1))
+            Codepoint.try_from(n + 1)
         end
     end
 

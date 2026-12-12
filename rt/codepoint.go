@@ -33,9 +33,9 @@ import "unicode"
 //   - Codepoint's provided `try_from` checks the rule. `Steppable.step_by`
 //     reaches new values through `Int.to_codepoint`.
 //   - StringToCodepoints decodes a Go string, whose runes are scalar values
-//     (an invalid byte decodes as U+FFFD), and CodepointRangeSeq and
-//     `Discrete.next` step from a scalar value over the surrogate block, so
-//     neither checks again (`next` builds with `unchecked`).
+//     (an invalid byte decodes as U+FFFD), and CodepointRangeSeq steps from
+//     a scalar value over the surrogate block, so neither checks again.
+//     `Discrete.next` builds its value with the provided `try_from`.
 //   - A codepoint literal is ASCII.
 //
 // So every Codepoint reaching CodepointToString is a scalar value, which is

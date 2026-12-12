@@ -270,8 +270,8 @@ func resolveTypeExprNode(te ast.TypeExpr, reg *TypeRegistry, typeParams map[stri
 		return nil, e
 
 	case *ast.SubtypeBaseType:
-		// The parameter of a subtype's generated `try_from` and
-		// `unchecked` (subtype_synthesis.go).
+		// The parameter of a subtype's generated `try_from`
+		// (subtype_synthesis.go).
 		named := reg.Lookup(n.Subtype)
 		if len(n.Params) > 0 {
 			args := make([]Type, len(n.Params))

@@ -1856,8 +1856,8 @@
 // qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
 // call form (`Span({...})`), the prefix of an attached literal and the
 // `Context` of `Context.value` by the checker's reference at the written
-// name; the value a subtype's `unchecked` builds by the type the
-// checker gave its body (`uncheckedSubtype`); the enum of a written
+// name; the value a subtype's `try_from` builds by the type the
+// checker gave it (`uncheckedSubtype`); the enum of a written
 // `Owner.Variant` by the checker's reference at the owner's last name
 // (`variantOwnerDef`: `Shape` in `shapes.Shape.Circle`, `Reading` in
 // `Probe.Reading.Spike`); and the enum of the `Enum.Variant` the builder
@@ -2419,8 +2419,9 @@
 // (subtypeKind) and a type the checker solved to it (project's
 // DistinctType arm) are its base's kind, every conversion up to a parent or
 // ancestor costs nothing, and a literal checked as a Port is the Int
-// constant. Its call form `Port(8080)`, its `unchecked` and its
-// destructuring `Port(n) = port` are the value itself. Its pattern over a
+// constant. Its call form `Port(8080)`, the value its `try_from` builds
+// once the rules hold and its destructuring `Port(n) = port` are the
+// value itself. Its pattern over a
 // value that may be no Port, `Port(p)` over an Int, calls `Port.try_from`
 // on the value and matches where it answers Some (subtypeTest, which the
 // readers of a subtype share, subtyperead.go): the rule is evaluated
@@ -2428,8 +2429,8 @@
 // implements no interface (the checker refuses an impl), so no dispatch
 // table can confuse it with its base.
 //
-// Its generated functions, `try_from` and `unchecked`
-// (analysis/subtype_synthesis.go), are an inherent block with no
+// Its generated `try_from` (analysis/subtype_synthesis.go) is an
+// inherent block with no
 // receiver kind of its own, an owner block reached by the subtype's name
 // as an interface's inherent block is (ownerimpl.go). `try_from` calls its
 // rule through the VM intrinsic `vm.when_rule` (ast.SubtypeRule),
@@ -2440,11 +2441,12 @@
 // not the file has a name for it. A validated type, or a `type` over a
 // subtype, has a def, and its `try_from` is its TryFrom impl's; a generic one takes the
 // base at its impl's parameters and is built at the
-// type arguments the checker solved for the generated `unchecked` node.
+// type arguments the checker solved for the ast.UncheckedSubtype node
+// that builds the value.
 //
 // `struct Span ... when ... end` is an ordinary struct; only its
-// construction is checked. Its `unchecked` builds it from the record of its
-// fields, as the call form `Span({...})` does.
+// construction is checked. Its `try_from` builds it from the record of
+// its fields, as the call form `Span({...})` does.
 //
 // A read of a subtype (subtyperead.go) is a call of FromJson's function at
 // a subtype, which reaches its base's impl: the checker's record of the

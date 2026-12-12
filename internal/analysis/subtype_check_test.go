@@ -62,7 +62,7 @@ end
 
 // checkSubtypes checks subtypeDecls and body as checkSourceWithStdlib
 // does, with what the front end writes for a file's declarations: the
-// subtypes' `try_from` and `unchecked` among them.
+// subtypes' `try_from` among them.
 func checkSubtypes(t *testing.T, body string) []analysis.TypeError {
 	t.Helper()
 	src := withStdlibTestImports(subtypeDecls + body)
@@ -99,7 +99,7 @@ func TestSubtype_Accepted(t *testing.T) {
 		{"a literal pattern", "fn f(p: Port) -> String\n    case p\n        80 -> \"http\"\n        _ -> \"other\"\n    end\nend\n"},
 		{"try_from", "fn f(n: Int) -> Option<Port>\n    Port.try_from(n)\nend\n"},
 		{"try_from up a chain", "fn f(x: Float) -> Option<Positive>\n    Positive.try_from(x)\nend\n"},
-		{"unchecked in the declaring file", "fn f(n: Int) -> Port\n    Port.unchecked(n)\nend\n"},
+		{"must try_from", "fn f(n: Int) -> Port\n    must Port.try_from(n)\nend\n"},
 		{"its pattern binds the subtype", "fn f(p: Positive) -> Positive\n    Positive(x) = p\n    x\nend\n"},
 		{"a function in its body", "subtype Low Int\n    when fn n -> n < 1024\n\n    fn privileged?(port: Low) -> Bool\n        port < 100\n    end\nend\n"},
 		{"a struct literal of literals", "fn main()\n    _ = Span{low: 1, high: 2}\nend\n"},
@@ -190,10 +190,10 @@ func TestSubtype_Rejected(t *testing.T) {
 	}
 }
 
-// `unchecked` is the declaring file's: another file that imports the
-// subtype may check values with `try_from` and use the type, and may not
-// build one without its rule.
-func TestSubtype_UncheckedIsTheDeclaringFiles(t *testing.T) {
+// A subtype has no function that builds a value without checking its
+// rule, in its declaring file or another: `Meters.unchecked` is a function
+// the type does not have, the ordinary error at each.
+func TestSubtype_HasNoUnchecked(t *testing.T) {
 	_, errs := opaqueProject(t, map[string]string{
 		"units.nomi": `pub subtype Meters Float
     when fn m -> m >= 0.0
@@ -213,9 +213,15 @@ fn main()
 end
 `,
 	})
-	opaqueExpectErrorContains(t, errs, "`Meters.unchecked` builds a Meters without checking its rule, and only the file that declares Meters may call it")
-	if len(errs) != 1 {
-		t.Errorf("errors = %v, want only the unchecked one", errs)
+	want := "type 'Meters' has no member 'unchecked'"
+	found := 0
+	for _, e := range errs {
+		if e.Message == want {
+			found++
+		}
+	}
+	if found != 2 || len(errs) != 2 {
+		t.Errorf("errors = %v, want %q in each file and nothing else", errs, want)
 	}
 }
 

@@ -15,7 +15,6 @@ func TestLoad_CodepointTryFromOutsideStdIsRejected(t *testing.T) {
 	for _, src := range []string{
 		"fn main()\n    dbg Codepoint.try_from(65)\nend\n",
 		"fn main()\n    f = Codepoint.try_from\n    dbg f(65)\nend\n",
-		"fn main()\n    dbg Codepoint.unchecked(65)\nend\n",
 	} {
 		_, err := vmhost.Load(writeProgram(t, src))
 		if err == nil {
