@@ -219,7 +219,81 @@ N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
 T
-C book/a-file-of-settings.md:L17
+C book/a-file-of-settings.md:L11078
+E 0
+N 0
+H db7665ae909e06ffb3133d9be9fcffbdc7d129da255ef548affafc93fca08b35
+T scores.txt: `seven` is not a number.
+T
+C book/a-file-of-settings.md:L11137
+E 0
+N 0
+H 81e6bf0593278681b7a547ed739c82ce3b91efc47a4f9315c00ceeb220ff3344
+T dbg line 2: String.words("  range   110 ") = ["range", "110"]
+T dbg line 3: String.to_float("110") = Some(110.0)
+T dbg line 4: String.to_float("fast") = None
+T dbg line 5: Iter.try_reduce(["4", "x", "y"], 0, added) = Err("x")
+T dbg line 6: Iter.try_reduce([], 0, added) = Ok(0)
+T
+C book/a-file-of-settings.md:L11175
+E 1
+N 1
+H 3afa40b6c0a8463369c5f11e09eab49536cf84c224f8ccd64f36edd4e6b45197
+T FAIL the number after the name
+T   line 16: assertion failed
+T     assert number("lives 3") == Ok(3)
+T     values:
+T       number("lives 3")
+T         = Err(NotTwoWords)
+T FAIL a word where the number goes is named
+T   line 20: assertion failed
+T     assert number("lives three") == Err(.NotANumber("three"))
+T     values:
+T       number("lives three")
+T         = Err(NotTwoWords)
+T       Err(.NotANumber("three"))
+T         = Err(NotANumber("three"))
+T FAIL a line needs two words
+T   line 24: assertion failed
+T     assert number("3") == Err(.NotTwoWords)
+T     values:
+T       number("3")
+T         = Ok(3)
+T       Err(.NotTwoWords)
+T         = Err(NotTwoWords)
+T test result: FAILED. 0 passed, 3 failed
+T
+C book/a-file-of-settings.md:L11247
+E 1
+N 1
+H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
+T ok numbers are added
+T ok no lines add up to 0
+T FAIL the first line that is not a number is named
+T   line 24: assertion failed
+T     assert total(["1", "x", "3", "y"]) == Err("x")
+T     values:
+T       total(["1", "x", "3", "y"])
+T         = Ok(4)
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L11318
+E 1
+N 1
+H a06e39cc380328dfd07154b15f0dbd49ba15698dee1737675ee769de6eee46b7
+T ok a line changes its setting
+T FAIL a setting the alarm does not have is named
+T   line 34: assertion failed
+T     assert changed(Alarm{hour: 7, minute: 0}, "second 5") == Err(.NoSuchSetting("second"))
+T     values:
+T       changed(Alarm{hour: 7, minute: 0}, "second 5")
+T         = Err(NotANameAndANumber("second 5"))
+T       Err(.NoSuchSetting("second"))
+T         = Err(NoSuchSetting("second"))
+T ok a line that is not a name and a number is named
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L16
 E 0
 N 1
 H b4d7b68b1f42acec03f58ad7dd7445a39a34c021f8cd15984a3f93552043bc5e
@@ -254,7 +328,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 29 passed, 0 failed
 T
-C book/a-file-of-settings.md:L2047
+C book/a-file-of-settings.md:L3659
 E 0
 N 0
 H 15ead4320779a7f893c5146c322349400c429c7fcf115831d3038b3e5e8d498d
@@ -262,7 +336,7 @@ T dbg line 4: fs.read_text("tusk.txt") = Ok("hearts 5\nspeed 1.5\nrange 110\n")
 T dbg line 5: fs.read_text("tusk.text") = Err(NotFound{path: "tusk.text"})
 T dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
 T
-C book/a-file-of-settings.md:L2095
+C book/a-file-of-settings.md:L3707
 E 0
 N 0
 H cd468ce606ed6cc6efbad2b44687eb0e89f8f51a2b611b4d8421e02ce8c394e4
@@ -272,7 +346,7 @@ T dbg line 4: described("   ") = "an empty line"
 T dbg line 5: described("speed") = "not a name and a number"
 T dbg line 6: described("speed is 1.5") = "not a name and a number"
 T
-C book/a-file-of-settings.md:L2336
+C book/a-file-of-settings.md:L9003
 E 0
 N 1
 H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
@@ -310,80 +384,6 @@ T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 33 passed, 0 failed
-T
-C book/a-file-of-settings.md:L4411
-E 0
-N 0
-H db7665ae909e06ffb3133d9be9fcffbdc7d129da255ef548affafc93fca08b35
-T scores.txt: `seven` is not a number.
-T
-C book/a-file-of-settings.md:L4470
-E 0
-N 0
-H 81e6bf0593278681b7a547ed739c82ce3b91efc47a4f9315c00ceeb220ff3344
-T dbg line 2: String.words("  range   110 ") = ["range", "110"]
-T dbg line 3: String.to_float("110") = Some(110.0)
-T dbg line 4: String.to_float("fast") = None
-T dbg line 5: Iter.try_reduce(["4", "x", "y"], 0, added) = Err("x")
-T dbg line 6: Iter.try_reduce([], 0, added) = Ok(0)
-T
-C book/a-file-of-settings.md:L4508
-E 1
-N 1
-H 3afa40b6c0a8463369c5f11e09eab49536cf84c224f8ccd64f36edd4e6b45197
-T FAIL the number after the name
-T   line 16: assertion failed
-T     assert number("lives 3") == Ok(3)
-T     values:
-T       number("lives 3")
-T         = Err(NotTwoWords)
-T FAIL a word where the number goes is named
-T   line 20: assertion failed
-T     assert number("lives three") == Err(.NotANumber("three"))
-T     values:
-T       number("lives three")
-T         = Err(NotTwoWords)
-T       Err(.NotANumber("three"))
-T         = Err(NotANumber("three"))
-T FAIL a line needs two words
-T   line 24: assertion failed
-T     assert number("3") == Err(.NotTwoWords)
-T     values:
-T       number("3")
-T         = Ok(3)
-T       Err(.NotTwoWords)
-T         = Err(NotTwoWords)
-T test result: FAILED. 0 passed, 3 failed
-T
-C book/a-file-of-settings.md:L4580
-E 1
-N 1
-H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
-T ok numbers are added
-T ok no lines add up to 0
-T FAIL the first line that is not a number is named
-T   line 24: assertion failed
-T     assert total(["1", "x", "3", "y"]) == Err("x")
-T     values:
-T       total(["1", "x", "3", "y"])
-T         = Ok(4)
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/a-file-of-settings.md:L4651
-E 1
-N 1
-H a06e39cc380328dfd07154b15f0dbd49ba15698dee1737675ee769de6eee46b7
-T ok a line changes its setting
-T FAIL a setting the alarm does not have is named
-T   line 34: assertion failed
-T     assert changed(Alarm{hour: 7, minute: 0}, "second 5") == Err(.NoSuchSetting("second"))
-T     values:
-T       changed(Alarm{hour: 7, minute: 0}, "second 5")
-T         = Err(NotANameAndANumber("second 5"))
-T       Err(.NoSuchSetting("second"))
-T         = Err(NoSuchSetting("second"))
-T ok a line that is not a name and a number is named
-T test result: FAILED. 2 passed, 1 failed
 T
 C book/a-first-picture.md:L110
 E 0
@@ -473,19 +473,34 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-crabs.md:L1173
+C book/a-list-of-crabs.md:L20
+E 0
+N 1
+H cbe409f51a9ce2e6f9b040ef74c900d936538813397c6176b9efd675082341ef
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok between keeps a number inside its limits
+T ok an eased drift goes a share of the way
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok the tail beats only while the narwhal moves
+T test result: ok. 9 passed, 0 failed
+T
+C book/a-list-of-crabs.md:L2068
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-crabs.md:L1229
+C book/a-list-of-crabs.md:L2124
 E 0
 N 0
 H 29aafc41ba757a25206e6191176e46d4e4dab19563100115858b36de845d5226
 T dbg line 6: doubles = [2, 4, 6]
 T dbg line 7: numbers = [1, 2, 3]
 T
-C book/a-list-of-crabs.md:L1863
+C book/a-list-of-crabs.md:L2758
 E 1
 N 1
 H ecefbc82d4c63ffd83856fd2dc816381f0c15304a901678691455df734646a60
@@ -518,27 +533,12 @@ T         = [Enemy{place: Place{x: 5.0, y: 7.0}}]
 T ok no crabs stay no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-list-of-crabs.md:L1966
+C book/a-list-of-crabs.md:L2861
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-list-of-crabs.md:L20
-E 0
-N 1
-H cbe409f51a9ce2e6f9b040ef74c900d936538813397c6176b9efd675082341ef
-T ok a sand dollar in reach is gathered and one out of reach is not
-T ok between keeps a number inside its limits
-T ok an eased drift goes a share of the way
-T ok the narwhal glides: it speeds up over several ticks
-T ok the narwhal stays in the arena
-T ok the swing starts at -10, reaches 10 halfway round and comes back
-T ok the narwhal blinks for 6 ticks of every 60
-T ok the nose does not curl and the tail end curls the whole pull
-T ok the tail beats only while the narwhal moves
-T test result: ok. 9 passed, 0 failed
-T
-C book/a-list-of-crabs.md:L2131
+C book/a-list-of-crabs.md:L3026
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -553,7 +553,15 @@ T ok the narwhal blinks for 6 ticks of every 60
 T ok the nose does not curl and the tail end curls the whole pull
 T test result: ok. 4 passed, 0 failed
 T
-C book/a-small-game.md:L1525
+C book/a-small-game.md:L1688
+E 0
+N 0
+H f55a94e5ff17bfae6273fb575e7bb62cd9051db611a74c057806cd99e6851e65
+T dbg line 7: across(canvas.idle) = 0.0
+T dbg line 8: across(right) = 1.0
+T dbg line 9: across(both) = -1.0
+T
+C book/a-small-game.md:L2920
 E 1
 N 1
 H 6f1b8dedac771bd35f41deb67672295fec13d3e8f3e80ba5057a68d22d169ad2
@@ -578,7 +586,7 @@ T       -1
 T         = -1.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/a-small-game.md:L1628
+C book/a-small-game.md:L3023
 E 1
 N 1
 H 740e8def683b16a27453b828ba3ecba04e2b388e85c68631b247a3f656546174
@@ -594,20 +602,12 @@ T       Place{x: 0, y: 0}
 T         = Place{x: 0.0, y: 0.0}
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/a-small-game.md:L1700
+C book/a-small-game.md:L3095
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/a-small-game.md:L929
-E 0
-N 0
-H f55a94e5ff17bfae6273fb575e7bb62cd9051db611a74c057806cd99e6851e65
-T dbg line 7: across(canvas.idle) = 0.0
-T dbg line 8: across(right) = 1.0
-T dbg line 9: across(both) = -1.0
-T
-C book/a-table.md:L18
+C book/a-table.md:L17
 E 0
 N 1
 H 6026885e1807d434985690e63145fbb265d58565a31bd672d17b073572be8a36
@@ -631,7 +631,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 18 passed, 0 failed
 T
-C book/a-table.md:L4045
+C book/a-table.md:L6599
 E 0
 N 0
 H 6e924dc6a1c80d641c18e4d7d01029b7251059c9e03bd2cab668c223f06025ef
@@ -641,7 +641,7 @@ T dbg line 9: (41, 150) > (30, 400) = True
 T dbg line 10: (41, 150) > (41, 90) = True
 T dbg line 14: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
 T
-C book/a-table.md:L4092
+C book/a-table.md:L6646
 E 0
 N 0
 H 1be3fcab05cef634783a73b66b1e2ca50fb22fe3151785939b53c185d761cd05
@@ -656,7 +656,7 @@ T edsger.....9
 T grace......7
 T linus.....12
 T
-C book/a-table.md:L4157
+C book/a-table.md:L6711
 E 0
 N 0
 H dbc2215831ea623b87fa653b95d1d598d68896b5d0212545763edea584b01a3a
@@ -666,7 +666,7 @@ T dbg line 6: Iter.sort_by(words, .Descending, fn word -> String.length(word)) =
 T dbg line 7: Iter.to_list(Iter.take(words, 2)) = ["pear", "fig"]
 T dbg line 8: Iter.to_list(Iter.take(Iter.sort(words), 9)) = ["banana", "fig", "kiwi", "pear"]
 T
-C book/a-table.md:L4191
+C book/a-table.md:L6745
 E 1
 N 1
 H 4b0a913be8bbc28e0be30ee204af3fd4ae3362374dbf6689a42e94812bcacfbe
@@ -681,7 +681,7 @@ T         = [12, 7]
 T ok one run
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/a-table.md:L4265
+C book/a-table.md:L6819
 E 1
 N 1
 H 82438e9ebabb695d1cacfb5abbf775e511c39a864cae5f1756eb9ba0463a53d5
@@ -707,7 +707,7 @@ T       [right, left]
 T         = [Place{x: 50.0, y: 0.0}, Place{x: -50.0, y: 0.0}]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-table.md:L4332
+C book/a-table.md:L6886
 E 1
 N 1
 H 61339f86c0b7123ddb799a9ac96f6ca8aa953434ac02bc45647ab4cef66a159d
@@ -727,7 +727,7 @@ T       numbered([Run{dollars: 5, seconds: 30}])
 T         = ["0. 5 sand dollars"]
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/a-table.md:L4405
+C book/a-table.md:L6959
 E 1
 N 1
 H 83d6ed2ac7e75c24d3a11284442e4f378e2b09038c343ec4c3e76914e23e65c1
@@ -837,7 +837,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 13 passed, 0 failed
 T
-C book/boiling-it-down.md:L2781
+C book/boiling-it-down.md:L5092
 E 0
 N 0
 H cc63d1a603348054dc96e0ab35c4c69c11eaf91f230dcf518180cf663bb4a6d5
@@ -847,7 +847,7 @@ T dbg line 6: Iter.any_match?(points, fn n -> n == 0) = True
 T dbg line 7: Iter.empty?(points) = False
 T dbg line 8: count_above(points, 2) = 3
 T
-C book/boiling-it-down.md:L2823
+C book/boiling-it-down.md:L5134
 E 0
 N 0
 H 9501b2e66c537973a06ad5c9bda32f244647e72c604e5ca395df47f8be7fe51d
@@ -857,7 +857,7 @@ T dbg line 7: Iter.sum(high) = 0
 T dbg line 8: Iter.any_match?(high, fn n -> n > 0) = False
 T dbg line 9: Iter.empty?(high) = True
 T
-C book/boiling-it-down.md:L2862
+C book/boiling-it-down.md:L5173
 E 1
 N 1
 H 4aa75b01ac1c1c384aded285ca17d1ee95cf28a07c3a27aacb4855ba9492eac9
@@ -876,7 +876,7 @@ T         = 1
 T ok no games
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L2914
+C book/boiling-it-down.md:L5225
 E 1
 N 1
 H e845533b3145a86d045d39ae0d0c5274ad02a69d00b352178b01723514ac0a9c
@@ -899,7 +899,7 @@ T         = 2
 T ok no crabs
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/boiling-it-down.md:L3014
+C book/boiling-it-down.md:L5325
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1029,7 +1029,53 @@ T         = 200
 T ok on the way back it heads left
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/choosing-tests.md:L17
+C book/choosing-tests.md:L11116
+E 0
+N 1
+H 4b1b1193bf3e2cdfb3ff8b995b9eab8c93b2e6d763dcf825394c4be32f9f9dbd
+T ok a grown-up pays the full price
+T ok under 4 comes in free, and 4 pays
+T ok 11 pays the child's price, and 12 the full price
+T ok 64 pays the full price, and 65 less
+T ok an age below 0 has no price
+T test result: ok. 5 passed, 0 failed
+T
+C book/choosing-tests.md:L11176
+E 0
+N 0
+H e630837adfcd75179ad103bc29566611739f5c2b597d3129357eb457b8178f46
+T dbg line 2: close?(16.9) = True
+T dbg line 3: close?(17) = False
+T dbg line 4: hits([3, 20, 5, 17]) = 2
+T dbg line 5: hits([16.9, 16.9]) = 2
+T dbg line 6: hits([]) = 0
+T
+C book/choosing-tests.md:L11217
+E 0
+N 1
+H b347cbb8cff83f61461cbdb0a5e0bddf01e41e323d0a9deeec4444ae956d432e
+T ok a tall rider and a short one
+T test result: ok. 1 passed, 0 failed
+T
+C book/choosing-tests.md:L11269
+E 0
+N 1
+H f80e6ea60bb2eb9abd584959c101862de4478840dcdfea9c7dd8ea4352617a04
+T ok no days, a warm day and a cold day
+T test result: ok. 1 passed, 0 failed
+T
+C book/choosing-tests.md:L11322
+E 1
+N 1
+H 17ddfb9a9edfbbb5f2574800efe007b5b2fbe7cbe55e0cb9b0ce1a866546337e
+T ok a ride takes one
+T ok the last ride leaves none
+T FAIL a pass with no rides left is refused
+T   line 25: assertion failed
+T     assert ride(Pass{rides: 0}) is Err(_)
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/choosing-tests.md:L16
 E 0
 N 1
 H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
@@ -1067,52 +1113,6 @@ T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 33 passed, 0 failed
-T
-C book/choosing-tests.md:L4211
-E 0
-N 1
-H 4b1b1193bf3e2cdfb3ff8b995b9eab8c93b2e6d763dcf825394c4be32f9f9dbd
-T ok a grown-up pays the full price
-T ok under 4 comes in free, and 4 pays
-T ok 11 pays the child's price, and 12 the full price
-T ok 64 pays the full price, and 65 less
-T ok an age below 0 has no price
-T test result: ok. 5 passed, 0 failed
-T
-C book/choosing-tests.md:L4271
-E 0
-N 0
-H e630837adfcd75179ad103bc29566611739f5c2b597d3129357eb457b8178f46
-T dbg line 2: close?(16.9) = True
-T dbg line 3: close?(17) = False
-T dbg line 4: hits([3, 20, 5, 17]) = 2
-T dbg line 5: hits([16.9, 16.9]) = 2
-T dbg line 6: hits([]) = 0
-T
-C book/choosing-tests.md:L4312
-E 0
-N 1
-H b347cbb8cff83f61461cbdb0a5e0bddf01e41e323d0a9deeec4444ae956d432e
-T ok a tall rider and a short one
-T test result: ok. 1 passed, 0 failed
-T
-C book/choosing-tests.md:L4364
-E 0
-N 1
-H f80e6ea60bb2eb9abd584959c101862de4478840dcdfea9c7dd8ea4352617a04
-T ok no days, a warm day and a cold day
-T test result: ok. 1 passed, 0 failed
-T
-C book/choosing-tests.md:L4417
-E 1
-N 1
-H 17ddfb9a9edfbbb5f2574800efe007b5b2fbe7cbe55e0cb9b0ce1a866546337e
-T ok a ride takes one
-T ok the last ride leaves none
-T FAIL a pass with no rides left is refused
-T   line 25: assertion failed
-T     assert ride(Pass{rides: 0}) is Err(_)
-T test result: FAILED. 2 passed, 1 failed
 T
 C book/color-and-place.md:L16
 E 0
@@ -1164,7 +1164,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/finding-the-bug.md:L2317
+C book/finding-the-bug.md:L2316
 E 1
 N 1
 H abe92732f227789ae9bb88c62665f235b1e441df55ed6a3b7c3a36f0284f0dcd
@@ -1178,7 +1178,7 @@ T       slot({..canvas.idle, keys: [.Digit1]})
 T         = Some(1)
 T test result: FAILED. 0 passed, 1 failed
 T
-C book/finding-the-bug.md:L2450
+C book/finding-the-bug.md:L2449
 E 1
 N 1
 H 4a14de5c7eff7a63cc03d99f53f64c035264635307ad31df410aef12b8d378f2
@@ -1214,7 +1214,7 @@ T ok each kind of bad line is named
 T ok reading stops at the first bad line
 T test result: FAILED. 20 passed, 1 failed
 T
-C book/finding-the-bug.md:L35
+C book/finding-the-bug.md:L34
 E 0
 N 1
 H 334458e426083cff365f383f446f8e972594fe9dade90c064e83951d39474f3c
@@ -1262,7 +1262,7 @@ T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
 T test result: ok. 42 passed, 0 failed
 T
-C book/finding-the-bug.md:L4342
+C book/finding-the-bug.md:L4341
 E 0
 N 1
 H 2889834f72f572fa06acc03e7e86782df9ba0fab56e2736fe2cfc4e8143c1c60
@@ -1343,7 +1343,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/it-worked-or-why-not.md:L18
+C book/it-worked-or-why-not.md:L17
 E 0
 N 1
 H e3ad331380b76fbaf1a8fbef554684e6b7228e9534e024a32af251138b9b01c6
@@ -1373,7 +1373,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 24 passed, 0 failed
 T
-C book/it-worked-or-why-not.md:L5292
+C book/it-worked-or-why-not.md:L8246
 E 0
 N 0
 H 98d6045ac9d1838b92776b2937087de270e80ee62bb1406f3e325058dcb0ac66
@@ -1384,7 +1384,7 @@ T No snack has that code.
 T dbg line 61: two(snacks, "A1", "B1", 10) = Ok(3)
 T dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
 T
-C book/it-worked-or-why-not.md:L5381
+C book/it-worked-or-why-not.md:L8335
 E 0
 N 0
 H 2c64652a80d8784ddaa653b4dca0afae8655f180d9083c2bba321496a064c3d6
@@ -1394,7 +1394,7 @@ T dbg line 4: quarter(10) = Err("5 is odd")
 T dbg line 5: quarter(7) = Err("7 is odd")
 T dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
 T
-C book/it-worked-or-why-not.md:L5425
+C book/it-worked-or-why-not.md:L8379
 E 1
 N 1
 H e9cd9d27ba9a0e32c6945206a81c1b8a34f72206a17625821c5212bca676b0ec
@@ -1405,7 +1405,7 @@ T     assert ticket(10, 5, 2) is Err(.NotEnough(3))
 T ok none left
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/it-worked-or-why-not.md:L5502
+C book/it-worked-or-why-not.md:L8456
 E 1
 N 1
 H 58ed8c06fd635c75ed6714e9829fa81e91e496dfe02ab42dcaa70f34ef17e745
@@ -1419,7 +1419,7 @@ T       rides
 T         = [Ride{least: 90, name: "carousel"}]
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/it-worked-or-why-not.md:L5608
+C book/it-worked-or-why-not.md:L8562
 E 1
 N 1
 H 1788413ca9445cb20068b928d69981562ec6610de7bff14db68ce1c967cc97fa
@@ -1450,12 +1450,12 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 11 passed, 0 failed
 T
-C book/keeping-some.md:L1919
+C book/keeping-some.md:L2958
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/keeping-some.md:L1984
+C book/keeping-some.md:L3023
 E 0
 N 0
 H 285190a682ee163b6edff179155473087718bed2ab24ccda3b47ebfb5f25b988
@@ -1463,7 +1463,7 @@ T dbg line 4: above(numbers, 5) = [9, 7]
 T dbg line 5: above(numbers, 10) = []
 T dbg line 6: numbers = [4, 9, 2, 7]
 T
-C book/keeping-some.md:L2020
+C book/keeping-some.md:L3059
 E 1
 N 1
 H f3308ab2a25ce1804b644da50cd952cb94e4557b6a588440773b7954393c41f8
@@ -1482,7 +1482,7 @@ T       small_ones([10, 50])
 T         = [10, 50]
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/keeping-some.md:L2081
+C book/keeping-some.md:L3120
 E 1
 N 1
 H 8968debcb19fc609d05e82e6c7971039fde9234a18a80bfa4a67af3af4c90a34
@@ -1522,7 +1522,7 @@ T       crabs_left(crabs, narwhal)
 T         = [Enemy{place: Place{x: 0.0, y: 0.0}}, Enemy{place: Place{x: 12.0, y: -10.0}}]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/keeping-some.md:L2231
+C book/keeping-some.md:L3270
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1547,7 +1547,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 14 passed, 0 failed
 T
-C book/lists-from-numbers.md:L4169
+C book/lists-from-numbers.md:L4831
 E 0
 N 0
 H 9f184bcd9803806a4f5713143abcab4103e2953e24c2e1889d5f1a033690030d
@@ -1557,7 +1557,7 @@ T dbg line 6: Iter.count(held) = 2
 T dbg line 7: Iter.to_list("abc") = ["a", "b", "c"]
 T dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 T
-C book/lists-from-numbers.md:L4210
+C book/lists-from-numbers.md:L4872
 E 0
 N 0
 H 962011a5cecf9a4f5e27f02166b4495c0529d630faae3635cc84c1d2c4f1bd4a
@@ -1567,7 +1567,7 @@ T dbg line 4: Iter.sum(3..=6) = 18
 T dbg line 5: tens(3) = [10, 20, 30]
 T dbg line 6: tens(0) = []
 T
-C book/lists-from-numbers.md:L4248
+C book/lists-from-numbers.md:L4910
 E 1
 N 1
 H ccae9e330711225e9479d207f411430e7c27ac3f0470eea36b66ef8551fd6cd6
@@ -1586,7 +1586,7 @@ T         = [2]
 T ok no squares
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/lists-from-numbers.md:L4304
+C book/lists-from-numbers.md:L4966
 E 1
 N 1
 H e6a65feb24234794dc0b5a5c0bf2b03b3be48e02922b717fd58e5a2945e06d9a
@@ -1614,7 +1614,72 @@ T       heart_spots(0)
 T         = [0.0]
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/lists-from-numbers.md:L4361
+C book/lists-from-numbers.md:L5023
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/making-it-feel-alive.md:L11197
+E 0
+N 0
+H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
+T 0: 0.0, 100.0 to go
+T 1: 25.0, 75.0 to go
+T 2: 43.8, 56.2 to go
+T 3: 57.8, 42.2 to go
+T 4: 68.4, 31.6 to go
+T 5: 76.3, 23.7 to go
+T 6: 82.2, 17.8 to go
+T 7: 86.7, 13.3 to go
+T 8: 90.0, 10.0 to go
+T 9: 92.5, 7.5 to go
+T 10: 94.4, 5.6 to go
+T
+C book/making-it-feel-alive.md:L11242
+E 0
+N 0
+H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
+T dbg line 2: eased(0, 100, 50%) = 50.0
+T dbg line 3: eased(50, 100, 50%) = 75.0
+T dbg line 4: eased(0, 100, 100%) = 100.0
+T dbg line 5: eased(100, 0, 50%) = 50.0
+T
+C book/making-it-feel-alive.md:L11274
+E 1
+N 1
+H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
+T ok each cue is a tick older
+T FAIL a cue that reaches 20 is gone
+T   line 22: assertion failed
+T     assert aged([Cue{mark: "pop", age: 19}]) == []
+T     values:
+T       [Cue{mark: "pop", age: 19}]
+T         = [Cue{age: 19, mark: "pop"}]
+T       aged([Cue{mark: "pop", age: 19}])
+T         = [Cue{age: 20, mark: "pop"}]
+T ok no cues stay no cues
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/making-it-feel-alive.md:L11347
+E 1
+N 1
+H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
+T ok from 0, a quarter of the way to 100 is 25
+T FAIL from 80, a quarter of the way to 100 is 85
+T   line 12: assertion failed
+T     assert eased(80, 100, 25%) == 85
+T     values:
+T       eased(80, 100, 25%)
+T         = 105.0
+T FAIL a number already there stays there
+T   line 16: assertion failed
+T     assert eased(100, 100, 25%) == 100
+T     values:
+T       eased(100, 100, 25%)
+T         = 125.0
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/making-it-feel-alive.md:L11401
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -1672,71 +1737,6 @@ T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
 T test result: ok. 47 passed, 0 failed
 T
-C book/making-it-feel-alive.md:L6972
-E 0
-N 0
-H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
-T 0: 0.0, 100.0 to go
-T 1: 25.0, 75.0 to go
-T 2: 43.8, 56.2 to go
-T 3: 57.8, 42.2 to go
-T 4: 68.4, 31.6 to go
-T 5: 76.3, 23.7 to go
-T 6: 82.2, 17.8 to go
-T 7: 86.7, 13.3 to go
-T 8: 90.0, 10.0 to go
-T 9: 92.5, 7.5 to go
-T 10: 94.4, 5.6 to go
-T
-C book/making-it-feel-alive.md:L7017
-E 0
-N 0
-H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
-T dbg line 2: eased(0, 100, 50%) = 50.0
-T dbg line 3: eased(50, 100, 50%) = 75.0
-T dbg line 4: eased(0, 100, 100%) = 100.0
-T dbg line 5: eased(100, 0, 50%) = 50.0
-T
-C book/making-it-feel-alive.md:L7049
-E 1
-N 1
-H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
-T ok each cue is a tick older
-T FAIL a cue that reaches 20 is gone
-T   line 22: assertion failed
-T     assert aged([Cue{mark: "pop", age: 19}]) == []
-T     values:
-T       [Cue{mark: "pop", age: 19}]
-T         = [Cue{age: 19, mark: "pop"}]
-T       aged([Cue{mark: "pop", age: 19}])
-T         = [Cue{age: 20, mark: "pop"}]
-T ok no cues stay no cues
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/making-it-feel-alive.md:L7122
-E 1
-N 1
-H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
-T ok from 0, a quarter of the way to 100 is 25
-T FAIL from 80, a quarter of the way to 100 is 85
-T   line 12: assertion failed
-T     assert eased(80, 100, 25%) == 85
-T     values:
-T       eased(80, 100, 25%)
-T         = 105.0
-T FAIL a number already there stays there
-T   line 16: assertion failed
-T     assert eased(100, 100, 25%) == 100
-T     values:
-T       eased(100, 100, 25%)
-T         = 125.0
-T test result: FAILED. 1 passed, 2 failed
-T
-C book/making-it-feel-alive.md:L7176
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
 C book/many-shapes.md:L118
 E 0
 N 0
@@ -1762,7 +1762,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/maybe-nothing.md:L21
+C book/maybe-nothing.md:L20
 E 0
 N 1
 H fe7c910be7707f10b764c7fd219d069eeb666d0c71be45baacc65f0e11ce9bf5
@@ -1787,7 +1787,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 19 passed, 0 failed
 T
-C book/maybe-nothing.md:L3418
+C book/maybe-nothing.md:L5308
 E 0
 N 0
 H fbf82941a2f4a6f8ea93abfa558f88a825b2093ce9c3a74654f3bf174b37f434
@@ -1800,7 +1800,7 @@ T dbg line 14: String.to_int("forty") = None
 T Next year you will be 42
 T "forty" is not a number
 T
-C book/maybe-nothing.md:L3480
+C book/maybe-nothing.md:L5370
 E 0
 N 0
 H d3798a4a691eb5437cade381f4571ab79bdefd2d3392da7b6f251e8a629d765e
@@ -1810,7 +1810,7 @@ T dbg line 6: String.to_int("twelve") = None
 T dbg line 7: doubled(String.to_int("21")) = 42
 T dbg line 8: doubled(String.to_int("twelve")) = 0
 T
-C book/maybe-nothing.md:L3520
+C book/maybe-nothing.md:L5410
 E 1
 N 1
 H bda053f5aad92fb117b224c19d79d98da11ac08fb4e8444a46f63beaffecef1e
@@ -1823,7 +1823,7 @@ T       hearts("lots")
 T         = 0
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/maybe-nothing.md:L3578
+C book/maybe-nothing.md:L5468
 E 1
 N 1
 H a08e8081e805b9f34fcce5cfb55d776d3ccf0619af553178c9576e6412824d9b
@@ -1842,7 +1842,7 @@ T         = Some(Place{x: 30.0, y: 10.0})
 T ok none to find
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/maybe-nothing.md:L3650
+C book/maybe-nothing.md:L5540
 E 1
 N 1
 H 2c7db1e0a2b2889862c419c57033de579e23b8d8c1d29119acda6a573f94f530
@@ -1871,7 +1871,81 @@ T         = Some(Place{x: 300.0, y: 0.0})
 T ok no crab at all
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/money.md:L19
+C book/money.md:L11724
+E 0
+N 0
+H bf6aaf790bd771789b7c18d0f0d5412647d47c933d13d3ccf5497c1071243df0
+T Notebook........3.49
+T Pencils.........1.99
+T Backpack.......24.99
+T Subtotal.......30.47
+T 15% off........-4.57
+T Tax 8.25%.......2.14
+T Total..........28.04
+T
+C book/money.md:L11781
+E 0
+N 0
+H 3ac150e65492302ea7fdcff495a9cd759ce08fb977395c02c45413e7d3f9730b
+T dbg line 3: price + 1 = 3.50d
+T dbg line 4: price * 2 = 5.00d
+T dbg line 5: price * 15% = 0.3750d
+T dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
+T dbg line 7: price == 2.5 = True
+T
+C book/money.md:L11812
+E 1
+N 1
+H 4547ec2ab57c1d81a220e84e933cf4a1cb89d9ad458284c6117917aca0eaa910
+T ok one apple
+T FAIL three apples
+T   line 12: assertion failed
+T     assert cost(3, 0.10) == 0.30
+T     values:
+T       cost(3, 0.10)
+T         = 0.30000000000000004
+T ok no apples
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/money.md:L11866
+E 1
+N 1
+H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
+T ok a quarter off
+T FAIL a third off
+T   line 12: assertion failed
+T     assert sale(9.99, 33%) == 6.69
+T     values:
+T       sale(9.99, 33%)
+T         = 6.6933d
+T FAIL the price is written with two places
+T   line 16: assertion failed
+T     assert "${sale(10.00, 25%)}" == "7.50"
+T     values:
+T       "${sale(10.00, 25%)}"
+T         = "7.5000"
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L11920
+E 1
+N 1
+H 7b13f7684cb23b9cda01e90fc47da32f54533298493d09d0d093c58b3885d029
+T ok this year
+T FAIL next year
+T   line 13: assertion failed
+T     assert later(20.00, 1) == 22.00
+T     values:
+T       later(20.00, 1)
+T         = 2.00d
+T FAIL in two years
+T   line 17: assertion failed
+T     assert later(20.00, 2) == 24.20
+T     values:
+T       later(20.00, 2)
+T         = 0.20d
+T test result: FAILED. 1 passed, 2 failed
+T
+C book/money.md:L18
 E 0
 N 1
 H 2889834f72f572fa06acc03e7e86782df9ba0fab56e2736fe2cfc4e8143c1c60
@@ -1922,7 +1996,7 @@ T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
 T test result: ok. 45 passed, 0 failed
 T
-C book/money.md:L2205
+C book/money.md:L2204
 E 0
 N 0
 H 5657214b47cfe4e9442fa22163e4858be4a2d4ae276ca04869d3899a80bc4552
@@ -1930,80 +2004,6 @@ T dbg line 3: dime + 0.20 = 0.30000000000000004
 T dbg line 4: dime + 0.70 >= 0.80 = False
 T dbg line 7: exact + 0.20 = 0.30d
 T dbg line 8: exact + 0.70 >= 0.80 = True
-T
-C book/money.md:L6209
-E 0
-N 0
-H bf6aaf790bd771789b7c18d0f0d5412647d47c933d13d3ccf5497c1071243df0
-T Notebook........3.49
-T Pencils.........1.99
-T Backpack.......24.99
-T Subtotal.......30.47
-T 15% off........-4.57
-T Tax 8.25%.......2.14
-T Total..........28.04
-T
-C book/money.md:L6266
-E 0
-N 0
-H 3ac150e65492302ea7fdcff495a9cd759ce08fb977395c02c45413e7d3f9730b
-T dbg line 3: price + 1 = 3.50d
-T dbg line 4: price * 2 = 5.00d
-T dbg line 5: price * 15% = 0.3750d
-T dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
-T dbg line 7: price == 2.5 = True
-T
-C book/money.md:L6297
-E 1
-N 1
-H 4547ec2ab57c1d81a220e84e933cf4a1cb89d9ad458284c6117917aca0eaa910
-T ok one apple
-T FAIL three apples
-T   line 12: assertion failed
-T     assert cost(3, 0.10) == 0.30
-T     values:
-T       cost(3, 0.10)
-T         = 0.30000000000000004
-T ok no apples
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/money.md:L6351
-E 1
-N 1
-H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
-T ok a quarter off
-T FAIL a third off
-T   line 12: assertion failed
-T     assert sale(9.99, 33%) == 6.69
-T     values:
-T       sale(9.99, 33%)
-T         = 6.6933d
-T FAIL the price is written with two places
-T   line 16: assertion failed
-T     assert "${sale(10.00, 25%)}" == "7.50"
-T     values:
-T       "${sale(10.00, 25%)}"
-T         = "7.5000"
-T test result: FAILED. 1 passed, 2 failed
-T
-C book/money.md:L6405
-E 1
-N 1
-H 7b13f7684cb23b9cda01e90fc47da32f54533298493d09d0d093c58b3885d029
-T ok this year
-T FAIL next year
-T   line 13: assertion failed
-T     assert later(20.00, 1) == 22.00
-T     values:
-T       later(20.00, 1)
-T         = 2.00d
-T FAIL in two years
-T   line 17: assertion failed
-T     assert later(20.00, 2) == 24.20
-T     values:
-T       later(20.00, 2)
-T         = 0.20d
-T test result: FAILED. 1 passed, 2 failed
 T
 C book/more-than-one-file.md:L1024
 E 0
@@ -2187,7 +2187,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/one-shot-or-none.md:L18
+C book/one-shot-or-none.md:L17
 E 0
 N 1
 H b285f048961f3f8638c1e83ca4b8855f1a5f7ee64fa9783a0246daf820dacfbb
@@ -2214,7 +2214,7 @@ T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T test result: ok. 21 passed, 0 failed
 T
-C book/one-shot-or-none.md:L4099
+C book/one-shot-or-none.md:L7301
 E 0
 N 0
 H 324c1e8db003f1748a6305708a37eb272bdb169f38f8818b97f800e22af3b56a
@@ -2223,7 +2223,7 @@ T dbg line 3: next_year("forty") = None
 T dbg line 8: called(line) = Some("Ada, your order is ready")
 T dbg line 9: called(nobody) = None
 T
-C book/one-shot-or-none.md:L4137
+C book/one-shot-or-none.md:L7339
 E 0
 N 0
 H 5095b919645051249d9591ced3023caa35ea4aaa45061a99dac91f518f12bb12
@@ -2232,7 +2232,7 @@ T dbg line 3: Option.map(String.to_int("O"), fn n -> n + 5) = None
 T dbg line 4: Option.map(Iter.first([3, 1, 2]), fn n -> n * 10) = Some(30)
 T dbg line 5: Option.map(Iter.first([3, 1, 2]), fn n -> n > 5) = Some(False)
 T
-C book/one-shot-or-none.md:L4167
+C book/one-shot-or-none.md:L7369
 E 1
 N 1
 H 960a44816a9ddccbe6503fcb8e7da8642151b8b8750b4590be192530725166ea
@@ -2245,7 +2245,7 @@ T         = Some(4)
 T ok an empty list has no first number
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/one-shot-or-none.md:L4213
+C book/one-shot-or-none.md:L7415
 E 1
 N 1
 H 310d1df1110501fa3b28d4653012f4080b99a3efe2da050880c2689ce0acb00f
@@ -2261,7 +2261,7 @@ T       risen(Some(Bubble{x: 5, y: 95}))
 T         = Some(Bubble{x: 5.0, y: 105.0})
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-shot-or-none.md:L4288
+C book/one-shot-or-none.md:L7490
 E 1
 N 1
 H 63340ca5f9b9dd3aa01e0bdc2b536631d5207806763fe343e74daa6f6989f48f
@@ -2372,7 +2372,7 @@ T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T test result: ok. 17 passed, 0 failed
 T
-C book/text-is-data-too.md:L3704
+C book/text-is-data-too.md:L6094
 E 0
 N 0
 H 9c49155b32c4ecf37c77699cc633a15d42009334d5a9174498e1abeba931d559
@@ -2381,7 +2381,7 @@ T ADA.......12   1:05
 T GRACE......7  10:00
 T LINUS....104   0:09
 T
-C book/text-is-data-too.md:L3759
+C book/text-is-data-too.md:L6149
 E 0
 N 0
 H 18ee205e9bd0b72a5b21a09b26485eeb3b2927ad8f20bf5c3c406d67fb5c8416
@@ -2390,7 +2390,7 @@ T dbg line 5: String.words(kinds) = ["crab", "shark", "narwhal"]
 T dbg line 6: Iter.count(String.words(kinds)) = 3
 T dbg line 14: names = "Crab, Shark, Narwhal"
 T
-C book/text-is-data-too.md:L3797
+C book/text-is-data-too.md:L6187
 E 0
 N 0
 H d67260db64eadc32db7d48943b8b12273b8ee8e4fa1130ca0a3aa587a17f6981
@@ -2401,7 +2401,7 @@ T dbg line 5: String.pad_start("7", 3, "0") = "007"
 T dbg line 6: String.length(String.trim("  crab  ")) = 4
 T dbg line 7: String.pad_end("narwhal", 4, ".") = "narwhal"
 T
-C book/text-is-data-too.md:L3829
+C book/text-is-data-too.md:L6219
 E 1
 N 1
 H 0b9a16476924f1640e833f73134090af3e1eb57a2b4334a3996477fd5bbdd2e3
@@ -2419,7 +2419,7 @@ T       banner("Game over")
 T         = "Game over!"
 T test result: FAILED. 0 passed, 2 failed
 T
-C book/text-is-data-too.md:L3874
+C book/text-is-data-too.md:L6264
 E 1
 N 1
 H 578aaafeef2b1c9ed24f1509ceeb1514036948f9da636016af3d388e4d0307d7
@@ -2433,7 +2433,7 @@ T         = "  pearl  the narwhal"
 T ok all capitals
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/text-is-data-too.md:L3931
+C book/text-is-data-too.md:L6321
 E 1
 N 1
 H e9d475596366e8cb6f622e2dc4fc55232600f252cdec6653d9b706dcf2e3427c
@@ -2487,7 +2487,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/types-that-rule-things-out.md:L17
+C book/types-that-rule-things-out.md:L16
 E 0
 N 1
 H bb4dac35c56503842c282c36ed748c59b34a22e5a08dd482eb13f1d72c8bb2fe
@@ -2534,7 +2534,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T test result: ok. 41 passed, 0 failed
 T
-C book/types-that-rule-things-out.md:L2419
+C book/types-that-rule-things-out.md:L7813
 E 0
 N 0
 H d782fecd13806b1cd9079f515cd04d97088a21827cb086e2cf21a790136156e4
@@ -2543,7 +2543,7 @@ T dbg line 9: lucky + 1 = 7
 T dbg line 10: Roll.option_from(4) = Some(4)
 T dbg line 11: Roll.option_from(7) = None
 T
-C book/types-that-rule-things-out.md:L4280
+C book/types-that-rule-things-out.md:L9674
 E 0
 N 0
 H 5bd0f01733372868cd2ad4a4a06ad1bf7413b9be666d1f6bbf21db2433737aeb
@@ -2555,7 +2555,7 @@ T 13 is not a month
 T 0 is not a month
 T June is not a month
 T
-C book/types-that-rule-things-out.md:L4338
+C book/types-that-rule-things-out.md:L9732
 E 0
 N 0
 H 160d803d9cedd518463d53ade0fed5f4cdc9f858fc04594e5de0e498dc06f2ee
@@ -2565,7 +2565,7 @@ T dbg line 4: NonNegativeInt.option_from(0) = Some(0)
 T dbg line 5: NonZeroInt.option_from(-2) = Some(-2)
 T dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
 T
-C book/types-that-rule-things-out.md:L4368
+C book/types-that-rule-things-out.md:L9762
 E 1
 N 1
 H 0f81dfedd44f1ff96d9fbb83b8506d497afc705965c2e6394254eabb3bad379c
@@ -2576,7 +2576,7 @@ T     assert players("0") is None
 T ok minus one and words are no number of players
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/types-that-rule-things-out.md:L4426
+C book/types-that-rule-things-out.md:L9820
 E 1
 N 1
 H a764aec0d63e6595e2abfe65f0a6a06f075ac1dfc5747bfde49017ad4012328c
@@ -2590,7 +2590,7 @@ T         = None
 T ok there is no rank 0 or 14
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/wave-after-wave.md:L19
+C book/wave-after-wave.md:L18
 E 0
 N 1
 H 688b5a5ca2dc4a5076028a1516c4709d5f1ef2acde56358def3b69003636a6f4
@@ -2618,7 +2618,7 @@ T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T test result: ok. 22 passed, 0 failed
 T
-C book/wave-after-wave.md:L4466
+C book/wave-after-wave.md:L8359
 E 0
 N 0
 H 01d886bc546a09529d0d731d40fa157236fc8655fdf6294c20cf56923cbf7172
@@ -2631,7 +2631,7 @@ T dbg line 16: next(.OnItsWay(3)) = OnItsWay(2)
 T dbg line 17: next(.OnItsWay(1)) = Delivered
 T dbg line 18: next(.Delivered) = Delivered
 T
-C book/wave-after-wave.md:L4528
+C book/wave-after-wave.md:L8421
 E 0
 N 0
 H 2f67c6d5556665e5fbf59e1a2c0b4aa7d8ce4cd20853d403d8a40ca0daf0fe5b
@@ -2640,7 +2640,7 @@ T dbg line 9: score(.Ring(4)) = 20
 T dbg line 10: score(.Ring(9)) = 1
 T dbg line 11: score(.Miss) = 0
 T
-C book/wave-after-wave.md:L4570
+C book/wave-after-wave.md:L8463
 E 1
 N 1
 H ff94c932a32d5bc1d33463323722b8c7cca43d539cbc00035b4f9e4a4869440d
@@ -2655,7 +2655,7 @@ T       says(.Hungry(3))
 T         = "I want treats"
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/wave-after-wave.md:L4635
+C book/wave-after-wave.md:L8528
 E 1
 N 1
 H 56a41c89a21cdf025641960665902f0d0f7fd2dd8fe527a9ff1260d67aaae3bb
@@ -2669,7 +2669,7 @@ T         = Counting(0)
 T ok a ringing timer keeps ringing
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/wave-after-wave.md:L4709
+C book/wave-after-wave.md:L8602
 E 1
 N 1
 H 5fefaf006be1b4f9a28360b3a95c7febdd0bf1881e2f31bdc8fc4ed05082d607
@@ -2683,7 +2683,72 @@ T         = "in 1 days"
 T ok later
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/what-you-own.md:L20
+C book/what-you-own.md:L12143
+E 0
+N 0
+H a552efbe05fd84e160234468f6d433e3fbcf42b6b3b6e5fe1a84609c646bc4e7
+T extra cheese, 1.50: 1 more cheese
+T hot peppers, 1.00: 2 hotter
+T chili oil, 0.50: 1 hotter
+T mushrooms, 1.25: no change
+T With all four: heat 3, cheese 2, 12.25
+T
+C book/what-you-own.md:L12228
+E 0
+N 0
+H 9a5c9d8b78d3f7b8215990b61127235484739da7e758083ccd3ca2969be80e71
+T dbg line 23: Bonus.applied(.Points(5), start) = Score{points: 15, stars: 0}
+T dbg line 24: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{points: 30, stars: 0}
+T dbg line 25: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
+T dbg line 26: Bonus.applied(.Star, start).points = 10
+T
+C book/what-you-own.md:L12275
+E 1
+N 1
+H 7a309db941445a12b2306acc3f5b6c5cff9b93a28335faaf3f9c435c33e82f50
+T FAIL a potion of 2 adds 2 hearts
+T   line 23: assertion failed
+T     assert Effect.applied(.Heal(2), hero).hearts == 5
+T     values:
+T       .Heal(2)
+T         = Heal(2)
+T       hero
+T         = Hero{hearts: 3, speed: 1.0}
+T       Effect.applied(.Heal(2), hero).hearts
+T         = 2
+T ok boots make the hero half again as fast
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-you-own.md:L12354
+E 1
+N 1
+H 4613d1a802c8dc751cdcc7acbbb3a7c3b383fee60b2262aaa17900b398eb0441
+T ok lemonade is on the menu
+T FAIL cocoa is on the menu, and warms you by 3
+T   line 28: pattern did not match
+T     assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
+T     actual: None
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-you-own.md:L12439
+E 1
+N 1
+H 90c24487887262b4d15a6731430bcc6fc71d37bd520351cee950e6badf29712b
+T FAIL a purse of 5 gives 5 gold
+T   line 30: assertion failed
+T     assert Effect.applied(.Richer(5), hero).gold == 15
+T     values:
+T       .Richer(5)
+T         = Richer(5)
+T       hero
+T         = Hero{gold: 10, hearts: 3}
+T       Effect.applied(.Richer(5), hero).gold
+T         = 10
+T ok a potion still heals
+T ok each effect says what it does
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/what-you-own.md:L19
 E 0
 N 1
 H 9df2fab29ccdcb36253d6bec86fb5c125bbc723a8fae9f07690176be10cd2b68
@@ -2734,71 +2799,6 @@ T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
 T test result: ok. 46 passed, 0 failed
-T
-C book/what-you-own.md:L6478
-E 0
-N 0
-H a552efbe05fd84e160234468f6d433e3fbcf42b6b3b6e5fe1a84609c646bc4e7
-T extra cheese, 1.50: 1 more cheese
-T hot peppers, 1.00: 2 hotter
-T chili oil, 0.50: 1 hotter
-T mushrooms, 1.25: no change
-T With all four: heat 3, cheese 2, 12.25
-T
-C book/what-you-own.md:L6563
-E 0
-N 0
-H 9a5c9d8b78d3f7b8215990b61127235484739da7e758083ccd3ca2969be80e71
-T dbg line 23: Bonus.applied(.Points(5), start) = Score{points: 15, stars: 0}
-T dbg line 24: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{points: 30, stars: 0}
-T dbg line 25: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
-T dbg line 26: Bonus.applied(.Star, start).points = 10
-T
-C book/what-you-own.md:L6610
-E 1
-N 1
-H 7a309db941445a12b2306acc3f5b6c5cff9b93a28335faaf3f9c435c33e82f50
-T FAIL a potion of 2 adds 2 hearts
-T   line 23: assertion failed
-T     assert Effect.applied(.Heal(2), hero).hearts == 5
-T     values:
-T       .Heal(2)
-T         = Heal(2)
-T       hero
-T         = Hero{hearts: 3, speed: 1.0}
-T       Effect.applied(.Heal(2), hero).hearts
-T         = 2
-T ok boots make the hero half again as fast
-T test result: FAILED. 1 passed, 1 failed
-T
-C book/what-you-own.md:L6689
-E 1
-N 1
-H 4613d1a802c8dc751cdcc7acbbb3a7c3b383fee60b2262aaa17900b398eb0441
-T ok lemonade is on the menu
-T FAIL cocoa is on the menu, and warms you by 3
-T   line 28: pattern did not match
-T     assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
-T     actual: None
-T test result: FAILED. 1 passed, 1 failed
-T
-C book/what-you-own.md:L6774
-E 1
-N 1
-H 90c24487887262b4d15a6731430bcc6fc71d37bd520351cee950e6badf29712b
-T FAIL a purse of 5 gives 5 gold
-T   line 30: assertion failed
-T     assert Effect.applied(.Richer(5), hero).gold == 15
-T     values:
-T       .Richer(5)
-T         = Richer(5)
-T       hero
-T         = Hero{gold: 10, hearts: 3}
-T       Effect.applied(.Richer(5), hero).gold
-T         = 10
-T ok a potion still heals
-T ok each effect says what it does
-T test result: FAILED. 2 passed, 1 failed
 T
 C book/words.md:L100
 E 0

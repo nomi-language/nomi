@@ -3608,8 +3608,11 @@ health. Change the parts of `Enemy`, and add `new` below them:
     end
 ```
 
-The last line of `arriving` becomes `Enemy.new(edge, kind)`. Then add
-`hit` and `beaten?` below `touching?`:
+The last line of `arriving` becomes `Enemy.new(edge, kind)`. The tests
+that build an enemy with `Enemy{place: ..., kind: ...}` no longer
+compile, since an enemy has four parts now: change each to
+`Enemy.new(...)` with the same place and kind. Then add `hit` and
+`beaten?` below `touching?`:
 
 ```nomi
     fn hit(enemy: Enemy, hits: Int) -> Enemy
