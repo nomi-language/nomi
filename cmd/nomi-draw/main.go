@@ -8,10 +8,11 @@ import (
 )
 
 func main() {
-	// A collection here marks a few megabytes in about 6 ms, and a game
-	// allocates about 35 MB a second as it draws. At the default of 100
-	// that is eight collections a second, and one in ten frames comes a
-	// tick late; at 400 it is two, for a heap of about 25 MB.
+	// A collection here marks a few megabytes in about 6 ms, and the
+	// book's last game allocates about 12 MB a second as it draws. Each
+	// collection can push a frame a tick late, so it collects at four
+	// times its live heap, under once a second, for a heap of about
+	// 25 MB.
 	debug.SetGCPercent(400)
 	js.Global().Set("nomiDrawRunner", js.ValueOf(map[string]any{
 		"draw":  js.FuncOf(draw),

@@ -294,7 +294,7 @@ function handleOne(msg) {
   }
   if (msg.op === "still") {
     // A block that draws shows its recorded first frame until the reader
-    // runs it, drawn as the program draws it (nomiStill). The worker keeps
+    // runs it, drawn as the program draws it (the runner's still). The worker keeps
     // the canvas, by the page's key for its picture, so that it is not
     // collected while the page shows it, and draws the frame again when
     // the browser gives the canvas back a drawing context it had taken
