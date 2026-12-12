@@ -40,9 +40,10 @@ type Binding struct {
 	// text, and a cancellation unwind (rt.TimerSleep in a canceled task) must
 	// keep unwinding the task. Set too on the Funcs rows that trap: on a
 	// value past a range (std/random's range checks, a TLS cipher suite
-	// past 16 bits), and std/calendar's zoned civil shifts on a broken
-	// invariant (a DateTime's zone loads); unset on the other Funcs rows,
-	// whose adapters recover.
+	// past 16 bits), std/calendar's zoned civil shifts on a broken
+	// invariant (a DateTime's zone loads), and std/canvas/host's `present`
+	// with no display; unset on the other Funcs rows, whose adapters
+	// recover.
 	PanicsPropagate bool
 	// Class is the effect the function needs from the target it runs on
 	// (ClassFiles), or "" for one every target has. `nomi build` refuses a
@@ -399,6 +400,8 @@ func Funcs() []Binding {
 		{Name: "String.lowercase_in", Fn: stdstrings.HostLowercaseIn, Pure: true},
 		{Name: "String.uppercase_in", Fn: stdstrings.HostUppercaseIn, Pure: true},
 		{Name: "strings.join_list_raw", Fn: stdformat.HostJoinList, Pure: true},
+		// A frame drawn on the display the machine's host gave it.
+		{Name: "canvas/host.present", Fn: stdcanvas.Present, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 	}
 }
 
@@ -922,8 +925,8 @@ func RtFuncs() []Binding {
 		{Name: "terminal/host.leave_raw", Fn: stdterminal.LeaveRaw, World: Outside},
 		{Name: "terminal/host.read_byte", Fn: stdterminal.ReadByte, World: Outside},
 		// std/canvas's crossings draw on the display the machine's host
-		// gave it, and wait for its ticks.
-		{Name: "canvas/host.present", Fn: stdcanvas.Present, Class: ClassDisplay, World: Outside},
+		// gave it, and wait for its ticks. `present` takes std::picture's
+		// steps as stdcanvas.Step values, so it is a Funcs row.
 		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, Class: ClassDisplay, World: Outside},
 		{Name: "process/host.start", Fn: stdprocess.Start, Class: ClassProcesses, World: Outside},
 		{Name: "process/host.child_stdin", Fn: stdprocess.Stdin, World: Inside, Held: true},

@@ -12,8 +12,10 @@
 //     handle and so cannot be RtFuncs rows, and the locale-aware formatting
 //     and parsing behind `Int.format`, `Float.format`, `Decimal.format` and
 //     `String.join_list` (internal/stdformat), which read the program's CLDR
-//     data. The VM calls them through generated adapters
-//     (internal/stdlibadapters).
+//     data, and std/canvas/host's `present`, which takes a frame's steps
+//     as internal/stdcanvas's Step, the Go form of std::picture's `Step`
+//     enum (internal/stdcanvas package doc, "How a frame crosses"). The VM
+//     calls them through generated adapters (internal/stdlibadapters).
 //   - RtFuncs: the functions over rt values the VM reaches for std's scalar,
 //     text, byte, checksum, JSON, Decimal and concurrency primitives, most
 //     of them rt's own, and std/hash's digests (internal/stdhash, outside rt

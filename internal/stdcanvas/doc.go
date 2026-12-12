@@ -27,33 +27,30 @@
 //
 // # How a frame crosses
 //
-// std::picture declares Step, Paint and Outline, and std::canvas Stage and
-// Input, in Nomi, in modules lowered once for the process, so no Go type is
-// theirs at the host boundary. std::canvas's `show` flattens its picture
-// with `picture.steps`, and the frame crosses as numbers, as
-// std/signatures' keys cross as codes: its stage's width and height, then
-// each step's code and its fields (Op, and reader.step for each code's
-// fields; a polygon's or a curve's points cross as their count and then
-// each x and y, and a fill or an outline as 1 and its numbers, or 0 and
-// zeros for none), and the words of its text steps in order. The numbers are one list of
-// Ints. An Int (a color's part, a polygon's count of points) crosses as
-// itself, and a Float (every length, place and angle, Scale's wide and
-// tall, Opacity's amount) as its IEEE 754 bits, which std::canvas writes with
-// `Float.to_bits` and reader.float reads back with math.Float64frombits, so
-// it arrives exact. This package reads them back into a Frame. The
-// codes are std/canvas.nomi's `step_codes`, held to this package's reading
-// by vmhost's display tests, which present one step of every kind. An
+// std::canvas's `show` flattens its picture with `picture.steps` and hands
+// the list of steps to `present` as it is, with the stage's width and
+// height. The adapter internal/hostgen generates for the row reads the
+// list into a []Step sized from its length, one Step per element, with no
+// second encoding: Step is std::picture's `Step` in the form the generator
+// reads an enum into, a Go struct whose first field, Op, is the variant's
+// tag (its place in the declaration, from 1) and whose other fields are
+// the variants' fields by name, shared where two variants name the same
+// one. A Float field is read from the record unboxed, a fill or an
+// outline as a *Paint or *Outline, nil for None, a Paint's parts as the
+// Ints Nomi holds, and a polygon's or a curve's points as Points. The
+// generator holds Op to the declaration's order
+// (internal/hostgen's TestTaggedLayoutMatchesRtTagConstants), and refuses a
+// Go field no variant names, or a variant's field with no Go field. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
 // in order, after whether the display is still open, with the keys as a
 // list of names, which std::canvas collects into a Set, and the pointer's
 // place as two Floats, unrounded.
 //
 // One table, fields, names each variant's fields in the order `Step`
-// declares them and says where a Step keeps each. The crossing's reader
-// follows it, and so does a step's text form: Step.Text writes the `Step`
-// value as Nomi writes it, and ParseFrame reads a frame's text back. A
-// frame's text is its stage on the first line, as Nomi writes the `Stage`
-// value, then one step per line. The tour records a block's first frame as
+// declares them and says where a Step keeps each. A step's text form
+// follows it: Step.Text writes the `Step` value as Nomi writes it, and
+// ParseFrame reads a frame's text back. A frame's text is its stage on the
+// first line, as Nomi writes the `Stage` value, then one step per line. The tour records a block's first frame as
 // that text, shapes the block's picture to its stage, and draws it from
 // there before the block runs (cmd/nomi-draw's still).
 //
