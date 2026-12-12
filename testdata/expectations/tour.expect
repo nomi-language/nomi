@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 647
-declared-cases 293
+records 648
+declared-cases 294
 failing 68
 C app-fields.md:L105
 E 0
@@ -1619,7 +1619,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/making-it-feel-alive.md:L13689
+C book/making-it-feel-alive.md:L13688
 E 0
 N 0
 H 6124cbd01fa53489aecc78a3eafe9e3e99eb45fa4a1bdfc8fea1089064871b8f
@@ -1635,7 +1635,7 @@ T 8: 90.0, 10.0 to go
 T 9: 92.5, 7.5 to go
 T 10: 94.4, 5.6 to go
 T
-C book/making-it-feel-alive.md:L13734
+C book/making-it-feel-alive.md:L13733
 E 0
 N 0
 H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
@@ -1644,7 +1644,7 @@ T dbg line 3: eased(50, 100, 50%) = 75.0
 T dbg line 4: eased(0, 100, 100%) = 100.0
 T dbg line 5: eased(100, 0, 50%) = 50.0
 T
-C book/making-it-feel-alive.md:L13766
+C book/making-it-feel-alive.md:L13765
 E 1
 N 1
 H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
@@ -1660,7 +1660,7 @@ T         = [Cue{age: 20, mark: "pop"}]
 T ok no cues stay no cues
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/making-it-feel-alive.md:L13839
+C book/making-it-feel-alive.md:L13838
 E 1
 N 1
 H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
@@ -1679,12 +1679,12 @@ T       eased(100, 100, 25%)
 T         = 125.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/making-it-feel-alive.md:L13893
+C book/making-it-feel-alive.md:L13892
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/making-it-feel-alive.md:L21
+C book/making-it-feel-alive.md:L20
 E 0
 N 1
 H 48fd5093719f5d0380f0f407c62df6ab8f973ada036636054d94ac908eaf0fd2
@@ -2458,6 +2458,65 @@ T         = "jellyfish.105"
 T       String.length(row("jellyfish", 105))
 T         = 13
 T test result: FAILED. 0 passed, 3 failed
+T
+C book/the-finished-game.md:L20
+E 0
+N 1
+H aee293d5416fff30b3ea9feab3b81f71b76a8a19399d24b106f8440d1e9abff5
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok an enemy grows a tick older each step
+T ok a shark right of the narwhal rolls over, a quarter of the way each step
+T ok an enemy near the narwhal opens up a quarter of the way each step
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok a cue ages each tick, and one at the end of its life is gone
+T ok a beaten enemy leaves a pop where it was
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok each effect changes one thing about the narwhal
+T ok an effect says what it does
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the lean eases toward a turn and back to 0
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 53 passed, 0 failed
 T
 C book/time-is-a-number.md:L16
 E 0
