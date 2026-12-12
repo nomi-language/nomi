@@ -1,0 +1,337 @@
+//# Musical pitch. A `Pitch` is how high a sound is, held as its frequency
+//# in hertz: build one from hertz (`Pitch.hertz(440)`), from a note and an
+//# octave (`Pitch.note(.A, 4)`) or with the literal (`Pitch"A4"`,
+//# `Pitch"C#5"`, `Pitch"Bb3"`, `Pitch"440hz"`), and read it with
+//# `Pitch.as_hertz`. `std::sound` makes sounds of pitches.
+//#
+//# Notes are tuned in twelve-tone equal temperament, with A4 at 440 hertz:
+//# each semitone is the twelfth root of 2 above the one below it, so an
+//# octave doubles the hertz. C4 is middle C, and an octave's number goes up
+//# at each C, so B3 is the semitone below C4.
+
+import
+    comparable.Comparable
+    debug.Debug
+    display.Display
+    equatable.Equatable
+    float.Float
+    int.Int
+    iter.Iter
+    lists.List
+    literals.{Fragment, Literal}
+    localize.NumberParseError
+    option.Option.{self, None, Some}
+    results.Result.{self, Err, Ok}
+    strings.String
+end
+
+/// The twelve notes of an octave, from C up. A sharp is the semitone above
+/// its letter: `CSharp` is C♯, which is also D♭.
+//! assert Pitch.note(.CSharp, 4) == Pitch"Db4"
+//! assert Pitch.note(.B, 3) < Pitch.note(.C, 4)
+//
+pub enum Note
+    C
+    CSharp
+    D
+    DSharp
+    E
+    F
+    FSharp
+    G
+    GSharp
+    A
+    ASharp
+    B
+end
+
+derive Equatable for Note
+derive Debug for Note
+
+/// How high a sound is, as its frequency in hertz. Build one with
+/// `Pitch.hertz`, `Pitch.note` or a literal (`Pitch"A4"`, `Pitch"440hz"`),
+/// read it with `Pitch.as_hertz`, move it with `Pitch.transposed`, and
+/// compare two with `==`, `<` and the rest of `Comparable`, which compare
+/// their hertz.
+//! assert Pitch"A4" == Pitch.hertz(440)
+//! assert Pitch"C4" < Pitch"A4"
+//! assert Pitch.as_hertz(Pitch"A5") == 880.0
+//
+pub opaque type Pitch Float
+    /// The pitch of `n` hertz.
+    //! assert Pitch.as_hertz(Pitch.hertz(261.5)) == 261.5
+    //! assert Pitch.hertz(440) == Pitch"A4"
+    //
+    pub fn hertz(n: Float) -> Pitch
+        Pitch(n)
+    end
+
+    /// The pitch's frequency in hertz.
+    //! assert Pitch.as_hertz(Pitch"A4") == 440.0
+    //! assert Pitch.as_hertz(Pitch"A3") == 220.0
+    //
+    pub fn as_hertz(Pitch(hz)) -> Float
+        hz
+    end
+
+    /// The pitch of `note` in `octave`, in twelve-tone equal temperament
+    /// with A4 at 440 hertz. C4 is middle C, about 261.63 hertz.
+    //! assert Pitch.as_hertz(Pitch.note(.A, 4)) == 440.0
+    //! assert Pitch.as_hertz(Pitch.note(.A, 5)) == 880.0
+    //! assert Pitch.note(.C, 4) == Pitch"C4"
+    //! assert Float.round(Pitch.as_hertz(Pitch.note(.C, 4)), 2) == 261.63
+    //
+    pub fn note(note: Note, octave: Int) -> Pitch
+        from_semitones((octave - 4) * 12 + semitone(note) - 9)
+    end
+
+    /// The pitch `semitones` higher, or lower when it is negative. Twelve
+    /// semitones double the hertz. A fraction of a semitone moves it part
+    /// of the way, as a slide or a vibrato does.
+    //! assert Pitch.transposed(Pitch"A4", 12) == Pitch"A5"
+    //! assert Pitch.transposed(Pitch"A4", -12) == Pitch"A3"
+    //! assert Pitch.transposed(Pitch"A4", 0.5) < Pitch"A#4"
+    //
+    pub fn transposed(pitch: Pitch, semitones: Float) -> Pitch
+        Pitch(as_hertz(pitch) * Float.pow(2, semitones / 12))
+    end
+
+    /// Reads a pitch written as a note or as hertz. A note is its letter, `A`
+    /// to `G`, then an optional `#` for sharp or `b` for flat, then its
+    /// octave, an Int with an optional `-` (`A4`, `C#5`, `Bb3`, `C-1`). Hertz
+    /// are a number, then `hz`, with nothing between them (`440hz`,
+    /// `261.5hz`); the number is an optional `-`, digits, an optional `.`
+    /// with digits on both sides and an optional exponent, as
+    /// `String.to_float` reads it. The error says where the text stops being
+    /// that, at a position counted in grapheme clusters. A `Pitch"A4"`
+    /// literal reads its text the same way.
+    //! assert Pitch.parse("A4") == Ok(Pitch.note(.A, 4))
+    //! assert Pitch.parse("Bb3") == Ok(Pitch.note(.ASharp, 3))
+    //! assert Pitch.parse("C-1") == Ok(Pitch.note(.C, -1))
+    //! assert Pitch.parse("440hz") == Ok(Pitch.hertz(440))
+    //! assert Pitch.parse("H4") == Err(NumberParseError.Unexpected{at: 0, text: "H4"})
+    //! assert Pitch.parse("A4!") == Err(NumberParseError.Unexpected{at: 2, text: "!"})
+    //! assert Pitch.parse("A") == Err(NumberParseError.Unexpected{at: 1, text: ""})
+    //! assert Pitch.parse("440") == Err(NumberParseError.Unexpected{at: 3, text: ""})
+    //! assert Pitch.parse("") == Err(NumberParseError.Empty)
+    //
+    pub fn parse(text: String) -> Result<Pitch, NumberParseError>
+        if String.length(text) == 0 then return Err(NumberParseError.Empty)
+
+        case letter_semitone(String.take(text, 1))
+            Some(letter) -> parse_note(text, letter)
+            None         -> parse_hertz(text)
+        end
+    end
+end
+
+// The pitch `n` semitones above A4, or below it when `n` is negative.
+fn from_semitones(n: Int) -> Pitch
+    Pitch.hertz(440 * Float.pow(2, Int.to_float(n) / 12))
+end
+
+// How many semitones `note` is above C in its octave.
+fn semitone(note: Note) -> Int
+    case note
+        .C      -> 0
+        .CSharp -> 1
+        .D      -> 2
+        .DSharp -> 3
+        .E      -> 4
+        .F      -> 5
+        .FSharp -> 6
+        .G      -> 7
+        .GSharp -> 8
+        .A      -> 9
+        .ASharp -> 10
+        .B      -> 11
+    end
+end
+
+// How many semitones the note a letter names is above C, or `None` for a
+// mark that names no note.
+fn letter_semitone(mark: String) -> Option<Int>
+    case mark
+        "C" -> Some(0)
+        "D" -> Some(2)
+        "E" -> Some(4)
+        "F" -> Some(5)
+        "G" -> Some(7)
+        "A" -> Some(9)
+        "B" -> Some(11)
+        _   -> None
+    end
+end
+
+// The note `text` writes, whose letter is `letter` semitones above C.
+fn parse_note(text: String, letter: Int) -> Result<Pitch, NumberParseError>
+    (shift, start) =
+        case String.slice(text, 1, 2)
+            "#" -> (1, 2)
+            "b" -> (-1, 2)
+            _   -> (0, 1)
+        end
+
+    whole = String.length(text)
+    stop = start + run_of(String.slice(text, start, whole), "-0123456789")
+
+    if stop < whole then
+        return Err(NumberParseError.Unexpected{at: stop, text: String.slice(text, stop, whole)})
+    end
+
+    octave_text = String.slice(text, start, stop)
+
+    case String.to_int(octave_text)
+        Some(octave) -> Ok(from_semitones((octave - 4) * 12 + letter + shift - 9))
+        None         -> Err(NumberParseError.Unexpected{at: start, text: octave_text})
+    end
+end
+
+// The hertz `text` writes: a number, then `hz`.
+fn parse_hertz(text: String) -> Result<Pitch, NumberParseError>
+    stop = run_of(text, "0123456789.-+eE")
+    number = String.slice(text, 0, stop)
+    unit = String.slice(text, stop, String.length(text))
+
+    if unit != "hz" then return Err(NumberParseError.Unexpected{at: stop, text: unit})
+
+    // The number, or the mark where it should start.
+    wrong = NumberParseError.Unexpected{
+        at:   0,
+        text: if number == "" then String.take(text, 1) else number,
+    }
+
+    if String.take(number, 1) == "+" then return Err(wrong)
+
+    Some(n) = String.to_float(number) else return Err(wrong)
+
+    Ok(Pitch.hertz(n))
+end
+
+// How many marks at the start of `text` are among `marks`.
+fn run_of(text: String, marks: String) -> Int
+    text
+    |> Iter.take_while(fn mark -> String.length(mark) == 1 and String.contains?(marks, mark))
+    |> Iter.count()
+end
+
+// The note that `n` semitones above A4 is, as `Display` writes it: its
+// letter, a `#` for a sharp, and its octave.
+fn note_name(n: Int) -> String
+    above_c0 = n + 57
+    octave = Int.floor_div(above_c0, 12)
+
+    letter =
+        case Int.modulo(above_c0, 12)
+            0  -> "C"
+            1  -> "C#"
+            2  -> "D"
+            3  -> "D#"
+            4  -> "E"
+            5  -> "F"
+            6  -> "F#"
+            7  -> "G"
+            8  -> "G#"
+            9  -> "A"
+            10 -> "A#"
+            _  -> "B"
+        end
+
+    letter + Int.to_string(octave)
+end
+
+impl Literal for Pitch
+    /// `Pitch"A4"` is `Pitch.note(.A, 4)` and `Pitch"440hz"` is
+    /// `Pitch.hertz(440)`: the text as `Pitch.parse` reads it. A literal
+    /// without slots is checked when the program is checked, so a malformed
+    /// one is a compile error at the literal.
+    //! assert Pitch"A4" == Pitch.note(.A, 4)
+    //! assert Pitch"C#5" == Pitch.note(.CSharp, 5)
+    //! assert Pitch"Bb3" == Pitch.note(.ASharp, 3)
+    //! assert Pitch"440hz" == Pitch.hertz(440)
+    //
+    fn from_fragments(fragments: List<Fragment<String>>) -> Result<Pitch, NumberParseError>
+        body = Iter.reduce(fragments, "", fn acc, frag ->
+            case frag
+                .Static(s)  -> acc + s
+                .Dynamic(v) -> acc + v
+            end
+        end)
+
+        Pitch.parse(body)
+    end
+end
+
+derive Equatable for Pitch
+derive Comparable for Pitch
+
+impl Display for Pitch
+    /// The pitch as the literal reads it. A pitch whose hertz are exactly
+    /// those of a note, as `Pitch.note` computes them, is written as that
+    /// note, with a sharp for a semitone between two letters: `A4`, `C#5`,
+    /// and `A#3` for `Pitch"Bb3"`. Any other pitch is written as its hertz
+    /// and `hz`, as `Float.to_string` writes the number: `261.5hz`,
+    /// `100.0hz`. `Pitch.parse` reads either back to the same pitch.
+    //! assert Display.to_string(Pitch"A4") == "A4"
+    //! assert Display.to_string(Pitch"Bb3") == "A#3"
+    //! assert Display.to_string(Pitch.hertz(880)) == "A5"
+    //! assert Display.to_string(Pitch"261.5hz") == "261.5hz"
+    //
+    fn to_string(pitch: Pitch) -> String
+        hz = Pitch.as_hertz(pitch)
+
+        case Float.to_int(Float.round(12 * Float.log2(hz / 440)))
+            Some(n) when Pitch.as_hertz(from_semitones(n)) == hz -> note_name(n)
+            _ -> Float.to_string(hz) + "hz"
+        end
+    end
+end
+
+impl Debug for Pitch
+    // Debug renders as Display does: the literal's text.
+    //! assert Debug.inspect(Pitch"C4") == "C4"
+    //
+    fn inspect(pitch: Pitch) -> String
+        Display.to_string(pitch)
+    end
+end
+
+test "a note's hertz"
+    assert Pitch.as_hertz(Pitch"A4") == 440.0
+    assert Pitch.as_hertz(Pitch"A5") == 880.0
+    assert Float.round(Pitch.as_hertz(Pitch"C4"), 3) == 261.626
+    assert Pitch"E#4" == Pitch"F4"
+    assert Pitch"Cb4" == Pitch"B3"
+    assert Pitch"B#3" == Pitch"C4"
+end
+
+test "twelve semitones double the hertz"
+    assert Iter.all_match?(-24..=24, fn n ->
+        low = Pitch.hertz(Int.to_float(n) * 10 + 300)
+        Pitch.as_hertz(Pitch.transposed(low, 12)) == Pitch.as_hertz(low) * 2
+    end)
+end
+
+test "every note's text reads back as the note"
+    notes: List<Note> = [.C, .CSharp, .D, .DSharp, .E, .F, .FSharp, .G, .GSharp, .A, .ASharp, .B]
+
+    assert Iter.all_match?(-1..=9, fn octave ->
+        Iter.all_match?(notes, fn note ->
+            pitch = Pitch.note(note, octave)
+            Pitch.parse(Display.to_string(pitch)) == Ok(pitch)
+        end)
+    end)
+
+    odd = Pitch.hertz(123.456)
+    assert Display.to_string(odd) == "123.456hz"
+    assert Pitch.parse(Display.to_string(odd)) == Ok(odd)
+end
+
+test "a malformed literal's text is an error where it goes wrong"
+    assert Pitch.parse("A#") == Err(NumberParseError.Unexpected{at: 2, text: ""})
+    assert Pitch.parse("A+4") == Err(NumberParseError.Unexpected{at: 1, text: "+4"})
+    assert Pitch.parse("A4-4") == Err(NumberParseError.Unexpected{at: 1, text: "4-4"})
+    assert Pitch.parse("440 hz") == Err(NumberParseError.Unexpected{at: 3, text: " hz"})
+    assert Pitch.parse("+440hz") == Err(NumberParseError.Unexpected{at: 0, text: "+440"})
+    assert Pitch.parse("hz") == Err(NumberParseError.Unexpected{at: 0, text: "h"})
+end
