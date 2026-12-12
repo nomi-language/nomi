@@ -9066,7 +9066,7 @@ glides to a stop.
 
 The narwhal swims, curls and stretches, but the crabs and sharks slide
 across the arena without moving a leg. They get the same treatment: a
-crab's legs scuttle and its pincers open when the narwhal is near, and a
+crab's legs scuttle and its claws open when the narwhal is near, and a
 shark's tail sweeps.
 
 Moving takes a clock, so each enemy gets an age, as a cue has. In
@@ -9097,7 +9097,7 @@ each row gets a fifth number, `beat`. They are drawn like this:
 Each leg turns before it moves, so it turns about where it joins the
 shell, up to 20 degrees each way, four times as fast as the narwhal's
 tail. `beat` is 1 or -1, so each leg swings the other way from its
-neighbor. The arms and eye stalks stay still, and the pincers get
+neighbor. The arms and eye stalks stay still, and the claws get
 `picture.stretch(open, open)`, where `open` is 130% when the narwhal is
 near and 100% when it is not.
 
@@ -9640,7 +9640,7 @@ end
 
 // A crab scuttles: each leg swings about where it joins the shell, and its
 // neighbors swing the other way, which is what `beat` says. The legs swing
-// four times as fast as the narwhal's tail. The pincers open when the
+// four times as fast as the narwhal's tail. The claws open when the
 // narwhal is near.
 fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
     shell =
@@ -11288,7 +11288,7 @@ range 110
 ```
 
 Press **Play**. The crabs scuttle toward the narwhal and open their
-pincers as they close in. From wave 2, the sharks sweep their tails.
+claws as they close in. From wave 2, the sharks sweep their tails.
 
 ## Change it
 
@@ -11832,7 +11832,7 @@ end
 
 // A crab scuttles: each leg swings about where it joins the shell, and its
 // neighbors swing the other way, which is what `beat` says. The legs swing
-// four times as fast as the narwhal's tail. The pincers open when the
+// four times as fast as the narwhal's tail. The claws open when the
 // narwhal is near.
 fn crab(color: picture.Color, age: Int, near?: Bool) -> Picture
     shell =
