@@ -1831,6 +1831,7 @@ const STAGE_STOP_LABEL = "Stop the program";
 // How long a still picture's program runs before its Run button reads Stop.
 const STOP_AFTER_MS = 400;
 const STAGE_PAUSE_LABEL = "Pause the program";
+const STAGE_STARTING_LABEL = "The program is starting";
 const STAGE_START_LABEL = "Play the program on its picture";
 const STAGE_PLAY_LABEL = "Let the program go on from this tick";
 const STAGE_TIME_LABEL = "The program's time, in ticks";
@@ -1888,15 +1889,21 @@ function timeControl() {
     // show draws the control at tick, its slider reaching max unless the
     // reader holds it (dragging), its button reading Pause while the
     // program goes (playing) and Play while it is held (started) or has
-    // not started. A run the reader has given a key (keyed) has no
+    // not started. From a run's start to its first frame (starting) the
+    // button reads Starting…: the page compiles the program first, which
+    // takes a second or two for a long one. A run the reader has given a key (keyed) has no
     // slider and no tick: its course is the reader's, a seek would play it again from
     // its start, and a game goes on past any span a slider reads well at.
-    show({ tick, max, playing, started, dragging, keyed }) {
+    show({ tick, max, playing, started, starting, dragging, keyed }) {
       slider.hidden = readout.hidden = keyed;
       readout.textContent = "tick " + tick;
-      button.textContent = playing ? "Pause" : "Play";
+      button.textContent = starting ? "Starting…" : playing ? "Pause" : "Play";
       button.classList.toggle("is-held", !playing);
-      button.setAttribute("aria-label", playing ? STAGE_PAUSE_LABEL : started ? STAGE_PLAY_LABEL : STAGE_START_LABEL);
+      button.classList.toggle("is-starting", starting);
+      button.setAttribute(
+        "aria-label",
+        starting ? STAGE_STARTING_LABEL : playing ? STAGE_PAUSE_LABEL : started ? STAGE_PLAY_LABEL : STAGE_START_LABEL,
+      );
       if (!dragging) {
         slider.max = String(max);
         slider.value = String(tick);
@@ -2045,11 +2052,30 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let canvas = null;
   let grid = null; // the grid over the canvas
   let shape = DEFAULT_STAGE; // the stage the canvas shows
+  // kept is the canvas of the picture shown before a run, laid over the
+  // run's own until its first frame: the page compiles the program before
+  // it draws, and through that wait the reader sees the picture they
+  // pressed Play on, not a blank one.
+  let kept = null;
+  const unkeep = () => {
+    kept?.remove();
+    kept = null;
+  };
+  const keep = (before, over) => {
+    if (!before) return;
+    before.className = "nomi-stage-canvas is-kept";
+    before.removeAttribute("tabindex");
+    before.removeAttribute("aria-label");
+    before.setAttribute("aria-hidden", "true");
+    over.after(before);
+    kept = before;
+  };
   // fresh puts a new canvas in the old one's place, since a canvas is
   // handed to the worker once, shaped like the stage of text, a frame's
   // text, and draws the grid over it for that stage, but on a picture
   // played with keys.
   const fresh = (text = frame) => {
+    unkeep();
     const c = document.createElement("canvas");
     c.className = "nomi-stage-canvas";
     const named = stageOf(text);
@@ -2227,7 +2253,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // showTime draws the time control at the tick the canvas shows, keyed
   // from the start for a program that reads its input.
   const showTime = () =>
-    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), dragging, keyed: keyed || readsInput });
+    control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), starting: live() && !drew, dragging, keyed: keyed || readsInput });
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the picture shows, or null
   let redraws = 0;
@@ -2368,7 +2394,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       // A failed run put the canvas away; it comes back before the new
       // one is measured, so the program draws at the canvas's own size.
       el.closest(".nomi-out-panel")?.classList.remove("is-failed");
+      const before = canvas;
       const c = fresh();
+      keep(before, c);
       const offscreen = handOver(c);
       const beside = partner?.lend() ?? null;
       const ids = launch(beside ? [offscreen, beside] : [offscreen]);
@@ -2401,6 +2429,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     shown(id, at) {
       if (id !== runId || !live()) return false;
       drew = true;
+      unkeep();
       beyond ||= at > 0;
       if (beyond && !moving && follows) useControl(true);
       if (sought !== null) {

@@ -1587,6 +1587,15 @@ button.nomi-copy > svg + svg {
    a dark picture and a dark one on a light picture. It takes no pointer
    events, so the program has the pointer as before. The page hides it
    while the reader has turned it off (the root's nomi-grid-off). */
+/* The picture shown before a run, over the run's own canvas until its
+   first frame (tour-client.mjs, keep). */
+.nomi-stage-canvas.is-kept {
+  pointer-events: none;
+}
+.nomi-hold-button.is-starting {
+  opacity: 0.7;
+  cursor: progress;
+}
 .nomi-stage-grid {
   position: relative;
   overflow: hidden;

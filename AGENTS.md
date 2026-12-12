@@ -963,7 +963,9 @@ animation has a time control under its canvas instead, from the start:
 one button, the tick of the frame shown ("tick 0"), and a slider that
 sets the program's time. The button reads Play, and Pause while the
 program goes: Play starts the program or lets it go on, and Pause holds
-it. The slider shows the frame of the tick chosen and holds the program
+it. From a run's start to its first frame, while the page compiles the
+program, it reads "Starting…" and the picture shown before stays on
+screen. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
 an earlier tick the program runs again from its start and passes the
 ticks up to it at once, with the input it saw at each (internal/stdcanvas

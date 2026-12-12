@@ -191,7 +191,11 @@ instead (`timeControl`), there from the start and in the static view of a
 block of several files: one button, a slider, and the tick of the frame
 shown ("tick 0"). The worker reports each frame drawn with its tick
 (`{ kind: "frame", tick }`). The button reads Play: it starts the program,
-then reads Pause while the program goes. Pause holds the program
+then reads Pause while the program goes. From the start to the run's
+first frame it reads "Starting…" (`is-starting`), since the worker
+compiles the program before it draws, a second or two for a long one;
+through that wait the canvas shown before lies over the run's own
+(`keep`, `is-kept`), so the picture never goes blank. Pause holds the program
 (`pause()` among the `display` calls) and reads Play until the reader
 lets it go on (`resume()`). The slider sets the program's time
 (`seek(tick)`): the display runs the program again from its start when
