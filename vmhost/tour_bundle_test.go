@@ -130,6 +130,7 @@ directory missing one of them was assembled some other way. Fix: %s`,
 //	run-worker.js         ../tour/src/lib/run-worker.js
 //	go-memfs.js           ../tour/src/lib/go-memfs.js
 //	tour-client.mjs       ../tour/src/lib/tour-client.mjs
+//	sound.mjs             ../tour/src/lib/sound.mjs
 //
 // The wasm is staged gzipped because Cloudflare Pages refuses files over
 // 25 MiB (scripts/build-tour-wasm.sh). The row decompresses it and compares
@@ -191,6 +192,7 @@ func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
 		{"run-worker.js", "../tour/src/lib/run-worker.js", "the committed run worker"},
 		{"go-memfs.js", "../tour/src/lib/go-memfs.js", "the committed file system the worker gives Go"},
 		{"tour-client.mjs", "../tour/src/lib/tour-client.mjs", "the committed tour client"},
+		{"sound.mjs", "../tour/src/lib/sound.mjs", "the committed tour synthesizer"},
 	} {
 		c := c
 		t.Run(c.staged, func(t *testing.T) {
