@@ -50,7 +50,7 @@ func TestValidatedOverValidated_ALiteralIsRecordedForBothRules(t *testing.T) {
 	for _, tc := range []struct {
 		name, src, as string
 		// steps are each step's type and the type its check reads, "" for
-		// a `option_from` called by name.
+		// an `option_from` called by name.
 		steps [][2]string
 	}{
 		{"the unnamed literal of the wrapped type", "fn main()\n    _b = B([1, 2])\nend\n", "B",

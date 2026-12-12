@@ -65,7 +65,7 @@ end
 //# `Summable`, `Display`, `Debug`, `Equatable`, `Comparable` and `Hashable`.
 //# `Byte` does not implement the arithmetic operators; use `Byte.to_int` for
 //# numeric work, and `Int.to_byte` (`None` outside 0 to 255) to come back;
-//# `Byte.option_from` is the same check as a `OptionFrom<Int>` impl. It
+//# `Byte.option_from` is the same check as an `OptionFrom<Int>` impl. It
 //# does have the bitwise operators that stay within 8 bits: `&&&`, `|||`,
 //# `^^^` and `~~~`.
 

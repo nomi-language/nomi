@@ -50,8 +50,8 @@ end
 
 func TestOptionFrom_Accepted(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
-		{"a rule's type through a OptionFrom bound", "fn f() -> Option<Percent>\n    load(7)\nend\n"},
-		{"a type over a subtype through a OptionFrom bound", "fn f() -> Option<UserId>\n    load(7)\nend\n"},
+		{"a rule's type through an OptionFrom bound", "fn f() -> Option<Percent>\n    load(7)\nend\n"},
+		{"a type over a subtype through an OptionFrom bound", "fn f() -> Option<UserId>\n    load(7)\nend\n"},
 		{"a rule that reads a name `value`", "once value = 5\n\ntype Under Int\n    when fn n -> n < value\nend\n\nfn f() -> Option<Under>\n    load(3)\nend\n"},
 		{"a generic validated type", "type Short<T> List<T>\n    when fn xs -> List.length(xs) < 3\nend\n\nfn take<T>(xs: List<Int>) -> Option<T> where T: OptionFrom<List<Int>>\n    T.option_from(xs)\nend\n\nfn f() -> Option<Short<Int>>\n    take([1])\nend\n"},
 		{"a hand-written impl on an enum", "fn f() -> Option<Weekday>\n    load(2)\nend\n"},
@@ -71,7 +71,7 @@ func TestOptionFrom_Rejected(t *testing.T) {
 			"Plain does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)"},
 		{"a type over a prelude type that is no subtype has no option_from", "type Ord2 Ordering end\n\nfn f() -> Option<Ord2>\n    Ord2.option_from(Ordering.Less)\nend\n",
 			"type 'Ord2' has no member 'option_from'"},
-		{"nor a OptionFrom impl", "type Ord2 Ordering end\n\nfn take<T>(o: Ordering) -> Option<T> where T: OptionFrom<Ordering>\n    T.option_from(o)\nend\n\nfn f() -> Option<Ord2>\n    take(Ordering.Less)\nend\n",
+		{"nor an OptionFrom impl", "type Ord2 Ordering end\n\nfn take<T>(o: Ordering) -> Option<T> where T: OptionFrom<Ordering>\n    T.option_from(o)\nend\n\nfn f() -> Option<Ord2>\n    take(Ordering.Less)\nend\n",
 			"Ord2 does not implement OptionFrom<Ordering>"},
 		{"the rule's impl written by hand", "impl OptionFrom<Int> for Percent\n    fn option_from(_value: Int) -> Option<Percent>\n        None\n    end\nend\n",
 			"`OptionFrom<Int>` for Percent is supplied by its rule and cannot be implemented; every `type` with a rule over Int satisfies `OptionFrom<Int>` automatically — remove this `impl OptionFrom<Int> for Percent`"},

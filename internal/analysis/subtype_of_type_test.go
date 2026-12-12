@@ -280,7 +280,7 @@ end
 				var first analysis.SubtypeStep
 				for _, step := range rec.Steps {
 					if (step.Check == nil) == (step.OptionFrom == nil) {
-						t.Errorf("step %s has a check call %v and a `option_from` %v; want one of the two", step.Type, step.Check != nil, step.OptionFrom != nil)
+						t.Errorf("step %s has a check call %v and an `option_from` %v; want one of the two", step.Type, step.Check != nil, step.OptionFrom != nil)
 					}
 					if step.OptionFrom == nil {
 						continue

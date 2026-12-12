@@ -22,7 +22,7 @@ import (
 // a value converted to an interface, the bound of an impl a use selects.
 // Among the type arguments a bound compares, the impl is left out
 // (implArgLists). A call that names the provided function itself is
-// refused as construction (refuseProvidedConversionCalls). A `option_from`
+// refused as construction (refuseProvidedConversionCalls). An `option_from`
 // the type's file writes in an `impl OptionFrom<E>` of its own is public and
 // counts everywhere.
 //

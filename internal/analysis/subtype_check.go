@@ -1380,7 +1380,7 @@ func (c *checker) checkSubtypeRule(n *ast.SubtypeRule) Type {
 // subtype, and `Some(value)` when it is the base. Only the one that
 // applies is checked, and which one is recorded for the IR builder. The
 // parent's type expression is resolved, and so recorded, whether or not the
-// front end wrote a `option_from` call for it: a tuple or function type names
+// front end wrote an `option_from` call for it: a tuple or function type names
 // no subtype and has none.
 func (c *checker) checkSubtypeParentCheck(n *ast.SubtypeParentCheck, expected Type) Type {
 	viaSubtype := false

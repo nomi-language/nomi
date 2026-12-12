@@ -351,8 +351,8 @@ fn keep(w: lib.Weekday, m: lib.Money, t: lib.Tag) -> (lib.Weekday, lib.Money, li
 end
 `
 	for _, c := range []struct{ name, body, want string }{
-		{"a OptionFrom call", `_ = Weekday.option_from(2)`, "type 'Weekday' has no member 'option_from'"},
-		{"a OptionFrom bound", `day: Option<Weekday> = load(2)
+		{"an OptionFrom call", `_ = Weekday.option_from(2)`, "type 'Weekday' has no member 'option_from'"},
+		{"an OptionFrom bound", `day: Option<Weekday> = load(2)
     _ = day`, "Weekday does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)"},
 		{"an operator", `_ = Money{cents: 1} + Money{cents: 2}`, "no impl of `Add` for `"},
 		{"an operator whose arguments are not the receiver", `_ = Money{cents: 1} * 2`, "`*` needs two values of one type, and these are Money and Int"},

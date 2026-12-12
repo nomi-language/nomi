@@ -198,7 +198,7 @@ func optionFromImpl(block *ast.ImplBlock, d *ast.TypeDef) *ast.ImplBlock {
 // nil for any other function. It builds a value of its type from
 // something else, so for an opaque type it is construction, private to
 // the defining file as the type's call form is (refuseProvidedConversion).
-// A `option_from` the file writes itself, in an `impl OptionFrom<E>` of its own,
+// An `option_from` the file writes itself, in an `impl OptionFrom<E>` of its own,
 // is the file's public function.
 func providedConversion(fn ast.Node) *ast.FuncDef {
 	fd, ok := fn.(*ast.FuncDef)

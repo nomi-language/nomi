@@ -182,7 +182,7 @@ func (p *Program) checkSubtypes(m *vm.Machine) (frontend.Diagnostics, error) {
 // checkSubtype checks one literal against each subtype whose rule it
 // must satisfy, each parent's before its own. Every literal either passes
 // every rule or is a diagnostic: one whose check the compiler lost
-// (site.Unchecked, a `option_from` no module defines) is an internal error at
+// (site.Unchecked, an `option_from` no module defines) is an internal error at
 // the literal, and one whose check reaches what the machine cannot run is
 // an error that names it.
 func (p *Program) checkSubtype(m *vm.Machine, funcs map[string]*ir.Func, site irbuild.SubtypeSite) (d frontend.Diagnostic, failed bool, err error) {

@@ -310,7 +310,7 @@ func (g *gen) subtypeSites() []SubtypeSite {
 				site.Unchecked = why
 			}
 		}
-		// What a `option_from` called by name reads: every such step reads one
+		// What an `option_from` called by name reads: every such step reads one
 		// value, the one the `option_from` of the literal's own type does, and
 		// a step that reads another has a check call of its own
 		// (analysis.SubtypeStep.Check). A literal with none builds what its
@@ -490,7 +490,7 @@ func (g *gen) subtypeBuild(lit ast.Node, record *ast.StructLit, reads kind) *ir.
 
 // stepReads is the kind of the value the check of step, one rule of a
 // recorded literal, reads: the type the checker gave the argument of its
-// check call (analysis.SubtypeStep.Check), and for a `option_from` called by
+// check call (analysis.SubtypeStep.Check), and for an `option_from` called by
 // name, a subtype's, the subtype's kind, which is its base's. The steps of
 // one literal need not read one kind: for `type B A when ...` over a
 // validated `type A List<Int> when ...`, A's check reads the list and B's

@@ -237,7 +237,7 @@ var explanations = map[string]string{
 	"opaque-construction": "Code outside an opaque type's defining file builds a value of the type: its call form, its literal, " +
 		"a variant, or the `option_from` the compiler provides for it, or it relies on the `OptionFrom` impl " +
 		"the compiler provides for it: a generic call bounded by `OptionFrom` at the type, an impl whose `where` needs it, a " +
-		"conversion to a `OptionFrom` value, or `OptionFrom.option_from` where the type is expected. An opaque type's construction is private " +
+		"conversion to an `OptionFrom` value, or `OptionFrom.option_from` where the type is expected. An opaque type's construction is private " +
 		"to its file. Call a public function that returns one instead, such as " +
 		"`Int.to_codepoint` for a `Codepoint`.",
 	"no-type-member": "`Type.member` names a member the type does not have: no function of its own or of its `impl` blocks, no " +

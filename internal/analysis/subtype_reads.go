@@ -216,7 +216,7 @@ type SubtypeCheck struct {
 // t, t a subtype: `S.option_from(v)` with v of the base, at S's type
 // arguments, for S t itself, whose `option_from` checks every rule of its
 // ancestors and its own, or for an intersection each member. The value is
-// a t when each answers Some. Nil when t is no subtype, or a `option_from`
+// a t when each answers Some. Nil when t is no subtype, or an `option_from`
 // the program does not reach.
 func (fa *FileAnalysis) SubtypeCheckCalls(t Type) []SubtypeCheck {
 	dt := subtypeOf(t)

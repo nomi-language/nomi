@@ -292,7 +292,7 @@ func subtypeParentsText(dt *DistinctType) string {
 	return strings.Join(parts, " and ")
 }
 
-// subtypeBaseOf answers what a `option_from` builds a value of t from, which
+// subtypeBaseOf answers what an `option_from` builds a value of t from, which
 // is also what a literal of t is written as, except for a subtype of a
 // `type` (literalShapeOf): the base at the end of a
 // subtype's chain, the base of a distinct type's inner type (`String` for

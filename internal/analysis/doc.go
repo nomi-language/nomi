@@ -1873,7 +1873,7 @@
 // (releaseWithheldSubtype) when the inner type resolves, through the
 // file's own references and an alias's in its declaring file, to a
 // subtype or an intersection with one; it stubs it then, so a dropped
-// block never had a symbol, a completion or a OptionFrom impl. Each build decides again, and a block a build of the
+// block never had a symbol, a completion or an OptionFrom impl. Each build decides again, and a block a build of the
 // same nodes kept loses its symbols when a later one drops it. A parent a
 // declaration names through a typealias is checked through the target's
 // `option_from`: the checker resolves the generated call's owner through the
@@ -1970,7 +1970,7 @@
 // solves a parameter a lambda argument's result names (Iter.reduce's
 // accumulator) to its base, since the lambda computes its next value.
 // Std's lengths, counts, sizes and indices are NonNegativeInts this way
-// without a `option_from` where they meet a literal. Inside a function type
+// without an `option_from` where they meet a literal. Inside a function type
 // the widening reaches the expected side too, where a function argument's
 // result meets a parameter an earlier value solved: `Iter.iterate(p,
 // next)` with p a PositiveInt and next an `(Int) -> Int` solves T to Int.
@@ -2375,7 +2375,7 @@
 // no bound outside T's file either (opaque_bounds.go): the checker asks
 // implementsOnlyByConstruction wherever it decides that T implements an
 // interface at a site, so a generic call bounded by `OptionFrom`, an impl's
-// `where`, a conversion to a `OptionFrom` value and `OptionFrom.option_from(v)`
-// are each the missing impl, coded as opaque construction. A `option_from`
+// `where`, a conversion to an `OptionFrom` value and `OptionFrom.option_from(v)`
+// are each the missing impl, coded as opaque construction. An `option_from`
 // T's file writes in an impl of its own is its public function.
 package analysis

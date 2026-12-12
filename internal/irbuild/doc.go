@@ -2458,7 +2458,7 @@
 // each field of a subtype after its base's Parse (irparsefields.go), a
 // breach the record's None. A container needs nothing more: its impl
 // reads each element through the element's own call, in an instance that
-// reads the subtype and so is its own (subtypeinst.go). A `option_from` is
+// reads the subtype and so is its own (subtypeinst.go). An `option_from` is
 // called by the record the checker made of it, its reference carried at
 // the callee (carryCall, calleeRef) for a generic subtype's type
 // arguments, and reached from another module, a private subtype's
@@ -2533,7 +2533,7 @@
 //
 // Every recorded literal becomes a site, and so does every declared rule.
 // One whose check the builder cannot make, a Build or a generic check
-// that does not lower or a `option_from` it cannot name, keeps its site with
+// that does not lower or an `option_from` it cannot name, keeps its site with
 // Unchecked saying why, and vmhost reports it at the literal (or the
 // `when`) as an internal error, never a literal let through:
 // PlantMissingSubtypeCheckForTest makes the builder miss one, so a

@@ -143,7 +143,7 @@ func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
 
 // TestOpaqueConversion_AdmittedWhereConstructionIs: the provided
 // conversions of an opaque type are callable in its own file (the module's
-// functions); a `option_from` the type's file writes
+// functions); an `option_from` the type's file writes
 // itself is its public function; and a validated type that is not opaque
 // keeps its `option_from` public.
 func TestOpaqueConversion_AdmittedWhereConstructionIs(t *testing.T) {
@@ -205,9 +205,9 @@ end
 // TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside: outside an opaque
 // type's file, the `OptionFrom` impl the compiler provides for it does not
 // count toward a bound, at a generic call, an explicit type argument, a
-// generic function value, an impl's `where`, a conversion to a `OptionFrom`
+// generic function value, an impl's `where`, a conversion to an `OptionFrom`
 // value and a call through `OptionFrom`. Each is the missing-impl error with
-// the reason, coded as opaque construction. A `OptionFrom` impl the type's
+// the reason, coded as opaque construction. An `OptionFrom` impl the type's
 // file writes itself meets a bound everywhere.
 func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 	bound := func(typ, iface string) string {
@@ -221,10 +221,10 @@ func TestOpaqueConversion_ProvidedImplMeetsNoBoundOutside(t *testing.T) {
 		{"an explicit type argument", "    dbg gen.make<Uid>(5)\n", "Uid", bound("Uid", "OptionFrom<Int>"), 9},
 		{"a std type", "    dbg gen.make<Codepoint>(65)\n", "Codepoint", bound("Codepoint", "OptionFrom<Int>"), 9},
 		{"a generic function value", "    f: (Int) -> Option<Pct> = gen.make\n    dbg f(5)\n", "Pct", bound("Pct", "OptionFrom<Int>"), 34},
-		{"a type with a OptionFrom of its own", "    dbg gen.from_float<Kelvin>(1.0)\n", "Kelvin", bound("Kelvin", "OptionFrom<Float>"), 9},
+		{"a type with an OptionFrom of its own", "    dbg gen.from_float<Kelvin>(1.0)\n", "Kelvin", bound("Kelvin", "OptionFrom<Float>"), 9},
 		{"an impl's where", "    dbg gen.Maker.build(gen.Box{v: must ids.pct(5)}, 7)\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by the call `gen.Maker.build`)", 24},
-		{"a OptionFrom value", "    dbg take(must ids.pct(5))\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by parameter `x` of `take`)", 26},
-		{"a call through OptionFrom", "    q: Option<Pct> = OptionFrom.option_from(7)\n    dbg q\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by the call `OptionFrom.option_from`)", 38},
+		{"an OptionFrom value", "    dbg take(must ids.pct(5))\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by parameter `x` of `take`)", 26},
+		{"a call through OptionFrom", "    q: Option<Pct> = OptionFrom.option_from(7)\n    dbg q\n", "Pct", "no impl of `OptionFrom` for `Pct` (required by the call `OptionFrom.option_from`)", 44},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

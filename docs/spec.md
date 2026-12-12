@@ -2392,7 +2392,7 @@ The `option_from` the compiler provides for a type with a rule in its chain
 (*Validated types*) builds a value of it, so for an opaque type it is
 construction too: outside its file a call of it, or it named as a value,
 is ``` `Percent.option_from` constructs the opaque type 'Percent', whose construction is private to `percent.nomi` — use an exported constructor function ``` for a `Percent` declared in `percent.nomi`.
-A `option_from` the file writes in an `impl OptionFrom<E>` of its own is a
+An `option_from` the file writes in an `impl OptionFrom<E>` of its own is a
 public function like any other.
 A refused construction is the one error for its form. The form builds
 nothing, so nothing more is said of it: with `Meters` over an Int,
@@ -2421,12 +2421,12 @@ interface value: `Struct`, `Distinct<T>`, `Debug`, `Display`, `Equatable`.
 The one exception is the `OptionFrom` the compiler provides for it, which
 builds a value and so is construction: outside the file it counts toward
 no bound, so a generic call bounded by `OptionFrom<Int>` at the type, an
-impl whose `where` needs it, a conversion to a `OptionFrom<Int>` value and
+impl whose `where` needs it, a conversion to an `OptionFrom<Int>` value and
 `OptionFrom.option_from(n)` where the type is expected are each an error that
 the type lacks the impl, at a bound
 ``Percent does not implement OptionFrom<Int> (required by `where T: OptionFrom<Int>`)``,
 with the help ``'Percent' is opaque, and its construction is private to `percent.nomi`: the `option_from` its rule provides builds a value, so its `OptionFrom` impl counts only there; use an exported constructor function``.
-A `OptionFrom` impl the file writes itself counts everywhere.
+An `OptionFrom` impl the file writes itself counts everywhere.
 Its automatic `Debug` renders `<opaque T>`, inside and outside its file. An
 interface default that takes `self` apart or builds one does not apply to an
 opaque type implemented outside its file; that impl writes the function
