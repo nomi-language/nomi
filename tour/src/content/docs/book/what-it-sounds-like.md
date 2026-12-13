@@ -87,12 +87,12 @@ first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Circle{radius: 60.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Text{words: "Click me", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Text{words: "Click me", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Circle{radius: 60.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Text{words: "Click me", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Text{words: "Click me", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 reads input
 -->
 
@@ -134,7 +134,24 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, 33.0), (180.0, 33.0), (180.0, 17.0), (-180.0, 17.0)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: -180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, 33.0), (180.0, 33.0), (180.0, 17.0), (-180.0, 17.0)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: 180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+sounds:
+tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.2, source: "square", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}]}
 -->
 
 Click to hear it again. `.Sine`, the default, is soft, `.Triangle`
@@ -167,7 +184,24 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, 33.0), (180.0, 33.0), (180.0, 17.0), (-180.0, 17.0)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: -180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, 33.0), (180.0, 33.0), (180.0, 17.0), (-180.0, 17.0)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: 180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+sounds:
+tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.2, source: "sine", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}]}
 -->
 
 - `sound.fading` lets the sound die away over its last 200 milliseconds,
@@ -200,7 +234,26 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, 41.75), (0.0, 41.75), (0.0, 25.75), (-180.0, 25.75)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Polygon{points: [(0.0, 62.166666666666686), (180.0, 62.166666666666686), (180.0, 46.166666666666686), (0.0, 46.166666666666686)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: -180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, 41.75), (0.0, 41.75), (0.0, 25.75), (-180.0, 25.75)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Polygon{points: [(0.0, 62.166666666666686), (180.0, 62.166666666666686), (180.0, 46.166666666666686), (0.0, 46.166666666666686)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: 180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+sounds:
+tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.1, source: "sine", hertz: 523.2511306011972, slide_to: None, volume: 1.0, gains: []}, Voice{start: 0.1, length: 0.1, source: "sine", hertz: 783.9908719634985, slide_to: None, volume: 1.0, gains: []}]}
 -->
 
 `sound.sequence` starts each sound where the one before it ends.
@@ -228,7 +281,26 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, -112.6), (0.0, -115.0), (0.0, -115.0), (-180.0, -117.4)], fill: Some(Paint{red: 130, green: 140, blue: 150}), outline: None}
+Polygon{points: [(-180.0, -37.0), (180.0, -45.0), (180.0, -45.0), (-180.0, -53.0)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: -180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Polygon{points: [(-180.0, -112.6), (0.0, -115.0), (0.0, -115.0), (-180.0, -117.4)], fill: Some(Paint{red: 130, green: 140, blue: 150}), outline: None}
+Polygon{points: [(-180.0, -37.0), (180.0, -45.0), (180.0, -45.0), (-180.0, -53.0)], fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Save
+Move{x: 180.0, y: -130.0}
+Line{x: 0.0, y: 260.0, color: Paint{red: 255, green: 255, blue: 255}, thickness: 1.0}
+Restore
+sounds:
+tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.15, source: "noise", hertz: 0.0, slide_to: None, volume: 0.3, gains: [[(0.0, 1.0), (0.0, 1.0), (0.15, 0.0)]]}, Voice{start: 0.0, length: 0.3, source: "square", hertz: 110.0, slide_to: None, volume: 1.0, gains: [[(0.0, 1.0), (0.0, 1.0), (0.3, 0.0)]]}]}
 -->
 
 Since a sound is a value, a program can ask about it. `sound.length` is
@@ -2731,7 +2803,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -2742,7 +2814,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -2883,7 +2955,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -2894,7 +2966,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save

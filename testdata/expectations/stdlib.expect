@@ -12,7 +12,7 @@
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
 records 104
-declared-cases 1711
+declared-cases 1716
 failing 0
 C actors
 E 0
@@ -330,18 +330,23 @@ T test result: ok. 82 passed, 0 failed
 T
 C canvas
 E 0
-N 9
-H a3fa19b2495126b195ba0c1ca214a32ca4a387d7959222d341cfb1aa6d3624a5
-T ok <root>/std/canvas.nomi :: Stage //! test lines 73-74
-T ok <root>/std/canvas.nomi :: Key //! test lines 89-91
-T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 153-155
-T ok <root>/std/canvas.nomi :: impl / code //! test lines 163-165
-T ok <root>/std/canvas.nomi :: Input //! test lines 299-301
-T ok <root>/std/canvas.nomi :: idle //! test line 316
+N 14
+H 2994efb9c8e979c76b18a5ac01f4735ba2a7cd2b28353fdbd2a2a0cfbe387472
+T ok <root>/std/canvas.nomi :: Stage //! test lines 91-92
+T ok <root>/std/canvas.nomi :: Key //! test lines 107-109
+T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 171-173
+T ok <root>/std/canvas.nomi :: impl / code //! test lines 181-183
+T ok <root>/std/canvas.nomi :: Input //! test lines 317-319
+T ok <root>/std/canvas.nomi :: idle //! test line 334
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: a key's code reads back as the key
 T ok <root>/std/canvas.nomi :: a playing crosses with its times in seconds and its sources by name
-T test result: ok. 9 passed, 0 failed
+T ok <root>/std/canvas.nomi :: play plays from the start and again from each click
+T ok <root>/std/canvas.nomi :: the bars of a sequence sit end to end, and a mix's start together
+T ok <root>/std/canvas.nomi :: a higher tone sits higher, a slide slants, and a fading thins to nothing
+T ok <root>/std/canvas.nomi :: noise is a gray bar below the tones
+T ok <root>/std/canvas.nomi :: a sound of no length draws only the background, and the playhead stops at the end
+T test result: ok. 14 passed, 0 failed
 T
 C channels
 E 0
@@ -1565,7 +1570,7 @@ T
 C picture
 E 0
 N 56
-H eb2a3b28f2b8fc1cc83ac705a8e6df437b856779c4261df862b804a4c1f313a0
+H 9c8ada76b58097ed5664292a919553e0b1537972440c3d95fefabce190af356d
 T ok <root>/std/picture.nomi :: Color //! test lines 66-69
 T ok <root>/std/picture.nomi :: Picture //! test lines 100-108
 T ok <root>/std/picture.nomi :: Paint //! test lines 137-142
@@ -1580,7 +1585,7 @@ T ok <root>/std/picture.nomi :: curve //! test lines 276-282
 T ok <root>/std/picture.nomi :: text //! test lines 300-306
 T ok <root>/std/picture.nomi :: Face //! test lines 323-324
 T ok <root>/std/picture.nomi :: Weight //! test line 336
-T ok <root>/std/picture.nomi :: Align //! test lines 348-349
+T ok <root>/std/picture.nomi :: Anchor //! test lines 348-349
 T ok <root>/std/picture.nomi :: group //! test lines 361-362
 T ok <root>/std/picture.nomi :: empty //! test lines 369-370
 T ok <root>/std/picture.nomi :: fill //! test lines 379-383
@@ -1594,7 +1599,7 @@ T ok <root>/std/picture.nomi :: flip //! test lines 490-497
 T ok <root>/std/picture.nomi :: fade //! test lines 506-509
 T ok <root>/std/picture.nomi :: steps //! test lines 518-522
 T ok <root>/std/picture.nomi :: each shape draws one step in black
-T ok <root>/std/picture.nomi :: text takes a size, a face, a weight, a slant and an alignment
+T ok <root>/std/picture.nomi :: text takes a size, a face, a weight, a slant and an anchor
 T ok <root>/std/picture.nomi :: a text's lines stay in one step, as the words were written
 T ok <root>/std/picture.nomi :: a text of no size draws nothing
 T ok <root>/std/picture.nomi :: a later picture in a group draws on top

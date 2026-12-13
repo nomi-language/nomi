@@ -1391,7 +1391,7 @@ T ok path.matches?
 C picture
 E 0
 N 27
-H 4e3be9e0012331b966a83704cf447e454b11dd36046fa4b8f809a62a5e911e87
+H 0ba97e2456be81e157afe1ebb4555bab5750c62d265ca18e3f6eb738658db731
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
@@ -1406,7 +1406,7 @@ T ok picture.curve
 T ok picture.text
 T ok enum Face
 T ok enum Weight
-T ok enum Align
+T ok enum Anchor
 T ok picture.group
 T ok picture.empty
 T ok picture.fill

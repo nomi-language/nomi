@@ -11,7 +11,7 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 635
+records 639
 declared-cases 291
 failing 65
 C app-fields.md:L105
@@ -2539,7 +2539,12 @@ T         = "In 1 seconds"
 T ok later
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/what-it-sounds-like.md:L15025
+C book/what-it-sounds-like.md:L120
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L15157
 E 1
 N 1
 H 1b3603a2d79a627a7147573e5cd86ce464288dcdb2abdd2413394feee3cc4b07
@@ -2559,7 +2564,27 @@ T ok a new cue begins now
 T ok no cues, no sound
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/what-it-sounds-like.md:L179
+C book/what-it-sounds-like.md:L165
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L217
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L22
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L264
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L311
 E 0
 N 0
 H e986d640bdf071ffdd86d3d01b204d7f43b4333872e8f5d4d7bfd6cd92597567
@@ -2567,12 +2592,7 @@ T dbg line 11: sound.length(sound.sequence([c, g])) = 200ms
 T dbg line 12: sound.length(sound.mix([c, g])) = 100ms
 T dbg line 13: Iter.count(sound.voices(sound.mix([c, g]))) = 2
 T
-C book/what-it-sounds-like.md:L22
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/what-it-sounds-like.md:L232
+C book/what-it-sounds-like.md:L364
 E 0
 N 1
 H aee293d5416fff30b3ea9feab3b81f71b76a8a19399d24b106f8440d1e9abff5

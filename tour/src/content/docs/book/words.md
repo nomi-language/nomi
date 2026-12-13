@@ -36,7 +36,7 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
-Text{words: "Hello", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Hello", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 -->
 
 The words sit between two double quotes, `"`. The quotes tell the computer
@@ -121,7 +121,7 @@ Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: 
 Restore
 Save
 Move{x: 0.0, y: 50.0}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 -->
 
@@ -181,7 +181,7 @@ Save
 Move{x: 0.0, y: 50.0}
 Save
 Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore
 Save
@@ -325,7 +325,7 @@ end
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
-Text{words: "picture.circle(60)", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "picture.circle(60)", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 -->
 
 It draws the words `picture.circle(60)`, not a circle. Everything between
@@ -395,7 +395,7 @@ Save
 Move{x: 0.0, y: 50.0}
 Save
 Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore
 -->
@@ -461,12 +461,12 @@ Save
 Move{x: 0.0, y: 50.0}
 Save
 Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore
 Save
 Move{x: 0.0, y: 5.0}
-Text{words: "by Ada", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "by Ada", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 -->
 
@@ -536,7 +536,7 @@ Save
 Move{x: 0.0, y: 50.0}
 Save
 Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore
 Save
@@ -636,7 +636,7 @@ Save
 Move{x: 0.0, y: 50.0}
 Save
 Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Restore
 Save
@@ -667,7 +667,7 @@ Save
 Move{x: -130.0, y: 120.0}
 Save
 Scale{wide: 1.5, tall: 1.5}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 -->

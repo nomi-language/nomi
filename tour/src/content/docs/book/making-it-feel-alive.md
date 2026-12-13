@@ -2155,7 +2155,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -2166,7 +2166,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -2307,7 +2307,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -2318,7 +2318,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
