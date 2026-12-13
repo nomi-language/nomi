@@ -808,7 +808,11 @@ what its page shows, its output and then its tests' report, in a hidden
 `<!-- expect ... -->` block right after the fence.
 `NOMI_REGENERATE_EXPECTATIONS=1 go test ./vmhost -run TestTourDoctests`
 writes those blocks from the runs. The page shows the expect block as the
-block's output and runs nothing until the reader edits it. A block without
+block's output and runs nothing until the reader edits it. It colors the
+block from the analyzer's answer the production build staged for it
+(`prehighlight.mjs`), so a page that is only read never loads the
+compiler, which loads on the reader's first edit, run, check, hover or
+completion; under the dev server it asks the compiler. A block without
 `error` whose run stops fails the doctest, and so does one the VM cannot
 run. A fence may carry these words after `nomi-run`, and any other fails
 the doctest:
@@ -1100,8 +1104,11 @@ go test ./vmhost -run TestTourDoctests    # run every nomi-run block
 ```
 
 `make deploy-tour` rebuilds the wasm bundle and runs `npm run build`, which
-ends with `csp-audit.mjs` (the built HTML must match `public/_headers`'
-hash-pinned CSP) and `check-dist.mjs` (no file over 25 MiB); the tour's tests
+runs `prehighlight.mjs` (colors every Nomi block in the built HTML, and
+stages each runnable block's analyzer answer in `nomi/sem/`, both with the
+staged wasm) and ends with `csp-audit.mjs` (the built HTML must match
+`public/_headers`' hash-pinned CSP) and `check-dist.mjs` (no file over
+25 MiB); the tour's tests
 run in `make check-full`, not here. Deployment settings are in
 `tour/README.md`. Re-run `scripts/build-tour-wasm.sh` after changing tour
 content, the grammar, client JS, stdlib doc comments, or any compiler, VM or

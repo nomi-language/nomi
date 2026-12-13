@@ -66,13 +66,16 @@
 //        { id, op: "complete", items, cut }   // completion reply: the items nomiCompleteIn
 //                                            // answers, cut when it capped the list
 //        { id, op: "sem", semtokens, frame }  // semantic tokens and frame lines reply
-//   out: { type: "ready" }                   // wasm loaded, queued work flushed
+//   out: { type: "ready" }                   // the compiler loaded, queued work flushed
 //        { type: "exited" }                  // the Go runtime stopped; replace this worker
 //
-// Two Go instances run here. The compiler (cmd/nomi-wasm, nomi.wasm.gz)
-// answers every message but a picture's run. A block's pictures run on the
-// drawing runner (cmd/nomi-draw, nomi-draw.wasm.gz), loaded the first time
-// a page draws: the compiler compiles each picture's program to an image
+// Two Go instances run here, each loaded the first time a message needs it
+// (hold). The compiler (cmd/nomi-wasm, nomi.wasm.gz) answers every message
+// but a still frame, a picture's run and the page's calls to it, so a page
+// whose blocks only show their recorded frames and the tokens the build
+// staged (tour-client.mjs's requestSem) never loads it. A block's pictures
+// run on the drawing runner (cmd/nomi-draw, nomi-draw.wasm.gz), loaded the
+// first time a page draws or shows a still frame: the compiler compiles each picture's program to an image
 // (nomiBuildPicture), the runner runs it on the picture's canvas, and the
 // compiler runs its tests once its main has returned (nomiPictureEnd). The
 // compiler's heap is about 300 MB and a js/wasm program has one thread, so
@@ -129,6 +132,7 @@ globalThis.fs.writeSync = function (fd, buf) {
   return shimWriteSync.call(this, fd, buf);
 };
 
+// ready: the compiler is loaded. dead: it stopped, or could not load.
 let ready = false;
 let dead = false;
 let warmed = false;
@@ -160,28 +164,44 @@ const go = new Go();
 // stop-the-world collection marks at its trigger, so the heap stays near
 // twice what is live. vmhost's node driver sets the same.
 go.env = { GODEBUG: "gcstoptheworld=1" };
-fetchWasm("nomi.wasm.gz")
-  .then((buf) => WebAssembly.instantiate(buf, go.importObject))
-  .then(({ instance }) => {
+
+// loadCompiler loads the compiler. A compiler that cannot load is dead, and
+// the page, told so, fails what it waits on and replaces this worker.
+async function loadCompiler() {
+  try {
+    const { instance } = await WebAssembly.instantiate(await fetchWasm("nomi.wasm.gz"), go.importObject);
     go.run(instance); // registers self.nomiRun + self.nomiSemTokens, then parks
     ready = true;
     postMessage({ type: "ready" });
-    flush();
-  })
-  .catch((err) => postMessage({ type: "error", error: String(err) }));
+  } catch (err) {
+    dead = true;
+    postMessage({ type: "error", error: String(err) });
+  }
+}
 
-// A message that needs the drawing runner while it loads holds every
-// message after it in queue, so the page's calls reach a run in the order
-// it sent them.
+// A message that needs the compiler or the drawing runner while it loads
+// holds every message after it in queue, so the page's calls reach a run
+// in the order it sent them.
 let holding = false;
 
 onmessage = (e) => {
-  if (!ready || holding) {
+  if (holding) {
     queue.push(e.data);
     return;
   }
   handle(e.data);
 };
+
+// hold puts msg back at the head of the queue until loading, the load of
+// what it needs, settles, and then handles the queue.
+function hold(msg, loading) {
+  holding = true;
+  queue.unshift(msg);
+  loading.finally(() => {
+    holding = false;
+    flush();
+  });
+}
 
 // flush handles the messages queued while the compiler or the drawing
 // runner loaded.
@@ -277,19 +297,20 @@ let drawing = new Map();
 const stills = new Map();
 
 function handleOne(msg) {
-  // A picture or a still frame waits for the drawing runner, and every
-  // message after it waits with it (holding).
+  // Every message but a still frame and the page's calls to a picture's run
+  // waits for the compiler, and a picture or a still frame for the drawing
+  // runner; every message after it waits with it (hold).
+  if (!ready && msg.op !== "still" && msg.op !== "forget" && msg.op !== "display") {
+    hold(msg, loadCompiler());
+    return;
+  }
   if ((msg.op === "draw" || msg.op === "still") && !runner && !runnerFailure) {
-    holding = true;
-    queue.unshift(msg);
-    loadRunner()
-      .catch((err) => {
+    hold(
+      msg,
+      loadRunner().catch((err) => {
         runnerFailure = "the Nomi drawing runner failed to load: " + String(err);
-      })
-      .finally(() => {
-        holding = false;
-        flush();
-      });
+      }),
+    );
     return;
   }
   if (msg.op === "display") {

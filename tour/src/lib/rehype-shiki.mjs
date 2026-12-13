@@ -465,7 +465,7 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const shown = shownFile(sections, first);
   code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
   // A frame block's pre stays marked too: prehighlight.mjs mutes the
-  // frame of the file it shows, and bakes in its lines.
+  // frame of the file it shows.
   pre.properties = { className: "nomi-tour nomi-code-nomi", ...(data.dataNomiFramed ? { dataNomiFramed: "1" } : {}) };
 
   let nav = [];
