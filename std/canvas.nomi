@@ -38,9 +38,9 @@
 //# `sounding` does for sound what `show` does for a picture: it says what
 //# sounds now, in place of what sounded before. Each sound is a
 //# `std::sound` `Playing`, a sound and the tick it began at, counted as
-//# `run` counts its ticks. `run_with_sound` and `animate_with_sound` are
-//# `run` and `animate` with one more function, which answers what sounds
-//# in a state. A program that only makes one sound hands it to the
+//# `run` counts its ticks. `run` and `animate` take one more function,
+//# `sound`, which answers what sounds in a state, and say it at each
+//# tick. A program that only makes one sound hands it to the
 //# screen with `std::sound`'s `play`.
 //#
 //# `show`, `sounding` and `next_input`, and so `run` and `animate`, need a
@@ -385,8 +385,8 @@ end
 /// has no way yet to end the loop itself: it runs until the reader presses
 /// Stop or leaves the page.
 ///
-/// `stage` comes before `view` so that `view`, the last argument, may be
-/// a lambda while the stage is left out.
+/// `stage` and `sound` come before `view` so that `view`, the last
+/// argument, may be a lambda while they are left out.
 ///
 /// ```nomi
 /// fn grow(radius: Float, input: Input) -> Float
@@ -397,21 +397,14 @@ end
 ///     canvas.run(20, grow, fn radius -> picture.circle(radius) |> picture.fill(.Yellow))
 /// end
 /// ```
-pub fn run<S>(
-    start:  S,
-    update: (S, Input) -> S,
-    stage:  Stage = Stage{width: 400, height: 300},
-    view:   (S) -> Picture,
-)
-    run_with_sound(start, update, fn _ -> [], stage, view)
-end
-
-/// `run` with sound. `sound` answers what sounds in a state, each sound
-/// with the tick it began at, so a state that starts a sound keeps that
-/// tick: `view(start)` is tick 0, and each `update` is one tick more.
-/// Before it shows `view(start)` it says what `sound(start)` sounds, and
-/// after each `update` it says what `sound` of the new state sounds when
-/// that differs from what sounded before (`sounding`).
+///
+/// A program with sound names `sound`, which answers what sounds in a
+/// state, each sound with the tick it began at, so a state that starts a
+/// sound keeps that tick: `view(start)` is tick 0, and each `update` is
+/// one tick more. Before it shows `view(start)`, `run` says what
+/// `sound(start)` sounds, and after each `update` it says what `sound` of
+/// the new state sounds when that differs from what sounded before
+/// (`sounding`).
 ///
 /// ```nomi
 /// struct Game
@@ -433,14 +426,14 @@ end
 /// end
 ///
 /// fn main()
-///     canvas.run_with_sound(Game{tick: 0, jumped: None}, update, heard, fn _ -> picture.circle(20))
+///     canvas.run(Game{tick: 0, jumped: None}, update, sound: heard, fn _ -> picture.circle(20))
 /// end
 /// ```
-pub fn run_with_sound<S>(
+pub fn run<S>(
     start:  S,
     update: (S, Input) -> S,
-    sound:  (S) -> List<Playing>,
     stage:  Stage = Stage{width: 400, height: 300},
+    sound:  (S) -> List<Playing> = fn _ -> [],
     view:   (S) -> Picture,
 )
     heard = sound(start)
@@ -466,25 +459,20 @@ end
 /// the count of ticks so far, from 0, an `Int`, and answers the picture
 /// for it; a length made from it needs `Int.to_float`. A stage, when the
 /// program names one, comes first:
-/// `canvas.animate(Stage{width: 640, height: 360}, view)`. As with `run`, a
-/// program has no way yet to end the animation itself.
+/// `canvas.animate(Stage{width: 640, height: 360}, view)`. With `sound`,
+/// which gets the count of ticks as `view` does, it says what sounds then,
+/// as `run` says it. As with `run`, a program has no way yet to end the
+/// animation itself.
 ///
 /// ```nomi
 /// canvas.animate(fn tick -> picture.text("🚀") |> picture.move(Int.to_float(tick) * 2 - 200, 0))
 /// ```
-pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Picture)
-    run(0, fn tick, _ -> tick + 1, stage, view)
-end
-
-/// `animate` with sound: `sound` gets the count of ticks, as `view` does,
-/// and answers what sounds then, which is said as `run_with_sound` says
-/// it.
-pub fn animate_with_sound(
+pub fn animate(
     stage: Stage = Stage{width: 400, height: 300},
-    sound: (Int) -> List<Playing>,
+    sound: (Int) -> List<Playing> = fn _ -> [],
     view:  (Int) -> Picture,
 )
-    run_with_sound(0, fn tick, _ -> tick + 1, sound, stage, view)
+    run(0, fn tick, _ -> tick + 1, stage, sound:, view)
 end
 
 // `playing` as it crosses to the display: its voices in plain parts

@@ -731,7 +731,7 @@ func drawErrors(b doctest.Block, draws, sounds bool, shown string) string {
 	lines := strings.Split(shown, "\n")
 	switch {
 	case draws && sounds:
-		return "a block is a picture or a sound, not both: this program draws with std::canvas and hands its screen a sound with sound.play; say what sounds with canvas.sounding or the run_with_sound loops instead"
+		return "a block is a picture or a sound, not both: this program draws with std::canvas and hands its screen a sound with sound.play; say what sounds with canvas.sounding or run's sound functions instead"
 	case !draws && slices.Contains(lines, doctest.FrameHeading):
 		return fmt.Sprintf("the block prints %q, the line that opens a drawing block's frame section, and it draws nothing", doctest.FrameHeading)
 	case !sounds && slices.Contains(lines, doctest.SoundHeading):

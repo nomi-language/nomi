@@ -207,14 +207,14 @@ voices.
 ## When a sound begins
 
 `sound.play` makes one sound and is done. A game makes many, and each
-begins when something happens. For that, `canvas.run` has a partner,
-`canvas.run_with_sound`, which takes one more function. In Tusk it will
-be called `heard`: given the game, it answers a list of what is sounding.
+begins when something happens. For that, `canvas.run` takes one more
+function, which you give by name, `sound:`. In Tusk it will be called
+`heard`: given the game, it answers a list of what is sounding.
 
 Each thing in the list is a sound paired with the tick it began on.
 `sound.at(pop(), 120)` is the pop that began on tick 120.
 
-Each tick, `run_with_sound` asks `heard` what is sounding, as it asks
+Each tick, `canvas.run` asks `heard` what is sounding, as it asks
 `scene` what to show. A sound starts when it first appears in the list.
 It plays on while the list keeps it, with the same tick. It stops when it
 leaves the list. A sound that has played to its end is over, even if the
@@ -3246,18 +3246,20 @@ and `sounds` below `shop.Shop`. Then change the line
 `canvas.run(fresh(settings, []), step, scene)` in `main` to this:
 
 ```nomi
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, []), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 ```
 
 The state is now a pair, the game and a count of ticks, starting at 0.
 Each of the three functions after it is a lambda that takes the pair
 apart, as `fn (slot, item) ->` did in chapter 34. The first steps the
-game and counts one more tick. The second asks `heard` what is sounding.
-The third draws the game, and `_` says it needs no tick. Add the `heard`
+game and counts one more tick. The second draws the game, and `_` says
+it needs no tick. The third is given by name, as `size:` is given to
+`picture.text`: `sound:` asks `heard` what is sounding. Add the `heard`
 it calls below `main`:
 
 ```nomi
@@ -3329,11 +3331,12 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, []), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 end
 
 fn heard(game: Game, tick: Int) -> List<Playing>
@@ -6079,11 +6082,12 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, []), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 end
 
 fn heard(game: Game, tick: Int) -> List<Playing>
@@ -8875,11 +8879,12 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, []), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 end
 
 fn heard(game: Game, tick: Int) -> List<Playing>
@@ -11739,11 +11744,12 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, []), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 end
 
 // Nothing sounds at the start screen. The theme plays in every other
@@ -14576,11 +14582,12 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, []), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 end
 
 // Nothing sounds at the start screen. The theme plays in every other

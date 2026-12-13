@@ -307,7 +307,7 @@ sounds added together.
 ## Sound in a program
 
 A game makes many sounds, and each starts when something happens.
-`canvas.run_with_sound` is `canvas.run` with one more function, here
+`canvas.run` takes one more function, named `sound:`, here
 `heard`, which answers what is sounding in a state. It answers a list of
 `Playing` values, each a sound and the tick it began at, made with
 `sound.at`. Click the bell:
@@ -328,7 +328,7 @@ struct Bell
 end
 
 fn main()
-    canvas.run_with_sound(Bell{tick: 0, struck: None}, step, heard, scene)
+    canvas.run(Bell{tick: 0, struck: None}, step, scene, sound: heard)
 end
 
 fn step(bell: Bell, input: Input) -> Bell
@@ -374,8 +374,7 @@ same tick, and stops when it leaves. So the state records when the bell
 was struck, not an order to play. A second click replaces the tick, and the
 ring starts over. `scene` reads the same tick to tilt the bell while it
 rings, and `heard` is as pure as `step` and `scene`.
-`canvas.animate_with_sound` does the same for an animation, from the count
-of ticks.
+`canvas.animate` takes `sound:` too, a function of the count of ticks.
 
 ## Testing
 

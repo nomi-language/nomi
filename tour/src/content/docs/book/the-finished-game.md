@@ -96,11 +96,12 @@ fn main()
                 Seed.from_int(1)
         end
 
-    canvas.run_with_sound((fresh(settings, [], seed), 0), fn (game, tick), input ->
-        (step(game, input), tick + 1)
-    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
-        scene(game)
-    end)
+    canvas.run(
+        (fresh(settings, [], seed), 0),
+        fn (game, tick), input -> (step(game, input), tick + 1),
+        fn (game, _) -> scene(game),
+        sound: fn (game, tick) -> heard(game, tick),
+    )
 end
 
 // Nothing sounds at the start screen. The theme plays in every other
