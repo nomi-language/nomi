@@ -2816,6 +2816,7 @@ ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
+ok the narwhal aims with its head, not its body
 ok between keeps a number inside its limits
 ok toward moves no farther than the pace, and stops on arrival
 ok an eased drift goes a share of the way
@@ -2826,6 +2827,11 @@ ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
 ok the lean eases toward a turn and back to 0
+ok the head never turns more than 35 degrees from the body
+ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+ok with nothing wanted, the head turns back to the body
+ok with no nod, the bend leaves a point where it was
+ok a point behind the bend stays where it was, however far the head turns
 ok the file's lines change the built-in settings
 ok an empty file gives the built-in settings
 ok each kind of bad line is named
@@ -2843,7 +2849,7 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 64 passed, 0 failed
+test result: ok. 70 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

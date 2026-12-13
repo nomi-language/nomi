@@ -3103,6 +3103,7 @@ ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
+ok the narwhal aims with its head, not its body
 ok a held pointer pulls the narwhal toward it
 ok the narwhal comes to rest at the pointer
 ok a held key beats the pointer
@@ -3117,6 +3118,11 @@ ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
 ok the lean eases toward a turn and back to 0
+ok the head never turns more than 35 degrees from the body
+ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+ok with nothing wanted, the head turns back to the body
+ok with no nod, the bend leaves a point where it was
+ok a point behind the bend stays where it was, however far the head turns
 ok the file's lines change the built-in settings
 ok an empty file gives the built-in settings
 ok each kind of bad line is named
@@ -3147,7 +3153,7 @@ ok two seeds give different places
 ok every newcomer of a wave has a place, and none is left over
 ok the seed changes where newcomers come in, and not when or which kind
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 89 passed, 0 failed
+test result: ok. 95 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
