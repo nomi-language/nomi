@@ -1478,6 +1478,10 @@ ok without Enter the start screen stays
 ok Enter at game over starts a new game at wave 1
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+ok a narwhal pointing at its target fires
+ok a narwhal pointing away does not fire, and turns toward its target
+ok a bubble starts at the tip of the tusk
+ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab that touches the narwhal bites and is gone
@@ -1500,7 +1504,7 @@ ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok every arriving enemy starts outside the arena
-test result: ok. 28 passed, 0 failed
+test result: ok. 32 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

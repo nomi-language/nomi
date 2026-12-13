@@ -1952,6 +1952,10 @@ ok a shot that lands is gone and one that misses flies on
 ok a new shot joins those in flight, and a shot at the end of its life is gone
 ok nothing fires while reloading, and one fires when the reload ends
 ok nothing fires with no enemy in range
+ok a narwhal pointing at its target fires
+ok a narwhal pointing away does not fire, and turns toward its target
+ok a bubble starts at the tip of the tusk
+ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab that touches the narwhal bites and is gone
@@ -1984,7 +1988,7 @@ ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok every arriving enemy starts outside the arena
-test result: ok. 45 passed, 0 failed
+test result: ok. 49 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
