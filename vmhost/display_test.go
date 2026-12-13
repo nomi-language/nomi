@@ -273,6 +273,61 @@ end
 	}
 }
 
+// play draws its sound and sounds it from tick 0, and again from the tick
+// of each click. Its frames are the backdrop, a bar for the tone and the
+// playhead, which moves until the sound is done and then rests.
+func TestDisplay_PlayDrawsTheSoundAndPlaysItAgainAtAClick(t *testing.T) {
+	src := `import
+    std::canvas
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound
+end
+
+fn main()
+    canvas.play(sound.tone(Pitch"A4", Duration"50ms"))
+end
+`
+	click := vmhost.DisplayInput{PointerPressed: true}
+	none := vmhost.DisplayInput{}
+	rec := &soundCount{RecordingDisplay: vmhost.NewRecordingDisplay(none, none, click, none, none, none, none)}
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	if len(rec.heard) != 2 || len(rec.heard[0]) != 1 || len(rec.heard[1]) != 1 {
+		t.Fatalf("the display heard %#v, want the tone twice", rec.heard)
+	}
+	if began := []rt.Value{rec.heard[0][0].Began, rec.heard[1][0].Began}; !reflect.DeepEqual(began, []rt.Value{rt.SmallInt(0), rt.SmallInt(3)}) {
+		t.Errorf("the tone began at ticks %v, want 0 and 3", began)
+	}
+	frames := rec.Frames()
+	if len(frames) != 8 {
+		t.Fatalf("play presented %d frames over 7 inputs, want 8", len(frames))
+	}
+	// The playhead's place in each frame: the x of its move.
+	var xs []float64
+	for i, f := range frames {
+		var ops []stdcanvas.Op
+		for _, s := range f.Steps {
+			ops = append(ops, s.Op)
+		}
+		want := []stdcanvas.Op{stdcanvas.OpRectangle, stdcanvas.OpPolygon, stdcanvas.OpSave, stdcanvas.OpMove, stdcanvas.OpLine, stdcanvas.OpRestore}
+		if !reflect.DeepEqual(ops, want) {
+			t.Fatalf("frame %d is not the backdrop, one bar and the playhead:\n%s", i, f.Text())
+		}
+		xs = append(xs, f.Steps[3].X)
+	}
+	// 50ms is three ticks: the playhead reaches the right end at tick 3, and
+	// the click at tick 3 starts it again from the left.
+	want := []float64{-180, -60, 60, -180, -60, 60, 180, 180}
+	for i := range want {
+		if d := xs[i] - want[i]; d > 1e-9 || d < -1e-9 {
+			t.Errorf("the playhead is at %v, want %v", xs, want)
+			break
+		}
+	}
+}
+
 const animateRocket = `import
     std::canvas
     std::picture
@@ -507,6 +562,7 @@ func TestDisplay_ReadsInput(t *testing.T) {
 			"import\n    std::canvas\n    std::picture\n    steer\nend\n\nfn main()\n    canvas.run(30, steer.grow, fn radius -> picture.circle(radius))\nend\n",
 			"import std::canvas.Input\n\nfn grow(radius: Float, input: Input) -> Float\n    if Set.contains?(input.keys, .Space) then radius + 1 else radius\nend\n", true},
 		{"it animates", plain + "fn main()\n    canvas.animate(fn tick -> picture.circle(Int.to_float(tick)))\nend\n", "", false},
+		{"it plays a sound, which replays at a click", "import\n    std::canvas\n    std::sound\nend\n\nfn main()\n    canvas.play(sound.empty)\nend\n", "", false},
 		{"its step ignores its input", imports + "fn grow(radius: Float, _: Input) -> Float\n    radius + 1\nend\n\n" + runs, "", false},
 		{"it destructures its input", imports + "fn grow(radius: Float, input: Input) -> Float\n    Input{keys:, ..} = input\n    if Set.contains?(keys, .Space) then radius + 1 else radius\nend\n\n" + runs, "", true},
 		{"it maps a field accessor over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(.pointer_x))\nend\n\n" + runs, "", true},
