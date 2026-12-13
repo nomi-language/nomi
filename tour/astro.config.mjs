@@ -366,6 +366,7 @@ export default defineConfig({
 						{ label: 'JSON & Dynamic', link: '/json-and-dynamic/' },
 						{ label: 'HTTP', link: '/http/' },
 						{ label: 'Frontends', link: '/frontends/' },
+						{ label: 'Pictures, Animation & Sound', link: '/pictures-animation-and-sound/' },
 						{ label: 'Background Work', link: '/background-work/' },
 						{ label: 'Databases', link: '/databases/' },
 					],
