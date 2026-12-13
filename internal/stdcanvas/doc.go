@@ -65,8 +65,9 @@
 // follows it: Step.Text writes the `Step` value as Nomi writes it, and
 // ParseFrame reads a frame's text back. A frame's text is its stage on the
 // first line, as Nomi writes the `Stage` value, then one step per line. The tour records a block's first frame as
-// that text, shapes the block's picture to its stage, and draws it from
-// there before the block runs (cmd/nomi-draw's still).
+// that text, shapes the block's picture to its stage, and before the block
+// runs draws it as a Browser does (cmd/nomi-draw's still), from a list of
+// that display's calls the site's build records.
 //
 // # In a browser
 //

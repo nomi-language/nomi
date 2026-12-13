@@ -31,13 +31,20 @@
 //   hashed (run-worker.js's stagePictures), so pressing Play on a program
 //   the reader has not changed never loads the compiler either. A program
 //   that does not build, or that uses std::compiler, has none.
+// - Each recorded frame the page shows before a run, a block's hidden
+//   frame span and a goal lesson's data-nomi-goal, gets its still list:
+//   what the staged drawing runner's still does to draw it, recorded on a
+//   2D context that keeps each call (stillRecorder), on the element as
+//   data-nomi-still, or staged in nomi/still/<hash>.json when it is large.
+//   The page draws the frame from it (tour-client.mjs's replayStill), so a
+//   page that is only read loads neither wasm.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { createHash, webcrypto } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Parser, Language, Query } from "./public/nomi/web-tree-sitter.js";
-import { fileLanguage, fileSections, firstFile, render, renderData, renderFiles, semRequest } from "./src/lib/highlight.mjs";
+import { DEFAULT_STAGE, fileLanguage, fileSections, firstFile, render, renderData, renderFiles, semRequest, stageOf } from "./src/lib/highlight.mjs";
 
 if (!globalThis.crypto) globalThis.crypto = webcrypto;
 const asset = (f) => fileURLToPath(new URL(`./public/nomi/${f}`, import.meta.url));
@@ -57,6 +64,17 @@ function decode(s) {
 // static view (rehype-shiki.mjs), whose <code> holds hidden spans: the
 // block's text is the code's text without its tags.
 const BLOCK = /<pre([^>]*)><code class="language-(nomi(?:-run|-test)?)"([^>]*)>([\s\S]*?)<\/code>((?:<span hidden[\s\S]*?)?)<\/pre>/g;
+
+// A recorded frame the page shows before a run is the text of a block's
+// hidden frame span (rehype-shiki.mjs; tour-client.mjs's frameOf) or a
+// goal lesson's solution's data-nomi-goal (lessonOf).
+const FRAME = /(<span hidden data-nomi-frame[^>]*)>([^<]*)<\/span>/g;
+const GOAL = / data-nomi-goal="([^"]*)"/g;
+
+// The largest still list, in bytes of JSON, the page carries itself. The
+// site's largest is about 18 KB, under 1 KB gzipped, smaller than the
+// frame's own text beside it.
+const STILL_INLINE = 64 * 1024;
 
 // hashOf names what the build stages for source: the first 16 hex digits
 // of its SHA-256.
@@ -81,13 +99,93 @@ function stagedPicture(source) {
   return gzipSync(Buffer.concat([size, head, built.image, ...files.map(([, data]) => data)]), { level: 9 });
 }
 
+// The methods of a 2D drawing context that answer nothing, the ones a
+// recording can take. A runner that calls any other, or reads anything
+// but its canvas's size, stops the build (recordingContext).
+const DRAWS = new Set([
+  "save", "restore", "setTransform", "transform", "resetTransform", "translate", "rotate", "scale",
+  "clearRect", "fillRect", "strokeRect", "beginPath", "closePath", "moveTo", "lineTo", "bezierCurveTo",
+  "quadraticCurveTo", "arc", "arcTo", "ellipse", "rect", "roundRect", "fill", "stroke", "clip",
+  "fillText", "strokeText", "setLineDash",
+]);
+
+// recordingContext is a 2D drawing context on a canvas width by height
+// that draws nothing and keeps what is done to it, in order, as a still
+// list: { size: [width, height], names, calls }, names each method called
+// and each property set (its name and "="), and calls one array per call
+// or set, the index of its name and then its arguments or the value set.
+// Reading the canvas's width and height is all a list can answer: any
+// other read, or a number JSON cannot hold, throws.
+function recordingContext(width, height) {
+  const names = [];
+  const index = new Map();
+  const calls = [];
+  const refuse = (what) => {
+    throw new Error(`the drawing runner ${what}, which a recorded still cannot answer`);
+  };
+  const keep = (name, args) => {
+    for (const a of args) if (typeof a === "number" && !Number.isFinite(a)) refuse(`passed ${a} to ${name}`);
+    let i = index.get(name);
+    if (i === undefined) {
+      i = names.length;
+      names.push(name);
+      index.set(name, i);
+    }
+    calls.push([i, ...args]);
+  };
+  const canvas = new Proxy({}, {
+    get(_, p) {
+      if (p === "width") return width;
+      if (p === "height") return height;
+      refuse(`read its canvas's ${String(p)}`);
+    },
+    set(_, p) {
+      refuse(`set its canvas's ${String(p)}`);
+    },
+  });
+  const ctx = new Proxy({}, {
+    get(_, p) {
+      if (p === "canvas") return canvas;
+      if (DRAWS.has(p)) return (...args) => keep(p, args);
+      refuse(`read ${String(p)} from its context`);
+    },
+    set(_, p, value) {
+      keep(`${String(p)}=`, [value]);
+      return true;
+    },
+  });
+  return { ctx, list: () => ({ size: [width, height], names, calls }) };
+}
+
+// stillRecorder loads the drawing runner (the staged nomi-draw.wasm.gz)
+// and answers still(frame): what its still does to draw frame, a recorded
+// frame's text, on a canvas of the frame's stage at one pixel to a unit
+// (recordingContext), or null for a text that is no frame. The page draws
+// it (tour-client.mjs's replayStill) at its canvas's size, and so shows a
+// recorded frame without the runner.
+async function stillRecorder() {
+  const go = new globalThis.Go();
+  const { instance } = await WebAssembly.instantiate(gunzipSync(readFileSync(asset("nomi-draw.wasm.gz"))), go.importObject);
+  go.run(instance);
+  const runner = globalThis.nomiDrawRunner;
+  return (frame) => {
+    const [width, height] = stageOf(frame) ?? DEFAULT_STAGE;
+    const { ctx, list } = recordingContext(width, height);
+    const failed = runner.still(ctx, frame);
+    if (go.exited) throw new Error("the drawing runner stopped recording a still");
+    return failed ? null : list();
+  };
+}
+
 // prehighlighter loads the analyzer (the staged nomi.wasm.gz, with the
 // in-memory file system the page's worker gives Go, so a block that names
-// modules is analyzed as its editor's is) and the grammar, and answers
-// processHtml(html, stage): html with its Nomi blocks highlighted, and
-// what it stages handed to stage(path, contents), path under nomi/: each
-// ```nomi-run block's analyzer answer (sem/<hash>.json) and each image of
-// a program the page draws (image/<hash>.gz).
+// modules is analyzed as its editor's is), the grammar and the drawing
+// runner, and answers processHtml(html, stage): html with its Nomi blocks
+// highlighted and each recorded frame's still list beside it (still),
+// and what it stages handed to stage(path, contents), path under nomi/:
+// each ```nomi-run block's analyzer answer (sem/<hash>.json), each image
+// of a program the page draws (image/<hash>.gz) and each still list too
+// large for the page (still/<hash>.json).
 export async function prehighlighter() {
   await import(new URL("./public/nomi/wasm_exec.js", import.meta.url).href);
   await import(new URL("./public/nomi/go-memfs.js", import.meta.url).href);
@@ -97,6 +195,7 @@ export async function prehighlighter() {
     go.importObject,
   );
   go.run(instance);
+  const recordStill = await stillRecorder();
 
   // Syntax (tree-sitter grammar + queries).
   await Parser.init({ locateFile: () => asset("web-tree-sitter.wasm") });
@@ -144,7 +243,32 @@ export async function prehighlighter() {
     return ` data-nomi-image="${hash}"`;
   };
 
-  return (html, stage) => {
+  // still answers the attribute that carries frame's still list
+  // (stillRecorder), data-nomi-still, or "" for a text that is no frame.
+  // A list of up to STILL_INLINE bytes of JSON is the attribute's value;
+  // a larger one is staged as still/<hash>.json, the hash of the frame's
+  // text, and the attribute names the hash.
+  const stills = { inline: 0, staged: 0, none: 0, bytes: 0, largest: 0 };
+  const still = (frame, stage) => {
+    const list = recordStill(frame);
+    if (!list) {
+      stills.none++;
+      return "";
+    }
+    const json = JSON.stringify(list);
+    stills.largest = Math.max(stills.largest, json.length);
+    if (json.length > STILL_INLINE) {
+      const hash = hashOf(frame);
+      stage(`still/${hash}.json`, json);
+      stills.staged++;
+      return ` data-nomi-still="${hash}"`;
+    }
+    stills.inline++;
+    stills.bytes += json.length;
+    return ` data-nomi-still="${json.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
+  };
+
+  const processHtml = (html, stage) => {
     const highlighted = html.replace(BLOCK, (_m, preAttrs, lang, codeAttrs, body, hidden) => {
       const framed = /\bdata-nomi-framed="1"/.test(preAttrs);
       const draws = /\bdata-nomi-draws="1"/.test(preAttrs);
@@ -165,18 +289,20 @@ export async function prehighlighter() {
       }
       return `<pre${preAttrs}${stamp}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
     });
-    return highlighted.replace(
-      /<pre class="nomi-tour"([^>]*)><span class="line">/g,
-      '<pre class="nomi-tour nomi-code-go"$1><span class="line">',
-    );
+    return highlighted
+      .replace(/<pre class="nomi-tour"([^>]*)><span class="line">/g, '<pre class="nomi-tour nomi-code-go"$1><span class="line">')
+      .replace(FRAME, (_m, open, text) => `${open}${still(decode(text), stage)}>${text}</span>`)
+      .replace(GOAL, (m, text) => m + still(decode(text), stage));
   };
+  processHtml.stills = stills;
+  return processHtml;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const started = Date.now();
   const distDir = fileURLToPath(new URL(process.argv[2] || "dist", import.meta.url));
   const processHtml = await prehighlighter();
-  const staged = { sem: 0, image: 0 };
+  const staged = { sem: 0, image: 0, still: 0 };
   let imageBytes = 0;
   let largest = { path: "", size: 0 };
   const stage = (path, contents) => {
@@ -201,10 +327,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   };
   walk(distDir);
+  const { stills } = processHtml;
   const kb = (n) => `${Math.round(n / 1024)} KB`;
   console.log(
     `prehighlight: done in ${((Date.now() - started) / 1000).toFixed(1)} s, ${staged.sem} analyzer answers and ${staged.image} images ` +
-      `(${kb(imageBytes)}, the largest ${largest.path} at ${kb(largest.size)}) staged in ${distDir}/nomi`,
+      `(${kb(imageBytes)}, the largest ${largest.path} at ${kb(largest.size)}) staged in ${distDir}/nomi; ` +
+      `${stills.inline} still lists in their pages (${kb(stills.bytes)}, the largest ${kb(stills.largest)}), ` +
+      `${stills.staged} staged, ${stills.none} frames with none`,
   );
   process.exit(0);
 }
