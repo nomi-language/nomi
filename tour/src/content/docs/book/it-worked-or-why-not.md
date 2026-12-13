@@ -1,6 +1,6 @@
 ---
 title: "29. It worked, or why not"
-description: "Learn Programming with Nomi, chapter 29: open a shop between waves where buying hands back a Result, Ok with the purchase or Err with the reason it was refused, and pass a failure up with ?."
+description: "Learn Programming with Nomi, chapter 29: open a shop between waves where buying hands back a Result, Ok with the purchase or Err with the reason it was refused, and pass a failure up with try."
 ---
 
 When a wave ends, the game rests for three seconds and the next wave
@@ -12,7 +12,6 @@ and the shop says why. An `Option` says that a value may be missing. A
 Start with the game you finished in chapter 28, with two more tabs,
 `controls.nomi` and `shop.nomi`. Each holds only its first line so far.
 Press **Play**, click the picture and play through the first wave.
-Between waves a card names the next wave for three seconds.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -1683,108 +1682,19 @@ reads input
 
 The shop is worked with keys: 1, 2 and 3 buy a card, and Enter starts
 the next wave. Keys are read in two files now, `narwhal.nomi` for the
-arrows and `main.nomi` for Enter. Before adding more, gather them in one
-place.
+arrows and `main.nomi` for Enter, so this step gathers them in one
+place, `controls.nomi`. None of it is new, so it is ready-made: press
+**Reset to this step** above your program, and then **Are you sure?**.
+Then read `controls.nomi`:
 
-`Controls` is what the player asks for on one tick: how far to swim
-across and up, which card to buy, if any, and whether Enter is down. Add
-this to `controls.nomi`, under its first line. `axis` and `down?` are the
-two functions at the end of `narwhal.nomi`, so cut them from there.
-
-```nomi
-import std::canvas.{Input, Key}
-
-// What the player is asking for this tick. `read` is the only function in
-// the game that names a key.
-struct Controls
-    across:  Float
-    up:      Float
-    buy:     Option<Int>
-    confirm: Bool
-
-    fn read(input: Input) -> Controls
-        Controls{
-            across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
-            up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
-            buy:     slot(input),
-            confirm: down?(input, [.Enter]),
-        }
-    end
-end
-
-// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
-// neither.
-fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
-    ahead = if down?(input, forward) then 1.0 else 0.0
-    behind = if down?(input, back) then 1.0 else 0.0
-
-    ahead - behind
-end
-
-fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
-        Some(0)
-    else if down?(input, [.Digit2]) then
-        Some(1)
-    else if down?(input, [.Digit3]) then
-        Some(2)
-    else
-        None
-    end
-end
-
-fn down?(input: Input, keys: List<Key>) -> Bool
-    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
-end
-```
-
-`slot` hands back the place of the card a number key asks for, counted
-from 0 as `Iter.with_index` counts, or `None` when no number key is
-down.
-
-In `narwhal.nomi`, the import of `std::canvas` goes, and
-`controls.Controls` comes in after `std::picture`. `steered` takes the
-controls and reads its two numbers from them:
-
-```nomi
-    fn steered(narwhal: Narwhal, controls: Controls) -> Narwhal
-        side = screen.wide / 2 - 12
-        top = screen.high / 2 - 32
-        bottom = 12 - screen.high / 2
-
-        // The keys say how fast to go. The narwhal gets there a little at a
-        // time, so it glides to a stop when they are let go.
-        wanted = Drift{across: controls.across * narwhal.speed, up: controls.up * narwhal.speed}
-        drift = Drift.eased(narwhal.drift, wanted, 15%)
-```
-
-In the two tests that swim right, change the line that makes `right` to
-this:
-
-```nomi
-    right = Controls{across: 1, up: 0, buy: None, confirm: False}
-```
-
-In `main.nomi`, import `controls.Controls` above `fight.Fight`. `step`
-reads the controls once, at the top, and hands them on:
-
-```nomi
-fn step(game: Game, input: Input) -> Game
-    controls = Controls.read(input)
-
-    case game.phase
-        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
-        .Playing(fight) -> fought(game, fight, controls)
-        .Resting(0) -> next_wave(game)
-        .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if controls.confirm then fresh(game.runs) else game
-    end
-end
-```
-
-`fought` takes `controls: Controls` in place of `input: Input`, and
-hands them to `Narwhal.steered`. To play with other keys now, you change
-`Controls.read` and nothing else.
+- `Controls` is what the player asks for on one tick: how far to swim
+  across and up, which card to buy, if any, and whether Enter is down.
+  `Controls.read` makes it from the keys.
+- `slot` hands back the place of the card a number key asks for, counted
+  from 0 as `Iter.with_index` counts, or `None` when no number key is
+  down. It is an `Option<Int>`.
+- `step` reads the controls once and hands them on. To play with other
+  keys, you change `Controls.read` and nothing else.
 
 <!-- edit here -->
 
@@ -3202,15 +3112,14 @@ enum Item
 end
 ```
 
-`Item.applied` is what an item does. Flippers make the narwhal swim a
-fifth faster, the Spyglass makes its tusk aim a fifth farther, and a
-Shell gives it two more hearts.
+`Item.applied` is what an item does: Flippers swim a fifth faster, a
+Spyglass aims a fifth farther, and a Shell gives two more hearts.
 
-A thing in a shop is only worth buying if you start without enough of
-it. Until now the narwhal swam at 2.5, which outruns everything, so
-nobody would pay to swim faster. In `Narwhal.new`, in `narwhal.nomi`,
-change `speed: 2.5` to `speed: 1.5`. A crab swims at 1.2, so the narwhal
-now only stays a little ahead of one, and the Flippers earn their price.
+A thing is only worth buying if you start without enough of it. The
+narwhal swam at 2.5, faster than everything, so nobody would pay for
+Flippers. In `Narwhal.new`, in `narwhal.nomi`, change `speed: 2.5` to
+`speed: 1.5`. A crab swims at 1.2, so now the narwhal stays only a
+little ahead of one.
 
 An item on sale is an **offer**, and an offer can be sold. The shop is
 its offers. Add these below `Item`:
@@ -3246,8 +3155,8 @@ end
 ### The shop's phase
 
 In `main.nomi`, import `shop.Shop` above `waves.Wave`. The shop takes
-the place of the rest in `Phase`, and it carries the shop, as `Playing`
-carries the fight:
+the place of the countdown you wrote in chapter 28, and `Shopping`
+carries the shop, as `Playing` carries the fight:
 
 ```nomi
 // Where the game is: in a wave's fight, in the shop between waves, or over.
@@ -3280,13 +3189,11 @@ In `scene`, the arm `.Shopping(shop) -> draw_shopping(game, shop)`
 takes the place of the `.Resting` arm, and `draw_shopping` takes the
 place of `draw_resting`.
 
-The drawing is long and has nothing new. `Offer.draw` draws one card:
-a frame, a white circle with the key that buys it, the item's name and
-its price. A sold card says "Sold" in place of the key and price, and
-is faded. `Shop.draw` puts the three cards in a row on a bigger card,
-with the purse under them and a line saying which keys to press. The
-drawing and a test of the items are in the program at this step: press
-**Reset to this step** above your program, and then **Are you sure?**.
+The drawing is long and has nothing new, so it is ready-made, with a
+test of the items: press **Reset to this step** above your program, and
+then **Are you sure?**. Then read `Offer.draw`, which draws one card,
+faded once it is sold, and `Shop.draw`, which puts the three in a row
+with the purse under them.
 
 <!-- edit here -->
 
@@ -4855,8 +4762,8 @@ kinds, like an `Option`:
 - `Ok(purchase)`: it worked, and here is the purchase.
 - `Err(why)`: it did not, and `why` is a `Refusal` that says why.
 
-The first type in the angle brackets is what you get when it works. The
-second is the reason when it does not.
+The first type in the angle brackets is what you get when it works, and
+the second is the reason when it does not.
 
 Here is `buy` written with what you know. Read it, but do not type it.
 
@@ -4892,29 +4799,28 @@ Here is `buy` written with what you know. Read it, but do not type it.
     end
 ```
 
-- `Iter.get(shop.offers, slot)` hands back the offer at that place as
-  an `Option`, since there may be none.
-- With no offer, `buy` refuses with `NoSuchOffer`. With one, it checks
-  the other two reasons in turn, and makes the purchase, `Ok(...)`, only
-  when neither holds. `marked` is the offers with the bought one sold.
-
-It works, but the part that matters most sits two levels in, under the
-`Some` arm. A function that looked up two things would go a level
-deeper again.
+`Iter.get` hands back the offer at that place as an `Option`. With
+none, `buy` refuses with `NoSuchOffer`. With one, it checks the other two
+reasons, and only then makes the purchase. It works, but the part that
+matters most sits two levels in, under the `Some` arm.
 
 ### Passing a failure up with `try`
 
 `Option.to_result` turns an `Option` into a `Result`: `Some(offer)`
 becomes `Ok(offer)`, and `None` becomes `Err` with the reason you give
-it. `buy` wants to say: if this failed, stop here and hand the failure
-to whoever called us. The word `try` in front of the step says that:
+it.
+
+Given that `Result`, `buy` wants to say: if it is an `Err`, stop here and
+hand the failure to whoever called `buy`. The word `try` says that:
 
 - On `Ok`, it hands over the value inside, and the function goes on.
 - On `Err`, the function stops there and hands that `Err` back to its
   caller. The failure is passed up.
 
 `try` works only in a function that hands back a `Result`, since the
-`Err` becomes its answer. Put this `buy` in `Shop`, below `open`:
+`Err` becomes its answer. In a pipeline it goes in front of the step
+that can fail, as in `buy` below. Elsewhere it goes in front of a call
+that can fail: `try half(n)`. Put this `buy` in `Shop`, below `open`:
 
 ```nomi
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
@@ -4949,8 +4855,8 @@ tells Nomi which enum the dot would mean.
 
 ### What the game does with the answer
 
-A refusal should show on the screen. Add `refused` to `Shop`, below
-`buy`. When you are short, the notice says by how many:
+Add `refused` to `Shop`, below `buy`, so a refusal shows. When you are
+short, the notice says by how many:
 
 ```nomi
     fn refused(shop: Shop, why: Refusal) -> Shop
@@ -4962,9 +4868,8 @@ A refusal should show on the screen. Add `refused` to `Shop`, below
 ```
 
 The other reasons leave the shop as it was. A key stays down for
-several ticks, so the first tick buys the card and the next ones are
-refused with `AlreadySold`, which keeps the notice saying what you
-bought.
+several ticks, so the ticks after a purchase are refused with
+`AlreadySold`, and the notice keeps saying what you bought.
 
 In `main.nomi`, the `.Shopping` arm in `step` becomes
 `.Shopping(shop) -> shopped(game, shop, controls)`. Add `shopped` below
@@ -6653,10 +6558,7 @@ Make these changes, and press **Play** after each. With `health: 50` in
 3. In `buy`, delete the `try` in the first line. The program
    does not run: `Offer.price` expected an `Offer` and got a
    `Result<Offer, Refusal>`. Put the `try` back.
-4. In `Controls.read`, change `[.Enter]` to `[.Enter, .Space]`. The
-   space bar now starts the next wave, and a new game after the last.
-   Change it back.
-5. Press **Reset to this step** above your program, and then **Are you
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -8258,95 +8160,6 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 
-## Away from the game
-
-This vending machine sells snacks by their code, and refuses for three
-reasons.
-
-```nomi-run
-import std::io
-
-struct Snack
-    code:  String
-    name:  String
-    price: Int
-    left:  Int
-end
-
-enum Refusal
-    NoSuchCode
-    SoldOut
-    NotEnough Int
-end
-
-// The snack with this code, or the reason the machine will not sell it. An
-// `Ok` holds the snack's name and the change.
-fn sell(snacks: List<Snack>, code: String, paid: Int) -> Result<(String, Int), Refusal>
-    snack =
-        Iter.find(snacks, fn snack -> snack.code == code)
-        |> try Option.to_result(Refusal.NoSuchCode)
-
-    if snack.left == 0 then
-        Err(.SoldOut)
-    else if paid < snack.price then
-        Err(.NotEnough(snack.price - paid))
-    else
-        Ok((snack.name, paid - snack.price))
-    end
-end
-
-// Two snacks, the second paid for with the change from the first.
-fn two(snacks: List<Snack>, first: String, second: String, paid: Int) -> Result<Int, Refusal>
-    (_, change) = try sell(snacks, first, paid)
-    (_, left) = try sell(snacks, second, change)
-
-    Ok(left)
-end
-
-fn said(result: Result<(String, Int), Refusal>) -> String
-    case result
-        Ok((name, change))    -> "Here are your ${name}. Change: ${change}"
-        Err(.NoSuchCode)      -> "No snack has that code."
-        Err(.SoldOut)         -> "Sold out."
-        Err(.NotEnough(more)) -> "Put in ${more} more."
-    end
-end
-
-fn main()
-    snacks = [
-        Snack{code: "A1", name: "pretzels", price: 3, left: 4},
-        Snack{code: "A2", name: "raisins", price: 2, left: 0},
-        Snack{code: "B1", name: "crackers", price: 4, left: 2},
-    ]
-
-    io.print(said(sell(snacks, "A1", 5)))
-    io.print(said(sell(snacks, "A2", 5)))
-    io.print(said(sell(snacks, "B1", 1)))
-    io.print(said(sell(snacks, "C9", 5)))
-
-    dbg two(snacks, "A1", "B1", 10)
-    dbg two(snacks, "A1", "B1", 5)
-end
-```
-<!-- expect
-Here are your pretzels. Change: 2
-Sold out.
-Put in 3 more.
-No snack has that code.
-dbg line 61: two(snacks, "A1", "B1", 10) = Ok(3)
-dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
--->
-
-- `sell` finds the snack with `Iter.find`, which hands back an
-  `Option`, and turns a missing one into `Err(.NoSuchCode)` with
-  `Option.to_result` and `try`, as `buy` does.
-- Its `Ok` holds a tuple: the snack's name and the change.
-- `two` buys a second snack with the change from the first. Each `try`
-  passes a refusal up, so `two` stops at the first snack it cannot buy.
-  With 5, the pretzels leave 2, and the crackers cost 4: 2 more.
-- `said`'s arms look inside the `Err`, as `Err(.NotEnough(more))`, so
-  each reason gets its own words.
-
 ## Predict it
 
 This program draws nothing. Decide what the five lines print, then press
@@ -8383,30 +8196,29 @@ dbg line 5: quarter(7) = Err("7 is odd")
 dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
 -->
 
-`quarter(12)` halves 12 to 6, and 6 to 3. `quarter(10)` halves 10 to 5,
-and then `half(5)` is an `Err`, which `quarter` hands back as its own
-answer. `quarter(7)` stops at its first line: `half(7)` is an `Err`, and
-the `try` passes it up before the second half is tried. `[4, 8]` has
+`quarter(12)` halves twice, to 3. `quarter(10)` halves to 5, and
+`half(5)` is an `Err`, which `quarter` hands back. `quarter(7)` stops at
+its first line: the `try` passes `half(7)`'s `Err` up. `[4, 8]` has
 nothing at place 5, so the last line is an `Err`.
 
 ## Your turn
 
 ### How many more
 
-`ticket` should say how many more are needed when too little is paid.
-It says a number below zero. Fix it until all three tests pass.
+`sell` should say how many more sand dollars are needed when too few are
+paid. It says a number below zero. Fix it until all three tests pass.
 
 ```nomi-run lesson
 enum Refusal
-    SoldOut
+    AlreadySold
     NotEnough Int
 end
 
-// A ticket costs `price`. The booth sells one when any are left and enough
-// is paid, and hands back the change.
-fn ticket(left: Int, price: Int, paid: Int) -> Result<Int, Refusal>
-    if left == 0 then
-        Err(.SoldOut)
+// A card costs `price`. The shop sells it when it is not sold already and
+// enough is paid, and hands back the sand dollars left.
+fn sell(sold: Bool, price: Int, paid: Int) -> Result<Int, Refusal>
+    if sold then
+        Err(.AlreadySold)
     else if paid < price then
         Err(.NotEnough(paid - price))
     else
@@ -8416,37 +8228,37 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "enough is paid"
-    assert ticket(10, 5, 8) == Ok(3)
+    assert sell(False, 6, 8) == Ok(2)
 end
 
 test "three short"
-    assert ticket(10, 5, 2) is Err(.NotEnough(3))
+    assert sell(False, 6, 3) is Err(.NotEnough(3))
 end
 
-test "none left"
-    assert ticket(0, 5, 8) is Err(.SoldOut)
+test "sold already"
+    assert sell(True, 6, 8) is Err(.AlreadySold)
 end
 ```
 
 ```nomi-hint
-Which test fails? 2 is paid for a ticket that costs 5. How many more are needed?
+Which test fails? 3 is paid for a card that costs 6. How many more are needed?
 ```
 
 ```nomi-hint
-The number in NotEnough is the price take away what was paid: price - paid.
+The number in NotEnough is the price minus what was paid: price - paid.
 ```
 
 ```nomi-solution
 enum Refusal
-    SoldOut
+    AlreadySold
     NotEnough Int
 end
 
-// A ticket costs `price`. The booth sells one when any are left and enough
-// is paid, and hands back the change.
-fn ticket(left: Int, price: Int, paid: Int) -> Result<Int, Refusal>
-    if left == 0 then
-        Err(.SoldOut)
+// A card costs `price`. The shop sells it when it is not sold already and
+// enough is paid, and hands back the sand dollars left.
+fn sell(sold: Bool, price: Int, paid: Int) -> Result<Int, Refusal>
+    if sold then
+        Err(.AlreadySold)
     else if paid < price then
         Err(.NotEnough(price - paid))
     else
@@ -8456,262 +8268,247 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "enough is paid"
-    assert ticket(10, 5, 8) == Ok(3)
+    assert sell(False, 6, 8) == Ok(2)
 end
 
 test "three short"
-    assert ticket(10, 5, 2) is Err(.NotEnough(3))
+    assert sell(False, 6, 3) is Err(.NotEnough(3))
 end
 
-test "none left"
-    assert ticket(0, 5, 8) is Err(.SoldOut)
+test "sold already"
+    assert sell(True, 6, 8) is Err(.AlreadySold)
 end
 ```
 
 ### The wrong reason
 
-`board` should refuse a ride that does not exist with `NoSuchRide`. It
-says the rider is too short by 0. Fix it until all three tests pass.
+A shop can keep a card back until a later wave. `offer` should refuse a
+card the shop does not have with `NoSuchCard`. It says the card is 0
+waves too early. `Iter.find` hands back the first item its function says
+`True` to, as an `Option`. Fix `offer` until all three tests pass.
 
 ```nomi-run lesson
-struct Ride
-    name:  String
-    least: Int
+struct Card
+    name: String
+    wave: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// Whether someone `height` centimeters tall may go on the ride called
-// `name`. A rider shorter than the ride's `least` is refused, with how many
-// centimeters short they are.
-fn board(rides: List<Ride>, name: String, height: Int) -> Result<String, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.TooShort(0))
+// Whether the card called `name` is for sale in wave `wave`. A card for a
+// later wave is refused, with how many waves are still to go.
+fn offer(cards: List<Card>, name: String, wave: Int) -> Result<String, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.TooEarly(0))
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok("Enjoy the ${ride.name}!")
+        Ok("The ${card.name} is for sale")
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "tall enough"
-    rides = [Ride{name: "carousel", least: 90}]
+test "for sale"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "carousel", 120) == Ok("Enjoy the carousel!")
+    assert offer(cards, "Shell", 2) == Ok("The Shell is for sale")
 end
 
-test "too short"
-    rides = [Ride{name: "pirate ship", least: 130}]
+test "too early"
+    cards = [Card{name: "Spyglass", wave: 4}]
 
-    assert board(rides, "pirate ship", 120) is Err(.TooShort(10))
+    assert offer(cards, "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "no such ride"
-    rides = [Ride{name: "carousel", least: 90}]
+test "no such card"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "moon swing", 120) is Err(.NoSuchRide)
+    assert offer(cards, "Anchor", 2) is Err(.NoSuchCard)
 end
 ```
 
 ```nomi-hint
-Which reason does Option.to_result give when Iter.find finds no ride?
+Which reason does Option.to_result give when Iter.find finds no card?
 ```
 
 ```nomi-hint
-Change Refusal.TooShort(0) to Refusal.NoSuchRide.
+Change Refusal.TooEarly(0) to Refusal.NoSuchCard.
 ```
 
 ```nomi-solution
-struct Ride
-    name:  String
-    least: Int
+struct Card
+    name: String
+    wave: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// Whether someone `height` centimeters tall may go on the ride called
-// `name`. A rider shorter than the ride's `least` is refused, with how many
-// centimeters short they are.
-fn board(rides: List<Ride>, name: String, height: Int) -> Result<String, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.NoSuchRide)
+// Whether the card called `name` is for sale in wave `wave`. A card for a
+// later wave is refused, with how many waves are still to go.
+fn offer(cards: List<Card>, name: String, wave: Int) -> Result<String, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.NoSuchCard)
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok("Enjoy the ${ride.name}!")
+        Ok("The ${card.name} is for sale")
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "tall enough"
-    rides = [Ride{name: "carousel", least: 90}]
+test "for sale"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "carousel", 120) == Ok("Enjoy the carousel!")
+    assert offer(cards, "Shell", 2) == Ok("The Shell is for sale")
 end
 
-test "too short"
-    rides = [Ride{name: "pirate ship", least: 130}]
+test "too early"
+    cards = [Card{name: "Spyglass", wave: 4}]
 
-    assert board(rides, "pirate ship", 120) is Err(.TooShort(10))
+    assert offer(cards, "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "no such ride"
-    rides = [Ride{name: "carousel", least: 90}]
+test "no such card"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "moon swing", 120) is Err(.NoSuchRide)
+    assert offer(cards, "Anchor", 2) is Err(.NoSuchCard)
 end
 ```
 
-### Two rides
+### Two cards
 
-`both` should hand back the tickets two rides cost together, or the
-reason either ride is refused. When the first ride is refused, it counts
-that ride as 0 tickets and goes on. Fix it until all three tests pass.
+`both` should hand back what two cards cost together, or the reason
+either is refused. `Result.with_default` takes the value out of an `Ok`,
+and gives the number you pass for an `Err`, so when the first card is
+refused, `both` counts it as 0. Fix it until all three tests pass.
 
 ```nomi-run lesson
-struct Ride
-    name:    String
-    least:   Int
-    tickets: Int
+struct Card
+    name:  String
+    wave:  Int
+    price: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// The tickets one ride costs someone `height` centimeters tall.
-fn tickets(rides: List<Ride>, name: String, height: Int) -> Result<Int, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.NoSuchRide)
+// What the card called `name` costs in wave `wave`.
+fn price(cards: List<Card>, name: String, wave: Int) -> Result<Int, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.NoSuchCard)
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok(ride.tickets)
+        Ok(card.price)
     end
 end
 
-// The tickets two rides cost together, or the reason one of them is refused.
-fn both(rides: List<Ride>, first: String, second: String, height: Int) -> Result<Int, Refusal>
-    one = Result.with_default(tickets(rides, first, height), 0)
-    two = try tickets(rides, second, height)
+// What two cards cost together, or the reason one of them is refused.
+fn both(cards: List<Card>, first: String, second: String, wave: Int) -> Result<Int, Refusal>
+    one = Result.with_default(price(cards, first, wave), 0)
+    two = try price(cards, second, wave)
 
     Ok(one + two)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "both rides"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "both cards"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 140) == Ok(7)
+    assert both(cards, "Shell", "Spyglass", 5) == Ok(16)
 end
 
-test "the second ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the second card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 120) is Err(.TooShort(10))
+    assert both(cards, "Shell", "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "the first ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the first card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "pirate ship", "carousel", 120) is Err(.TooShort(10))
+    assert both(cards, "Spyglass", "Shell", 2) is Err(.TooEarly(2))
 end
 ```
 
 ```nomi-hint
-Result.with_default turns an Err into 0. The second ride's line passes its refusal up instead. How?
+Result.with_default turns an Err into 0. The second card's line passes its refusal up instead. How?
 ```
 
 ```nomi-hint
-Change the first line of both to one = try tickets(rides, first, height).
+Change the first line of both to one = try price(cards, first, wave).
 ```
 
 ```nomi-solution
-struct Ride
-    name:    String
-    least:   Int
-    tickets: Int
+struct Card
+    name:  String
+    wave:  Int
+    price: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// The tickets one ride costs someone `height` centimeters tall.
-fn tickets(rides: List<Ride>, name: String, height: Int) -> Result<Int, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.NoSuchRide)
+// What the card called `name` costs in wave `wave`.
+fn price(cards: List<Card>, name: String, wave: Int) -> Result<Int, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.NoSuchCard)
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok(ride.tickets)
+        Ok(card.price)
     end
 end
 
-// The tickets two rides cost together, or the reason one of them is refused.
-fn both(rides: List<Ride>, first: String, second: String, height: Int) -> Result<Int, Refusal>
-    one = try tickets(rides, first, height)
-    two = try tickets(rides, second, height)
+// What two cards cost together, or the reason one of them is refused.
+fn both(cards: List<Card>, first: String, second: String, wave: Int) -> Result<Int, Refusal>
+    one = try price(cards, first, wave)
+    two = try price(cards, second, wave)
 
     Ok(one + two)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "both rides"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "both cards"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 140) == Ok(7)
+    assert both(cards, "Shell", "Spyglass", 5) == Ok(16)
 end
 
-test "the second ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the second card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 120) is Err(.TooShort(10))
+    assert both(cards, "Shell", "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "the first ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the first card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "pirate ship", "carousel", 120) is Err(.TooShort(10))
+    assert both(cards, "Spyglass", "Shell", 2) is Err(.TooEarly(2))
 end
 ```
 
 ## What you learned
+
+The game gained a shop between waves, which says why when it refuses.
 
 - A `Result` is `Ok` with a value, or `Err` with the reason there is
   none. `Result<Purchase, Refusal>` names both types.
@@ -8724,8 +8521,6 @@ end
 - `is Err(.NotEnough(2))` in a test checks the reason.
   `assert Ok(purchase) = ...` checks that something worked and names
   what it gave.
-- With one function that reads every key, `Controls.read`, changing a
-  key is one edit.
 
 Next: [A file of settings](/book/a-file-of-settings/), where the game's
 numbers, such as the narwhal's hearts and speed, come from a file you can

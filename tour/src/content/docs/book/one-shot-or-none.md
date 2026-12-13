@@ -1,12 +1,12 @@
 ---
 title: "27. One shot, or none"
-description: "Learn Programming with Nomi, chapter 27: keep an Option as a part of the game's state, change the value inside it with Option.map, and let the narwhal fire one bubble at a time."
+description: "Learn Programming with Nomi, chapter 27: keep an Option as a field of the game's state, change the value inside it with Option.map, and let the narwhal fire one bubble at a time."
 ---
 
 The narwhal points its tusk at enemies, but it cannot hurt them yet. In
 this chapter it fires bubbles at them, one at a time, and a beaten enemy
 leaves sand dollars behind. The game holds one bubble in flight, or none:
-an `Option` as a part of its state. You also meet `Option.map`, which
+an `Option` as a field of its state. You also meet `Option.map`, which
 changes the value inside an `Option` when there is one.
 
 Start with the game you finished in chapter 26, with two more tabs,
@@ -1351,7 +1351,8 @@ Change `aim`, and the comment above it, to this:
 ```
 
 - `.place` is a short way to write `fn enemy -> enemy.place`: a function
-  that hands back a value's `place` part.
+  that hands back a value's `place` field. This dot is not an enum's: a
+  dot and a field's name is a function.
 - The tusk now follows the nearest enemy anywhere in the arena, so you
   can see which one comes next. Only the firing below waits for the ring.
 
@@ -2424,12 +2425,12 @@ end
   so one that misses flies on a little past the enemy and is gone.
 - `hit?` answers `True` when the shot is close enough to the enemy.
 
-### A part that may be empty
+### A field that may be empty
 
 While a bubble flies, the game has one shot. When it is gone, the game
 has none until the narwhal fires again. That is an `Option<Shot>`, and an
-`Option` can be a part of a struct like any other type. In `main.nomi`,
-add `shots.Shot` to the import, and a `shot` part to `Game`, after
+`Option` can be a field of a struct like any other type. In `main.nomi`,
+add `shots.Shot` to the import, and a `shot` field to `Game`, after
 `enemies`:
 
 ```nomi
@@ -2461,7 +2462,7 @@ nothing.
 
 ### Firing
 
-Firing is a new stage. Add `fired` to `Game`, below `advanced`:
+Firing is a new step of the tick. Add `fired` to `Game`, below `advanced`:
 
 ```nomi
     // The shot in flight moves on. With none in flight, the narwhal fires
@@ -2489,23 +2490,23 @@ are two `Option`s here: the shot that is missing, and the target that may
 be. `Option.map` turns the second into the first. With a target, the
 lambda aims a shot at it, and `aimed` is `Some` of that shot. With no
 target, the lambda is not called and `aimed` is `None`. Either way,
-`aimed` is an `Option<Shot>`, the type the `shot` part holds, so it goes
+`aimed` is an `Option<Shot>`, the type the `shot` field holds, so it goes
 in as it is.
 
 The `Some` arm runs while a bubble flies. The `case` has taken the shot
 out of its `Some`, so `shot` is a plain `Shot` here, and `Shot.moved`
 moves it on. Then one of two things happens:
 
-- A spent shot is gone. The part goes back to `None`, and on the next
+- A spent shot is gone. The field goes back to `None`, and on the next
   tick the `None` arm can fire again.
-- A shot with ticks left goes back in as `Some(moved)`, since the part
+- A shot with ticks left goes back in as `Some(moved)`, since the field
   holds an `Option<Shot>`, not a `Shot`.
 
 One bubble at a time is the rule, and the type keeps it: an `Option`
 cannot hold two.
 
 In `played`, the narwhal fires after the enemies advance. Add a line at
-the end of the pipe that makes `moved`:
+the end of the pipeline that makes `moved`:
 
 ```nomi
         |> Game.fired(narwhal)
@@ -3583,77 +3584,24 @@ They do no harm yet.
 
 ## Hits
 
-A crab takes one bubble to beat, and a shark takes three. So an enemy
-has a `health`, and its kind says how much. In `enemies.nomi`, `Traits`
-gets two more parts. `worth` is what the enemy leaves behind when it is
-beaten, and the next section uses it:
+A crab takes one bubble to beat, and a shark takes three. Little of the
+code for that is about `Option`, so this step is ready-made. Press
+**Reset to this step** above your program, and then **Are you sure?**.
+Then read what changed:
+
+- In `enemies.nomi`, `Traits` has a `health`, and a `worth` that the
+  next section uses. An `Enemy` has its `health`, and `stung`, the ticks
+  it flashes white after a hit. `Enemy.new` makes an enemy with its
+  kind's health, `Enemy.hit` takes health away, and `beaten?` is `True`
+  at 0.
+- In `main.nomi`, `Game.struck` is a new step after `fired`, and the
+  pipeline in `played` is named `clashed` now, since it does more than
+  move things. `struck` hits each enemy by what `hits_on` says, and keeps
+  the ones not beaten.
+
+`hits_on` is where the shot's `Option` matters:
 
 ```nomi
-struct Traits
-    health: Int
-    speed:  Float
-    size:   Float
-    worth:  Int
-    color:  picture.Color
-end
-```
-
-Each kind gets its numbers. The two lines of `Kind.traits` become:
-
-```nomi
-            .Crab  -> Traits{health: 1, speed: 1.2, size: 9, worth: 1, color: .Orange}
-            .Shark -> Traits{health: 3, speed: 0.7, size: 22, worth: 5, color: .Gray}
-```
-
-An enemy gets its `health`, and `stung`, the ticks it has left to flash
-white after a hit. `new` makes an enemy of a kind, with that kind's
-health. Change the parts of `Enemy`, and add `new` below them:
-
-```nomi
-    place:  Place
-    kind:   Kind
-    health: Int
-    stung:  Int
-
-    fn new(place: Place, kind: Kind) -> Enemy
-        Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
-    end
-```
-
-The last line of `arriving` becomes `Enemy.new(edge, kind)`. The tests
-that build an enemy with `Enemy{place: ..., kind: ...}` no longer
-compile, since an enemy has four parts now: change each to
-`Enemy.new(...)` with the same place and kind. Then add `hit` and
-`beaten?` below `touching?`:
-
-```nomi
-    fn hit(enemy: Enemy, hits: Int) -> Enemy
-        if hits > 0 then {..enemy, health: enemy.health - hits, stung: 8} else enemy
-    end
-
-    fn beaten?(enemy: Enemy) -> Bool
-        enemy.health <= 0
-    end
-```
-
-The flash takes two more changes: `stepped` counts `stung` down by one
-each tick, and `draw` paints a stung enemy white. The step below has
-them.
-
-In `main.nomi`, the shot lands. Add these to `Game`, below `fired`:
-
-```nomi
-    // A shot that reaches an enemy hits it and is gone.
-    fn struck(game: Game) -> Game
-        hit = [..Iter.map(game.enemies, fn enemy -> Enemy.hit(enemy, Game.hits_on(game, enemy)))]
-
-        {
-            ..game,
-            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
-            shot:    if Game.landed?(game) then None else game.shot,
-        }
-    end
-
     // 1 when the shot in flight reaches the enemy, else 0.
     fn hits_on(game: Game, enemy: Enemy) -> Int
         case game.shot
@@ -3661,40 +3609,10 @@ In `main.nomi`, the shot lands. Add these to `Game`, below `fired`:
             None       -> 0
         end
     end
-
-    fn landed?(game: Game) -> Bool
-        Iter.any_match?(game.enemies, fn enemy -> Game.hits_on(game, enemy) > 0)
-    end
 ```
 
-- `hits_on` asks about one enemy. With no shot in flight, nothing is hit.
-- `struck` hits each enemy by what `hits_on` says, then keeps the enemies
-  that are not beaten, as `bitten` keeps the ones not touching.
-- When the shot reached any enemy, `landed?` is `True` and the part goes
-  back to `None`. Otherwise the shot is left as it was.
-
-In `played`, the pipe now does more than move things. Rename `moved` to
-`clashed` in all three places, add the new stage, and name it in the
-comment. The start of `played` becomes:
-
-```nomi
-// The stages run in this order: time passes, an enemy may arrive, the
-// enemies advance, the narwhal fires, the shot lands, enemies bite, and the
-// narwhal gathers what is in reach.
-fn played(game: Game, input: Input) -> Game
-    narwhal =
-        game.narwhal
-        |> Narwhal.steered(input)
-        |> Narwhal.turned(Game.aim(game))
-
-    clashed =
-        game
-        |> Game.ticked()
-        |> Game.joined()
-        |> Game.advanced(narwhal)
-        |> Game.fired(narwhal)
-        |> Game.struck()
-```
+With no shot in flight, nothing is hit. When the shot reaches any enemy,
+`landed?` is `True`, and `struck` sets the `shot` field back to `None`.
 
 <!-- edit here -->
 
@@ -4818,165 +4736,21 @@ at each hit and is gone at the third.
 ## Sand dollars that drop
 
 A beaten enemy leaves a sand dollar where it was, worth 1 for a crab and
-5 for a shark. The sea floor can hold many of them, or none, so they are
-a list, like the enemies. The one sand dollar the game started with goes.
+5 for a shark. The floor can hold many of them, or none, so they are a
+list, like the enemies, and the one sand dollar the game started with
+goes. This step is ready-made too: press **Reset to this step**, and
+then **Are you sure?**. Then read:
 
-Open `drops.nomi` and add this under its first line:
-
-```nomi
-import
-    std::picture.{self, Picture}
-    narwhal.Narwhal
-    place.Place
-end
-
-struct Drop
-    place: Place
-    worth: Int
-
-    fn near?(drop: Drop, narwhal: Narwhal) -> Bool
-        Place.distance(drop.place, narwhal.place) < narwhal.pickup
-    end
-
-    fn big?(drop: Drop) -> Bool
-        drop.worth > 1
-    end
-
-    fn draw(drop: Drop) -> Picture
-        coin =
-            if Drop.big?(drop) then
-                picture.circle(6)
-                |> picture.fill(.Rgb((255, 200, 60)))
-                |> picture.outline(.Rgb((200, 140, 20)), 1)
-            else
-                picture.circle(4)
-                |> picture.fill(.Rgb((240, 225, 190)))
-            end
-
-        Place.moved_to(coin, drop.place)
-    end
-end
-```
-
-`near?` reads `narwhal.pickup`, how close the narwhal must swim to pick a
-sand dollar up. In `narwhal.nomi`, add `pickup: Float` to `Narwhal` after
-`range`, and `pickup: 25,` to `new` after `range: 110,`. In
-`enemies.nomi`, add `drops.Drop` to the import, and `dropped` below
-`beaten?`:
-
-```nomi
-    fn dropped(enemy: Enemy) -> Drop
-        Drop{place: enemy.place, worth: Enemy.traits(enemy).worth}
-    end
-```
-
-Add a test for it at the bottom of `enemies.nomi`. It pins down where the
-sand dollar lies and what each kind's is worth:
-
-```nomi
-test "an enemy leaves a sand dollar where it was, worth what its kind is worth"
-    crab = Enemy.new(Place{x: 10, y: 20}, .Crab)
-    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
-
-    assert Enemy.dropped(crab) == Drop{place: Place{x: 10, y: 20}, worth: 1}
-    assert Enemy.dropped(shark).worth == 5
-end
-```
-
-In `main.nomi`, add `drops.Drop` to the import. `Game` loses
-`sand_dollar` and gains `drops`, and `fresh` starts with none:
-
-```nomi
-struct Game
-    narwhal: Narwhal
-    dollars: Int
-    enemies: List<Enemy>
-    shot:    Option<Shot>
-    drops:   List<Drop>
-    age:     Int
-    runs:    List<hud.Run>
-```
-
-```nomi
-fn fresh(runs: List<hud.Run>) -> Game
-    Game{narwhal: Narwhal.new(), dollars: 0, enemies: [], shot: None, drops: [], age: 0, runs:}
-end
-```
-
-`struck` keeps the beaten enemies too, and adds a drop for each to the
-list. Change it to this:
-
-```nomi
-    // A shot that reaches an enemy hits it and is gone. A beaten enemy
-    // leaves a sand dollar.
-    fn struck(game: Game) -> Game
-        hit = [..Iter.map(game.enemies, fn enemy -> Enemy.hit(enemy, Game.hits_on(game, enemy)))]
-        beaten = [..Iter.filter(hit, Enemy.beaten?)]
-
-        {
-            ..game,
-            enemies: [..Iter.filter(hit, fn enemy -> not Enemy.beaten?(enemy))],
-            shot:    if Game.landed?(game) then None else game.shot,
-            drops:   [..game.drops, ..Iter.map(beaten, Enemy.dropped)],
-        }
-    end
-```
-
-Picking up is the filter you know, twice: the drops in reach, and the
-drops left. Change `gathered`, and the comment above it, to these:
-
-```nomi
-    // The sand dollars close enough for the narwhal to pick up.
-    fn in_reach(game: Game, narwhal: Narwhal) -> List<Drop>
-        [..Iter.filter(game.drops, fn drop -> Drop.near?(drop, narwhal))]
-    end
-
-    fn gathered(game: Game, narwhal: Narwhal) -> Game
-        {..game, drops: [..Iter.filter(game.drops, fn drop -> not Drop.near?(drop, narwhal))]}
-    end
-```
-
-The test of gathering in `main.nomi` now sets out a list of two drops, one
-in reach and one just out of it. Change it to this:
-
-```nomi
-test "a sand dollar in reach is gathered and one out of reach is not"
-    narwhal = Narwhal.new()
-    near = Drop{place: Place{x: 20, y: 0}, worth: 1}
-    far = Drop{place: Place{x: 30, y: 0}, worth: 1}
-    game = {..fresh([]), drops: [near, far]}
-
-    assert Game.in_reach(game, narwhal) == [near]
-    assert Game.gathered(game, narwhal).drops == [far]
-end
-```
-
-The count grows by what the drops in reach are worth. Add `total` after
-`played`:
-
-```nomi
-fn total(drops: List<Drop>) -> Int
-    drops
-    |> Iter.map(fn drop -> drop.worth)
-    |> Iter.sum()
-end
-```
-
-In `played`, add `dollars` after `bitten`, and put it in `after`:
-
-```nomi
-    dollars = game.dollars + total(Game.in_reach(clashed, narwhal))
-```
-
-```nomi
-    after = {..cleared, narwhal: bitten, dollars:}
-```
-
-The rest is drawing and tidying: `draw_playing` draws every drop with
-`..Iter.map(game.drops, Drop.draw),` where it drew the one sand dollar,
-`draw_sand_dollar` goes, a finished run keeps `dollars:`, and the narwhal
-draws its pickup reach as a second faint ring. The last step on this
-page has all of it.
+- `drops.nomi`: a `Drop` is a place and a worth. `near?` asks whether
+  the narwhal is close enough to pick it up, by the narwhal's new
+  `pickup` field, which a second faint ring shows.
+- `Enemy.dropped` makes the drop a beaten enemy leaves.
+- `Game` has `drops: List<Drop>` in place of `sand_dollar`, and `struck`
+  adds a drop for each beaten enemy:
+  `[..game.drops, ..Iter.map(beaten, Enemy.dropped)]`.
+- `in_reach` and `gathered` are the filter you know, twice: the drops in
+  reach, and the drops left. `total` adds up what the drops in reach are
+  worth.
 
 <!-- edit here -->
 
@@ -6147,7 +5921,7 @@ Make these changes, and play after each.
 
 1. In `fired`, change `if Shot.spent?(moved) then None else Some(moved)`
    to `Some(moved)`. The first bubble that misses flies off the screen
-   and on forever. The part is never `None` again, so the narwhal never
+   and on forever. The field is never `None` again, so the narwhal never
    fires again. Put it back.
 2. In `Narwhal.new`, change `range: 110` to `range: 300`. The ring grows,
    and the narwhal fires at enemies across the arena. Put back 110.
@@ -7317,45 +7091,6 @@ struct Shot
 end
 ```
 
-## Away from the game
-
-`Option.map` works on any `Option`. `String.to_int` gives one, since text
-may not be a number, and so does `Iter.first`, since a list may be empty.
-
-```nomi-run
-fn main()
-    dbg next_year("41")
-    dbg next_year("forty")
-
-    line = ["Ada", "Grace", "Alan"]
-    nobody: List<String> = []
-
-    dbg called(line)
-    dbg called(nobody)
-end
-
-// The age typed in, plus one, if it is a number.
-fn next_year(typed: String) -> Option<Int>
-    String.to_int(typed) |> Option.map(fn age -> age + 1)
-end
-
-// What the shop calls out to the first person in line, if anyone is there.
-fn called(line: List<String>) -> Option<String>
-    Iter.first(line) |> Option.map(fn name -> "${name}, your order is ready")
-end
-```
-<!-- expect
-dbg line 2: next_year("41") = Some(42)
-dbg line 3: next_year("forty") = None
-dbg line 8: called(line) = Some("Ada, your order is ready")
-dbg line 9: called(nobody) = None
--->
-
-`next_year` adds one only when the text is a number, so "forty" gives
-`None`. `called` makes the text for the first person in line, and an
-empty line gives `None`. Neither function needs a `case`: `Option.map`
-holds it.
-
 ## Predict it
 
 Decide what the four lines print, then press **Show me**.
@@ -7605,17 +7340,20 @@ end
 
 ## What you learned
 
-- An `Option` can be a part of a struct. `shot: Option<Shot>` holds one
+The narwhal fires bubbles now. Enemies take hits, flash and are beaten,
+and leave sand dollars worth 1 or 5.
+
+- An `Option` can be a field of a struct. `shot: Option<Shot>` holds one
   shot, or none.
 - `Option.map` calls a function with the value inside a `Some` and wraps
   the answer in `Some`. `None` stays `None`, and the function is not
   called.
 - It takes the place of a `case` whose arms are `Some(x) -> Some(...)`
   and `None -> None`.
-- A `case` on the part decides what each tick does: move the shot when
+- A `case` on the field decides what each tick does: move the shot when
   there is one, fire when there is none.
-- To put a value in an `Option` part, wrap it, `Some(moved)`. To empty
-  the part, set it to `None`.
+- To put a value in an `Option` field, wrap it, `Some(moved)`. To empty
+  the field, set it to `None`.
 - `.place` is a function that hands back a value's `place`.
 - `picture.empty` is a picture of nothing.
 
