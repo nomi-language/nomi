@@ -335,7 +335,14 @@ export async function prehighlighter() {
   const voices = (source, stage) => {
     const played = timed("sound", () => runner.sound(source));
     if (!played) return "";
-    const json = JSON.stringify(played);
+    // The runner hands a voice over as an object whose keys come in no
+    // fixed order, so they are written sorted: the same sound is the same
+    // bytes in every build.
+    const json = JSON.stringify(played, (_key, value) =>
+      value && typeof value === "object" && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+        : value,
+    );
     if (json.length > STILL_INLINE) {
       const hash = hashOf(source);
       stage(`sound/${hash}.json`, json);
