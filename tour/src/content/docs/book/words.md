@@ -4,9 +4,10 @@ description: "Learn Programming with Nomi, chapter 4: put words on the canvas, s
 ---
 
 In this chapter you put words on the canvas and draw a start screen. It is
-the first screen of Tusk, the game this book builds. You meet its narwhal
-in chapter 7. Along the way the computer catches a mistake for you: giving
-a function the wrong kind of value.
+the first screen of Tusk, the game this book builds, and it goes into the
+game in [chapter 28](/book/wave-after-wave/). You meet its narwhal in
+chapter 7. Along the way the computer catches a mistake for you: giving a
+function the wrong kind of value.
 
 ## Words on the canvas
 

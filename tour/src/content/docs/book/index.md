@@ -104,8 +104,8 @@ was.
     may not be there
 27. [One shot, or none](/book/one-shot-or-none/): the narwhal fires a
     bubble
-28. [Wave after wave](/book/wave-after-wave/): waves of enemies, with a
-    rest between
+28. [Wave after wave](/book/wave-after-wave/): a start screen, and waves
+    of enemies with a rest between
 29. [It worked, or why not](/book/it-worked-or-why-not/): a shop where
     buying works or says why not
 30. [A file of settings](/book/a-file-of-settings/): the game's numbers,
