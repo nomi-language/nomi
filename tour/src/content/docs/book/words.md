@@ -217,7 +217,7 @@ Over `circle` the box shows `radius: Float`, and over `text` it shows
 `words: String`.
 
 You have now used four types: Float for numbers, String for text, a color
-such as `.Yellow`, and the pictures themselves.
+such as `.White`, and the pictures themselves.
 
 ## Two types of number
 
@@ -340,7 +340,7 @@ picture matches it, and press **Run** to compare.
 ### A second line
 
 Add a second line of words under the title, to say who made the game: the
-text `by Ada`, filled with `.Yellow` and moved to 0, 5. Once your picture
+text `by Ada`, filled with `.White` and moved to 0, 5. Once your picture
 matches, change `Ada` to your own name.
 
 ```nomi-run lesson frame
@@ -434,7 +434,7 @@ fn main()
         |> picture.move(0, 50),
 
         picture.text("by Ada")
-        |> picture.fill(.Yellow)
+        |> picture.fill(.White)
         |> picture.move(0, 5),
     ]
     |> picture.group()
@@ -466,7 +466,7 @@ Restore
 Restore
 Save
 Move{x: 0.0, y: 5.0}
-Text{words: "by Ada", fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Text{words: "by Ada", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 -->
 
