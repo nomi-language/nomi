@@ -1230,7 +1230,7 @@ fn main()
 end
 ```
 <!-- expect
-pending
+main.nomi:5:23: argument 1: expected String, got Option<String>
 -->
 
 `String.length` takes a `String`, and `shortest` is an `Option<String>`.
