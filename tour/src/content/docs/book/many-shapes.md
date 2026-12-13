@@ -4,7 +4,8 @@ description: "Learn Programming with Nomi, chapter 3: put several shapes in a li
 ---
 
 In this chapter you draw a crab on a dark blue sea: two claws, a shell and
-two eyes. Every program so far showed one shape. These show several.
+two eyes. Crabs are the game's first enemy. Every program so far showed
+one shape. These show several.
 
 ## Two shapes
 
@@ -42,8 +43,6 @@ with a comma after each one. This list holds two pictures.
 
 - The first is the sea, a dark blue rectangle as big as the canvas.
 - The second is the shell, an orange rectangle in the middle.
-
-Each is two lines long.
 
 Each picture in the list is a small pipeline of its own, ending at its
 comma. A blank line keeps them apart.
@@ -93,26 +92,21 @@ So the order of a list matters: put what is at the back first.
 The program below is the sea and the shell again. Make these changes in
 it.
 
-1. Add a gem. Click at the end of the shell's last line, after its comma,
-   and press Enter. Then type these four lines:
+1. Add chapter 2's sand dollar. Click at the end of the shell's last line,
+   after its comma, and press Enter. Then type these three lines and press
+   **Run**:
 
    ```nomi
-   picture.rectangle(30, 30)
-   |> picture.turn(Angle.degrees(45))
-   |> picture.fill(.Yellow)
-   |> picture.move(140, 100),
+   picture.circle(30)
+   |> picture.fill(.Rgb((240, 225, 190)))
+   |> picture.move(140, -100),
    ```
 
-   Add the line `std::angle.Angle` under `import`, and press **Run**. The
-   gem is a square that `picture.turn(Angle.degrees(45))` turns onto its
-   corner. A turn takes an angle, and `Angle.degrees(45)` makes one of 45
-   degrees.
+   You don't need to line the new lines up. When a program runs, the page
+   tidies its text for you.
 
-   You don't need to line the new lines up or match the spaces. When a
-   program runs, the page tidies its text for you.
-
-2. Delete the shell's two lines and press **Run**. The sea and the gem
-   are still there. A list can hold as many pictures as you like, or as
+2. Delete the shell's two lines and press **Run**. The sea and the sand
+   dollar are still there. A list can hold as many pictures as you like, or as
    few.
 
 ```nomi-run frame
@@ -448,8 +442,6 @@ Restore
 - `picture.group` makes one picture from a list of pictures.
 - A group draws its pictures in the order of the list, so a later picture
   covers an earlier one. Put what is at the back first.
-- `picture.turn(Angle.degrees(45))` turns a picture by 45 degrees,
-  counterclockwise: the opposite way to the hands of a clock.
-  `picture.turn(Angle.degrees(45), .Clockwise)` turns it the other way.
 
-Next: [Words](/book/words/), where you put text on a shop sign.
+Next: [Words](/book/words/), where you put words on the game's start
+screen.
