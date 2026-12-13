@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/stdcache"
 )
@@ -52,13 +53,7 @@ func StdlibPath() (string, error) {
 		}
 	}
 
-	if exe, err := os.Executable(); err == nil {
-		// Resolve symlinks once so /usr/local/bin/nomi -> Cellar/...
-		// (Homebrew, Nix-style profiles) still finds its sibling std/.
-		if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = resolved
-		}
-		dir := filepath.Dir(exe)
+	if dir, ok := executableDir(); ok {
 		// <bindir>/../std — installed layout with std/ as a sibling of
 		// the bin/ dir (e.g. /usr/local/{bin,share/nomi/std}).
 		cand := filepath.Join(dir, "..", "..", "std")
@@ -93,6 +88,22 @@ func StdlibPath() (string, error) {
 
 	return "", fmt.Errorf("could not locate stdlib directory; tried: %v", tried)
 }
+
+// executableDir is the directory of the running executable, its symlinks
+// resolved so /usr/local/bin/nomi -> Cellar/... (Homebrew, Nix-style
+// profiles) still finds its sibling std/. The executable does not move while
+// the process runs, and resolving its path reads each of its directories, so
+// it is read once.
+var executableDir = sync.OnceValues(func() (string, bool) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", false
+	}
+	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = resolved
+	}
+	return filepath.Dir(exe), true
+})
 
 func isDir(path string) bool {
 	info, err := os.Stat(path)

@@ -689,20 +689,15 @@ func (g *gen) programBuiltStdOptionFrom(fd ast.Node) (link string, built bool) {
 		return "", false
 	}
 	s := g.stdInsts
-	for _, f := range s.std.byKey {
-		if f.decl != fn {
-			continue
-		}
-		if !s.stdUnretainedMonoBody(f) {
-			return "", false
-		}
-		inst, _ := s.instantiate(f, nil, nil, g)
-		if inst == nil {
-			return "", true
-		}
-		return inst.sym.Link(), true
+	f := s.std.byID[g.srcFA().StdFuncOf(fn)]
+	if f == nil || f.decl != fn || !s.stdUnretainedMonoBody(f) {
+		return "", false
 	}
-	return "", false
+	inst, _ := s.instantiate(f, nil, nil, g)
+	if inst == nil {
+		return "", true
+	}
+	return inst.sym.Link(), true
 }
 
 // subtypeLiteralValue is the run-time value of a literal the checker

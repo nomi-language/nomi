@@ -1175,7 +1175,8 @@
 //
 // A process-wide cache of an answer computed from one analysis object (a
 // std file's declarations, a std function's file or boot depth, a
-// declaration's variances) is an ownedCache (owned_cache.go): it holds its
+// declaration's variances, the std function each declaration a program
+// asks of is) is an ownedCache (owned_cache.go): it holds its
 // key weakly and drops the entry once the key is collected, and a value
 // that would reach its key holds it weakly too. So a process that checks
 // many programs, or builds the stdlib more than once, keeps no analysis

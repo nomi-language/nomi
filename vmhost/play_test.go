@@ -127,6 +127,9 @@ end
 func TestCheckTarget_AGameBuildsOnlyForTheBrowser(t *testing.T) {
 	load := func(src string) *vmhost.Program {
 		p, _, err := vmhost.LoadMarked(bookSource(t, src), t.TempDir())
+		if err == nil {
+			err = p.LoadTests()
+		}
 		if err != nil {
 			t.Fatalf("the program does not load: %v", err)
 		}

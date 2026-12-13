@@ -142,7 +142,6 @@ type Frame struct {
 	// network is the fake std/http reaches from this lineage when
 	// std::http::testing.run installed one (network.go), else nil.
 	network any
-	startup *Startup
 	// debug is a debugger's record of the thread this lineage runs on, or
 	// nil (internal/vm's debug.go). Every child frame on the same goroutine
 	// carries it; a task's frame starts without one, because a task is
@@ -321,8 +320,7 @@ func Unstoppable(fr *Frame) *Frame {
 
 // NewFrame returns the root frame for a program or a task.
 func NewFrame(ctx context.Context) *Frame {
-	startup := StartupSnapshot()
-	return &Frame{ctx: ctx, bootCleanup: new(bootCleanupState), startup: &startup}
+	return &Frame{ctx: ctx, bootCleanup: new(bootCleanupState)}
 }
 
 // NewHostFrame returns the root frame of an activation a host started and

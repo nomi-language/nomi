@@ -142,6 +142,9 @@ func TestToolMarked_RunsInTheSiblingProjectsDirectory(t *testing.T) {
 		t.Errorf("the working directory is %s after the tool, not %s", now, wd)
 	}
 	p, _, err := vmhost.LoadMarked(vmhost.ReplaceSections(src, written), t.TempDir())
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		t.Fatalf("LoadMarked after the tool: %v", err)
 	}

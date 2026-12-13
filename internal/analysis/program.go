@@ -309,6 +309,7 @@ func (fa *FileAnalysis) ProgramHolds(other *FileAnalysis) bool {
 func (p *Program) setFiles(byKey map[string]*FileAnalysis) {
 	p.filesByKey = byKey
 	p.files = filesInKeyOrder(byKey)
+	p.forgetStdFuncs()
 }
 
 // File answers the analysis of the program's file with module key key ("std/iter",

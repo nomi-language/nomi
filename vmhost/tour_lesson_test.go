@@ -171,6 +171,9 @@ func lessonSeen(t *testing.T, code string) (seen stdcanvas.Seen, msg string) {
 		return seen, "is not loaded by the tour:\n" + err.Error()
 	}
 	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		return seen, "does not compile:\n" + err.Error()
 	}
@@ -197,6 +200,9 @@ func lessonRecord(t *testing.T, b doctest.Block) string {
 		t.Fatalf("the tour does not load a lesson's starter:\n%s\n\nerror:\n%s", b.Code, err)
 	}
 	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(io.Discard), vmhost.WithDisplay(screen))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		t.Fatalf("a lesson's starter compiles:\n%s\n\nerror:\n%s", b.Code, err)
 	}
@@ -373,6 +379,9 @@ func lessonRun(t *testing.T, code string) (failed, total int, msg string) {
 		return 0, 0, err.Error()
 	}
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&errOut))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		return 0, 0, err.Error()
 	}
