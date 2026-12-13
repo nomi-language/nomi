@@ -15,8 +15,13 @@
 //# start: each a tone or noise, when it starts and how long it lasts, and
 //# how loud it is over time. That is the form something that plays a sound
 //# follows, and the form two sounds are compared in.
+//#
+//# `play` hands one sound to the screen, as `std::canvas`'s `show` hands it
+//# a picture, for a program whose whole job is that sound. A program that
+//# draws says what sounds at each tick with `std::canvas` instead.
 
 import
+    canvas::host
     debug.Debug
     duration.Duration
     equatable.Equatable
@@ -401,7 +406,70 @@ pub fn at(sound: Sound, tick: Int) -> Playing
     Playing{sound:, began: tick}
 end
 
+/// Hands `sound` to the screen, as `canvas.show` hands it a picture: a
+/// page shows a player that plays it. A second call replaces the sound
+/// handed over before. Like `canvas.show`, it needs a screen, which only a
+/// program running in a browser has, and anywhere else it stops the
+/// program. A program that draws says what sounds with `canvas.sounding`
+/// instead.
+///
+/// ```nomi
+/// fn main()
+///     sound.tone(Pitch"A4", Duration"1s")
+///     |> sound.slide(Pitch"A5")
+///     |> sound.fading(Duration"500ms")
+///     |> sound.play()
+/// end
+/// ```
+pub fn play(sound: Sound)
+    host.play(seconds(length(sound)), crossed(sound))
+end
+
 once zero = Duration.seconds(0)
+
+// The voices of `sound` as they cross to a display (std/canvas/host's
+// `Voice`): each one's times in seconds and its source by name.
+// std::canvas's `sounding` sends a playing's voices so too.
+fn crossed(sound: Sound) -> List<host.Voice>
+    voices(sound) |> Iter.map(voice_crossing) |> Iter.to_list()
+end
+
+// `voice` as it crosses: its times in seconds and its source by name.
+fn voice_crossing(voice: Voice) -> host.Voice
+    plain = host.Voice{
+        start:    seconds(voice.start),
+        length:   seconds(voice.length),
+        source:   "noise",
+        hertz:    0,
+        slide_to: None,
+        volume:   voice.volume,
+        gains:    voice.gains |> Iter.map(curve_crossing) |> Iter.to_list(),
+    }
+
+    case voice.source
+        .Tone{hertz:, wave:, slide_to:} -> {..plain, source: wave_name(wave), hertz:, slide_to:}
+        .Noise                          -> plain
+    end
+end
+
+// `curve` as it crosses: each point as its time in seconds and its level.
+fn curve_crossing(curve: List<Breakpoint>) -> List<(Float, Float)>
+    curve |> Iter.map(fn point -> (seconds(point.at), point.level)) |> Iter.to_list()
+end
+
+fn wave_name(wave: Wave) -> String
+    case wave
+        .Sine     -> "sine"
+        .Square   -> "square"
+        .Triangle -> "triangle"
+        .Saw      -> "saw"
+    end
+end
+
+// `d` in seconds.
+fn seconds(d: Duration) -> Float
+    Int.to_float(Duration.as_nanos(d)) / 1_000_000_000
+end
 
 // What the sounds around a sound have set for it: where it starts on the
 // whole sound's clock, the product of the volumes around it, the curves of
@@ -644,4 +712,16 @@ test "a playing sound keeps its tick"
     beep = tone(Pitch"A4", Duration"100ms")
     assert at(beep, 5) == Playing{sound: beep, began: 5}
     assert at(beep, 5) != at(beep, 6)
+end
+
+test "a sound crosses with its times in seconds and its sources by name"
+    beep = tone(Pitch"A4", Duration"250ms", .Square) |> slide(Pitch"A5") |> after(Duration"500ms")
+    hiss = noise(Duration"1s") |> fading(Duration"1s")
+
+    assert [first, second] = crossed(mix([beep, hiss]))
+    assert first.source == "noise" and first.hertz == 0 and first.slide_to == None
+    assert first.start == 0 and first.length == 1 and first.volume == 1
+    assert first.gains == [[(0.0, 1.0), (0.0, 1.0), (1.0, 0.0)]]
+    assert second.source == "square" and second.hertz == 440 and second.slide_to == Some(880.0)
+    assert second.start == 0.5 and second.length == 0.25 and second.gains == []
 end

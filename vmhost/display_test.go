@@ -274,67 +274,62 @@ end
 	}
 }
 
-// play draws its sound and sounds it from tick 0, and again from the tick
-// of each click. Its frames are the backdrop, the axis, the tone's wave as
-// one shape, its name and the playhead, which moves until the sound is done
-// and then rests.
-func TestDisplay_PlayDrawsTheSoundAndPlaysItAgainAtAClick(t *testing.T) {
+// sound.play hands the screen its sound alone, its length and its voices
+// with their times in seconds, and draws no frame and waits for no tick. A
+// second call replaces the first.
+func TestDisplay_SoundPlayHandsTheScreenOneSound(t *testing.T) {
 	src := `import
-    std::canvas
     std::duration.Duration
     std::pitch.Pitch
     std::sound
 end
 
 fn main()
-    canvas.play(sound.tone(Pitch"A4", Duration"50ms"))
+    sound.tone(Pitch"A5", Duration"1s") |> sound.play()
+    sound.tone(Pitch"A4", Duration"200ms", .Square) |> sound.after(Duration"100ms") |> sound.play()
 end
 `
-	click := vmhost.DisplayInput{PointerPressed: true}
-	none := vmhost.DisplayInput{}
-	rec := &soundCount{RecordingDisplay: vmhost.NewRecordingDisplay(none, none, click, none, none, none, none)}
+	rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, 3)...)
 	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
 		t.Fatal(err)
 	}
-	if len(rec.heard) != 2 || len(rec.heard[0]) != 1 || len(rec.heard[1]) != 1 {
-		t.Fatalf("the display heard %#v, want the tone twice", rec.heard)
+	want := vmhost.DisplayPlayed{Seconds: 0.3, Voices: []vmhost.DisplayVoice{{Start: 0.1, Length: 0.2, Source: "square", Hertz: 440, Volume: 1, Gains: [][]vmhost.DisplayGain{}}}}
+	if got, ok := rec.Played(); !ok || !reflect.DeepEqual(got, want) {
+		t.Errorf("the screen holds %#v, %v, want %#v", got, ok, want)
 	}
-	if began := []rt.Value{rec.heard[0][0].Began, rec.heard[1][0].Began}; !reflect.DeepEqual(began, []rt.Value{rt.SmallInt(0), rt.SmallInt(3)}) {
-		t.Errorf("the tone began at ticks %v, want 0 and 3", began)
+	if n := len(rec.Frames()); n != 0 {
+		t.Errorf("sound.play presented %d frames, want none", n)
 	}
-	frames := rec.Frames()
-	if len(frames) != 8 {
-		t.Fatalf("play presented %d frames over 7 inputs, want 8", len(frames))
+	if rec.Sounds() != nil || len(rec.Started()) != 0 {
+		t.Errorf("sound.play said what sounds at a tick: %#v", rec.Started())
 	}
-	// The playhead's place in each frame: the x of its move, the last
-	// picture drawn.
-	var xs []float64
-	for i, f := range frames {
-		var ops []stdcanvas.Op
-		for _, s := range f.Steps {
-			ops = append(ops, s.Op)
+}
+
+// A program that hands its screen a sound is a sound, one that draws or
+// says what sounds at a tick is a picture, and one that builds a sound and
+// hands it to neither is neither.
+func TestDisplay_PresentsTellsASoundFromAPicture(t *testing.T) {
+	const beep = "fn beep() -> sound.Sound\n    sound.tone(Pitch\"A4\", Duration\"200ms\")\nend\n\n"
+	imports := func(modules ...string) string {
+		return "import\n    std::duration.Duration\n    std::pitch.Pitch\n    std::sound\n    std::" + strings.Join(modules, "\n    std::") + "\nend\n\n" + beep
+	}
+	for _, c := range []struct {
+		name, src     string
+		draws, sounds bool
+	}{
+		{"it plays a sound", imports("io") + "fn main()\n    sound.play(beep())\n    io.print(\"played\")\nend\n", false, true},
+		{"it shows a picture", imports("canvas", "picture") + "fn main()\n    _ = beep()\n    canvas.show(picture.circle(1))\nend\n", true, false},
+		{"it sounds as it animates", imports("canvas", "picture") + "fn main()\n    canvas.animate_with_sound(sound: fn tick -> [sound.at(beep(), tick)], fn _ -> picture.circle(1))\nend\n", true, false},
+		{"it does both", imports("canvas", "picture") + "fn main()\n    sound.play(beep())\n    canvas.show(picture.circle(1))\nend\n", true, true},
+		{"it prints a sound's length", imports("io") + "fn main()\n    io.print(Debug.inspect(sound.length(beep())))\nend\n", false, false},
+	} {
+		p, err := vmhost.LoadSource("main", c.src)
+		if err != nil {
+			t.Errorf("%s: the program does not load: %v", c.name, err)
+			continue
 		}
-		polygons := 0
-		for _, op := range ops {
-			if op == stdcanvas.OpPolygon {
-				polygons++
-			}
-		}
-		n := len(ops)
-		last := []stdcanvas.Op{stdcanvas.OpSave, stdcanvas.OpMove, stdcanvas.OpLine, stdcanvas.OpRestore}
-		if n < 5 || ops[0] != stdcanvas.OpRectangle || polygons != 1 || !reflect.DeepEqual(ops[n-4:], last) {
-			t.Fatalf("frame %d is not the backdrop, one wave and the playhead:\n%s", i, f.Text())
-		}
-		xs = append(xs, f.Steps[n-3].X)
-	}
-	// 50ms is three ticks: the playhead reaches the right end at tick 3, and
-	// the click at tick 3 starts it again from the left.
-	third := 340.0 / 3
-	want := []float64{-170, -170 + third, -170 + 2*third, -170, -170 + third, -170 + 2*third, 170, 170}
-	for i := range want {
-		if d := xs[i] - want[i]; d > 1e-9 || d < -1e-9 {
-			t.Errorf("the playhead is at %v, want %v", xs, want)
-			break
+		if draws, sounds := p.Presents(); draws != c.draws || sounds != c.sounds {
+			t.Errorf("%s: Presents answers draws %v, sound %v; want %v, %v", c.name, draws, sounds, c.draws, c.sounds)
 		}
 	}
 }
@@ -456,9 +451,10 @@ func TestDisplay_AFrameAllocatesWithinItsBound(t *testing.T) {
 	}
 }
 
-// A program run with no display stops at its first drawing with one line.
+// A program run with no display stops at its first drawing, or at the
+// sound it hands over, with one line.
 func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
-	src := `import
+	for _, src := range []string{`import
     std::canvas
     std::picture
 end
@@ -466,13 +462,21 @@ end
 fn main()
     picture.empty |> canvas.show()
 end
-`
-	_, err := runDrawing(t, src)
-	if err == nil {
-		t.Fatal("a program that draws with no display ran to its end")
-	}
-	if !strings.Contains(err.Error(), stdcanvas.NoDisplay) {
-		t.Errorf("it stopped with %q, want %q", err.Error(), stdcanvas.NoDisplay)
+`, `import
+    std::sound
+end
+
+fn main()
+    sound.play(sound.empty)
+end
+`} {
+		_, err := runDrawing(t, src)
+		if err == nil {
+			t.Fatalf("a program that draws with no display ran to its end:\n%s", src)
+		}
+		if !strings.Contains(err.Error(), stdcanvas.NoDisplay) {
+			t.Errorf("it stopped with %q, want %q", err.Error(), stdcanvas.NoDisplay)
+		}
 	}
 }
 
@@ -573,7 +577,7 @@ func TestDisplay_ReadsInput(t *testing.T) {
 			"import\n    std::canvas\n    std::picture\n    steer\nend\n\nfn main()\n    canvas.run(30, steer.grow, fn radius -> picture.circle(radius))\nend\n",
 			"import std::canvas.Input\n\nfn grow(radius: Float, input: Input) -> Float\n    if Set.contains?(input.keys, .Space) then radius + 1 else radius\nend\n", true},
 		{"it animates", plain + "fn main()\n    canvas.animate(fn tick -> picture.circle(Int.to_float(tick)))\nend\n", "", false},
-		{"it plays a sound, which replays at a click", "import\n    std::canvas\n    std::sound\nend\n\nfn main()\n    canvas.play(sound.empty)\nend\n", "", false},
+		{"it plays a sound", "import\n    std::sound\nend\n\nfn main()\n    sound.play(sound.empty)\nend\n", "", false},
 		{"its step ignores its input", imports + "fn grow(radius: Float, _: Input) -> Float\n    radius + 1\nend\n\n" + runs, "", false},
 		{"it destructures its input", imports + "fn grow(radius: Float, input: Input) -> Float\n    Input{keys:, ..} = input\n    if Set.contains?(keys, .Space) then radius + 1 else radius\nend\n\n" + runs, "", true},
 		{"it maps a field accessor over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(.pointer_x))\nend\n\n" + runs, "", true},

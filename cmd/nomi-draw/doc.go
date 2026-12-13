@@ -1,5 +1,7 @@
 // Command nomi-draw is the tour's drawing runner: the small WebAssembly
-// module that runs a block's programs that draw on the page's canvases.
+// module that runs a block's programs that draw on the page's canvases,
+// and those that hand the page one sound (std::sound's `play`), which it
+// passes on to the page as the program hands it over.
 // Built with GOOS=js GOARCH=wasm, it puts one object on the worker's
 // global scope:
 //

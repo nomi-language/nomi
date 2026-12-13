@@ -58,7 +58,8 @@ func textAlign(a Anchor) string {
 // program and when the program may go on, and Seek, which sets the
 // program's time (Events), or from another display on its clock that it
 // follows (Follow). Its ticks come from its Clock, which other displays may
-// share. A page that sounds hears what the program sounds (OnSounds).
+// share. A page that sounds hears what the program sounds (OnSounds), and
+// the sound a program hands over alone (OnPlay).
 type Browser struct {
 	ctx   js.Value
 	clock *Clock
@@ -69,6 +70,9 @@ type Browser struct {
 	// onSounds hears what sounds changed, at the frame drawn after the
 	// change (OnSounds), or is nil.
 	onSounds func(SoundEvent)
+	// onPlay hears each sound the program hands over alone (OnPlay), or is
+	// nil.
+	onPlay func(Played)
 	// last is the frame drawn last, which Resize draws again.
 	last Frame
 
@@ -151,6 +155,11 @@ func (b *Browser) OnShow(f func(frame Frame, tick int)) { b.onShow = f }
 // seek replays its ticks, f hears nothing; at the first frame drawn after
 // it goes on, f hears a reset that starts every sound sounding then.
 func (b *Browser) OnSounds(f func(SoundEvent)) { b.onSounds = f }
+
+// OnPlay has f hear each sound the program hands the display alone
+// (std::sound's `play`), for a page that plays it, as the program hands it
+// over. A second replaces the first.
+func (b *Browser) OnPlay(f func(Played)) { b.onPlay = f }
 
 // Record has the display keep the input it answers at each tick, which a
 // seek replays (Seek). A page that seeks asks for it. One that does not
@@ -603,9 +612,7 @@ type SoundEvent struct {
 
 // Value is the event as the page reads it, a plain object for
 // js.ValueOf: {tick, reset, stop, start}, each start {id, began, voices},
-// each voice {start, length, source, hertz, slideTo, volume, gains}, its
-// times in seconds, hertz left out for noise, slideTo null for none, and
-// each gain curve a list of [seconds, level].
+// its voices as voicesValue writes them.
 func (e SoundEvent) Value() map[string]any {
 	stop := make([]any, len(e.Stop))
 	for i, id := range e.Stop {
@@ -613,26 +620,7 @@ func (e SoundEvent) Value() map[string]any {
 	}
 	start := make([]any, len(e.Start))
 	for i, s := range e.Start {
-		voices := make([]any, len(s.Voices))
-		for j, v := range s.Voices {
-			gains := make([]any, len(v.Gains))
-			for k, curve := range v.Gains {
-				points := make([]any, len(curve))
-				for n, p := range curve {
-					points[n] = []any{p.At, p.Level}
-				}
-				gains[k] = points
-			}
-			voice := map[string]any{"start": v.Start, "length": v.Length, "source": v.Source, "slideTo": nil, "volume": v.Volume, "gains": gains}
-			if v.Source != "noise" {
-				voice["hertz"] = v.Hertz
-			}
-			if v.SlideTo != nil {
-				voice["slideTo"] = *v.SlideTo
-			}
-			voices[j] = voice
-		}
-		start[i] = map[string]any{"id": s.ID, "began": s.Began.Saturated(), "voices": voices}
+		start[i] = map[string]any{"id": s.ID, "began": s.Began.Saturated(), "voices": voicesValue(s.Voices)}
 	}
 	return map[string]any{"tick": e.Tick, "reset": e.Reset, "stop": stop, "start": start}
 }
@@ -647,6 +635,18 @@ func (b *Browser) Sounding(playing []Playing) {
 		return
 	}
 	b.sounds.say(playing)
+}
+
+// Play tells the page, when it asks (OnPlay), the sound the program hands
+// over alone, at once: a program that only makes a sound draws no frame to
+// tell it at. A display that has stopped tells nothing.
+func (b *Browser) Play(sound Played) {
+	b.mu.Lock()
+	stopped := b.stopped
+	b.mu.Unlock()
+	if b.onPlay != nil && !stopped {
+		b.onPlay(sound)
+	}
 }
 
 // tell has the page hear, at the frame of tick, what sounds changed since
