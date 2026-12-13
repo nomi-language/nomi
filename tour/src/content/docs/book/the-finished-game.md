@@ -3144,6 +3144,10 @@ ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
+ok of two enemies as near, the narwhal goes for the one its tusk points toward
+ok an enemy 10 nearer but a quarter turn to the side does not take over
+ok an enemy 80 nearer takes over, a quarter turn to the side
+ok the tusk is 0 degrees off straight ahead and 180 off behind
 ok the narwhal aims with its head, not its body
 ok a held pointer pulls the narwhal toward it
 ok the narwhal comes to rest at the pointer
@@ -3194,7 +3198,7 @@ ok two seeds give different places
 ok every newcomer of a wave has a place, and none is left over
 ok the seed changes where newcomers come in, and not when or which kind
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 95 passed, 0 failed
+test result: ok. 99 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
