@@ -623,7 +623,9 @@ fn bottle(size: Float) -> picture.Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 50.0, height: 100.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
 The bottle is 50 wide and 100 tall. The call `bottle(50)` gives `size` the

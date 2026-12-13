@@ -665,7 +665,10 @@ fn lap(tick: Int) -> Int
 end
 ```
 <!-- expect
-pending
+dbg line 2: lap(150) = 150
+dbg line 3: lap(1000) = 200
+dbg line 4: lap(450 * 2) = 100
+dbg line 5: lap(450 / 2) = 225
 -->
 
 The answers are 150, 200, 100 and 225. In 1000, two 400s fit with 200
