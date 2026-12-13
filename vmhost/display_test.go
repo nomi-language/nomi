@@ -275,8 +275,9 @@ end
 }
 
 // play draws its sound and sounds it from tick 0, and again from the tick
-// of each click. Its frames are the backdrop, a bar for the tone and the
-// playhead, which moves until the sound is done and then rests.
+// of each click. Its frames are the backdrop, the axis, the tone's wave as
+// one shape, its name and the playhead, which moves until the sound is done
+// and then rests.
 func TestDisplay_PlayDrawsTheSoundAndPlaysItAgainAtAClick(t *testing.T) {
 	src := `import
     std::canvas
@@ -305,22 +306,31 @@ end
 	if len(frames) != 8 {
 		t.Fatalf("play presented %d frames over 7 inputs, want 8", len(frames))
 	}
-	// The playhead's place in each frame: the x of its move.
+	// The playhead's place in each frame: the x of its move, the last
+	// picture drawn.
 	var xs []float64
 	for i, f := range frames {
 		var ops []stdcanvas.Op
 		for _, s := range f.Steps {
 			ops = append(ops, s.Op)
 		}
-		want := []stdcanvas.Op{stdcanvas.OpRectangle, stdcanvas.OpPolygon, stdcanvas.OpSave, stdcanvas.OpMove, stdcanvas.OpLine, stdcanvas.OpRestore}
-		if !reflect.DeepEqual(ops, want) {
-			t.Fatalf("frame %d is not the backdrop, one bar and the playhead:\n%s", i, f.Text())
+		polygons := 0
+		for _, op := range ops {
+			if op == stdcanvas.OpPolygon {
+				polygons++
+			}
 		}
-		xs = append(xs, f.Steps[3].X)
+		n := len(ops)
+		last := []stdcanvas.Op{stdcanvas.OpSave, stdcanvas.OpMove, stdcanvas.OpLine, stdcanvas.OpRestore}
+		if n < 5 || ops[0] != stdcanvas.OpRectangle || polygons != 1 || !reflect.DeepEqual(ops[n-4:], last) {
+			t.Fatalf("frame %d is not the backdrop, one wave and the playhead:\n%s", i, f.Text())
+		}
+		xs = append(xs, f.Steps[n-3].X)
 	}
 	// 50ms is three ticks: the playhead reaches the right end at tick 3, and
 	// the click at tick 3 starts it again from the left.
-	want := []float64{-180, -60, 60, -180, -60, 60, 180, 180}
+	third := 340.0 / 3
+	want := []float64{-170, -170 + third, -170 + 2*third, -170, -170 + third, -170 + 2*third, 170, 170}
 	for i := range want {
 		if d := xs[i] - want[i]; d > 1e-9 || d < -1e-9 {
 			t.Errorf("the playhead is at %v, want %v", xs, want)

@@ -114,8 +114,9 @@ picture's heading.
   runs.
 
 A tone's third input, its wave's shape, gives it its color.
-`canvas.play` draws each note as a bar, higher for a higher note, and
-plays the sound while a line crosses the bars. Press **Play**:
+`canvas.play` draws each note as its wave, left to right in time. A
+higher note sits higher and wiggles tighter, a quieter one is flatter,
+and the white line is where the sound has got to. Press **Play**:
 
 ```nomi-run
 import
@@ -155,7 +156,9 @@ tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.2, source: "squar
 -->
 
 Click to hear it again. `.Sine`, the default, is soft, `.Triangle`
-brighter, `.Square` buzzy and `.Saw` harshest.
+brighter, `.Square` buzzy and `.Saw` harshest. Change `.Square` to
+`.Saw`, `.Triangle` and `.Sine`, and watch the wave's shape change as
+well as hear it.
 
 ## Shaping a sound
 
@@ -205,14 +208,15 @@ tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.2, source: "sine"
 -->
 
 - `sound.fading` lets the sound die away over its last 200 milliseconds,
-  here the whole of it, like a plucked string. Its bar thins to a point.
-- `sound.slide` glides the note down to `A3` by its end, and its bar
-  slants down. `A3` is the A one octave lower, at 220 hertz.
-- `sound.volume(50%)` makes it half as loud, and its bar half as thick.
+  here the whole of it, like a plucked string. Its wave shrinks to nothing.
+- `sound.slide` glides the note down to `A3` by its end, and its wave
+  slopes down and wiggles looser. `A3` is the A one octave lower, at 220
+  hertz.
+- `sound.volume(50%)` makes it half as loud, and its wave half as tall.
 
 ## Putting sounds together
 
-Two notes can follow each other. Press **Play** and watch the bars:
+Two notes can follow each other. Press **Play** and watch the waves:
 
 ```nomi-run
 import
@@ -346,7 +350,7 @@ leaves the list. A sound that has played to its end is over, even if the
 list still holds it.
 
 So a second click starts a new beep. Its tick is new, so the old beep has
-left the list. Change `beep` back to one long note,
+left the list. In the first program, make `beep` one long note,
 `sound.tone(Pitch"A4", Duration"2s")`, and click twice quickly: the first
 note stops at the second click.
 
