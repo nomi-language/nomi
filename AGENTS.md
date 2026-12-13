@@ -934,9 +934,10 @@ the doctest:
   requires its first error to find that note first, so reword a message
   and its note's match together.
 
-A block draws when its program reaches the `display` class (it calls
-std::canvas's `show`, `run`, `animate` or `play`, or the `play` package's
-`game`); no fence word says so. `TestTourDoctests` runs it on a recording
+A block draws when its program reaches std::canvas's crossings of the
+`display` class (it calls std::canvas's `show`, `run` or `animate`, or the
+`play` package's `game`; `Program.Presents` in `vmhost/display.go`); no
+fence word says so. `TestTourDoctests` runs it on a recording
 screen, 30 ticks
 of nothing held and then closed, and its expect block holds its output
 and tests' report,
@@ -1021,6 +1022,14 @@ program has sounded has a Mute button, and the choice is kept
 sound as started by the rule the browser display tells a start by, and
 its record holds each one (the `sounds:` lines above); the page draws
 nothing from them.
+A block whose program hands its screen one sound with std::sound's
+`play`, and draws nothing, is a sound and not a picture: its expect block
+holds its output and tests' report, then a `sound:` line, the sound's
+length (`seconds: 0.2`) and its voices, one per line, as std/canvas/host's
+`Voice` values, and no frame section. A block that draws and plays a
+sound fails the doctest. The drawing runner hands the sound to the page
+as the program hands it over (`tour/src/lib/run-worker.js`'s `sound`
+message).
 
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.

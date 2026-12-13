@@ -92,3 +92,49 @@ func (v Voice) Text() string {
 	return fmt.Sprintf("Voice{start: %s, length: %s, source: %q, hertz: %s, slide_to: %s, volume: %s, gains: [%s]}",
 		rt.FormatFloat(v.Start), rt.FormatFloat(v.Length), v.Source, rt.FormatFloat(v.Hertz), slide, rt.FormatFloat(v.Volume), strings.Join(curves, ", "))
 }
+
+// Text is the played sound as the tour records it, a line each: its length,
+// `seconds: 0.2`, then each voice as Voice.Text writes it.
+func (p Played) Text() string {
+	var b strings.Builder
+	b.WriteString("seconds: " + rt.FormatFloat(p.Seconds) + "\n")
+	for _, v := range p.Voices {
+		b.WriteString(v.Text())
+		b.WriteString("\n")
+	}
+	return b.String()
+}
+
+// Value is the played sound as a page reads it, a plain object for
+// js.ValueOf: {voices, seconds}, its voices as voicesValue writes them.
+func (p Played) Value() map[string]any {
+	return map[string]any{"voices": voicesValue(p.Voices), "seconds": p.Seconds}
+}
+
+// voicesValue is voices as a page reads them, for js.ValueOf: each voice
+// {start, length, source, hertz, slideTo, volume, gains}, its times in
+// seconds, hertz left out for noise, slideTo null for none, and each gain
+// curve a list of [seconds, level]. A SoundEvent's started sounds and a
+// Played sound carry their voices so.
+func voicesValue(voices []Voice) []any {
+	out := make([]any, len(voices))
+	for j, v := range voices {
+		gains := make([]any, len(v.Gains))
+		for k, curve := range v.Gains {
+			points := make([]any, len(curve))
+			for n, p := range curve {
+				points[n] = []any{p.At, p.Level}
+			}
+			gains[k] = points
+		}
+		voice := map[string]any{"start": v.Start, "length": v.Length, "source": v.Source, "slideTo": nil, "volume": v.Volume, "gains": gains}
+		if v.Source != "noise" {
+			voice["hertz"] = v.Hertz
+		}
+		if v.SlideTo != nil {
+			voice["slideTo"] = *v.SlideTo
+		}
+		out[j] = voice
+	}
+	return out
+}

@@ -1,13 +1,14 @@
 // Package stdcanvas is std/canvas/host: the display a program draws on,
-// and the three crossings std::canvas makes to it.
+// the three crossings std::canvas makes to it, and the one std::sound's
+// `play` makes.
 //
 // # The display
 //
 // A Display is the screen a machine's program draws on. Its embedder hands
 // it to the machine (vmhost.WithDisplay, vm.Machine.WithDisplay), which puts
 // it on the context every frame it runs is built over (WithDisplay), as it
-// does the file system and the phrases. `present`, `sounding` and
-// `next_input` read it from the calling frame (displayOf). With none
+// does the file system and the phrases. `present`, `sounding`,
+// `next_input` and `play` read it from the calling frame (displayOf). With none
 // installed, as under `nomi test` and on a machine outside a browser, each
 // traps with NoDisplay, which ends the program with that one line. A test
 // of a game's `update`, `view` and `sound` reaches no crossing, so it runs
@@ -19,7 +20,10 @@
 // its voices. NextInput waits for the display's next tick and answers the input then,
 // or false once the display has closed (the reader pressed Stop, the page
 // went away, a recording's script ran out). std::canvas's and the `play`
-// package's loops end on that answer.
+// package's loops end on that answer. Play hands it one sound alone, which
+// replaces one handed to it before: a program whose whole job is a sound
+// hands it over with std::sound's `play` and is done, drawing no frame and
+// waiting for no tick.
 //
 // std::canvas fixes no size and no keys. A frame names its stage, how
 // many units wide and high it is, and the display fits that stage into its
@@ -58,9 +62,12 @@
 // name, a tone's hertz (0 for noise), the hertz it slides to as a
 // *float64, nil for none, its volume, and each loudness curve as its
 // points, (Float, Float) pairs read as Gains as a polygon's points are
-// read as Points. std::canvas turns std::sound's Durations into seconds,
-// so std::sound's types stay as a program reads them. A playing's Began
-// is an Int as Nomi holds it, as a Paint's parts are.
+// read as Points. std::sound turns its Durations into seconds (its
+// `crossed`, which std::canvas calls for each playing), so its types stay
+// as a program reads them. A playing's Began is an Int as Nomi holds it,
+// as a Paint's parts are. std::sound's `play` hands `play` the same
+// voices, from the same `crossed`, with the sound's length in seconds,
+// which runs past its last voice when the sound ends in silence (Played).
 //
 // One table, fields, names each variant's fields in the order `Step`
 // declares them and says where a Step keeps each. A step's text form
@@ -142,6 +149,13 @@
 // a run's sound with the run. The tour's drawing runner asks for a page
 // that has `sounds`. The web runner's page does not ask, so a program run
 // there makes no sound.
+//
+// A page that plays a sound handed over alone asks to hear it (OnPlay).
+// The display tells it at once, since such a program draws no frame to
+// tell it at, as a Played, which the page reads as a plain object
+// (Played.Value): {voices, seconds}, the voices in the form a SoundEvent's
+// started sounds carry theirs (voicesValue). A second one replaces the
+// first. The tour's drawing runner asks for a page that has `sound`.
 //
 // The tour pauses a program while the reader cannot see its picture (the
 // canvas is out of the window or the page is hidden) and when the reader
@@ -242,8 +256,12 @@
 // sound's text form (Started.Text) is its tick and then the playing as Nomi
 // writes std/canvas/host's `Playing` value, on one line, in the style of a
 // step's; the tour records a block's started sounds as those lines after
-// its frames (SoundsText). A Watch hands what sounds to the display under
-// it as it is.
+// its frames (SoundsText). It keeps the sound handed over alone last
+// (Played), whose text form (Played.Text) is its length, `seconds: 0.2`,
+// and then each voice as Nomi writes std/canvas/host's `Voice` value, a
+// line each; the tour records a sound block as those lines. A Watch hands
+// what sounds, and a sound handed over alone, to the display under it as
+// they are.
 //
 // # Comparing frames
 //

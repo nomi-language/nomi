@@ -19,6 +19,8 @@ type Display interface {
 	NextInput() (Input, bool)
 	// Sounding is told what sounds now, in place of what sounded before.
 	Sounding(playing []Playing)
+	// Play is handed one sound alone, in place of one handed to it before.
+	Play(sound Played)
 }
 
 // NoDisplay is how a crossing stops a program whose machine has no display.
@@ -70,6 +72,27 @@ func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointe
 func Sounding(fr *rt.Frame, playing []Playing) rt.Unit {
 	displayOf(fr).Sounding(playing)
 	return rt.Unit{}
+}
+
+// PlayCrossing is the key of std/canvas/host's `play`, the crossing by
+// which a program that reaches it is one that hands its screen a sound
+// (vmhost's Program.Presents).
+const PlayCrossing = "canvas/host.play"
+
+// Play is std/canvas/host's `play`: one sound, seconds long and made of
+// voices, handed to the display alone (package doc, "How a frame and a
+// sound cross").
+func Play(fr *rt.Frame, seconds float64, voices []Voice) rt.Unit {
+	displayOf(fr).Play(Played{Seconds: seconds, Voices: voices})
+	return rt.Unit{}
+}
+
+// Played is a sound a program hands the display alone (std::sound's
+// `play`): its length in seconds, which may run past its last voice, and
+// its voices.
+type Played struct {
+	Seconds float64
+	Voices  []Voice
 }
 
 // Playing is std/canvas/host's `Playing`: a sound that sounds, as the tick
@@ -145,7 +168,7 @@ type Outline struct {
 type (
 	Face   struct{ Tag uint8 }
 	Weight struct{ Tag uint8 }
-	Anchor  struct{ Tag uint8 }
+	Anchor struct{ Tag uint8 }
 )
 
 // The tags of Face's, Weight's and Anchor's variants, in declaration order.
@@ -170,7 +193,7 @@ const (
 var (
 	faceNames   = []string{FaceSans: "Sans", FaceSerif: "Serif", FaceMonospace: "Monospace"}
 	weightNames = []string{WeightRegular: "Regular", WeightBold: "Bold"}
-	anchorNames  = []string{AnchorLeft: "Left", AnchorCenter: "Center", AnchorRight: "Right"}
+	anchorNames = []string{AnchorLeft: "Left", AnchorCenter: "Center", AnchorRight: "Right"}
 )
 
 // Op is which of std::picture's `Step` variants a Step is: its tag, the
@@ -243,7 +266,7 @@ type Step struct {
 	Face   Face
 	Weight Weight
 	Italic bool
-	Anchor  Anchor
+	Anchor Anchor
 	// Points is Polygon's and Curve's points, in order.
 	Points []Point
 }

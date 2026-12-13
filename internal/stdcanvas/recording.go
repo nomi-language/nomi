@@ -17,6 +17,9 @@ type Recording struct {
 	tick    int
 	sounds  sounds
 	started []Started
+	// played is the sound the program handed over alone last (Play), or
+	// nil.
+	played *Played
 }
 
 // NewRecording is a display that answers script's inputs, one per tick,
@@ -54,6 +57,24 @@ func (r *Recording) Sounding(playing []Playing) {
 	for _, s := range r.sounds.say(playing) {
 		r.started = append(r.started, Started{Tick: r.tick, Playing: s.Playing})
 	}
+}
+
+// Play keeps sound in place of one kept before.
+func (r *Recording) Play(sound Played) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.played = &sound
+}
+
+// Played is the sound the program handed over alone last, and false when
+// it handed over none.
+func (r *Recording) Played() (Played, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.played == nil {
+		return Played{}, false
+	}
+	return *r.played, true
 }
 
 // Frames is every frame presented, first to last.

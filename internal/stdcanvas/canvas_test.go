@@ -139,3 +139,54 @@ func TestSounding_ReachesARecording(t *testing.T) {
 	Sounding(rt.NewFrame(context.Background()), beep)
 	t.Error("sounding with no display returned")
 }
+
+// std/canvas/host's `play` hands one sound to the display the frame's
+// context carries, which a Recording keeps in place of the one before,
+// a sound of no length as it is, and with no display it traps with
+// NoDisplay. Its text is its length and then a line for each voice.
+func TestPlay_ReachesARecording(t *testing.T) {
+	rec := NewRecording()
+	fr := rt.NewFrame(WithDisplay(context.Background(), rec))
+	if _, ok := rec.Played(); ok {
+		t.Fatal("a recording handed no sound holds one")
+	}
+	beep := []Voice{{Length: 0.2, Source: "square", Hertz: 440, Volume: 1, Gains: [][]Gain{}}}
+	Play(fr, 0.5, beep)
+	Play(fr, 0.2, beep)
+	got, ok := rec.Played()
+	if want := (Played{Seconds: 0.2, Voices: beep}); !ok || !reflect.DeepEqual(got, want) {
+		t.Errorf("the recording holds %#v, %v, want the second sound, %#v", got, ok, want)
+	}
+	if want := "seconds: 0.2\nVoice{start: 0.0, length: 0.2, source: \"square\", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}\n"; got.Text() != want {
+		t.Errorf("the sound's text is\n%s\nwant\n%s", got.Text(), want)
+	}
+	Play(fr, 0, nil)
+	if got, ok := rec.Played(); !ok || got.Seconds != 0 || len(got.Voices) != 0 || got.Text() != "seconds: 0.0\n" {
+		t.Errorf("after a sound of no length the recording holds %#v, %v, text %q", got, ok, got.Text())
+	}
+	defer func() {
+		if e, ok := recover().(*rt.Error); !ok || e.Msg != NoDisplay {
+			t.Errorf("play with no display stopped with %v, want %q", e, NoDisplay)
+		}
+	}()
+	Play(rt.NewFrame(context.Background()), 0.2, beep)
+	t.Error("play with no display returned")
+}
+
+// A played sound's voices reach a page in the form a SoundEvent's started
+// sounds carry theirs (voicesValue), with its length in seconds.
+func TestPlayed_ValueCarriesVoicesAsASoundEventDoes(t *testing.T) {
+	slide := 880.0
+	voices := []Voice{
+		{Length: 0.15, Source: "noise", Volume: 0.3, Gains: [][]Gain{{{0, 1}, {0.15, 0}}}},
+		{Start: 0.1, Length: 0.2, Source: "square", Hertz: 440, SlideTo: &slide, Volume: 1, Gains: [][]Gain{}},
+	}
+	got := Played{Seconds: 0.3, Voices: voices}.Value()
+	want := map[string]any{"seconds": 0.3, "voices": []any{
+		map[string]any{"start": 0.0, "length": 0.15, "source": "noise", "slideTo": nil, "volume": 0.3, "gains": []any{[]any{[]any{0.0, 1.0}, []any{0.15, 0.0}}}},
+		map[string]any{"start": 0.1, "length": 0.2, "source": "square", "hertz": 440.0, "slideTo": 880.0, "volume": 1.0, "gains": []any{}},
+	}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("the played sound reads %#v, want %#v", got, want)
+	}
+}

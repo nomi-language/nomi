@@ -695,7 +695,7 @@ calls](#bold-calls)).
 |---|---|
 | `std::actors` | `Actor.call`, `Actor.start`, `Agent.get`, `Agent.get_and_update`, `Agent.start`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
-| `std::canvas` | `canvas.animate`, `canvas.animate_with_sound`, `canvas.next_input`, `canvas.play`, `canvas.run`, `canvas.run_with_sound`, `canvas.show`, `canvas.sounding` |
+| `std::canvas` | `canvas.animate`, `canvas.animate_with_sound`, `canvas.next_input`, `canvas.run`, `canvas.run_with_sound`, `canvas.show`, `canvas.sounding` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
@@ -724,6 +724,7 @@ calls](#bold-calls)).
 | `std::sessions` | `Session.new`, `sessions.with_session`, `sessions.write` |
 | `std::signals` | `signals.each`, `signals.receiver` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
+| `std::sound` | `sound.play` |
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.new`, `Memory.put` |
@@ -1772,7 +1773,7 @@ cannot has an effect class:
 | `network` | std::http's requests |
 | `connect` | std::net's, std::tls's and std::udp's dials (a Unix socket's included) and std::net's name lookups |
 | `listen` | a server, a listener or a bound datagram socket |
-| `display` | std::canvas's `show`, `sounding` and `next_input`, which draw on a screen, say what sounds on it and wait for its ticks, and `run`, `animate`, `run_with_sound`, `animate_with_sound` and `play`, which call them |
+| `display` | std::canvas's `show`, `sounding` and `next_input`, which draw on a screen, say what sounds on it and wait for its ticks, `run`, `animate`, `run_with_sound` and `animate_with_sound`, which call them, and std::sound's `play`, which hands the screen one sound |
 
 | Target | Has |
 |---|---|

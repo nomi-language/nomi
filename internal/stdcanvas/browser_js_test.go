@@ -736,6 +736,30 @@ func TestBrowser_SoundsReachThePageAtTheNextFrame(t *testing.T) {
 	}
 }
 
+// A sound handed over alone reaches the page at once, with no frame
+// drawn, each one as the program hands it over, and nothing once the
+// display has stopped. The page reads it as an object with js.ValueOf.
+func TestBrowser_APlayedSoundReachesThePageAtOnce(t *testing.T) {
+	b := newBrowser(newFakeContext(400, 300).value, nil)
+	var heard []Played
+	b.OnPlay(func(p Played) { heard = append(heard, p) })
+	first := Played{Seconds: 0.2, Voices: []Voice{beep(0, 440).Voices[0]}}
+	second := Played{Seconds: 0.5, Voices: []Voice{beep(0, 660).Voices[0]}}
+	b.Play(first)
+	b.Play(second)
+	if !reflect.DeepEqual(heard, []Played{first, second}) {
+		t.Errorf("the page heard %#v, want the two sounds in order", heard)
+	}
+	if v := js.ValueOf(second.Value()); v.Get("seconds").Float() != 0.5 || v.Get("voices").Index(0).Get("hertz").Float() != 660 {
+		t.Errorf("the page reads %v", v)
+	}
+	b.Stop()
+	b.Play(first)
+	if len(heard) != 2 {
+		t.Errorf("a stopped display told the page of a sound: %#v", heard[2:])
+	}
+}
+
 // The page hears nothing while the program is paused. At the first frame
 // drawn after it goes on it hears a reset that starts every sound sounding
 // then, each with the id it had, or nothing when none sounds.

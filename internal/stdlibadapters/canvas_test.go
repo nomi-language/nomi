@@ -14,7 +14,8 @@ import (
 // TestRtFuncs_CanvasRowsReachTheFramesDisplay holds std/canvas/host's rows
 // to what they answer through the generated adapters: `present` hands the
 // frame of steps it is given to the display the frame's context carries,
-// `sounding` hands it what sounds, each part read from its field,
+// `sounding` hands it what sounds, each part read from its field, `play`
+// hands it one sound's length and voices, read the same way,
 // `next_input` answers the display's input, open and field by field, and
 // then closed, and over a frame with no display each traps with
 // stdcanvas.NoDisplay. vmhost's TestDisplay_* run them from Nomi.
@@ -48,6 +49,13 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 	if got := rec.Sounds(); !reflect.DeepEqual(got, heard) {
 		t.Errorf("the display heard\n%#v\nwant\n%#v", got, heard)
 	}
+	voices, played := someVoices()
+	if v, err := table["canvas/host.play"](fr, []any{2.75, voices}); err != nil || canonText(v, false) != "Unit" {
+		t.Fatalf("play answered %v, %v", v, err)
+	}
+	if got, ok := rec.Played(); !ok || !reflect.DeepEqual(got, stdcanvas.Played{Seconds: 2.75, Voices: played}) {
+		t.Errorf("the display holds\n%#v, %v\nwant the sound of 2.75 seconds of\n%#v", got, ok, played)
+	}
 	for _, want := range []string{
 		`{0=Bool(true), 1=[String("ArrowLeft"), String("KeyQ")], 2=Float(0xc014000000000000), 3=Float(0x401e000000000000), 4=Bool(false), 5=Bool(true)}`,
 		"{0=Bool(false), 1=[], 2=Float(0x0), 3=Float(0x0), 4=Bool(false), 5=Bool(false)}",
@@ -65,6 +73,7 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 	for key, args := range map[string][]any{
 		"canvas/host.present":    {int64(1), int64(1), rtList()},
 		"canvas/host.sounding":   {rtList()},
+		"canvas/host.play":       {0.0, rtList()},
 		"canvas/host.next_input": nil,
 	} {
 		func() {
@@ -169,33 +178,40 @@ func everyStep() (*rt.List[any], string) {
 }
 
 // somePlaying is two sounds as std::canvas hands them to `sounding`, one
-// of a tone that slides with a loudness curve and noise with none, one of
-// no voices, and what the display hears of them. Every number is its own,
-// so a field read from another's place fails.
+// of someVoices and one of no voices, and what the display hears of them.
 func somePlaying() (*rt.List[any], []stdcanvas.Playing) {
+	voices, heard := someVoices()
+	playing := rtList(
+		rb.Struct("canvas/host.Playing", "began", int64(7), "voices", voices),
+		rb.Struct("canvas/host.Playing", "began", int64(-3), "voices", rtList()),
+	)
+	return playing, []stdcanvas.Playing{
+		{Began: rt.SmallInt(7), Voices: heard},
+		{Began: rt.SmallInt(-3), Voices: []stdcanvas.Voice{}},
+	}
+}
+
+// someVoices is two voices as std::sound hands them to `sounding` and
+// `play`, a tone that slides with a loudness curve and noise with none,
+// and what the display reads of them. Every number is its own, so a field
+// read from another's place fails.
+func someVoices() (*rt.List[any], []stdcanvas.Voice) {
 	some := func(v any) any { return rb.Variant("option.Option", "Some", v) }
 	point := func(at, level float64) any { return rt.TupleDesc(rt.SlotFloat, rt.SlotFloat).Make(at, level) }
 	voice := func(start, length float64, source string, hertz float64, slideTo any, volume float64, gains *rt.List[any]) any {
 		return rb.Struct("canvas/host.Voice", "start", start, "length", length, "source", source, "hertz", hertz,
 			"slide_to", slideTo, "volume", volume, "gains", gains)
 	}
-	playing := rtList(
-		rb.Struct("canvas/host.Playing", "began", int64(7), "voices", rtList(
-			voice(0.5, 0.25, "square", 440, some(880.0), 0.75, rtList(rtList(point(0.5, 0), point(0.625, 1)), rtList())),
-			voice(1.5, 2.5, "noise", 0, rb.Variant("option.Option", "None"), 0.125, rtList()),
-		)),
-		rb.Struct("canvas/host.Playing", "began", int64(-3), "voices", rtList()),
+	voices := rtList(
+		voice(0.5, 0.25, "square", 440, some(880.0), 0.75, rtList(rtList(point(0.5, 0), point(0.625, 1)), rtList())),
+		voice(1.5, 2.5, "noise", 0, rb.Variant("option.Option", "None"), 0.125, rtList()),
 	)
 	slide := 880.0
-	heard := []stdcanvas.Playing{
-		{Began: rt.SmallInt(7), Voices: []stdcanvas.Voice{
-			{Start: 0.5, Length: 0.25, Source: "square", Hertz: 440, SlideTo: &slide, Volume: 0.75,
-				Gains: [][]stdcanvas.Gain{{{At: 0.5, Level: 0}, {At: 0.625, Level: 1}}, {}}},
-			{Start: 1.5, Length: 2.5, Source: "noise", Volume: 0.125, Gains: [][]stdcanvas.Gain{}},
-		}},
-		{Began: rt.SmallInt(-3), Voices: []stdcanvas.Voice{}},
+	return voices, []stdcanvas.Voice{
+		{Start: 0.5, Length: 0.25, Source: "square", Hertz: 440, SlideTo: &slide, Volume: 0.75,
+			Gains: [][]stdcanvas.Gain{{{At: 0.5, Level: 0}, {At: 0.625, Level: 1}}, {}}},
+		{Start: 1.5, Length: 2.5, Source: "noise", Volume: 0.125, Gains: [][]stdcanvas.Gain{}},
 	}
-	return playing, heard
 }
 
 func frameTexts(frames []stdcanvas.Frame) string {
