@@ -1,6 +1,6 @@
 ---
 title: "4. Words"
-description: "Learn Programming with Nomi, chapter 4: put words on the canvas, draw a game's start screen, and see what happens when a function gets the wrong kind of value."
+description: "Learn Programming with Nomi, chapter 4: put words on the canvas, size them and make them bold, draw a game's start screen, and see what happens when a function gets the wrong kind of value."
 ---
 
 In this chapter you put words on the canvas and draw a start screen. It is
@@ -48,8 +48,8 @@ result changes. It can hold letters, spaces, digits, and small pictures
 such as 🐚.
 
 The words are a picture like any other, so the steps you know work on
-them. Here `picture.fill` colors them cream. `picture.scale` and
-`picture.move` work too, and you use both next.
+them. Here `picture.fill` colors them cream, and `picture.move` moves
+them, as you'll see next.
 
 ## The start screen
 
@@ -65,13 +65,19 @@ is hard to read on the dark sea. Make these changes in it, and press
    |> picture.fill(.Rgb((240, 225, 190)))
    ```
 
-2. A title should be big. Under the line you just typed, add this one:
+2. A title should be big. Change the line `picture.text("Tusk")` to this:
 
    ```nomi
-   |> picture.scale(350%)
+   picture.text("Tusk", size: 84)
    ```
 
-3. Change `Tusk` to a name of your own for the game.
+3. Make it heavy too:
+
+   ```nomi
+   picture.text("Tusk", size: 84, weight: .Bold)
+   ```
+
+4. Change `Tusk` to a name of your own for the game.
 
 ```nomi-run frame
 import
@@ -125,9 +131,15 @@ Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anc
 Restore
 -->
 
-The order of the three steps on the words matters as it did for the sand
-dollar in [chapter 2](/book/color-and-place/#predict-it): the words grow
-where they are, and then move to their place.
+`size: 84` is an input given by its name. `picture.text` has several of
+these, and each has a value it uses when you leave it out. The size is 24
+until you say otherwise, which is why `picture.text("Tusk")` was small.
+
+- `size:` is how tall the letters are.
+- `weight: .Bold` makes them heavy.
+- `anchor: .Left` pins the left edge of the words to their place, where
+  the middle is pinned until you say otherwise. A label in a corner wants
+  this, so that it starts at the same spot however long its words are.
 
 ## Kinds of value
 
@@ -156,9 +168,8 @@ fn main()
         |> picture.fill(.Rgb((214, 190, 140)))
         |> picture.move(0, -115),
 
-        picture.text("Tusk")
+        picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.scale(350%)
         |> picture.move(0, 50),
 
         picture.circle(18)
@@ -179,10 +190,7 @@ Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blu
 Restore
 Save
 Move{x: 0.0, y: 50.0}
-Save
-Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Restore
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -50.0}
@@ -195,10 +203,10 @@ Restore
 With the quotes, the program does not run, and the page shows this:
 
 ```console
-main.nomi:20:24: argument 1: expected Float, got String
+main.nomi:19:24: argument 1: expected Float, got String
 ```
 
-It means that on line 20, `circle` was given a String where it needs a
+It means that on line 19, `circle` was given a String where it needs a
 Float.
 
 - `Float` is one of Nomi's words for a number. The next section says
@@ -366,9 +374,8 @@ fn main()
         |> picture.fill(.Rgb((90, 140, 180)))
         |> picture.move(150, 30),
 
-        picture.text("Tusk")
+        picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.scale(350%)
         |> picture.move(0, 50),
     ]
     |> picture.group()
@@ -393,10 +400,7 @@ Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: 
 Restore
 Save
 Move{x: 0.0, y: 50.0}
-Save
-Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Restore
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 -->
 
@@ -428,9 +432,8 @@ fn main()
         |> picture.fill(.Rgb((90, 140, 180)))
         |> picture.move(150, 30),
 
-        picture.text("Tusk")
+        picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.scale(350%)
         |> picture.move(0, 50),
 
         picture.text("by Ada")
@@ -459,10 +462,7 @@ Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: 
 Restore
 Save
 Move{x: 0.0, y: 50.0}
-Save
-Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Restore
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: 5.0}
@@ -474,7 +474,8 @@ Restore
 
 In the game, the top left corner says which wave of enemies you are on.
 The sand dollar has its five dots now. Add the text `Wave 1` to this
-screen: filled with `.White`, at a scale of 150%, and moved to -130, 120.
+screen: at a size of 30, anchored at its left edge, filled with `.White`
+and moved to -185, 125.
 
 ```nomi-run lesson frame
 import
@@ -491,9 +492,8 @@ fn main()
         |> picture.fill(.Rgb((214, 190, 140)))
         |> picture.move(0, -115),
 
-        picture.text("Tusk")
+        picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.scale(350%)
         |> picture.move(0, 50),
 
         picture.circle(18)
@@ -534,10 +534,7 @@ Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blu
 Restore
 Save
 Move{x: 0.0, y: 50.0}
-Save
-Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Restore
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -50.0}
@@ -566,9 +563,8 @@ Restore
 -->
 
 ```nomi-hint
-The title is the pattern to copy: a text, a fill, a scale, then a move.
-Scale comes before move, so the words grow where they are and then go to
-the corner.
+The title is the pattern to copy: a text with named inputs, then a fill,
+then a move. The inputs here are `size: 30` and `anchor: .Left`.
 ```
 
 ```nomi-solution
@@ -586,9 +582,8 @@ fn main()
         |> picture.fill(.Rgb((214, 190, 140)))
         |> picture.move(0, -115),
 
-        picture.text("Tusk")
+        picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.scale(350%)
         |> picture.move(0, 50),
 
         picture.circle(18)
@@ -615,10 +610,9 @@ fn main()
         |> picture.fill(.Rgb((200, 180, 140)))
         |> picture.move(-9, -47),
 
-        picture.text("Wave 1")
+        picture.text("Wave 1", size: 30, anchor: .Left)
         |> picture.fill(.White)
-        |> picture.scale(150%)
-        |> picture.move(-130, 120),
+        |> picture.move(-185, 125),
     ]
     |> picture.group()
     |> canvas.show()
@@ -634,10 +628,7 @@ Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blu
 Restore
 Save
 Move{x: 0.0, y: 50.0}
-Save
-Scale{wide: 3.5, tall: 3.5}
-Text{words: "Tusk", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Restore
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
 Move{x: 0.0, y: -50.0}
@@ -664,11 +655,8 @@ Move{x: -9.0, y: -47.0}
 Circle{radius: 3.0, fill: Some(Paint{red: 200, green: 180, blue: 140}), outline: None}
 Restore
 Save
-Move{x: -130.0, y: 120.0}
-Save
-Scale{wide: 1.5, tall: 1.5}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
+Move{x: -185.0, y: 125.0}
+Text{words: "Wave 1", size: 30.0, face: Sans, weight: Regular, italic?: False, anchor: Left, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 -->
 
@@ -677,7 +665,9 @@ Restore
 - A **string** is text between two double quotes, such as `"Tusk"`. It is
   a value, as a number is.
 - `picture.text("Tusk")` makes a picture of the words, which you can
-  color, scale and move like any other picture.
+  color and move like any other picture.
+- An input can be given by its name: `size: 84`, `weight: .Bold`,
+  `anchor: .Left`. One you leave out keeps its usual value.
 - Every value has a **type**, its kind. `18.0` is a Float, `18` is an Int
   and `"18"` is a String.
 - A whole number written straight into a function that needs a Float is
