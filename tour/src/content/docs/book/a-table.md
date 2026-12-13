@@ -6636,7 +6636,8 @@ fn main()
 end
 ```
 <!-- expect
-pending
+dbg line 5: dollars = 41
+dbg line 6: seconds / 60 = 2
 -->
 
 The left side of `(dollars, seconds) = run` has the shape of the tuple
@@ -6678,7 +6679,9 @@ fn main()
 end
 ```
 <!-- expect
-pending
+80 sand dollars in 300 seconds
+30 sand dollars in 120 seconds
+9 sand dollars in 40 seconds
 -->
 
 `Iter.each` calls a function with each item and hands nothing on. Use it
@@ -6704,7 +6707,11 @@ fn main()
 end
 ```
 <!-- expect
-pending
+dbg line 4: Iter.sort(animals) = ["crab", "eel", "narwhal", "seal"]
+dbg line 5: Iter.sort_by(animals, fn name -> String.length(name)) = ["eel", "seal", "crab", "narwhal"]
+dbg line 6: Iter.sort_by(animals, .Descending, fn name -> String.length(name)) = ["narwhal", "seal", "crab", "eel"]
+dbg line 7: Iter.to_list(Iter.take(animals, 2)) = ["seal", "eel"]
+dbg line 8: Iter.to_list(Iter.take(Iter.sort(animals), 9)) = ["crab", "eel", "narwhal", "seal"]
 -->
 
 `Iter.sort` sorts a list of plain values, with no key, and texts go in

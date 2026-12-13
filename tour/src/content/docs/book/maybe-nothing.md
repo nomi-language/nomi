@@ -5320,7 +5320,11 @@ fn doubled(found: Option<Int>) -> Int
 end
 ```
 <!-- expect
-pending
+dbg line 4: Iter.min_by(animals, fn name -> String.length(name)) = Some("eel")
+dbg line 5: Iter.first(Iter.filter(animals, fn name -> String.length(name) > 9)) = None
+dbg line 6: String.to_int("twelve") = None
+dbg line 7: doubled(String.to_int("21")) = 42
+dbg line 8: doubled(String.to_int("twelve")) = 0
 -->
 
 "eel" is the shortest name, and `Iter.min_by` hands it back inside

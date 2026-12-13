@@ -4318,7 +4318,11 @@ fn rising(tide: Tide) -> Tide
 end
 ```
 <!-- expect
-pending
+dbg line 8: depth(.Low) = 2
+dbg line 9: depth(.High) = 4
+dbg line 10: depth(rising(.Low)) = 3
+dbg line 11: depth(rising(rising(.Low))) = 4
+dbg line 12: depth(rising(.High)) = 4
 -->
 
 `rising(.Low)` is `.Middle`, so the third line prints the depth at middle

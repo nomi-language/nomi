@@ -8339,7 +8339,10 @@ fn warning(coming: Coming) -> String
 end
 ```
 <!-- expect
-pending
+dbg line 8: warning(.Sharks(0)) = "Crabs only"
+dbg line 9: warning(.Sharks(3)) = "3 sharks"
+dbg line 10: warning(.Sharks(9)) = "Swim for it!"
+dbg line 11: warning(.Rest) = "Rest"
 -->
 
 0 sharks matches the first arm: "Crabs only". 3 is not 0 and not more
