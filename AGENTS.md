@@ -967,6 +967,8 @@ The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
 that draw"). A game's picture has no grid, readout or Grid button.
+While a game's program is not running, a press on its picture starts it,
+as its Play button does, and is not sent to the program.
 A picture with a program has a Full screen button beside its heading,
 which shows the picture and its control alone on the whole screen; a run
 goes on across the change.

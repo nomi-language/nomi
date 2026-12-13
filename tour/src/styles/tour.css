@@ -1583,6 +1583,10 @@ button.nomi-copy > svg + svg {
   background: #fff;
   touch-action: none;
 }
+/* A game's picture that is not running starts on a press. */
+.nomi-stage[data-startable] canvas.nomi-stage-canvas {
+  cursor: pointer;
+}
 /* The coordinate grid over a picture (tour-client.mjs's stageGrid): faint
    lines every 100 units, the two through the origin a little stronger, and
    their numbers, small, along the bottom and left edges. It is drawn white

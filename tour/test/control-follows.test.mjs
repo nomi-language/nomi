@@ -352,6 +352,29 @@ test("a picture's control follows whether its program runs on", async (t) => {
       starting: { hold: "Starting…", busy: true, kept: 1, canvases: 2 },
       drawn: { hold: "Pause", busy: false, kept: 0, canvases: 1 },
     }, "a run shows Starting… and the picture before it until its first frame");
+
+    // A press on a game's picture that is not running starts it, as its
+    // Play button does, and the press is not sent to the program. A press
+    // on an animation's picture starts nothing.
+    const pressed = await page.evaluate(`(async () => {${IN_PAGE}
+      const press = (i) => canvasOf(i).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerId: 1 }));
+      const said = { startable: [1, 2].map((i) => stageOf(i).hasAttribute("data-startable")) };
+      const before = draws().length;
+      press(1);
+      await frames();
+      said.animation = draws().length - before;
+      const sent = displays().length;
+      press(2);
+      await waitFor("the game's run", () => draws().length > before);
+      await frames();
+      said.game = draws().length - before;
+      said.buttons = displays().slice(sent).filter((d) => d[0] === "button").length;
+      said.hold = hold(2).textContent;
+      said.running = stageOf(2).hasAttribute("data-startable");
+      await edit(2);
+      return said;
+    })()`);
+    assert.deepEqual(pressed, { startable: [false, true], animation: 0, game: 1, buttons: 0, hold: "Pause", running: false }, "a press on a stopped game's picture starts it");
   } finally {
     await page?.close();
     server.close();

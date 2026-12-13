@@ -307,6 +307,11 @@ worker and says the program stopped responding. No budget runs while the
 program is paused or held by a seek, and the one it was in starts again
 whole when it goes on.
 
+A game's picture that is not running starts on a press of the picture
+(`startable`, the stage's `data-startable` attribute, which gives it a
+pointer cursor), as its Play button does. The press starts the program and is not
+sent to it, so a start screen that asks for a tap gets the next one.
+
 A drawing run sounds through the runner's `sounds(event)` callback, which
 the worker posts as `{ id, kind: "sounds", event }` when what sounds
 changes. `event` holds the display's `tick`, the sound ids to `stop`, and
