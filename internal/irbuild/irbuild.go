@@ -36,10 +36,10 @@ type Module struct {
 	// mode), in which case every inferred lookup misses and the builder
 	// refuses exactly what it refused before this field existed.
 	FA *analysis.FileAnalysis
-	// DeclaresTests marks the module whose `test` declarations RUN. It is the
-	// entry and only the entry: `nomi test <file>` collects that file's cases
-	// and no others, so a test declaration anywhere else is refused rather
-	// than lowered into a table nothing reads.
+	// DeclaresTests marks a module whose `test` declarations RUN: the entry,
+	// since `nomi test <file>` collects that file's cases, and each module
+	// Program.TestModules names. A test declaration anywhere else is refused
+	// rather than lowered into a table nothing reads. GenerateIR sets it.
 	DeclaresTests bool
 	// twins maps a declaration of the shared stdlib analysis to this
 	// module's own, when this module is a std module checked from edited
@@ -67,6 +67,12 @@ type Program struct {
 	// reference behavior is: `nomi test`, not `nomi run`. The two questions
 	// must have one answer.
 	HasTests bool
+	// TestModules are the paths of the modules beside the entry whose
+	// `test` declarations run too, each into its own module's test table:
+	// a tour block's test files the entry's program holds, whose cases the
+	// block runs from this one lowering (vmhost.LoadMarked). Nil for any
+	// other program.
+	TestModules map[string]bool
 	// Root is the project root the front end resolved this program's imports
 	// against. Carried because std/compiler's hosts have to reproduce that
 	// resolution at RUN time for the source `compiler.check` is handed, and
@@ -462,7 +468,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// signatures. See foreign.go.
 	gens := make([]*gen, len(p.Modules))
 	for i := range p.Modules {
-		p.Modules[i].DeclaresTests = i == 0 && p.HasTests && p.entryFirst()
+		p.Modules[i].DeclaresTests = i == 0 && p.HasTests && p.entryFirst() || p.TestModules[p.Modules[i].Path]
 		gens[i] = newGen(&p.Modules[i], reg.pkgOf[i], std, files, i, reg)
 		gens[i].dc = declines
 		gens[i].errorDecls = p.ErrorDecls

@@ -4,6 +4,9 @@
 // ([GenerateIR]): module and impl functions, `once` initializers, test
 // bodies, lambdas and stdlib bodies. `nomi run`, `nomi test`, `nomi check`,
 // the REPL and the tour execute the result on internal/vm through vmhost.
+// The test bodies are the entry's, each into its module's test table, and
+// those of the files [Program.TestModules] names: a tour block's test files
+// the entry's program holds, which the block runs from this one lowering.
 //
 // Generic functions, types and impls are instantiated per type-argument
 // tuple a program reaches; generic stdlib bodies per program, never in the

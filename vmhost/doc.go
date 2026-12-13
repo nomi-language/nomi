@@ -295,6 +295,19 @@
 // decoded image. vmhost adds what only it can read: the module a call's
 // file is in, the std modules a name may be, and nomi.toml's lists.
 //
+// # Tour blocks
+//
+// LoadMarked loads a tour block, a source of `// FILE:` sections, as the
+// tour's runner runs it. Its tests are every test file's, as `nomi test`
+// runs a project's, and Cases answers them in block order. The entry's
+// program runs the cases of each test file it holds: the entry's lowering
+// builds their tests beside its own (irbuild.Program.TestModules), so the
+// block is checked and lowered once, and the image a block that draws runs
+// leaves those bodies out. A test file the entry does not hold, and each
+// test file of a block with [effects] lists or a `fn boot`, is loaded as a
+// program of its own, entered at that file
+// (TestLoadMarked_HeldTestFilesRunInTheEntrysProgram).
+//
 // # The engine and nomi check
 //
 // `nomi check` lowers the program as `nomi run` does, and a test file's

@@ -1,6 +1,7 @@
 package vmhost
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -252,8 +253,8 @@ func (p *Program) machine(out io.Writer) *vm.Machine {
 }
 
 // machineOver is machine with entry as the module the machine resolves a
-// callee in first. Only checkLiterals passes another module, for a program
-// whose entry file retained nothing.
+// callee in first. Only checkLiterals and moduleCases pass another module,
+// for a program whose entry file retained nothing.
 func (p *Program) machineOver(entry *ir.Module, out io.Writer) *vm.Machine {
 	m := vm.NewProgram(entry, p.res.IRModules(), out).WithHosts(p.hosts...).WithLocaleLoader(p.localeData).WithPhrases(p.phrases())
 	if p.errOut != nil {
@@ -487,9 +488,11 @@ func (r *CaseResult) blockedBy(b *Blocked) {
 //
 // A program LoadMarked loads from a block with tests in more than one file
 // answers the entry's cases and then each other test file's, in block
-// order, as `nomi test` runs every test file of a project. It loads the
-// files LoadMarked left (LoadTests) first, and a file that does not load
-// answers one failed case, named by the file, whose Err is the failure.
+// order, as `nomi test` runs every test file of a project: a file the
+// program holds from its own lowering, and any other from the file's own
+// program. It loads the files LoadMarked left (LoadTests) first, and a
+// file that does not load answers one failed case, named by the file,
+// whose Err is the failure.
 //
 // The cases are held as Test holds them: when nomi.toml's [effects]
 // lists, with effects_in_tests, or the host's (WithEffects) do not allow
@@ -510,9 +513,11 @@ func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {
 }
 
 // heldCases is Cases for a program its lists allow to run the cases opts
-// selects: the entry's, then each other test file's, which Cases holds
-// on its own. With passes, an entry's case that a stored pass answers does
-// not run (entryCases).
+// selects: the entry's, then each other test file's, in block order. A
+// test file whose module this program holds runs here (moduleCases); one
+// with a program of its own runs there, whose Cases holds it on its own.
+// With passes, an entry's case that a stored pass answers does not run
+// (entryCases).
 func (p *Program) heldCases(out io.Writer, opts TestOptions, passes *passStore) []CaseResult {
 	results := p.entryCases(out, opts, passes)
 	tests, failed, err := p.blockTests.loaded()
@@ -521,21 +526,37 @@ func (p *Program) heldCases(out io.Writer, opts TestOptions, passes *passStore) 
 		failure.counted(0)
 		return append(results, failure)
 	}
-	for _, t := range tests {
+	for i, t := range tests {
+		if mod := p.blockTests.modules[i]; mod > 0 {
+			results = append(results, p.moduleCases(mod, out, opts, nil)...)
+			continue
+		}
 		results = append(results, t.Cases(out, opts)...)
 	}
 	return results
 }
 
-// entryCases is Cases for the entry's own cases. With passes, a case whose
-// stored pass the walk from it matches does not run and answers that pass
-// (testpass.go), and each case that runs updates its stored pass.
+// entryCases is Cases for the entry's own cases (moduleCases).
 func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore) []CaseResult {
-	if p.debugger != nil || p.entry == nil {
+	return p.moduleCases(0, out, opts, passes)
+}
+
+// moduleCases is Cases for the cases of the program's module at index mod
+// of its modules: the entry's (0), or a test file's whose tests the
+// lowering built beside the entry's (irbuild.Program.TestModules,
+// LoadMarked). With passes, a case whose stored pass the walk from it
+// matches does not run and answers that pass (testpass.go), and each case
+// that runs updates its stored pass.
+func (p *Program) moduleCases(mod int, out io.Writer, opts TestOptions, passes *passStore) []CaseResult {
+	tests := p.entry
+	if mod > 0 {
+		tests = p.irModule(p.prog.Modules[mod].Path)
+	}
+	if p.debugger != nil || tests == nil {
 		// A debugged run stops where its breakpoints say, in every case.
 		passes = nil
 	}
-	plan, duplicates := frontend.SelectTests(p.prog.Entry().Nodes, opts)
+	plan, duplicates := frontend.SelectTests(p.prog.Modules[mod].Nodes, opts)
 	if len(duplicates) > 0 {
 		results := make([]CaseResult, len(duplicates))
 		for i, d := range duplicates {
@@ -545,14 +566,14 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 		return results
 	}
 	retained := map[string]ir.TestCase{}
-	if p.entry != nil {
-		for _, c := range p.entry.Tests() {
+	var m *vm.Machine
+	if tests != nil {
+		for _, c := range tests.Tests() {
 			retained[c.Name()] = c
 		}
-	}
-	var m *vm.Machine
-	if p.entry != nil {
-		m = p.machine(out)
+		// The machine resolves a callee in the entry first, as the
+		// program's run does, whichever module holds the cases.
+		m = p.machineOver(cmp.Or(p.entry, tests), out)
 	}
 	type outcome struct {
 		blocked *Blocked
@@ -577,7 +598,7 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 		sums = passes.sums
 	}
 	var reaching []*ir.Func
-	if p.reaching != nil && p.entry != nil {
+	if p.reaching != nil && tests != nil {
 		reaching = vm.FuncsAt(p.res.IR, p.reaching.File, p.reaching.Line)
 	}
 	for i, tc := range plan {
@@ -587,7 +608,7 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 			continue
 		}
 		c, ok := retained[tc.FullName()]
-		if !ok || p.entry == nil {
+		if !ok {
 			outcomes[i].blocked = &Blocked{
 				Reasons: []string{p.testNotRetained(tc.FullName())},
 				diags:   p.declineDiagnostics([]string{"test body: " + tc.FullName()}),
@@ -671,8 +692,8 @@ func (p *Program) entryCases(out io.Writer, opts TestOptions, passes *passStore)
 		}
 	}
 	if passes != nil {
-		names := make([]string, 0, len(p.entry.Tests()))
-		for _, c := range p.entry.Tests() {
+		names := make([]string, 0, len(tests.Tests()))
+		for _, c := range tests.Tests() {
 			names = append(names, c.Name())
 		}
 		passes.store(names)

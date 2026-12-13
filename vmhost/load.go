@@ -16,6 +16,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/compilerhosts"
 	"github.com/nomi-language/nomi/internal/frontend"
+	"github.com/nomi-language/nomi/internal/ir"
 	"github.com/nomi-language/nomi/internal/irbuild"
 	"github.com/nomi-language/nomi/internal/stdio"
 	"github.com/nomi-language/nomi/internal/vm"
@@ -74,6 +75,10 @@ type config struct {
 	// loaderHosts admits the program's own `host fn`s no table answers
 	// (WithLoaderHosts).
 	loaderHosts bool
+	// testFiles, when set, says which files beside the entry, by module
+	// path, have their tests built by the lowering too
+	// (irbuild.Program.TestModules): a block's test files (LoadMarked).
+	testFiles func(path string) bool
 }
 
 // WithLoaderHosts admits a program whose own `host fn`s no table passed
@@ -428,6 +433,16 @@ func lowerLocked(cfg config, analyze func() (*irbuild.Program, error)) (*Program
 			}
 			refused = err
 		}
+		if cfg.testFiles != nil {
+			for _, m := range prog.Modules[1:] {
+				if cfg.testFiles(m.Path) {
+					if prog.TestModules == nil {
+						prog.TestModules = map[string]bool{}
+					}
+					prog.TestModules[m.Path] = true
+				}
+			}
+		}
 		prog.Declines = irbuild.DeclineHooks{
 			Observed: func(fn, reason string) { declines[fn] = reason },
 			At:       func(d *irbuild.Decline) { details = append(details, d) },
@@ -764,13 +779,20 @@ func newProgram(prog *irbuild.Program, res *irbuild.Result, declines map[string]
 	if p.locales != nil {
 		p.source = m.Source()
 	}
-	entryPath := prog.Entry().Path
-	for _, m := range res.IR {
-		if m.Name() == entryPath {
-			p.entry = m
+	p.entry = p.irModule(prog.Entry().Path)
+	return p
+}
+
+// irModule is the lowered module of the program's file at path, or nil
+// when that file retained nothing.
+func (p *Program) irModule(path string) *ir.Module {
+	var found *ir.Module
+	for _, m := range p.res.IR {
+		if m.Name() == path {
+			found = m
 		}
 	}
-	return p
+	return found
 }
 
 // programManifest is the program's manifest, whose `[i18n]` says the

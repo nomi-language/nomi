@@ -1012,8 +1012,8 @@ A lesson may draw: Check runs its
 tests alone, a goal lesson's picture's button compares its frames, and
 its expect block holds only the frame section. A block
 that draws has no `manual` or `tool:` word.
-A program that draws may sound too: `canvas.run_with_sound` and
-`animate_with_sound` take one more function, which answers what is
+A program that draws may sound too: `canvas.run` and `animate` take
+one more function, `sound:`, which answers what is
 sounding as std::sound's `Playing` values, and `canvas.sounding` says it
 to the display (internal/stdcanvas package doc). The browser display
 tells the page what started and stopped, and the page plays it with the

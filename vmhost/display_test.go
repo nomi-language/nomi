@@ -236,7 +236,7 @@ func (s *soundCount) Sounding(playing []vmhost.DisplayPlaying) {
 	s.RecordingDisplay.Sounding(playing)
 }
 
-// animate_with_sound, and so run_with_sound, says what sounds only when it
+// animate with a sound function, and so run with one, says what sounds only when it
 // differs from what sounded before: nothing at the ticks that sound
 // nothing, a beep begun at tick 2 once, and nothing once it is gone. Each
 // voice reaches the display with its times in seconds.
@@ -252,7 +252,7 @@ end
 fn main()
     beep = sound.tone(Pitch"A4", Duration"250ms", .Square) |> sound.after(Duration"500ms")
 
-    canvas.animate_with_sound(
+    canvas.animate(
         sound: fn tick -> if tick >= 2 and tick < 4 then [sound.at(beep, 2)] else [],
         fn tick -> picture.circle(Int.to_float(tick)),
     )
@@ -263,7 +263,7 @@ end
 		t.Fatal(err)
 	}
 	if n := len(rec.Frames()); n != 6 {
-		t.Fatalf("animate_with_sound presented %d frames over 5 inputs, want 6", n)
+		t.Fatalf("animate with sound presented %d frames over 5 inputs, want 6", n)
 	}
 	want := [][]vmhost.DisplayPlaying{
 		{{Began: rt.SmallInt(2), Voices: []vmhost.DisplayVoice{{Start: 0.5, Length: 0.25, Source: "square", Hertz: 440, Volume: 1, Gains: [][]vmhost.DisplayGain{}}}}},
@@ -319,7 +319,7 @@ func TestDisplay_PresentsTellsASoundFromAPicture(t *testing.T) {
 	}{
 		{"it plays a sound", imports("io") + "fn main()\n    sound.play(beep())\n    io.print(\"played\")\nend\n", false, true},
 		{"it shows a picture", imports("canvas", "picture") + "fn main()\n    _ = beep()\n    canvas.show(picture.circle(1))\nend\n", true, false},
-		{"it sounds as it animates", imports("canvas", "picture") + "fn main()\n    canvas.animate_with_sound(sound: fn tick -> [sound.at(beep(), tick)], fn _ -> picture.circle(1))\nend\n", true, false},
+		{"it sounds as it animates", imports("canvas", "picture") + "fn main()\n    canvas.animate(sound: fn tick -> [sound.at(beep(), tick)], fn _ -> picture.circle(1))\nend\n", true, false},
 		{"it does both", imports("canvas", "picture") + "fn main()\n    sound.play(beep())\n    canvas.show(picture.circle(1))\nend\n", true, true},
 		{"it prints a sound's length", imports("io") + "fn main()\n    io.print(Debug.inspect(sound.length(beep())))\nend\n", false, false},
 	} {

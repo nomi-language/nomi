@@ -604,7 +604,7 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 func soundingAnimation(sounds string) string {
 	return "import\n    std::canvas\n    std::duration.Duration\n    std::picture\n    std::pitch.Pitch\n    std::sound\nend\n\n" +
 		"fn main()\n    low = sound.tone(Pitch\"A4\", Duration\"100ms\")\n    high = sound.tone(Pitch\"A5\", Duration\"50ms\", .Square)\n\n" +
-		"    canvas.animate_with_sound(\n        sound: " + sounds + ",\n        fn _ -> picture.circle(10),\n    )\nend"
+		"    canvas.animate(\n        sound: " + sounds + ",\n        fn _ -> picture.circle(10),\n    )\nend"
 }
 
 // A block whose program sounds records, after its frames, each sound it

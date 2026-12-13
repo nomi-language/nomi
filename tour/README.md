@@ -122,6 +122,16 @@ paint with the answer the build staged; under `astro dev` a block shows them
 unmuted until the worker answers. A frame lesson's solution mutes its frame
 too, asking the worker when the page has not baked it.
 
+**The build's threads.** `prehighlight.mjs` runs the built pages on
+several threads, each with a wasm of its own, taking one page at a time
+from a queue, the largest first: as many as the machine has cores, up to
+6, since each holds the compiler's heap (`NOMI_PREHIGHLIGHT_WORKERS` sets
+the count). Within a thread a block's answers are remembered by its text,
+since the book shows one program many times. Its output is the same files
+whatever the count. Its last two lines say how long it took on how many
+threads, the seconds spent highlighting and building images, and the
+five slowest pages.
+
 **Staged tokens.** A page that is only read never loads the compiler
 (`nomi.wasm.gz`, whose heap grows past 200 MB once it has analyzed a
 block). `prehighlight.mjs`, at `npm run build`, asks the staged wasm what
