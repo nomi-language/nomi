@@ -71,7 +71,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) -> fought(game, fight, input)
         .Resting(0) -> next_wave(game)
         .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+        .Over -> if Set.contains?(input.keys, .Enter) then started(fresh(game.runs)) else game
     end
 end
 
@@ -200,10 +200,21 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over goes back to the start screen"
-    over = {..fresh([]), phase: .Over}
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
 
-    assert step(over, {..canvas.idle, keys: [.Enter]}).phase is .Start
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -1821,7 +1832,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) -> fought(game, fight, controls)
         .Resting(0) -> next_wave(game)
         .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if controls.confirm then fresh(game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.runs)) else game
     end
 end
 
@@ -1950,10 +1961,21 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over goes back to the start screen"
-    over = {..fresh([]), phase: .Over}
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
 
-    assert step(over, {..canvas.idle, keys: [.Enter]}).phase is .Start
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -3383,7 +3405,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(_) -> if controls.confirm then next_wave(game) else game
-        .Over -> if controls.confirm then fresh(game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.runs)) else game
     end
 end
 
@@ -3514,10 +3536,21 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over goes back to the start screen"
-    over = {..fresh([]), phase: .Over}
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
 
-    assert step(over, {..canvas.idle, keys: [.Enter]}).phase is .Start
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -5191,7 +5224,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.runs)) else game
     end
 end
 
@@ -5348,10 +5381,21 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over goes back to the start screen"
-    over = {..fresh([]), phase: .Over}
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
 
-    assert step(over, {..canvas.idle, keys: [.Enter]}).phase is .Start
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -6873,7 +6917,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.runs)) else game
     end
 end
 
@@ -7030,10 +7074,21 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over goes back to the start screen"
-    over = {..fresh([]), phase: .Over}
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
 
-    assert step(over, {..canvas.idle, keys: [.Enter]}).phase is .Start
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
