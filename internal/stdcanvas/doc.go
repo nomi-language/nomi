@@ -27,9 +27,9 @@
 //
 // std::canvas fixes no size and no keys. A frame names its stage, how
 // many units wide and high it is, and the display fits that stage into its
-// screen. An input holds every key held, by the browser's
-// KeyboardEvent.code, which std::canvas reads as its Key enum
-// (Key.from_code), and the pointer in stage units. A library over
+// screen. An input holds every key held and every key pressed since the
+// tick before, by the browser's KeyboardEvent.code, which std::canvas
+// reads as its Key enum (Key.from_code), and the pointer in stage units. A library over
 // std::canvas, such as lib/play, decides its stage and what its keys mean.
 //
 // # How a frame and a sound cross
@@ -51,9 +51,9 @@
 // (internal/hostgen's TestTaggedLayoutMatchesRtTagConstants), and refuses a
 // Go field no variant names, or a variant's field with no Go field. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
-// in order, after whether the display is still open, with the keys as a
-// list of names, which std::canvas collects into a Set, and the pointer's
-// place as two Floats, unrounded.
+// in order, after whether the display is still open, with the keys held
+// and the keys pressed each as a list of names, which std::canvas collects
+// into a Set, and the pointer's place as two Floats, unrounded.
 //
 // std::canvas's `sounding` flattens each std::sound `Playing` with
 // `sound.voices` and hands the list to `sounding` as std/canvas/host's own
@@ -128,8 +128,12 @@
 // up), LetGo (the canvas lost the keys, so nothing held is held any more)
 // and Stop; Events wraps them, Resize, Pause, Resume and Seek as
 // JavaScript functions. NextInput waits for a tick of the display's Clock,
-// 60 a second, and answers the state then: the keys held, sorted, and a
-// press since the last tick. A tick due before the call, missed while the
+// 60 a second, and answers the state then: the keys held, sorted, and the
+// presses since the last tick. A key and the button are pressed alike: one
+// that goes down is pressed at the next tick, held or let go by then, and
+// at no tick after it until it goes down again. A key down that comes
+// while the key is held, as the browser's auto-repeat sends one, presses
+// nothing. A tick due before the call, missed while the
 // program drew, is dropped, so a slow frame waits for the next tick. After
 // Stop it answers closed. The display counts the ticks it answers, and
 // tells a page that asks (OnShow) each frame it draws and its tick, which
@@ -161,8 +165,8 @@
 // canvas is out of the window or the page is hidden) and when the reader
 // presses Pause. Pause holds the program in its next NextInput, or the one
 // it waits in, stops the clock, and lets go of every key and the button,
-// as LetGo does; a key or the button that changes during the pause is
-// ignored. Resume starts the clock again, and the held call answers at the
+// as LetGo does, though a press not yet answered is answered after it; a
+// key or the button that changes during the pause is ignored. Resume starts the clock again, and the held call answers at the
 // first tick after it, so the program sees one tick for the whole pause
 // and goes on from where it was: animate's count of ticks carries on, and
 // run's state is kept. The page silences the program's sound when it
@@ -187,8 +191,9 @@
 // a main it runs again). The display then counts from 0, and
 // NextInput answers each tick before the one sought at once, with no wait,
 // while Present draws none of their frames. Each such tick's input is the
-// one the display answered at that tick in this run, which it keeps when
-// asked (Record): a run program that read keys reaches the same state. A
+// one the display answered at that tick in this run, its keys held and
+// pressed among it, which it keeps when asked (Record): a run program that
+// read keys reaches the same state. A
 // tick past the record is answered with nothing held, and joins the
 // record. A live tick after a seek replaces the record from there, since
 // the ticks after it are another course of the run. For a tick past the

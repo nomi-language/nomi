@@ -179,12 +179,12 @@ fn main()
     io.print(Debug.inspect(canvas.next_input()))
 end
 `
-	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true})
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, KeysPressed: []string{"KeyW", "KeyQ"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true})
 	out, err := runDrawing(t, src, vmhost.WithDisplay(rec))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `Some(Input{keys: Set[ArrowRight, W, Space], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
+	want := `Some(Input{keys: Set[ArrowRight, W, Space], keys_pressed: Set[W, Q], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
 	if out != want {
 		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
 	}
