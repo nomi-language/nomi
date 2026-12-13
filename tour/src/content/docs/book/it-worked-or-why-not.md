@@ -66,12 +66,12 @@ end
 // One tick of the game. Each phase has its own function below.
 fn step(game: Game, input: Input) -> Game
     case game.phase
-        .Start -> if Set.contains?(input.keys, .Enter) then started(game) else game
+        .Start -> if Set.contains?(input.keys_pressed, .Enter) then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
         .Playing(fight) -> fought(game, fight, input)
         .Resting(0) -> next_wave(game)
         .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if Set.contains?(input.keys, .Enter) then started(fresh(game.runs)) else game
+        .Over -> if Set.contains?(input.keys_pressed, .Enter) then fresh(game.runs) else game
     end
 end
 
@@ -189,7 +189,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh([]), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -200,7 +201,13 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh([]),
         narwhal: Narwhal.bitten(Narwhal.new(), 5),
@@ -209,12 +216,20 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, dollars: 12}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new().health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
 end
 
 // FILE: controls.nomi
@@ -803,7 +818,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -1566,11 +1581,15 @@ place, `controls.nomi`. None of it is new, so it is ready-made: press
 Then read `controls.nomi`:
 
 - `Controls` is what the player asks for on one tick: how far to swim
-  across and up, which card to buy, if any, and whether Enter is down.
-  `Controls.read` makes it from the keys.
+  across and up, which card to buy, if any, and whether Enter was
+  pressed. `Controls.read` makes it from the keys.
+- `down?` asks whether a key is held, and `pressed?` whether it went down
+  on this tick. Swimming lasts as long as an arrow is held, so `axis`
+  uses `down?`. A card is bought once per press, and Enter acts once, so
+  `slot` and `confirm` use `pressed?`.
 - `slot` hands back the place of the card a number key asks for, counted
-  from 0 as `Iter.with_index` counts, or `None` when no number key is
-  down. It is an `Option<Int>`.
+  from 0 as `Iter.with_index` counts, or `None` when no number key was
+  pressed. It is an `Option<Int>`.
 - `step` reads the controls once and hands them on. To play with other
   keys, you change `Controls.read` and nothing else.
 
@@ -1637,7 +1656,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) -> fought(game, fight, controls)
         .Resting(0) -> next_wave(game)
         .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if controls.confirm then started(fresh(game.runs)) else game
+        .Over -> if controls.confirm then fresh(game.runs) else game
     end
 end
 
@@ -1755,7 +1774,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh([]), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -1766,7 +1786,13 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh([]),
         narwhal: Narwhal.bitten(Narwhal.new(), 5),
@@ -1775,12 +1801,20 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, dollars: 12}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new().health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
 end
 
 // FILE: controls.nomi
@@ -1801,7 +1835,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -1816,19 +1850,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -2414,7 +2455,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -3263,7 +3304,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(_) -> if controls.confirm then next_wave(game) else game
-        .Over -> if controls.confirm then started(fresh(game.runs)) else game
+        .Over -> if controls.confirm then fresh(game.runs) else game
     end
 end
 
@@ -3383,7 +3424,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh([]), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -3394,7 +3436,13 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh([]),
         narwhal: Narwhal.bitten(Narwhal.new(), 5),
@@ -3403,12 +3451,20 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, dollars: 12}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new().health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
 end
 
 // FILE: controls.nomi
@@ -3429,7 +3485,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -3444,19 +3500,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -4042,7 +4105,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -4999,9 +5062,9 @@ short, the notice says by how many:
     end
 ```
 
-The other reasons leave the shop as it was. A key stays down for
-several ticks, so the ticks after a purchase are refused with
-`AlreadySold`, and the notice keeps saying what you bought.
+The other reasons leave the shop as it was. Press a card's key again
+after you buy it, and the shop refuses with `AlreadySold`. The notice
+keeps saying what you bought.
 
 In `main.nomi`, the `.Shopping` arm in `step` becomes
 `.Shopping(shop) -> shopped(game, shop, controls)`. Add `shopped` below
@@ -5073,6 +5136,21 @@ The Shell, in place 2, costs 6, so 10 sand dollars leave 4. The
 Spyglass costs 10, so 8 is 2 short. The cards are in places 0, 1 and 2,
 so place 3 has none.
 
+A number key counts on the tick it goes down, so holding it down buys
+one card. Add this test at the end of `main.nomi`. Its first step
+presses 1, and its second holds 1 down:
+
+```nomi
+test "holding a number key buys once"
+    shopping = {..fresh([]), dollars: 99, phase: .Shopping(Shop.open())}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
+end
+```
+
 <!-- edit here -->
 
 ```nomi-step
@@ -5135,7 +5213,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then started(fresh(game.runs)) else game
+        .Over -> if controls.confirm then fresh(game.runs) else game
     end
 end
 
@@ -5281,7 +5359,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh([]), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -5292,7 +5371,13 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh([]),
         narwhal: Narwhal.bitten(Narwhal.new(), 5),
@@ -5301,12 +5386,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, dollars: 12}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new().health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh([]), dollars: 99, phase: .Shopping(Shop.open())}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // FILE: controls.nomi
@@ -5327,7 +5429,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -5342,19 +5444,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -5940,7 +6049,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -6881,7 +6990,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then started(fresh(game.runs)) else game
+        .Over -> if controls.confirm then fresh(game.runs) else game
     end
 end
 
@@ -7027,7 +7136,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh([]), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -7038,7 +7148,13 @@ test "without Enter the start screen stays"
     assert step(fresh([]), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh([]),
         narwhal: Narwhal.bitten(Narwhal.new(), 5),
@@ -7047,12 +7163,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, dollars: 12}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new().health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh([]), dollars: 99, phase: .Shopping(Shop.open())}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // FILE: controls.nomi
@@ -7073,7 +7206,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -7088,19 +7221,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -7686,7 +7826,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end

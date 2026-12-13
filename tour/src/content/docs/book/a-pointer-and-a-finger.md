@@ -7,10 +7,10 @@ Tusk needs a keyboard. You steer with the arrow keys, buy with 1, 2 and
 3, and press Enter to start. A phone has no keys, so on a phone the game
 cannot be played at all. In this chapter Tusk learns to read the
 pointer: the mouse, or a finger on a screen. A tap starts the game, and
-starts it again after a game over. A tap on a card buys it, and a tap on
-a new button leaves the shop. Hold the pointer down, and the narwhal
-swims toward it. When the chapter ends, Tusk can be played with a mouse
-alone, or with one finger on a phone.
+after a game over it goes back to the start screen. A tap on a card buys
+it, and a tap on a new button leaves the shop. Hold the pointer down, and
+the narwhal swims toward it. When the chapter ends, Tusk can be played
+with a mouse alone, or with one finger on a phone.
 
 You learn what the pointer tells a program each tick, how to tell a tap
 from a hold, and how to find out whether a place is inside a rectangle.
@@ -19,7 +19,8 @@ The keys work as before, and no rule of the game changes.
 ## The pointer is input
 
 Each tick, `canvas.run` hands `step` an `Input`. Until now Tusk has read
-only one field of it, `keys`. It has four more, about the pointer:
+two fields of it, `keys` and `keys_pressed`. It has four more, about the
+pointer:
 
 - `pointer_x` and `pointer_y` are where the pointer is, in the
   picture's own units. 0, 0 is the middle, and `y` grows upward, as in
@@ -102,9 +103,9 @@ reads input
 - `glow` goes down by 1 each tick. On the tick of a press it starts again
   at 20, so the circle glows for 20 ticks, a third of a second. It works
   like a cue's age in [chapter 36](/book/making-it-feel-alive/).
-- `pointer_pressed` is what tells a tap from a hold. While the button is
-  held, `pointer_down` is `True` on every tick, but `pointer_pressed` is
-  `True` only on the first.
+- `pointer_pressed` is what tells a tap from a hold, as `keys_pressed`
+  does for a key. While the button is held, `pointer_down` is `True` on
+  every tick, but `pointer_pressed` is `True` only on the first.
 
 Change 20 to 1 and press a few times. The glow lasts one tick, a sixtieth
 of a second, and you can hardly see it. Put back 20.
@@ -215,7 +216,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
+        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
     end
 end
 
@@ -365,7 +366,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -376,7 +378,13 @@ test "without Enter the start screen stays"
     assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
@@ -385,12 +393,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // FILE: cards.nomi
@@ -479,7 +504,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -494,25 +519,32 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
 test "key 1 picks the first card, key 2 the second and key 3 the third"
-    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
-    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
-    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+    assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys_pressed: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys_pressed: [.Digit3]}) == Some(2)
 end
 
 // FILE: cues.nomi
@@ -1416,7 +1448,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -2822,12 +2854,13 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
             tapped:  if input.pointer_pressed then Some(pointer) else None,
         }
     end
 
-    // Enter, or a tap anywhere, starts a game.
+    // Enter, or a tap anywhere. It starts a game, and at game over it goes
+    // back to the start screen.
     fn play?(controls: Controls) -> Bool
         controls.confirm or controls.tapped is Some(_)
     end
@@ -2839,9 +2872,10 @@ end
 - `tapped` is `Some(pointer)` on the tick of a press, and `None` on every
   other tick, held or not. A press held for a second is one tap, not
   sixty.
-- `play?` says whether the player asks for a game: Enter, or a tap
-  anywhere. `controls.tapped is Some(_)` is `True` for a tap wherever it
-  was.
+- `play?` says whether the player asks to go on: Enter, or a tap
+  anywhere. At the start screen that starts a game, and at game over it
+  goes back to the start screen. `controls.tapped is Some(_)` is `True`
+  for a tap wherever it was.
 
 Add a test at the end of `controls.nomi`:
 
@@ -2867,7 +2901,7 @@ In `main.nomi`, change the `.Start` and `.Over` arms of `step` to ask
 ```
 
 ```nomi
-        .Over -> if Controls.play?(controls) then started(fresh(game.settings, game.runs)) else game
+        .Over -> if Controls.play?(controls) then fresh(game.settings, game.runs) else game
 ```
 
 Change the line of words in `draw_start`:
@@ -2880,7 +2914,7 @@ In `hud.nomi`, change the last line of words in `game_over` the same
 way:
 
 ```nomi
-        screen.words("Press Enter or tap to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to continue", .Small, .White, 0, -78),
 ```
 
 Press **Play** now, and Nomi refuses `narwhal.nomi`. Two of its tests
@@ -2914,12 +2948,12 @@ fn press_at(x: Float, y: Float) -> Input
     {..canvas.idle, pointer_pressed: True, pointer_down: True, pointer_x: x, pointer_y: y}
 end
 
-test "a tap anywhere starts the game, at the start screen and at game over"
+test "a tap anywhere starts the game, and at game over goes back to the start screen"
     start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Start
 end
 ```
 
@@ -3021,7 +3055,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if Controls.play?(controls) then started(fresh(game.settings, game.runs)) else game
+        .Over -> if Controls.play?(controls) then fresh(game.settings, game.runs) else game
     end
 end
 
@@ -3171,7 +3205,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -3182,7 +3217,13 @@ test "without Enter the start screen stays"
     assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
@@ -3191,12 +3232,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // A tap at `x`, `y`: the pointer pressed there on this tick.
@@ -3204,12 +3262,12 @@ fn press_at(x: Float, y: Float) -> Input
     {..canvas.idle, pointer_pressed: True, pointer_down: True, pointer_x: x, pointer_y: y}
 end
 
-test "a tap anywhere starts the game, at the start screen and at game over"
+test "a tap anywhere starts the game, and at game over goes back to the start screen"
     start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Start
 end
 
 // FILE: cards.nomi
@@ -3306,12 +3364,13 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
             tapped:  if input.pointer_pressed then Some(pointer) else None,
         }
     end
 
-    // Enter, or a tap anywhere, starts a game.
+    // Enter, or a tap anywhere. It starts a game, and at game over it goes
+    // back to the start screen.
     fn play?(controls: Controls) -> Bool
         controls.confirm or controls.tapped is Some(_)
     end
@@ -3327,25 +3386,32 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
 test "key 1 picks the first card, key 2 the second and key 3 the third"
-    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
-    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
-    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+    assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys_pressed: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys_pressed: [.Digit3]}) == Some(2)
 end
 
 test "a press is a tap where the pointer is, on its first tick only"
@@ -4256,7 +4322,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter or tap to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -5522,8 +5588,8 @@ range 110
 ```
 
 Press **Play** and click the picture. The click is a tap, so wave 1
-begins at once. Lose a game, and a tap plays again. In the output, all
-68 tests pass.
+begins at once. Lose a game, and a tap goes back to the start screen.
+In the output, all 71 tests pass.
 
 ### Tap to buy
 
@@ -5699,7 +5765,7 @@ end
   answer is `Some(True)` only for a tap on the button.
 - `Option.otherwise` keeps its first `Option` when it is `Some`, and
   otherwise takes the second. So a number key is read first, and a
-  tapped card is bought when no number key is held.
+  tapped card is bought when no number key was pressed.
 
 A tap anywhere else is on no card and not on the button, so nothing
 happens.
@@ -5721,7 +5787,7 @@ test "a tap on a card buys that card, as its key does"
     assert step(shopping(), press_at(-110, 8)).dollars == 91.50
     assert step(shopping(), press_at(0, 8)).dollars == 87.00
     assert step(shopping(), press_at(110, 8)).dollars == 93.00
-    assert step(shopping(), {..canvas.idle, keys: [.Digit3]}).dollars == 93.00
+    assert step(shopping(), {..canvas.idle, keys_pressed: [.Digit3]}).dollars == 93.00
 end
 
 test "a tap between the cards buys nothing and stays in the shop"
@@ -5838,7 +5904,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if Controls.play?(controls) then started(fresh(game.settings, game.runs)) else game
+        .Over -> if Controls.play?(controls) then fresh(game.settings, game.runs) else game
     end
 end
 
@@ -5993,7 +6059,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -6004,7 +6071,13 @@ test "without Enter the start screen stays"
     assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
@@ -6013,12 +6086,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // A tap at `x`, `y`: the pointer pressed there on this tick.
@@ -6031,19 +6121,19 @@ fn shopping() -> Game
     {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
-test "a tap anywhere starts the game, at the start screen and at game over"
+test "a tap anywhere starts the game, and at game over goes back to the start screen"
     start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Start
 end
 
 test "a tap on a card buys that card, as its key does"
     assert step(shopping(), press_at(-110, 8)).dollars == 91.50
     assert step(shopping(), press_at(0, 8)).dollars == 87.00
     assert step(shopping(), press_at(110, 8)).dollars == 93.00
-    assert step(shopping(), {..canvas.idle, keys: [.Digit3]}).dollars == 93.00
+    assert step(shopping(), {..canvas.idle, keys_pressed: [.Digit3]}).dollars == 93.00
 end
 
 test "a tap between the cards buys nothing and stays in the shop"
@@ -6158,12 +6248,13 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
             tapped:  if input.pointer_pressed then Some(pointer) else None,
         }
     end
 
-    // Enter, or a tap anywhere, starts a game.
+    // Enter, or a tap anywhere. It starts a game, and at game over it goes
+    // back to the start screen.
     fn play?(controls: Controls) -> Bool
         controls.confirm or controls.tapped is Some(_)
     end
@@ -6179,25 +6270,32 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
 test "key 1 picks the first card, key 2 the second and key 3 the third"
-    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
-    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
-    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+    assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys_pressed: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys_pressed: [.Digit3]}) == Some(2)
 end
 
 test "a press is a tap where the pointer is, on its first tick only"
@@ -7108,7 +7206,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter or tap to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -8432,7 +8530,7 @@ range 110
 ```
 
 Press **Play** and play a wave. In the shop, tap a card to buy it, then
-tap Next wave. In the output, all 73 tests pass.
+tap Next wave. In the output, all 76 tests pass.
 
 ### Swim toward the pointer
 
@@ -8658,7 +8756,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if Controls.play?(controls) then started(fresh(game.settings, game.runs)) else game
+        .Over -> if Controls.play?(controls) then fresh(game.settings, game.runs) else game
     end
 end
 
@@ -8813,7 +8911,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -8824,7 +8923,13 @@ test "without Enter the start screen stays"
     assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
@@ -8833,12 +8938,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // A tap at `x`, `y`: the pointer pressed there on this tick.
@@ -8851,19 +8973,19 @@ fn shopping() -> Game
     {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
-test "a tap anywhere starts the game, at the start screen and at game over"
+test "a tap anywhere starts the game, and at game over goes back to the start screen"
     start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Start
 end
 
 test "a tap on a card buys that card, as its key does"
     assert step(shopping(), press_at(-110, 8)).dollars == 91.50
     assert step(shopping(), press_at(0, 8)).dollars == 87.00
     assert step(shopping(), press_at(110, 8)).dollars == 93.00
-    assert step(shopping(), {..canvas.idle, keys: [.Digit3]}).dollars == 93.00
+    assert step(shopping(), {..canvas.idle, keys_pressed: [.Digit3]}).dollars == 93.00
 end
 
 test "a tap between the cards buys nothing and stays in the shop"
@@ -8980,13 +9102,14 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
             tapped:  if input.pointer_pressed then Some(pointer) else None,
             toward:  if input.pointer_down then Some(pointer) else None,
         }
     end
 
-    // Enter, or a tap anywhere, starts a game.
+    // Enter, or a tap anywhere. It starts a game, and at game over it goes
+    // back to the start screen.
     fn play?(controls: Controls) -> Bool
         controls.confirm or controls.tapped is Some(_)
     end
@@ -9002,25 +9125,32 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
 test "key 1 picks the first card, key 2 the second and key 3 the third"
-    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
-    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
-    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+    assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys_pressed: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys_pressed: [.Digit3]}) == Some(2)
 end
 
 test "a press is a tap where the pointer is, on its first tick only"
@@ -9938,7 +10068,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter or tap to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -11304,8 +11434,8 @@ range 110
 
 ### Play it both ways
 
-The game is finished, and this step has no code. In the output, all 77
-tests pass. The 66 tests the game had at the start of the chapter are
+The game is finished, and this step has no code. In the output, all 80
+tests pass. The 69 tests the game had at the start of the chapter are
 among them, and only two lines of them changed, the ones that make
 `right` in `narwhal.nomi`. Every rule they test still holds.
 
@@ -11426,7 +11556,7 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if Controls.play?(controls) then started(fresh(game.settings, game.runs)) else game
+        .Over -> if Controls.play?(controls) then fresh(game.settings, game.runs) else game
     end
 end
 
@@ -11581,7 +11711,8 @@ test "a new game waits at the start screen"
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
-    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
@@ -11592,7 +11723,13 @@ test "without Enter the start screen stays"
     assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
 end
 
-test "Enter at game over starts a new game at wave 1"
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+end
+
+test "Enter at game over goes back to the start screen"
     over = {
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
@@ -11601,12 +11738,29 @@ test "Enter at game over starts a new game at wave 1"
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
-    game = step(over, {..canvas.idle, keys: [.Enter]})
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Playing(_)
+    assert game.phase is .Start
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
 end
 
 // A tap at `x`, `y`: the pointer pressed there on this tick.
@@ -11619,19 +11773,19 @@ fn shopping() -> Game
     {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
-test "a tap anywhere starts the game, at the start screen and at game over"
+test "a tap anywhere starts the game, and at game over goes back to the start screen"
     start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Start
 end
 
 test "a tap on a card buys that card, as its key does"
     assert step(shopping(), press_at(-110, 8)).dollars == 91.50
     assert step(shopping(), press_at(0, 8)).dollars == 87.00
     assert step(shopping(), press_at(110, 8)).dollars == 93.00
-    assert step(shopping(), {..canvas.idle, keys: [.Digit3]}).dollars == 93.00
+    assert step(shopping(), {..canvas.idle, keys_pressed: [.Digit3]}).dollars == 93.00
 end
 
 test "a tap between the cards buys nothing and stays in the shop"
@@ -11748,13 +11902,14 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
             tapped:  if input.pointer_pressed then Some(pointer) else None,
             toward:  if input.pointer_down then Some(pointer) else None,
         }
     end
 
-    // Enter, or a tap anywhere, starts a game.
+    // Enter, or a tap anywhere. It starts a game, and at game over it goes
+    // back to the start screen.
     fn play?(controls: Controls) -> Bool
         controls.confirm or controls.tapped is Some(_)
     end
@@ -11770,25 +11925,32 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
 test "key 1 picks the first card, key 2 the second and key 3 the third"
-    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
-    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
-    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+    assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys_pressed: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys_pressed: [.Digit3]}) == Some(2)
 end
 
 test "a press is a tap where the pointer is, on its first tick only"
@@ -12706,7 +12868,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter or tap to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
