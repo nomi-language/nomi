@@ -3,10 +3,18 @@ title: "13. A thing with parts"
 description: "Learn Programming with Nomi, chapter 13: put a narwhal's place, size and age together in one value, a struct with named fields, make a changed copy of it, and start the game Tusk."
 ---
 
-Through the rest of this book you build a game, **Tusk**: a narwhal in an
-arena, seen from above. The narwhal has a place, a size and an age. Those
-are four numbers, and a function that draws the narwhal needs all four as
-inputs. In this chapter they travel together, as one value with one name.
+This chapter starts the game you build through the rest of the book,
+**Tusk**. In the end it is a narwhal in a sea arena, seen from above,
+fighting crabs and sharks, gathering sand dollars and shopping between
+waves: you can play [the finished game](/book/the-finished-game/) now.
+It starts as one narwhal on a dark floor, and it grows a little in each
+chapter. The scene of chapters 8 to 12 stays behind, and the narwhal,
+`swing`, `blinking?` and their tests come along. Chapter 14 only tidies
+the code, and so does most of chapter 17, so they add little to see.
+
+The narwhal has a place, a size and an age. Those are four numbers, and a
+function that draws the narwhal needs all four as inputs. In this chapter
+they travel together, as one value with one name.
 
 Start with the program below. `floor` draws the dark floor of the arena.
 `draw` draws the narwhal from the parts you made in chapters 7 to 11, and
@@ -202,20 +210,13 @@ Restore
 
 ## Your tests come along
 
-At the bottom of the program are your tests from
-[chapter 12](/book/checking-your-work/), changed with the code. When code
-changes, its tests change with it, in the same step.
-
-- The two tests of `swing` are one now: the start, halfway round and the
-  return at tick 40. `Float.equal_within?(swing(10), 0, 0.001)` asks
-  whether `swing(10)` is within 0.001 of 0.
-- This program has no crab, so `blinking?` no longer asks about one. The
-  narwhal now blinks at tick 360, and `assert not blinking?(360)` would
-  fail. The test checks the edges of a blink instead: ticks 5, 6 and 60.
-- The tests of `across`, `heading_right?` and `safe?` went with the
-  functions they checked.
-- One test is new. It pins down `curl`: the nose, at 11, does not move,
-  and the tail end, at -23, moves by the whole pull.
+At the bottom of the program are your tests of `swing` and `blinking?`
+from [chapter 12](/book/checking-your-work/). The crab is gone for now,
+and so are the functions and tests that went with it.
+`Float.equal_within?(swing(10), 0, 0.001)` asks whether `swing(10)` is
+within 0.001 of 0; [chapter 17](/book/change-the-game/) says why a test
+asks that. One test is new. It pins down `curl`: the nose, at 11, does not
+move, and the tail end, at -23, moves by the whole pull.
 
 ## A narwhal
 
@@ -243,8 +244,8 @@ structure.
   and `age`.
 - Each field has a name and, after the colon, a type. The first three are
   `Float`. A percent is a Float too: `200%` is 2.0.
-- `age` is an `Int`, how many ticks old the narwhal is. Its parts move by
-  it.
+- `age` is an `Int`, how many ticks old the narwhal is. Its tail, body and
+  eye move by it.
 - The name of a type starts with a capital letter, as `Int` and `Bool` do.
 
 These lines make no narwhal. They say what every narwhal has.
@@ -587,11 +588,7 @@ Make these changes to your program in `main`, and press **Run** after each.
    draws both.
 4. Take `size: 100%` and its comma out of the second narwhal. The message says
    `missing field 'size' of Narwhal`: every narwhal needs all four fields.
-5. Leave it out, and in the struct change `size: Float` to
-   `size: Float = 100%`. The program runs again, and the second narwhal is
-   size 100%. The value after `=` is a **default**: a narwhal that gives no
-   size gets that one.
-6. Press **Reset to this step** above your program, and then **Are you
+5. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes, ready
    for the next part.
 
@@ -2043,11 +2040,11 @@ Restore
   **fields**. `struct Narwhal` says what every narwhal has.
 - `Narwhal{x: 0, y: 0, size: 200%, age: 0}` makes a value of that type,
   with a value for every field.
-- A field can have a default, as in `size: Float = 100%`. A narwhal made
-  with no size gets that one.
 - `narwhal.x` reads one field.
 - `{..narwhal, x: 150}` makes a copy with one field changed. The narwhal
   it was copied from stays as it was.
+
+The game so far is one narwhal that swims across the arena and comes back.
 
 Next: [More than one file](/book/more-than-one-file/), where the narwhal
 gets a file of its own.
