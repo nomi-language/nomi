@@ -45,16 +45,29 @@ import (
 //
 // The block's tests are every Nomi file's that declares them, as `nomi
 // test` runs a project's: the entry's, and each other test file's
-// (virtualproject.Project.TestFiles), loaded entered at that file, whose
-// cases the program's Cases answers after the entry's. hasTests reports
-// whether any file declares tests.
+// (virtualproject.Project.TestFiles), whose cases the program's Cases
+// answers after the entry's, in block order. hasTests reports whether any
+// file declares tests.
 //
 // A test file the entry's program holds (the entry imports it, directly
-// or through others) was checked with the entry, its tests included, so
-// its own program is loaded on its first use (LoadTests), not here: a
-// block that draws starts from the entry's image alone. A test file the
-// entry's program does not hold is loaded here, since nothing else has
-// checked it.
+// or through others) was checked with the entry, its tests included, and
+// the entry's lowering builds its tests too (irbuild.Program.TestModules),
+// so the entry's program runs its cases: the block is checked and lowered
+// once. Their bodies are not reached from main, so the image a block that
+// draws runs (RunImage) leaves them out. Such a file is loaded on its own,
+// entered at it, in two cases, on its first use (LoadTests):
+//
+//   - The block has [effects] lists, in its nomi.toml or the host's
+//     (WithEffects). Each test file's cases are held to them as the
+//     program entered at that file reaches them (checkedRoots), and the
+//     error names that file's tests.
+//   - A file of the program declares `fn boot`. A program's boot is its
+//     entry's, or another file's when the entry has none, so a test that
+//     calls a boot could see another boot than the one the file entered
+//     on its own sees.
+//
+// A test file the entry's program does not hold is loaded here, entered
+// at it, since nothing else has checked it.
 //
 // A block is loaded for its run and its tests, so each load holds it to
 // its nomi.toml's [effects] lists as `nomi check` does (checkedRoots):
@@ -72,43 +85,70 @@ func LoadMarked(src, dir string, opts ...Option) (p *Program, hasTests bool, err
 	if err != nil {
 		return nil, false, err
 	}
-	p, root, err := loadMarkedProject(project, dir, "", opts, true)
+	p, root, err := loadMarkedProject(project, dir, "", opts, true, project.TestFiles)
 	if err != nil {
 		return nil, false, err
 	}
 	if len(project.TestFiles) == 0 {
 		return p, hasTests, nil
 	}
-	held := map[string]bool{}
-	for _, m := range p.prog.Modules {
-		held[p.blockPath(m.Path)] = true
+	held := map[string]int{}
+	for i, m := range p.prog.Modules {
+		held[p.blockPath(m.Path)] = i
 	}
-	tests := &blockTests{names: project.TestFiles, progs: make([]*Program, len(project.TestFiles))}
+	runs := p.runsHeldTests()
+	tests := &blockTests{names: project.TestFiles, progs: make([]*Program, len(project.TestFiles)), modules: make([]int, len(project.TestFiles))}
 	tests.load = func(name string) (*Program, error) {
 		tp, err := virtualproject.FromMarkedSourceAt(src, name)
 		if err != nil {
 			return nil, err
 		}
-		t, _, err := loadMarkedProject(tp, dir, root, opts, true)
+		t, _, err := loadMarkedProject(tp, dir, root, opts, true, nil)
 		return t, err
 	}
 	for i, name := range project.TestFiles {
-		if held[path.Clean(name)] {
-			continue
-		}
-		if tests.progs[i], err = tests.load(name); err != nil {
-			return nil, false, err
+		mod, ok := held[path.Clean(name)]
+		switch {
+		case ok && runs:
+			tests.modules[i] = mod
+		case ok:
+			// Loaded on its first use.
+		default:
+			if tests.progs[i], err = tests.load(name); err != nil {
+				return nil, false, err
+			}
 		}
 	}
 	p.blockTests = tests
 	return p, true, nil
 }
 
-// blockTests are the programs of a marked block's other test files, each
-// entered at its file, in block order (LoadMarked). A file whose program
-// is nil is loaded by load on the first use of them all (loaded).
+// runsHeldTests reports whether p runs the cases of the test files it
+// holds itself, rather than each file's own program entered at it: not
+// when lists hold it or a file of it declares `fn boot` (LoadMarked).
+func (p *Program) runsHeldTests() bool {
+	if p.effects != nil || p.hostEffects() != nil {
+		return false
+	}
+	for _, m := range p.res.IR {
+		if m.Boot() != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// blockTests are a marked block's other test files, in block order
+// (LoadMarked): each one's cases run either in the entry's program, from
+// its module there, or in a program of the file's own, entered at it.
 type blockTests struct {
 	names []string
+	// modules[i] is the index among the entry's program's modules of the
+	// file whose cases that program runs, or 0 for a file with a program
+	// of its own.
+	modules []int
+	// progs[i] is the program of a file with one, or nil until it is
+	// loaded on the first use of them all (loaded).
 	progs []*Program
 	load  func(name string) (*Program, error)
 	once  sync.Once
@@ -117,15 +157,15 @@ type blockTests struct {
 	err    error
 }
 
-// loaded is every test file's program, each file left by LoadMarked loaded
-// now, once, or the first load's failure and its file.
+// loaded is every test file's program, each file with one that LoadMarked
+// left loaded now, once, or the first load's failure and its file.
 func (b *blockTests) loaded() ([]*Program, string, error) {
 	if b == nil {
 		return nil, "", nil
 	}
 	b.once.Do(func() {
 		for i, t := range b.progs {
-			if t != nil {
+			if t != nil || b.modules[i] > 0 {
 				continue
 			}
 			if b.progs[i], b.err = b.load(b.names[i]); b.err != nil {
@@ -140,11 +180,12 @@ func (b *blockTests) loaded() ([]*Program, string, error) {
 // LoadTests loads the programs of a marked block's test files that
 // LoadMarked left for their first use, and answers the error LoadMarked
 // would have answered for the first that does not load: its diagnostics,
-// or its tests over the block's [effects] lists. Cases loads them too, and
-// answers such a failure as a failed case named by the file, so a caller
-// that shows a failure to load as a compile error calls LoadTests before
-// Cases. It answers nil for any other program, and the same answer on
-// every call.
+// or its tests over the block's [effects] lists. A block whose test files
+// all run in the entry's program loads nothing here. Cases loads them too,
+// and answers such a failure as a failed case named by the file, so a
+// caller that shows a failure to load as a compile error calls LoadTests
+// before Cases. It answers nil for any other program, and the same answer
+// on every call.
 func (p *Program) LoadTests() error {
 	_, _, err := p.blockTests.loaded()
 	return err
@@ -160,19 +201,34 @@ func (p *Program) blockPath(path string) string {
 }
 
 // loadMarkedProject loads a block's project at its entry, held to its
-// lists when hold is set (held). A project that names packages is written
-// under dir, unless root is where an earlier load of the same block wrote
-// it, and answers the root it is loaded from.
-func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option, hold bool) (*Program, string, error) {
+// lists when hold is set (held), with the tests of each file tests names
+// that the program holds built beside the entry's (config.testFiles). A
+// project that names packages is written under dir, unless root is where
+// an earlier load of the same block wrote it, and answers the root it is
+// loaded from.
+func loadMarkedProject(project virtualproject.Project, dir, root string, opts []Option, hold bool, tests []string) (*Program, string, error) {
 	load := func(p *Program, err error) (*Program, error) {
 		if hold {
 			return held(p, err)
 		}
 		return p, err
 	}
+	// builds names the block's test files to the lowering, by the paths
+	// of the modules it holds, each named as blockPath names it.
+	builds := func(name func(string) string) Option {
+		return func(c *config) {
+			if len(tests) == 0 {
+				return
+			}
+			c.testFiles = func(modulePath string) bool {
+				return slices.ContainsFunc(tests, func(t string) bool { return path.Clean(t) == name(modulePath) })
+			}
+		}
+	}
 	opts = append([]Option{WithFileSystem(blockFiles(project))}, opts...)
 	if project.Files == nil {
 		opts = append([]Option{WithVirtualFiles(project.VirtualFiles), WithVirtualManifest(project.Manifest), WithVirtualData(project.DataFiles)}, opts...)
+		opts = append(opts, builds(func(path string) string { return path }))
 		p, err := load(LoadSource(project.EntryName, project.EntrySource, opts...))
 		return p, "", err
 	}
@@ -182,11 +238,12 @@ func loadMarkedProject(project virtualproject.Project, dir, root string, opts []
 			return nil, "", err
 		}
 	}
-	p, err := load(Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), opts...))
+	fileNames := func(path string) string { return pathFromRoot(path, root) }
+	p, err := load(Load(filepath.Join(root, filepath.FromSlash(project.EntryName)), append(opts, builds(fileNames))...))
 	if err != nil {
 		return nil, "", &underRoot{err: err, root: root}
 	}
-	p.fileNames = func(path string) string { return pathFromRoot(path, root) }
+	p.fileNames = fileNames
 	return p, root, nil
 }
 
@@ -211,7 +268,7 @@ func ReachedMarked(src, dir string, opts ...Option) ([]ReachedCall, error) {
 	}
 	var errored *Program
 	opts = append(slices.Clip(opts), func(c *config) { c.errored = &errored })
-	p, _, err := loadMarkedProject(project, dir, "", opts, false)
+	p, _, err := loadMarkedProject(project, dir, "", opts, false, nil)
 	if err != nil && errored == nil {
 		return nil, err
 	}
