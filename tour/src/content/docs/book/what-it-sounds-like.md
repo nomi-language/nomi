@@ -11,100 +11,38 @@ tune plays under it all.
 A sound in Nomi is a value, as a picture is. You build one from notes and
 noise, and making it plays nothing. Each tick the program says which
 sounds are playing, as it says each tick what the picture is. The
-chapter starts away from the game, with a program that plays a sound
-when you click it. Then the sounds go into Tusk, and every rule stays as
-it was.
+chapter starts away from the game, with programs that each make one
+sound. Then the sounds go into Tusk, and every rule stays as it was.
 
 ## A sound is a value
 
-This program plays a short note each time you click the picture:
+This program makes one short note. Press **Play** to hear it:
 
 ```nomi-run
 import
-    std::canvas.{self, Input}
     std::duration.Duration
-    std::picture.{self, Picture}
     std::pitch.Pitch
-    std::sound.{self, Playing, Sound}
-end
-
-// The ticks so far, and the tick of the last click, if there was one.
-struct Bell
-    tick:    Int
-    clicked: Option<Int>
+    std::sound.{self, Sound}
 end
 
 fn main()
-    canvas.run_with_sound(Bell{tick: 0, clicked: None}, step, heard, scene)
+    sound.play(beep())
 end
 
-// The sound a click plays.
 fn beep() -> Sound
     sound.tone(Pitch"A4", Duration"200ms")
 end
-
-fn step(bell: Bell, input: Input) -> Bell
-    tick = bell.tick + 1
-
-    if input.pointer_pressed then
-        Bell{tick:, clicked: Some(tick)}
-    else
-        {..bell, tick:}
-    end
-end
-
-// What is sounding: the beep, from the tick of the last click.
-fn heard(bell: Bell) -> List<Playing>
-    case bell.clicked
-        Some(tick) -> [sound.at(beep(), tick)]
-        None       -> []
-    end
-end
-
-// The sea and a circle to click, yellow for a moment after each click.
-fn scene(bell: Bell) -> Picture
-    lit =
-        case bell.clicked
-            Some(tick) -> bell.tick - tick < 12
-            None       -> False
-        end
-
-    [
-        picture.rectangle(400, 300)
-        |> picture.fill(.Rgb((18, 48, 78))),
-
-        picture.circle(60)
-        |> picture.fill(if lit then .Yellow else .Rgb((240, 225, 190))),
-
-        picture.text("Click me")
-        |> picture.fill(.Rgb((18, 48, 78))),
-    ]
-    |> picture.group()
-end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
-Circle{radius: 60.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Text{words: "Click me", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
-later frame:
-Stage{width: 400, height: 300}
-Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
-Circle{radius: 60.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
-Text{words: "Click me", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
-reads input
+sound:
+seconds: 0.2
+Voice{start: 0.0, length: 0.2, source: "sine", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}
 -->
 
-Nothing plays until you press **Play** and then click the picture. Once
-the program has made a sound, a **Mute** button appears beside the
-picture's heading.
-
-- `canvas.run_with_sound` is `canvas.run` with one more function,
-  `heard`, which says what is sounding.
-- `input.pointer_pressed` is `True` on the tick the picture is clicked.
-  `step` counts the ticks and keeps the tick of the last click.
-- `sound.tone(Pitch"A4", Duration"200ms")` is one plain note.
+- `sound.tone(Pitch"A4", Duration"200ms")` is one plain note. It is a
+  value: making it plays nothing.
+- `sound.play` hands the page one sound, and the page shows a player for
+  it, with the sound's notes and its wave.
 - `Pitch"A4"` is how high the note is: the A above middle C.
   `Pitch"440hz"` is the same note by its number, 440 hertz. More hertz
   is higher.
@@ -113,10 +51,7 @@ picture's heading.
 - As with `Angle"5deg"`, the text in quotes is checked before the program
   runs.
 
-A tone's third input, its wave's shape, gives it its color.
-`sound.play` hands the page one sound, and the page shows a player for
-it. Press **Play** to hear it; the player shows the sound's notes and its
-wave:
+A tone's third input, its wave's shape, gives it its color:
 
 ```nomi-run
 import
@@ -271,19 +206,19 @@ voices.
 
 ## When a sound begins
 
-Look at `heard` in the first program. `sound.at(beep(), tick)` is the
-beep, paired with the tick it began on.
+`sound.play` makes one sound and is done. A game makes many, and each
+begins when something happens. For that, `canvas.run` has a partner,
+`canvas.run_with_sound`, which takes one more function. In Tusk it will
+be called `heard`: given the game, it answers a list of what is sounding.
+
+Each thing in the list is a sound paired with the tick it began on.
+`sound.at(pop(), 120)` is the pop that began on tick 120.
 
 Each tick, `run_with_sound` asks `heard` what is sounding, as it asks
 `scene` what to show. A sound starts when it first appears in the list.
 It plays on while the list keeps it, with the same tick. It stops when it
 leaves the list. A sound that has played to its end is over, even if the
 list still holds it.
-
-So a second click starts a new beep. Its tick is new, so the old beep has
-left the list. In the first program, make `beep` one long note,
-`sound.tone(Pitch"A4", Duration"2s")`, and click twice quickly: the first
-note stops at the second click.
 
 In the game, a cue already knows when its event happened: `age` ticks
 ago. So its sound began at `tick - cue.age`. The only new state the game
