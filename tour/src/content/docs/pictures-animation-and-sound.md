@@ -231,11 +231,11 @@ Restore
 reads input
 -->
 
-`input.keys` is a `Set<Key>` of the keys held down. A key is named for its
-place on the keyboard, so `.W` is the key above `.S` on every layout.
-`pointer_x` and `pointer_y` are where the mouse or the finger is, in stage
-units. `pointer_down` says the button is held, and `pointer_pressed` says
-it went down since the tick before.
+`input.keys` is a `Set<Key>` of the keys held down, and `input.keys_pressed` the keys that
+went down since the tick before, so a press acts once. A key is named for its place on the
+keyboard, so `.W` is the key above `.S` on every layout. `pointer_x` and `pointer_y` are
+where the mouse or the finger is, in stage units. `pointer_down` says the button is held,
+and `pointer_pressed` says it went down since the tick before.
 
 `step` and `scene` are pure: each computes its answer from its arguments
 and changes nothing. Showing frames and reading input is `canvas.run`'s

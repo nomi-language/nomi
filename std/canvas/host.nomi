@@ -31,11 +31,11 @@ host fn sounding(playing: List<Playing>) -> Unit
 host fn play(seconds: Float, voices: List<Voice>) -> Unit
 
 /// Waits for the display's next tick and answers whether it is still open,
-/// then its input: the names of the keys held, the pointer's x and y in
-/// stage units, whether its main button is held, and whether it went down
-/// since the tick before. A display that has closed answers False and
-/// nothing held.
-host fn next_input() -> (Bool, List<String>, Float, Float, Bool, Bool)
+/// then its input: the names of the keys held, the names of the keys that
+/// went down since the tick before, the pointer's x and y in stage units,
+/// whether its main button is held, and whether it went down since the
+/// tick before. A display that has closed answers False and nothing held.
+host fn next_input() -> (Bool, List<String>, List<String>, Float, Float, Bool, Bool)
 
 /// A sound that sounds: the display's tick it began at, and its voices.
 struct Playing

@@ -33,8 +33,8 @@ type (
 	DisplayGain    = stdcanvas.Gain
 )
 
-// DisplayInput is std::canvas's `Input`: the keys held and the pointer at
-// one tick.
+// DisplayInput is std::canvas's `Input`: the keys held and pressed and the
+// pointer at one tick.
 type DisplayInput = stdcanvas.Input
 
 // RecordingDisplay is a Display for tests: it answers a script of inputs,

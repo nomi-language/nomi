@@ -427,7 +427,7 @@ func next(t *testing.T, b *Browser, ticks chan time.Time) Input {
 // went down since the tick before.
 func TestBrowser_TheInputIsTheStateAtTheTick(t *testing.T) {
 	b, ticks := browserWithTicks()
-	if in := next(t, b, ticks); !reflect.DeepEqual(in, Input{Keys: []string{}}) {
+	if in := next(t, b, ticks); !reflect.DeepEqual(in, nothing()) {
 		t.Errorf("before any event: %+v", in)
 	}
 
@@ -489,6 +489,102 @@ func TestBrowser_TheInputIsTheStateAtTheTick(t *testing.T) {
 	if in := next(t, b, ticks); in.PointerX != 0.8 || in.PointerY != 0.8 {
 		t.Errorf("a pixel right of and above the center of a 640 by 360 stage: %+v, want 0.8, 0.8", in)
 	}
+}
+
+// A key is pressed at the first tick after it went down and at no other:
+// held, or repeated by the keyboard's auto-repeat, it is not pressed
+// again; let go and pressed again, it is. A key pressed and let go between
+// two ticks is pressed at the next one and not held, as a click between
+// two ticks is pressed and not down.
+func TestBrowser_AKeyIsPressedAtItsFirstTickAlone(t *testing.T) {
+	b, ticks := browserWithTicks()
+	check := func(what string, keys, pressed []string) {
+		t.Helper()
+		if in := next(t, b, ticks); !reflect.DeepEqual(in.Keys, keys) || !reflect.DeepEqual(in.KeysPressed, pressed) {
+			t.Errorf("%s: held %q and pressed %q, want held %q and pressed %q", what, in.Keys, in.KeysPressed, keys, pressed)
+		}
+	}
+	empty := []string{}
+
+	b.Key("Space", true)
+	b.Key("KeyW", true)
+	check("two keys down", []string{"KeyW", "Space"}, []string{"KeyW", "Space"})
+	check("the two held", []string{"KeyW", "Space"}, empty)
+	// The browser repeats a held key's keydown.
+	b.Key("Space", true)
+	b.Key("Space", true)
+	check("Space repeated", []string{"KeyW", "Space"}, empty)
+	b.Key("Space", false)
+	check("Space let go", []string{"KeyW"}, empty)
+	b.Key("Space", true)
+	check("Space pressed again", []string{"KeyW", "Space"}, []string{"Space"})
+
+	// Down and up between two ticks.
+	b.Key("Enter", true)
+	b.Key("Enter", false)
+	check("Enter tapped", []string{"KeyW", "Space"}, []string{"Enter"})
+	check("the tick after the tap", []string{"KeyW", "Space"}, empty)
+	// Tapped twice between two ticks: one press.
+	b.Key("Enter", true)
+	b.Key("Enter", false)
+	b.Key("Enter", true)
+	check("Enter tapped twice and held", []string{"Enter", "KeyW", "Space"}, []string{"Enter"})
+
+	// A press not yet reported outlasts letting go, as the button's does.
+	b.LetGo()
+	b.Key("KeyQ", true)
+	b.LetGo()
+	check("Q pressed, then everything let go", empty, []string{"KeyQ"})
+}
+
+// A seek's replay answers each tick it passes with the keys pressed at
+// that tick in the run, and so does a display that follows the one that
+// ran, in its own replay.
+func TestBrowser_ASeekReplaysTheKeysPressed(t *testing.T) {
+	ticks := make(chan time.Time, 1)
+	clock := newClock(ticks)
+	b := clock.Browser(newFakeContext(800, 600).value)
+	b.Record()
+	b.Key("KeyW", true)
+	first := next(t, b, ticks)
+	second := next(t, b, ticks)
+	b.Key("Enter", true)
+	b.Key("Enter", false)
+	third := next(t, b, ticks)
+	next(t, b, ticks)
+	live := []Input{first, second, third}
+	if !reflect.DeepEqual(first.KeysPressed, []string{"KeyW"}) || len(second.KeysPressed) != 0 || !reflect.DeepEqual(third.KeysPressed, []string{"Enter"}) {
+		t.Fatalf("the live ticks pressed %q, %q and %q", first.KeysPressed, second.KeysPressed, third.KeysPressed)
+	}
+
+	// Back to tick 3 from tick 4: the program ends and runs again, and its
+	// first three inputs are the record's.
+	b.Seek(3)
+	if _, open := b.NextInput(); open {
+		t.Fatal("NextInput after a seek back answered an input")
+	}
+	if !b.Ended() {
+		t.Fatal("a seek back did not run the program again")
+	}
+	for n, want := range live {
+		if in, open := b.NextInput(); !open || !reflect.DeepEqual(in, want) {
+			t.Errorf("the replay's tick %d answered %+v, want the run's %+v", n+1, in, want)
+		}
+	}
+
+	// A follower joins and seeks to the same tick: it replays the lead's
+	// record, and never its own keys.
+	g := clock.Browser(newFakeContext(800, 600).value)
+	g.Follow(b)
+	g.Key("KeyZ", true)
+	g.Seek(3)
+	for n, want := range live {
+		if in, open := g.NextInput(); !open || !reflect.DeepEqual(in, want) {
+			t.Errorf("the follower's tick %d answered %+v, want its lead's %+v", n+1, in, want)
+		}
+	}
+	g.Stop()
+	b.Stop()
 }
 
 // A tick that came while the program was busy is dropped: NextInput waits

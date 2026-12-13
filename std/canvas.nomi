@@ -285,22 +285,39 @@ once keys_by_code: Map<String, Key> =
     |> Iter.map(fn key -> (Key.code(key), key))
     |> Iter.to_map()
 
-/// What the reader holds and where the pointer is, at one tick.
+/// What the reader holds and presses and where the pointer is, at one
+/// tick.
 ///
 /// `keys` holds each key held down. A key is named for its place on the
 /// keyboard, so `.W` is the key above `.S` on every layout, and `.Other`
 /// holds the browser's code for a key `Key` does not name.
 ///
+/// `keys_pressed` holds each key that went down since the tick before. A
+/// key held across ticks is in `keys` at each of them and in
+/// `keys_pressed` only at the first, and the keyboard's repeats while it is
+/// held press nothing. A key pressed and let go between two ticks is in
+/// `keys_pressed` and not in `keys`. Moving while a key is held reads
+/// `keys`; something that happens once per press, such as a jump or the
+/// next screen, reads `keys_pressed`:
+///
+/// ```nomi
+/// fn count_jumps(jumps: Int, input: Input) -> Int
+///     if Set.contains?(input.keys_pressed, .Space) then jumps + 1 else jumps
+/// end
+/// ```
+///
 /// `pointer_x` and `pointer_y` are where the mouse or the touch is, in
 /// stage units, not rounded: a place between two units is kept as it is.
 /// `pointer_down` is whether its main button is held, and
-/// `pointer_pressed` whether it went down since the tick before.
-//! jumping = {..idle, keys: [.Space]}
-//! assert Set.contains?(jumping.keys, .Space)
+/// `pointer_pressed` whether it went down since the tick before, as for a
+/// key: a click between two ticks is pressed and not down.
+//! jumping = {..idle, keys: [.Space], keys_pressed: [.Space]}
+//! assert Set.contains?(jumping.keys_pressed, .Space)
 //! refute Set.contains?(jumping.keys, .W)
 //
 pub struct Input
     keys:            Set<Key>
+    keys_pressed:    Set<Key>
     pointer_x:       Float
     pointer_y:       Float
     pointer_down:    Bool
@@ -310,12 +327,14 @@ end
 derive Equatable for Input
 derive Debug for Input
 
-/// The input with nothing held and the pointer at 0, 0. A test changes the
-/// parts it needs: `{..idle, keys: [.Space]}`.
+/// The input with nothing held or pressed and the pointer at 0, 0. A test
+/// changes the parts it needs: `{..idle, keys: [.Space]}`.
 //! assert Set.size(idle.keys) == 0 and idle.pointer_x == 0
+//! assert Set.size(idle.keys_pressed) == 0
 //
 pub once idle: Input = Input{
     keys:            [],
+    keys_pressed:    [],
     pointer_x:       0,
     pointer_y:       0,
     pointer_down:    False,
@@ -342,12 +361,13 @@ end
 /// Waits for the next tick and answers the input at that moment, or `None`
 /// once the screen has closed: the reader pressed Stop or left the page.
 pub fn next_input() -> Option<Input>
-    (open, keys, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
+    (open, keys, keys_pressed, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
 
     if open then
         Some(
             Input{
-                keys: keys |> Iter.map(Key.from_code) |> Iter.to_set(),
+                keys:         keys |> Iter.map(Key.from_code) |> Iter.to_set(),
+                keys_pressed: keys_pressed |> Iter.map(Key.from_code) |> Iter.to_set(),
                 pointer_x:,
                 pointer_y:,
                 pointer_down:,
@@ -401,7 +421,7 @@ end
 ///
 /// fn update(game: Game, input: Input) -> Game
 ///     tick = game.tick + 1
-///     jumped = if Set.contains?(input.keys, .Space) then Some(tick) else game.jumped
+///     jumped = if Set.contains?(input.keys_pressed, .Space) then Some(tick) else game.jumped
 ///     Game{tick:, jumped:}
 /// end
 ///
@@ -473,13 +493,15 @@ fn crossing(playing: Playing) -> host.Playing
     host.Playing{began: playing.began, voices: crossed(playing.sound)}
 end
 
-test "idle is the input with nothing held"
-    input = {..idle, keys: [.ArrowRight]}
+test "idle is the input with nothing held or pressed"
+    input = {..idle, keys: [.ArrowRight], keys_pressed: [.ArrowRight]}
 
     assert Set.contains?(input.keys, .ArrowRight)
+    assert Set.size(idle.keys_pressed) == 0
     refute idle.pointer_down or idle.pointer_pressed
     assert input != idle
-    assert {..input, keys: []} == idle
+    assert {..input, keys: []} != idle
+    assert {..input, keys: [], keys_pressed: []} == idle
 end
 
 test "a key's code reads back as the key"

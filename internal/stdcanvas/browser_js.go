@@ -76,8 +76,10 @@ type Browser struct {
 	// last is the frame drawn last, which Resize draws again.
 	last Frame
 
-	mu                 sync.Mutex
-	held               map[string]bool
+	mu sync.Mutex
+	// held is each key held and struck each key that went down since the
+	// input last read them, as down and pressed are for the button.
+	held, struck       map[string]bool
 	pointerX, pointerY float64
 	down, pressed      bool
 	stopped            bool
@@ -186,7 +188,10 @@ func (b *Browser) Follow(lead *Browser) {
 }
 
 // Key reports the key code (a KeyboardEvent.code) going down or up. A key
-// with no code is ignored, and so is every key while the display is paused.
+// going down that is not held is a press the next input reports, as
+// Button's is; a key that is held already, as the browser's auto-repeat
+// reports it again and again, presses nothing. A key with no code is
+// ignored, and so is every key while the display is paused.
 func (b *Browser) Key(code string, down bool) {
 	if code == "" {
 		return
@@ -197,6 +202,9 @@ func (b *Browser) Key(code string, down bool) {
 		return
 	}
 	if down {
+		if !b.held[code] {
+			b.struck[code] = true
+		}
 		b.held[code] = true
 	} else {
 		delete(b.held, code)
@@ -494,7 +502,7 @@ func (b *Browser) answer(live bool) Input {
 	if lead := b.lead; lead != nil {
 		lead.mu.Lock()
 		if lead.left || live && lead.again {
-			in = Input{Keys: []string{}}
+			in = nothing()
 		} else {
 			in = lead.inputAt(b.tick, live)
 		}
@@ -514,31 +522,40 @@ func (b *Browser) answer(live bool) Input {
 // reader holds, and it replaces the record from there, which was another
 // course's. b.mu is held.
 func (b *Browser) inputAt(n int, live bool) Input {
-	nothing := Input{Keys: []string{}}
 	if !live {
 		if n < len(b.seen) {
 			return b.seen[n]
 		}
 		if b.recording && n == len(b.seen) {
-			b.seen = append(b.seen, nothing)
+			b.seen = append(b.seen, nothing())
 		}
-		return nothing
+		return nothing()
 	}
 	if b.recording && n < b.settled {
 		return b.seen[n]
 	}
-	keys := make([]string, 0, len(b.held))
-	for code := range b.held {
-		keys = append(keys, code)
-	}
-	slices.Sort(keys)
-	in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	in := Input{Keys: codes(b.held), KeysPressed: codes(b.struck), PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	clear(b.struck)
 	b.pressed = false
 	if b.recording && n <= len(b.seen) {
 		b.seen = append(b.seen[:n], in)
 		b.settled = n + 1
 	}
 	return in
+}
+
+// nothing is the input with nothing held or pressed and the pointer at 0,
+// 0.
+func nothing() Input { return Input{Keys: []string{}, KeysPressed: []string{}} }
+
+// codes is the key codes set in keys, sorted.
+func codes(keys map[string]bool) []string {
+	out := make([]string, 0, len(keys))
+	for code := range keys {
+		out = append(out, code)
+	}
+	slices.Sort(out)
+	return out
 }
 
 // size is the canvas's size in pixels.
