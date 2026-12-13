@@ -302,6 +302,7 @@ export default defineConfig({
 								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
 								{ label: '37. What it sounds like', link: '/book/what-it-sounds-like/' },
 								{ label: '38. A pointer, and a finger', link: '/book/a-pointer-and-a-finger/' },
+								{ label: '39. A different game each time', link: '/book/a-different-game-each-time/' },
 								{ label: 'The finished game', link: '/book/the-finished-game/' },
 							],
 						},
