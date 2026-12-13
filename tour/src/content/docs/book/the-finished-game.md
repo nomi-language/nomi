@@ -4,7 +4,7 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 36](/book/making-it-feel-alive/) leaves it: the
+This is Tusk as [chapter 37](/book/what-it-sounds-like/) leaves it: the
 whole game, in the files you wrote.
 
 Press **Play**, then steer with the arrow keys or W, A, S and D. The
@@ -13,8 +13,8 @@ inside its range. Swim over the sand dollars to pick them up. When the
 clock at the top reaches zero the shop opens: press 1, 2 or 3 to buy, and
 Enter to start the next wave.
 
-The game makes sound. The **Mute** button beside the picture's heading
-turns it off.
+The game makes sound, and a tune plays under it. The **Mute** button
+beside the picture's heading turns it off.
 
 Start reading at `main` in `main.nomi`, then `step` and `scene`. Each
 other file is one thing in the game. `tusk.txt` holds the narwhal's
@@ -78,10 +78,11 @@ fn main()
     end)
 end
 
+// The theme plays in every phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
-        .Playing(fight) -> sounds.heard(fight, tick)
-        _               -> []
+        .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
+        _               -> [sounds.music(tick)]
     end
 end
 
@@ -2208,6 +2209,57 @@ fn ouch() -> Sound
     |> sound.volume(30%)
 end
 
+fn fanfare() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"C4", Duration"110ms", .Triangle) |> sound.volume(35%),
+        sound.tone(Pitch"G4", Duration"110ms", .Triangle) |> sound.volume(35%),
+
+        sound.tone(Pitch"C5", Duration"220ms", .Triangle)
+        |> sound.fading(Duration"150ms")
+        |> sound.volume(35%),
+    ])
+end
+
+fn note(pitch: Pitch, lasting: Duration, wave: sound.Wave) -> Sound
+    sound.tone(pitch, lasting, wave) |> sound.fading(lasting)
+end
+
+// Sixteen notes of 250 ms over eight of 500 ms: four seconds, 240 ticks.
+fn theme() -> Sound
+    melody =
+        [
+            Pitch"A4",
+            Pitch"C5",
+            Pitch"E5",
+            Pitch"C5",
+            Pitch"D5",
+            Pitch"C5",
+            Pitch"B4",
+            Pitch"G4",
+            Pitch"A4",
+            Pitch"C5",
+            Pitch"E5",
+            Pitch"A5",
+            Pitch"G5",
+            Pitch"E5",
+            Pitch"D5",
+            Pitch"B4",
+        ]
+        |> Iter.map(fn pitch -> note(pitch, Duration"250ms", .Triangle))
+        |> Iter.to_list()
+        |> sound.sequence()
+        |> sound.volume(8%)
+
+    bass =
+        [Pitch"A2", Pitch"A2", Pitch"G2", Pitch"G2", Pitch"F2", Pitch"F2", Pitch"E2", Pitch"E2"]
+        |> Iter.map(fn pitch -> note(pitch, Duration"500ms", .Sine))
+        |> Iter.to_list()
+        |> sound.sequence()
+        |> sound.volume(12%)
+
+    sound.mix([melody, bass])
+end
+
 fn of(mark: Mark) -> Sound
     case mark
         .Pop(_)  -> pop()
@@ -2216,23 +2268,49 @@ fn of(mark: Mark) -> Sound
     end
 end
 
-// A cue began `age` ticks ago, and a shot when its life was 12.
+// The fanfare began `fight.age` ticks ago, and plays for the fight's first
+// 30 ticks. A cue began `age` ticks ago, and a shot when its life was 12.
 fn heard(fight: Fight, tick: Int) -> List<Playing>
+    start = if fight.age < 30 then [sound.at(fanfare(), tick - fight.age)] else []
+
     [
+        ..start,
         ..Iter.map(fight.cues, fn cue -> sound.at(of(cue.mark), tick - cue.age)),
         ..Iter.map(fight.shots, fn flying -> sound.at(shot(), tick - (12 - flying.life)))
     ]
 end
 
-test "a fight with nothing happening is silent"
-    assert heard(Fight.new(Wave.at(1)), 100) == []
+// The theme starts again every 240 ticks.
+fn music(tick: Int) -> Playing
+    sound.at(theme(), tick - Int.remainder(tick, 240))
+end
+
+test "a fight's fanfare began when the fight did"
+    fight = {..Fight.new(Wave.at(1)), age: 10}
+
+    assert heard(fight, 100) == [sound.at(fanfare(), 90)]
+end
+
+test "after its first 30 ticks, a fight with nothing happening is silent"
+    fight = {..Fight.new(Wave.at(1)), age: 30}
+
+    assert heard(fight, 100) == []
 end
 
 test "a cue three ticks old began three ticks ago"
     bite = Cue{place: Place{x: 0, y: 0}, mark: .Ouch, age: 3}
-    fight = {..Fight.new(Wave.at(1)), cues: [bite]}
+    fight = {..Fight.new(Wave.at(1)), age: 30, cues: [bite]}
 
     assert heard(fight, 100) == [sound.at(ouch(), 97)]
+end
+
+test "the theme is four seconds long"
+    assert sound.length(theme()) == Duration"4s"
+end
+
+test "the theme starts again every 240 ticks"
+    assert music(239).began == 0
+    assert music(240).began == 240
 end
 
 // FILE: waves.nomi
