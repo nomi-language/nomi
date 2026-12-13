@@ -3,6 +3,7 @@ package stdcanvas
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -137,6 +138,41 @@ type Outline struct {
 	Thickness float64
 }
 
+// Face, Weight and Align are std::picture's enums of those names, which a
+// Text step carries, in the form the generator reads an enum into: Tag is
+// the variant's place in the declaration, from 1 (FaceSans, WeightBold,
+// AlignLeft, ...).
+type (
+	Face   struct{ Tag uint8 }
+	Weight struct{ Tag uint8 }
+	Align  struct{ Tag uint8 }
+)
+
+// The tags of Face's, Weight's and Align's variants, in declaration order.
+const (
+	FaceSans uint8 = iota + 1
+	FaceSerif
+	FaceMonospace
+)
+
+const (
+	WeightRegular uint8 = iota + 1
+	WeightBold
+)
+
+const (
+	AlignLeft uint8 = iota + 1
+	AlignCenter
+	AlignRight
+)
+
+// faceNames, weightNames and alignNames are each variant's name, by tag.
+var (
+	faceNames   = []string{FaceSans: "Sans", FaceSerif: "Serif", FaceMonospace: "Monospace"}
+	weightNames = []string{WeightRegular: "Regular", WeightBold: "Bold"}
+	alignNames  = []string{AlignLeft: "Left", AlignCenter: "Center", AlignRight: "Right"}
+)
+
 // Op is which of std::picture's `Step` variants a Step is: its tag, the
 // variant's place in the declaration, from 1, as the generated adapter
 // writes it (package doc, "How a frame and a sound cross").
@@ -198,7 +234,16 @@ type Step struct {
 	Outline *Outline
 	// Thickness is Line's.
 	Thickness float64
-	Words     string
+	// Words, Size, Face, Weight, Italic and Align are Text's: the words,
+	// with any line breaks, how tall the letters are, the kind of font,
+	// how heavy, whether they slant, and which edge of each line is at the
+	// step's point.
+	Words  string
+	Size   float64
+	Face   Face
+	Weight Weight
+	Italic bool
+	Align  Align
 	// Points is Polygon's and Curve's points, in order.
 	Points []Point
 }
@@ -212,10 +257,18 @@ type Frame struct {
 
 // A field is one field of a `Step` variant: its name, and where a Step
 // keeps it, as a *float64, a *Paint, a **Paint (nil for no fill), a
-// **Outline (nil for no outline), a *string or a *[]Point.
+// **Outline (nil for no outline), a *string, a *bool, a *[]Point or a
+// choice.
 type field struct {
 	name string
 	of   func(*Step) any
+}
+
+// A choice is where a Step keeps a field of a bare enum (Face, Weight,
+// Align): its tag, and the enum's variant names by tag.
+type choice struct {
+	tag   *uint8
+	names []string
 }
 
 // fields is each Op's fields, in the order std::picture's `Step`
@@ -247,6 +300,11 @@ var fields = [...][]field{
 	},
 	OpText: {
 		{"words", func(s *Step) any { return &s.Words }},
+		{"size", func(s *Step) any { return &s.Size }},
+		{"face", func(s *Step) any { return choice{&s.Face.Tag, faceNames} }},
+		{"weight", func(s *Step) any { return choice{&s.Weight.Tag, weightNames} }},
+		{"italic?", func(s *Step) any { return &s.Italic }},
+		{"align", func(s *Step) any { return choice{&s.Align.Tag, alignNames} }},
 		{"fill", func(s *Step) any { return &s.Fill }},
 		{"outline", func(s *Step) any { return &s.Outline }},
 	},
@@ -298,6 +356,16 @@ func (s Step) Text() string {
 			}
 		case *string:
 			value = strconv.Quote(*v)
+		case *bool:
+			value = boolNames[0]
+			if *v {
+				value = boolNames[1]
+			}
+		case choice:
+			value = fmt.Sprintf("Tag(%d)", *v.tag)
+			if *v.tag != 0 && int(*v.tag) < len(v.names) {
+				value = v.names[*v.tag]
+			}
 		case *[]Point:
 			corners := make([]string, len(*v))
 			for i, p := range *v {
@@ -309,6 +377,10 @@ func (s Step) Text() string {
 	}
 	return fmt.Sprintf("%s{%s}", s.Op, strings.Join(parts, ", "))
 }
+
+// boolNames is a Bool as Nomi writes it, by its Go value's place: False,
+// then True.
+var boolNames = []string{"False", "True"}
 
 // paintText is p as Step.Text writes it, and textReader.paint reads it:
 // each part as Nomi writes the Int.
@@ -392,6 +464,10 @@ func parseStep(line string) (Step, error) {
 				*v = p.outline()
 			case *string:
 				*v = p.quoted()
+			case *bool:
+				*v = p.oneOf(boolNames) == 1
+			case choice:
+				*v.tag = uint8(p.oneOf(v.names))
 			case *[]Point:
 				*v = p.points()
 			}
@@ -556,6 +632,19 @@ func (p *textReader) outline() *Outline {
 	edge.Thickness = p.float()
 	p.literal("})")
 	return &edge
+}
+
+// oneOf reads one of names, which is indexed by what each name stands
+// for, and answers its index. An empty name stands for nothing.
+func (p *textReader) oneOf(names []string) int {
+	at := p.at
+	name := p.name()
+	if i := slices.Index(names, name); name != "" && i >= 0 {
+		return i
+	}
+	p.at = at
+	p.fail("want a name of " + strings.Join(slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == "" }), ", "))
+	return 0
 }
 
 // quoted reads a string as strconv.Quote writes it.

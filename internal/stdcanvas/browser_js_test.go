@@ -106,7 +106,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		{Op: OpCircle, Radius: 30, Fill: &red},
 		{Op: OpRectangle, Width: 40, Height: 10, Fill: &red, Outline: edge},
 		{Op: OpLine, X: 5, Y: 6, Color: blue, Thickness: 2},
-		{Op: OpText, Words: "🚀", Fill: &red, Outline: edge},
+		{Op: OpText, Words: "🚀", Size: 24, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Align: Align{AlignCenter}, Fill: &red, Outline: edge},
 		{Op: OpPolygon, Points: []Point{{0, 0}, {10, 0}, {0, -10}}, Fill: &blue, Outline: edge},
 		{Op: OpOval, Width: 40, Height: 10, Fill: &red},
 		// A square's four corners: each edge's controls are a sixth of the
@@ -187,6 +187,49 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 	))
 }
 
+// A text step's font is its slant, its weight, its size and its face's
+// families, the emoji's among them; its alignment is the context's; and
+// each of its lines is drawn 1.2 sizes below the one before, the lines
+// centered on the point. A text of no size draws nothing.
+func TestBrowser_TextTakesItsStyleAndItsLines(t *testing.T) {
+	ctx := newFakeContext(400, 300)
+	red := Paint{Red: rt.SmallInt(255)}
+	edge := &Outline{Color: red, Thickness: 1}
+	newBrowser(ctx.value, nil).Present(on400([]Step{
+		{Op: OpText, Words: "one\ntwo", Size: 30, Face: Face{FaceSerif}, Weight: Weight{WeightBold}, Italic: true, Align: Align{AlignLeft}, Fill: &red, Outline: edge},
+		{Op: OpText, Words: "a\nb\nc", Size: 10, Face: Face{FaceMonospace}, Weight: Weight{WeightRegular}, Align: Align{AlignRight}, Fill: &red},
+		{Op: OpText, Words: "none", Size: 0, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Align: Align{AlignCenter}, Fill: &red},
+	}))
+	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
+		"save()",
+		"scale(1, -1)",
+		`font = "italic bold 30px ui-serif, Georgia, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", serif"`,
+		`textAlign = "left"`,
+		`textBaseline = "middle"`,
+		`fillStyle = "rgb(255, 0, 0)"`,
+		`fillText("one", 0, -18)`,
+		`strokeStyle = "rgb(255, 0, 0)"`,
+		"lineWidth = 1",
+		`strokeText("one", 0, -18)`,
+		`fillText("two", 0, 18)`,
+		`strokeStyle = "rgb(255, 0, 0)"`,
+		"lineWidth = 1",
+		`strokeText("two", 0, 18)`,
+		"restore()",
+		"save()",
+		"scale(1, -1)",
+		`font = "10px ui-monospace, Menlo, Consolas, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\", monospace"`,
+		`textAlign = "right"`,
+		`textBaseline = "middle"`,
+		`fillStyle = "rgb(255, 0, 0)"`,
+		`fillText("a", 0, -12)`,
+		`fillText("b", 0, 0)`,
+		`fillText("c", 0, 12)`,
+		"restore()",
+		"restore()",
+	))
+}
+
 // A shape with no fill is never filled: only its outline is drawn, and a
 // text with no fill is only stroked.
 func TestBrowser_AShapeWithNoFillDrawsOnlyItsOutline(t *testing.T) {
@@ -194,7 +237,7 @@ func TestBrowser_AShapeWithNoFillDrawsOnlyItsOutline(t *testing.T) {
 	white := &Outline{Color: Paint{Red: rt.SmallInt(255), Green: rt.SmallInt(255), Blue: rt.SmallInt(255)}, Thickness: 2}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpCircle, Radius: 30, Outline: white},
-		{Op: OpText, Words: "hi", Outline: white},
+		{Op: OpText, Words: "hi", Size: 24, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Align: Align{AlignCenter}, Outline: white},
 		{Op: OpOval, Width: 4, Height: 2},
 	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
