@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"sync"
+
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
@@ -164,17 +166,51 @@ func (fa *FileAnalysis) StdFuncOf(decl ast.Node) StdFunc {
 			return s
 		}
 	}
-	if p := fa.Program(); p != nil {
-		for _, f := range p.reachedFiles() {
-			if f == nil || f == fa || !IsStdlibKey(f.Origin) {
-				continue
-			}
-			if s, ok := stdDeclsOf(f)[decl]; ok {
-				return s
-			}
+	p := fa.Program()
+	if p == noProgram {
+		return StdFunc{}
+	}
+	answers := p.stdFuncAnswers()
+	if s, ok := answers.Load(decl); ok {
+		return s.(StdFunc)
+	}
+	noteStdFuncSearch()
+	var s StdFunc
+	for _, f := range p.reachedFiles() {
+		if f == nil || !IsStdlibKey(f.Origin) {
+			continue
+		}
+		if found, ok := stdDeclsOf(f)[decl]; ok {
+			s = found
+			break
 		}
 	}
-	return StdFunc{}
+	answers.Store(decl, s)
+	return s
+}
+
+// stdFuncsAsked holds, per program, the answer StdFuncOf found among the
+// std files the program reaches for each declaration asked of it. Every
+// check of a call asks of its callee, so one program asks of the same few
+// declarations over and over, and each answer otherwise reads every std
+// file it reaches. The program's files decide the answers, so setFiles
+// and AttachEditedStdlibImpls, which change them, drop the program's
+// (forgetStdFuncs).
+var stdFuncsAsked ownedCache[Program, *sync.Map]
+
+// stdFuncAnswers is p's answers of StdFuncOf, by declaration.
+func (p *Program) stdFuncAnswers() *sync.Map {
+	if m, ok := stdFuncsAsked.load(p); ok {
+		return m
+	}
+	return stdFuncsAsked.store(p, new(sync.Map))
+}
+
+// forgetStdFuncs drops StdFuncOf's answers for p, whose files changed.
+func (p *Program) forgetStdFuncs() {
+	if _, ok := stdFuncsAsked.load(p); ok {
+		stdFuncsAsked.set(p, new(sync.Map))
+	}
 }
 
 // StdFuncs is every function the std file fa declares, by declaration,

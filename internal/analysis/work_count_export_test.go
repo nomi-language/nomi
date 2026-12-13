@@ -99,3 +99,14 @@ func CheckSuppliesForTest(f func()) (made, apart int64) {
 	f()
 	return supplyChecks.made.Load() - m0, supplyChecks.apart.Load() - a0
 }
+
+// StdFuncSearchesForTest runs f with the StdFuncOf search counter on and
+// answers how many searches of a program's std files it made while f ran
+// (noteStdFuncSearch).
+func StdFuncSearchesForTest(f func()) int64 {
+	countingStdFuncSearches.Store(true)
+	defer countingStdFuncSearches.Store(false)
+	n0 := stdFuncSearches.Load()
+	f()
+	return stdFuncSearches.Load() - n0
+}
