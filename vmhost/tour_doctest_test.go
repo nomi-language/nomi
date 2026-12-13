@@ -586,6 +586,9 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	screen := stdcanvas.NewWatch(rec, stdcanvas.TourTicks)
 	first := &firstTick{Watch: screen, out: out}
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(first))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", b.Code, err)
 	}
@@ -797,6 +800,9 @@ func checkOwnToolBlock(t *testing.T, b doctest.Block, tools []doctest.Tool) {
 	}
 	if failure == "" {
 		p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out))
+		if err == nil {
+			err = p.LoadTests()
+		}
 		if err != nil {
 			failure = err.Error()
 		} else {
@@ -858,6 +864,9 @@ func tourRunFailure(t *testing.T, b doctest.Block) string {
 		t.Fatalf("the tour does not load this block:\n%s\n\nerror:\n%s", code, err)
 	}
 	p, _, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(&out), vmhost.WithFileSystem(files), vmhost.WithDisplay(stdcanvas.TourScreen()))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		t.Fatalf("LoadMarked failed for tour block:\n%s\n\nerror: %v", code, err)
 	}
@@ -997,7 +1006,11 @@ func tourCompileError(t *testing.T, code string) string {
 	if err != nil {
 		return err.Error()
 	}
-	if _, _, err := vmhost.LoadMarked(src, t.TempDir()); err != nil {
+	p, _, err := vmhost.LoadMarked(src, t.TempDir())
+	if err == nil {
+		err = p.LoadTests()
+	}
+	if err != nil {
 		return err.Error()
 	}
 	return ""

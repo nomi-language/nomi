@@ -129,18 +129,19 @@ func runForFrame(src, first, later string) any {
 	return res
 }
 
-// runSource loads src, a block, runs its main when runMain is set and then
-// its tests, and answers `{ output, error, stage }`. What the program
-// writes, to standard output and standard error, and its tests' report go
-// to buf, an empty buffer, and output is what buf holds at the end. With
-// screen the program draws on it (vmhost.WithDisplay).
+// runSource loads src, a block, its tests included, runs its main when
+// runMain is set and then its tests, and answers `{ output, error, stage
+// }`. What the program writes, to standard output and standard error, and
+// its tests' report go to buf, an empty buffer, and output is what buf
+// holds at the end. With screen the program draws on it
+// (vmhost.WithDisplay).
 func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain bool) (res any) {
 	defer func() {
 		if r := recover(); r != nil {
 			res = result(buf.String(), fmt.Sprintf("%v", r))
 		}
 	}()
-	p, hasTests, failure := load(src, buf, screen)
+	p, hasTests, failure := load(src, buf, screen, true)
 	if failure != nil {
 		return failure
 	}
@@ -155,8 +156,10 @@ func runSource(src string, buf *bytes.Buffer, screen vmhost.Display, runMain boo
 
 // load loads src, a block, for a run whose output and standard error go to
 // buf, drawing on screen when it is not nil, and answers the program and
-// whether it has tests, or the run's answer when it does not compile.
-func load(src string, buf *bytes.Buffer, screen vmhost.Display) (*vmhost.Program, bool, any) {
+// whether it has tests, or the run's answer when it does not compile. With
+// tests unset, the test files LoadMarked leaves for their first use are
+// not loaded yet: finish loads them before it runs the tests.
+func load(src string, buf *bytes.Buffer, screen vmhost.Display, tests bool) (*vmhost.Program, bool, any) {
 	// A block whose nomi.toml names a package the tour links (`sqlite = {
 	// dir = "tour_packages/sqlite" }`) gets the package's files there
 	// (tourpackages.Source).
@@ -181,6 +184,9 @@ func load(src string, buf *bytes.Buffer, screen vmhost.Display) (*vmhost.Program
 		opts = append(opts, vmhost.WithDisplay(screen))
 	}
 	p, hasTests, err := vmhost.LoadMarked(src, projectDir, opts...)
+	if err == nil && tests {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		return nil, false, failed("", err.Error(), stageCompile)
 	}
@@ -190,10 +196,15 @@ func load(src string, buf *bytes.Buffer, screen vmhost.Display) (*vmhost.Program
 // finish runs p's tests when it has them, after its main, which wrote buf
 // and stopped as stopped says ("" for a main that returned, or none run),
 // and answers the run: `{ output, error, stage }`, output what buf holds
-// then, the tests' report included.
+// then, the tests' report included. A test file that does not load
+// (vmhost.Program.LoadTests) answers its error as a block that does not
+// compile, as load answers it.
 func finish(p *vmhost.Program, hasTests bool, buf *bytes.Buffer, stopped string) any {
 	report := ""
 	if hasTests {
+		if err := p.LoadTests(); err != nil {
+			return failed("", err.Error(), stageCompile)
+		}
 		report = vmhost.CaseReport(p.Cases(buf, vmhost.TestOptions{}))
 		if !strings.Contains(report, "test result: FAILED") && !strings.Contains(report, "test result: BLOCKED") {
 			if report != "" {
@@ -224,8 +235,10 @@ var pictures = map[int]*vmhost.Program{}
 // pictureKey is the key of the last picture buildPicture made.
 var pictureKey int
 
-// buildPicture loads args[0], a block that draws, as nomiRun loads one, and
-// answers what the drawing runner (cmd/nomi-draw) runs it from:
+// buildPicture loads args[0], a block that draws, as nomiRun loads one but
+// for the test files LoadMarked leaves for their first use, which wait for
+// the run's end (finish), and answers what the drawing runner
+// (cmd/nomi-draw) runs it from:
 //
 //	{ key, image, files, dir }
 //
@@ -246,7 +259,7 @@ func buildPicture(this js.Value, args []js.Value) (res any) {
 	if len(args) < 1 {
 		return result("", "no source provided")
 	}
-	p, hasTests, failure := load(args[0].String(), buf, nil)
+	p, hasTests, failure := load(args[0].String(), buf, nil, false)
 	if failure != nil {
 		return failure
 	}
@@ -278,11 +291,13 @@ func buildPicture(this js.Value, args []js.Value) (res any) {
 	return map[string]any{"key": pictureKey, "image": jsBytes(image), "files": files, "dir": project.Dir}
 }
 
-// pictureEnd ends the run of picture args[0] (buildPicture's key): it runs
-// the program's tests, as runSource runs them after a main that wrote
-// args[1] and stopped as args[2] says ("" for a main that returned), and
-// answers the run as nomiRun does. With the key alone it answers nothing:
-// a run the drawing runner did not end.
+// pictureEnd ends the run of picture args[0] (buildPicture's key): it
+// loads the program's test files buildPicture left and runs its tests, as
+// runSource runs them after a main that wrote args[1] and stopped as
+// args[2] says ("" for a main that returned), and answers the run as
+// nomiRun does: a test file that does not compile as a block that does
+// not. With the key alone it answers nothing: a run the drawing runner did
+// not end.
 func pictureEnd(this js.Value, args []js.Value) (res any) {
 	if len(args) < 1 {
 		return nil

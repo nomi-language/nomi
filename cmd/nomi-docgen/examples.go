@@ -201,6 +201,9 @@ func playgroundShows(src string) (string, error) {
 	defer os.RemoveAll(dir)
 	var out bytes.Buffer
 	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithErrorOutput(&out))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		return "", err
 	}
