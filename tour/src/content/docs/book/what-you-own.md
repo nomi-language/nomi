@@ -2246,12 +2246,10 @@ reads input
 
 ### What an item does
 
-Look at `Item.applied` in `shop.nomi`. Each arm makes a changed copy of
-the narwhal, as `{..narwhal, speed: ...}` has done since chapter 15. The
-Flippers and the Spyglass do the same thing to two different parts: they
-multiply it by 1.2. An item that gave one heart, where the Shell gives
-two, would need an arm of its own, the same as the Shell's but for the
-number.
+Look at `Item.applied` in `shop.nomi`. The Flippers and the Spyglass do
+the same thing to two different fields of the narwhal: they multiply it
+by 1.2. An item that gave one heart, where the Shell gives two, would
+need an arm of its own, the same as the Shell's but for the number.
 
 So each kind of change gets a name, and carries its number, as
 `Resting` carried its ticks in chapter 28. Add this to `items.nomi`,
@@ -2279,18 +2277,14 @@ enum Effect
 end
 ```
 
-- `Faster Float` carries a share: `.Faster(20%)` makes the narwhal 20%
-  faster. `Farther` is for the range of its tusk, and `Wider` for
-  `pickup`, how near a sand dollar must be for the narwhal to pick it up.
-- `Sooner` takes a share off `reload`, the ticks between one shot and
-  the next, so the narwhal fires sooner.
+- `.Faster(20%)` makes the narwhal 20% faster: `1 + share` is 1.2.
+  `Farther` is for the range of its tusk, and `Wider` for `pickup`, how
+  near a sand dollar must be for the narwhal to pick it up.
+- `Sooner` takes a share off `reload`, so the narwhal fires sooner.
 - `Tougher Int` carries a number of hearts.
 
-`applied` has one arm for each kind of change, and each arm uses the
-number its kind carries. 20% is 0.2, so `1 + share` is 1.2, and the
-speed becomes 1.2 times what it was. These five arms are all the code
-the items need. An item that does one of these five things needs no
-new arm.
+These five arms are all the code the items need. An item that does one
+of these five things needs no new arm.
 
 <!-- edit here -->
 
@@ -4221,11 +4215,9 @@ end
 ```
 
 `listing` is a table, like the runs in chapter 25: a row for each item
-and a column for each part. The hot sauce and the Net are new.
-`Kind.traits` from chapter 23 is built the same way, a `case` that hands
-back a struct of facts for each kind of enemy. The difference is the
-last column. A trait is a number or a color, while an effect says what
-to do to the narwhal.
+and a column for each fact. The hot sauce and the Net are new.
+`Kind.traits` from chapter 23 is built the same way, but a trait is a
+number or a color, while an effect says what to do to the narwhal.
 
 The rows hold no code. Each says what an item is, and `Effect.applied`
 is the only code that acts on what it says. Putting the facts in values,
@@ -4253,17 +4245,13 @@ In `Shop.buy`, the purchase's shop and narwhal become these:
                 narwhal: Effect.applied(Item.listing(offer.item).effect, narwhal),
 ```
 
-`Effect.applied` takes the effect out of the row and applies it. It
-never asks which item the effect came from.
-
-The shelf in `Shop.open` holds all five:
+The shelf in `Shop.open` holds all five, and the shop goes around it a
+wave at a time, so in the line under it, `Int.remainder(number, 3)`
+becomes `Int.remainder(number, 5)`:
 
 ```nomi
         shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net]
 ```
-
-The shop goes around the shelf a wave at a time, so in the line under
-it, `Int.remainder(number, 3)` becomes `Int.remainder(number, 5)`.
 
 The tests at the end of `shop.nomi` name places on the shelf, and the
 shelf has changed:
@@ -6162,9 +6150,9 @@ the hot sauce and the Shell.
 
 ### The same value, read again
 
-An effect is a value, so more than one function can read it.
-`applied` reads it to change the narwhal. A card can read it to say
-what the item does. Add `words` to `Effect`, above `applied`:
+An effect is a value, so more than one function can read it. `applied`
+reads it to change the narwhal, and a card can read it to say what the
+item does. Add `words` to `Effect`, above `applied`:
 
 ```nomi
     fn words(effect: Effect) -> String
@@ -6187,12 +6175,11 @@ end
 ```
 
 `Float.format_percent` writes a share as a percent, so 0.2 becomes
-`"20%"`. `Locale"en"` is a locale written as a literal, as
-`Angle"5deg"` is an angle. It says to write the number as English does.
-In French, a space comes before the `%`.
+`"20%"`. `Locale"en"` is a locale written as a literal, as `Angle"5deg"`
+is an angle: it says to write the number as English does.
 
-`words` and `applied` are a pair, with an arm for each kind of effect.
-Add a sixth kind one day, and Nomi points at both.
+`words` and `applied` each have an arm for each kind of effect. Add a
+sixth kind one day, and Nomi points at both.
 
 Two tests go at the end of `items.nomi`. They make a narwhal from the
 built-in settings, so `settings.Settings` joins the import, which
@@ -8140,11 +8127,11 @@ in green when you can pay it and in red when you cannot, and on the card
 at 25% off, a gold edge and a line that says so. A sold card is dimmed
 and says "Sold".
 
-Written out inside `Offer.draw`, all of that comes to 67 lines: an `if`
-for the edge, an `if` for the price's color and a `case` for the line
-under the price, all inside the `if` for a sold card. That is too long
-to take in at once. Instead, each piece is a small function with a name
-in `cards.nomi`. Here is the one for the price:
+Written out in `Offer.draw`, all of that is too long to take in at once.
+Instead, each piece is a small function with a name in `cards.nomi`.
+This step's code is ready-made: press **Reset to this step** above your
+program, and then **Are you sure?**. Then read two parts. Here is the
+piece for the price:
 
 ```nomi
 // The price: green when the player can pay it, red when not.
@@ -8163,7 +8150,7 @@ fn price(amount: Decimal, affordable: Bool) -> Picture
 end
 ```
 
-And `Offer.draw` becomes a list of the pieces:
+And `Offer.draw`, in `shop.nomi`, is a list of the pieces:
 
 ```nomi
     fn draw(offer: Offer, slot: Int, dollars: Decimal) -> Picture
@@ -8187,21 +8174,14 @@ And `Offer.draw` becomes a list of the pieces:
     end
 ```
 
-- The list has six names, and each says what it draws. Read top to
-  bottom, it is a description of a card.
+- Read top to bottom, the list is a description of a card.
 - `draw` takes the sand dollars you have, so the price knows its color.
-  In `Shop.draw`, the call becomes `Offer.draw(offer, slot, dollars)`.
 - The line under the name reads the item's effect, the same value
   `applied` reads.
 
-`frame` and `key` move from the end of `shop.nomi` into `cards.nomi`.
-`frame` takes the discount, and its edge is gold when there is one.
-`badge` writes "25% off" with `Decimal.format_percent`, and draws
-nothing, `picture.empty`, on a card at full price. `sold` puts the
-frame, the name and "Sold" together and dims them. `gold` and `pale` are
-colors that more than one piece uses. All of `cards.nomi` is in the
-program at this step: press **Reset to this step** above your program,
-and then **Are you sure?**.
+The other pieces in `cards.nomi` are as small: `frame` (gold when there
+is a discount), `key`, `badge` ("25% off", or `picture.empty` at full
+price) and `sold`.
 
 <!-- edit here -->
 
@@ -10175,27 +10155,21 @@ Make these changes, and press **Play** after each. With `hearts 50` in
 
 1. In `Item.listing`, change the Flippers' effect to `.Faster(100%)`.
    Their card says "+100% speed", and after you buy them, the narwhal
-   is twice as fast. You changed one number, and the card and the
-   narwhal both follow it. Put back `20%`.
-2. Change the Shell's effect to `.Wider(50%)`. The Shell now widens the
-   narwhal's reach for sand dollars, and its card says so. Put back
-   `.Tougher(2)`.
-3. Add a sixth item: kelp, which costs 4 sand dollars and gives one
+   is twice as fast. Put back `20%`.
+2. Add a sixth item: kelp, which costs 4 sand dollars and gives one
    heart. In `enum Item`, add `Kelp` below `Net`, and press **Play**.
-   The program does not run. The error says "non-exhaustive case on
-   Item: missing Kelp", at the `case` in `listing`: the table has no row
-   for kelp. Add this row below the Net's:
-   `.Kelp -> Listing{name: "Kelp", price: 4.00, effect: .Tougher(1)}`.
-   Then put kelp on the shelf: in `Shop.open`, add `.Kelp` at the end of
-   `shelf`, and change the 5 in the line under it to 6. Press **Play**. After wave
-   3, kelp is the third card, and it says "+1 health". Kelp needed a
-   name in the enum, a row and a place on the shelf, and no new code:
-   `applied` and `words` already know what `.Tougher(1)` means.
-4. In `Effect.applied`, change `1 + share` in the `.Faster` arm to
-   `1 - share`. In the output, the test "each effect changes one thing
-   about the narwhal" fails. The Flippers now slow the narwhal down,
-   while their card still says "+20% speed". Put back `1 + share`.
-5. Press **Reset to this step** above your program, and then **Are you
+   The error says "non-exhaustive case on Item: missing Kelp", at the
+   `case` in `listing`: the table has no row for kelp. Add one below the
+   Net's: `.Kelp -> Listing{name: "Kelp", price: 4.00, effect: .Tougher(1)}`.
+   Then, in `Shop.open`, add `.Kelp` at the end of `shelf`, and change
+   the 5 in the line under it to 6. After wave 3, kelp is the third card,
+   and it says "+1 health". `applied` and `words` already know what
+   `.Tougher(1)` means.
+3. In `Effect.applied`, change `1 + share` in the `.Faster` arm to
+   `1 - share`. The test "each effect changes one thing about the
+   narwhal" fails. The Flippers now slow the narwhal down, while their
+   card still says "+20% speed". Put back `1 + share`.
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -12159,91 +12133,6 @@ speed 1.5
 range 110
 ```
 
-## Away from the game
-
-A menu is a natural table. Here each topping of a pizza is a row with a
-name, a price and an effect, and one function applies any effect.
-
-```nomi-run
-import std::io
-
-struct Pizza
-    heat:   Int
-    cheese: Int
-    total:  Decimal
-
-    // The pizza with one more topping: its price is added, and its effect
-    // applied.
-    fn topped(pizza: Pizza, topping: Topping) -> Pizza
-        Effect.applied(topping.effect, {..pizza, total: pizza.total + topping.price})
-    end
-end
-
-// What a topping does to a pizza, besides its price.
-enum Effect
-    Hotter Int
-    Cheesier Int
-    Plain
-
-    fn words(effect: Effect) -> String
-        case effect
-            .Hotter(peppers) -> "${peppers} hotter"
-            .Cheesier(cups)  -> "${cups} more cheese"
-            .Plain           -> "no change"
-        end
-    end
-
-    fn applied(effect: Effect, pizza: Pizza) -> Pizza
-        case effect
-            .Hotter(peppers) -> {..pizza, heat: pizza.heat + peppers}
-            .Cheesier(cups)  -> {..pizza, cheese: pizza.cheese + cups}
-            .Plain           -> pizza
-        end
-    end
-end
-
-struct Topping
-    name:   String
-    price:  Decimal
-    effect: Effect
-end
-
-fn main()
-    menu = [
-        Topping{name: "extra cheese", price: 1.50, effect: .Cheesier(1)},
-        Topping{name: "hot peppers", price: 1.00, effect: .Hotter(2)},
-        Topping{name: "chili oil", price: 0.50, effect: .Hotter(1)},
-        Topping{name: "mushrooms", price: 1.25, effect: .Plain},
-    ]
-
-    menu
-    |> Iter.map(fn topping -> "${topping.name}, ${topping.price}: ${Effect.words(topping.effect)}")
-    |> Iter.each(io.print)
-
-    plain = Pizza{heat: 0, cheese: 1, total: 8.00}
-
-    pizza = Iter.reduce(menu, plain, Pizza.topped)
-
-    io.print("With all four: heat ${pizza.heat}, cheese ${pizza.cheese}, ${pizza.total}")
-end
-```
-<!-- expect
-extra cheese, 1.50: 1 more cheese
-hot peppers, 1.00: 2 hotter
-chili oil, 0.50: 1 hotter
-mushrooms, 1.25: no change
-With all four: heat 3, cheese 2, 12.25
--->
-
-- `menu` is a list of rows, not a `case`. The game uses a `case`
-  because Nomi then checks that every `Item` has a row.
-- `Plain` carries nothing, and its arm in `applied` hands back the pizza
-  as it was.
-- `topped` adds a topping's price and applies its effect.
-  `Iter.reduce` works like `Iter.reduce_ok` from chapter 30, with a
-  function that cannot fail: it starts from the plain pizza and tops it
-  with each row in turn.
-
 ## Predict it
 
 This program draws nothing. Decide what the four lines print, then
@@ -12291,182 +12180,99 @@ line applies a star, which changes `stars` and leaves `points` at 10.
 
 ## Your turn
 
-### A potion that heals
+### A fish that heals
 
-`applied` should add the hearts a potion carries. A hero with 3 hearts
-who drinks a potion of 2 ends up with 2. Fix it until both tests pass.
+A seal at the aquarium gets hearts from the fish it eats. `applied`
+should add the hearts a fish carries, but a seal with 3 hearts that eats
+a fish of 2 ends up with 2. Fix it until both tests pass.
 
 ```nomi-run lesson
-struct Hero
+struct Seal
     hearts: Int
     speed:  Float
 end
 
-// What a potion or a pair of boots does to the hero.
+// What a fish or a current does to the seal.
 enum Effect
     Heal Int
     Faster Float
 
-    fn applied(effect: Effect, hero: Hero) -> Hero
+    fn applied(effect: Effect, seal: Seal) -> Seal
         case effect
-            .Heal(hearts)  -> {..hero, hearts:}
-            .Faster(share) -> {..hero, speed: hero.speed * (1 + share)}
+            .Heal(hearts)  -> {..seal, hearts:}
+            .Faster(share) -> {..seal, speed: seal.speed * (1 + share)}
         end
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a potion of 2 adds 2 hearts"
-    hero = Hero{hearts: 3, speed: 1}
+test "a fish of 2 adds 2 hearts"
+    seal = Seal{hearts: 3, speed: 1}
 
-    assert Effect.applied(.Heal(2), hero).hearts == 5
+    assert Effect.applied(.Heal(2), seal).hearts == 5
 end
 
-test "boots make the hero half again as fast"
-    hero = Hero{hearts: 3, speed: 2}
+test "a current makes the seal half again as fast"
+    seal = Seal{hearts: 3, speed: 2}
 
-    assert Effect.applied(.Faster(50%), hero).speed == 3
+    assert Effect.applied(.Faster(50%), seal).speed == 3
 end
 ```
 
 ```nomi-hint
-{..hero, hearts:} is short for {..hero, hearts: hearts}. Which hearts does it use?
+{..seal, hearts:} is short for {..seal, hearts: hearts}. Which hearts does it use?
 ```
 
 ```nomi-hint
-Change the arm to .Heal(hearts) -> {..hero, hearts: hero.hearts + hearts}.
+Change the arm to .Heal(hearts) -> {..seal, hearts: seal.hearts + hearts}.
 ```
 
 ```nomi-solution
-struct Hero
+struct Seal
     hearts: Int
     speed:  Float
 end
 
-// What a potion or a pair of boots does to the hero.
+// What a fish or a current does to the seal.
 enum Effect
     Heal Int
     Faster Float
 
-    fn applied(effect: Effect, hero: Hero) -> Hero
+    fn applied(effect: Effect, seal: Seal) -> Seal
         case effect
-            .Heal(hearts)  -> {..hero, hearts: hero.hearts + hearts}
-            .Faster(share) -> {..hero, speed: hero.speed * (1 + share)}
+            .Heal(hearts)  -> {..seal, hearts: seal.hearts + hearts}
+            .Faster(share) -> {..seal, speed: seal.speed * (1 + share)}
         end
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a potion of 2 adds 2 hearts"
-    hero = Hero{hearts: 3, speed: 1}
+test "a fish of 2 adds 2 hearts"
+    seal = Seal{hearts: 3, speed: 1}
 
-    assert Effect.applied(.Heal(2), hero).hearts == 5
+    assert Effect.applied(.Heal(2), seal).hearts == 5
 end
 
-test "boots make the hero half again as fast"
-    hero = Hero{hearts: 3, speed: 2}
+test "a current makes the seal half again as fast"
+    seal = Seal{hearts: 3, speed: 2}
 
-    assert Effect.applied(.Faster(50%), hero).speed == 3
-end
-```
-
-### One more on the menu
-
-The cafe's menu is a list of rows. Add cocoa: it costs 2.50 and warms
-you by 3. You add a row, and no function changes.
-
-```nomi-run lesson
-// What a drink does to you.
-enum Effect
-    Sweeter Int
-    Warmer Int
-end
-
-struct Drink
-    name:   String
-    price:  Decimal
-    effect: Effect
-end
-
-fn menu() -> List<Drink>
-    [
-        Drink{name: "lemonade", price: 2.00, effect: .Sweeter(2)},
-        Drink{name: "tea", price: 1.50, effect: .Warmer(2)},
-    ]
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "lemonade is on the menu"
-    assert Some(lemonade) = Iter.find(menu(), fn drink -> drink.name == "lemonade")
-
-    assert lemonade.price == 2.00
-end
-
-test "cocoa is on the menu, and warms you by 3"
-    assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
-
-    assert cocoa.price == 2.50
-    assert cocoa.effect is .Warmer(3)
-end
-```
-
-```nomi-hint
-Copy the row for tea and change its name, its price and its number.
-```
-
-```nomi-hint
-Add Drink{name: "cocoa", price: 2.50, effect: .Warmer(3)}, below the row for tea.
-```
-
-```nomi-solution
-// What a drink does to you.
-enum Effect
-    Sweeter Int
-    Warmer Int
-end
-
-struct Drink
-    name:   String
-    price:  Decimal
-    effect: Effect
-end
-
-fn menu() -> List<Drink>
-    [
-        Drink{name: "lemonade", price: 2.00, effect: .Sweeter(2)},
-        Drink{name: "tea", price: 1.50, effect: .Warmer(2)},
-        Drink{name: "cocoa", price: 2.50, effect: .Warmer(3)},
-    ]
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "lemonade is on the menu"
-    assert Some(lemonade) = Iter.find(menu(), fn drink -> drink.name == "lemonade")
-
-    assert lemonade.price == 2.00
-end
-
-test "cocoa is on the menu, and warms you by 3"
-    assert Some(cocoa) = Iter.find(menu(), fn drink -> drink.name == "cocoa")
-
-    assert cocoa.price == 2.50
-    assert cocoa.effect is .Warmer(3)
+    assert Effect.applied(.Faster(50%), seal).speed == 3
 end
 ```
 
 ### A kind left out
 
 Someone added `Richer` to `Effect` and wrote its words. But `applied`
-ends with a `_` arm, so Nomi did not point at it, and a purse does
+ends with a `_` arm, so Nomi did not point at it, and a pearl does
 nothing. Fix it until all three tests pass.
 
 ```nomi-run lesson
-struct Hero
+struct Seal
     hearts: Int
-    gold:   Int
+    pearls: Int
 end
 
-// What a potion or a purse does to the hero.
+// What a fish or a pearl does to the seal.
 enum Effect
     Heal Int
     Richer Int
@@ -12474,52 +12280,52 @@ enum Effect
     fn words(effect: Effect) -> String
         case effect
             .Heal(hearts)  -> "+${hearts} hearts"
-            .Richer(coins) -> "+${coins} gold"
+            .Richer(count) -> "+${count} pearls"
         end
     end
 
-    fn applied(effect: Effect, hero: Hero) -> Hero
+    fn applied(effect: Effect, seal: Seal) -> Seal
         case effect
-            .Heal(hearts) -> {..hero, hearts: hero.hearts + hearts}
-            _             -> hero
+            .Heal(hearts) -> {..seal, hearts: seal.hearts + hearts}
+            _             -> seal
         end
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a purse of 5 gives 5 gold"
-    hero = Hero{hearts: 3, gold: 10}
+test "5 pearls give 5 pearls"
+    seal = Seal{hearts: 3, pearls: 10}
 
-    assert Effect.applied(.Richer(5), hero).gold == 15
+    assert Effect.applied(.Richer(5), seal).pearls == 15
 end
 
-test "a potion still heals"
-    hero = Hero{hearts: 3, gold: 10}
+test "a fish still heals"
+    seal = Seal{hearts: 3, pearls: 10}
 
-    assert Effect.applied(.Heal(2), hero).hearts == 5
+    assert Effect.applied(.Heal(2), seal).hearts == 5
 end
 
 test "each effect says what it does"
-    assert Effect.words(.Richer(5)) == "+5 gold"
+    assert Effect.words(.Richer(5)) == "+5 pearls"
     assert Effect.words(.Heal(2)) == "+2 hearts"
 end
 ```
 
 ```nomi-hint
-The _ arm takes .Richer and hands back the hero as it was. Give .Richer an arm of its own.
+The _ arm takes .Richer and hands back the seal as it was. Give .Richer an arm of its own.
 ```
 
 ```nomi-hint
-Change the _ arm to .Richer(coins) -> {..hero, gold: hero.gold + coins}.
+Change the _ arm to .Richer(count) -> {..seal, pearls: seal.pearls + count}.
 ```
 
 ```nomi-solution
-struct Hero
+struct Seal
     hearts: Int
-    gold:   Int
+    pearls: Int
 end
 
-// What a potion or a purse does to the hero.
+// What a fish or a pearl does to the seal.
 enum Effect
     Heal Int
     Richer Int
@@ -12527,33 +12333,33 @@ enum Effect
     fn words(effect: Effect) -> String
         case effect
             .Heal(hearts)  -> "+${hearts} hearts"
-            .Richer(coins) -> "+${coins} gold"
+            .Richer(count) -> "+${count} pearls"
         end
     end
 
-    fn applied(effect: Effect, hero: Hero) -> Hero
+    fn applied(effect: Effect, seal: Seal) -> Seal
         case effect
-            .Heal(hearts)  -> {..hero, hearts: hero.hearts + hearts}
-            .Richer(coins) -> {..hero, gold: hero.gold + coins}
+            .Heal(hearts)  -> {..seal, hearts: seal.hearts + hearts}
+            .Richer(count) -> {..seal, pearls: seal.pearls + count}
         end
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a purse of 5 gives 5 gold"
-    hero = Hero{hearts: 3, gold: 10}
+test "5 pearls give 5 pearls"
+    seal = Seal{hearts: 3, pearls: 10}
 
-    assert Effect.applied(.Richer(5), hero).gold == 15
+    assert Effect.applied(.Richer(5), seal).pearls == 15
 end
 
-test "a potion still heals"
-    hero = Hero{hearts: 3, gold: 10}
+test "a fish still heals"
+    seal = Seal{hearts: 3, pearls: 10}
 
-    assert Effect.applied(.Heal(2), hero).hearts == 5
+    assert Effect.applied(.Heal(2), seal).hearts == 5
 end
 
 test "each effect says what it does"
-    assert Effect.words(.Richer(5)) == "+5 gold"
+    assert Effect.words(.Richer(5)) == "+5 pearls"
     assert Effect.words(.Heal(2)) == "+2 hearts"
 end
 ```
@@ -12565,8 +12371,6 @@ end
   effect.
 - An enum whose kinds carry values, such as `.Faster(20%)`, can say
   what to do. One function, `Effect.applied`, does it for any value.
-- A changed copy of a struct, `{..narwhal, speed: ...}`, is how an
-  effect changes the narwhal.
 - The same value can be read in more than one way: `applied` changes
   the narwhal and `words` describes the change.
 - A new item that does what an old one does is a new row, with no new
@@ -12575,6 +12379,10 @@ end
   every `case` that needs a new arm.
 - A long drawing reads better as a list of small functions, each named
   for what it draws.
+
+The shop now sells five items, and each card says what its item does,
+shows its price in a color that says whether you can pay it, and marks
+its discount.
 
 Next: [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
 and a body that curls into a turn.

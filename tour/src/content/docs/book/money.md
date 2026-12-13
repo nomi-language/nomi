@@ -8,8 +8,8 @@ between them, and settings in a file. The last four chapters finish it.
 
 Here the sand dollars become money, with cents. A crab's sand dollar is
 worth 1.00 and a shark's 5.00, the first card in the shop is a quarter
-off, and the prices rise each wave. Money needs a number that adds cents
-exactly, and that number is a `Decimal`.
+off, and the prices rise each wave. That takes a `Decimal`, a number
+that adds cents exactly.
 
 Start with the game you finished in chapter 33. Press **Play**, click the
 picture and play a wave. The purse in the top row counts whole sand
@@ -2223,25 +2223,22 @@ dbg line 7: exact + 0.20 = 0.30d
 dbg line 8: exact + 0.70 >= 0.80 = True
 -->
 
-As `Float`s, 10 cents and 20 cents make 0.30000000000000004. Worse, 10
-cents and 70 cents are not enough to pay 80 cents: the last `Float` line
-says `False`.
+As `Float`s, 10 cents and 20 cents make 0.30000000000000004, and 10
+cents and 70 cents are not enough to pay 80 cents.
 
 A `Float` keeps its number in halves, quarters, eighths and so on. A tenth
 cannot be written that way, as a third cannot be written in tenths:
 0.333... never ends. So the `Float` keeps the nearest number it can, and
 the small error shows when you add.
 
-A `Decimal` keeps its number in tens, the way you write it. `0.10` is
-exactly ten hundredths, and adding, taking away and multiplying are
-exact. `dbg` writes a `d` after a `Decimal`, as in `0.30d`, so you can
-tell it from a `Float`. Text made with `${...}` has no `d`.
+A `Decimal` keeps its number in tens, the way you write it, so adding,
+taking away and multiplying are exact. `dbg` writes a `d` after a
+`Decimal`, as in `0.30d`. Text made with `${...}` has no `d`.
 
 `0.10` is a `Decimal` in the second half because the line says
 `exact: Decimal`. A number written in the code takes the type the code
-expects there. You have seen this with `%`: in `picture.fade(55%)`, the
-`55%` is a `Float`, 0.55. Where a `Decimal` is expected, `25%` is the
-`Decimal` 0.25.
+expects there. In `picture.fade(55%)`, the `55%` is a `Float`, 0.55.
+Where a `Decimal` is expected, `25%` is the `Decimal` 0.25.
 
 ## Sand dollars become money
 
@@ -2268,10 +2265,10 @@ that is still an `Int`. Change `worth` in `Traits` to `Decimal` too, and
 press **Play** again. Now the error is in `fight.nomi`, which adds up the
 sand dollars the narwhal picks up.
 
-This is the way to change a type. Change it in one place, then follow
-the errors. Each one points at a line that still uses the old type. Fix
-it, press **Play**, and read the next. Nomi checks the whole program
-before it runs, so when the game starts again, no place has been missed.
+This is how to change a type: change it in one place, then follow the
+errors, each a line that still uses the old type. Nomi checks the whole
+program before it runs, so when the game starts again, no place has been
+missed.
 
 Here is where the errors lead, in order. Each change is to `Decimal`:
 
@@ -2285,9 +2282,8 @@ Here is where the errors lead, in order. Each change is to `Decimal`:
 | `screen.nomi` | the `dollars` that `purse` takes |
 | `shop.nomi` | what both `price` functions hand back, and what `NotEnough` carries |
 
-The numbers themselves need no change. `worth: 1` in `Traits` expects a
-`Decimal` now, so the `1` is one. So is the `8` in `Item.price`, and the
-`0` in `fresh`.
+The numbers need no change: where a `Decimal` is expected, the `1` in
+`Traits`, the `8` in `Item.price` and the `0` in `fresh` are `Decimal`s.
 
 <!-- edit here -->
 
@@ -4137,16 +4133,13 @@ Write each amount in the game with two places:
 - in `Kind.traits`, `worth: 1.00` for the crab and `worth: 5.00` for the
   shark;
 - in `Item.price`, `8.00`, `10.00` and `6.00`;
-- in `Drop.big?`, `drop.worth > 1.00`. This one is only for reading: a
-  comparison does not look at places.
+- in `Drop.big?`, `drop.worth > 1.00`, only for the reader: a comparison
+  does not look at places.
 
-The purse draws `"${dollars}"`, and a card draws
-`"${Offer.price(offer)}"`. Neither changes: each shows the places its
-`Decimal` holds. The tests in `hud.nomi` and `shop.nomi` write their
-amounts with two places too, and one run in the board's test has
-41.50, which an `Int` could not say. The tests are in the program at
-this step: press **Reset to this step** above your program, and then
-**Are you sure?**.
+The purse and the cards show the places each `Decimal` holds, so their
+drawing does not change. The tests in `hud.nomi` and `shop.nomi` get two
+places too. They are ready-made in this step: press **Reset to this
+step** above your program, and then **Are you sure?**.
 
 <!-- edit here -->
 
@@ -5992,9 +5985,9 @@ makes it 1.00.
 
 ### The discount
 
-The first card in the shop should cost a quarter less. An offer with a
-discount carries the share that comes off, and an offer without one
-carries nothing. That is an `Option<Decimal>`. In `shop.nomi`, give
+The first card in the shop should cost a quarter less. An offer carries
+the share that comes off, or nothing: an `Option<Decimal>`. In
+`shop.nomi`, give
 `Offer` a `discount`, and use it in `price`:
 
 ```nomi
@@ -6018,9 +6011,8 @@ struct Offer
   Multiplying adds the places of the two numbers, two and two, so the
   answer has four.
 - `Decimal.round(amount, 2, .HalfEven)` rounds to two places, whole
-  cents. `.HalfEven` says what to do with exactly half a cent: go to the
-  even cent. 0.125 becomes 0.12, and 0.135 becomes 0.14. Half the halves
-  go up and half go down, so over many sales nobody gains.
+  cents. `.HalfEven` sends exactly half a cent to the even cent: 0.125
+  becomes 0.12, and 0.135 becomes 0.14.
 
 In `Shop.open`, the offers are made in a row, and the first gets the
 discount. Change the line that makes them to these:
@@ -7892,13 +7884,12 @@ range 110
 
 Press **Play** and finish a wave. The Spyglass costs 7.50.
 
-### Dearer each wave
+### Prices rise each wave
 
-Each wave, the prices rise by a quarter. A quarter more is 1.25 times
-the price, and after two waves it is 1.25 times that again. An offer
-carries this **markup**, the number its price is multiplied by. Add
-`markup: Decimal` to `Offer`, above `discount`, and change `price` to
-this:
+Each wave, the prices rise by a quarter: 1.25 times the price, and after
+two waves 1.25 times that again. An offer carries this **markup**, the
+number its price is multiplied by. Add `markup: Decimal` to `Offer`,
+above `discount`, and change `price` to this:
 
 ```nomi
     fn price(offer: Offer) -> Decimal
@@ -7911,39 +7902,24 @@ this:
     end
 ```
 
-The `None` arm rounds now too. In wave 3, a Shell is 6.00 times 1.5625,
-which is 9.375000. Rounded to cents, that is 9.38.
+The `None` arm rounds now too: in wave 3, a Shell's 6.00 times 1.5625
+is 9.375000, and 9.38 in cents.
 
-In `Shop.open`, work out the markup above `offers`, and give it to each
-offer:
+In `Shop.open`, add these two lines above `offers`:
 
 ```nomi
-    fn open(number: Int) -> Shop
-        shelf: List<Item> = [.Flippers, .Spyglass, .Shell]
-        skip = NonNegativeInt.option_from(Int.remainder(number, 3)) |> Option.with_default(0)
-
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
+
         markup = Decimal.pow(1.25, waves_done)
-
-        offers =
-            shelf
-            |> Iter.concat(shelf)
-            |> Iter.drop(skip)
-            |> Iter.take(3)
-            |> Iter.with_index()
-            |> Iter.map(fn (slot, item) ->
-                Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
-            end)
-            |> Iter.to_list()
-
-        Shop{offers:, notice: ""}
-    end
 ```
+
+and give each offer the markup: in the line that makes an `Offer`, put
+`markup:,` after `item:,`.
 
 `Decimal.pow(1.25, waves_done)` multiplies 1.25 by itself `waves_done`
 times: 1 in wave 1, 1.25 in wave 2, 1.5625 in wave 3. It takes a
 `NonNegativeInt`, since a power below zero would divide, so `number - 1`
-goes through `option_from`, as `skip` does on the line above.
+goes through `option_from`, as `skip` does.
 
 Add a test below the first one:
 
@@ -9826,8 +9802,7 @@ they pay half. Add this to `Fight` in `fight.nomi`, below `gathered`:
     end
 ```
 
-In `main.nomi`, the first arm of `step` hands the fight on, as
-`shop_opened(game, fight)`, and `shop_opened` pays the half:
+In `main.nomi`, `shop_opened` takes the fight and pays the half:
 
 ```nomi
 // The wave is over. Sand dollars left in the arena pay half.
@@ -9840,9 +9815,11 @@ fn shop_opened(game: Game, fight: Fight) -> Game
 end
 ```
 
-The board on the game over card showed the sand dollars a run had at its
-end, after the shop took its share. A run's total is fairer: every sand
-dollar it gathered, spent or not. `Game` gets `earned: Decimal` below
+The first arm of `step` calls it, so change `shop_opened(game)` there to
+`shop_opened(game, fight)`.
+
+The board on the game over card scores a run by the sand dollars it had
+left. A fairer score is every sand dollar it gathered, spent or not. `Game` gets `earned: Decimal` below
 `dollars`, `fresh` starts it at `0.00`, and `fought` adds to both:
 
 ```nomi
@@ -9854,22 +9831,24 @@ dollar it gathered, spent or not. `Game` gets `earned: Decimal` below
 ```
 
 In `hud.nomi`, rename `dollars` in `Run` to `earned`, and follow the
-errors to `best`, `board` and the board's test.
+errors to `best`, `board` and the board's test. The program you take
+with **Reset to this step** at the end of "Change it" has all of it.
+
+Press **Play**. Leave a sand dollar lying at the end of a wave, and the
+purse in the shop holds half its worth more.
 
 ## Change it
 
 Make these changes, and press **Play** after each.
 
-1. In `Kind.traits`, change the crab's `1.00` to `0.25`. A crab's sand
-   dollar is a quarter now. Put back `1.00`.
-2. In `Shop.open`, change `Some(25%)` to `Some(50%)`. The first card is
+1. In `Shop.open`, change `Some(25%)` to `Some(50%)`. The first card is
    half price. Put back `25%`.
-3. In `Offer.price`, change the `None` arm to `None -> marked`. From
+2. In `Offer.price`, change the `None` arm to `None -> marked`. From
    wave 2 on, the cards show prices such as 10.0000. Put the rounding
    back.
-4. In `Shop.open`, change `1.25` to `2`. Each wave doubles the prices,
+3. In `Shop.open`, change `1.25` to `2`. Each wave doubles the prices,
    and the shop soon sells nothing you can pay for. Put back `1.25`.
-5. Press **Reset to this step** above your program, and then **Are you
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -11740,115 +11719,30 @@ speed 1.5
 range 110
 ```
 
-## Away from the game
-
-This receipt takes 15% off three prices, adds 8.25% tax, and comes to an
-exact total.
-
-```nomi-run
-import std::io
-
-struct Line
-    name:  String
-    price: Decimal
-end
-
-fn main()
-    lines = [
-        Line{name: "Notebook", price: 3.49},
-        Line{name: "Pencils", price: 1.99},
-        Line{name: "Backpack", price: 24.99},
-    ]
-
-    subtotal = lines |> Iter.map(fn line -> line.price) |> Iter.sum()
-    off = cents(subtotal * 15%)
-    tax = cents((subtotal - off) * 8.25%)
-
-    lines |> Iter.map(fn line -> row(line.name, line.price)) |> Iter.each(io.print)
-    io.print(row("Subtotal", subtotal))
-    io.print(row("15% off", -off))
-    io.print(row("Tax 8.25%", tax))
-    io.print(row("Total", subtotal - off + tax))
-end
-
-// An amount rounded to whole cents.
-fn cents(amount: Decimal) -> Decimal
-    Decimal.round(amount, 2, .HalfEven)
-end
-
-// A line of the receipt: a name on the left and an amount on the right.
-fn row(name: String, amount: Decimal) -> String
-    "${String.pad_end(name, 12, ".")}${String.pad_start("${amount}", 8, ".")}"
-end
-```
-<!-- expect
-Notebook........3.49
-Pencils.........1.99
-Backpack.......24.99
-Subtotal.......30.47
-15% off........-4.57
-Tax 8.25%.......2.14
-Total..........28.04
--->
-
-- `Iter.sum` adds the three prices: 30.47.
-- 15% of 30.47 is 4.5705, and `cents` makes it 4.57. The tax is 8.25% of
-  what is left, 25.90, which is 2.136750, and 2.14 in cents.
-- The total is 28.04, to the cent. A shop that added these as `Float`s
-  could print a total a hair off, or round it to the wrong cent.
-
-## Predict it
-
-This program draws nothing. Decide what the five lines print, then press
-**Show me**.
-
-```nomi-run predict
-fn main()
-    price: Decimal = 2.50
-    dbg price + 1
-    dbg price * 2
-    dbg price * 15%
-    dbg Decimal.round(price * 15%, 2, .HalfEven)
-    dbg price == 2.5
-end
-```
-<!-- expect
-dbg line 3: price + 1 = 3.50d
-dbg line 4: price * 2 = 5.00d
-dbg line 5: price * 15% = 0.3750d
-dbg line 6: Decimal.round(price * 15%, 2, .HalfEven) = 0.38d
-dbg line 7: price == 2.5 = True
--->
-
-`price + 1` keeps the most places, two: 3.50. `price * 2` adds two places
-and none: 5.00. `price * 15%` adds two and two, so 0.3750 has four.
-Rounded to cents, it is 0.38. The last line is `True`: places change how
-a `Decimal` is written, not what it is.
-
 ## Your turn
 
-### Three apples
+### Three shells
 
-`cost` should say what some apples cost. Three apples at 0.10 should
+`cost` should say what some shells cost. Three shells at 0.10 should
 come to 0.30, but the answer is a hair off. Make it exact until all three
 tests pass.
 
 ```nomi-run lesson
-// What `count` apples cost at `each` apiece.
+// What `count` shells cost at `each` apiece.
 fn cost(count: Int, each: Float) -> Float
     Int.to_float(count) * each
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "one apple"
+test "one shell"
     assert cost(1, 0.10) == 0.10
 end
 
-test "three apples"
+test "three shells"
     assert cost(3, 0.10) == 0.30
 end
 
-test "no apples"
+test "no shells"
     assert cost(0, 0.45) == 0
 end
 ```
@@ -11862,21 +11756,21 @@ An Int becomes a Decimal with Int.to_decimal, as it becomes a Float with Int.to_
 ```
 
 ```nomi-solution
-// What `count` apples cost at `each` apiece.
+// What `count` shells cost at `each` apiece.
 fn cost(count: Int, each: Decimal) -> Decimal
     Int.to_decimal(count) * each
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "one apple"
+test "one shell"
     assert cost(1, 0.10) == 0.10
 end
 
-test "three apples"
+test "three shells"
     assert cost(3, 0.10) == 0.30
 end
 
-test "no apples"
+test "no shells"
     assert cost(0, 0.45) == 0
 end
 ```
@@ -11935,29 +11829,29 @@ test "the price is written with two places"
 end
 ```
 
-### Ten percent a year
+### Ten percent a wave
 
-A ticket's price rises 10% every year. `later` should say what it costs
-some years from now, but next year's ticket comes to 2.00. Fix it until
-all three tests pass.
+In another shop, prices rise 10% every wave. `later` should say what a
+card costs some waves from now, but next wave's card comes to 2.00. Fix
+it until all three tests pass.
 
 ```nomi-run lesson
-// What a ticket that costs `price` now will cost `years` from now, when the
-// price rises 10% every year. The answer is in whole cents.
-fn later(price: Decimal, years: NonNegativeInt) -> Decimal
-    Decimal.round(price * Decimal.pow(10%, years), 2, .HalfEven)
+// What a card that costs `price` now will cost `waves` from now, when the
+// price rises 10% every wave. The answer is in whole cents.
+fn later(price: Decimal, waves: NonNegativeInt) -> Decimal
+    Decimal.round(price * Decimal.pow(10%, waves), 2, .HalfEven)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "this year"
+test "this wave"
     assert later(20.00, 0) == 20.00
 end
 
-test "next year"
+test "next wave"
     assert later(20.00, 1) == 22.00
 end
 
-test "in two years"
+test "in two waves"
     assert later(20.00, 2) == 24.20
 end
 ```
@@ -11971,41 +11865,42 @@ end
 ```
 
 ```nomi-solution
-// What a ticket that costs `price` now will cost `years` from now, when the
-// price rises 10% every year. The answer is in whole cents.
-fn later(price: Decimal, years: NonNegativeInt) -> Decimal
-    Decimal.round(price * Decimal.pow(110%, years), 2, .HalfEven)
+// What a card that costs `price` now will cost `waves` from now, when the
+// price rises 10% every wave. The answer is in whole cents.
+fn later(price: Decimal, waves: NonNegativeInt) -> Decimal
+    Decimal.round(price * Decimal.pow(110%, waves), 2, .HalfEven)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "this year"
+test "this wave"
     assert later(20.00, 0) == 20.00
 end
 
-test "next year"
+test "next wave"
     assert later(20.00, 1) == 22.00
 end
 
-test "in two years"
+test "in two waves"
     assert later(20.00, 2) == 24.20
 end
 ```
 
 ## What you learned
 
-- A `Float` is not exact for cents: 0.10 + 0.20 is 0.30000000000000004.
-  A `Decimal` keeps its number in tens and adds, takes away and
-  multiplies exactly.
+- A `Float` is not exact for cents. A `Decimal` keeps its number in tens
+  and adds, takes away and multiplies exactly.
 - A number in the code takes the type expected there. `25%` is the
   `Decimal` 0.25 where a `Decimal` is expected, and the `Float` 0.25
   where a `Float` is.
 - A `Decimal` remembers its places. Adding keeps the most of the two, and
-  multiplying adds them. `${...}` writes each place, so `1.00` shows as
-  1.00.
+  multiplying adds them.
 - `Decimal.round(amount, 2, .HalfEven)` rounds to whole cents.
 - `Decimal.pow` multiplies a number by itself a number of times.
-- To change a type, change it in one place and follow the errors. Nomi
-  points at every line that must change with it.
+- To change a type, change it in one place and follow the errors.
+
+The game now counts money in cents, sells its first card at a quarter
+off, raises its prices each wave and pays half for sand dollars left
+lying.
 
 Next: [What you own](/book/what-you-own/), with items that carry numbers
 of their own, five of them, and cards in the shop that show those

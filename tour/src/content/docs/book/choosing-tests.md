@@ -7,11 +7,12 @@ The narwhal fires one bubble, waits until it is gone, and fires the next.
 In this chapter it fires on a timer, a **reload**, and the game keeps a
 list of bubbles. Before changing the rules, you write what the new rules
 must do as tests, and watch them fail. Choosing those tests is the idea of
-the chapter.
+the chapter. The game changes little: the narwhal fires on a steady beat,
+a little slower than now.
 
-Start with the game you finished in chapter 30, with `tusk.txt` as its last
-tab. Press **Play**, click the picture and swim near a shark. The next
-bubble leaves the tusk only when the last one is gone.
+Start with the game you finished in chapter 30. Press **Play**, click the
+picture and swim near a shark. The next bubble leaves the tusk only when
+the last one is gone.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -2069,11 +2070,11 @@ Restore
 reads input
 -->
 
-## What many bubbles must mean
+## What firing on a timer must mean
 
 ### Cases, in sentences
 
-"The narwhal fires many bubbles" is a wish, and a wish cannot be checked.
+"The narwhal fires on a timer" is a wish, and a wish cannot be checked.
 A list of cases can. Here are the ones this change must get right, each a
 sentence that could be a test's name:
 
@@ -2081,7 +2082,7 @@ sentence that could be a test's name:
 - A shot hits the enemy it touches, and no other.
 - Two shots on one enemy are two hits.
 - A shot that lands is gone, and one that misses flies on.
-- A shot touches an enemy closer than its size and 8, and not at that
+- A shot touches an enemy closer than its size plus 8, and not at that
   distance.
 - A new shot joins those in flight, and a shot at the end of its life is
   gone.
@@ -2103,28 +2104,14 @@ Each line is one of a few kinds of case worth looking for in any change:
 ### Room for the tests
 
 Nomi checks the whole program before it runs, tests included. A test that
-names a part the game does not have is an error, and no test runs at all.
-So the parts come first: a list of shots, the narwhal's reload, and the
-fight's `cooldown`, the ticks left until the next shot. The rules stay as
-they are: one bubble at a time, kept in a list.
+names a field the game does not have is an error, and no test runs at all.
+So the fields come first. The rules stay as they are: one bubble at a
+time, now kept in a list.
 
-In `fight.nomi`, the parts of `Fight` and its `new` become these:
-
-```nomi
-struct Fight
-    wave:     Wave
-    enemies:  List<Enemy>
-    shots:    List<Shot>
-    drops:    List<Drop>
-    age:      Int
-    cooldown: Float
-
-    fn new(wave: Wave) -> Fight
-        Fight{wave:, enemies: [], shots: [], drops: [], age: 0, cooldown: 0}
-    end
-```
-
-Change `fired` to this, and delete the comment above it:
+This step's code is ready-made: press **Reset to this step** above your
+program, and then **Are you sure?**. In `fight.nomi`, `Fight` now has
+`shots: List<Shot>` and a `cooldown`, the ticks left until the next shot.
+`fired` moves the shots on:
 
 ```nomi
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
@@ -2142,44 +2129,9 @@ Change `fired` to this, and delete the comment above it:
 ```
 
 `flying` is the shots in flight, moved on, without the spent ones. The
-narwhal fires only when none is in flight.
-
-`landed?` now asks whether one shot touches any enemy, and `hits_on`
-still counts 1 at most. Change the comment above `struck` and the `shots`
-line inside it:
-
-```nomi
-    // Every shot that reaches an enemy hits it and is gone. A beaten enemy
-    // leaves a sand dollar.
-```
-
-```nomi
-            shots:   [..Iter.filter(fight.shots, fn shot -> not Fight.landed?(fight, shot))],
-```
-
-Then replace `hits_on`, with the comment above it, and `landed?`:
-
-```nomi
-    fn hits_on(fight: Fight, enemy: Enemy) -> Int
-        if Iter.any_match?(fight.shots, fn shot -> Shot.hit?(shot, enemy)) then 1 else 0
-    end
-
-    fn landed?(fight: Fight, shot: Shot) -> Bool
-        Iter.any_match?(fight.enemies, fn enemy -> Shot.hit?(shot, enemy))
-    end
-```
-
-In `draw`, `bubble` and its `case` go, and the last line of the list draws
-every shot:
-
-```nomi
-            ..Iter.map(fight.shots, Shot.draw)
-```
-
-Last, the narwhal gets its reload. In `narwhal.nomi`, add `reload: Float`
-to `Narwhal`, after `range`, and `reload: 30,` to `new`, after
-`range: settings.range,`. Thirty ticks is half a second. Nothing reads it
-yet.
+narwhal still fires only when none is in flight. `struck`, `hits_on`,
+`landed?` and `draw` now look at each shot in the list. `Narwhal` has
+`reload: 30`, half a second, which nothing reads yet.
 
 <!-- edit here -->
 
@@ -3906,9 +3858,8 @@ end
 ```
 
 The test builds only the moment it is about: one shark, and a shot 5 to
-each side of it. A shark's size is 22, and a shot closer than 22 and 8
-touches it, so both do. The shots stand still, since this test is about
-hitting, not flying.
+each side of it. A shark's size is 22, so a shot closer than 30 touches
+it, and both do. The shots stand still, since this test is about hitting.
 
 ### At the touching distance
 
@@ -3932,9 +3883,9 @@ parameter names its type, `Float`. It makes a shot at `x`, so each line
 can try a distance.
 
 A crab's size is 9, so a shot closer than 17 touches it. `hit?` asks with
-`<`, "closer than", so a shot at exactly 17 misses. The test checks both
-sides of the limit, for a crab and for a shark. The change does not touch
-this rule, and the test keeps it from moving by accident.
+`<`, so a shot at exactly 17 misses. The test checks both sides of the
+limit. The change does not touch this rule, and the test keeps it from
+moving by accident.
 
 ### The reload
 
@@ -3955,8 +3906,8 @@ end
 ```
 
 The fight starts with a crab in range and 2 ticks of reload left.
-`waiting` and `ready` are each one tick later: time passes, then the
-narwhal fires. After the first tick, nothing fires. On the second the reload reaches 0, and a shot leaves on
+`waiting` and `ready` are each one tick later. After the first tick,
+nothing fires. On the second the reload reaches 0, and a shot leaves on
 that tick, not one later. The last line checks that firing starts the
 reload again.
 
@@ -5752,7 +5703,8 @@ narwhal's reload. In `fired`, change the two arms of the `case` to these:
                 {..fight, shots: flying}
 ```
 
-Two comments in `fight.nomi` say "shots" in the step at the end.
+The step also changes "the shot" to "shots" in two comments in
+`fight.nomi`.
 
 <!-- edit here -->
 
@@ -7500,10 +7452,11 @@ range 110
 
 Press **Play**. Every test passes. Swim near a shark: the narwhal fires
 every half second, whether the last bubble hit or not. A bubble lives 12
-ticks, so with a reload of 30 only one is in the water at a time. A
-shorter reload sends more.
+ticks, so with a reload of 30 only one is in the water at a time, and the
+narwhal fires a little slower than before. The list is ready for more:
+a shorter reload sends more bubbles at once.
 
-## Two more ways to choose
+## Tidying the tests
 
 ### `must` in a test
 
@@ -7520,9 +7473,9 @@ put `must` in front. In `settings.nomi`, change that line to this:
 what went wrong. `must` belongs in tests. In the game, a value that may be
 missing is handled, as `main` handles a wrong file.
 
-Two more lines become shorter the same way. In `settings.nomi`, the test
-of an empty file becomes `assert must Settings.read("") == Settings.built_in()`.
-In `shop.nomi`, the line that buys the Shell becomes:
+In `settings.nomi`, the test of an empty file becomes
+`assert must Settings.read("") == Settings.built_in()`. In `shop.nomi`,
+the line that buys the Shell becomes:
 
 ```nomi
     purchase = must Shop.buy(Shop.open(), 2, narwhal, 10)
@@ -7533,15 +7486,13 @@ In `shop.nomi`, the line that buys the Shell becomes:
 Two older tests start from a moment the game never reaches. "The narwhal
 stays in the arena" puts the narwhal at `x: 500`, but the wall stops it at
 188. The turn test starts it facing 88 degrees, but turns from 0 go 5
-degrees at a time, 85 and then 90. A test of a moment that cannot happen
-checks a narwhal that does not exist. A better test gets there as a
-player would.
+degrees at a time. A test of a moment that cannot happen checks a narwhal
+that does not exist. A better test gets there as a player would.
 
 `Iter.reduce` is `Iter.reduce_ok` for a function that cannot fail.
-`0..600` is the numbers from 0 up to 600, without 600, so there are 600
-of them: 600 ticks of holding the right arrow. `_` stands for the number,
-which the lambda does not use. In `narwhal.nomi`, change the line that
-makes `far`:
+`0..600` is the numbers from 0 up to 600, without 600: 600 ticks of
+holding the right arrow. `_` stands for the number, which the lambda does
+not use. In `narwhal.nomi`, change the line that makes `far`:
 
 ```nomi
     far = Iter.reduce(0..600, Narwhal.new(Settings.built_in()), fn narwhal, _ ->
@@ -9306,10 +9257,9 @@ Press **Play**. The tests pass, as before.
 
 ### What stays untested
 
-The tests do not check everything. How a bubble looks is checked better
-by a look at the picture. Some rules have no test yet, such as which key
-buys which card, or an enemy hit on two ticks in a row. The chapters ahead
-come back to tests the game is missing.
+How a bubble looks is checked better by a look at the picture. Some rules
+have no test yet, such as which key buys which card. Chapter 33 comes back
+to tests the game is missing.
 
 ## Change it
 
@@ -9321,8 +9271,8 @@ Press **Play** after each change, and read the report.
 2. In `Shot.hit?`, change `<` to `<=`. The game looks the same, and the
    test at the touching distance fails at 17. Put back `<`.
 3. In `ticked`, change `fight.cooldown - 1` to `fight.cooldown - 2`. The
-   narwhal fires twice as often, and the reload test fails: a shot left
-   after one tick of the two. Put back `- 1`.
+   reload test fails: a shot left after one tick of the two. Put back
+   `- 1`.
 4. In "two shots on one enemy are two hits", change `x: 5` in `right` to
    `x: 30`. The test fails with 1 hit: 30 is exactly the shark's touching
    distance. Put back 5.
@@ -11131,123 +11081,26 @@ speed 1.5
 range 110
 ```
 
-## Away from the game
-
-An aquarium's ticket costs 9, with less for children and people over 65.
-The cases: one ordinary age, both sides of each limit, the youngest age,
-0, and the one way `price` can fail, an age below 0.
-
-```nomi-run
-// What a ticket to the aquarium costs at each age. A child under 4 comes in
-// free, a child under 12 pays 5, and from 65 a ticket costs 6.
-fn price(age: Int) -> Result<Int, String>
-    if age < 0 then
-        Err("an age below 0")
-    else if age < 4 then
-        Ok(0)
-    else if age < 12 then
-        Ok(5)
-    else if age < 65 then
-        Ok(9)
-    else
-        Ok(6)
-    end
-end
-
-test "a grown-up pays the full price"
-    assert must price(30) == 9
-end
-
-test "under 4 comes in free, and 4 pays"
-    assert must price(0) == 0
-    assert must price(3) == 0
-    assert must price(4) == 5
-end
-
-test "11 pays the child's price, and 12 the full price"
-    assert must price(11) == 5
-    assert must price(12) == 9
-end
-
-test "64 pays the full price, and 65 less"
-    assert must price(64) == 9
-    assert must price(65) == 6
-end
-
-test "an age below 0 has no price"
-    assert price(-1) is Err(_)
-end
-```
-<!-- expect
-ok a grown-up pays the full price
-ok under 4 comes in free, and 4 pays
-ok 11 pays the child's price, and 12 the full price
-ok 64 pays the full price, and 65 less
-ok an age below 0 has no price
-test result: ok. 5 passed, 0 failed
--->
-
-- No test tries every age. The ages inside a band get the same answer,
-  and the tests look where it changes.
-- Each `must` takes a price out of its `Ok`. Change `must price(30)` to
-  `must price(-30)`: that test fails at its line, and the report says that
-  `price(-30)` failed with "an age below 0".
-
-## Predict it
-
-Decide what the five lines print, then press **Show me**.
-
-```nomi-run predict
-fn main()
-    dbg close?(16.9)
-    dbg close?(17)
-    dbg hits([3, 20, 5, 17])
-    dbg hits([16.9, 16.9])
-    dbg hits([])
-end
-
-// A bubble this far from a crab touches it.
-fn close?(distance: Float) -> Bool
-    distance < 17
-end
-
-// How many of the bubbles touch the crab.
-fn hits(distances: List<Float>) -> Int
-    Iter.count(Iter.filter(distances, close?))
-end
-```
-<!-- expect
-dbg line 2: close?(16.9) = True
-dbg line 3: close?(17) = False
-dbg line 4: hits([3, 20, 5, 17]) = 2
-dbg line 5: hits([16.9, 16.9]) = 2
-dbg line 6: hits([]) = 0
--->
-
-17 is not closer than itself, so `close?(17)` is `False`. Of 3, 20, 5
-and 17, only 3 and 5 are closer than 17. Two bubbles at the same distance
-are two hits, and no bubbles are none.
-
 ## Your turn
 
 ### Exactly at the limit
 
-A roller coaster rider must be at least 120 centimeters tall, and
-`may_ride?` is right. You write the tests. Check runs them on this
-`may_ride?`, where all must pass, and then on a copy with a mistake hidden
-in it, where one must fail. The test below passes on both, so it cannot
-tell them apart. Add one that can.
+A diver must be at least 12 years old to swim on the reef, and
+`may_dive?` is right. You write the tests. Check runs them on this
+`may_dive?`, where all must pass, and then on a copy with a mistake hidden
+in it, where one must fail. The test below passes on both. Add one that
+can tell them apart.
 
 ```nomi-run lesson
-// A rider must be at least 120 centimeters tall.
-fn may_ride?(height: Int) -> Bool
-    height >= 120
+// A diver must be at least 12 years old to swim on the reef.
+fn may_dive?(age: Int) -> Bool
+    age >= 12
 end
 
-// Write your tests below. Check runs them on this may_ride? and on one with a mistake.
-test "a tall rider and a short one"
-    assert may_ride?(150)
-    assert not may_ride?(100)
+// Write your tests below. Check runs them on this may_dive? and on one with a mistake.
+test "an older diver and a younger one"
+    assert may_dive?(30)
+    assert not may_dive?(8)
 end
 ```
 
@@ -11256,160 +11109,160 @@ A mistake like this hides where the answer changes. Where is that?
 ```
 
 ```nomi-hint
-Test 120, who may ride, and 119, who may not.
+Test 12, who may dive, and 11, who may not.
 ```
 
 ```nomi-bug
-// A rider must be at least 120 centimeters tall.
-fn may_ride?(height: Int) -> Bool
-    height > 120
+// A diver must be at least 12 years old to swim on the reef.
+fn may_dive?(age: Int) -> Bool
+    age > 12
 end
 ```
 
 ```nomi-solution
-// A rider must be at least 120 centimeters tall.
-fn may_ride?(height: Int) -> Bool
-    height >= 120
+// A diver must be at least 12 years old to swim on the reef.
+fn may_dive?(age: Int) -> Bool
+    age >= 12
 end
 
-// Write your tests below. Check runs them on this may_ride? and on one with a mistake.
-test "a tall rider and a short one"
-    assert may_ride?(150)
-    assert not may_ride?(100)
+// Write your tests below. Check runs them on this may_dive? and on one with a mistake.
+test "an older diver and a younger one"
+    assert may_dive?(30)
+    assert not may_dive?(8)
 end
 
 test "exactly at the limit, and one below"
-    assert may_ride?(120)
-    assert not may_ride?(119)
+    assert may_dive?(12)
+    assert not may_dive?(11)
 end
 ```
 
 ### One more than one
 
-`warm_days` counts the days that reached 20 degrees, and it is right. Add
-a test that catches a `warm_days` that is right for no days and for one,
-and wrong for more.
+`keepers` counts the fish in a net that are long enough to keep, and it
+is right. Add a test that catches a `keepers` that is right for no fish
+and for one, and wrong for more.
 
 ```nomi-run lesson
-// How many of the days were warm: 20 degrees or more.
-fn warm_days(temperatures: List<Int>) -> Int
-    Iter.count(Iter.filter(temperatures, fn degrees -> degrees >= 20))
+// How many of the fish are long enough to keep: 20 centimeters or more.
+fn keepers(lengths: List<Int>) -> Int
+    Iter.count(Iter.filter(lengths, fn length -> length >= 20))
 end
 
-// Write your tests below. Check runs them on this warm_days and on one with a mistake.
-test "no days, a warm day and a cold day"
-    assert warm_days([]) == 0
-    assert warm_days([25]) == 1
-    assert warm_days([12]) == 0
+// Write your tests below. Check runs them on this keepers and on one with a mistake.
+test "no fish, a long fish and a short fish"
+    assert keepers([]) == 0
+    assert keepers([25]) == 1
+    assert keepers([12]) == 0
 end
 ```
 
 ```nomi-hint
-The test tries lists of no days and of one day. Try a longer one.
+The test tries nets of no fish and of one fish. Try a fuller one.
 ```
 
 ```nomi-hint
-Two warm days and a cold one: assert warm_days([25, 12, 22]) == 2.
+Two long fish and a short one: assert keepers([25, 12, 22]) == 2.
 ```
 
 ```nomi-bug
-// How many of the days were warm: 20 degrees or more.
-fn warm_days(temperatures: List<Int>) -> Int
-    if Iter.any_match?(temperatures, fn degrees -> degrees >= 20) then 1 else 0
+// How many of the fish are long enough to keep: 20 centimeters or more.
+fn keepers(lengths: List<Int>) -> Int
+    if Iter.any_match?(lengths, fn length -> length >= 20) then 1 else 0
 end
 ```
 
 ```nomi-solution
-// How many of the days were warm: 20 degrees or more.
-fn warm_days(temperatures: List<Int>) -> Int
-    Iter.count(Iter.filter(temperatures, fn degrees -> degrees >= 20))
+// How many of the fish are long enough to keep: 20 centimeters or more.
+fn keepers(lengths: List<Int>) -> Int
+    Iter.count(Iter.filter(lengths, fn length -> length >= 20))
 end
 
-// Write your tests below. Check runs them on this warm_days and on one with a mistake.
-test "no days, a warm day and a cold day"
-    assert warm_days([]) == 0
-    assert warm_days([25]) == 1
-    assert warm_days([12]) == 0
+// Write your tests below. Check runs them on this keepers and on one with a mistake.
+test "no fish, a long fish and a short fish"
+    assert keepers([]) == 0
+    assert keepers([25]) == 1
+    assert keepers([12]) == 0
 end
 
-test "two warm days are two"
-    assert warm_days([25, 12, 22]) == 2
+test "two long fish are two"
+    assert keepers([25, 12, 22]) == 2
 end
 ```
 
 ### Tests first
 
-Each ride on a bus pass takes one of its rides. The tests below were
-written first, for a rule the code does not have yet: a pass with no rides
-left is refused. Change `ride` until all three pass.
+Each trip on a ferry ticket takes one of its trips. The tests below were
+written first, for a rule the code does not have yet: a ticket with no
+trips left is refused. Change `sail` until all three pass.
 
 ```nomi-run lesson
-struct Pass
-    rides: Int
+struct Ticket
+    trips: Int
 end
 
-// One ride on the pass takes one of its rides. A pass with no rides left is
-// refused.
-fn ride(pass: Pass) -> Result<Pass, String>
-    Ok({..pass, rides: pass.rides - 1})
+// One trip on the ferry takes one of the ticket's trips. A ticket with no
+// trips left is refused.
+fn sail(ticket: Ticket) -> Result<Ticket, String>
+    Ok({..ticket, trips: ticket.trips - 1})
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a ride takes one"
-    after = must ride(Pass{rides: 2})
+test "a trip takes one"
+    after = must sail(Ticket{trips: 2})
 
-    assert after.rides == 1
+    assert after.trips == 1
 end
 
-test "the last ride leaves none"
-    after = must ride(Pass{rides: 1})
+test "the last trip leaves none"
+    after = must sail(Ticket{trips: 1})
 
-    assert after.rides == 0
+    assert after.trips == 0
 end
 
-test "a pass with no rides left is refused"
-    assert ride(Pass{rides: 0}) is Err(_)
+test "a ticket with no trips left is refused"
+    assert sail(Ticket{trips: 0}) is Err(_)
 end
 ```
 
 ```nomi-hint
-The test that fails hands ride a pass with 0 rides. What should ride hand back then?
+The test that fails hands sail a ticket with 0 trips. What should sail hand back then?
 ```
 
 ```nomi-hint
-Put an if around the Ok: if pass.rides == 0 then Err("no rides left") else the Ok as it is.
+Put an if around the Ok: if ticket.trips == 0 then Err("no trips left") else the Ok as it is.
 ```
 
 ```nomi-solution
-struct Pass
-    rides: Int
+struct Ticket
+    trips: Int
 end
 
-// One ride on the pass takes one of its rides. A pass with no rides left is
-// refused.
-fn ride(pass: Pass) -> Result<Pass, String>
-    if pass.rides == 0 then
-        Err("no rides left")
+// One trip on the ferry takes one of the ticket's trips. A ticket with no
+// trips left is refused.
+fn sail(ticket: Ticket) -> Result<Ticket, String>
+    if ticket.trips == 0 then
+        Err("no trips left")
     else
-        Ok({..pass, rides: pass.rides - 1})
+        Ok({..ticket, trips: ticket.trips - 1})
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a ride takes one"
-    after = must ride(Pass{rides: 2})
+test "a trip takes one"
+    after = must sail(Ticket{trips: 2})
 
-    assert after.rides == 1
+    assert after.trips == 1
 end
 
-test "the last ride leaves none"
-    after = must ride(Pass{rides: 1})
+test "the last trip leaves none"
+    after = must sail(Ticket{trips: 1})
 
-    assert after.rides == 0
+    assert after.trips == 0
 end
 
-test "a pass with no rides left is refused"
-    assert ride(Pass{rides: 0}) is Err(_)
+test "a ticket with no trips left is refused"
+    assert sail(Ticket{trips: 0}) is Err(_)
 end
 ```
 
@@ -11425,6 +11278,9 @@ end
   fails the test at that line when it is not there.
 - Start a test from a moment the program can reach. `Iter.reduce` gets
   there a step at a time, and `0..600` is 0 up to 600, without 600.
+
+The game now fires on a reload and keeps its shots in a list, with eight
+tests that say what firing must do.
 
 Next: [Types that rule things out](/book/types-that-rule-things-out/),
 where a type rules a bad number out before the program runs.

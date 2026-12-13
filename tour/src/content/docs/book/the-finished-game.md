@@ -5,7 +5,7 @@ next: false
 ---
 
 This is Tusk as [chapter 37](/book/what-it-sounds-like/) leaves it: the
-whole game, in the files you wrote.
+whole game, in the files you built.
 
 Press **Play**, then steer with the arrow keys or W, A, S and D. The
 narwhal points its tusk at the nearest enemy and fires on its own at one
@@ -2810,6 +2810,34 @@ tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.25, source: "tria
 tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.11, source: "triangle", hertz: 261.6255653005986, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.11, length: 0.11, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.22, length: 0.22, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.35, gains: [[(0.22, 1.0), (0.29, 1.0), (0.44, 0.0)]]}]}
 reads input
 -->
+
+## Changes to try
+
+Tusk is finished, and it is yours now. Each of these is a change you can
+make with what the book taught. When one goes wrong, the method from
+[chapter 33](/book/finding-the-bug/) finds out why.
+
+- **Fire faster from the file.** `tusk.txt` has no line for how often
+  the narwhal fires. Add a `reload` to `Settings`, an arm in `changed`
+  that reads it, and a test, and let `Narwhal.new` take it from the
+  settings. A reload of 10 puts two bubbles in the water at once.
+- **A new kind of effect.** Give an item something none does yet, such
+  as bigger bubbles. Add a kind to `Effect`, and Nomi points at
+  `applied` and `words`, the two `case`s that need an arm for it. Then
+  sell it: a row in `Item.listing` and a place on the shelf.
+- **A third kind of enemy.** Add a jellyfish, slow and pink, to `Kind`.
+  Nomi points at each `case` that needs an arm for it, its traits and its
+  drawing among them. Then choose in `Wave.newcomer` when one arrives.
+- **A wave of sharks.** In `Wave.sharks_at`, give every fifth wave
+  `Some(1)`, so that every newcomer in it is a shark.
+- **A sound for buying.** Three quick square notes rising, C5, E5 and G5,
+  fit a sale. The shop needs to know when it sold something: give `Shop`
+  an age, as a fight has, and keep the age of its last sale.
+- **A sound for game over.** Notes that fall, G4, E4, C4 and a long A3,
+  fit the end. `Over` needs to know when the game ended, as the shop
+  needs to know when it sold.
+- **A tune of your own.** Write your own sixteen notes in `melody`. Keep
+  each 250 milliseconds, so that the theme still lasts 240 ticks.
 
 To keep the game, put Nomi on your own computer:
 [Install](/tooling/install/). There it is a folder of these files, and it
