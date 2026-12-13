@@ -1682,7 +1682,7 @@ struct Narwhal
     // Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
         wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
-        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+        off = Angle.difference(Pose.aim(narwhal.pose), wanted) |> Angle.as_degrees()
 
         Float.abs(off) <= 15
     end
@@ -1693,8 +1693,8 @@ struct Narwhal
         reach = Float.min(33, Place.distance(at, narwhal.place))
 
         Place{
-            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
-            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+            x: narwhal.place.x + Angle.cos(Pose.aim(narwhal.pose)) * reach,
+            y: narwhal.place.y + Angle.sin(Pose.aim(narwhal.pose)) * reach,
         }
     end
 
@@ -1758,6 +1758,16 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "the narwhal aims with its head, not its body"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Place{x: 50, y: 0}
+    looking = {..narwhal, pose: {.., facing: Angle"30deg", neck: -30}}
+    looking_away = {..narwhal, pose: {.., facing: Angle"30deg"}}
+
+    assert Narwhal.aimed_at?(looking, crab)
+    assert not Narwhal.aimed_at?(looking_away, crab)
 end
 
 test "a held pointer pulls the narwhal toward it"
@@ -1893,9 +1903,10 @@ struct Pose
     roll:   Float
     lean:   Float
     surge:  Float
+    neck:   Float
 
     fn fresh() -> Pose
-        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1, lean: 0, surge: 0}
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1, lean: 0, surge: 0, neck: 0}
     end
 
     // One tick of swimming, from the drift a tick ago to the drift now.
@@ -1904,8 +1915,9 @@ struct Pose
         beat = if Drift.speed(now) > 0.2 then 1 else 0
 
         // Speeding up stretches the narwhal and braking bunches it up: `surge`
-        // follows how much faster it is than a tick ago, never past 30%.
-        quicker = between((Drift.speed(now) - Drift.speed(before)) * 2.5, -0.3, 0.3)
+        // follows how much faster it is than a tick ago: up to 30% longer, and
+        // up to 15% shorter.
+        quicker = between((Drift.speed(now) - Drift.speed(before)) * 2.5, -0.15, 0.3)
 
         {
             ..pose,
@@ -1926,14 +1938,25 @@ struct Pose
                 None        -> pose.facing
             end
 
+        // The head swings ahead of the body: up to 35 degrees to either side,
+        // and up to 15 degrees a tick, three times as fast as the body turns.
+        // `neck` is how far the head is turned from the body, in degrees.
+        off =
+            case wanted
+                Some(angle) -> Angle.difference(facing, angle) |> Angle.as_degrees()
+                None        -> 0.0
+            end
+
+        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15, 15)
+
         upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
 
         // Turning curls the body toward the turn: `lean` is how far the tail
-        // end is pulled to the turn's side, up to 22, from how many degrees
+        // end is pulled to the turn's side, up to 12, from how many degrees
         // the narwhal turned this tick. It curls quickly and straightens
         // slowly.
         turn = Angle.difference(pose.facing, facing) |> Angle.as_degrees()
-        bent = turn * 4.4
+        bent = turn * 2.4
         share: Float = if Float.abs(bent) > Float.abs(pose.lean) then 35% else 8%
 
         {
@@ -1941,32 +1964,43 @@ struct Pose
             facing:,
             roll: eased(pose.roll, upright),
             lean: pose.lean + (bent - pose.lean) * share,
+            neck:,
         }
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    // Where the tusk points: the body's facing, turned by the neck.
+    fn aim(pose: Pose) -> Angle
+        Angle.degrees(Angle.as_degrees(pose.facing) + pose.neck)
+    end
+
+    // The narwhal at 0, 0, its body along its facing and its tusk along its
+    // aim.
     fn draw(pose: Pose) -> Picture
         // While it speeds up, the tail beats up to 90% harder.
         kick = 1 + between(pose.surge, 0, 0.3) * 3
 
         // The roll squeezes the narwhal from top to bottom and brings it back
-        // as its mirror image. The tusk stays on the line it points along. A
-        // surge makes it longer and thinner; braking, shorter and fatter.
+        // as its mirror image.
         thick = squeeze(pose.roll)
 
         // Mirrored, the narwhal's up is down, so the curl is drawn the other
         // way to stay on the turn's side.
         curled = if thick < 0 then 0 - pose.lean else pose.lean
+        // Each part is stretched first and bent by the neck after, so a turned
+        // head keeps its shape. A surge makes the narwhal longer and thinner;
+        // braking, shorter and fatter.
+        long = 1 + pose.surge
+        tall = thick * (1 - pose.surge)
+        nod = pose.neck
 
         [
-            tail(pose.stroke, curled, kick),
-            tusk(),
-            body(pose.stroke, curled),
-            flipper(pose.stroke, curled),
-            eye(pose.age),
+            tail(pose.stroke, curled, kick) |> carried(-22, 0, nod, long, tall),
+            tusk() |> carried(4, 0, nod, long, tall),
+            body(pose.stroke, curled, nod, long, tall),
+            flipper(pose.stroke, curled) |> carried(-2, -6, nod, long, tall),
+            eye(pose.age) |> carried(4, 0, nod, long, tall),
         ]
         |> picture.group()
-        |> picture.stretch(1 + pose.surge, thick * (1 - pose.surge))
         |> picture.turn(pose.facing)
     end
 end
@@ -2021,26 +2055,86 @@ fn tail(tick: Int, lean: Float, kick: Float) -> Picture
     |> picture.move(-22, 2.5 + curl(-22, pull))
 end
 
-fn body(tick: Int, lean: Float) -> Picture
+// The neck bends the body along its middle line, from behind the shoulders
+// at -18 to the head at 4, by `nod` degrees in all. The bend eases in and out,
+// so the back has no corner where it starts. A point keeps its distance from
+// the middle line, so the body stays as thick as it was: the outside of the
+// bend spreads and the inside gathers. `long` is how much the narwhal is
+// stretched from nose to tail, which stretches the bend too.
+fn bent(x: Float, y: Float, nod: Float, long: Float) -> (Float, Float)
+    from = -18 * long
+    span = 22 * long
+
+    // How far into the bend the point is, and how far past either end.
+    into = between(x - from, 0, span)
+    past = x - from - into
+    by = turned_by(into / span, nod)
+
+    // The middle line up to the point, walked in 8 steps, each along the way
+    // the line heads at the step's middle.
+    step = into / 8
+    middles = Iter.map(0..8, fn n -> turned_by((Int.to_float(n) + 0.5) * step / span, nod))
+    along = Iter.sum_by(middles, Angle.cos) * step
+    across = Iter.sum_by(middles, Angle.sin) * step
+
+    (
+        from + along + past * Angle.cos(by) - y * Angle.sin(by),
+        across + past * Angle.sin(by) + y * Angle.cos(by),
+    )
+end
+
+// How far the body has turned a `share` of the way through the bend: slowly
+// at first, fastest in the middle, slowly at the end.
+fn turned_by(share: Float, nod: Float) -> Angle
+    Angle.degrees(nod * share * share * (3 - 2 * share))
+end
+
+// A part drawn for a narwhal at rest, stretched as the narwhal is and then
+// carried to its place on the bent body: the point `x`, `y` it sits at goes
+// where the bend sends it, and the part turns as far as the body has turned
+// there.
+fn carried(part: Picture, x: Float, y: Float, nod: Float, long: Float, tall: Float) -> Picture
+    (to_x, to_y) = bent(x * long, y * tall, nod, long)
+    share = between((x + 18) / 22, 0, 1)
+
+    // A picture turns where it is, so the part goes in a group, which turns
+    // about the group's 0, 0.
+    [picture.move(part, 0 - x, 0 - y)]
+    |> picture.group()
+    |> picture.stretch(long, tall)
+    |> picture.turn(turned_by(share, nod))
+    |> picture.move(to_x, to_y)
+end
+
+fn body(tick: Int, lean: Float, nod: Float, long: Float, tall: Float) -> Picture
     pull = swing(tick) / 5 + lean
 
-    // The body at rest. Each point is then pulled by the curl at its place.
+    // The body at rest. Each point is pulled by the curl at its place,
+    // stretched, and then bent by the neck.
     still: List<(Float, Float)> = [
         (11,    0),
+        (10.2,  3.6),
         (8,     6.5),
+        (4.8,   8.6),
         (1,     9.5),
+        (-3.5,  9.4),
         (-8,    8.5),
+        (-12,   7.1),
         (-16,   5.5),
         (-23,   3.5),
         (-23.5, 1),
         (-17,   -2.5),
+        (-12.5, -4.9),
         (-8,    -7),
+        (-3.5,  -8.4),
         (1,     -9),
+        (4.8,   -8.3),
         (8,     -6.5),
+        (10.2,  -3.6),
     ]
 
     still
-    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.map(fn (x, y) -> bent(x * long, (y + curl(x, pull)) * tall, nod, long))
     |> Iter.to_list()
     |> picture.curve()
     |> picture.fill(.Rgb((125, 170, 230)))
@@ -2055,7 +2149,7 @@ end
 
 fn tusk() -> Picture
     horn =
-        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        picture.polygon([(-3, 1.7), (25, 0), (-3, -1.7)])
         |> picture.fill(.Rgb((240, 232, 208)))
 
     [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
@@ -2124,9 +2218,45 @@ test "the lean eases toward a turn and back to 0"
     easing = Pose.turned(turning, None)
     settled = Iter.reduce(1..=100, easing, fn pose, _ -> Pose.turned(pose, None))
 
-    assert turning.lean > 0 and turning.lean < 22
+    assert turning.lean > 0 and turning.lean < 12
     assert easing.lean > 0 and easing.lean < turning.lean
     assert Float.equal_within?(settled.lean, 0, 0.01)
+end
+
+test "the head never turns more than 35 degrees from the body"
+    necks =
+        Iter.scan(0..40, Pose.fresh(), fn pose, _ -> Pose.turned(pose, Some(Angle"150deg")))
+        |> Iter.map(fn pose -> Float.abs(pose.neck))
+
+    assert Iter.all_match?(necks, fn neck -> neck <= 35)
+    assert Iter.any_match?(necks, fn neck -> neck == 35)
+end
+
+test "turning a quarter turn, the head is nearer the target than the body after 3 ticks"
+    three = Iter.reduce(0..3, Pose.fresh(), fn pose, _ -> Pose.turned(pose, Some(Angle"90deg")))
+    body = Angle.difference(three.facing, Angle"90deg") |> Angle.as_degrees()
+    head = Angle.difference(Pose.aim(three), Angle"90deg") |> Angle.as_degrees()
+
+    assert Float.abs(head) < Float.abs(body)
+end
+
+test "with nothing wanted, the head turns back to the body"
+    turned = Iter.reduce(0..3, Pose.fresh(), fn pose, _ -> Pose.turned(pose, Some(Angle"90deg")))
+    back = Iter.reduce(0..3, turned, fn pose, _ -> Pose.turned(pose, None))
+
+    assert turned.neck == 35
+    assert back.neck == 0
+end
+
+test "with no nod, the bend leaves a point where it was"
+    (x, y) = bent(3, 2, 0, 1)
+
+    assert Float.equal_within?(x, 3, 0.001)
+    assert Float.equal_within?(y, 2, 0.001)
+end
+
+test "a point behind the bend stays where it was, however far the head turns"
+    assert Iter.all_match?([-35.0, 10, 35], fn nod -> bent(-20, 3, nod, 1) == (-20, 3))
 end
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
