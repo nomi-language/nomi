@@ -52,6 +52,8 @@ import { dirname } from "node:path";
 import { createHash, webcrypto } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { availableParallelism } from "node:os";
+import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { Parser, Language, Query } from "./public/nomi/web-tree-sitter.js";
 import { DEFAULT_STAGE, fileLanguage, fileSections, firstFile, render, renderData, renderFiles, semRequest, stageOf } from "./src/lib/highlight.mjs";
 
@@ -388,50 +390,93 @@ export async function prehighlighter() {
   return processHtml;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const started = Date.now();
-  const distDir = fileURLToPath(new URL(process.argv[2] || "dist", import.meta.url));
+// The build runs the pages on several threads, each with a wasm of its
+// own: a worker (below) takes one page at a time from the main thread,
+// highlights it and stages what it needs, and at the end hands back what
+// it counted. WORKERS is how many, the machine's cores up to 6, since
+// each holds the compiler's heap; NOMI_PREHIGHLIGHT_WORKERS sets it.
+const WORKERS = Math.max(1, Number(process.env.NOMI_PREHIGHLIGHT_WORKERS) || Math.min(availableParallelism(), 6));
+
+if (!isMainThread && workerData?.prehighlight) {
+  const { distDir } = workerData;
   const processHtml = await prehighlighter();
-  const staged = { sem: 0, image: 0, still: 0, sound: 0 };
-  let imageBytes = 0;
-  let largest = { path: "", size: 0 };
+  // staged is each file this worker staged, by its path, with its size.
+  const staged = {};
   const stage = (path, contents) => {
     const file = `${distDir}/nomi/${path}`;
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, contents);
-    const kind = path.slice(0, path.indexOf("/"));
-    staged[kind]++;
-    if (kind !== "image") return;
-    imageBytes += contents.length;
-    if (contents.length > largest.size) largest = { path, size: contents.length };
+    staged[path] = contents.length;
   };
+  const pages = [];
+  let blocks = 0;
+  parentPort.on("message", (page) => {
+    if (page === null) {
+      const { stills, sounds, spent } = processHtml;
+      parentPort.postMessage({ done: { staged, pages, blocks, stills, sounds, spent } });
+      process.exit(0);
+    }
+    const html = readFileSync(page, "utf8");
+    const from = Date.now();
+    const out = processHtml(html, (path, contents) => {
+      if (path.startsWith("sem/")) blocks++;
+      stage(path, contents);
+    });
+    pages.push([Date.now() - from, page.slice(distDir.length)]);
+    if (out !== html) writeFileSync(page, out);
+    parentPort.postMessage({ next: true });
+  });
+  parentPort.postMessage({ next: true });
+} else if (isMainThread && process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const started = Date.now();
+  const distDir = fileURLToPath(new URL(process.argv[2] || "dist", import.meta.url));
+  const found = [];
   const walk = (dir) => {
     for (const e of readdirSync(dir)) {
       const p = `${dir}/${e}`;
-      if (statSync(p).isDirectory()) walk(p);
-      else if (p.endsWith(".html")) {
-        const html = readFileSync(p, "utf8");
-        const from = Date.now();
-        const out = processHtml(html, stage);
-        pages.push([Date.now() - from, p.slice(distDir.length)]);
-        if (out !== html) writeFileSync(p, out);
-      }
+      const stat = statSync(p);
+      if (stat.isDirectory()) walk(p);
+      else if (p.endsWith(".html")) found.push([stat.size, p]);
     }
   };
-  const pages = [];
   walk(distDir);
-  const { stills, sounds, spent } = processHtml;
+  // The largest pages go out first, so no thread is left with one of them
+  // while the others have finished.
+  const queue = found.sort((a, b) => b[0] - a[0]).map(([, p]) => p);
+  const results = await Promise.all(
+    Array.from({ length: Math.min(WORKERS, queue.length || 1) }, () => new Promise((resolve, reject) => {
+      const worker = new Worker(new URL(import.meta.url), { workerData: { prehighlight: true, distDir } });
+      let done = null;
+      worker.on("message", (m) => {
+        if (m.done) done = m.done;
+        else worker.postMessage(queue.length ? queue.shift() : null);
+      });
+      worker.on("error", reject);
+      worker.on("exit", (code) => (done ? resolve(done) : reject(new Error(`a prehighlight thread stopped with status ${code} before it finished`))));
+    })),
+  );
+  // A program two threads met was staged by each, to the same file, so the
+  // files are counted by their paths.
+  const files = Object.assign({}, ...results.map((r) => r.staged));
+  const count = (kind) => Object.keys(files).filter((path) => path.startsWith(`${kind}/`));
+  const images = count("image");
+  const imageBytes = images.reduce((n, path) => n + files[path], 0);
+  const largest = images.reduce((best, path) => (files[path] > best.size ? { path, size: files[path] } : best), { path: "", size: 0 });
+  const sum = (pick) => results.reduce((n, r) => n + pick(r), 0);
+  const most = (pick) => results.reduce((n, r) => Math.max(n, pick(r)), 0);
+  const pages = results.flatMap((r) => r.pages);
   const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
   const kb = (n) => `${Math.round(n / 1024)} KB`;
   console.log(
-    `prehighlight: done in ${((Date.now() - started) / 1000).toFixed(1)} s, ${staged.sem} analyzer answers and ${staged.image} images ` +
+    `prehighlight: done in ${((Date.now() - started) / 1000).toFixed(1)} s on ${results.length} threads, ${sum((r) => r.blocks)} analyzer answers and ${images.length} images ` +
       `(${kb(imageBytes)}, the largest ${largest.path} at ${kb(largest.size)}) staged in ${distDir}/nomi; ` +
-      `${stills.inline} still lists in their pages (${kb(stills.bytes)}, the largest ${kb(stills.largest)}), ` +
-      `${stills.staged} staged, ${stills.none} frames with none; ` +
-      `${sounds.inline} sounds in their pages (${sounds.bytes} bytes), ${sounds.staged} staged`,
+      `${sum((r) => r.stills.inline)} still lists in their pages (${kb(sum((r) => r.stills.bytes))}, the largest ${kb(most((r) => r.stills.largest))}), ` +
+      `${sum((r) => r.stills.staged)} staged, ${sum((r) => r.stills.none)} frames with none; ` +
+      `${sum((r) => r.sounds.inline)} sounds in their pages (${sum((r) => r.sounds.bytes)} bytes), ${sum((r) => r.sounds.staged)} staged`,
   );
   console.log(
-    `prehighlight: highlighting ${secs(spent.highlight)}, images ${secs(spent.picture)}, stills ${secs(spent.still)}, sounds ${secs(spent.sound)}; slowest pages: ` +
+    `prehighlight: across the threads, highlighting ${secs(sum((r) => r.spent.highlight))}, images ${secs(sum((r) => r.spent.picture))}, ` +
+      `stills ${secs(sum((r) => r.spent.still))}, sounds ${secs(sum((r) => r.spent.sound))}; slowest pages: ` +
       pages.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([ms, page]) => `${page} ${secs(ms)}`).join(", "),
   );
   process.exit(0);
