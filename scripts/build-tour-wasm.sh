@@ -166,7 +166,7 @@ mkdir -p "$SITE_NOMI"
 rm -f "$SITE_NOMI/nomi.wasm" "$SITE_NOMI/nomi-draw.wasm"
 gzip -9 -n -c "$OUT/nomi.wasm" > "$SITE_NOMI/nomi.wasm.gz"
 # The drawing runner is staged gzipped too, for the same reader in
-# run-worker.js (fetchWasm), though it is far under the limit.
+# run-worker.js (fetchStaged), though it is far under the limit.
 gzip -9 -n -c "$OUT/nomi-draw.wasm" > "$SITE_NOMI/nomi-draw.wasm.gz"
 cp "$OUT/wasm_exec.js" "$OUT/tree-sitter-nomi.wasm" \
    "$OUT/web-tree-sitter.wasm" "$OUT/web-tree-sitter.js" "$OUT/highlights.scm" \

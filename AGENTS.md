@@ -967,16 +967,19 @@ which shows the picture and its control alone on the whole screen; a run
 goes on across the change.
 The program runs only on the picture's button, drawing on an
 OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
-module with no front end that the compiler hands the program's image, so
-a collection never marks the compiler's heap while it plays; one block's
-pictures run at a time. A still picture's button is Run, which reads Stop once the
+module with no front end that runs the program's image, so a collection
+never marks the compiler's heap while it plays; one block's pictures run
+at a time. The image of a program the reader has not changed is the one
+`npm run build` staged (`tour/prehighlight.mjs`), so playing it loads no
+compiler until a program with tests has ended; the compiler compiles any
+other (`tour/README.md`, "Staged tokens"). A still picture's button is Run, which reads Stop once the
 program has run for 400 ms, so a picture drawn and done never shows it;
 the button or an edit ends a run and leaves its last frame. An
 animation has a time control under its canvas instead, from the start:
 one button, the tick of the frame shown ("tick 0"), and a slider that
 sets the program's time. The button reads Play, and Pause while the
 program goes: Play starts the program or lets it go on, and Pause holds
-it. From a run's start to its first frame, while the page compiles the
+it. From a run's start to its first frame, while the page fetches or compiles the
 program, it reads "Starting…" and the picture shown before stays on
 screen. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
