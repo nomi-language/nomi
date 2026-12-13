@@ -19,7 +19,7 @@ prev: false
 # the mark cannot be seen.
 hero:
   title: "A friendly language that catches mistakes before your program runs."
-  tagline: '<a href="/runtime-failures/">No runtime errors</a>, and effects you can check.'
+  tagline: 'No runtime errors, and effects you can check.'
   image:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
