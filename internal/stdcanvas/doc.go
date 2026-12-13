@@ -40,7 +40,9 @@
 // the variants' fields by name, shared where two variants name the same
 // one. A Float field is read from the record unboxed, a fill or an
 // outline as a *Paint or *Outline, nil for None, a Paint's parts as the
-// Ints Nomi holds, and a polygon's or a curve's points as Points. The
+// Ints Nomi holds, a polygon's or a curve's points as Points, a text's
+// face, weight and alignment as Face, Weight and Align, each the tag of
+// its variant as Op is the step's, and its `italic?` as Italic. The
 // generator holds Op to the declaration's order
 // (internal/hostgen's TestTaggedLayoutMatchesRtTagConstants), and refuses a
 // Go field no variant names, or a variant's field with no Go field. An
@@ -86,9 +88,15 @@
 // unmatched Restore does nothing, and a Save left open ends with the
 // frame), Move, Turn and Scale are translate, rotate and scale, and
 // Opacity sets globalAlpha. A text step undoes the stage's y flip around
-// it, so it reads upright unless a Scale before it mirrors it. It is
-// centered on its point, 24 units tall, in a font stack with emoji faces.
-// An oval is an ellipse. A polygon is a closed path
+// it, so it reads upright unless a Scale before it mirrors it. Its font
+// is its slant, its weight, its size in units and its face's families
+// (faces): the host's fonts of that kind, then faces that have the emoji,
+// then the kind's generic family, so an emoji draws in every face. Its
+// alignment is which edge of each line is at its point. Its words are
+// split into lines at each line break, each line drawn 1.2 sizes below
+// the one before and the lines together centered on the point up and down,
+// so one line is centered on it. A text of no size draws nothing. An oval
+// is an ellipse. A polygon is a closed path
 // through its points, and a curve a closed path of cubic Béziers through
 // its points (curveSegment, the one place the curve's control points are
 // worked out); one of fewer than three points draws nothing. A shape with
@@ -245,16 +253,18 @@
 // frames differ on one stage, Compare names the first difference a reader
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
-// differs, a different kind, size, color or place. A shape is a Circle,
-// Oval, Rectangle, Line, Text, Polygon or Curve step, placed by the Move,
-// Turn and Scale steps before it in its Save, so a shape grown after a
-// move is in another place than one moved after it grows. Its place is
-// where its center lands, and for a polygon or a curve where its first
-// point lands. Its size is its own measures (a polygon's and a curve's are
-// the width and height of the box around its points) grown by those Scale
-// steps, by the square root of how much they grow its area, and its color is its fill or that it has none (a line's color),
-// its outline's color and its opacity, the last Opacity step before it in
-// its Save. A difference none of these names (a turn, a mirror, a stretch
+// differs, a different kind, size, color or place, or for words a
+// different face, weight, slant or alignment. A shape is a Circle, Oval,
+// Rectangle, Line, Text, Polygon or Curve step, placed by the Move, Turn
+// and Scale steps before it in its Save, so a shape grown after a move is
+// in another place than one moved after it grows. Its place is where its
+// center lands, and for a polygon or a curve where its first point lands.
+// Its size is its own measures (a polygon's and a curve's are the width
+// and height of the box around its points, a text's is its size) grown by
+// those Scale steps, by the square root of how much they grow its area,
+// and its color is its fill or that it has none (a line's color), its
+// outline's color and its opacity, the last Opacity step before it in its
+// Save. A difference none of these names (a turn, a mirror, a stretch
 // that keeps the area, other words, other points in the same box, the same
 // size drawn by other steps) answers no sentence.
 //

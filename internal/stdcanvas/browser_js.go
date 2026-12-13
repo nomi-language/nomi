@@ -6,14 +6,50 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall/js"
 	"time"
 )
 
-// textFont is a text step's font: 24 units tall, in faces that have the
-// letters and then the emoji.
-const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
+// faces is each Face's font families, by tag: the faces of that kind a
+// host may have, then faces that have the emoji, then the kind's generic
+// family, so an emoji draws in every face.
+var faces = []string{
+	FaceSans:      `system-ui, ` + emojiFaces + `, sans-serif`,
+	FaceSerif:     `ui-serif, Georgia, ` + emojiFaces + `, serif`,
+	FaceMonospace: `ui-monospace, Menlo, Consolas, ` + emojiFaces + `, monospace`,
+}
+
+const emojiFaces = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`
+
+// textFont is a text step's font, as a context's font property takes it:
+// slanted when it is italic, bold when its weight is, its size in units,
+// then its face's families.
+func textFont(s Step) string {
+	font := ""
+	if s.Italic {
+		font += "italic "
+	}
+	if s.Weight.Tag == WeightBold {
+		font += "bold "
+	}
+	family := faces[FaceSans]
+	if s.Face.Tag != 0 && int(s.Face.Tag) < len(faces) {
+		family = faces[s.Face.Tag]
+	}
+	return font + strconv.FormatFloat(s.Size, 'f', -1, 64) + "px " + family
+}
+
+// textAlign is a text step's alignment as a context's textAlign property
+// takes it.
+func textAlign(a Align) string {
+	if a.Tag == 0 || int(a.Tag) >= len(alignNames) {
+		return "center"
+	}
+	return strings.ToLower(alignNames[a.Tag])
+}
 
 // Browser is a display over a JavaScript 2D drawing context (package doc,
 // "In a browser"). Its input comes from Key, Pointer, Button, LetGo and
@@ -729,18 +765,30 @@ func (b *Browser) step(s Step, depth int) int {
 			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
 	case OpText:
+		// A context's font has no size of zero or less.
+		if s.Size <= 0 {
+			break
+		}
 		// Upright: the stage's y grows upward, a glyph's downward.
 		c.Call("save")
 		c.Call("scale", 1, -1)
-		c.Set("font", textFont)
-		c.Set("textAlign", "center")
+		c.Set("font", textFont(s))
+		c.Set("textAlign", textAlign(s.Align))
 		c.Set("textBaseline", "middle")
 		if s.Fill != nil {
 			c.Set("fillStyle", css(*s.Fill))
-			c.Call("fillText", s.Words, 0, 0)
 		}
-		if s.Outline != nil {
-			b.stroke(*s.Outline, "strokeText", s.Words, 0, 0)
+		// Each line 1.2 sizes below the one before, the lines together
+		// centered on the point, so one line is on it.
+		lines := strings.Split(s.Words, "\n")
+		for i, line := range lines {
+			y := (float64(i) - float64(len(lines)-1)/2) * 1.2 * s.Size
+			if s.Fill != nil {
+				c.Call("fillText", line, 0, y)
+			}
+			if s.Outline != nil {
+				b.stroke(*s.Outline, "strokeText", line, 0, y)
+			}
 		}
 		c.Call("restore")
 	case OpPolygon:
