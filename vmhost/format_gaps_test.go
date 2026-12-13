@@ -37,6 +37,18 @@ var knownFormatGaps = []formatGap{
 		reason: "the formatted text does not parse: .*unexpected `else`",
 		src:    "fn f(o: Option<Int>) -> Int\n    (n) =\n        o\n        |> Option.map(fn x -> x)\n    else\n        return 1\n    end\n\n    n\nend\n",
 	},
+	{
+		// The formatter drops the parentheses around a literal and a
+		// negated literal, but decides whether a call's arguments fit on
+		// its line while they are still there. A line that fits only
+		// without them is broken, with an inline `if` made a block, and
+		// the next format, which measures the text without them, joins it
+		// again.
+		name:   "redundant parentheses that push a line past the width",
+		kind:   "idempotence",
+		reason: "changes it again, first at line \\d+: .* became `.*if .* then .* else ",
+		src:    "fn peeking_shell(tick_rather_long_rather_long_rather_long_rather_long: Int) -> Int\n    move((140), if (far?(tick_rather_long_rather_long_rather_long_rather_long)) then -(50) else -(125))\nend\n",
+	},
 }
 
 func (gap *formatGap) matches(f formatFailure) bool {
