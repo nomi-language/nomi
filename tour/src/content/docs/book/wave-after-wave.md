@@ -11,9 +11,7 @@ these the game is in, you write an enum whose kinds carry values, as
 
 Start with the game you finished in chapter 27, with two more tabs,
 `fight.nomi` and `waves.nomi`. Each holds only a comment so far. Press
-**Play**, click the picture and swim: the enemies keep coming at the same
-pace until your five hearts are gone. In this chapter you change this
-program, step by step, until they come in waves.
+**Play**, click the picture and swim.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -1492,77 +1490,29 @@ reads input
 
 ### What moves
 
-Most of `main.nomi` is about the fight: the enemies, the shot in flight,
-the sand dollars on the floor, the ticks in `age`, and the functions that
-step them. A rest between waves has none of these. So they move together
-into a struct of their own, `Fight`, in `fight.nomi`:
+A rest between waves has no enemies, no shot and no sand dollars. So
+the fight moves out of `main.nomi` into a struct of its own, `Fight`, in
+`fight.nomi`, and `waves.nomi` gets a `Wave`, which says what a fight is
+like. This is cutting and pasting with nothing new, so the step is
+ready-made. Press the lines under **Your program** below, then **Reset
+to this step** and **Are you sure?**. Then read `fight.nomi` and
+`waves.nomi`:
 
-```nomi
-struct Fight
-    wave:    Wave
-    enemies: List<Enemy>
-    shot:    Option<Shot>
-    drops:   List<Drop>
-    age:     Int
-```
+- `Fight` holds the wave, the enemies, the shot, the drops and `age`,
+  now the ticks of one fight. `ticked`, `joined`, `advanced`, `fired`,
+  `struck` and their tests moved with them.
+- `Wave.at(1)` is the first wave: an enemy every 60 ticks, at the speed
+  they always had. For now every wave is the same. `Fight.new(Wave.at(1))`
+  is its fight, and the tests start from it.
+- In `main.nomi`, `fought` runs one tick of the fight with `Fight.step`.
+  Each bite takes a heart, the sand dollars found are added, and the
+  fight goes back into the game.
 
-`ticked`, `joined`, `advanced`, `fired`, `struck` and the rest move with
-them, with `Fight` in place of `Game`. `age` now counts the ticks of one
-fight, from 0. The tests of crabs stepping, biting and gathering move with
-them to the end of `fight.nomi`. Each one starts from
-`Fight.new(Wave.at(1))` where it started from `fresh([])`.
-
-`Fight.step` runs a tick's stages in the same order as before. The
-narwhal and the sand dollar count belong to `Game`, so `step` hands back
-what the game needs as an `Outcome`:
-
-```nomi
-// What one tick of a fight gives back: the fight after it, how many times
-// the narwhal was bitten and the sand dollars the narwhal picked up.
-struct Outcome
-    fight: Fight
-    bites: Int
-    found: Int
-end
-```
-
-In `main.nomi`, `fought` calls `Fight.step` and uses all three parts: the
-bites take hearts, `found` is added to `dollars`, and the fight goes back
-into the game.
-
-### A wave
-
-`waves.nomi` holds `Wave`, which says what a fight is like: its number, its
-length in ticks, the ticks between one arrival and the next, and a boost
-to the enemies' speed.
-
-```nomi
-struct Wave
-    number: Int
-    length: Int
-    gap:    Int
-    boost:  Float
-
-    // Every wave is the same, for now.
-    fn at(number: Int) -> Wave
-        Wave{number:, length: 900, gap: 60, boost: 1}
-    end
-```
-
-`Wave.at(1)` is the first wave: an enemy every 60 ticks, at the speed they
-always had. Nothing reads `length` yet. `Enemy.arriving` moves here as
-`Wave.newcomer`, with its test, and `Wave.arrival` hands back `Some`
-enemy on the ticks the gap says and `None` on the others. It checks
-`gap != 0` first: Nomi will not divide by an `Int` that might be 0, and
-after the check it knows `gap` is not. `Enemy.stepped` multiplies each enemy's speed by `boost`.
-
-The top row shows "Wave 1" where the time was, and each run on the card is
-the wave it reached and its sand dollars. `hud.nomi` also has `clock`, a
-bar that empties as a wave goes by. Nothing draws it yet.
-
-Moving all this by hand is a lot of cutting and pasting, and none of it is
-new. Press the lines under **Your program** below, then **Reset to this
-step** and **Are you sure?**, and read `fight.nomi` and `waves.nomi`.
+The time survived goes, since a run is now measured in waves. The top
+row shows "Wave 1" where the time was. A `Run` holds the wave it reached
+and its sand dollars, and the board puts the furthest wave first, then
+the most sand dollars. `hud.clock` is a bar now that empties as a wave
+goes by. Nothing draws it yet.
 
 <!-- edit here -->
 
@@ -2828,9 +2778,8 @@ Press **Play**. The game plays as it did, with "Wave 1" at the top.
 
 The game is always in one of three phases: a wave's fight, a rest before
 the next wave, or over. Only the first has a fight, and only the second
-needs to count its ticks. `Option` is an enum whose `Some` carries a value
-and whose `None` carries nothing. You can write an enum like it. In
-`main.nomi`, add this above `struct Game`:
+counts ticks. You can write an enum like `Option`, whose kinds carry
+values. In `main.nomi`, add this above `struct Game`:
 
 ```nomi
 // Where the game is: in a wave's fight, resting before the next wave, or
@@ -2842,13 +2791,11 @@ enum Phase
 end
 ```
 
-- `Playing Fight` is a kind that carries a `Fight`.
-- `Resting Int` carries a number, the ticks of rest still to go.
-- `Over` carries nothing, as `Crab` and `Shark` do.
-
-A kind that carries a value is written with the value in round brackets,
-as `Some(enemy)` is: `.Playing(Fight.new(first))`, `.Resting(180)`. `.Over`
-is written alone.
+`Playing Fight` is a kind that carries a `Fight`, `Resting Int` carries
+the ticks of rest still to go, and `Over` carries nothing, as `Crab` and
+`Shark` do. A kind that carries a value is written with it in round
+brackets, as `Some(enemy)` is: `.Playing(Fight.new(first))`,
+`.Resting(180)`.
 
 In `Game`, change `fight:   Fight` to `phase:   Phase`. In `fresh`, change
 the line with `Fight.new` to this:
@@ -2875,14 +2822,11 @@ fn step(game: Game, input: Input) -> Game
 end
 ```
 
-`.Playing(fight)` matches a phase that is `Playing`, and gives the name
-`fight` to the fight it carries, as `Some(shot)` names the shot in
-`Fight.fired`. The arm can then use it.
-
-- The first arm has a guard. A fight that is done is followed by a rest of
-  180 ticks, three seconds.
-- Any other fight goes on in `fought`.
-- `.Over` waits for Enter, as before.
+`.Playing(fight)` matches a phase that is `Playing`, and names the fight
+it carries `fight`, as `Some(shot)` names the shot in `Fight.fired`. The
+first arm's guard sends a fight that is done to a rest of 180 ticks,
+three seconds. Any other fight goes on in `fought`, and `.Over` waits for
+Enter, as before.
 
 A fight is done when its age reaches the wave's length. Add these to
 `Fight`, below `new`:
@@ -2914,17 +2858,10 @@ this tick goes back into `.Playing`.
 
 ### Counting down
 
-The two `.Resting` arms in `step` count the rest down:
-
-```nomi
-        .Resting(0) -> next_wave(game)
-        .Resting(left) -> {..game, phase: .Resting(left - 1)}
-```
-
-`.Resting(0)` has a number where a name would be. It matches only a rest
-with 0 ticks to go, and then the next wave starts. `.Resting(left)`
-matches a rest with any number and names it, and the game rests one tick
-less. Arms are tried from the top, so a rest at 0 never reaches the second
+The two `.Resting` arms in `step` count the rest down. `.Resting(0)` has
+a number where a name would be: it matches only a rest with 0 ticks to
+go, and the next wave starts. `.Resting(left)` matches any number and
+names it, and the game rests one tick less. Arms are tried from the top, so a rest at 0 never reaches the second
 arm. Add `next_wave` below `fought`:
 
 ```nomi
@@ -4275,10 +4212,9 @@ three seconds, then the next wave starts, the same as the first for now.
 
 ### A phase left out
 
-In `scene`, delete the `.Over` arm and press **Play**. The program does
-not run. The error says "non-exhaustive case on Phase: missing Over". As
-with `Kind`, a `case` on `Phase` must say what happens in every phase. Its
-help offers a second way: "or a `_` arm". Put the arm back.
+In `scene`, delete the `.Over` arm and press **Play**. The error says
+"non-exhaustive case on Phase: missing Over", as it did for `Kind`, and
+its help offers a second way: "or a `_` arm". Put the arm back.
 
 ### Anything else
 
@@ -4295,13 +4231,12 @@ An arm that is only `_` takes whatever the arms above it did not.
 ```
 
 The first arm takes a nearest enemy in range. `_` takes the rest: no enemy
-at all, and an enemy too far away. The test of `arrival` in `waves.nomi`
-uses `_` too: `is Some(_)` asks for a `Some` with anything in it.
+at all, and an enemy too far away. In a test, `is Some(_)` asks for a
+`Some` with anything in it.
 
-A `case` with nothing after it asks questions instead. Each arm starts
-with a question, the first arm whose answer is `True` is taken, and `_`
-is the arm for when none is. In `pose.nomi`, change `thick` in `draw` to
-this:
+A `case` with nothing after it asks questions instead: the first arm
+whose question answers `True` is taken, and `_` is the arm for when none
+does. In `pose.nomi`, change `thick` in `draw` to this:
 
 ```nomi
         thick =
@@ -5601,9 +5536,11 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 
+Press **Play**. The game plays as before.
+
 ## Waves that grow
 
-`Wave.at` makes a wave from its number, so formulas can make each part
+`Wave.at` makes a wave from its number, so formulas can make each field
 from it, and a later wave can be harder. In `waves.nomi`, add a `sharks`
 field to `Wave` and change `at` to this:
 
@@ -5649,23 +5586,16 @@ fn sharks_at(number: Int) -> Option<Int>
 end
 ```
 
-Here is what the formulas make for three waves:
-
-- **Wave 1**: an enemy every 60 ticks, a boost of 1, so the speed they
-  always had, and no sharks. About 15 enemies in all.
-- **Wave 2**: every 54 ticks, a boost of 1.1, a tenth faster, and every
-  sixth newcomer a shark, `Some(6)`.
-- **Wave 5**: every 39 ticks, a boost of 1.4, and every fifth a shark.
-  About 23 enemies.
-
-A few things in them are new:
+Wave 1 has an enemy every 60 ticks at the speed they always had, and no
+sharks. Wave 2 has one every 54 ticks, a tenth faster, and every sixth
+newcomer a shark, `Some(6)`. A few things in the formulas are new:
 
 - `Float.pow(90%, 4)` is 90% of 90% of 90% of 90%, about 0.66. So each
   wave's gap is 90% of the gap before it.
 - `Float.round` rounds to a whole number, and `Float.to_int` makes it an
-  `Int`. It hands back an `Option`, since a Float can be too big to be an
-  `Int`. `_` takes `None` and every gap of 8 or less, so from wave 20 on
-  an enemy comes every 8 ticks and no faster.
+  `Int`, as an `Option`, since a Float can be too big for an `Int`. `_`
+  takes `None` and every gap of 8 or less, so enemies never come faster
+  than every 8 ticks.
 - In `sharks_at`, `1` is a number pattern, as the 0 in `.Resting(0)` is.
   `n` alone matches any number and names it, so its guard can ask about
   it.
@@ -5691,9 +5621,18 @@ delete the comment above it, and change its `kind` and `edge` to these:
             end
 ```
 
+`Int.remainder` divides, and Nomi will not divide by an `Int` that might
+be 0, so the guard checks `every != 0` first. After that check, Nomi
+knows `every` is not 0. A plain `/ 60` was always fine, since 60 is not
+0. [Chapter 32](/book/types-that-rule-things-out/) says more.
+
 The edge is a `case` on a number now, with an arm for each of 0, 1 and 2,
-and `_` for 3, the one left. The tests at the end of `waves.nomi` check
-the new formulas, and the next step has them.
+and `_` for 3, the one left.
+
+The tests at the end of `waves.nomi` change too: two new ones check
+`gap_at` and `sharks_at`, and the tests of `newcomer` hand it a wave.
+They are ready-made: press **Reset to this step**, and then **Are you
+sure?**, and read the two new tests.
 
 <!-- edit here -->
 
@@ -7033,15 +6972,13 @@ Make these changes, and press **Play** after each.
 
 1. In `step`, change `.Resting(180)` to `.Resting(600)`. The rest lasts
    ten seconds. Put back 180.
-2. In `Wave.at`, change `length: 900` to `length: 300`. Each wave lasts
-   five seconds, so the later waves come sooner. Put back 900.
-3. In `step`, move the `.Resting(0)` arm below the `.Resting(left)` arm.
+2. In `step`, move the `.Resting(0)` arm below the `.Resting(left)` arm.
    The program runs, but the "Get ready" card never goes away:
    `.Resting(left)` takes 0 too, and the count goes on to -1, -2 and
    down. Put it back.
-4. In `Wave.sharks_at`, change `1 -> None` to `1 -> Some(2)`. In wave 1,
+3. In `Wave.sharks_at`, change `1 -> None` to `1 -> Some(2)`. In wave 1,
    every other newcomer is a shark. Put back `None`.
-5. Press **Reset to this step** above your program, and then **Are you
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -8373,140 +8310,77 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 
-## Away from the game
-
-An enum whose kinds carry values fits anything that is in one of a few
-states, with facts that belong to only one of them. A parcel is waiting to
-be sent, on its way, or at your door, and only a parcel on its way has
-days to go.
-
-```nomi-run
-import std::io
-
-// A parcel: not sent yet, on its way with some days to go, or at the door.
-enum Parcel
-    Waiting
-    OnItsWay Int
-    Delivered
-end
-
-fn main()
-    [Parcel.Waiting, .OnItsWay(3), .OnItsWay(1), .Delivered]
-    |> Iter.map(label)
-    |> Iter.each(io.print)
-
-    dbg next(.Waiting)
-    dbg next(.OnItsWay(3))
-    dbg next(.OnItsWay(1))
-    dbg next(.Delivered)
-end
-
-fn label(parcel: Parcel) -> String
-    case parcel
-        .Waiting        -> "Waiting to be sent"
-        .OnItsWay(1)    -> "Arrives tomorrow"
-        .OnItsWay(days) -> "On its way, ${days} days to go"
-        .Delivered      -> "At your door"
-    end
-end
-
-// What a parcel is a day later.
-fn next(parcel: Parcel) -> Parcel
-    case parcel
-        .Waiting        -> .OnItsWay(3)
-        .OnItsWay(1)    -> .Delivered
-        .OnItsWay(days) -> .OnItsWay(days - 1)
-        .Delivered      -> .Delivered
-    end
-end
-```
-<!-- expect
-Waiting to be sent
-On its way, 3 days to go
-Arrives tomorrow
-At your door
-dbg line 15: next(.Waiting) = OnItsWay(3)
-dbg line 16: next(.OnItsWay(3)) = OnItsWay(2)
-dbg line 17: next(.OnItsWay(1)) = Delivered
-dbg line 18: next(.Delivered) = Delivered
--->
-
-- In `label`, the arm for `.OnItsWay(1)` comes before the arm for any
-  number of days.
-- `next` is the parcel a day later. It counts the days down, as `step`
-  counts the rest.
-- `dbg` shows a value with the value its kind carries: `OnItsWay(2)`.
-
 ## Predict it
 
 This program draws nothing. Decide what the four lines print, then press
 **Show me**.
 
 ```nomi-run predict
-// Where a dart lands: nowhere on the board, or in a ring, 1 in the middle.
-enum Dart
-    Miss
-    Ring Int
+// What the next wave brings: a rest, or sharks, as many as it says.
+enum Coming
+    Rest
+    Sharks Int
 end
 
 fn main()
-    dbg score(.Ring(1))
-    dbg score(.Ring(4))
-    dbg score(.Ring(9))
-    dbg score(.Miss)
+    dbg warning(.Sharks(0))
+    dbg warning(.Sharks(3))
+    dbg warning(.Sharks(9))
+    dbg warning(.Rest)
 end
 
-fn score(dart: Dart) -> Int
-    case dart
-        .Ring(1)            -> 50
-        .Ring(n) when n > 5 -> 1
-        .Ring(n)            -> 10 * (6 - n)
-        _                   -> 0
+fn warning(coming: Coming) -> String
+    case coming
+        .Sharks(0)            -> "Crabs only"
+        .Sharks(n) when n > 5 -> "Swim for it!"
+        .Sharks(n)            -> "${n} sharks"
+        _                     -> "Rest"
     end
 end
 ```
 <!-- expect
-dbg line 8: score(.Ring(1)) = 50
-dbg line 9: score(.Ring(4)) = 20
-dbg line 10: score(.Ring(9)) = 1
-dbg line 11: score(.Miss) = 0
+dbg line 8: warning(.Sharks(0)) = "Crabs only"
+dbg line 9: warning(.Sharks(3)) = "3 sharks"
+dbg line 10: warning(.Sharks(9)) = "Swim for it!"
+dbg line 11: warning(.Rest) = "Rest"
 -->
 
-Ring 1 matches the first arm, so it scores 50. Ring 4 is not 1 and not
-more than 5, so it reaches the third arm: 10 times 2, 20. Ring 9 takes
-the guard's arm and scores 1. A miss is no ring at all, and only `_`
-matches it.
+0 sharks matches the first arm: "Crabs only". 3 is not 0 and not more
+than 5, so it reaches the third arm, "3 sharks". 9 takes the guard's
+arm. A rest has no sharks at all, and only `_` matches it.
 
 ## Your turn
 
-### What the pet wants
+### How long it is stunned
 
-`says` should say how many treats a hungry pet wants. Its arm for
-`.Hungry` throws the number away. Fix it until both tests pass.
+`status` should say how long a stunned enemy stays stunned. Its arm for
+`.Stunned` throws the number away. Fix it until both tests pass.
 
 ```nomi-run lesson
-enum Pet
-    Sleeping
-    Hungry Int
-    Playing
+// How an enemy is doing: swimming at the narwhal, stunned for some ticks,
+// or fleeing.
+enum Mood
+    Swimming
+    Stunned Int
+    Fleeing
 end
 
-fn says(pet: Pet) -> String
-    case pet
-        .Sleeping  -> "Zzz"
-        .Hungry(_) -> "I want treats"
-        .Playing   -> "Throw the ball!"
+fn status(mood: Mood) -> String
+    case mood
+        .Swimming   -> "Swimming"
+        .Stunned(_) -> "Stunned"
+        .Fleeing    -> "Fleeing"
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a sleeping pet"
-    assert says(.Sleeping) == "Zzz"
+test "a swimming enemy"
+    assert status(.Swimming) == "Swimming"
 end
 
-test "a hungry pet says how many treats it wants"
-    assert says(.Hungry(3)) == "I want 3 treats"
-    assert says(.Hungry(5)) == "I want 5 treats"
+test "a stunned enemy says for how long"
+    assert status(.Stunned(3)) == "Stunned for 3 ticks"
+    assert status(.Stunned(5)) == "Stunned for 5 ticks"
 end
 ```
 
@@ -8515,134 +8389,136 @@ _ matches the number and gives it no name. Give it a name, and use the name in t
 ```
 
 ```nomi-hint
-Write .Hungry(treats) -> "I want ${treats} treats".
+Write .Stunned(ticks) -> "Stunned for ${ticks} ticks".
 ```
 
 ```nomi-solution
-enum Pet
-    Sleeping
-    Hungry Int
-    Playing
+// How an enemy is doing: swimming at the narwhal, stunned for some ticks,
+// or fleeing.
+enum Mood
+    Swimming
+    Stunned Int
+    Fleeing
 end
 
-fn says(pet: Pet) -> String
-    case pet
-        .Sleeping       -> "Zzz"
-        .Hungry(treats) -> "I want ${treats} treats"
-        .Playing        -> "Throw the ball!"
+fn status(mood: Mood) -> String
+    case mood
+        .Swimming       -> "Swimming"
+        .Stunned(ticks) -> "Stunned for ${ticks} ticks"
+        .Fleeing        -> "Fleeing"
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a sleeping pet"
-    assert says(.Sleeping) == "Zzz"
+test "a swimming enemy"
+    assert status(.Swimming) == "Swimming"
 end
 
-test "a hungry pet says how many treats it wants"
-    assert says(.Hungry(3)) == "I want 3 treats"
-    assert says(.Hungry(5)) == "I want 5 treats"
+test "a stunned enemy says for how long"
+    assert status(.Stunned(3)) == "Stunned for 3 ticks"
+    assert status(.Stunned(5)) == "Stunned for 5 ticks"
 end
 ```
 
-### A timer that rings
+### A rest that ends
 
-`ticked` should count a timer down and ring when it reaches 0. A timer at
-0 never rings. Fix it until all three tests pass.
+`ticked` should count a rest down and start the fight when it reaches 0.
+A rest at 0 never ends. Fix it until all three tests pass.
 
 ```nomi-run lesson
-// A kitchen timer: counting down the seconds left, or ringing.
-enum Timer
-    Counting Int
-    Ringing
+// Between two waves: resting with some ticks to go, or fighting.
+enum Phase
+    Resting Int
+    Fighting
 end
 
-// The timer one second later.
-fn ticked(timer: Timer) -> Timer
-    case timer
-        .Counting(left) -> .Counting(left - 1)
-        .Counting(0)    -> .Ringing
-        .Ringing        -> .Ringing
+// The phase one tick later.
+fn ticked(phase: Phase) -> Phase
+    case phase
+        .Resting(left) -> .Resting(left - 1)
+        .Resting(0)    -> .Fighting
+        .Fighting      -> .Fighting
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a second goes by"
-    assert ticked(.Counting(3)) is .Counting(2)
+test "a tick of rest goes by"
+    assert ticked(.Resting(3)) is .Resting(2)
 end
 
-test "at 0 it rings"
-    assert ticked(.Counting(0)) is .Ringing
+test "at 0 the fight starts"
+    assert ticked(.Resting(0)) is .Fighting
 end
 
-test "a ringing timer keeps ringing"
-    assert ticked(.Ringing) is .Ringing
+test "a fight goes on"
+    assert ticked(.Fighting) is .Fighting
 end
 ```
 
 ```nomi-hint
-Arms are tried from the top. Which arm does .Counting(0) match first?
+Arms are tried from the top. Which arm does .Resting(0) match first?
 ```
 
 ```nomi-hint
-Move the .Counting(0) arm above the .Counting(left) arm.
+Move the .Resting(0) arm above the .Resting(left) arm.
 ```
 
 ```nomi-solution
-// A kitchen timer: counting down the seconds left, or ringing.
-enum Timer
-    Counting Int
-    Ringing
+// Between two waves: resting with some ticks to go, or fighting.
+enum Phase
+    Resting Int
+    Fighting
 end
 
-// The timer one second later.
-fn ticked(timer: Timer) -> Timer
-    case timer
-        .Counting(0)    -> .Ringing
-        .Counting(left) -> .Counting(left - 1)
-        .Ringing        -> .Ringing
+// The phase one tick later.
+fn ticked(phase: Phase) -> Phase
+    case phase
+        .Resting(0)    -> .Fighting
+        .Resting(left) -> .Resting(left - 1)
+        .Fighting      -> .Fighting
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a second goes by"
-    assert ticked(.Counting(3)) is .Counting(2)
+test "a tick of rest goes by"
+    assert ticked(.Resting(3)) is .Resting(2)
 end
 
-test "at 0 it rings"
-    assert ticked(.Counting(0)) is .Ringing
+test "at 0 the fight starts"
+    assert ticked(.Resting(0)) is .Fighting
 end
 
-test "a ringing timer keeps ringing"
-    assert ticked(.Ringing) is .Ringing
+test "a fight goes on"
+    assert ticked(.Fighting) is .Fighting
 end
 ```
 
-### Today or tomorrow
+### The next wave
 
-`due` should say when a parcel arrives: "today", "tomorrow", or "in 4
-days". For one day it says "in 1 days". Add an arm until all three tests
-pass.
+`starts` should say when the next wave starts: "Now", "In 1 second", or
+"In 4 seconds". For one second it says "In 1 seconds". Add an arm until
+all three tests pass.
 
 ```nomi-run lesson
-// When a parcel arrives, in words.
-fn due(days: Int) -> String
-    case days
-        0 -> "today"
-        _ -> "in ${days} days"
+// When the next wave starts, in words.
+fn starts(seconds: Int) -> String
+    case seconds
+        0 -> "Now"
+        _ -> "In ${seconds} seconds"
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "today"
-    assert due(0) == "today"
+test "now"
+    assert starts(0) == "Now"
 end
 
-test "tomorrow"
-    assert due(1) == "tomorrow"
+test "one second"
+    assert starts(1) == "In 1 second"
 end
 
 test "later"
-    assert due(4) == "in 4 days"
+    assert starts(4) == "In 4 seconds"
 end
 ```
 
@@ -8651,43 +8527,44 @@ A number in a pattern matches only that number, as 0 does here.
 ```
 
 ```nomi-hint
-Add 1 -> "tomorrow" below the arm for 0. It must be above _, since _ takes every number.
+Add 1 -> "In 1 second" below the arm for 0. It must be above _, since _ takes every number.
 ```
 
 ```nomi-solution
-// When a parcel arrives, in words.
-fn due(days: Int) -> String
-    case days
-        0 -> "today"
-        1 -> "tomorrow"
-        _ -> "in ${days} days"
+// When the next wave starts, in words.
+fn starts(seconds: Int) -> String
+    case seconds
+        0 -> "Now"
+        1 -> "In 1 second"
+        _ -> "In ${seconds} seconds"
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "today"
-    assert due(0) == "today"
+test "now"
+    assert starts(0) == "Now"
 end
 
-test "tomorrow"
-    assert due(1) == "tomorrow"
+test "one second"
+    assert starts(1) == "In 1 second"
 end
 
 test "later"
-    assert due(4) == "in 4 days"
+    assert starts(4) == "In 4 seconds"
 end
 ```
 
 ## What you learned
 
+The enemies come in waves now, each harder than the last, with a rest
+between them and a bar that empties as a wave goes by.
+
 - A kind of an enum can carry a value: `Resting Int` is a rest with a
-  number of ticks. `Some` is a kind like that.
-- A kind that carries a value is written with it in round brackets:
-  `.Resting(180)`.
+  number of ticks, written `.Resting(180)`. `Some` is a kind like that.
 - In a `case`, `.Playing(fight)` matches the kind and names the value it
   carries, for the arm to use.
-- A number in a pattern, as in `.Resting(0)`, matches only that number.
-  Put it above the arm that takes any number.
+- A number in a pattern, as in `.Resting(0)` or the `1` in `sharks_at`,
+  matches only that number. Put it above the arm that takes any number.
 - `_` matches anything and names nothing. An arm that is only `_` takes
   whatever the arms above it did not.
 - A `case` with nothing after it has a question in each arm and ends with

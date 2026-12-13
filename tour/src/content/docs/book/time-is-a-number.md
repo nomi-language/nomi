@@ -3,7 +3,10 @@ title: "8. Time is a number"
 description: "Learn Programming with Nomi, chapter 8: make the narwhal swim by drawing it again and again from a number that grows."
 ---
 
-Part 1 drew pictures that stand still. In this part they move.
+Part 1 drew pictures that stand still. In this part they move. Chapters
+8 to 12 teach the narwhal to move in a side view of the sea. The game,
+from chapter 13, keeps the narwhal and its moving parts and starts a new
+scene.
 
 Start with the program below. It is the scene at the end of
 [chapter 7](/book/functions-that-use-functions/#a-scene-of-your-own)
@@ -150,17 +153,15 @@ it takes a number and works out the place from it. The number is called
 
 A place on the canvas is a `Float`, and Nomi does not turn an `Int` into
 one for you. `Int.to_float(tick)` gives the Float with the same value.
-`narwhal` names it `time` and uses it to place itself:
-`picture.move(time - 200, 30)`.
+`Int` is a type every program has, and a type's own functions come with
+it, so `Int.to_float` needs no import. `narwhal` names the Float `time`
+and uses it to place itself: `picture.move(time - 200, 30)`.
 
-Nomi is strict about this on purpose. The two kinds of number do not
-behave the same. For example, `7 / 2` is 3 and `7.0 / 2` is 3.5. If
-Nomi changed one into the other without saying so, you would have to work
-out which kind you had before you could trust an answer. As it is, the
-change is written in your program, on the line where it happens:
-`Int.to_float(tick)`. A number of the
-wrong kind is an error before the program runs, with the line it is on,
-and not a picture that comes out a little wrong.
+Nomi is strict about this on purpose. The two kinds of number behave
+differently: `7 / 2` is 3 and `7.0 / 2` is 3.5. So the change is written
+in your program, on the line where it happens, and a number of the wrong
+kind is an error before the program runs, not a picture that comes out a
+little wrong.
 
 Change `narwhal` to this:
 
@@ -273,10 +274,10 @@ fn sand() -> picture.Picture
 end
 ```
 
-Press the lines under **Your program** and your program opens at this
+Press the lines under **Your program** to open your program at this
 step, with everything you have typed in it. Every step has them. If your
-program stops working at any step, press **Reset to this step** above
-it, and then **Are you sure?**: your program becomes the one that step
+program stops working at any step, press **Reset to this step** there,
+then **Are you sure?**, and your program becomes the one that step
 should leave.
 
 Press **Run**. The picture is the one you started with, because 0 - 200
@@ -299,9 +300,8 @@ would swim across the sea.
 a number. It calls that function with 0 and shows the picture, then with
 1, then with 2, and keeps going for as long as the animation plays.
 
-Each of those turns is called a **tick**. The clock on these pages ticks
-60 times a second, and the ticks are counted from 0. Other systems pick
-other speeds: 60 is this one's choice.
+Each of those calls is one **tick**. The clock on these pages ticks 60
+times a second, and the ticks are counted from 0.
 
 The function to hand over makes the whole picture from a tick. Add it
 below `main`:
@@ -426,15 +426,14 @@ Press **Run**, and the narwhal swims across the sea from the left edge.
 Its head reaches the right edge at tick 400, a little under seven seconds
 after the start.
 
-Once the picture moves, its Run button becomes a **Pause** button. Press
-it to hold the narwhal where it is, and press **Play** to let it go on.
-Beside the button is the number of the tick on the screen, and a slider.
-Drag the slider to see the narwhal at any moment, earlier or later.
+While the narwhal swims, the button reads **Pause**, which holds it, and
+then **Play**, which lets it go on. Beside the button are the tick on the
+screen and a slider, which shows the narwhal at any moment.
 
-The program never moves a picture. It draws a new picture many times a
-second, and each one has the narwhal a little further along. Seen one
-after another, the pictures look like one narwhal swimming. A film works
-the same way.
+The program never moves a picture. It draws a new one many times a
+second, each with the narwhal a little further along. Seen one
+after another, the pictures look like one narwhal swimming. A movie
+works the same way.
 
 Each of those pictures is called a **frame**. Each call of `scene` makes
 one frame, so these programs show 60 frames per second, or 60 FPS.
@@ -445,21 +444,27 @@ Make these changes to your program in the `narwhal` function, and press
 **Play** after each.
 
 1. Change `time - 200` to `time`. The narwhal starts in the middle and
-   leaves on the right twice as soon.
-2. Change `time` back to `time - 200`, and change `picture.scale(300%)`
-   to `picture.scale(time / 100)`. The narwhal starts as nothing and
-   grows. Then change it back.
+   leaves on the right twice as soon. Then change it back.
+2. `300%` is another way to write the Float 3.0, so `scale` also takes a
+   number worked out. Change `picture.scale(300%)` to
+   `picture.scale(time / 100)`. The narwhal starts as nothing and grows:
+   at tick 100 it is its own size, and at tick 300 as big as before.
+   Then change it back.
+
+## A tail that turns
 
 A part of the narwhal can depend on the tick too. Make the tail turn.
 
 `picture.turn(Angle.degrees(90))` turns a picture a quarter turn
-counterclockwise, around its own 0, 0. So a part that should swing from its base is drawn with its
+counterclockwise, the opposite way to a clock's hands, around its own
+0, 0. `Angle.degrees(90)` is an angle of 90 degrees. So a part that should swing from its base is drawn with its
 base at 0, 0, turned, and then moved into place. The new `tail` has its
 points rewritten so that its base is at 0, 0. It turns 3 degrees for each
 tick, and then moves to -22, 2.5, where it joins the body.
 
 Change `tail` to this, in `narwhal` change `tail()` to `tail(tick)`, and
-add the line `std::angle.Angle` under `import`:
+add the line `std::angle.Angle` under `import`, which brings in `Angle`
+from the library `std::angle`:
 
 ```nomi
 fn tail(tick: Int) -> picture.Picture
@@ -566,13 +571,11 @@ end
 Press **Play**. The tail turns at its base as the narwhal swims.
 
 Any number in a picture can come from the tick: a place, a size, a turn.
-Whatever depends on it changes as time passes.
 
 ## Predict it
 
 When a picture moves, it helps to ask where it will be at one moment.
-`dbg`, from [chapter 5](/book/names/#looking-at-a-value), answers that:
-it prints a value, with the line it is on.
+`dbg`, from [chapter 5](/book/names/#looking-at-a-value), answers that.
 
 This program draws nothing, and no clock runs in it. `main` calls
 `narwhal_x` three times, as `canvas.animate` would at ticks 0, 60 and
@@ -606,10 +609,8 @@ value.
 
 ## Look at a value as it changes
 
-In [chapter 5](/book/names/#looking-at-a-value) you used `dbg` to look at
-a value while a program ran. You can use it in an animation too. It prints
-the value again at every tick, and the page shows the one for the tick on
-the screen. The program below is your program from the last step. Follow
+`dbg` works in an animation too. It prints the value again at every
+tick, and the page shows the one for the tick on the screen. The program below is your program from the last step. Follow
 these steps.
 
 1. In `narwhal`, add a line above `[tail(tick), tusk(), body(), eye()]`:
@@ -820,9 +821,9 @@ drag the slider to the moment it goes wrong.
 
 ## Your turn
 
-Each of these programs has a goal picture that moves. **Play** runs the goal
-and yours side by side, tick by tick; pause, or drag the slider, to compare
-them at any tick. Change the program until yours moves the same way.
+Each of these programs has a goal picture that moves. **Play** runs the
+goal and yours side by side, and the slider compares them at any tick.
+Change the program until yours moves the same way.
 
 ### A tail that turns the wrong way
 
@@ -898,7 +899,7 @@ Restore
 -->
 
 ```nomi-hint
-The turn must grow as the tick grows. In 0 - time * 3 it shrinks, so the tail turns clockwise. The tail function under "Change it" has the one you need.
+The turn must grow as the tick grows. In 0 - time * 3 it shrinks, so the tail turns clockwise. The tail function under "A tail that turns" has the one you need.
 ```
 
 ```nomi-solution

@@ -5,9 +5,8 @@ description: "Learn Programming with Nomi, chapter 30: read the game's numbers f
 
 The narwhal's hearts, speed and range are numbers written in the code. In
 this chapter they move to a file, `tusk.txt`, which a player can change
-without reading any code. A file comes from outside the program, and
-anything can be in it. So reading it gives a `Result`, and each way the
-file can be wrong gets a name.
+without reading any code. Anything can be in a file, so reading it gives
+a `Result`, and each way the file can be wrong gets a name.
 
 Start with the game you finished in chapter 29, with one more tab,
 `settings.nomi`, which holds only its first line for now. Press **Play**,
@@ -1974,7 +1973,7 @@ use them when there is no file, and when the file is wrong.
 
 `Narwhal.new` takes its numbers from the settings. In `narwhal.nomi`, add
 `settings.Settings` to the import. Change the first line of `new`, and
-three of its parts:
+three of its fields:
 
 ```nomi
     fn new(settings: Settings) -> Narwhal
@@ -1986,9 +1985,8 @@ three of its parts:
             range:  settings.range,
 ```
 
-The game keeps its settings, so that the run after a game over starts
-with the same ones. In `main.nomi`, add `settings.Settings` to the
-import. `Game` gets a `settings` part, and `fresh` takes the settings to
+The game keeps its settings for the run after a game over. In `main.nomi`, add `settings.Settings` to the
+import. `Game` gets a `settings` field, and `fresh` takes the settings to
 start with:
 
 ```nomi
@@ -2021,13 +2019,11 @@ end
 `.Over` arm of `step` starts a new run with
 `fresh(game.settings, game.runs)`.
 
-Every test that builds a narwhal changes with it. The tests in
-`narwhal.nomi`, `enemies.nomi`, `fight.nomi` and `shop.nomi` call
-`Narwhal.new()`; each of those calls becomes
-`Narwhal.new(Settings.built_in())`. So the tests check the narwhal with
-the built-in numbers, whatever a player writes in `tusk.txt`.
-`enemies.nomi`, `fight.nomi` and `shop.nomi` import `settings.Settings`
-too. Nomi points at each call you miss.
+In the tests of `narwhal.nomi`, `enemies.nomi`, `fight.nomi` and
+`shop.nomi`, each `Narwhal.new()` becomes
+`Narwhal.new(Settings.built_in())`, so the tests use the built-in
+numbers whatever `tusk.txt` says. The last three files import
+`settings.Settings` too. Nomi points at each call you miss.
 
 <!-- edit here -->
 
@@ -3648,18 +3644,15 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 
-Press **Play**. The game is the same as before, and its numbers are in
-one place.
+Press **Play**. The game plays as before.
 
 ## Reading a file
 
 ### Outside the program
 
-Nomi checks your code before it runs. A misspelled name or a missing
-`end` stops the program before it starts, and you fix it. A file is
-different. It is read while the program runs, and a player may have typed
-anything in it, or deleted it. Nothing checked it first. So reading a
-file can fail, and `fs.read_text` hands back a `Result`, as `Shop.buy`
+Nomi checks your code before it runs. A file is read while the program
+runs, and a player may have typed anything in it, or deleted it. So
+reading a file can fail, and `fs.read_text` hands back a `Result`, as `Shop.buy`
 does: `Ok` with the file's text, or `Err` with what went wrong.
 
 This program has a file of its own, in its second tab, `tusk.txt`:
@@ -3701,10 +3694,9 @@ dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
 - `String.lines` cuts a text into its lines, as `String.words` cuts it
   into words. The ends of the lines are gone.
 
-`lines_of` has a flaw. When the file cannot be read, it hands back no
-lines, and nobody learns why. A missing file and an empty one look the
-same. The game will do better: each way the file can be wrong gets a
-name, and the player sees it.
+`lines_of` has a flaw: a missing file and an empty one both give no
+lines, and nobody learns why. The game will give each way the file can
+be wrong a name.
 
 ### A line, cut in two
 
@@ -3739,8 +3731,7 @@ dbg line 6: described("speed is 1.5") = "not a name and a number"
 
 The arms of this `case` are **list patterns**. `[]` matches a list with
 no items. `[name, text]` matches a list of exactly two items and names
-them, the first `name` and the second `text`. A list of one item, or of
-three, matches neither, so it goes to `_`. A list pattern can hold a
+them. Any other list goes to `_`. A list pattern can hold a
 value too: `["speed", text]` matches only two words whose first is
 `speed`.
 
@@ -3773,8 +3764,7 @@ end
 
 `NoSuchSetting` carries the name the game does not know, such as `sped`.
 The two kinds about a line carry the line. `words` uses what each kind
-carries, so the player reads which line is wrong, and does not have to
-guess.
+carries, so the player reads which line is wrong.
 
 ### One line
 
@@ -3796,10 +3786,9 @@ fn hearts(text: String, line: String) -> Result<Int, Problem>
 end
 ```
 
-`hearts` puts `try` in front of the step, as `Shop.buy` does. With a
-number, `try` takes it out of its `Ok`. With a problem, `hearts` hands
-that `Err` back at once, and the last line does not run. A count below 1
-is a problem of its own.
+`hearts` puts `try` in front of the step, as `Shop.buy` does: a problem
+goes back at once, and the last line does not run. A count below 1 is a
+problem of its own.
 
 Now `changed`, which applies one line to the settings. Add it to
 `Settings`, below `built_in`:
@@ -3818,8 +3807,6 @@ Now `changed`, which applies one line to the settings. Add it to
         end
     end
 ```
-
-A `case` tries its arms from the top and uses the first that matches.
 
 - `[]` is an empty line. It changes nothing, so a player may leave blank
   lines in the file.
@@ -5498,8 +5485,8 @@ from the settings the line before it left. `Iter.reduce_ok` does this.
 It starts from a value and calls a function with that value and the
 first item, then with the answer and the second item, and so on to the
 end. The function hands back a `Result`, and `reduce_ok` stops at the
-first `Err` and hands it back, so the lines after a problem are never
-read. With no problem, it hands back the last answer in an `Ok`.
+first `Err` and hands it back. With no problem, it hands back the last
+answer in an `Ok`.
 
 Add `import std::fs` under the first line of `settings.nomi`, and add
 `load` and `read` to `Settings`, below `built_in`:
@@ -5525,10 +5512,9 @@ Add `import std::fs` under the first line of `settings.nomi`, and add
 - `read` starts from the built-in settings, and each line changes them.
   A file that names only `hearts` leaves the speed and range as they
   were.
-- `load` reads the file. With its text, the answer is what `read` hands
-  back. Without, it is `.NoFile`. The `Err` from `fs.read_text` says
-  more, but the player needs only to know that the game found no
-  `tusk.txt`.
+- `load` reads the file and hands its text to `read`. Without a file,
+  the answer is `.NoFile`: the player needs only to know that the game
+  found no `tusk.txt`.
 
 The tests go at the end of `settings.nomi`. They hand `read` a text in
 place of a file, so they need no file at all:
@@ -5559,8 +5545,8 @@ end
 ```
 
 `\n` in a text is the end of a line, so the first test's text has three
-lines, the second of them empty. The last test has two bad lines, and
-the problem is the first one's.
+lines, the second empty. In the last test, the problem is the first bad
+line's.
 
 <!-- edit here -->
 
@@ -7267,11 +7253,10 @@ Press **Play**. In the output, the four new tests pass.
 
 ## When the file is wrong
 
-`main` decides what a problem means for the game. It could hand the
-problem on with `try` too, but nothing is above `main` to handle it: the
-program would stop with an error, and nobody would play. A wrong file
-should not cost the player the game. So `main` handles the `Err`: it
-prints the problem in words and plays with the built-in numbers.
+`main` decides what a problem means for the game. It could pass the
+problem up with `try`, but nothing is above `main`: the program would
+stop with an error, and nobody would play. So `main` handles the `Err`:
+it prints the problem in words and plays with the built-in numbers.
 
 In `main.nomi`, add `std::io` to the import, and change
 `settings.Settings` to `settings.{Problem, Settings}`. Change `main` to
@@ -11084,75 +11069,12 @@ Make these changes to `tusk.txt`, the last tab of the game above. Press
 1. Change `hearts 5` to `hearts 9`. Nine hearts sit along the top. Then
    try `hearts 0`. The output says a narwhal needs at least 1 heart, and
    the game plays with five.
-2. Change `speed 1.5` to `speed 40`. The narwhal crosses the arena in a
-   moment, far too fast to steer. No problem is printed: `changed` checks
-   only the problems it names, and 40 is a number. Put back 1.5.
-3. Change `range` to `rnage`. The output names `rnage`, a setting the
+2. Change `range` to `rnage`. The output names `rnage`, a setting the
    game does not have.
-4. Change `speed 1.5` to `speed fast`, and the output names the line.
+3. Change `speed 1.5` to `speed fast`, and the output names the line.
    Then try `speed 1.5 2`, three words, and read a different problem.
-5. Put the file back as it was: `hearts 5`, `speed 1.5` and `range 110`,
+4. Put the file back as it was: `hearts 5`, `speed 1.5` and `range 110`,
    each on a line of its own. This block has no Reset, so type them.
-
-## Away from the game
-
-A file can hold any data. This program adds up the scores in
-`scores.txt`, one to a line, and one line is wrong:
-
-```nomi-run
-// FILE: main.nomi
-import
-    std::fs
-    std::io
-end
-
-enum Problem
-    NoFile
-    NotANumber String
-
-    fn words(problem: Problem) -> String
-        case problem
-            .NoFile           -> "There is no scores.txt."
-            .NotANumber(line) -> "scores.txt: `${line}` is not a number."
-        end
-    end
-end
-
-fn main()
-    case total("scores.txt")
-        Ok(sum)      -> io.print("The scores add up to ${sum}.")
-        Err(problem) -> io.print(Problem.words(problem))
-    end
-end
-
-// The numbers in the file at `path`, one to a line, added up.
-fn total(path: String) -> Result<Int, Problem>
-    case fs.read_text(path)
-        Ok(text) -> Iter.reduce_ok(String.lines(text), 0, added)
-        Err(_)   -> Err(.NoFile)
-    end
-end
-
-fn added(sum: Int, line: String) -> Result<Int, Problem>
-    score = String.to_int(line) |> try Option.to_result(Problem.NotANumber(line))
-
-    Ok(sum + score)
-end
-
-// FILE: scores.txt
-12
-7
-seven
-30
-```
-<!-- expect
-scores.txt: `seven` is not a number.
--->
-
-`total` is `load` and `read` together, and `added` is a smaller
-`changed`. The adding starts from 0 and stops at `seven`, so 30 is never
-read, and the output names the line. Change `seven` to `7` in
-`scores.txt` and run it again: the scores add up to 56.
 
 ## Predict it
 
@@ -11181,86 +11103,12 @@ dbg line 5: Iter.reduce_ok(["4", "x", "y"], 0, added) = Err("x")
 dbg line 6: Iter.reduce_ok([], 0, added) = Ok(0)
 -->
 
-`String.words` drops the spaces at both ends and between, so the first
-line is `["range", "110"]`. `"110"` is a `Float` too, `Some(110.0)`,
-which is why `range 110` works with no `.0`. `"fast"` is not a number, so
-it is `None`. The fourth line stops at `"x"`: the answer is `Err("x")`,
-and `"y"` is never looked at. An empty list has no line to go wrong, so
-the last is `Ok(0)`, the value it started from.
+`String.words` drops the spaces at both ends and between. `"110"` is a
+`Float` too, which is why `range 110` works with no `.0`. The fourth line
+stops at `"x"`, and `"y"` is never looked at. An empty list has no line
+to go wrong, so the last is `Ok(0)`, the value it started from.
 
 ## Your turn
-
-### A name and a number
-
-`number` should take the number from a line such as `lives 3`: a name,
-then a number. Its list pattern has the wrong shape. Fix it until all
-three tests pass.
-
-```nomi-run lesson
-enum Problem
-    NotTwoWords
-    NotANumber String
-end
-
-// The number at the end of a line such as `lives 3`: a name, then a number.
-fn number(line: String) -> Result<Int, Problem>
-    case String.words(line)
-        [text] -> String.to_int(text) |> Option.to_result(Problem.NotANumber(text))
-        _      -> Err(.NotTwoWords)
-    end
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the number after the name"
-    assert number("lives 3") == Ok(3)
-end
-
-test "a word where the number goes is named"
-    assert number("lives three") == Err(.NotANumber("three"))
-end
-
-test "a line needs two words"
-    assert number("3") == Err(.NotTwoWords)
-    assert number("lives 3 4") == Err(.NotTwoWords)
-end
-```
-
-```nomi-hint
-[text] matches a list of one word. A line such as lives 3 is two words.
-```
-
-```nomi-hint
-Match two words and leave out the first: [_, text].
-```
-
-```nomi-solution
-enum Problem
-    NotTwoWords
-    NotANumber String
-end
-
-// The number at the end of a line such as `lives 3`: a name, then a number.
-fn number(line: String) -> Result<Int, Problem>
-    case String.words(line)
-        [_, text] -> String.to_int(text) |> Option.to_result(Problem.NotANumber(text))
-        _         -> Err(.NotTwoWords)
-    end
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the number after the name"
-    assert number("lives 3") == Ok(3)
-end
-
-test "a word where the number goes is named"
-    assert number("lives three") == Err(.NotANumber("three"))
-end
-
-test "a line needs two words"
-    assert number("3") == Err(.NotTwoWords)
-    assert number("lives 3 4") == Err(.NotTwoWords)
-end
-```
 
 ### Stop at the first
 
@@ -11332,11 +11180,11 @@ test "the first line that is not a number is named"
 end
 ```
 
-### A setting it does not have
+### Prices from a file
 
-`changed` applies one line of an alarm clock's file, such as `hour 7`. A
-line such as `second 5` should be named as a setting the alarm does not
-have. This one calls it a line that is not a name and a number. Fix it
+`changed` applies one line of the shop's price file, such as `shell 6`.
+A line such as `anchor 5` should be named as a thing the shop does not
+sell. This one calls it a line that is not a name and a number. Fix it
 until all three tests pass.
 
 ```nomi-run lesson
@@ -11346,47 +11194,47 @@ enum Problem
     NotANumber String
 end
 
-struct Alarm
-    hour:   Int
-    minute: Int
+struct Prices
+    shell:    Int
+    flippers: Int
 end
 
 fn number(text: String, line: String) -> Result<Int, Problem>
     String.to_int(text) |> Option.to_result(Problem.NotANumber(line))
 end
 
-// One line of the alarm's file, such as `hour 7`, applied to the alarm.
-fn changed(alarm: Alarm, line: String) -> Result<Alarm, Problem>
+// One line of the price file, such as `shell 6`, applied to the prices.
+fn changed(prices: Prices, line: String) -> Result<Prices, Problem>
     case String.words(line)
-        ["hour", text]   -> Ok({..alarm, hour: try number(text, line)})
-        ["minute", text] -> Ok({..alarm, minute: try number(text, line)})
-        _                -> Err(.NotANameAndANumber(line))
+        ["shell", text]    -> Ok({..prices, shell: try number(text, line)})
+        ["flippers", text] -> Ok({..prices, flippers: try number(text, line)})
+        _                  -> Err(.NotANameAndANumber(line))
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a line changes its setting"
-    seven = Alarm{hour: 7, minute: 0}
+test "a line changes its price"
+    usual = Prices{shell: 6, flippers: 8}
 
-    assert changed(seven, "minute 30") == Ok(Alarm{hour: 7, minute: 30})
-    assert changed(seven, "hour 6") == Ok(Alarm{hour: 6, minute: 0})
+    assert changed(usual, "flippers 9") == Ok(Prices{shell: 6, flippers: 9})
+    assert changed(usual, "shell 5") == Ok(Prices{shell: 5, flippers: 8})
 end
 
-test "a setting the alarm does not have is named"
-    assert changed(Alarm{hour: 7, minute: 0}, "second 5") == Err(.NoSuchSetting("second"))
+test "a thing the shop does not sell is named"
+    assert changed(Prices{shell: 6, flippers: 8}, "anchor 5") == Err(.NoSuchSetting("anchor"))
 end
 
 test "a line that is not a name and a number is named"
-    assert changed(Alarm{hour: 7, minute: 0}, "hour 7 30") == Err(.NotANameAndANumber("hour 7 30"))
+    assert changed(Prices{shell: 6, flippers: 8}, "shell") == Err(.NotANameAndANumber("shell"))
 end
 ```
 
 ```nomi-hint
-Add an arm for two words whose first word is neither hour nor minute.
+Add an arm for two words whose first word is neither shell nor flippers.
 ```
 
 ```nomi-hint
-Put [name, _] -> Err(.NoSuchSetting(name)) after the minute arm and before _.
+Put [name, _] -> Err(.NoSuchSetting(name)) after the flippers arm and before _.
 ```
 
 ```nomi-solution
@@ -11396,43 +11244,47 @@ enum Problem
     NotANumber String
 end
 
-struct Alarm
-    hour:   Int
-    minute: Int
+struct Prices
+    shell:    Int
+    flippers: Int
 end
 
 fn number(text: String, line: String) -> Result<Int, Problem>
     String.to_int(text) |> Option.to_result(Problem.NotANumber(line))
 end
 
-// One line of the alarm's file, such as `hour 7`, applied to the alarm.
-fn changed(alarm: Alarm, line: String) -> Result<Alarm, Problem>
+// One line of the price file, such as `shell 6`, applied to the prices.
+fn changed(prices: Prices, line: String) -> Result<Prices, Problem>
     case String.words(line)
-        ["hour", text]   -> Ok({..alarm, hour: try number(text, line)})
-        ["minute", text] -> Ok({..alarm, minute: try number(text, line)})
-        [name, _]        -> Err(.NoSuchSetting(name))
-        _                -> Err(.NotANameAndANumber(line))
+        ["shell", text]    -> Ok({..prices, shell: try number(text, line)})
+        ["flippers", text] -> Ok({..prices, flippers: try number(text, line)})
+        [name, _]          -> Err(.NoSuchSetting(name))
+        _                  -> Err(.NotANameAndANumber(line))
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a line changes its setting"
-    seven = Alarm{hour: 7, minute: 0}
+test "a line changes its price"
+    usual = Prices{shell: 6, flippers: 8}
 
-    assert changed(seven, "minute 30") == Ok(Alarm{hour: 7, minute: 30})
-    assert changed(seven, "hour 6") == Ok(Alarm{hour: 6, minute: 0})
+    assert changed(usual, "flippers 9") == Ok(Prices{shell: 6, flippers: 9})
+    assert changed(usual, "shell 5") == Ok(Prices{shell: 5, flippers: 8})
 end
 
-test "a setting the alarm does not have is named"
-    assert changed(Alarm{hour: 7, minute: 0}, "second 5") == Err(.NoSuchSetting("second"))
+test "a thing the shop does not sell is named"
+    assert changed(Prices{shell: 6, flippers: 8}, "anchor 5") == Err(.NoSuchSetting("anchor"))
 end
 
 test "a line that is not a name and a number is named"
-    assert changed(Alarm{hour: 7, minute: 0}, "hour 7 30") == Err(.NotANameAndANumber("hour 7 30"))
+    assert changed(Prices{shell: 6, flippers: 8}, "shell") == Err(.NotANameAndANumber("shell"))
 end
 ```
 
 ## What you learned
+
+The game reads its numbers from `tusk.txt` when it has one, and says
+what is wrong with a file it cannot use. Your copy has no `tusk.txt`, so
+it plays with the built-in numbers.
 
 - Your code is checked before it runs, and a file is not. Reading a file
   can fail, so `fs.read_text` hands back a `Result`.
@@ -11443,8 +11295,7 @@ end
   `speed`.
 - `String.to_int` and `String.to_float` give an `Option`, and
   `Option.to_result` turns its `None` into a named problem.
-- An enum of problems gives each way the input can be wrong a name, and
-  a function on it gives each one words.
+- An enum of problems gives each way the input can be wrong a name.
 - `Iter.reduce_ok` goes through a list with a function that may fail,
   and stops at the first `Err`.
 - `main` handles the `Err`: it tells the player and goes on with numbers

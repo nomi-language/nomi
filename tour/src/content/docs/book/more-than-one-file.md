@@ -7,7 +7,8 @@ The last program of [chapter 13](/book/a-thing-with-parts/) is about 120
 lines, and only the dozen lines of `scene` say where the narwhal swims.
 The rest say what a narwhal is and how to draw it. As a program grows, it
 gets harder to find the part you are working on. In this chapter you tidy
-that program, four times, and it keeps doing what it did.
+that program, four times, and it keeps doing what it did. The game looks
+the same at the end; the code is easier to work on.
 
 ## A better name
 
@@ -577,7 +578,7 @@ says what the file holds.
 
 ### Using a module
 
-`main.nomi` begins with `import`, as every program in this book has. The
+`main.nomi` begins with `import`, as every program that draws has. The
 new line there is `narwhal`. It brings in the file `narwhal.nomi`, named
 without its ending, the same way `std::picture` brings in a module that
 comes with Nomi.
@@ -944,44 +945,45 @@ of this book writes programs this way.
 
 ## Predict it
 
-This program draws nothing. It has a type, `Box`, with two functions of
-its own inside `struct Box`. Decide the four numbers, then press **Show me**.
+This program draws nothing. It has a type, `Place`, a point in the arena,
+with two functions of its own inside `struct Place`. Decide the four
+values, then press **Show me**.
 
 ```nomi-run predict
-struct Box
-    width:  Float
-    height: Float
+struct Place
+    x: Float
+    y: Float
 
-    fn area(box: Box) -> Float
-        box.width * box.height
+    fn moved(place: Place, across: Float) -> Place
+        {..place, x: place.x + across}
     end
 
-    fn doubled(box: Box) -> Box
-        {..box, width: box.width * 2}
+    fn right_of_middle?(place: Place) -> Bool
+        place.x > 0
     end
 end
 
 fn main()
-    small = Box{width: 3, height: 4}
-    wide = Box.doubled(small)
+    start = Place{x: -30, y: 40}
+    later = Place.moved(start, 50)
 
-    dbg Box.area(small)
-    dbg Box.area(wide)
-    dbg wide.width
-    dbg small.width
+    dbg Place.right_of_middle?(start)
+    dbg Place.right_of_middle?(later)
+    dbg later.x
+    dbg start.x
 end
 ```
 <!-- expect
-dbg line 18: Box.area(small) = 12.0
-dbg line 19: Box.area(wide) = 24.0
-dbg line 20: wide.width = 6.0
-dbg line 21: small.width = 3.0
+dbg line 18: Place.right_of_middle?(start) = False
+dbg line 19: Place.right_of_middle?(later) = True
+dbg line 20: later.x = 20.0
+dbg line 21: start.x = -30.0
 -->
 
-The answers are 12.0, 24.0, 6.0 and 3.0. `Box.area(small)` is 3 times 4.
-`Box.doubled(small)` hands back a copy twice as wide, so `wide` is 6 by 4
-and its area is 24. `small` is still 3 wide: a changed copy leaves the
-first value as it was.
+The answers are `False`, `True`, 20.0 and -30.0. `start` is left of the
+middle. `Place.moved(start, 50)` hands back a copy 50 further right, so
+`later` is at 20, right of the middle. `start` is still at -30: a changed
+copy leaves the first value as it was.
 
 ## What goes where
 
@@ -999,16 +1001,8 @@ help.
 - Do not split too early. A program of 20 lines is easier to read in one
   file.
 
-Naming things is one of the hardest parts of programming. As a program
-changes, a name that fit stops fitting, and the code is refactored again.
-Often there is no right answer, for a name or for where a piece of code
-goes, only one that reads more clearly than another.
-
-`Narwhal.draw` is named for what it does and `floor` for what it hands
-back. Some programmers would name both the same way. That is a matter of
-taste.
-
-Do not let questions like these stop you. Build the thing first, with
+Often there is no one right name, or one right place for a piece of
+code. Do not let questions like these stop you. Build the thing first, with
 the names that come to mind. A program that works can be refactored
 later.
 

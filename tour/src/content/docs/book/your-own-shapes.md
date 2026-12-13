@@ -200,7 +200,8 @@ Restore
 
 With 0 the crab stood in the middle of the canvas. With 120 it stands 120
 to the right. The number you changed is the function's **input**, and the
-function uses it to decide where the crab goes.
+function uses it to decide where the crab goes. Nomi's messages call an
+input an argument.
 
 ### The first line
 
@@ -209,13 +210,13 @@ The first line of the function says what it is:
 - `fn` starts a function, and the `end` at the bottom closes it.
 - `crab` is its name. You choose it, as you choose the name in a binding.
 - `(x: Float)` is its input. Each time the function is used it is given a
-  value, which has the name `x` inside the function. `Float` says the
-  value must be a number, and it may have a decimal point, like `2.5`. The
-  name is `x` because the value is how far across the crab stands, the x
+  value, which has the name `x` inside the function, and `Float` is its
+  type. The name is `x` because the value is how far across the crab stands, the x
   of [chapter 2](/book/color-and-place/#places-on-the-canvas). Any name
-  would work, and you could call it `across`.
+  would work.
 - `-> picture.Picture` is the type of its **result**, the value the
-  function hands back. This one hands back a picture.
+  function hands back. This one hands back a picture: `Picture` is the
+  type, and `picture.` says which library it is from.
 
 ### The body and the result
 
@@ -267,8 +268,8 @@ in it.
 The crab is written once. Every call draws it again, so one change in the
 function changes every crab.
 
-A `dbg` inside a function shows what the function was given. That is the
-first thing to look at when a shape lands in the wrong place.
+A `dbg` inside a function shows what the function was given: the first
+thing to check when a shape lands in the wrong place.
 
 ```nomi-run
 import
@@ -604,7 +605,7 @@ Restore
 ## Predict it
 
 This function uses its input twice. Decide how wide and how tall its
-rectangle will be, then press **Show me**.
+bottle will be, then press **Show me**.
 
 ```nomi-run predict
 import
@@ -613,11 +614,11 @@ import
 end
 
 fn main()
-    box(50)
+    bottle(50)
     |> canvas.show()
 end
 
-fn box(size: Float) -> picture.Picture
+fn bottle(size: Float) -> picture.Picture
     picture.rectangle(size, size * 2)
 end
 ```
@@ -627,7 +628,7 @@ Stage{width: 400, height: 300}
 Rectangle{width: 50.0, height: 100.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 -->
 
-The rectangle is 50 wide and 100 tall. The call `box(50)` gives `size` the
+The bottle is 50 wide and 100 tall. The call `bottle(50)` gives `size` the
 value 50, so inside the function `size` is 50 and `size * 2` is 100.
 
 ## Your turn

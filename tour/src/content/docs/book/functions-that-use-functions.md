@@ -400,7 +400,7 @@ Make these changes in the program.
    the top left corner, across the top, down to a point 9 right and back
    along the bottom.
 3. In `shell`, change `polygon` to `curve` and press **Run**. The corners
-   go round: `picture.curve` draws a smooth edge through the same points,
+   become round: `picture.curve` draws a smooth edge through the same points,
    in order.
 
 Every crab in the picture changed, because every crab calls `shell`. A
@@ -2749,18 +2749,19 @@ Restore
 
 ### A narwhal over the crabs
 
-A narwhal is a whale with one long tusk. `narwhal` is built the way
-`crab` is: it calls one function for each part, `tail`, `tusk`, `body`
-and `eye`, and groups what they hand back. The tail and the body are
-curves. The eye is `picture.oval(2.6, 3.2)`, an oval 2.6 wide and 3.2
-tall, centered like a circle. The tusk comes before the body, so the head
-covers its base. `main` makes the narwhal four times as big and moves it
-above the crabs.
+A narwhal is a whale with one long tusk. This one is the narwhal you play
+in Tusk, and the game is named for its tusk. `narwhal` is built the way
+`crab` is, from one function for each part:
 
-The tusk is a thin polygon, `horn`, with five grooves from `groove`. But
-the horn is black and starts in the middle of the body. In `tusk`, fill it
-with `picture.fill(.Rgb((240, 232, 208)))`, then move the whole tusk to
-8, 1, the front of the head.
+- `tail` and `body` are curves.
+- `eye` is `picture.oval(2.6, 3.2)`, an oval 2.6 wide and 3.2 tall.
+- `tusk` is a thin polygon, `horn`, with five grooves from `groove`. It
+  comes before the body, so the head covers its base.
+
+`main` makes the narwhal four times as big and moves it above the crabs.
+The horn is black and starts in the middle of the body. In `tusk`, fill
+it with `picture.fill(.Rgb((240, 232, 208)))`, then move the whole tusk
+to 8, 1, the front of the head.
 
 ```nomi-run lesson
 import
