@@ -18,7 +18,7 @@ const (
 	DifferentFace   = "Some words are in a different kind of font."
 	DifferentWeight = "Some words are a different weight."
 	DifferentSlant  = "Some words slant differently."
-	DifferentAnchor  = "Some words are anchored at a different edge."
+	DifferentAnchor = "Some words are anchored at a different edge."
 )
 
 // Compare answers whether yours is the same stage and steps as goal,
