@@ -16,6 +16,8 @@ type Display interface {
 	// NextInput waits for the next tick and answers the input then, or
 	// false once the display has closed.
 	NextInput() (Input, bool)
+	// Sounding is told what sounds now, in place of what sounded before.
+	Sounding(playing []Playing)
 }
 
 // NoDisplay is how a crossing stops a program whose machine has no display.
@@ -45,7 +47,7 @@ func displayOf(fr *rt.Frame) Display {
 
 // Present is std/canvas/host's `present`: the frame of steps on a stage
 // width by height, handed to the display. The steps are std::picture's,
-// read by the generated adapter (package doc, "How a frame crosses").
+// read by the generated adapter (package doc, "How a frame and a sound cross").
 func Present(fr *rt.Frame, width, height rt.Int, steps []Step) rt.Unit {
 	displayOf(fr).Present(Frame{Stage: Stage{Width: width.Saturated(), Height: height.Saturated()}, Steps: steps})
 	return rt.Unit{}
@@ -61,6 +63,41 @@ func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointe
 	}
 	return true, rt.ListFromGo(in.Keys, func(k string) string { return k }), in.PointerX, in.PointerY, in.PointerDown, in.PointerPressed
 }
+
+// Sounding is std/canvas/host's `sounding`: what sounds now, handed to the
+// display (package doc, "How a frame and a sound cross").
+func Sounding(fr *rt.Frame, playing []Playing) rt.Unit {
+	displayOf(fr).Sounding(playing)
+	return rt.Unit{}
+}
+
+// Playing is std/canvas/host's `Playing`: a sound that sounds, as the tick
+// it began at and its voices. Began is an Int as Nomi holds it, as a
+// Paint's parts are, and a display reads it saturated.
+type Playing struct {
+	Began  rt.Int
+	Voices []Voice
+}
+
+// Voice is std/canvas/host's `Voice`: one of std::sound's voices, its times
+// in seconds on the clock of the sound it is part of.
+type Voice struct {
+	Start, Length float64
+	// Source is "sine", "square", "triangle", "saw" or "noise".
+	Source string
+	// Hertz is a tone's pitch, and 0 for noise. SlideTo is the pitch a tone
+	// slides to across its length, or nil.
+	Hertz   float64
+	SlideTo *float64
+	Volume  float64
+	// Gains is the voice's loudness curves, each its points in order of
+	// time.
+	Gains [][]Gain
+}
+
+// Gain is one point of a loudness curve: std/canvas/host's `(Float,
+// Float)`, the level at a time in seconds.
+type Gain struct{ At, Level float64 }
 
 // Input is std::canvas's `Input`: the keys held and where the pointer is
 // at one tick.
@@ -102,7 +139,7 @@ type Outline struct {
 
 // Op is which of std::picture's `Step` variants a Step is: its tag, the
 // variant's place in the declaration, from 1, as the generated adapter
-// writes it (package doc, "How a frame crosses").
+// writes it (package doc, "How a frame and a sound cross").
 type Op uint8
 
 const (

@@ -156,7 +156,7 @@ func goalLesson(t *testing.T, b doctest.Block, solution, bug *doctest.Block) (go
 	if same, _, _ := stdcanvas.CompareSeen(want, starter); same {
 		return "", "a goal lesson's starter already draws the goal, so the lesson is done before the reader starts"
 	}
-	return doctest.WithFrame("", want.First.Text(), later, false), ""
+	return doctest.WithFrame("", want.First.Text(), later, "", false), ""
 }
 
 // lessonSeen runs a goal lesson's files as cmd/nomi-wasm's nomiRun runs
@@ -190,7 +190,8 @@ func lessonSeen(t *testing.T, code string) (seen stdcanvas.Seen, msg string) {
 // reader presses its button.
 func lessonRecord(t *testing.T, b doctest.Block) string {
 	t.Helper()
-	screen := stdcanvas.NewWatch(stdcanvas.TourScreen(), stdcanvas.TourTicks)
+	rec := stdcanvas.TourScreen()
+	screen := stdcanvas.NewWatch(rec, stdcanvas.TourTicks)
 	src, err := tourpackages.Source(b.Code)
 	if err != nil {
 		t.Fatalf("the tour does not load a lesson's starter:\n%s\n\nerror:\n%s", b.Code, err)
@@ -205,7 +206,7 @@ func lessonRecord(t *testing.T, b doctest.Block) string {
 	if err := p.Run(context.Background(), io.Discard, nil, false); err != nil {
 		t.Fatalf("a lesson's starter that draws runs on its picture's Run, and this one stops:\n%s\n\nerror: %s", b.Code, vmhost.FormatFailure(err))
 	}
-	return withTourFrame(t, b, p, screen, "")
+	return withTourFrame(t, b, p, rec, screen, "")
 }
 
 // checkTestWritingLesson holds a lesson whose reader writes the tests. The
@@ -497,7 +498,7 @@ Move{x: 0.0, y: -100.0}
 Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 `
-	want := doctest.WithFrame("", ship, ship, true)
+	want := doctest.WithFrame("", ship, ship, "", true)
 	if got != want || goal != "" {
 		t.Errorf("the lesson records\n%s\nand its solution\n%s\nwant\n%s\nand nothing", got, goal, want)
 	}
@@ -523,10 +524,10 @@ func TestTourDoctest_AGoalLessonRecordsItsGoal(t *testing.T) {
 	circle := func(r string) string {
 		return "Stage{width: 400, height: 300}\nCircle{radius: " + r + ".0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	}
-	if want := doctest.WithFrame("", circle("30"), "", false); record != want {
+	if want := doctest.WithFrame("", circle("30"), "", "", false); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
-	if want := doctest.WithFrame("", circle("100"), "", false); goal != want {
+	if want := doctest.WithFrame("", circle("100"), "", "", false); goal != want {
 		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
 	}
 }
@@ -576,8 +577,8 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2 - 100, 0))\nend"
 	still := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
-		{"a still", circleProgram("30"), doctest.WithFrame("", still, "", false)},
-		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), false)},
+		{"a still", circleProgram("30"), doctest.WithFrame("", still, "", "", false)},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), "", false)},
 	} {
 		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
 		if len(blocks) != 1 {
@@ -586,6 +587,54 @@ func TestTourDoctest_AnAnimationRecordsItsLaterFrame(t *testing.T) {
 		if got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, ""); got != c.want || failure != "" {
 			t.Errorf("%s records\n%s\nfailing %q; want\n%s", c.name, got, failure, c.want)
 		}
+	}
+}
+
+// soundingAnimation is a program that draws a still circle and sounds
+// what sounds answers for each tick.
+func soundingAnimation(sounds string) string {
+	return "import\n    std::canvas\n    std::duration.Duration\n    std::picture\n    std::pitch.Pitch\n    std::sound\nend\n\n" +
+		"fn main()\n    low = sound.tone(Pitch\"A4\", Duration\"100ms\")\n    high = sound.tone(Pitch\"A5\", Duration\"50ms\", .Square)\n\n" +
+		"    canvas.animate_with_sound(\n        sound: " + sounds + ",\n        fn _ -> picture.circle(10),\n    )\nend"
+}
+
+// A block whose program sounds records, after its frames, each sound it
+// started, in order, with the tick it started at. A sound that goes on
+// sounding is recorded once.
+func TestTourDoctest_ASoundingProgramRecordsTheSoundsItStarted(t *testing.T) {
+	code := soundingAnimation("fn tick -> if tick < 10 then [sound.at(low, 0)] else [sound.at(low, 0), sound.at(high, 10)]")
+	circle := "Stage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
+	sounds := "tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.1, source: \"sine\", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}]}\n" +
+		"tick 10: Playing{began: 10, voices: [Voice{start: 0.0, length: 0.05, source: \"square\", hertz: 880.0, slide_to: None, volume: 1.0, gains: []}]}\n"
+	want := doctest.WithFrame("", circle, circle, sounds, false)
+	blocks := doctest.ExtractBlocks("```nomi-run\n"+code+"\n```\n", "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, "")
+	if got != want || failure != "" {
+		t.Errorf("the program records\n%s\nfailing %q; want\n%s", got, failure, want)
+	}
+	if !strings.Contains(got, "\n"+doctest.SoundsHeading+"\n") {
+		t.Errorf("its record holds no %q line:\n%s", doctest.SoundsHeading, got)
+	}
+}
+
+// A block whose program starts no sound records no sounds line, so its
+// record is the frames alone.
+func TestTourDoctest_ASilentProgramRecordsNoSounds(t *testing.T) {
+	code := soundingAnimation("fn tick -> if tick < 0 then [sound.at(low, tick), sound.at(high, tick)] else []")
+	blocks := doctest.ExtractBlocks("```nomi-run\n"+code+"\n```\n", "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	circle := "Stage{width: 400, height: 300}\nCircle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
+	got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, "")
+	if want := doctest.WithFrame("", circle, circle, "", false); got != want || failure != "" {
+		t.Errorf("the program records\n%s\nfailing %q; want\n%s", got, failure, want)
+	}
+	if slices.Contains(strings.Split(got, "\n"), doctest.SoundsHeading) {
+		t.Errorf("a silent program's record holds a %q line:\n%s", doctest.SoundsHeading, got)
 	}
 }
 
@@ -598,8 +647,8 @@ func TestTourDoctest_AProgramThatReadsItsInputIsRecordedSo(t *testing.T) {
 	animation := "import\n    std::canvas\n    std::picture\nend\n\nfn main()\n    canvas.animate(fn tick -> picture.circle(10) |> picture.move(Int.to_float(tick) * 2 - 100, 0))\nend"
 	circle := "Stage{width: 400, height: 300}\nCircle{radius: 30.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\n"
 	for _, c := range []struct{ name, code, want string }{
-		{"a game", game, doctest.WithFrame("", circle, circle, true)},
-		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), false)},
+		{"a game", game, doctest.WithFrame("", circle, circle, "", true)},
+		{"an animation", animation, doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), "", false)},
 	} {
 		blocks := doctest.ExtractBlocks("```nomi-run\n"+c.code+"\n```\n", "nomi-run")
 		if len(blocks) != 1 {
@@ -628,13 +677,13 @@ func slidAt(x int) string {
 func TestTourDoctest_AGoalThatMovesRecordsItsLaterFrame(t *testing.T) {
 	b, solution, bug := onlyLesson(t, sliding("0", "2"))
 	record, goal := checkTourLesson(t, b, solution, bug)
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), false); record != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), "", false); record != want {
 		t.Errorf("the lesson records\n%s\nwant\n%s", record, want)
 	}
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), false); goal != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(2*stdcanvas.TourTicks-100), "", false); goal != want {
 		t.Errorf("the lesson's goal is\n%s\nwant\n%s", goal, want)
 	}
-	_, first, later, draws, _ := doctest.SplitFrame(strings.Split(strings.TrimRight(goal, "\n"), "\n"))
+	_, first, later, _, draws, _ := doctest.SplitFrame(strings.Split(strings.TrimRight(goal, "\n"), "\n"))
 	if !draws || strings.Join(first, "\n")+"\n" != slidAt(-100) || strings.Join(later, "\n")+"\n" != slidAt(2*stdcanvas.TourTicks-100) {
 		t.Errorf("the goal reads back as %q and %q", first, later)
 	}
@@ -655,7 +704,7 @@ func TestTourDoctest_AMovingGoalLessonIsRefused(t *testing.T) {
 	if refusal != "" {
 		t.Fatalf("its goal runs on, standing still, where its starter starts: refused with %q", refusal)
 	}
-	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), false); goal != want {
+	if want := doctest.WithFrame("", slidAt(-100), slidAt(-100), "", false); goal != want {
 		t.Errorf("the goal is\n%s\nwant\n%s", goal, want)
 	}
 }

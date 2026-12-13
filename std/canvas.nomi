@@ -35,14 +35,23 @@
 //# end
 //# ```
 //#
-//# `show` and `next_input`, and so `run` and `animate`, need a screen to
-//# draw on, which only a program running in a browser has. Anywhere else
-//# they stop the program.
+//# `sounding` does for sound what `show` does for a picture: it says what
+//# sounds now, in place of what sounded before. Each sound is a
+//# `std::sound` `Playing`, a sound and the tick it began at, counted as
+//# `run` counts its ticks. `run_with_sound` and `animate_with_sound` are
+//# `run` and `animate` with one more function, which answers what sounds
+//# in a state.
+//#
+//# `show`, `sounding` and `next_input`, and so `run` and `animate`, need a
+//# screen to draw on, which only a program running in a browser has.
+//# Anywhere else they stop the program. A test of what a state sounds
+//# calls none of them.
 
 import
     bool.Bool.{self, False}
     canvas::host
     debug.Debug
+    duration.Duration
     equatable.Equatable
     float.Float
     hashable.Hashable
@@ -52,7 +61,9 @@ import
     maps.Map
     option.Option.{self, None, Some}
     picture.{Picture, steps}
+    pitch.Pitch
     sets.Set
+    sound.{Breakpoint, Playing, Voice, Wave, after, at, fading, mix, noise, slide, tone, voices}
     strings.String
 end
 
@@ -318,6 +329,17 @@ pub fn show(picture: Picture, stage: Stage = Stage{width: 400, height: 300})
     host.present(stage.width, stage.height, steps(picture))
 end
 
+/// Says what sounds now, in place of what sounded before, as `show` does
+/// for a picture. Each `Playing` is a sound and the tick it began at:
+/// `run` shows its first frame at tick 0, and each input after it is one
+/// tick more. A playing with the sound and the tick of one sounding before
+/// is that sound, still going, so a list that keeps it lets it play on and
+/// a list that leaves it out stops it. A sound that has played to its end
+/// is done, whether the list keeps it or not.
+pub fn sounding(playing: List<Playing>)
+    playing |> Iter.map(crossing) |> Iter.to_list() |> host.sounding()
+end
+
 /// Waits for the next tick and answers the input at that moment, or `None`
 /// once the screen has closed: the reader pressed Stop or left the page.
 pub fn next_input() -> Option<Input>
@@ -362,14 +384,58 @@ pub fn run<S>(
     stage:  Stage = Stage{width: 400, height: 300},
     view:   (S) -> Picture,
 )
+    run_with_sound(start, update, fn _ -> [], stage, view)
+end
+
+/// `run` with sound. `sound` answers what sounds in a state, each sound
+/// with the tick it began at, so a state that starts a sound keeps that
+/// tick: `view(start)` is tick 0, and each `update` is one tick more.
+/// Before it shows `view(start)` it says what `sound(start)` sounds, and
+/// after each `update` it says what `sound` of the new state sounds when
+/// that differs from what sounded before (`sounding`).
+///
+/// ```nomi
+/// struct Game
+///     tick:   Int
+///     jumped: Option<Int>
+/// end
+///
+/// fn update(game: Game, input: Input) -> Game
+///     tick = game.tick + 1
+///     jumped = if Set.contains?(input.keys, .Space) then Some(tick) else game.jumped
+///     Game{tick:, jumped:}
+/// end
+///
+/// fn heard(game: Game) -> List<Playing>
+///     case game.jumped
+///         Some(tick) -> [sound.at(sound.tone(Pitch"E5", Duration"100ms", .Square), tick)]
+///         None       -> []
+///     end
+/// end
+///
+/// fn main()
+///     canvas.run_with_sound(Game{tick: 0, jumped: None}, update, heard, fn _ -> picture.circle(20))
+/// end
+/// ```
+pub fn run_with_sound<S>(
+    start:  S,
+    update: (S, Input) -> S,
+    sound:  (S) -> List<Playing>,
+    stage:  Stage = Stage{width: 400, height: 300},
+    view:   (S) -> Picture,
+)
+    heard = sound(start)
+    if heard != [] then sounding(heard)
     show(view(start), stage)
 
-    _ = Iter.loop(start, fn state ->
+    _ = Iter.loop((start, heard), fn (state, before) ->
         case next_input()
             Some(input) ->
                 next = update(state, input)
+                now = sound(next)
+                if now != before then sounding(now)
                 show(view(next), stage)
-                next
+                (next, now)
 
             None ->
                 break
@@ -389,6 +455,63 @@ end
 /// ```
 pub fn animate(stage: Stage = Stage{width: 400, height: 300}, view: (Int) -> Picture)
     run(0, fn tick, _ -> tick + 1, stage, view)
+end
+
+/// `animate` with sound: `sound` gets the count of ticks, as `view` does,
+/// and answers what sounds then, which is said as `run_with_sound` says
+/// it.
+pub fn animate_with_sound(
+    stage: Stage = Stage{width: 400, height: 300},
+    sound: (Int) -> List<Playing>,
+    view:  (Int) -> Picture,
+)
+    run_with_sound(0, fn tick, _ -> tick + 1, sound, stage, view)
+end
+
+// `playing` as it crosses to the display: its voices in plain parts
+// (std/canvas/host's `Playing`).
+fn crossing(playing: Playing) -> host.Playing
+    host.Playing{
+        began:  playing.began,
+        voices: voices(playing.sound) |> Iter.map(voice_crossing) |> Iter.to_list(),
+    }
+end
+
+// `voice` as it crosses: its times in seconds and its source by name.
+fn voice_crossing(voice: Voice) -> host.Voice
+    crossed = host.Voice{
+        start:    seconds(voice.start),
+        length:   seconds(voice.length),
+        source:   "noise",
+        hertz:    0,
+        slide_to: None,
+        volume:   voice.volume,
+        gains:    voice.gains |> Iter.map(curve_crossing) |> Iter.to_list(),
+    }
+
+    case voice.source
+        .Tone{hertz:, wave:, slide_to:} -> {..crossed, source: wave_name(wave), hertz:, slide_to:}
+        .Noise                          -> crossed
+    end
+end
+
+// `curve` as it crosses: each point as its time in seconds and its level.
+fn curve_crossing(curve: List<Breakpoint>) -> List<(Float, Float)>
+    curve |> Iter.map(fn point -> (seconds(point.at), point.level)) |> Iter.to_list()
+end
+
+fn wave_name(wave: Wave) -> String
+    case wave
+        .Sine     -> "sine"
+        .Square   -> "square"
+        .Triangle -> "triangle"
+        .Saw      -> "saw"
+    end
+end
+
+// `d` in seconds.
+fn seconds(d: Duration) -> Float
+    Int.to_float(Duration.as_nanos(d)) / 1_000_000_000
 end
 
 test "idle is the input with nothing held"
@@ -411,4 +534,16 @@ test "a key's code reads back as the key"
     assert Key.from_code("Digit0") == .Digit0
     assert Key.from_code("ArrowLeft") == .ArrowLeft
     assert Key.from_code("NumpadEnter") == .Other("NumpadEnter")
+end
+
+test "a playing crosses with its times in seconds and its sources by name"
+    beep = tone(Pitch"A4", Duration"250ms", .Square) |> slide(Pitch"A5") |> after(Duration"500ms")
+    hiss = noise(Duration"1s") |> fading(Duration"1s")
+
+    assert host.Playing{began: 7, voices: [first, second]} = crossing(at(mix([beep, hiss]), 7))
+    assert first.source == "noise" and first.hertz == 0 and first.slide_to == None
+    assert first.start == 0 and first.length == 1 and first.volume == 1
+    assert first.gains == [[(0.0, 1.0), (0.0, 1.0), (1.0, 0.0)]]
+    assert second.source == "square" and second.hertz == 440 and second.slide_to == Some(880.0)
+    assert second.start == 0.5 and second.length == 0.25 and second.gains == []
 end

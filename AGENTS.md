@@ -939,6 +939,12 @@ then a `first frame:` line and the first frame it presented: its stage, as
 a `Stage` value, then one step per line, as std::picture's `Step` values.
 A program still running at the screen's last tick, an animation, has in
 the section a `later frame:` line and the frame it showed then. A program
+that starts a sound has, after its frames, a `sounds:` line and each sound
+it started, in order, one per line: the tick it started at and the sound
+as std/canvas/host's `Playing` value
+(`tick 10: Playing{began: 10, voices: [Voice{...}]}`), so the doctest
+fails when a block's sounds change; one that starts none has no `sounds:`
+line. A program
 that reads its input, a game, ends the section with a `reads input` line:
 a file of its own or of a package it links reads a field of
 std::canvas's `Input` or calls `canvas.next_input`, as the checker
@@ -992,6 +998,19 @@ A lesson may draw: Check runs its
 tests alone, a goal lesson's picture's button compares its frames, and
 its expect block holds only the frame section. A block
 that draws has no `manual` or `tool:` word.
+A program that draws may sound too: `canvas.run_with_sound` and
+`animate_with_sound` take one more function, which answers what is
+sounding as std::sound's `Playing` values, and `canvas.sounding` says it
+to the display (internal/stdcanvas package doc). The browser display
+tells the page what started and stopped, and the page plays it with the
+browser's audio (`tour/src/lib/sound.mjs`), in time with the program's
+ticks, silent while the program is paused or sought. A picture whose
+program has sounded has a Mute button, and the choice is kept
+(`tour/README.md`, "Blocks that draw"). The recording screen counts a
+sound as started by the rule the browser display tells a start by, and
+its record holds each one (the `sounds:` lines above); the page draws
+nothing from them.
+
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.
 

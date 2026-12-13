@@ -130,6 +130,7 @@ directory missing one of them was assembled some other way. Fix: %s`,
 //	run-worker.js         ../tour/src/lib/run-worker.js
 //	go-memfs.js           ../tour/src/lib/go-memfs.js
 //	tour-client.mjs       ../tour/src/lib/tour-client.mjs
+//	sound.mjs             ../tour/src/lib/sound.mjs
 //
 // The wasm is staged gzipped because Cloudflare Pages refuses files over
 // 25 MiB (scripts/build-tour-wasm.sh). The row decompresses it and compares
@@ -191,6 +192,7 @@ func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
 		{"run-worker.js", "../tour/src/lib/run-worker.js", "the committed run worker"},
 		{"go-memfs.js", "../tour/src/lib/go-memfs.js", "the committed file system the worker gives Go"},
 		{"tour-client.mjs", "../tour/src/lib/tour-client.mjs", "the committed tour client"},
+		{"sound.mjs", "../tour/src/lib/sound.mjs", "the committed tour synthesizer"},
 	} {
 		c := c
 		t.Run(c.staged, func(t *testing.T) {
@@ -628,7 +630,7 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	}
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
-		_, _, _, draws, _ := doctest.SplitFrame(b.block.Expected)
+		_, _, _, _, draws, _ := doctest.SplitFrame(b.block.Expected)
 		mode := ""
 		switch {
 		case b.goal != "":
@@ -667,7 +669,7 @@ can be a manual block (an example's NOTES.md says so with a "Run: manual"
 line under its subject).`,
 					b.name, got.Ms, limit, 2*limit)
 			}
-			if shown, _, _, draws, _ := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
+			if shown, _, _, _, draws, _ := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
 				// A block that draws runs on its picture on the page
 				// (TestTourWasmDrawsAndStops). Here its tests run alone, and
 				// their report must end what its record shows.
@@ -682,7 +684,7 @@ line under its subject).`,
 				// frame, which must be the one its record holds, and
 				// compares it with the goal, which it must not match;
 				// TestTourDoctests holds the lesson to that.
-				_, frame, _, _, _ := doctest.SplitFrame(b.block.Expected)
+				_, frame, _, _, _, _ := doctest.SplitFrame(b.block.Expected)
 				if got.Error != "" || strings.TrimSuffix(got.Frame, "\n") != strings.Join(frame, "\n") || got.Matches {
 					t.Errorf("goal lesson %s: the staged wasm answers frame\n%s\nmatching the goal %v, error %q; want the recorded frame\n%s\nnot matching, no error. Fix: %s", b.name, got.Frame, got.Matches, got.Error, strings.Join(frame, "\n"), rebuildInstruction)
 				}
@@ -1306,7 +1308,7 @@ func tourRunBlocks(t *testing.T) []tourBlock {
 			}
 			goal, later := "", ""
 			if solution := lessonSolution(string(data), b); b.HasInfo(doctest.InfoLesson) && !hasTests && solution != nil {
-				if _, first, moved, ok, _ := doctest.SplitFrame(solution.Expected); ok {
+				if _, first, moved, _, ok, _ := doctest.SplitFrame(solution.Expected); ok {
 					goal, later = strings.Join(first, "\n"), strings.Join(moved, "\n")
 				}
 			}

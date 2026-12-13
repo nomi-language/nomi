@@ -1,19 +1,22 @@
 // Package stdcanvas is std/canvas/host: the display a program draws on,
-// and the two crossings std::canvas makes to it.
+// and the three crossings std::canvas makes to it.
 //
 // # The display
 //
 // A Display is the screen a machine's program draws on. Its embedder hands
 // it to the machine (vmhost.WithDisplay, vm.Machine.WithDisplay), which puts
 // it on the context every frame it runs is built over (WithDisplay), as it
-// does the file system and the phrases. `present` and `next_input` read it
-// from the calling frame (displayOf). With none installed, as under `nomi
-// test` and on a machine outside a browser, each traps with NoDisplay,
-// which ends the program with that one line. A test of a game's `update`
-// and `view` reaches neither crossing, so it runs anywhere.
+// does the file system and the phrases. `present`, `sounding` and
+// `next_input` read it from the calling frame (displayOf). With none
+// installed, as under `nomi test` and on a machine outside a browser, each
+// traps with NoDisplay, which ends the program with that one line. A test
+// of a game's `update`, `view` and `sound` reaches no crossing, so it runs
+// anywhere.
 //
 // Present hands the display one frame, which replaces the one before.
-// NextInput waits for the display's next tick and answers the input then,
+// Sounding hands it what sounds now, which replaces what sounded before:
+// each sound as the tick it began at, on the display's count of ticks, and
+// its voices. NextInput waits for the display's next tick and answers the input then,
 // or false once the display has closed (the reader pressed Stop, the page
 // went away, a recording's script ran out). std::canvas's and the `play`
 // package's loops end on that answer.
@@ -25,7 +28,7 @@
 // (Key.from_code), and the pointer in stage units. A library over
 // std::canvas, such as lib/play, decides its stage and what its keys mean.
 //
-// # How a frame crosses
+// # How a frame and a sound cross
 //
 // std::canvas's `show` flattens its picture with `picture.steps` and hands
 // the list of steps to `present` as it is, with the stage's width and
@@ -45,6 +48,17 @@
 // in order, after whether the display is still open, with the keys as a
 // list of names, which std::canvas collects into a Set, and the pointer's
 // place as two Floats, unrounded.
+//
+// std::canvas's `sounding` flattens each std::sound `Playing` with
+// `sound.voices` and hands the list to `sounding` as std/canvas/host's own
+// `Playing` structs, which the generated adapter reads by field name into
+// Playing and Voice: a voice's start and length in seconds, its source by
+// name, a tone's hertz (0 for noise), the hertz it slides to as a
+// *float64, nil for none, its volume, and each loudness curve as its
+// points, (Float, Float) pairs read as Gains as a polygon's points are
+// read as Points. std::canvas turns std::sound's Durations into seconds,
+// so std::sound's types stay as a program reads them. A playing's Began
+// is an Int as Nomi holds it, as a Paint's parts are.
 //
 // One table, fields, names each variant's fields in the order `Step`
 // declares them and says where a Step keeps each. A step's text form
@@ -105,6 +119,21 @@
 // tells a page that asks (OnShow) each frame it draws and its tick, which
 // the tour shows as the picture's "tick 137".
 //
+// A page that plays sound asks to hear what the program sounds (OnSounds).
+// The display keeps what the program said sounds last, each sound with an
+// id: a playing with the began and the voices of one that sounded before is
+// that sound, and keeps its id, and any other starts and gets the next one
+// (sounds.say, which a Recording decides a start by too). At the
+// next frame it draws, it tells the page what changed since it last told
+// it, once, as a SoundEvent: its tick, the ids of the sounds that stopped
+// and the sounds that started, which the page reads as a plain object
+// (SoundEvent.Value) and plays from `tick - began` ticks into each. A sound
+// that has played to its end is never stopped by an event; the page
+// forgets it. Stop and the end of a run tell nothing, since the page ends
+// a run's sound with the run. The tour's drawing runner asks for a page
+// that has `sounds`. The web runner's page does not ask, so a program run
+// there makes no sound.
+//
 // The tour pauses a program while the reader cannot see its picture (the
 // canvas is out of the window or the page is hidden) and when the reader
 // presses Pause. Pause holds the program in its next NextInput, or the one
@@ -113,7 +142,12 @@
 // ignored. Resume starts the clock again, and the held call answers at the
 // first tick after it, so the program sees one tick for the whole pause
 // and goes on from where it was: animate's count of ticks carries on, and
-// run's state is kept. Stop during a pause ends the held call with closed.
+// run's state is kept. The page silences the program's sound when it
+// pauses it, so while the display is paused it tells the page no sound. At
+// the first frame it draws after Resume it tells a reset: every sound that
+// sounds then, each with its id, which the page starts as far into it as
+// the program is, or nothing when none sounds. Stop during a pause ends
+// the held call with closed.
 // A Watch counts the held call once, so a goal lesson's later frame comes
 // a pause later, and is the same frame. Which pause is in force is the
 // page's to decide: a picture coming back into sight does not resume a
@@ -139,6 +173,10 @@
 // starting again. Once the program has presented the frame of the tick
 // sought, or asks for the next input without presenting one, that frame
 // is drawn and the program is held; Resume lets it go on from that tick.
+// A seek pauses the display, so the replay and the frame of the tick
+// sought tell the page no sound, and the first frame after Resume tells it
+// the reset of what sounds at that tick. A program that runs again from
+// its start sounds nothing until it says what sounds.
 // A program whose frames depend on something besides its input and its
 // ticks, such as a seed it reads from the system, does not replay the
 // same, and a seek shows what the run that starts again draws.
@@ -178,13 +216,25 @@
 // and pauses, seeks and stops both together. The solution's display
 // follows the reader's from the first tick, so a game's goal follows the
 // reader's steering, and the two programs' frames are compared tick by
-// tick (InStep, "Comparing frames").
+// tick (InStep, "Comparing frames"). Only the reader's program is heard:
+// the drawing runner does not ask the goal's display for its sounds, so
+// two programs that sound alike do not sound twice.
 //
 // # Recording
 //
 // Recording is a display for tests: it hands out a script of inputs, one
 // per tick, then reports closed, and keeps every frame presented, whose
-// text form (Frame.Text) is its stage and then one step per line.
+// text form (Frame.Text) is its stage and then one step per line, what
+// the program said sounds last (Sounds), and every sound the program
+// started, in order (Started): the tick it was at, the count of inputs
+// handed out, when the program first said the sound sounds, and the sound.
+// A sound starts by the rule the Browser tells a page of a start by
+// (sounds.say), so a sound that goes on sounding is kept once. A started
+// sound's text form (Started.Text) is its tick and then the playing as Nomi
+// writes std/canvas/host's `Playing` value, on one line, in the style of a
+// step's; the tour records a block's started sounds as those lines after
+// its frames (SoundsText). A Watch hands what sounds to the display under
+// it as it is.
 //
 // # Comparing frames
 //

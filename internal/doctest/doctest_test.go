@@ -3,6 +3,7 @@ package doctest
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -122,31 +123,39 @@ func TestShownPutsTheFailureOnTheLineAfterTheOutput(t *testing.T) {
 }
 
 // SplitFrame reads back what WithFrame writes: the output, the first
-// frame, a later frame when there is one, and whether the program reads
-// its input, whose line neither frame holds.
+// frame, a later frame when there is one, the sounds the program started
+// when it started any, and whether the program reads its input, whose line
+// no frame holds.
 func TestSplitFrameReadsWhatWithFrameWrites(t *testing.T) {
 	const first, later = "Stage{width: 4, height: 3}\nSave\n", "Stage{width: 4, height: 3}\nRestore\n"
+	const sounds = "tick 0: Playing{began: 0, voices: []}\ntick 10: Playing{began: 10, voices: []}\n"
+	wantSounds := []string{"tick 0: Playing{began: 0, voices: []}", "tick 10: Playing{began: 10, voices: []}"}
 	for _, c := range []struct {
-		name, shown, first, later string
-		readsInput                bool
-		wantLater                 []string
+		name, shown, first, later, sounds string
+		readsInput                        bool
+		wantLater, wantSounds             []string
 	}{
-		{"a still picture", "hi", first, "", false, nil},
-		{"a moving picture", "", first, later, false, []string{"Stage{width: 4, height: 3}", "Restore"}},
-		{"a still picture that reads its input", "hi", first, "", true, nil},
-		{"a game", "", first, later, true, []string{"Stage{width: 4, height: 3}", "Restore"}},
+		{"a still picture", "hi", first, "", "", false, nil, nil},
+		{"a moving picture", "", first, later, "", false, []string{"Stage{width: 4, height: 3}", "Restore"}, nil},
+		{"a still picture that reads its input", "hi", first, "", "", true, nil, nil},
+		{"a game", "", first, later, "", true, []string{"Stage{width: 4, height: 3}", "Restore"}, nil},
+		{"a still picture that sounds", "hi", first, "", sounds, false, nil, wantSounds},
+		{"a game that sounds", "", first, later, sounds, true, []string{"Stage{width: 4, height: 3}", "Restore"}, wantSounds},
 	} {
-		text := strings.TrimRight(WithFrame(c.shown, c.first, c.later, c.readsInput), "\n")
+		text := strings.TrimRight(WithFrame(c.shown, c.first, c.later, c.sounds, c.readsInput), "\n")
 		if got := strings.HasSuffix(text, "\n"+InputHeading); got != c.readsInput {
 			t.Errorf("%s: the section ends in %q: %v, want %v:\n%s", c.name, InputHeading, got, c.readsInput, text)
 		}
-		shown, gotFirst, gotLater, draws, readsInput := SplitFrame(strings.Split(text, "\n"))
-		if !draws || readsInput != c.readsInput || strings.Join(shown, "\n") != c.shown || strings.Join(gotFirst, "\n")+"\n" != c.first || !reflect.DeepEqual(gotLater, c.wantLater) {
-			t.Errorf("%s: SplitFrame of\n%s\nanswers %q, %q, %q, %v, %v", c.name, text, shown, gotFirst, gotLater, draws, readsInput)
+		if got := slices.Contains(strings.Split(text, "\n"), SoundsHeading); got != (c.sounds != "") {
+			t.Errorf("%s: the section holds %q: %v, want %v:\n%s", c.name, SoundsHeading, got, c.sounds != "", text)
+		}
+		shown, gotFirst, gotLater, gotSounds, draws, readsInput := SplitFrame(strings.Split(text, "\n"))
+		if !draws || readsInput != c.readsInput || strings.Join(shown, "\n") != c.shown || strings.Join(gotFirst, "\n")+"\n" != c.first || !reflect.DeepEqual(gotLater, c.wantLater) || !reflect.DeepEqual(gotSounds, c.wantSounds) {
+			t.Errorf("%s: SplitFrame of\n%s\nanswers %q, %q, %q, %q, %v, %v", c.name, text, shown, gotFirst, gotLater, gotSounds, draws, readsInput)
 		}
 	}
-	if shown, first, later, draws, readsInput := SplitFrame([]string{"hi"}); draws || readsInput || first != nil || later != nil || len(shown) != 1 {
-		t.Errorf("a block that draws nothing: %q, %q, %q, %v, %v", shown, first, later, draws, readsInput)
+	if shown, first, later, sounds, draws, readsInput := SplitFrame([]string{"hi"}); draws || readsInput || first != nil || later != nil || sounds != nil || len(shown) != 1 {
+		t.Errorf("a block that draws nothing: %q, %q, %q, %q, %v, %v", shown, first, later, sounds, draws, readsInput)
 	}
 }
 

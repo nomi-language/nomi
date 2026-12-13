@@ -7,12 +7,12 @@ import (
 	"testing"
 )
 
-// TestFinishedGameIsChapter36s holds the book's last page, "The finished
-// game", to the game its last chapter ends with: the page's one program is
-// the last whole program of chapter 36, file for file. A change to the
-// game goes into both, or this fails and names the first file that
-// differs.
-func TestFinishedGameIsChapter36s(t *testing.T) {
+// TestFinishedGameIsTheLastChaptersGame holds the book's last page, "The
+// finished game", to the game its last chapter, "What it sounds like",
+// ends with: the page's one program is the last whole program of that
+// chapter, file for file. A change to the game goes into both, or this
+// fails and names the first file that differs.
+func TestFinishedGameIsTheLastChaptersGame(t *testing.T) {
 	const book = "../tour/src/content/docs/book/"
 	fence := regexp.MustCompile("(?ms)^```nomi-(?:step|run)[^\n]*\n(.*?)^```$")
 	programs := func(name string) []string {
@@ -33,7 +33,7 @@ func TestFinishedGameIsChapter36s(t *testing.T) {
 		}
 		return whole
 	}
-	chapter := programs("making-it-feel-alive.md")
+	chapter := programs("what-it-sounds-like.md")
 	page := programs("the-finished-game.md")
 	if len(page) != 1 {
 		t.Fatalf("the-finished-game.md holds %d programs, want 1", len(page))
@@ -54,13 +54,13 @@ func TestFinishedGameIsChapter36s(t *testing.T) {
 	w, g := files(want), files(got)
 	for name, body := range w {
 		if g[name] != body {
-			t.Fatalf("the finished game's %s is not chapter 36's last program's", name)
+			t.Fatalf("the finished game's %s is not the last chapter's last program's", name)
 		}
 	}
 	for name := range g {
 		if _, ok := w[name]; !ok {
-			t.Fatalf("the finished game has %s, which chapter 36's last program does not", name)
+			t.Fatalf("the finished game has %s, which the last chapter's last program does not", name)
 		}
 	}
-	t.Fatal("the finished game's files are chapter 36's in another order")
+	t.Fatal("the finished game's files are the last chapter's in another order")
 }

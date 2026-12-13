@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 100
-declared-cases 1587
+records 102
+declared-cases 1617
 failing 0
 C actors
 E 0
@@ -1416,6 +1416,20 @@ T ok picture.stretch
 T ok picture.flip
 T ok picture.fade
 T ok picture.steps
+C pitch
+E 0
+N 10
+H ba1cdd7a0f63554f916ed9d1fc60f4d8dc02a4261d801b8765d27b2a0ae7e565
+T ok enum Note
+T ok type Pitch
+T ok Pitch.hertz
+T ok Pitch.as_hertz
+T ok Pitch.note
+T ok Pitch.transposed
+T ok Pitch.parse
+T ok Pitch.from_fragments (impl Literal for Pitch)
+T ok Pitch.to_string (impl Display for Pitch)
+T ok Pitch.inspect (impl Debug for Pitch)
 C plural
 E 0
 N 5
@@ -1612,6 +1626,30 @@ T ok signatures.valid?
 T ok signatures.valid_with?
 T ok signatures.encrypt
 T ok signatures.decrypt
+C sound
+E 0
+N 20
+H 696fb266736d33cbfc1b17b281d30a46aef26ba6799632b2919f5b912e99338a
+T ok enum Wave
+T ok enum Sound
+T ok struct Breakpoint
+T ok enum Source
+T ok struct Voice
+T ok sound.tone
+T ok sound.noise
+T ok sound.silence
+T ok sound.empty
+T ok sound.volume
+T ok sound.envelope
+T ok sound.fading
+T ok sound.slide
+T ok sound.after
+T ok sound.sequence
+T ok sound.mix
+T ok sound.length
+T ok sound.voices
+T ok struct Playing
+T ok sound.at
 C sql
 E 0
 N 20

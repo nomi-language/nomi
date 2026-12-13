@@ -22,7 +22,7 @@ const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto C
 // program and when the program may go on, and Seek, which sets the
 // program's time (Events), or from another display on its clock that it
 // follows (Follow). Its ticks come from its Clock, which other displays may
-// share.
+// share. A page that sounds hears what the program sounds (OnSounds).
 type Browser struct {
 	ctx   js.Value
 	clock *Clock
@@ -30,6 +30,9 @@ type Browser struct {
 	onStage func(Stage)
 	// onShow hears each frame drawn and its tick (OnShow), or is nil.
 	onShow func(frame Frame, tick int)
+	// onSounds hears what sounds changed, at the frame drawn after the
+	// change (OnSounds), or is nil.
+	onSounds func(SoundEvent)
 	// last is the frame drawn last, which Resize draws again.
 	last Frame
 
@@ -75,6 +78,14 @@ type Browser struct {
 	// again is set by a seek to a tick before the one the program is at:
 	// the program must end and run again from its start (Ended).
 	again bool
+
+	// sounds is what the program said sounds last (Sounding), each with
+	// the id the page knows it by, and told the ids the page was last told
+	// sound. retell is set by a pause, and so by a seek, when the page
+	// silences the run: the next event it hears is a reset.
+	sounds sounds
+	told   []int
+	retell bool
 }
 
 // NewBrowser is a display drawing on ctx, a CanvasRenderingContext2D or an
@@ -96,6 +107,14 @@ func (b *Browser) OnStage(f func(Stage)) { b.onStage = f }
 // that shows the program's time or compares its frames. A frame a seek's
 // replay passes is not drawn, so f hears only the frames the reader sees.
 func (b *Browser) OnShow(f func(frame Frame, tick int)) { b.onShow = f }
+
+// OnSounds has f hear what the program sounds, for a page that plays it
+// (package doc, "In a browser"). At the first frame drawn after the
+// program says it sounds something else, f hears the sounds that stopped
+// and the sounds that started. While the program is paused, and while a
+// seek replays its ticks, f hears nothing; at the first frame drawn after
+// it goes on, f hears a reset that starts every sound sounding then.
+func (b *Browser) OnSounds(f func(SoundEvent)) { b.onSounds = f }
 
 // Record has the display keep the input it answers at each tick, which a
 // seek replays (Seek). A page that seeks asks for it. One that does not
@@ -199,6 +218,7 @@ func (b *Browser) pause() {
 		return
 	}
 	b.resumed = make(chan struct{})
+	b.retell = true
 	b.letGo()
 	b.clock.hold()
 }
@@ -288,6 +308,8 @@ func (b *Browser) Ended() (again bool) {
 	b.undrawn = nil
 	if again {
 		b.tick = 0
+		// The run that starts again sounds nothing until it says so.
+		b.sounds.now = nil
 	} else {
 		b.leave()
 	}
@@ -526,8 +548,106 @@ func (b *Browser) show(frame Frame, tick int) {
 	}
 	b.last = frame
 	b.draw(frame)
+	b.tell(tick)
 	if b.onShow != nil {
 		b.onShow(frame, tick)
+	}
+}
+
+// SoundEvent is what a page that sounds hears at a frame drawn (OnSounds):
+// the display's tick, the ids of the sounds that stopped, and the sounds
+// that started. Reset says the page silenced the run for a pause or a
+// seek, and Start holds every sound sounding now.
+type SoundEvent struct {
+	Tick  int
+	Reset bool
+	Stop  []int
+	Start []Sound
+}
+
+// Value is the event as the page reads it, a plain object for
+// js.ValueOf: {tick, reset, stop, start}, each start {id, began, voices},
+// each voice {start, length, source, hertz, slideTo, volume, gains}, its
+// times in seconds, hertz left out for noise, slideTo null for none, and
+// each gain curve a list of [seconds, level].
+func (e SoundEvent) Value() map[string]any {
+	stop := make([]any, len(e.Stop))
+	for i, id := range e.Stop {
+		stop[i] = id
+	}
+	start := make([]any, len(e.Start))
+	for i, s := range e.Start {
+		voices := make([]any, len(s.Voices))
+		for j, v := range s.Voices {
+			gains := make([]any, len(v.Gains))
+			for k, curve := range v.Gains {
+				points := make([]any, len(curve))
+				for n, p := range curve {
+					points[n] = []any{p.At, p.Level}
+				}
+				gains[k] = points
+			}
+			voice := map[string]any{"start": v.Start, "length": v.Length, "source": v.Source, "slideTo": nil, "volume": v.Volume, "gains": gains}
+			if v.Source != "noise" {
+				voice["hertz"] = v.Hertz
+			}
+			if v.SlideTo != nil {
+				voice["slideTo"] = *v.SlideTo
+			}
+			voices[j] = voice
+		}
+		start[i] = map[string]any{"id": s.ID, "began": s.Began.Saturated(), "voices": voices}
+	}
+	return map[string]any{"tick": e.Tick, "reset": e.Reset, "stop": stop, "start": start}
+}
+
+// Sounding takes what the program says sounds now, and keeps each sound's
+// id as sounds.say decides it. The page hears the change at the next
+// frame drawn (tell). A program that is to run again says nothing.
+func (b *Browser) Sounding(playing []Playing) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.stopped || b.again {
+		return
+	}
+	b.sounds.say(playing)
+}
+
+// tell has the page hear, at the frame of tick, what sounds changed since
+// it last heard: the sounds it was told of that no longer sound, and the
+// ones that sound that it was not told of. While the display is paused,
+// and once it has stopped or left its clock, it hears nothing. After a
+// pause, which silenced the run, it hears a reset with every sound
+// sounding, or nothing when none does.
+func (b *Browser) tell(tick int) {
+	if b.onSounds == nil {
+		return
+	}
+	b.mu.Lock()
+	if b.stopped || b.left || b.resumed != nil {
+		b.mu.Unlock()
+		return
+	}
+	e := SoundEvent{Tick: tick, Reset: b.retell}
+	if b.retell {
+		b.told, b.retell = nil, false
+	}
+	ids := make([]int, len(b.sounds.now))
+	for i, s := range b.sounds.now {
+		ids[i] = s.ID
+		if !slices.Contains(b.told, s.ID) {
+			e.Start = append(e.Start, s)
+		}
+	}
+	for _, id := range b.told {
+		if !slices.Contains(ids, id) {
+			e.Stop = append(e.Stop, id)
+		}
+	}
+	b.told = ids
+	b.mu.Unlock()
+	if len(e.Stop) > 0 || len(e.Start) > 0 {
+		b.onSounds(e)
 	}
 }
 

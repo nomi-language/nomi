@@ -45,6 +45,7 @@ import {
   stagePoint,
   usesTree,
 } from "./highlight.mjs";
+import { FADE_SECONDS, playSound } from "./sound.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -187,6 +188,9 @@ function ensureWorker() {
       p.phase = "frame";
       budget(p);
       p.cbs.onFrame?.(m.tick ?? 0, m.output);
+    } else if (m.kind === "sounds") {
+      // A drawing run's sounds changed (drawingStage's sounds).
+      p.cbs.onSounds?.(m.event);
     } else if (m.kind === "drawn") {
       // Its main returned, and its tests run within the run budget.
       p.phase = "tests";
@@ -1792,7 +1796,9 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 //
 // While the canvas is out of the window or the page is hidden the program
 // is paused too, and it goes on when the canvas is in sight again, unless
-// the reader paused it (drawingStage's settle). One block's pictures run at
+// the reader paused it (drawingStage's settle). A program's sounds play
+// while it goes, and stop when it pauses or its run ends; a picture whose
+// run has sounded has a Mute button (muteButton). One block's pictures run at
 // a time on a page. While the canvas has focus (a click gives it focus)
 // every key but Escape goes to the program, and the keys that scroll the
 // page do not, unless Ctrl, Cmd or Alt is held; Escape and leaving it give
@@ -2001,6 +2007,81 @@ function fullButton(stage) {
   return b;
 }
 
+// A drawing run's sounds (run-worker.js's "sounds") play on one
+// AudioContext for the page, made or woken inside the press that starts a
+// run (wakeAudio), since a browser lets a page sound only after a press; in
+// a browser that makes none the pictures are silent. Every sound goes
+// through the context's master GainNode, which the Mute button turns down
+// and up for every picture on the page, and the choice is kept in
+// localStorage for every page. A muted sound still plays into the master,
+// so one unmuted mid-sound is heard. drawingStage's sounds schedules a
+// run's sounds (sound.mjs's playSound).
+const MUTE_STORE = "nomi-muted";
+const MUTE_WORD = "Mute";
+const MUTE_TITLE = "Turn the sound off or on";
+// A tick of a drawing run, in seconds.
+const TICK_SECONDS = 1 / 60;
+// How far after an event's arrival its tick is heard, in seconds, so the
+// sounds it starts are scheduled before they begin.
+const SOUND_LEAD_SECONDS = 0.03;
+let muted = false;
+try {
+  muted = localStorage.getItem(MUTE_STORE) === "on";
+} catch {
+  // No storage: the sound is on.
+}
+let audio = null; // { context, master } once made
+
+// wakeAudio makes the page's AudioContext, or wakes it, inside a press.
+function wakeAudio() {
+  try {
+    if (!audio) {
+      const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      if (typeof Context !== "function") return;
+      const context = new Context();
+      const master = context.createGain();
+      master.gain.value = muted ? 0 : 1;
+      master.connect(context.destination);
+      audio = { context, master };
+    }
+    if (audio.context.state !== "running") audio.context.resume()?.catch?.(() => {});
+  } catch {
+    // A browser that refuses a context leaves the pictures silent.
+  }
+}
+
+// mute turns the sound off (on) or on for every picture, and keeps the
+// choice.
+function mute(on) {
+  muted = on;
+  try {
+    if (on) localStorage.setItem(MUTE_STORE, "on");
+    else localStorage.removeItem(MUTE_STORE);
+  } catch {
+    // The choice holds for this page.
+  }
+  if (audio) {
+    const gain = audio.master.gain;
+    const now = audio.context.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(on ? 0 : 1, now + FADE_SECONDS);
+  }
+  for (const b of document.querySelectorAll("button.nomi-mute-button")) b.setAttribute("aria-pressed", String(muted));
+}
+
+// muteButton builds a picture's Mute button.
+function muteButton() {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nomi-mute-button";
+  b.textContent = MUTE_WORD;
+  b.title = MUTE_TITLE;
+  b.setAttribute("aria-pressed", String(muted));
+  b.addEventListener("click", () => mute(!muted));
+  return b;
+}
+
 // stageGrid builds the grid over a canvas whose stage is shape, [width,
 // height]: a line for each of gridLines, which carries its number.
 function stageGrid(shape) {
@@ -2039,8 +2120,9 @@ function pointerPlace(c, shape, e) {
 // and shown(id, tick) for each frame it draws. Every picture has the grid
 // and the pointer's readout, one with a launch and no partner a Full
 // screen button (fullButton), and one with a launch a Grid button (the
-// section above). With no launch the picture only shows frames, and has no
-// button: a goal lesson's goal, whose grid the reader's picture's Grid
+// section above). A picture whose run has sent a sound gets a Mute button
+// before its Full screen button, and keeps it (muteButton). With no launch
+// the picture only shows frames, and has no button: a goal lesson's goal, whose grid the reader's picture's Grid
 // button reaches. With readsInput, a program that reads its input (the
 // block's data-nomi-reads-input), the picture has no grid, no readout and
 // no Grid button, and its time control is keyed from the start, the
@@ -2186,6 +2268,18 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // runs is the runs this picture's controls reach: its own, and its
   // partner's while that runs.
   const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
+  // The run's sounds that play, by their ids, each playSound's; anchor is
+  // { tick, time }, the run's tick that stands at that time of the page's
+  // AudioContext, or null until the run's next sounds event sets it.
+  const sounding = new Map();
+  let anchor = null;
+  let muter = null; // the Mute button, once a run has sounded
+  // hush stops the run's sounds and drops its anchor.
+  const hush = () => {
+    for (const sound of sounding.values()) sound.stop();
+    sounding.clear();
+    anchor = null;
+  };
   // wire sends what the reader does on c to the run: its size, and when
   // keys is c the keys, the pointer and whether the reader can see it. A
   // partner's canvas sends no input: keys is the canvas whose run reads
@@ -2278,11 +2372,13 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   // through their displays, which hold each at its next input and let go
   // of the keys and the button; their budgets wait with them (pauseBudget).
   // A picture coming back into sight never lets go a program the reader
-  // paused.
+  // paused. The programs' sounds stop as they pause; the first event after
+  // they go on sets the time their ticks stand at again (sounds).
   const settle = () => {
     const on = held || away;
     if (!live() || paused === on) return;
     paused = on;
+    if (on) hush();
     for (const id of runs()) {
       postDisplay(id, on ? "pause" : "resume");
       pauseBudget(id, on);
@@ -2381,11 +2477,12 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     note.textContent = NO_OFFSCREEN_NOTE;
     note.hidden = false;
   }
-  // ends puts the picture's run away: its wiring and its budgets' pause.
-  // The time control stays at the tick shown, reading Play.
+  // ends puts the picture's run away: its wiring, its budgets' pause and
+  // its sounds. The time control stays at the tick shown, reading Play.
   const ends = () => {
     unwire?.();
     unwire = null;
+    hush();
     if (paused) for (const id of runs()) pauseBudget(id, false);
     paused = held = away = dragging = false;
     sought = next = null;
@@ -2431,6 +2528,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
         [runId] = launch(null);
         return;
       }
+      wakeAudio();
       // A failed run put the canvas away; it comes back before the new
       // one is measured, so the program draws at the canvas's own size.
       el.closest(".nomi-out-panel")?.classList.remove("is-failed");
@@ -2486,6 +2584,42 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
       furthest = Math.max(furthest, at);
       showTime();
       return true;
+    },
+    // sounds hears that run id's sounds changed (run-worker.js's "sounds"):
+    // event.stop names sounds to stop, event.start the sounds to start,
+    // each with the tick it began at, and event.reset, after a seek, says
+    // to stop every sound first. The run's first event, and the first after
+    // a reset, a pause, or a tick heard late, sets the anchor: event.tick
+    // stands at SOUND_LEAD_SECONDS from now, and a sound's beginning stands
+    // at the anchor plus its ticks since the anchor's, so sounds begun 10
+    // ticks apart are heard 10 ticks apart however late their frames came.
+    // A sound that began before the event's tick is heard from that far
+    // into it. The picture gets its Mute button at its first event. A
+    // paused run sounds nothing.
+    sounds(id, event) {
+      if (id !== runId || !live()) return;
+      if (!muter) {
+        muter = muteButton();
+        head.insertBefore(muter, full ?? note);
+      }
+      if (paused || !audio) return;
+      if (event.reset) hush();
+      for (const s of event.stop ?? []) {
+        sounding.get(s)?.stop();
+        sounding.delete(s);
+      }
+      const now = audio.context.currentTime;
+      for (const [s, sound] of sounding) if (sound.end <= now) sounding.delete(s);
+      let at = anchor && anchor.time + (event.tick - anchor.tick) * TICK_SECONDS;
+      if (anchor === null || at < now) {
+        anchor = { tick: event.tick, time: now + SOUND_LEAD_SECONDS };
+        at = anchor.time;
+      }
+      for (const s of event.start ?? []) {
+        const begins = anchor.time + (s.began - anchor.tick) * TICK_SECONDS;
+        sounding.get(s.id)?.stop();
+        sounding.set(s.id, playSound(audio.context, audio.master, s.voices ?? [], begins, at - begins));
+      }
     },
     // seek sets the running programs' time to tick and holds them there
     // (stdcanvas.Browser.Seek): the slider's, and a moving goal lesson's
@@ -2669,6 +2803,7 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
     onSem: (sem) => {
       if (block.req === id) paintSem(sem);
     },
+    onSounds: (event) => stage.sounds(id, event),
     onCompared: (c) => {
       // A difference after a match says that the picture matched at first.
       compared = compared?.matches && !c.matches ? { ...c, matchedFirst: true } : c;

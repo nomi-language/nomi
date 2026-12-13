@@ -49,6 +49,7 @@ import (
 // for them, and their host functions cross into Go over rt types. A new
 // module written in Nomi needs no rt type and no row: list it here.
 var programStdModules = map[string]bool{
+	"canvas":           true,
 	"embed":            true,
 	"fs":               true,
 	"fs/testing":       true,
@@ -63,6 +64,7 @@ var programStdModules = map[string]bool{
 	"mail":             true,
 	"mail/testing":     true,
 	"phrase":           true,
+	"pitch":            true,
 	"presence":         true,
 	"money":            true,
 	"net":              true,
@@ -77,6 +79,7 @@ var programStdModules = map[string]bool{
 	"reverse":          true,
 	"secret":           true,
 	"sessions":         true,
+	"sound":            true,
 	"jwt":              true,
 	"actors":           true,
 	"csv":              true,

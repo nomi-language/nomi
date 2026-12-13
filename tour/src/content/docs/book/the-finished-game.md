@@ -4,7 +4,7 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 36](/book/making-it-feel-alive/) leaves it: the
+This is Tusk as [chapter 37](/book/what-it-sounds-like/) leaves it: the
 whole game, in the files you wrote.
 
 Press **Play**, then steer with the arrow keys or W, A, S and D. The
@@ -12,6 +12,9 @@ narwhal points its tusk at the nearest enemy and fires on its own at one
 inside its range. Swim over the sand dollars to pick them up. When the
 clock at the top reaches zero the shop opens: press 1, 2 or 3 to buy, and
 Enter to start the next wave.
+
+The game makes sound, and a tune plays under it. The **Mute** button
+beside the picture's heading turns it off.
 
 Start reading at `main` in `main.nomi`, then `step` and `scene`. Each
 other file is one thing in the game. `tusk.txt` holds the narwhal's
@@ -26,6 +29,7 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
+    std::sound.Playing
     controls.Controls
     fight.Fight
     hud
@@ -33,6 +37,7 @@ import
     screen
     settings.{Problem, Settings}
     shop.Shop
+    sounds
     waves.Wave
 end
 
@@ -66,7 +71,19 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run(fresh(settings, []), step, scene)
+    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
+        (step(game, input), tick + 1)
+    end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
+        scene(game)
+    end)
+end
+
+// The theme plays in every phase, and a fight's own sounds over it.
+fn heard(game: Game, tick: Int) -> List<Playing>
+    case game.phase
+        .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
+        _               -> [sounds.music(tick)]
+    end
 end
 
 fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
@@ -2145,6 +2162,157 @@ test "a shot touches an enemy closer than its size and 8, and not at it"
     assert not Shot.hit?(at(30), shark)
 end
 
+// FILE: sounds.nomi
+//# What the game sounds like. Each sound is made here, and `heard` says
+//# which are sounding in a fight at a tick.
+
+import
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound.{self, Playing, Sound}
+    cues.{Cue, Mark}
+    fight.Fight
+    place.Place
+    waves.Wave
+end
+
+fn shot() -> Sound
+    sound.tone(Pitch"700hz", Duration"90ms")
+    |> sound.slide(Pitch"300hz")
+    |> sound.fading(Duration"90ms")
+    |> sound.volume(12%)
+end
+
+fn pop() -> Sound
+    sound.mix([
+        sound.noise(Duration"120ms") |> sound.fading(Duration"120ms") |> sound.volume(25%),
+
+        sound.tone(Pitch"220hz", Duration"140ms", .Triangle)
+        |> sound.slide(Pitch"80hz")
+        |> sound.fading(Duration"140ms")
+        |> sound.volume(40%),
+    ])
+end
+
+fn gain() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"E6", Duration"60ms", .Square) |> sound.fading(Duration"60ms"),
+        sound.tone(Pitch"A6", Duration"60ms", .Square) |> sound.fading(Duration"60ms"),
+    ])
+    |> sound.volume(15%)
+end
+
+fn ouch() -> Sound
+    sound.tone(Pitch"200hz", Duration"250ms", .Saw)
+    |> sound.slide(Pitch"90hz")
+    |> sound.fading(Duration"250ms")
+    |> sound.volume(30%)
+end
+
+fn fanfare() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"C4", Duration"110ms", .Triangle) |> sound.volume(35%),
+        sound.tone(Pitch"G4", Duration"110ms", .Triangle) |> sound.volume(35%),
+
+        sound.tone(Pitch"C5", Duration"220ms", .Triangle)
+        |> sound.fading(Duration"150ms")
+        |> sound.volume(35%),
+    ])
+end
+
+fn note(pitch: Pitch, lasting: Duration, wave: sound.Wave) -> Sound
+    sound.tone(pitch, lasting, wave) |> sound.fading(lasting)
+end
+
+// Sixteen notes of 250 ms over eight of 500 ms: four seconds, 240 ticks.
+fn theme() -> Sound
+    melody =
+        [
+            Pitch"A4",
+            Pitch"C5",
+            Pitch"E5",
+            Pitch"C5",
+            Pitch"D5",
+            Pitch"C5",
+            Pitch"B4",
+            Pitch"G4",
+            Pitch"A4",
+            Pitch"C5",
+            Pitch"E5",
+            Pitch"A5",
+            Pitch"G5",
+            Pitch"E5",
+            Pitch"D5",
+            Pitch"B4",
+        ]
+        |> Iter.map(fn pitch -> note(pitch, Duration"250ms", .Triangle))
+        |> Iter.to_list()
+        |> sound.sequence()
+        |> sound.volume(8%)
+
+    bass =
+        [Pitch"A2", Pitch"A2", Pitch"G2", Pitch"G2", Pitch"F2", Pitch"F2", Pitch"E2", Pitch"E2"]
+        |> Iter.map(fn pitch -> note(pitch, Duration"500ms", .Sine))
+        |> Iter.to_list()
+        |> sound.sequence()
+        |> sound.volume(12%)
+
+    sound.mix([melody, bass])
+end
+
+fn of(mark: Mark) -> Sound
+    case mark
+        .Pop(_)  -> pop()
+        .Gain(_) -> gain()
+        .Ouch    -> ouch()
+    end
+end
+
+// The fanfare began `fight.age` ticks ago, and plays for the fight's first
+// 30 ticks. A cue began `age` ticks ago, and a shot when its life was 12.
+fn heard(fight: Fight, tick: Int) -> List<Playing>
+    start = if fight.age < 30 then [sound.at(fanfare(), tick - fight.age)] else []
+
+    [
+        ..start,
+        ..Iter.map(fight.cues, fn cue -> sound.at(of(cue.mark), tick - cue.age)),
+        ..Iter.map(fight.shots, fn flying -> sound.at(shot(), tick - (12 - flying.life)))
+    ]
+end
+
+// The theme starts again every 240 ticks.
+fn music(tick: Int) -> Playing
+    sound.at(theme(), tick - Int.remainder(tick, 240))
+end
+
+test "a fight's fanfare began when the fight did"
+    fight = {..Fight.new(Wave.at(1)), age: 10}
+
+    assert heard(fight, 100) == [sound.at(fanfare(), 90)]
+end
+
+test "after its first 30 ticks, a fight with nothing happening is silent"
+    fight = {..Fight.new(Wave.at(1)), age: 30}
+
+    assert heard(fight, 100) == []
+end
+
+test "a cue three ticks old began three ticks ago"
+    bite = Cue{place: Place{x: 0, y: 0}, mark: .Ouch, age: 3}
+    fight = {..Fight.new(Wave.at(1)), age: 30, cues: [bite]}
+
+    assert heard(fight, 100) == [sound.at(ouch(), 97)]
+end
+
+test "the theme is four seconds long"
+    assert sound.length(theme()) == Duration"4s"
+end
+
+test "the theme starts again every 240 ticks"
+    assert music(239).began == 0
+    assert music(240).began == 240
+end
+
 // FILE: waves.nomi
 //# A wave: how long it lasts, how often enemies arrive and which kinds.
 
@@ -2320,6 +2488,11 @@ ok buying takes the price, marks the offer sold and changes the narwhal
 ok the shop says how much more is needed
 ok there is no fourth offer
 ok a shot touches an enemy closer than its size and 8, and not at it
+ok a fight's fanfare began when the fight did
+ok after its first 30 ticks, a fight with nothing happening is silent
+ok a cue three ticks old began three ticks ago
+ok the theme is four seconds long
+ok the theme starts again every 240 ticks
 ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
@@ -2327,7 +2500,7 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 53 passed, 0 failed
+test result: ok. 58 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -2632,6 +2805,9 @@ Move{x: -1.1666666666666665, y: 0.0}
 Rectangle{width: 67.66666666666667, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
 Restore
 Restore
+sounds:
+tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.25, source: "triangle", hertz: 440.0, slide_to: None, volume: 0.08, gains: [[(0.0, 1.0), (0.0, 1.0), (0.25, 0.0)]]}, Voice{start: 0.0, length: 0.5, source: "sine", hertz: 110.0, slide_to: None, volume: 0.12, gains: [[(0.0, 1.0), (0.0, 1.0), (0.5, 0.0)]]}, Voice{start: 0.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(0.25, 1.0), (0.25, 1.0), (0.5, 0.0)]]}, Voice{start: 0.5, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(0.5, 1.0), (0.5, 1.0), (0.75, 0.0)]]}, Voice{start: 0.5, length: 0.5, source: "sine", hertz: 110.0, slide_to: None, volume: 0.12, gains: [[(0.5, 1.0), (0.5, 1.0), (1.0, 0.0)]]}, Voice{start: 0.75, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(0.75, 1.0), (0.75, 1.0), (1.0, 0.0)]]}, Voice{start: 1.0, length: 0.25, source: "triangle", hertz: 587.3295358348151, slide_to: None, volume: 0.08, gains: [[(1.0, 1.0), (1.0, 1.0), (1.25, 0.0)]]}, Voice{start: 1.0, length: 0.5, source: "sine", hertz: 97.99885899543735, slide_to: None, volume: 0.12, gains: [[(1.0, 1.0), (1.0, 1.0), (1.5, 0.0)]]}, Voice{start: 1.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(1.25, 1.0), (1.25, 1.0), (1.5, 0.0)]]}, Voice{start: 1.5, length: 0.25, source: "triangle", hertz: 493.8833012561241, slide_to: None, volume: 0.08, gains: [[(1.5, 1.0), (1.5, 1.0), (1.75, 0.0)]]}, Voice{start: 1.5, length: 0.5, source: "sine", hertz: 97.99885899543735, slide_to: None, volume: 0.12, gains: [[(1.5, 1.0), (1.5, 1.0), (2.0, 0.0)]]}, Voice{start: 1.75, length: 0.25, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.08, gains: [[(1.75, 1.0), (1.75, 1.0), (2.0, 0.0)]]}, Voice{start: 2.0, length: 0.25, source: "triangle", hertz: 440.0, slide_to: None, volume: 0.08, gains: [[(2.0, 1.0), (2.0, 1.0), (2.25, 0.0)]]}, Voice{start: 2.0, length: 0.5, source: "sine", hertz: 87.30705785825096, slide_to: None, volume: 0.12, gains: [[(2.0, 1.0), (2.0, 1.0), (2.5, 0.0)]]}, Voice{start: 2.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(2.25, 1.0), (2.25, 1.0), (2.5, 0.0)]]}, Voice{start: 2.5, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(2.5, 1.0), (2.5, 1.0), (2.75, 0.0)]]}, Voice{start: 2.5, length: 0.5, source: "sine", hertz: 87.30705785825096, slide_to: None, volume: 0.12, gains: [[(2.5, 1.0), (2.5, 1.0), (3.0, 0.0)]]}, Voice{start: 2.75, length: 0.25, source: "triangle", hertz: 880.0, slide_to: None, volume: 0.08, gains: [[(2.75, 1.0), (2.75, 1.0), (3.0, 0.0)]]}, Voice{start: 3.0, length: 0.25, source: "triangle", hertz: 783.9908719634986, slide_to: None, volume: 0.08, gains: [[(3.0, 1.0), (3.0, 1.0), (3.25, 0.0)]]}, Voice{start: 3.0, length: 0.5, source: "sine", hertz: 82.4068892282175, slide_to: None, volume: 0.12, gains: [[(3.0, 1.0), (3.0, 1.0), (3.5, 0.0)]]}, Voice{start: 3.25, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(3.25, 1.0), (3.25, 1.0), (3.5, 0.0)]]}, Voice{start: 3.5, length: 0.25, source: "triangle", hertz: 587.3295358348151, slide_to: None, volume: 0.08, gains: [[(3.5, 1.0), (3.5, 1.0), (3.75, 0.0)]]}, Voice{start: 3.5, length: 0.5, source: "sine", hertz: 82.4068892282175, slide_to: None, volume: 0.12, gains: [[(3.5, 1.0), (3.5, 1.0), (4.0, 0.0)]]}, Voice{start: 3.75, length: 0.25, source: "triangle", hertz: 493.8833012561241, slide_to: None, volume: 0.08, gains: [[(3.75, 1.0), (3.75, 1.0), (4.0, 0.0)]]}]}
+tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.11, source: "triangle", hertz: 261.6255653005986, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.11, length: 0.11, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.22, length: 0.22, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.35, gains: [[(0.22, 1.0), (0.29, 1.0), (0.44, 0.0)]]}]}
 reads input
 -->
 

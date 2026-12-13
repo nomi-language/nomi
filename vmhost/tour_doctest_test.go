@@ -582,7 +582,8 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	// A block that draws runs on the screen of every recorded run: a few
 	// ticks of nothing held, then closed (stdcanvas.TourScreen), watched to
 	// its last tick.
-	screen := stdcanvas.NewWatch(stdcanvas.TourScreen(), stdcanvas.TourTicks)
+	rec := stdcanvas.TourScreen()
+	screen := stdcanvas.NewWatch(rec, stdcanvas.TourTicks)
 	first := &firstTick{Watch: screen, out: out}
 	p, hasTests, err := vmhost.LoadMarked(src, t.TempDir(), vmhost.WithErrorOutput(out), vmhost.WithFileSystem(files), vmhost.WithDisplay(first))
 	if err != nil {
@@ -628,7 +629,7 @@ func tourBlockShown(t *testing.T, b doctest.Block, code, printed string) (shown,
 	if seen, _ := screen.Seen(); seen.Later != nil && first.asked {
 		wrote = wrote[:first.at]
 	}
-	return withTourFrame(t, b, p, screen, doctest.Shown(wrote+report, failure)), failure
+	return withTourFrame(t, b, p, rec, screen, doctest.Shown(wrote+report, failure)), failure
 }
 
 // firstTick is the recording screen of a tour block's run, noting how much
@@ -650,14 +651,15 @@ func (f *firstTick) NextInput() (stdcanvas.Input, bool) {
 
 // The page's build finds a block that draws by the line that opens its
 // frame section, a goal that moves by the line that opens its later frame,
-// and a program that reads its input by the line that ends the section,
-// which rehype-shiki.mjs spells as doctest does.
+// the sounds a program started by the line that opens them, which it keeps
+// out of every frame, and a program that reads its input by the line that
+// ends the section, which rehype-shiki.mjs spells as doctest does.
 func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 	data, err := os.ReadFile("../tour/src/lib/rehype-shiki.mjs")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading, "INPUT_HEADING": doctest.InputHeading} {
+	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading, "SOUNDS_HEADING": doctest.SoundsHeading, "INPUT_HEADING": doctest.InputHeading} {
 		want := "const " + name + " = " + strconv.Quote(heading) + ";"
 		if !strings.Contains(string(data), want) {
 			t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not read the frame sections the doctest writes", want)
@@ -671,14 +673,16 @@ func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 // page draws as the block's picture before any run (doctest.WithFrame), and
 // for a program still running at the screen's last tick, an animation, its
 // frame there, which tells the page to give the picture a Play button and
-// a slider. A program that reads its input (Program.ReadsInput) ends the
-// section with doctest.InputHeading's line, which tells the page to give
-// its picture the button alone and no coordinate grid. screen is the
-// recording screen the program ran on
-// (stdcanvas.TourScreen), watched to that tick. The page runs a block that
-// draws only on its picture's button, and gives a picture only to a block
-// with no tool.
-func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *stdcanvas.Watch, shown string) string {
+// a slider. A program that started a sound holds each one it started, in
+// order, with its tick (stdcanvas.Recording.SoundsText), so a block whose
+// sounds change fails here. A program that reads its input
+// (Program.ReadsInput) ends the section with doctest.InputHeading's line,
+// which tells the page to give its picture the button alone and no
+// coordinate grid. rec is the recording screen the program ran on
+// (stdcanvas.TourScreen), and screen the watch over it to that tick. The
+// page runs a block that draws only on its picture's button, and gives a
+// picture only to a block with no tool.
+func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, rec *stdcanvas.Recording, screen *stdcanvas.Watch, shown string) string {
 	t.Helper()
 	draws := p.Uses(vmhost.ClassDisplay, false)
 	if msg := drawErrors(b, draws, shown); msg != "" {
@@ -695,7 +699,7 @@ func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, screen *std
 	if seen.Later != nil {
 		later = seen.Later.Text()
 	}
-	return doctest.WithFrame(shown, frame, later, p.ReadsInput())
+	return doctest.WithFrame(shown, frame, later, rec.SoundsText(), p.ReadsInput())
 }
 
 // drawErrors answers what keeps a block from drawing or not as its words

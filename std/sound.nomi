@@ -1,0 +1,647 @@
+//# Sounds as values. A sound is built from sources, `tone`, `noise` and
+//# `silence`, each as long as it is told to last, shaped with pipes
+//# through `volume`, `envelope`, `fading` and `slide`, and put together in
+//# time with `after`, `sequence` and `mix`. Making a sound plays nothing,
+//# so a test compares sounds with `==`, as it compares pictures.
+//#
+//# A tone's pitch is a std::pitch `Pitch` (`Pitch"A4"`, `Pitch.hertz(440)`),
+//# and every length and time is a std::duration `Duration`
+//# (`Duration"250ms"`). A length or a delay below zero counts as zero, so
+//# every sound has a length of zero or more, and none is endless.
+//# Loudness is a `Float`: `1.0` is a source as it comes, and `volume(50%)`
+//# halves it.
+//#
+//# `voices` flattens a sound into the voices that make it, in order of
+//# start: each a tone or noise, when it starts and how long it lasts, and
+//# how loud it is over time. That is the form something that plays a sound
+//# follows, and the form two sounds are compared in.
+
+import
+    debug.Debug
+    duration.Duration
+    equatable.Equatable
+    float.Float
+    int.Int
+    iter.Iter
+    lists.List
+    option.Option.{self, None, Some}
+    pitch.Pitch
+end
+
+/// The shape of a tone's wave, which gives it its color: `Sine` is pure and
+/// soft, `Square` hollow and buzzy, `Triangle` between the two, and `Saw`
+/// bright and harsh.
+//! assert [
+//!     Voice{source: Source.Tone{wave: .Square, ..}, ..},
+//! ] = voices(tone(Pitch"A4", Duration"1s", .Square))
+//
+pub enum Wave
+    Sine
+    Square
+    Triangle
+    Saw
+end
+
+derive Equatable for Wave
+derive Debug for Wave
+
+/// A sound: plain data that says what is heard and when. Make one with
+/// `tone`, `noise`, `silence`, `empty`, `after`, `sequence` or `mix`, and
+/// shape it with `volume`, `envelope`, `fading` and `slide`. Two sounds are
+/// equal when they are as long and make the same voices, so halving the
+/// volume and then sliding equals sliding and then halving the volume.
+//! beep = tone(Pitch"A4", Duration"200ms")
+//! assert length(beep) == Duration"200ms"
+//! assert beep |> volume(50%) |> slide(Pitch"A5") == beep |> slide(Pitch"A5") |> volume(50%)
+//! assert silence(Duration"1s") != silence(Duration"2s")
+//
+pub opaque enum Sound
+    Empty
+    Tone {pitch: Pitch, lasting: Duration, wave: Wave}
+    Noise Duration
+    Silence Duration
+    Volume {sound: Sound, amount: Float}
+    Envelope {sound: Sound, attack: Duration, decay: Duration, sustain: Float, release: Duration}
+    Fading {sound: Sound, over: Duration}
+    Slide {sound: Sound, to: Pitch}
+    After {sound: Sound, delay: Duration}
+    Sequence List<Sound>
+    Mix List<Sound>
+end
+
+derive Debug for Sound
+
+impl Equatable for Sound
+    fn equal?(a: Sound, b: Sound) -> Bool
+        length(a) == length(b) and voices(a) == voices(b)
+    end
+end
+
+/// A point on a loudness curve: the level at a time. `at` is on the clock
+/// of the whole sound `voices` was given, the clock a voice's `start` is
+/// on. A level of `1.0` leaves the sound as it is and `0.0` silences it.
+//! assert [
+//!     Voice{
+//!         gains: [[first, ..]],
+//!         ..,
+//!     },
+//! ] = voices(
+//!     tone(Pitch"A4", Duration"1s")
+//!     |> fading(Duration"100ms")
+//! )
+//!
+//! assert first == Breakpoint{at: Duration"0s", level: 1.0}
+//
+pub struct Breakpoint
+    at:    Duration
+    level: Float
+end
+
+derive Equatable for Breakpoint
+derive Debug for Breakpoint
+
+/// What a voice makes: a tone, with its hertz, its wave and the hertz it
+/// slides to across its length when it slides, or white noise.
+//! assert [
+//!     Voice{source: Source.Tone{hertz: 440.0, wave: .Sine, slide_to: Some(880.0)}, ..},
+//! ] = voices(
+//!     tone(Pitch"A4", Duration"1s")
+//!     |> slide(Pitch"A5")
+//! )
+//
+pub enum Source
+    Tone {hertz: Float, wave: Wave, slide_to: Option<Float>}
+    Noise
+end
+
+derive Equatable for Source
+derive Debug for Source
+
+/// One tone or noise in a sound, as `voices` answers it, for something that
+/// plays the sound. It starts at `start` on the whole sound's clock and
+/// lasts `length`. Its loudness at a time is `volume` times the level of
+/// each curve in `gains` at that time.
+///
+/// `volume` is the product of every `volume` around the voice. `gains` holds
+/// one curve for each `envelope` and `fading` around it, the innermost
+/// first. A curve is the straight lines between its points, in order of
+/// time, and it covers the sound it was written on, from that sound's start
+/// to its end, which may be longer than the voice. Where two points have one
+/// time, the level jumps there.
+//! twice = tone(Pitch"A4", Duration"1s") |> volume(50%) |> volume(50%)
+//!
+//! assert [
+//!     Voice{volume: 0.25, gains: [], ..},
+//! ] = voices(twice)
+//
+pub struct Voice
+    start:  Duration
+    length: Duration
+    source: Source
+    volume: Float
+    gains:  List<List<Breakpoint>>
+end
+
+derive Equatable for Voice
+derive Debug for Voice
+
+/// A tone of `pitch` that lasts `lasting`, with the wave `wave`: a sine
+/// unless it is told another.
+//! assert voices(tone(Pitch"A4", Duration"1s")) == [
+//!     Voice{
+//!         start:  Duration"0s",
+//!         length: Duration"1s",
+//!         source: .Tone{hertz: 440, wave: .Sine, slide_to: None},
+//!         volume: 1,
+//!         gains:  [],
+//!     },
+//! ]
+//
+pub fn tone(pitch: Pitch, lasting: Duration, wave: Wave = .Sine) -> Sound
+    Sound.Tone{pitch:, lasting: at_least_zero(lasting), wave:}
+end
+
+/// White noise that lasts `lasting`: every pitch at once, as a hiss or a
+/// crash.
+//! assert [Voice{source: .Noise, length: lasting, ..}] = voices(noise(Duration"300ms"))
+//! assert lasting == Duration"300ms"
+//
+pub fn noise(lasting: Duration) -> Sound
+    Sound.Noise(at_least_zero(lasting))
+end
+
+/// Nothing heard for `lasting`. Silence makes no voice. It only takes time,
+/// as a rest does in a `sequence`.
+//! assert voices(silence(Duration"1s")) == []
+//! assert length(silence(Duration"1s")) == Duration"1s"
+//
+pub fn silence(lasting: Duration) -> Sound
+    Sound.Silence(at_least_zero(lasting))
+end
+
+/// A sound that makes nothing and takes no time.
+//! assert voices(empty) == []
+//! assert length(empty) == Duration"0s"
+//! assert sequence([empty, empty]) == empty
+//
+pub once empty: Sound = Sound.Empty
+
+/// Multiplies a sound's loudness by `amount`. `50%` halves it and `200%`
+/// doubles it. A volume around another multiplies it, so two halvings are a
+/// quarter.
+//! quiet = tone(Pitch"A4", Duration"1s") |> volume(50%)
+//! assert [Voice{volume: 0.5, ..}] = voices(quiet)
+//!
+//! assert [Voice{volume: 0.25, ..}] = voices(
+//!     quiet
+//!     |> volume(50%)
+//! )
+//
+pub fn volume(sound: Sound, amount: Float) -> Sound
+    Sound.Volume{sound:, amount:}
+end
+
+/// Shapes a sound's loudness over its whole length, as a note on an
+/// instrument is shaped: it rises from 0 to 1 across `attack`, falls to
+/// `sustain` across `decay`, holds there, and falls to 0 across `release`,
+/// ending where the sound ends. When `attack`, `decay` and `release` are
+/// together longer than the sound, each is shortened in proportion so that
+/// they fit it exactly, and the sound never holds at `sustain`.
+//! pluck =
+//!     tone(Pitch"A4", Duration"1s")
+//!     |> envelope(Duration"100ms", Duration"200ms", 50%, Duration"300ms")
+//!
+//! assert [
+//!     Voice{gains: [curve], ..},
+//! ] = voices(pluck)
+//!
+//! assert curve == [
+//!     Breakpoint{at: Duration"0s", level: 0},
+//!     Breakpoint{at: Duration"100ms", level: 1},
+//!     Breakpoint{at: Duration"300ms", level: 0.5},
+//!     Breakpoint{at: Duration"700ms", level: 0.5},
+//!     Breakpoint{at: Duration"1s", level: 0},
+//! ]
+//
+pub fn envelope(
+    sound:   Sound,
+    attack:  Duration,
+    decay:   Duration,
+    sustain: Float,
+    release: Duration,
+) -> Sound
+    Sound.Envelope{
+        sound:,
+        attack: at_least_zero(attack),
+        decay:  at_least_zero(decay),
+        sustain:,
+        release: at_least_zero(release),
+    }
+end
+
+/// Fades a sound out: its loudness falls in a straight line from 1 to 0
+/// across the last `over` of the whole sound. An `over` longer than the
+/// sound fades it from its start.
+//! assert [
+//!     Voice{gains: [curve], ..},
+//! ] = voices(
+//!     tone(Pitch"A4", Duration"1s")
+//!     |> fading(Duration"250ms")
+//! )
+//!
+//! assert curve == [
+//!     Breakpoint{at: Duration"0s", level: 1},
+//!     Breakpoint{at: Duration"750ms", level: 1},
+//!     Breakpoint{at: Duration"1s", level: 0},
+//! ]
+//
+pub fn fading(sound: Sound, over: Duration) -> Sound
+    Sound.Fading{sound:, over: at_least_zero(over)}
+end
+
+/// Makes each tone in a sound glide from its own pitch to `to` across the
+/// tone's own length. Noise and silence are unchanged. A tone that already
+/// slides keeps its own slide, so the slide written nearest a tone wins.
+//! siren =
+//!     sequence([tone(Pitch"A4", Duration"1s"), noise(Duration"1s")])
+//!     |> slide(Pitch"A5")
+//!
+//! assert [
+//!     Voice{source: Source.Tone{slide_to: Some(880.0), ..}, ..},
+//!     Voice{source: .Noise, ..},
+//! ] = voices(siren)
+//
+pub fn slide(sound: Sound, to: Pitch) -> Sound
+    Sound.Slide{sound:, to:}
+end
+
+/// The sound, begun `delay` later. Its length grows by `delay`.
+//! late = tone(Pitch"A4", Duration"1s") |> after(Duration"500ms")
+//! assert [Voice{start:, ..}] = voices(late)
+//! assert start == Duration"500ms"
+//! assert length(late) == Duration"1s500ms"
+//
+pub fn after(sound: Sound, delay: Duration) -> Sound
+    Sound.After{sound:, delay: at_least_zero(delay)}
+end
+
+/// The sounds one after another, each beginning where the one before it
+/// ends. Its length is the sum of theirs.
+//! tune = sequence([
+//!     tone(Pitch"C4", Duration"250ms"),
+//!     silence(Duration"250ms"),
+//!     tone(Pitch"E4", Duration"500ms"),
+//! ])
+//!
+//! starts = voices(tune) |> Iter.map(.start) |> Iter.to_list()
+//! assert starts == [Duration"0s", Duration"500ms"]
+//! assert length(tune) == Duration"1s"
+//
+pub fn sequence(sounds: List<Sound>) -> Sound
+    Sound.Sequence(sounds)
+end
+
+/// The sounds all at once, each beginning where the mix begins. Its length
+/// is the longest of theirs.
+//! chord = mix([tone(Pitch"C4", Duration"1s"), tone(Pitch"E4", Duration"2s")])
+//! assert List.length(voices(chord)) == 2
+//! assert length(chord) == Duration"2s"
+//
+pub fn mix(sounds: List<Sound>) -> Sound
+    Sound.Mix(sounds)
+end
+
+/// How long a sound is: from its start to the end of its last part, a
+/// silence's included.
+//! assert length(
+//!     tone(Pitch"A4", Duration"1s")
+//!     |> after(Duration"1s")
+//! ) == Duration"2s"
+//!
+//! assert length(sequence([silence(Duration"1s"), noise(Duration"1s")])) == Duration"2s"
+//! assert length(mix([silence(Duration"3s"), noise(Duration"1s")])) == Duration"3s"
+//
+pub fn length(sound: Sound) -> Duration
+    case sound
+        .Empty ->
+            zero
+
+        .Tone{lasting:, ..} ->
+            lasting
+
+        .Noise(lasting) ->
+            lasting
+
+        .Silence(lasting) ->
+            lasting
+
+        .Volume{sound: inner, ..} ->
+            length(inner)
+
+        .Envelope{sound: inner, ..} ->
+            length(inner)
+
+        .Fading{sound: inner, ..} ->
+            length(inner)
+
+        .Slide{sound: inner, ..} ->
+            length(inner)
+
+        .After{sound: inner, delay:} ->
+            delay + length(inner)
+
+        .Sequence(sounds) ->
+            sounds |> Iter.map(length) |> Iter.sum()
+
+        .Mix(sounds) ->
+            sounds
+            |> Iter.map(length)
+            |> Iter.max()
+            |> Option.with_default(zero)
+    end
+end
+
+/// The voices that make a sound, in order of start; two that start
+/// together keep the order they were written in. This is the form a player
+/// reads.
+//! beat = sequence([noise(Duration"100ms"), tone(Pitch"A4", Duration"100ms")])
+//!
+//! assert voices(beat) == [
+//!     Voice{start: Duration"0s", length: Duration"100ms", source: .Noise, volume: 1, gains: []},
+//!     Voice{
+//!         start:  Duration"100ms",
+//!         length: Duration"100ms",
+//!         source: .Tone{hertz: 440, wave: .Sine, slide_to: None},
+//!         volume: 1,
+//!         gains:  [],
+//!     },
+//! ]
+//
+pub fn voices(sound: Sound) -> List<Voice>
+    gathered(sound, Around{start: zero, volume: 1, gains: [], slide: None}, [])
+    |> Iter.sort_by(.start)
+end
+
+/// A sound that began playing at a tick of `std::canvas`.
+//! playing = at(tone(Pitch"A4", Duration"1s"), 30)
+//! assert playing.began == 30
+//
+pub struct Playing
+    sound: Sound
+    began: Int
+end
+
+derive Equatable for Playing
+derive Debug for Playing
+
+/// `sound`, begun at the canvas tick `tick`.
+//! assert at(empty, 12) == Playing{sound: empty, began: 12}
+//
+pub fn at(sound: Sound, tick: Int) -> Playing
+    Playing{sound:, began: tick}
+end
+
+once zero = Duration.seconds(0)
+
+// What the sounds around a sound have set for it: where it starts on the
+// whole sound's clock, the product of the volumes around it, the curves of
+// the envelopes and fadings around it, the innermost first, and the hertz
+// of the nearest slide around it.
+struct Around
+    start:  Duration
+    volume: Float
+    gains:  List<List<Breakpoint>>
+    slide:  Option<Float>
+end
+
+// The voices of `sound` in `around`, in the order they are written, then
+// `later`. Each voice is put in front of `later`, so the voices are one
+// list built in one pass: a sequence or a mix gathers its sounds from the
+// last to the first.
+fn gathered(sound: Sound, around: Around, later: List<Voice>) -> List<Voice>
+    case sound
+        .Empty ->
+            later
+
+        .Tone{pitch:, lasting:, wave:} ->
+            source = Source.Tone{hertz: Pitch.as_hertz(pitch), wave:, slide_to: around.slide}
+            [voice(around, lasting, source), ..later]
+
+        .Noise(lasting) ->
+            [voice(around, lasting, .Noise), ..later]
+
+        .Silence(_) ->
+            later
+
+        .Volume{sound: inner, amount:} ->
+            gathered(inner, {..around, volume: .. * amount}, later)
+
+        .Envelope{sound: inner, attack:, decay:, sustain:, release:} ->
+            curve = envelope_curve(around.start, length(inner), attack, decay, sustain, release)
+            gathered(inner, {..around, gains: [curve, ..around.gains]}, later)
+
+        .Fading{sound: inner, over:} ->
+            stop = around.start + length(inner)
+            fade_from = Duration.max(stop - over, around.start)
+
+            curve = [
+                Breakpoint{at: around.start, level: 1},
+                Breakpoint{at: fade_from, level: 1},
+                Breakpoint{at: stop, level: 0},
+            ]
+
+            gathered(inner, {..around, gains: [curve, ..around.gains]}, later)
+
+        .Slide{sound: inner, to:} ->
+            gathered(inner, {..around, slide: Some(Pitch.as_hertz(to))}, later)
+
+        .After{sound: inner, delay:} ->
+            gathered(inner, {..around, start: .. + delay}, later)
+
+        .Sequence(sounds) ->
+            (_, placed) = Iter.map_reduce(sounds, around.start, fn start, s ->
+                (start + length(s), (s, start))
+            end)
+
+            placed
+            |> Iter.reverse()
+            |> Iter.reduce(later, fn rest, (s, start) -> gathered(s, {..around, start:}, rest))
+
+        .Mix(sounds) ->
+            sounds
+            |> Iter.reverse()
+            |> Iter.reduce(later, fn rest, s -> gathered(s, around, rest))
+    end
+end
+
+fn voice(around: Around, lasting: Duration, source: Source) -> Voice
+    Voice{start: around.start, length: lasting, source:, volume: around.volume, gains: around.gains}
+end
+
+// The curve of an envelope on a sound that starts at `start` and lasts
+// `whole`: up across the attack, down to the sustain across the decay, and
+// down to 0 across the release, which ends where the sound does. Parts
+// longer together than the sound are shortened in proportion to fit it.
+fn envelope_curve(
+    start:   Duration,
+    whole:   Duration,
+    attack:  Duration,
+    decay:   Duration,
+    sustain: Float,
+    release: Duration,
+) -> List<Breakpoint>
+    parts = attack + decay + release
+    fit = fn part: Duration -> if parts > whole then shortened(part, whole, parts) else part
+    rise = start + fit(attack)
+    stop = start + whole
+
+    [
+        Breakpoint{at: start, level: 0},
+        Breakpoint{at: rise, level: 1},
+        Breakpoint{at: rise + fit(decay), level: sustain},
+        Breakpoint{at: stop - fit(release), level: sustain},
+        Breakpoint{at: stop, level: 0},
+    ]
+end
+
+// `part` scaled by `whole` over `parts`, in whole nanoseconds, rounded
+// down, so parts shortened together still fit in `whole`.
+fn shortened(part: Duration, whole: Duration, parts: Duration) -> Duration
+    total = Duration.as_nanos(parts)
+    if total == 0 then return part
+
+    Duration.nanoseconds(Duration.as_nanos(part) * Duration.as_nanos(whole) / total)
+end
+
+// `d`, or zero when it is below zero.
+fn at_least_zero(d: Duration) -> Duration
+    Duration.max(d, zero)
+end
+
+test "lengths add in a sequence, the longest wins in a mix, and after adds its delay"
+    a = tone(Pitch"A4", Duration"1s")
+    b = noise(Duration"2s")
+
+    assert length(sequence([a, b, silence(Duration"500ms")])) == Duration"3s500ms"
+    assert length(mix([a, b])) == Duration"2s"
+    assert length(mix([a |> after(Duration"1s500ms"), b])) == Duration"2s500ms"
+    assert length(sequence([])) == Duration"0s"
+    assert length(mix([])) == Duration"0s"
+    assert length(empty) == Duration"0s"
+    assert length(tone(Pitch"A4", Duration"-1s")) == Duration"0s"
+end
+
+test "a sequence starts each voice where the sound before it ends"
+    tune = sequence([
+        tone(Pitch"C4", Duration"200ms"),
+        silence(Duration"100ms"),
+        mix(
+            [
+                tone(Pitch"E4", Duration"300ms"),
+                tone(Pitch"G4", Duration"100ms") |> after(Duration"50ms"),
+            ]
+        ),
+        tone(Pitch"C5", Duration"200ms"),
+    ])
+
+    starts = voices(tune) |> Iter.map(.start) |> Iter.to_list()
+    assert starts == [Duration"0s", Duration"300ms", Duration"350ms", Duration"600ms"]
+end
+
+test "volumes multiply and silence makes no voice"
+    quiet =
+        sequence([tone(Pitch"A4", Duration"1s") |> volume(50%), silence(Duration"1s")])
+        |> volume(50%)
+        |> volume(200%)
+
+    assert [Voice{volume: 0.5, ..}] = voices(quiet)
+
+    assert voices(
+        silence(Duration"1s")
+        |> volume(50%)
+    ) == []
+end
+
+test "an envelope longer than its sound is shortened in proportion"
+    short =
+        tone(Pitch"A4", Duration"1s")
+        |> envelope(Duration"1s", Duration"500ms", 80%, Duration"500ms")
+
+    assert [
+        Voice{gains: [curve], ..},
+    ] = voices(short)
+
+    assert curve == [
+        Breakpoint{at: Duration"0s", level: 0},
+        Breakpoint{at: Duration"500ms", level: 1},
+        Breakpoint{at: Duration"750ms", level: 0.8},
+        Breakpoint{at: Duration"750ms", level: 0.8},
+        Breakpoint{at: Duration"1s", level: 0},
+    ]
+end
+
+test "an envelope's curve is on the whole sound's clock, and curves list the innermost first"
+    shaped =
+        tone(Pitch"A4", Duration"1s")
+        |> envelope(Duration"0s", Duration"0s", 100%, Duration"200ms")
+        |> after(Duration"2s")
+        |> fading(Duration"1s")
+
+    assert [
+        Voice{start:, gains: [inner, outer], ..},
+    ] = voices(shaped)
+
+    assert start == Duration"2s"
+
+    assert inner == [
+        Breakpoint{at: Duration"2s", level: 0},
+        Breakpoint{at: Duration"2s", level: 1},
+        Breakpoint{at: Duration"2s", level: 1},
+        Breakpoint{at: Duration"2s800ms", level: 1},
+        Breakpoint{at: Duration"3s", level: 0},
+    ]
+
+    assert outer == [
+        Breakpoint{at: Duration"0s", level: 1},
+        Breakpoint{at: Duration"2s", level: 1},
+        Breakpoint{at: Duration"3s", level: 0},
+    ]
+end
+
+test "a fading on a sequence gives every voice the same one curve"
+    tune =
+        sequence(
+            [tone(Pitch"C4", Duration"1s"), noise(Duration"1s"), tone(Pitch"E4", Duration"1s")]
+        )
+        |> fading(Duration"500ms")
+
+    curve = [
+        Breakpoint{at: Duration"0s", level: 1},
+        Breakpoint{at: Duration"2s500ms", level: 1},
+        Breakpoint{at: Duration"3s", level: 0},
+    ]
+
+    assert Iter.all_match?(voices(tune), fn v -> v.gains == [curve])
+    assert List.length(voices(tune)) == 3
+end
+
+test "a slide sets where tones go and leaves noise alone"
+    both = mix([tone(Pitch"A4", Duration"1s", .Saw), noise(Duration"1s")]) |> slide(Pitch"A3")
+
+    assert voices(both) |> Iter.map(.source) |> Iter.to_list() == [
+        .Tone{hertz: 440, wave: .Saw, slide_to: Some(220)},
+        .Noise,
+    ]
+
+    nearest = tone(Pitch"A4", Duration"1s") |> slide(Pitch"A5") |> slide(Pitch"A3")
+
+    assert [
+        Voice{source: Source.Tone{slide_to: Some(880.0), ..}, ..},
+    ] = voices(nearest)
+end
+
+test "a playing sound keeps its tick"
+    beep = tone(Pitch"A4", Duration"100ms")
+    assert at(beep, 5) == Playing{sound: beep, began: 5}
+    assert at(beep, 5) != at(beep, 6)
+end

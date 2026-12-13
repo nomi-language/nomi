@@ -42,7 +42,7 @@ type Binding struct {
 	// value past a range (std/random's range checks, a TLS cipher suite
 	// past 16 bits), std/calendar's zoned civil shifts on a broken
 	// invariant (a DateTime's zone loads), and std/canvas/host's `present`
-	// with no display; unset on the other Funcs rows, whose adapters
+	// and `sounding` with no display; unset on the other Funcs rows, whose adapters
 	// recover.
 	PanicsPropagate bool
 	// Class is the effect the function needs from the target it runs on
@@ -145,8 +145,9 @@ const ClassConnect = "connect"
 const ClassListen = "listen"
 
 // ClassDisplay is the effect class of a function that draws a frame on a
-// screen or waits for its next tick: std/canvas's `show` and
-// `next_input`. Only a js/wasm module, run in a browser, has it.
+// screen, says what sounds on it or waits for its next tick: std/canvas's
+// `show`, `sounding` and `next_input`. Only a js/wasm module, run in a
+// browser, has it.
 const ClassDisplay = "display"
 
 // Classes is the effect class of every host function that has one, by
@@ -400,8 +401,10 @@ func Funcs() []Binding {
 		{Name: "String.lowercase_in", Fn: stdstrings.HostLowercaseIn, Pure: true},
 		{Name: "String.uppercase_in", Fn: stdstrings.HostUppercaseIn, Pure: true},
 		{Name: "strings.join_list_raw", Fn: stdformat.HostJoinList, Pure: true},
-		// A frame drawn on the display the machine's host gave it.
+		// A frame drawn on the display the machine's host gave it, and what
+		// sounds on it.
 		{Name: "canvas/host.present", Fn: stdcanvas.Present, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
+		{Name: "canvas/host.sounding", Fn: stdcanvas.Sounding, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 	}
 }
 

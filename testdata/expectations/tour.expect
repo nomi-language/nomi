@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 648
-declared-cases 294
-failing 68
+records 653
+declared-cases 297
+failing 70
 C app-fields.md:L105
 E 0
 N 1
@@ -2459,10 +2459,10 @@ T       String.length(row("jellyfish", 105))
 T         = 13
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/the-finished-game.md:L20
+C book/the-finished-game.md:L23
 E 0
 N 1
-H aee293d5416fff30b3ea9feab3b81f71b76a8a19399d24b106f8440d1e9abff5
+H 35b1dbe160cf10712984913ff5d7483b7d35889bd27c6450a29c2f3504c085bf
 T ok key 1 picks the first card, key 2 the second and key 3 the third
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
@@ -2509,6 +2509,11 @@ T ok buying takes the price, marks the offer sold and changes the narwhal
 T ok the shop says how much more is needed
 T ok there is no fourth offer
 T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok a fight's fanfare began when the fight did
+T ok after its first 30 ticks, a fight with nothing happening is silent
+T ok a cue three ticks old began three ticks ago
+T ok the theme is four seconds long
+T ok the theme starts again every 240 ticks
 T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
@@ -2516,7 +2521,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 53 passed, 0 failed
+T test result: ok. 58 passed, 0 failed
 T
 C book/time-is-a-number.md:L16
 E 0
@@ -2741,6 +2746,115 @@ T       due(1)
 T         = "in 1 days"
 T ok later
 T test result: FAILED. 2 passed, 1 failed
+T
+C book/what-it-sounds-like.md:L15024
+E 1
+N 1
+H fcf9c37ec487ee5da973a2d860434fda91bb424a60b0f2a18c253edecc0c1656
+T FAIL the pickup lasts as long as its two notes together
+T   line 17: assertion failed
+T     assert sound.length(gain()) == Duration"120ms"
+T     values:
+T       gain()
+T         = Mix([Tone{lasting: 60ms, pitch: E6, wave: Square}, Tone{lasting: 60ms, pitch: A6, wave: Square}])
+T       sound.length(gain())
+T         = 60ms
+T       Duration"120ms"
+T         = 120ms
+T ok the pickup is two notes
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/what-it-sounds-like.md:L15088
+E 1
+N 1
+H 1b3603a2d79a627a7147573e5cd86ce464288dcdb2abdd2413394feee3cc4b07
+T FAIL a cue three ticks old began three ticks ago
+T   line 23: assertion failed
+T     assert heard([Cue{mark: "pop", age: 3}], 100) == [sound.at(beep(), 97)]
+T     values:
+T       [Cue{mark: "pop", age: 3}]
+T         = [Cue{age: 3, mark: "pop"}]
+T       beep()
+T         = Tone{lasting: 100ms, pitch: A5, wave: Sine}
+T       heard([Cue{mark: "pop", age: 3}], 100)
+T         = [Playing{began: 103, sound: Tone{lasting: 100ms, pitch: A5, wave: Sine}}]
+T       [sound.at(beep(), 97)]
+T         = [Playing{began: 97, sound: Tone{lasting: 100ms, pitch: A5, wave: Sine}}]
+T ok a new cue begins now
+T ok no cues, no sound
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/what-it-sounds-like.md:L167
+E 0
+N 0
+H e986d640bdf071ffdd86d3d01b204d7f43b4333872e8f5d4d7bfd6cd92597567
+T dbg line 11: sound.length(sound.sequence([c, g])) = 200ms
+T dbg line 12: sound.length(sound.mix([c, g])) = 100ms
+T dbg line 13: Iter.count(sound.voices(sound.mix([c, g]))) = 2
+T
+C book/what-it-sounds-like.md:L220
+E 0
+N 1
+H aee293d5416fff30b3ea9feab3b81f71b76a8a19399d24b106f8440d1e9abff5
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok an enemy grows a tick older each step
+T ok a shark right of the narwhal rolls over, a quarter of the way each step
+T ok an enemy near the narwhal opens up a quarter of the way each step
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok a cue ages each tick, and one at the end of its life is gone
+T ok a beaten enemy leaves a pop where it was
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok each effect changes one thing about the narwhal
+T ok an effect says what it does
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the lean eases toward a turn and back to 0
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 53 passed, 0 failed
+T
+C book/what-it-sounds-like.md:L23
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C book/what-you-own.md:L12167
 E 0

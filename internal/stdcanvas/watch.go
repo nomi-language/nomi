@@ -7,7 +7,8 @@ import "sync"
 // the program presents, and its frame at a later tick, the one on the
 // screen when the program asks for the input after that tick. A program
 // that never asks that many times, one that shows one picture and returns
-// or whose screen closes sooner, has no later frame.
+// or whose screen closes sooner, has no later frame. What the program
+// sounds goes to the display under it as it is.
 type Watch struct {
 	Display
 	tick int

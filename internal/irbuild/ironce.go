@@ -17,13 +17,9 @@ func irOnceKind(k kind) bool {
 
 // onceValue reads the `once` the bare name t names, by the binding the
 // checker resolved it to (declaredOnceValue): this file's, or another
-// file's a selective import or a parameter default of that file's filled
-// here (lowerNamesFrom) names. A block `import` shadows the file's `once` of
-// the name.
+// file's a selective import, a block `import` or a parameter default of
+// that file's filled here (lowerNamesFrom) names.
 func (bl *irScalarBuilder) onceValue(t *ast.Ident) (ir.Temp, kind, bool, bool) {
-	if bl.g.blockImported(t) {
-		return ir.NoTemp, kindInvalid, false, false
-	}
 	return bl.declaredOnceValue(t, bl.g.identRef(t))
 }
 

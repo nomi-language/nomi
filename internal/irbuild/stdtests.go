@@ -288,10 +288,10 @@ func (bl *irScalarBuilder) stdTestOwnType() bool {
 //     (typeQualCall).
 //   - a function (`import std::io.print` beside a local `fn print` or
 //     `once print`). A call or value of the name resolves by the
-//     checker's reference at it (blockImported), never by g.funcs.
-//   - a `once` (`import std::canvas.idle` beside a local `once idle`),
-//     read by the checker's reference at it (declaredOnceValue,
-//     stdOnceValue).
+//     checker's reference at it (resolvedBareSymbolAt), never by g.funcs.
+//   - a `once` (`import std::canvas.idle` or `import right.level` beside a
+//     local `once` of the name), read by the checker's reference at it
+//     (onceValue, stdFileOnceValue).
 //   - an enum variant (`import right.Shape.Wrap` beside a local `struct
 //     Wrap`), whose value, construction and pattern are the variant the
 //     checker resolved there.
@@ -338,28 +338,6 @@ func (bl *irScalarBuilder) testImport(n *ast.ImportStmt) bool {
 		return no()
 	}
 	return true
-}
-
-// blockImported reports whether the bare name id resolves, by the checker's
-// reference at it, through a block `import`. Such a name shadows a module
-// declaration of the same spelling for the rest of its block (`import
-// std::io.print` in a test body of a file that declares `fn print`), so a
-// call or value of it skips the module's functions (g.funcs) and resolves
-// as the import does.
-func (g *gen) blockImported(id *ast.Ident) bool {
-	if g.fa == nil || id == nil {
-		return false
-	}
-	fa := g.srcFA()
-	if len(fa.BlockImportScopes) == 0 {
-		return false
-	}
-	for s := fa.References[analysis.Pos{Line: id.Line, Col: id.Col}]; s != nil; s = s.Resolved {
-		if imp, ok := s.Node.(*ast.ImportStmt); ok && fa.BlockImportScopes[imp] != nil {
-			return true
-		}
-	}
-	return false
 }
 
 // rebindsByRecord reports whether a block import may bind real over a name

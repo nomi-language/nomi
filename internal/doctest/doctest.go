@@ -361,27 +361,39 @@ func Shown(output, failure string) string {
 // control, and for a goal lesson's goal the reader's frame at that tick
 // must match it too.
 //
+// A program that starts a sound holds, after its last frame, a line that
+// reads SoundsHeading (rehype-shiki.mjs's SOUNDS_HEADING) and then each
+// sound it started, in order, one per line: the tick it started at and
+// the sound (stdcanvas.Started.Text). A program that starts none has no
+// such line. The page draws nothing from them; they hold a run's sounds
+// to its record.
+//
 // A program that reads its input (vmhost's Program.ReadsInput) ends the
 // section with a line that reads InputHeading (rehype-shiki.mjs's
-// INPUT_HEADING), after its last frame. The page gives such a picture its
-// time control's button alone and no coordinate grid, from before any
-// run.
+// INPUT_HEADING), after its last frame and its sounds. The page gives
+// such a picture its time control's button alone and no coordinate grid,
+// from before any run.
 const (
 	FrameHeading      = "first frame:"
 	LaterFrameHeading = "later frame:"
+	SoundsHeading     = "sounds:"
 	InputHeading      = "reads input"
 )
 
 // WithFrame is shown, what the output panel shows, followed by the frame
-// section holding first, a frame's text, and later, the later frame's
-// text, or "" for none, and ending in InputHeading's line when readsInput.
-func WithFrame(shown, first, later string, readsInput bool) string {
+// section holding first, a frame's text, later, the later frame's text, or
+// "" for none, and sounds, the started sounds' lines, or "" for none, and
+// ending in InputHeading's line when readsInput.
+func WithFrame(shown, first, later, sounds string, readsInput bool) string {
 	if shown != "" && !strings.HasSuffix(shown, "\n") {
 		shown += "\n"
 	}
 	section := shown + FrameHeading + "\n" + first
 	if later != "" {
 		section = lineEnded(section) + LaterFrameHeading + "\n" + later
+	}
+	if sounds != "" {
+		section = lineEnded(section) + SoundsHeading + "\n" + sounds
 	}
 	if readsInput {
 		section = lineEnded(section) + InputHeading + "\n"
@@ -398,23 +410,27 @@ func lineEnded(text string) string {
 }
 
 // SplitFrame answers an expect block's lines before its frame section, the
-// section's first frame and its later frame (nil for none), whether it
-// has a section, and whether the section ends in InputHeading's line
-// (WithFrame). Neither frame holds that line.
-func SplitFrame(expected []string) (shown, first, later []string, draws, readsInput bool) {
+// section's first frame, its later frame (nil for none) and its started
+// sounds' lines (nil for none), whether it has a section, and whether the
+// section ends in InputHeading's line (WithFrame). No frame holds the
+// sounds or that line.
+func SplitFrame(expected []string) (shown, first, later, sounds []string, draws, readsInput bool) {
 	for i := len(expected) - 1; i >= 0; i-- {
 		if expected[i] == FrameHeading {
 			first = expected[i+1:]
 			if n := len(first); n > 0 && first[n-1] == InputHeading {
 				first, readsInput = first[:n-1], true
 			}
+			if j := slices.Index(first, SoundsHeading); j >= 0 {
+				first, sounds = first[:j], first[j+1:]
+			}
 			if j := slices.Index(first, LaterFrameHeading); j >= 0 {
 				first, later = first[:j], first[j+1:]
 			}
-			return expected[:i], first, later, true, readsInput
+			return expected[:i], first, later, sounds, true, readsInput
 		}
 	}
-	return expected, nil, nil, false, false
+	return expected, nil, nil, nil, false, false
 }
 
 // CheckOutput compares captured program output against expected lines. It is a

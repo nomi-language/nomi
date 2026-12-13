@@ -615,3 +615,203 @@ func TestBrowser_EventsReachTheInput(t *testing.T) {
 		t.Error("after stop the display answered an input")
 	}
 }
+
+// beep is a square tone of hertz begun at the tick began.
+func beep(began int64, hertz float64) Playing {
+	return Playing{Began: rt.SmallInt(began), Voices: []Voice{{Length: 0.1, Source: "square", Hertz: hertz, Volume: 1, Gains: [][]Gain{}}}}
+}
+
+// hearing has b's page keep each sound event it hears.
+func hearing(b *Browser) *[]SoundEvent {
+	heard := &[]SoundEvent{}
+	b.OnSounds(func(e SoundEvent) { *heard = append(*heard, e) })
+	return heard
+}
+
+// checkHeard checks that the page heard want since it last looked, and
+// forgets it.
+func checkHeard(t *testing.T, heard *[]SoundEvent, what string, want ...SoundEvent) {
+	t.Helper()
+	if len(*heard) != len(want) || len(want) > 0 && !reflect.DeepEqual(*heard, want) {
+		t.Errorf("%s: the page heard %+v, want %+v", what, *heard, want)
+	}
+	*heard = nil
+}
+
+// What sounds reaches the page at the next frame drawn: a new sound with
+// the next id, the same sound again with nothing, a sound left out as a
+// stop, and a sound changed at the same tick as a stop of its old id and a
+// start under a new one. A sound that came and went between two frames is
+// never heard. The event reaches the page as the object it reads.
+func TestBrowser_SoundsReachThePageAtTheNextFrame(t *testing.T) {
+	b := newBrowser(newFakeContext(400, 300).value, nil)
+	heard := hearing(b)
+	frame := on400(nil)
+	slide := 880.0
+	a := Playing{Began: rt.SmallInt(0), Voices: []Voice{
+		{Length: 0.25, Source: "triangle", Hertz: 440, SlideTo: &slide, Volume: 0.5, Gains: [][]Gain{{{At: 0, Level: 1}, {At: 0.25, Level: 0}}}},
+		{Start: 0.125, Length: 0.5, Source: "noise", Volume: 1, Gains: [][]Gain{}},
+	}}
+	b.Sounding([]Playing{a})
+	b.Present(frame)
+	checkHeard(t, heard, "a sound begins", SoundEvent{Start: []Sound{{ID: 1, Playing: a}}})
+
+	b.Sounding([]Playing{a})
+	b.Present(frame)
+	checkHeard(t, heard, "the same sound again")
+
+	b.Sounding([]Playing{a, beep(5, 440)})
+	b.Present(frame)
+	checkHeard(t, heard, "a second sound", SoundEvent{Start: []Sound{{ID: 2, Playing: beep(5, 440)}}})
+
+	b.Sounding([]Playing{beep(5, 440)})
+	b.Present(frame)
+	checkHeard(t, heard, "the first sound left out", SoundEvent{Stop: []int{1}})
+
+	b.Sounding([]Playing{beep(5, 660)})
+	b.Present(frame)
+	checkHeard(t, heard, "the sound changed at its tick", SoundEvent{Stop: []int{2}, Start: []Sound{{ID: 3, Playing: beep(5, 660)}}})
+
+	b.Sounding([]Playing{beep(5, 660), beep(6, 440)})
+	b.Sounding([]Playing{beep(5, 660)})
+	b.Present(frame)
+	checkHeard(t, heard, "a sound that came and went between frames")
+
+	e := SoundEvent{Tick: 137, Stop: []int{3, 4}, Start: []Sound{{ID: 5, Playing: a}}}
+	want := map[string]any{"tick": 137, "reset": false, "stop": []any{3, 4}, "start": []any{map[string]any{
+		"id": 5, "began": int64(0), "voices": []any{
+			map[string]any{"start": 0.0, "length": 0.25, "source": "triangle", "hertz": 440.0, "slideTo": 880.0, "volume": 0.5,
+				"gains": []any{[]any{[]any{0.0, 1.0}, []any{0.25, 0.0}}}},
+			map[string]any{"start": 0.125, "length": 0.5, "source": "noise", "slideTo": nil, "volume": 1.0, "gains": []any{}},
+		},
+	}}}
+	if got := e.Value(); !reflect.DeepEqual(got, want) {
+		t.Errorf("the page reads\n%#v\nwant\n%#v", got, want)
+	}
+	if v := js.ValueOf(e.Value()); v.Get("start").Index(0).Get("voices").Index(1).Get("slideTo").Type() != js.TypeNull {
+		t.Errorf("noise's slideTo is %v, want null", v.Get("start").Index(0).Get("voices").Index(1).Get("slideTo"))
+	}
+}
+
+// The page hears nothing while the program is paused. At the first frame
+// drawn after it goes on it hears a reset that starts every sound sounding
+// then, each with the id it had, or nothing when none sounds.
+func TestBrowser_SoundsAfterAPauseAreAReset(t *testing.T) {
+	b := newBrowser(newFakeContext(400, 300).value, nil)
+	heard := hearing(b)
+	frame := on400(nil)
+	b.Sounding([]Playing{beep(0, 440)})
+	b.Present(frame)
+	checkHeard(t, heard, "before the pause", SoundEvent{Start: []Sound{{ID: 1, Playing: beep(0, 440)}}})
+
+	b.Pause()
+	b.Sounding([]Playing{beep(0, 440), beep(3, 660)})
+	b.Present(frame)
+	checkHeard(t, heard, "a frame while paused")
+	b.Resume()
+	b.Present(frame)
+	checkHeard(t, heard, "the first frame after the pause", SoundEvent{Reset: true, Start: []Sound{{ID: 1, Playing: beep(0, 440)}, {ID: 2, Playing: beep(3, 660)}}})
+	b.Present(frame)
+	checkHeard(t, heard, "the frame after that")
+
+	b.Pause()
+	b.Sounding(nil)
+	b.Resume()
+	b.Present(frame)
+	checkHeard(t, heard, "after a pause with nothing sounding")
+	b.Sounding([]Playing{beep(9, 440)})
+	b.Present(frame)
+	checkHeard(t, heard, "a sound after that", SoundEvent{Start: []Sound{{ID: 3, Playing: beep(9, 440)}}})
+
+	b.Stop()
+	b.Sounding(nil)
+	b.Present(frame)
+	checkHeard(t, heard, "after Stop")
+}
+
+// A program that says at each tick that a beep begun at the last even tick
+// sounds: the page hears it change at the even ticks. A seek's replay and
+// the frame it draws while the program is held tell the page nothing, and
+// the first frame after Resume tells it a reset with the beep sounding at
+// that tick alone.
+func TestBrowser_ASeekSoundsNothingUntilTheProgramGoesOn(t *testing.T) {
+	ticks := make(chan time.Time, 1)
+	b := newBrowser(newFakeContext(800, 600).value, ticks)
+	sounds := make(chan SoundEvent, 64)
+	b.OnSounds(func(e SoundEvent) { sounds <- e })
+	even := func(n int) []Playing { return []Playing{beep(int64(n-n%2), 440)} }
+	shows := make(chan drawn, 64)
+	b.Record()
+	b.OnShow(func(frame Frame, tick int) { shows <- drawn{tick, int(frame.Steps[0].X), 0} })
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for {
+			n := 0
+			b.Sounding(even(n))
+			b.Present(counting(n, 0))
+			for {
+				if _, open := b.NextInput(); !open {
+					break
+				}
+				n++
+				b.Sounding(even(n))
+				b.Present(counting(n, 0))
+			}
+			if !b.Ended() {
+				return
+			}
+		}
+	}()
+	hear := func(what string, want SoundEvent) {
+		t.Helper()
+		select {
+		case e := <-sounds:
+			if !reflect.DeepEqual(e, want) {
+				t.Fatalf("%s: the page heard %+v, want %+v", what, e, want)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: the page heard nothing", what)
+		}
+	}
+	quiet := func(what string) {
+		t.Helper()
+		select {
+		case e := <-sounds:
+			t.Fatalf("%s: the page heard %+v", what, e)
+		default:
+		}
+	}
+	see(t, shows)
+	hear("tick 0", SoundEvent{Start: []Sound{{ID: 1, Playing: beep(0, 440)}}})
+	for tick := 1; tick <= 4; tick++ {
+		armed(t, b.clock)
+		ticks <- fresh()
+		see(t, shows)
+		if tick%2 == 0 {
+			hear("an even tick", SoundEvent{Tick: tick, Stop: []int{tick / 2}, Start: []Sound{{ID: tick/2 + 1, Playing: beep(int64(tick), 440)}}})
+		}
+		quiet("after the tick")
+	}
+
+	b.Seek(1)
+	if d := see(t, shows); d.tick != 1 {
+		t.Fatalf("a seek back to tick 1 drew %+v", d)
+	}
+	none(t, shows, "after the seek")
+	quiet("a seek back and the frame it draws")
+	b.Seek(3)
+	if d := see(t, shows); d.tick != 3 {
+		t.Fatalf("a seek forward to tick 3 drew %+v", d)
+	}
+	quiet("a seek forward and the frame it draws")
+
+	b.Resume()
+	armed(t, b.clock)
+	ticks <- fresh()
+	see(t, shows)
+	hear("the first frame after Resume", SoundEvent{Tick: 4, Reset: true, Start: []Sound{{ID: 6, Playing: beep(4, 440)}}})
+	quiet("after the reset")
+	b.Stop()
+	<-done
+}

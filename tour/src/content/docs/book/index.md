@@ -87,7 +87,7 @@ All eight of these chapters are written.
 
 ### Part 4: Finishing the game
 
-All eleven of these chapters are written.
+All twelve of these chapters are written.
 
 26. [Maybe nothing](/book/maybe-nothing/): a target for the tusk, which
     may not be there
@@ -109,6 +109,8 @@ All eleven of these chapters are written.
 35. [What you own](/book/what-you-own/): five items, each a row of data
 36. [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
     and a body that curls into a turn
+37. [What it sounds like](/book/what-it-sounds-like/): a sound for each
+    event, and a tune under the game
 
 The book ends with [The finished game](/book/the-finished-game/): the
 whole of Tusk on one page, to play and to read.

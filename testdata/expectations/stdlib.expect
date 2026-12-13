@@ -11,8 +11,8 @@
 # T <transcript line>, verbatim
 population stdlib
 what one record per stdlib module carrying `//!` prompt cases, run as `nomi test std/<module>` runs it. N is the module's prompt-case count.
-records 102
-declared-cases 1662
+records 104
+declared-cases 1705
 failing 0
 C actors
 E 0
@@ -330,17 +330,18 @@ T test result: ok. 82 passed, 0 failed
 T
 C canvas
 E 0
-N 8
-H 60807c2a51b923449e8eaaa6d0066f3679aa2ac5c93a9c549be8264f112fbdf4
-T ok <root>/std/canvas.nomi :: Stage //! test lines 62-63
-T ok <root>/std/canvas.nomi :: Key //! test lines 78-80
-T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 142-144
-T ok <root>/std/canvas.nomi :: impl / code //! test lines 152-154
-T ok <root>/std/canvas.nomi :: Input //! test lines 288-290
-T ok <root>/std/canvas.nomi :: idle //! test line 305
+N 9
+H a3fa19b2495126b195ba0c1ca214a32ca4a387d7959222d341cfb1aa6d3624a5
+T ok <root>/std/canvas.nomi :: Stage //! test lines 73-74
+T ok <root>/std/canvas.nomi :: Key //! test lines 89-91
+T ok <root>/std/canvas.nomi :: impl / from_code //! test lines 153-155
+T ok <root>/std/canvas.nomi :: impl / code //! test lines 163-165
+T ok <root>/std/canvas.nomi :: Input //! test lines 299-301
+T ok <root>/std/canvas.nomi :: idle //! test line 316
 T ok <root>/std/canvas.nomi :: idle is the input with nothing held
 T ok <root>/std/canvas.nomi :: a key's code reads back as the key
-T test result: ok. 8 passed, 0 failed
+T ok <root>/std/canvas.nomi :: a playing crosses with its times in seconds and its sources by name
+T test result: ok. 9 passed, 0 failed
 T
 C channels
 E 0
@@ -1617,6 +1618,26 @@ T ok <root>/std/picture.nomi :: pictures that draw other steps differ
 T ok <root>/std/picture.nomi :: two pictures built alike are equal
 T test result: ok. 50 passed, 0 failed
 T
+C pitch
+E 0
+N 14
+H f07dcc925ff23b51776bb3d35b09d54f72f7886e65197a04864b0583c7a768b1
+T ok <root>/std/pitch.nomi :: Note //! test lines 30-31
+T ok <root>/std/pitch.nomi :: Pitch //! test lines 56-58
+T ok <root>/std/pitch.nomi :: impl / hertz //! test lines 62-63
+T ok <root>/std/pitch.nomi :: impl / as_hertz //! test lines 70-71
+T ok <root>/std/pitch.nomi :: impl / note //! test lines 79-82
+T ok <root>/std/pitch.nomi :: impl / transposed //! test lines 91-93
+T ok <root>/std/pitch.nomi :: impl / parse //! test lines 108-116
+T ok <root>/std/pitch.nomi :: impl / from_fragments //! test lines 248-251
+T ok <root>/std/pitch.nomi :: impl / to_string //! test lines 275-278
+T ok <root>/std/pitch.nomi :: impl / inspect //! test line 292
+T ok <root>/std/pitch.nomi :: a note's hertz
+T ok <root>/std/pitch.nomi :: twelve semitones double the hertz
+T ok <root>/std/pitch.nomi :: every note's text reads back as the note
+T ok <root>/std/pitch.nomi :: a malformed literal's text is an error where it goes wrong
+T test result: ok. 14 passed, 0 failed
+T
 C plural
 E 0
 N 5
@@ -1844,6 +1865,40 @@ T ok <root>/std/signatures.nomi :: valid_with? //! test lines 429-435
 T ok <root>/std/signatures.nomi :: encrypt //! test lines 445-460
 T ok <root>/std/signatures.nomi :: decrypt //! test lines 478-493
 T test result: ok. 17 passed, 0 failed
+T
+C sound
+E 0
+N 28
+H 8f8463143664829aac4fb1735f2a3bcc551b6b15c289b6cac4deae895bcc131a
+T ok <root>/std/sound.nomi :: Wave //! test lines 34-36
+T ok <root>/std/sound.nomi :: Sound //! test lines 53-56
+T ok <root>/std/sound.nomi :: Breakpoint //! test lines 83-93
+T ok <root>/std/sound.nomi :: Source //! test lines 105-110
+T ok <root>/std/sound.nomi :: Voice //! test lines 131-135
+T ok <root>/std/sound.nomi :: tone //! test lines 150-158
+T ok <root>/std/sound.nomi :: noise //! test lines 166-167
+T ok <root>/std/sound.nomi :: silence //! test lines 175-176
+T ok <root>/std/sound.nomi :: empty //! test lines 183-185
+T ok <root>/std/sound.nomi :: volume //! test lines 192-198
+T ok <root>/std/sound.nomi :: envelope //! test lines 210-224
+T ok <root>/std/sound.nomi :: fading //! test lines 245-256
+T ok <root>/std/sound.nomi :: slide //! test lines 265-272
+T ok <root>/std/sound.nomi :: after //! test lines 279-282
+T ok <root>/std/sound.nomi :: sequence //! test lines 290-298
+T ok <root>/std/sound.nomi :: mix //! test lines 306-308
+T ok <root>/std/sound.nomi :: length //! test lines 316-322
+T ok <root>/std/sound.nomi :: voices //! test lines 367-378
+T ok <root>/std/sound.nomi :: Playing //! test lines 386-387
+T ok <root>/std/sound.nomi :: at //! test line 398
+T ok <root>/std/sound.nomi :: lengths add in a sequence, the longest wins in a mix, and after adds its delay
+T ok <root>/std/sound.nomi :: a sequence starts each voice where the sound before it ends
+T ok <root>/std/sound.nomi :: volumes multiply and silence makes no voice
+T ok <root>/std/sound.nomi :: an envelope longer than its sound is shortened in proportion
+T ok <root>/std/sound.nomi :: an envelope's curve is on the whole sound's clock, and curves list the innermost first
+T ok <root>/std/sound.nomi :: a fading on a sequence gives every voice the same one curve
+T ok <root>/std/sound.nomi :: a slide sets where tones go and leaves noise alone
+T ok <root>/std/sound.nomi :: a playing sound keeps its tick
+T test result: ok. 28 passed, 0 failed
 T
 C sql
 E 0

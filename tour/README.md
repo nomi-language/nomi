@@ -132,7 +132,10 @@ section that ends with a `reads input` line marks a game, a program that
 reads its input (`data-nomi-reads-input`): the doctest writes it when a
 file of the program outside std reads a field of std::canvas's `Input` or
 calls `canvas.next_input` (`Program.ReadsInput` in `vmhost/display.go`).
-`splitFrame` cuts that line, so no frame holds it. `drawingStage` in `tour-client.mjs`
+A `sounds:` line after the frames opens the sounds the program started,
+one per line with its tick, which the doctest compares and the page does
+not use. `splitFrame` cuts those lines and the `reads input` line, so no
+frame holds them. `drawingStage` in `tour-client.mjs`
 puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
 pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second
@@ -232,6 +235,30 @@ budget, and between frames `FRAME_BUDGET_MS`, past which it replaces the
 worker and says the program stopped responding. No budget runs while the
 program is paused or held by a seek, and the one it was in starts again
 whole when it goes on.
+
+A drawing run sounds through the runner's `sounds(event)` callback, which
+the worker posts as `{ id, kind: "sounds", event }` when what sounds
+changes. `event` holds the display's `tick`, the sound ids to `stop`, and
+the sounds to `start`, each with the tick it `began` at and its voices (a
+wave or noise, its frequency and glide, its volume and loudness curves);
+after a seek it carries `reset`, and `start` lists all that should sound.
+`src/lib/sound.mjs` plays a sound's voices on any `BaseAudioContext`, so
+`test/sound.test.mjs` renders them offline. The page has one
+`AudioContext`, made or woken by the press that starts a run
+(`wakeAudio`); a browser that makes none plays nothing. `drawingStage`'s
+`sounds` anchors the event's tick 30 ms after the context's now at a run's
+first event, at the first after a pause, at a reset, and when a tick's
+anchored time has already passed, and starts each sound at the anchor plus
+its ticks since the anchor's, so sounds keep their spacing however late a
+frame came; a sound begun before the event's tick is heard from that far
+into it. A stop ends a sound, and a pause (the button, the picture out of
+sight, the page hidden), a seek, the run's end, an edit and another block's
+pictures starting end them all (`hush`, from `settle` and `ends`); a paused
+run starts none. A picture whose run has sounded gets a Mute button
+beside Full screen (`muteButton`), which turns the context's master gain
+down and up for every picture and keeps the choice in `localStorage`
+(`nomi-muted`). `test/picture-sound.test.mjs` holds the page to this with
+a faked worker and a faked `AudioContext`.
 
 The record chooses the control a picture starts with, and each run then
 moves it to what the program does (`useControl` in `drawingStage`). A

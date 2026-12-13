@@ -51,6 +51,11 @@
 //                                            // tick, "" for nothing, present on the run's
 //                                            // first frame and when it differs from the
 //                                            // last one posted
+//        { id, kind: "sounds", event }       // a drawing run's sounds changed: event is
+//                                            // { tick, reset, stop, start }, the sounds to
+//                                            // stop by id and those to start, each
+//                                            // { id, began, voices } (sound.mjs); after a
+//                                            // seek, reset, and start lists all that sound
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
 //        { id, kind: "compared", compared }  // a drawing run with a goal: how its frames
 //                                            // compare, { frame, matches, difference, tick };
@@ -472,7 +477,8 @@ function comparedOf(c) {
 // returns, for a goal that is no frame. Each frame drawn posts its tick,
 // and the output the program wrote at that tick when it is not the output
 // the run posted last, so a program that prints nothing, or the same at
-// every tick, posts no text after its first frame. A goal lesson's run
+// every tick, posts no text after its first frame. A change in what a run
+// sounds posts the runner's event for it (sounds). A goal lesson's run
 // (goal, and later for a goal that moves) also posts how what it shows
 // compares with the goal: once, or beside a goal that moves a match and
 // then perhaps a difference.
@@ -518,6 +524,9 @@ function drawPictures(pictures) {
               }
               runs[i].output = output;
               postMessage({ id: p.id, kind: "frame", tick, output });
+            },
+            sounds(event) {
+              postMessage({ id: p.id, kind: "sounds", event });
             },
             drawn() {
               postMessage({ id: p.id, kind: "drawn" });
