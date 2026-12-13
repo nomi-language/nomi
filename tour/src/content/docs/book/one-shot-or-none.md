@@ -2365,6 +2365,40 @@ Press **Play**. The tusk turns toward the nearest enemy, wherever it is.
 
 ## One bubble, or none
 
+### Aim first
+
+A bubble should leave from the tip of the tusk, so the narwhal fires only
+when its tusk points at its target. A crab from behind waits while the
+tusk turns to it. Add these two functions to `Narwhal` in `narwhal.nomi`,
+after `turned`:
+
+```nomi
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
+    end
+```
+
+- `Angle.difference` is the turn from one angle to another, the short way
+  around, and `Angle.as_degrees` makes it a `Float`.
+- `Angle.cos` and `Angle.sin` give how far across and how far up a step
+  along the facing goes. `Float.min` is the smaller of two numbers, so a
+  bubble for a nearer enemy does not start past it.
+
 ### A shot
 
 A shot is a bubble with a place, how far it moves each tick, and how many
@@ -2385,10 +2419,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -2417,9 +2453,9 @@ struct Shot
 end
 ```
 
-- `aimed` starts a shot at the narwhal, headed for an enemy. Each tick it
-  moves an eighth of the way from where the narwhal was to where the
-  enemy was: `dx` across and `dy` up.
+- `aimed` starts a shot at the tip of the tusk, headed for an enemy. Each
+  tick it moves an eighth of the way from there to where the enemy was:
+  `dx` across and `dy` up.
 - `moved` is the shot one tick later, with one tick less to live.
 - `spent?` answers `True` when no ticks are left. A shot lives 12 ticks,
   so one that misses flies on a little past the enemy and is gone.
@@ -2466,7 +2502,7 @@ Firing is a new step of the tick. Add `fired` to `Game`, below `advanced`:
 
 ```nomi
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(game: Game, narwhal: Narwhal) -> Game
         case game.shot
             Some(shot) ->
@@ -2477,6 +2513,7 @@ Firing is a new step of the tick. Add `fired` to `Game`, below `advanced`:
             None ->
                 aimed =
                     Narwhal.target(narwhal, game.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..game, shot: aimed}
@@ -2485,13 +2522,15 @@ Firing is a new step of the tick. Add `fired` to `Game`, below `advanced`:
 ```
 
 Start with the `None` arm. No bubble is in flight, so the narwhal may
-fire, but only at a target, and `Narwhal.target` may find none. So there
-are two `Option`s here: the shot that is missing, and the target that may
-be. `Option.map` turns the second into the first. With a target, the
-lambda aims a shot at it, and `aimed` is `Some` of that shot. With no
-target, the lambda is not called and `aimed` is `None`. Either way,
-`aimed` is an `Option<Shot>`, the type the `shot` field holds, so it goes
-in as it is.
+fire, but only at a target, and `Narwhal.target` may find none.
+`Option.filter` keeps a `Some` only when its function answers `True`, as
+`Iter.filter` keeps items of a list, so the target stays only while the
+tusk points at it. That leaves two `Option`s: the shot that is missing,
+and the target that may be. `Option.map` turns the second into the first.
+With a target, the lambda aims a shot at it, and `aimed` is `Some` of
+that shot. With no target, the lambda is not called and `aimed` is
+`None`. Either way, `aimed` is an `Option<Shot>`, the type the `shot`
+field holds, so it goes in as it is.
 
 The `Some` arm runs while a bubble flies. The `case` has taken the shot
 out of its `Some`, so `shot` is a plain `Shot` here, and `Shot.moved`
@@ -2559,7 +2598,7 @@ struct Game
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(game: Game, narwhal: Narwhal) -> Game
         case game.shot
             Some(shot) ->
@@ -2570,6 +2609,7 @@ struct Game
             None ->
                 aimed =
                     Narwhal.target(narwhal, game.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..game, shot: aimed}
@@ -3151,6 +3191,25 @@ struct Narwhal
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
     end
 
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
+    end
+
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
@@ -3546,10 +3605,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -3578,9 +3639,9 @@ struct Shot
 end
 ```
 
-Press **Play** and swim toward a crab. Inside the ring, a bubble flies
-at it, through it and on, and when it is spent the next one follows.
-They do no harm yet.
+Press **Play** and swim toward a crab. Inside the ring, once the tusk
+points at it, a bubble leaves the tip and flies at it, through it and on,
+and when it is spent the next one follows. They do no harm yet.
 
 ## Hits
 
@@ -3598,6 +3659,7 @@ Then read what changed:
   pipeline in `played` is named `clashed` now, since it does more than
   move things. `struck` hits each enemy by what `hits_on` says, and keeps
   the ones not beaten.
+- `main.nomi` has four tests of the aim from the last section.
 
 `hits_on` is where the shot's `Option` matters:
 
@@ -3661,7 +3723,7 @@ struct Game
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(game: Game, narwhal: Narwhal) -> Game
         case game.shot
             Some(shot) ->
@@ -3672,6 +3734,7 @@ struct Game
             None ->
                 aimed =
                     Narwhal.target(narwhal, game.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..game, shot: aimed}
@@ -3837,6 +3900,37 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.age / 60, game.dollars)
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [crab]}
+
+    assert Game.fired(game, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [crab]}
+
+    assert Game.fired(game, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -4303,6 +4397,25 @@ struct Narwhal
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
     end
 
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
+    end
+
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
@@ -4698,10 +4811,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -4735,11 +4850,10 @@ at each hit and is gone at the third.
 
 ## Sand dollars that drop
 
-A beaten enemy leaves a sand dollar where it was, worth 1 for a crab and
-5 for a shark. The floor can hold many of them, or none, so they are a
-list, like the enemies, and the one sand dollar the game started with
-goes. This step is ready-made too: press **Reset to this step**, and
-then **Are you sure?**. Then read:
+A beaten enemy leaves a sand dollar where it was. The floor can hold many
+of them, or none, so they are a list, like the enemies, and the one sand
+dollar the game started with goes. This step is ready-made too: press
+**Reset to this step**, and then **Are you sure?**. Then read:
 
 - `drops.nomi`: a `Drop` is a place and a worth. `near?` asks whether
   the narwhal is close enough to pick it up, by the narwhal's new
@@ -4800,7 +4914,7 @@ struct Game
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(game: Game, narwhal: Narwhal) -> Game
         case game.shot
             Some(shot) ->
@@ -4811,6 +4925,7 @@ struct Game
             None ->
                 aimed =
                     Narwhal.target(narwhal, game.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..game, shot: aimed}
@@ -4966,6 +5081,37 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.age / 60, game.dollars)
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [crab]}
+
+    assert Game.fired(game, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [crab]}
+
+    assert Game.fired(game, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -5480,6 +5626,25 @@ struct Narwhal
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
     end
 
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
+    end
+
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
@@ -5880,10 +6045,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -5979,7 +6146,7 @@ struct Game
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(game: Game, narwhal: Narwhal) -> Game
         case game.shot
             Some(shot) ->
@@ -5990,6 +6157,7 @@ struct Game
             None ->
                 aimed =
                     Narwhal.target(narwhal, game.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..game, shot: aimed}
@@ -6145,6 +6313,37 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.age / 60, game.dollars)
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [crab]}
+
+    assert Game.fired(game, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    game = {..fresh([]), enemies: [crab]}
+
+    assert Game.fired(game, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -6659,6 +6858,25 @@ struct Narwhal
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
     end
 
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
+    end
+
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
         {..narwhal, health: narwhal.health - bites}
     end
@@ -7059,10 +7277,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -7112,10 +7332,9 @@ dbg line 5: Option.map(Iter.first([3, 1, 2]), fn n -> n > 5) = Some(False)
 
 `"0"` is a number, so the first line is `Some(5)`. A `Some` can hold 0,
 and that is not `None`. `"O"` is the letter, not a digit, so the second
-is `None`. The first of `[3, 1, 2]` is 3, so the third is `Some(30)`. The
-last is `Some(False)`: the lambda answers a `Bool`, so the `Option` holds
-a `Bool`. `Option.map` can change the type inside, as `aim` changed an
-enemy into a place.
+is `None`. The last is `Some(False)`: the lambda answers a `Bool`, so the
+`Option` holds a `Bool`. `Option.map` can change the type inside, as `aim`
+changed an enemy into a place.
 
 ## Your turn
 
@@ -7348,6 +7567,7 @@ and leave sand dollars worth 1 or 5.
 - `Option.map` calls a function with the value inside a `Some` and wraps
   the answer in `Some`. `None` stays `None`, and the function is not
   called.
+- `Option.filter` keeps a `Some` only when its function answers `True`.
 - It takes the place of a `case` whose arms are `Some(x) -> Some(...)`
   and `None -> None`.
 - A `case` on the field decides what each tick does: move the shot when
