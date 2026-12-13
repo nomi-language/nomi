@@ -2,7 +2,6 @@ package rt
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 )
@@ -24,16 +23,6 @@ func NewStartup(environ, args []string) Startup {
 	}
 	s.Args = ListFromGo(args, func(s string) string { return s })
 	return s
-}
-
-// StartupSnapshot reads the process's environment and arguments. A WASI
-// runner may pass no argv at all, not even a name, so os.Args can be empty.
-func StartupSnapshot() Startup {
-	var args []string
-	if len(os.Args) > 0 {
-		args = os.Args[1:]
-	}
-	return NewStartup(os.Environ(), args)
 }
 
 // ActiveContext reads the current scoped execution context.

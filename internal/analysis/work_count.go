@@ -126,3 +126,19 @@ func noteBootGraph() {
 		bootGraphs.Add(1)
 	}
 }
+
+// countingStdFuncSearches turns on stdFuncSearches, which counts the
+// searches StdFuncOf makes of the std files a program reaches, one per
+// declaration it has no answer for yet. Only a test counts.
+var (
+	countingStdFuncSearches atomic.Bool
+	stdFuncSearches         atomic.Int64
+)
+
+// noteStdFuncSearch counts one search of a program's std files, when
+// counting is on.
+func noteStdFuncSearch() {
+	if countingStdFuncSearches.Load() {
+		stdFuncSearches.Add(1)
+	}
+}

@@ -831,6 +831,7 @@ func AttachEditedStdlibImpls(fa *FileAnalysis, nodes []ast.Node, module string, 
 	attachStdlibImpls(fa, files, own, map[*FileAnalysis]bool{fa: true})
 	if shared := stdlibFAs[module]; shared != nil && shared != fa {
 		fa.program.editedStd = []*FileAnalysis{shared}
+		fa.program.forgetStdFuncs()
 	}
 }
 
