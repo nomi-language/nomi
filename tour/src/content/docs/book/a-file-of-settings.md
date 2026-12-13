@@ -29,8 +29,10 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -56,7 +58,7 @@ fn fresh(runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -66,11 +68,17 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start -> if controls.confirm then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.runs)) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -132,10 +140,42 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start          -> draw_start()
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start() -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, 70),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, 30),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -50),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -171,6 +211,39 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh([]).phase is .Start
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    game = step(fresh([]), {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh([]), canvas.idle).phase is .Start
+end
+
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -2009,7 +2082,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(settings),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -2017,12 +2090,13 @@ end
 
 `main` now starts the game with `fresh(Settings.built_in(), [])`, and the
 `.Over` arm of `step` starts a new run with
-`fresh(game.settings, game.runs)`.
+`started(fresh(game.settings, game.runs))`.
 
-In the tests of `narwhal.nomi`, `enemies.nomi`, `fight.nomi` and
-`shop.nomi`, each `Narwhal.new()` becomes
-`Narwhal.new(Settings.built_in())`, so the tests use the built-in
-numbers whatever `tusk.txt` says. The last three files import
+In the tests of `main.nomi`, `narwhal.nomi`, `enemies.nomi`, `fight.nomi`
+and `shop.nomi`, each `Narwhal.new()` becomes
+`Narwhal.new(Settings.built_in())`, and each `fresh([])` becomes
+`fresh(Settings.built_in(), [])`, so the tests use the built-in numbers
+whatever `tusk.txt` says. The last three files import
 `settings.Settings` too. Nomi points at each call you miss.
 
 <!-- edit here -->
@@ -2045,8 +2119,10 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -2074,7 +2150,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(settings),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -2084,11 +2160,17 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start -> if controls.confirm then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -2150,10 +2232,42 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start          -> draw_start()
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start() -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, 70),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, 30),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -50),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -2189,6 +2303,39 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh(Settings.built_in(), []).phase is .Start
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+end
+
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh(Settings.built_in(), []),
+        narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -3836,8 +3983,10 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -3865,7 +4014,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(settings),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -3875,11 +4024,17 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start -> if controls.confirm then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -3941,10 +4096,42 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start          -> draw_start()
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start() -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, 70),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, 30),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -50),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -3980,6 +4167,39 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh(Settings.built_in(), []).phase is .Start
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+end
+
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh(Settings.built_in(), []),
+        narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -5568,8 +5788,10 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -5597,7 +5819,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(settings),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -5607,11 +5829,17 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start -> if controls.confirm then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -5673,10 +5901,42 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start          -> draw_start()
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start() -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, 70),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, 30),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -50),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -5712,6 +5972,39 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh(Settings.built_in(), []).phase is .Start
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+end
+
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh(Settings.built_in(), []),
+        narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -7303,8 +7596,10 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -7342,7 +7637,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(settings),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -7352,11 +7647,17 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start -> if controls.confirm then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -7418,10 +7719,42 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start          -> draw_start()
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start() -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, 70),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, 30),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -50),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -7457,6 +7790,39 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh(Settings.built_in(), []).phase is .Start
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+end
+
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh(Settings.built_in(), []),
+        narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
@@ -9024,8 +9390,10 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -9063,7 +9431,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(settings),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start,
         runs:,
     }
 end
@@ -9073,11 +9441,17 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start -> if controls.confirm then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -9139,10 +9513,42 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start          -> draw_start()
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start() -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, 70),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, 30),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        picture.circle(18)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, -50),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -9178,6 +9584,39 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh(Settings.built_in(), []).phase is .Start
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    game = step(fresh(Settings.built_in(), []), {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+end
+
+test "Enter at game over starts a new game at wave 1"
+    over = {
+        ..fresh(Settings.built_in(), []),
+        narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys: [.Enter]})
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+    assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
 // FILE: controls.nomi
