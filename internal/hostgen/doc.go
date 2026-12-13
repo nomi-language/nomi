@@ -39,7 +39,9 @@
 //     (tupleStruct).
 //   - Unit: rt.Unit. As a result, any Go value: the Nomi side drops it.
 //   - A struct: a Go struct of exported fields, each named the snake_case
-//     of its Go name, exactly the declared fields.
+//     of its Go name, exactly the declared fields. A Nomi field whose name
+//     ends in `?` is the Go field named without it: Go's Italic is
+//     `italic?` (fieldKey).
 //   - An enum: its tagged-struct encoding, a Go struct whose first field is
 //     the tag, a uint8 kind, then the payloads' fields: rt's for std's
 //     enums rt holds, and an adapter package's own, as internal/stdcanvas's

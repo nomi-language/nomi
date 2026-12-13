@@ -504,7 +504,7 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	ship := `Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -100.0}
-Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 `
 	want := doctest.WithFrame("", ship, ship, "", true)

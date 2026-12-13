@@ -35,7 +35,15 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 						*v = &Outline{Color: Paint{Red: rt.SmallInt(1), Green: rt.SmallInt(n), Blue: rt.SmallInt(3)}, Thickness: float64(-n) / 4}
 					}
 				case *string:
-					*v = `a "rocket" 🚀\n`
+					*v = "a \"rocket\" 🚀\nand a line"
+				case *bool:
+					*v = edged
+				case choice:
+					// Each variant in turn, the last of every enum among them.
+					*v.tag = uint8(1 + int(n)%(len(v.names)-1))
+					if edged {
+						*v.tag = uint8(len(v.names) - 1)
+					}
 				case *[]Point:
 					if edged {
 						*v = []Point{{X: float64(n) / 2, Y: float64(-n)}, {X: 0, Y: 1}, {X: -2, Y: float64(n)}}
@@ -70,14 +78,16 @@ func TestParseFrame_ReadsBackTheText(t *testing.T) {
 // and so is a text whose first line is not a stage.
 func TestParseFrame_RefusesWhatIsNoStep(t *testing.T) {
 	for line, want := range map[string]string{
-		"Square{size: 3}":                              `"Square" is no step`,
-		"Move{x: 1.0}":                                 `want ", " at column 12`,
-		"Turn{degrees: ninety}":                        "want a Float at column 15",
-		"Scale{wide: 2.0, tall: 2}":                    "want a Float at column 24",
-		"Circle{radius: 30, fill: ":                    "want a Float at column 16",
-		"Save{}":                                       "more after the step at column 5",
-		"Text{words: rocket, fill: Paint{red":          "want a quoted string at column 13",
-		"Circle{radius: 1.0, fill: Some(Paint{red: 1}": `want ", green: " at column 44`,
+		"Square{size: 3}":                          `"Square" is no step`,
+		"Move{x: 1.0}":                             `want ", " at column 12`,
+		"Turn{degrees: ninety}":                    "want a Float at column 15",
+		"Scale{wide: 2.0, tall: 2}":                "want a Float at column 24",
+		"Circle{radius: 30, fill: ":                "want a Float at column 16",
+		"Save{}":                                   "more after the step at column 5",
+		"Text{words: rocket, fill: Paint{red":      "want a quoted string at column 13",
+		`Text{words: "a", size: 1.0, face: Script`: "want a name of Sans, Serif, Monospace at column 35",
+		`Text{words: "a", size: 1.0, face: Sans, weight: Regular, italic?: true`:     "want a name of False, True at column 67",
+		"Circle{radius: 1.0, fill: Some(Paint{red: 1}":                               `want ", green: " at column 44`,
 		"Circle{radius: 1.0, fill: Paint{red: 1, green: 2, blue: 3}, outline: None}": `want "Some(" at column 27`,
 		"Polygon{points: [(1.0, 2.0) (3.0, 4.0)], fill: ":                            `want ", " at column 28`,
 		"Polygon{points: (1.0, 2.0), fill: ":                                         `want "[" at column 17`,
