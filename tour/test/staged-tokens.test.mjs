@@ -75,9 +75,10 @@ test("a block shows the analyzer's colors from the staged answer, and loads the 
     assert.deepEqual(loaded, [{ variable: true, frame: false }, { variable: true, frame: true }, { variable: true, frame: false }], "the blocks have the analyzer's colors, and the frame block its frame");
     const asked = (path) => server.requests.includes(path);
     for (const path of Object.keys(staged)) assert.ok(asked(path), `the page fetched ${path}`);
-    for (let i = 0; i < 600 && !asked("/nomi/nomi-draw.wasm.gz"); i++) await new Promise((r) => setTimeout(r, 50));
-    assert.ok(asked("/nomi/nomi-draw.wasm.gz"), "the recorded frame loads the drawing runner");
-    await new Promise((r) => setTimeout(r, 1000));
+    // The drawing block's recorded frame is replayed on the page, so a page
+    // that is only read loads neither the drawing runner nor the compiler.
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.ok(!asked("/nomi/nomi-draw.wasm.gz"), "the page did not load the drawing runner: " + server.requests.join(" "));
     assert.ok(!asked("/nomi/nomi.wasm.gz"), "the page did not load the compiler: " + server.requests.join(" "));
 
     await browser.evaluate(`(async () => {${IN_PAGE}

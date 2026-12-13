@@ -10,7 +10,8 @@
 //              ```nomi-run manual block runs only on its Run button. A block
 //              with no record (```nomi-run no-run, a stdlib reference example)
 //              runs when it scrolls into view. A block that draws shows its
-//              recorded first frame on a picture above its output and runs
+//              recorded first frame on a picture above its output, drawn from
+//              the still list the build recorded for it (replayStill), and runs
 //              only on the picture's Run (drawingStage). A ```nomi-run predict
 //              block holds its record and picture back until the reader
 //              presses Show me (holdForPrediction). A ```nomi-run build
@@ -25,7 +26,7 @@
 // Served statically from /nomi/ (no bundling); web-tree-sitter loads lazily
 // when the first example scrolls into view, and the Nomi wasm when the reader
 // first edits, runs, checks, hovers or completes (or a block that runs on
-// view scrolls in).
+// view scrolls in), and the drawing runner when a picture first plays.
 import {
   DEFAULT_STAGE,
   GOAL_LABEL,
@@ -1801,7 +1802,9 @@ function attachControls(widget, host, output, expectError = false, onRun = null,
 // rehype-shiki.mjs turns into data-nomi-draws and the first frame's text.
 // The block gets a picture above its output: a canvas shaped like the
 // stage the recorded frame names, as wide as the block. Until the program
-// runs it shows the recorded first frame, drawn by the worker (the drawing runner's still).
+// runs it shows the recorded first frame, drawn from its still list
+// (replayStill), or by the worker (the drawing runner's still) for a frame
+// the build recorded no list for.
 // Running hands a fresh canvas to the worker as an OffscreenCanvas (a
 // canvas transfers once), where the program draws on it from Go.
 //
@@ -1890,10 +1893,11 @@ const NO_OFFSCREEN_NOTE = "This browser cannot show the picture.";
 // The picture whose program runs, or null.
 let activeStage = null;
 
-// The pictures that show a still frame. A still's canvas goes to the
-// worker, and a worker that is replaced (restartWorker, failAll) may not
-// have drawn it yet, so each is drawn again on the worker that follows
-// (drawingStage's redraw).
+// The pictures whose still frame the worker draws, one the build recorded
+// no still list for (stillOf). A still's canvas goes to the worker, and a
+// worker that is replaced (restartWorker, failAll) may not have drawn it
+// yet, so each is drawn again on the worker that follows (drawingStage's
+// redraw).
 const stillStages = new Set();
 let stageSeq = 0;
 function redrawStills() {
@@ -1904,6 +1908,105 @@ function redrawStills() {
 // null for a block that draws nothing.
 function frameOf(pre) {
   return pre.dataset.nomiDraws === "1" ? pre.querySelector("span[data-nomi-frame]")?.textContent ?? "" : null;
+}
+
+// --- recorded frames, drawn by the page ---
+// The build records what the drawing runner's still does to draw each
+// frame a page shows before a run (prehighlight.mjs's stillRecorder): a
+// still list, { size, names, calls }, the calls and property sets it made
+// on a 2D context of a canvas size[0] by size[1] pixels. Each sits on the
+// element that carries its frame, a block's hidden frame span or a goal
+// lesson's solution (data-nomi-goal), as data-nomi-still: the list's JSON,
+// or the hash of one the build staged as still/<hash>.json. The page draws
+// a frame from its list (replayStill) with no worker and no runner, so a
+// page that is only read loads neither wasm. A frame with no list (the dev
+// server builds none) is drawn by the worker, with the runner's still.
+
+// stillLists is each frame's data-nomi-still by the frame's text, read
+// once, before any block's editor replaces the element that carries it.
+const stillLists = new Map();
+for (const el of document.querySelectorAll("[data-nomi-still]")) {
+  stillLists.set(el.dataset.nomiGoal ?? el.textContent, el.dataset.nomiStill);
+}
+
+// stillOf answers the still list of text, a frame's text, as a promise of
+// it for one the build staged, or null when the build recorded none.
+function stillOf(text) {
+  const carried = stillLists.get(text);
+  if (carried === undefined) return null;
+  if (typeof carried !== "string") return carried;
+  const list = carried.startsWith("{")
+    ? JSON.parse(carried)
+    : fetch(ASSET(`still/${carried}.json`))
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+  stillLists.set(text, list);
+  return list;
+}
+
+// canvasSize is c's box in device pixels, or its own size before it has a
+// box: the size a still is drawn at and a run's canvas is handed over at,
+// so a run's first frame lands on the still's pixels.
+function canvasSize(c) {
+  const box = c.getBoundingClientRect();
+  const dpr = globalThis.devicePixelRatio || 1;
+  if (!(box.width > 0 && box.height > 0)) return [c.width, c.height];
+  return [Math.max(1, Math.round(box.width * dpr)), Math.max(1, Math.round(box.height * dpr))];
+}
+
+// replayStill draws list, a still list or a promise of one (stillOf), on
+// c, sized to canvasSize: each call and set as the runner made it, with
+// each setTransform first mapped from the recorded canvas to c, the
+// recorded size scaled to fit and centered, as the runner fits a stage. It
+// draws through c's OffscreenCanvas where the browser has one, since a
+// run draws on one and a canvas's own context draws some edges otherwise
+// (Chrome's antialiased clip), so a run's first frame lands on these
+// pixels. A context the browser takes away and gives back is drawn again.
+function replayStill(c, list) {
+  if (typeof list?.then === "function") {
+    list.then((l) => l && replayStill(c, l));
+    return;
+  }
+  const { size, names, calls } = list;
+  [c.width, c.height] = canvasSize(c);
+  const target = typeof c.transferControlToOffscreen === "function" ? c.transferControlToOffscreen() : c;
+  const draw = () => {
+    const ctx = target.getContext("2d");
+    const k = Math.min(target.width / size[0], target.height / size[1]);
+    const x = (target.width - k * size[0]) / 2;
+    const y = (target.height - k * size[1]) / 2;
+    for (const [i, ...args] of calls) {
+      const name = names[i];
+      if (name.endsWith("=")) ctx[name.slice(0, -1)] = args[0];
+      else if (name === "setTransform") {
+        const [a, b, cc, d, e, f] = args;
+        ctx.setTransform(k * a, k * b, k * cc, k * d, k * e + x, k * f + y);
+      } else ctx[name](...args);
+    }
+  };
+  draw();
+  target.addEventListener("contextrestored", draw);
+}
+
+// The pictures of the page's blocks as they arrive, a block of several
+// files laid out as its editor's first view (rehype-shiki.mjs's
+// staticView), show their frames before any block becomes an editor: each
+// canvas's place gets a canvas with its frame drawn from its list. A goal
+// lesson's pair is the goal's picture and then the reader's. A predict
+// block's picture waits for the reader's answer.
+for (const view of document.querySelectorAll(".nomi-interactive.is-static[data-nomi-draws='1']")) {
+  if (view.dataset.nomiPredict === "1") continue;
+  const goal = view.dataset.nomiLesson === "1" ? lessonOf(view).goal : null;
+  const frames = [...(goal !== null ? [goal] : []), frameOf(view)];
+  view.querySelectorAll("div.nomi-stage-canvas").forEach((place, i) => {
+    const list = i < frames.length ? stillOf(frames[i]) : null;
+    if (!list) return;
+    const c = document.createElement("canvas");
+    c.className = place.className;
+    c.style.cssText = place.style.cssText;
+    place.replaceWith(c);
+    replayStill(c, list);
+  });
 }
 
 // timeControl builds the time control of a picture whose program runs on,
@@ -2275,17 +2378,9 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     });
     el.addEventListener("pointerleave", () => (where.textContent = ""));
   }
-  // size is the canvas's box in device pixels, or its own size before it
-  // has a box.
-  const size = (c) => {
-    const box = c.getBoundingClientRect();
-    const dpr = globalThis.devicePixelRatio || 1;
-    if (!(box.width > 0 && box.height > 0)) return [c.width, c.height];
-    return [Math.max(1, Math.round(box.width * dpr)), Math.max(1, Math.round(box.height * dpr))];
-  };
   // handOver sizes c's drawing buffer to its box and transfers it.
   const handOver = (c) => {
-    [c.width, c.height] = size(c);
+    [c.width, c.height] = canvasSize(c);
     return c.transferControlToOffscreen();
   };
   let runId = null; // this picture's run in flight, or null
@@ -2331,7 +2426,7 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     };
     if (typeof ResizeObserver === "function") {
       const observer = new ResizeObserver(() => {
-        const [w, h] = size(c);
+        const [w, h] = canvasSize(c);
         if (w === width && h === height) return;
         [width, height] = [w, h];
         postDisplay(runId, "resize", width, height);
@@ -2428,10 +2523,11 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   const showTime = () =>
     control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), starting: live() && !drew, dragging, keyed: keyed || readsInput });
   const key = ++stageSeq; // the worker's name for this picture's still
-  let stillText = null; // the still frame the picture shows, or null
+  let stillText = null; // the still frame the worker draws for the picture, or null
   let redraws = 0;
-  // unstill tells the worker the picture shows no still now.
+  // unstill tells the worker the picture shows no still of its now.
   const unstill = () => {
+    if (stillText === null) return;
     stillText = null;
     stillStages.delete(stage);
     forgetStill(key);
@@ -2536,9 +2632,18 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
     // running answers the picture's run in flight, or null.
     running: () => runId,
     // still draws text, a frame's text (the recorded first frame unless
-    // given), on a fresh canvas, unless a program is running on it.
+    // given), on a fresh canvas, unless a program is running on it: from
+    // its still list where the build recorded one (replayStill), else in
+    // the worker.
     still(text = frame) {
-      if (!supported || text === null || runId !== null) return;
+      if (text === null || runId !== null) return;
+      const list = stillOf(text);
+      if (list) {
+        unstill();
+        replayStill(fresh(text), list);
+        return;
+      }
+      if (!supported) return;
       stillText = text;
       stillStages.add(stage);
       postStill(key, text, handOver(fresh(text)));

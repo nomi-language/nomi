@@ -154,8 +154,25 @@ which a still frame and a picture run from its image do not, so a page's
 first compiler load is the reader's first edit, run, Check, hover or
 completion, the end of a program with tests, or a block that runs when it
 scrolls into view (a `no-run` block, a stdlib reference example).
-`tour/test/staged-tokens.test.mjs` and `staged-pictures.test.mjs` hold
-this.
+
+Each recorded frame the page shows before a run, a block's first frame
+and a goal lesson's goal, has its still list too: `prehighlight.mjs`
+loads the staged drawing runner beside the compiler and calls its `still`
+on a recording 2D context of the frame's stage at one pixel to a unit
+(`stillRecorder`, `recordingContext`), which keeps each method call and
+property set in order, `{ size, names, calls }`. The runner reads nothing
+from the context but its canvas's width and height; any other read stops
+the build. The list goes on the element that carries the frame, the
+hidden frame span or the solution's `data-nomi-goal`, as `data-nomi-still`:
+its JSON, or for one over 64 KB (`STILL_INLINE`) the hash of the frame's
+text, its list staged as `nomi/still/<hash>.json`. The site's largest is
+about 18 KB, so every list is in its page. `replayStill` in
+`tour-client.mjs` draws a list at the canvas's size: each `setTransform`
+mapped from the recorded canvas to the canvas, as the runner fits a
+stage, and through the canvas's `OffscreenCanvas`, as a run draws, so a
+run's first frame lands on the same pixels. A page that is only read
+fetches neither wasm. `tour/test/staged-tokens.test.mjs`,
+`staged-pictures.test.mjs` and `replayed-stills.test.mjs` hold this.
 
 **Blocks that draw.** A block whose expect block has a `first frame:`
 section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
@@ -174,19 +191,22 @@ puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
 pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second
 Go module in the worker, `nomi-draw.wasm.gz`, which links the VM and no
-front end. The worker loads it the first time the page draws or shows a
-recorded frame, so a page with no pictures never fetches it, and a page
-whose pictures only show their recorded frames fetches it and not the
-compiler. A program drawing in the compiler's
+front end. The worker loads it the first time the page draws, so a page
+whose pictures only show their recorded frames never fetches it. A
+program drawing in the compiler's
 module, whose heap holds about 300 MB of compiler state, paused for a
 third of a second at each collection, every few seconds; the runner's
-heap is the program's own. Before any run the worker draws the recorded
-frame on the picture (the runner's `still`, the Go display the program
-draws with, reading the frame's text). The picture's button hands a
+heap is the program's own. Before any run the page draws the recorded
+frame on the picture from the still list the build recorded with the
+runner's `still` (above, "Staged tokens"): a static view's pictures as
+soon as `tour-client.mjs` starts, before any block becomes an editor,
+and each picture its editor builds (`drawingStage`'s `still`). A frame
+with no list, which is every frame under `astro dev`, the worker draws
+with the runner's `still` (`{ op: "still" }`). The picture's button hands a
 fresh canvas to the worker as an `OffscreenCanvas` (`{ op: "draw",
 pictures }`, each picture `{ id, source, canvas, image }`). A picture
 whose program the reader has not changed runs from the image the build
-staged (below, "Staged tokens"); the compiler compiles any other to the
+staged (above, "Staged tokens"); the compiler compiles any other to the
 image `nomi build` would make (`nomiBuildPicture`). The runner's `draw`
 starts each one on its own goroutine, all on one clock
 (`stdcanvas.Clock`), and returns. When a program with tests has ended,
@@ -388,8 +408,9 @@ written: that place has the block but does not hold it, so its header
 reads "Your program so far", the row and the lines come first, and under
 them is the block's picture, with its Play and time control, which run
 the program as written, or as edited once the reader has. Its recorded
-output is put away with the code (the panel's `is-recorded`, which
-`showRecorded` sets and a run's `showOutput` clears), so a run's output
+output is put away with the code (the panel's `is-recorded`, which the
+built page's panel carries, `showRecorded` sets and a run's `showOutput`
+clears), so a run's output
 or error shows there. tour.css puts the code and the file tree away under
 `@media (scripting: enabled)`, so the code does not show before the
 client runs. A press anywhere on a row and its lines opens the block

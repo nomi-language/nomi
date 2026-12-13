@@ -34,7 +34,9 @@
 //                                            // pixels, pause() and resume() as the reader
 //                                            // pauses it or loses sight of it and as it goes
 //                                            // on, seek(tick), stop()
-//        { op: "still", key, frame, canvas } // draw a recorded frame's text on canvas, and keep it
+//        { op: "still", key, frame, canvas } // draw a recorded frame's text on canvas, and keep it:
+//                                            // a frame the build recorded no still list for
+//                                            // (tour-client.mjs's stillOf), as under the dev server
 //        { op: "forget", key }               // that picture shows another canvas now
 //   out: { id, kind: "start" }               // the run starts: the wasm and any module
 //                                            // it imports are loaded
@@ -78,15 +80,19 @@
 // (hold). The compiler (cmd/nomi-wasm, nomi.wasm.gz) answers every message
 // but a still frame, a picture's run and the page's calls to it. A block's
 // pictures run on the drawing runner (cmd/nomi-draw, nomi-draw.wasm.gz),
-// loaded the first time a page draws or shows a still frame: the runner
-// runs each picture's program from its image on the picture's canvas. The
+// loaded the first time a page draws: the runner runs each picture's
+// program from its image on the picture's canvas. A recorded frame the
+// page draws itself from the list the build recorded for it
+// (tour-client.mjs's replayStill), and asks the runner here only for one
+// with no list (the dev server builds none). The
 // image of a program the reader has not changed is the one the build
 // staged (prehighlight.mjs, stagePictures); any other the compiler
 // compiles (nomiBuildPicture). A program with tests has them run by the
 // compiler once its main has returned (nomiPictureEnd). So a page whose
 // blocks show their recorded frames and the tokens the build staged
-// (tour-client.mjs's requestSem), and play the programs as written, never
-// loads the compiler, whose heap is about 300 MB and more than a phone
+// (tour-client.mjs's requestSem) loads neither module, and one that plays
+// the programs as written never loads the compiler, whose heap is about
+// 300 MB and more than a phone
 // gives a tab. A js/wasm program has one thread, so a program drawing in
 // the compiler made each collection mark all of its heap on the program's
 // own thread, a third of a second every few seconds; the runner's heap is
@@ -337,7 +343,8 @@ function handleOne(msg) {
   }
   if (msg.op === "still") {
     // A block that draws shows its recorded first frame until the reader
-    // runs it, drawn as the program draws it (the runner's still). The worker keeps
+    // runs it, drawn as the program draws it (the runner's still), here
+    // when the build recorded no still list for it. The worker keeps
     // the canvas, by the page's key for its picture, so that it is not
     // collected while the page shows it, and draws the frame again when
     // the browser gives the canvas back a drawing context it had taken
