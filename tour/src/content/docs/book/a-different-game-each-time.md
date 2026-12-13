@@ -92,6 +92,7 @@ watch the first wave.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
@@ -110,8 +111,9 @@ end
 
 // Where the game is: at the start screen, in a wave's fight, in the shop
 // between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
-    Start
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -151,7 +153,7 @@ end
 // phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
-        .Start          -> []
+        .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
         _               -> [sounds.music(tick)]
     end
@@ -166,7 +168,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         dollars: 0.00,
         earned:  0.00,
         wave:    first,
-        phase:   .Start,
+        phase:   .Start(0),
         runs:,
     }
 end
@@ -176,7 +178,8 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start -> if Controls.play?(controls) then started(game) else game
+        .Start(_) when Controls.play?(controls) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
@@ -257,7 +260,7 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
-        .Start          -> draw_start()
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
@@ -265,7 +268,7 @@ fn scene(game: Game) -> Picture
 end
 
 // The screen you drew in chapter 4, with a line that says how to play.
-fn draw_start() -> Picture
+fn draw_start(waited: Int) -> Picture
     [
         screen.floor(),
 
@@ -275,25 +278,41 @@ fn draw_start() -> Picture
 
         picture.circle(10)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(-130, 70),
+        |> picture.move(-130, risen(70, waited)),
 
         picture.circle(6)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(150, 30),
+        |> picture.move(150, risen(30, waited)),
 
         picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
-        Pose.draw({..Pose.fresh(), age: 10})
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
         |> picture.scale(220%)
-        |> picture.move(0, -52),
+        |> picture.move(0, -52 + bob(waited)),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
     ]
     |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -332,7 +351,7 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), []).phase is .Start
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -345,13 +364,13 @@ test "Enter at the start screen begins wave 1 with every heart"
 end
 
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
@@ -365,7 +384,7 @@ test "Enter at game over goes back to the start screen"
 
     game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Start
+    assert game.phase is .Start(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
@@ -376,7 +395,7 @@ test "an Enter still held after game over leaves the start screen waiting"
     over = {..fresh(Settings.built_in(), []), phase: .Over}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
-    assert step(back, held).phase is .Start
+    assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
@@ -403,7 +422,7 @@ test "a tap anywhere starts the game, and at game over goes back to the start sc
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Start
+    assert step(over, press_at(-50, 90)).phase is .Start(_)
 end
 
 test "a tap on a card buys that card, as its key does"
@@ -425,6 +444,24 @@ test "a tap on the Next wave button starts the next wave"
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 2
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
 end
 
 // FILE: cards.nomi
@@ -3064,6 +3101,9 @@ ok a tap anywhere starts the game, and at game over goes back to the start scree
 ok a tap on a card buys that card, as its key does
 ok a tap between the cards buys nothing and stays in the shop
 ok a tap on the Next wave button starts the next wave
+ok the start screen counts the ticks it waits
+ok a bubble rises a third of a unit a tick and comes back in at the bottom
+ok the waiting narwhal floats up and back
 ok key 1 picks the first card, key 2 the second and key 3 the third
 ok a press is a tap where the pointer is, on its first tick only
 ok a held pointer is a place to swim toward, and one let go is none
@@ -3145,7 +3185,7 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 92 passed, 0 failed
+test result: ok. 95 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -3256,7 +3296,7 @@ Save
 Move{x: -4.0, y: 0.0}
 Save
 Move{x: 5.0, y: 3.0}
-Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
 Restore
 Restore
 Restore
@@ -3274,11 +3314,11 @@ Move{x: 0.0, y: -115.0}
 Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Move{x: -130.0, y: 70.0}
+Move{x: -130.0, y: 80.0}
 Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
 Save
-Move{x: 150.0, y: 30.0}
+Move{x: 150.0, y: 40.0}
 Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
 Save
@@ -3286,7 +3326,7 @@ Move{x: 0.0, y: 50.0}
 Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: -52.0}
+Move{x: 0.0, y: -49.0}
 Save
 Scale{wide: 2.2, tall: 2.2}
 Save
@@ -3300,9 +3340,9 @@ Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 22.0, y: 0.0}
 Save
-Move{x: -22.0, y: 0.6159169550173011}
+Move{x: -22.0, y: 3.8322478974258654}
 Save
-Turn{degrees: -17.67766952966369}
+Turn{degrees: -1.5308084989341894e-15}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -3346,7 +3386,7 @@ Restore
 Restore
 Restore
 Restore
-Curve{points: [(11.0, 0.0), (10.2, 3.5988927335640137), (8.0, 6.484429065743945), (4.800000000000001, 8.53349480968858), (1.0, 9.326989619377162), (-3.5, 9.036245674740485), (-8.0, 7.875432525951557), (-12.0, 6.18477508650519), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-12.5, -5.85544982698962), (-8.0, -7.624567474048443), (-3.5, -8.763754325259516), (1.0, -9.173010380622838), (4.800000000000001, -8.36650519031142), (8.0, -6.515570934256055), (10.2, -3.6011072664359864)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(11.0, 0.0), (10.2, 3.600782955605466), (8.0, 6.511010313201867), (4.800000000000001, 8.647026271053306), (1.0, 9.622336813354075), (-3.5, 9.657213150076942), (-8.0, 8.941635896208208), (-12.0, 7.747161742643051), (-16.0, 6.391835369351199), (-23.0, 4.914213562373095), (-23.5, 2.456113920946865), (-17.0, -1.5408793833040604), (-12.5, -4.224394948252127), (-8.0, -6.558364103791793), (-3.5, -8.14278684992306), (1.0, -8.877663186645925), (4.800000000000001, -8.252973728946694), (8.0, -6.488989686798133), (10.2, -3.599217044394534)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
 Move{x: -2.0, y: -6.0}
 Save
@@ -3356,9 +3396,9 @@ Scale{wide: 1.0, tall: 1.0}
 Save
 Move{x: 2.0, y: 6.0}
 Save
-Move{x: -2.0, y: -6.2923875432525955}
+Move{x: -2.0, y: -5.793250785431615}
 Save
-Turn{degrees: 5.0}
+Turn{degrees: -3.5355339059327373}
 Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -3720,6 +3760,7 @@ the same seed as `first`, and come in at the same places.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
@@ -3739,8 +3780,9 @@ end
 
 // Where the game is: at the start screen, in a wave's fight, in the shop
 // between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
-    Start
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -3782,7 +3824,7 @@ end
 // phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
-        .Start          -> []
+        .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
         _               -> [sounds.music(tick)]
     end
@@ -3797,7 +3839,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         dollars: 0.00,
         earned:  0.00,
         wave:    first,
-        phase:   .Start,
+        phase:   .Start(0),
         runs:,
         seed: Seed.from_int(1),
     }
@@ -3808,7 +3850,8 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start -> if Controls.play?(controls) then started(game) else game
+        .Start(_) when Controls.play?(controls) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
@@ -3895,7 +3938,7 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
-        .Start          -> draw_start()
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
@@ -3903,7 +3946,7 @@ fn scene(game: Game) -> Picture
 end
 
 // The screen you drew in chapter 4, with a line that says how to play.
-fn draw_start() -> Picture
+fn draw_start(waited: Int) -> Picture
     [
         screen.floor(),
 
@@ -3913,25 +3956,41 @@ fn draw_start() -> Picture
 
         picture.circle(10)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(-130, 70),
+        |> picture.move(-130, risen(70, waited)),
 
         picture.circle(6)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(150, 30),
+        |> picture.move(150, risen(30, waited)),
 
         picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
-        Pose.draw({..Pose.fresh(), age: 10})
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
         |> picture.scale(220%)
-        |> picture.move(0, -52),
+        |> picture.move(0, -52 + bob(waited)),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
     ]
     |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -3970,7 +4029,7 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), []).phase is .Start
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -3992,13 +4051,13 @@ test "wave 1 drawn again, from the seed the game kept, comes in at new places"
 end
 
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
@@ -4012,7 +4071,7 @@ test "Enter at game over goes back to the start screen"
 
     game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Start
+    assert game.phase is .Start(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
@@ -4023,7 +4082,7 @@ test "an Enter still held after game over leaves the start screen waiting"
     over = {..fresh(Settings.built_in(), []), phase: .Over}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
-    assert step(back, held).phase is .Start
+    assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
@@ -4050,7 +4109,7 @@ test "a tap anywhere starts the game, and at game over goes back to the start sc
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Start
+    assert step(over, press_at(-50, 90)).phase is .Start(_)
 end
 
 test "a tap on a card buys that card, as its key does"
@@ -4072,6 +4131,24 @@ test "a tap on the Next wave button starts the next wave"
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 2
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
 end
 
 // FILE: cards.nomi
@@ -6762,7 +6839,7 @@ range 110
 ```
 
 Press **Play** and play two waves. The crabs come from new places in
-each, and never in turns. In the output, all 97 tests pass. Lose and
+each, and never in turns. In the output, all 100 tests pass. Lose and
 play again, though, and the first wave is the one you saw before: every
 game still starts from seed 1.
 
@@ -6928,6 +7005,7 @@ end
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
@@ -6947,8 +7025,9 @@ end
 
 // Where the game is: at the start screen, in a wave's fight, in the shop
 // between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
-    Start
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -6990,7 +7069,7 @@ end
 // phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
-        .Start          -> []
+        .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
         _               -> [sounds.music(tick)]
     end
@@ -7005,7 +7084,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         dollars: 0.00,
         earned:  0.00,
         wave:    first,
-        phase:   .Start,
+        phase:   .Start(0),
         runs:,
         seed: Seed.from_int(1),
     }
@@ -7016,7 +7095,8 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start -> if Controls.play?(controls) then started(game) else game
+        .Start(_) when Controls.play?(controls) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
@@ -7107,7 +7187,7 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
-        .Start          -> draw_start()
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
@@ -7115,7 +7195,7 @@ fn scene(game: Game) -> Picture
 end
 
 // The screen you drew in chapter 4, with a line that says how to play.
-fn draw_start() -> Picture
+fn draw_start(waited: Int) -> Picture
     [
         screen.floor(),
 
@@ -7125,25 +7205,41 @@ fn draw_start() -> Picture
 
         picture.circle(10)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(-130, 70),
+        |> picture.move(-130, risen(70, waited)),
 
         picture.circle(6)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(150, 30),
+        |> picture.move(150, risen(30, waited)),
 
         picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
-        Pose.draw({..Pose.fresh(), age: 10})
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
         |> picture.scale(220%)
-        |> picture.move(0, -52),
+        |> picture.move(0, -52 + bob(waited)),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
     ]
     |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -7182,7 +7278,7 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), []).phase is .Start
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -7204,13 +7300,13 @@ test "wave 1 drawn again, from the seed the game kept, comes in at new places"
 end
 
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), []), held).phase is .Start
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
@@ -7224,7 +7320,7 @@ test "Enter at game over goes back to the start screen"
 
     game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Start
+    assert game.phase is .Start(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
@@ -7235,7 +7331,7 @@ test "an Enter still held after game over leaves the start screen waiting"
     over = {..fresh(Settings.built_in(), []), phase: .Over}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
-    assert step(back, held).phase is .Start
+    assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
@@ -7265,7 +7361,7 @@ test "a tap anywhere starts the game, and at game over goes back to the start sc
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Start
+    assert step(over, press_at(-50, 90)).phase is .Start(_)
 end
 
 test "a tap on a card buys that card, as its key does"
@@ -7287,6 +7383,24 @@ test "a tap on the Next wave button starts the next wave"
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 2
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
 end
 
 // FILE: cards.nomi
@@ -9997,7 +10111,7 @@ range 110
 ```
 
 Press **Play** and play three waves. Each shop offers its own three
-cards. In the output, all 100 tests pass.
+cards. In the output, all 103 tests pass.
 
 ### A new seed each game
 
@@ -10098,6 +10212,7 @@ the last one left.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
@@ -10117,8 +10232,9 @@ end
 
 // Where the game is: at the start screen, in a wave's fight, in the shop
 // between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
-    Start
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -10170,7 +10286,7 @@ end
 // phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
-        .Start          -> []
+        .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
         _               -> [sounds.music(tick)]
     end
@@ -10185,7 +10301,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         dollars: 0.00,
         earned:  0.00,
         wave:    first,
-        phase:   .Start,
+        phase:   .Start(0),
         runs:,
         seed:,
     }
@@ -10196,7 +10312,8 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start -> if Controls.play?(controls) then started(game) else game
+        .Start(_) when Controls.play?(controls) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
@@ -10293,7 +10410,7 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
-        .Start          -> draw_start()
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
@@ -10301,7 +10418,7 @@ fn scene(game: Game) -> Picture
 end
 
 // The screen you drew in chapter 4, with a line that says how to play.
-fn draw_start() -> Picture
+fn draw_start(waited: Int) -> Picture
     [
         screen.floor(),
 
@@ -10311,25 +10428,41 @@ fn draw_start() -> Picture
 
         picture.circle(10)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(-130, 70),
+        |> picture.move(-130, risen(70, waited)),
 
         picture.circle(6)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(150, 30),
+        |> picture.move(150, risen(30, waited)),
 
         picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
-        Pose.draw({..Pose.fresh(), age: 10})
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
         |> picture.scale(220%)
-        |> picture.move(0, -52),
+        |> picture.move(0, -52 + bob(waited)),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
     ]
     |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -10368,7 +10501,7 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start
+    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -10390,13 +10523,13 @@ test "wave 1 drawn again, from the seed the game kept, comes in at new places"
 end
 
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start
+    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start
+    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
@@ -10410,7 +10543,7 @@ test "Enter at game over goes back to the start screen"
 
     game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Start
+    assert game.phase is .Start(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
@@ -10421,7 +10554,7 @@ test "an Enter still held after game over leaves the start screen waiting"
     over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
-    assert step(back, held).phase is .Start
+    assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
@@ -10451,7 +10584,7 @@ test "a tap anywhere starts the game, and at game over goes back to the start sc
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Start
+    assert step(over, press_at(-50, 90)).phase is .Start(_)
 end
 
 test "a tap on a card buys that card, as its key does"
@@ -10482,6 +10615,24 @@ test "a new game comes in at new places, from where the last game's seed ended"
 
     assert second.wave.number == 1
     assert second.wave.places != first.wave.places
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
 end
 
 // FILE: cards.nomi
@@ -13193,12 +13344,12 @@ range 110
 
 ### Play two games
 
-The game is finished, and this step has no code. In the output, all 101
-tests pass. Of the 92 the game had at the start of the chapter, 16
-changed: four in `waves.nomi`, four in `shop.nomi`, and eight in
+The game is finished, and this step has no code. In the output, all 104
+tests pass. Of the 95 the game had at the start of the chapter, 17
+changed: four in `waves.nomi`, four in `shop.nomi`, and nine in
 `main.nomi` whose games now need a seed or the sample's cards. The two
 about the edges were replaced, since newcomers no longer take turns. The
-other fourteen test the rule they tested before, with the seed or the
+other fifteen test the rule they tested before, with the seed or the
 cards they need.
 
 Press **Play** and play two games. Note where the first crabs of wave 1
@@ -13229,6 +13380,7 @@ Make these changes, and press **Play** after each.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
@@ -13248,8 +13400,9 @@ end
 
 // Where the game is: at the start screen, in a wave's fight, in the shop
 // between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
-    Start
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -13301,7 +13454,7 @@ end
 // phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
-        .Start          -> []
+        .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
         _               -> [sounds.music(tick)]
     end
@@ -13316,7 +13469,7 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         dollars: 0.00,
         earned:  0.00,
         wave:    first,
-        phase:   .Start,
+        phase:   .Start(0),
         runs:,
         seed:,
     }
@@ -13327,7 +13480,8 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start -> if Controls.play?(controls) then started(game) else game
+        .Start(_) when Controls.play?(controls) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
@@ -13424,7 +13578,7 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
-        .Start          -> draw_start()
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
@@ -13432,7 +13586,7 @@ fn scene(game: Game) -> Picture
 end
 
 // The screen you drew in chapter 4, with a line that says how to play.
-fn draw_start() -> Picture
+fn draw_start(waited: Int) -> Picture
     [
         screen.floor(),
 
@@ -13442,25 +13596,41 @@ fn draw_start() -> Picture
 
         picture.circle(10)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(-130, 70),
+        |> picture.move(-130, risen(70, waited)),
 
         picture.circle(6)
         |> picture.fill(.Rgb((90, 140, 180)))
-        |> picture.move(150, 30),
+        |> picture.move(150, risen(30, waited)),
 
         picture.text("Tusk", size: 84, weight: .Bold)
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
-        Pose.draw({..Pose.fresh(), age: 10})
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
         |> picture.scale(220%)
-        |> picture.move(0, -52),
+        |> picture.move(0, -52 + bob(waited)),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
     ]
     |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -13499,7 +13669,7 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start
+    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
@@ -13521,13 +13691,13 @@ test "wave 1 drawn again, from the seed the game kept, comes in at new places"
 end
 
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start
+    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start
+    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
@@ -13541,7 +13711,7 @@ test "Enter at game over goes back to the start screen"
 
     game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
 
-    assert game.phase is .Start
+    assert game.phase is .Start(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
     assert game.runs is [hud.Run{wave: 3, ..}]
@@ -13552,7 +13722,7 @@ test "an Enter still held after game over leaves the start screen waiting"
     over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
-    assert step(back, held).phase is .Start
+    assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
@@ -13582,7 +13752,7 @@ test "a tap anywhere starts the game, and at game over goes back to the start sc
     over = {..start, phase: .Over}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
-    assert step(over, press_at(-50, 90)).phase is .Start
+    assert step(over, press_at(-50, 90)).phase is .Start(_)
 end
 
 test "a tap on a card buys that card, as its key does"
@@ -13613,6 +13783,24 @@ test "a new game comes in at new places, from where the last game's seed ended"
 
     assert second.wave.number == 1
     assert second.wave.places != first.wave.places
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
 end
 
 // FILE: cards.nomi
