@@ -3167,7 +3167,24 @@ fn seaweed(x: Float) -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: -120.0, y: -60.0}
+Rectangle{width: 8.0, height: 90.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Save
+Move{x: 10.0, y: 10.0}
+Oval{width: 24.0, height: 10.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Restore
+Restore
+Save
+Move{x: -40.0, y: -60.0}
+Rectangle{width: 8.0, height: 90.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Save
+Move{x: 10.0, y: 10.0}
+Oval{width: 24.0, height: 10.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Restore
+Restore
 -->
 
 Two places are kept, so two seaweeds are drawn. Change `x < 0` in

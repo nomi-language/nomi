@@ -974,7 +974,10 @@ fn main()
 end
 ```
 <!-- expect
-pending
+dbg line 18: Place.right_of_middle?(start) = False
+dbg line 19: Place.right_of_middle?(later) = True
+dbg line 20: later.x = 20.0
+dbg line 21: start.x = -30.0
 -->
 
 The answers are `False`, `True`, 20.0 and -30.0. `start` is left of the
