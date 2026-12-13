@@ -90,15 +90,15 @@ end
 //!     |> fading(Duration"100ms")
 //! )
 //!
-//! assert first == Point{at: Duration"0s", level: 1.0}
+//! assert first == Breakpoint{at: Duration"0s", level: 1.0}
 //
-pub struct Point
+pub struct Breakpoint
     at:    Duration
     level: Float
 end
 
-derive Equatable for Point
-derive Debug for Point
+derive Equatable for Breakpoint
+derive Debug for Breakpoint
 
 /// What a voice makes: a tone, with its hertz, its wave and the hertz it
 /// slides to across its length when it slides, or white noise.
@@ -139,7 +139,7 @@ pub struct Voice
     length: Duration
     source: Source
     volume: Float
-    gains:  List<List<Point>>
+    gains:  List<List<Breakpoint>>
 end
 
 derive Equatable for Voice
@@ -216,11 +216,11 @@ end
 //! ] = voices(pluck)
 //!
 //! assert curve == [
-//!     Point{at: Duration"0s", level: 0},
-//!     Point{at: Duration"100ms", level: 1},
-//!     Point{at: Duration"300ms", level: 0.5},
-//!     Point{at: Duration"700ms", level: 0.5},
-//!     Point{at: Duration"1s", level: 0},
+//!     Breakpoint{at: Duration"0s", level: 0},
+//!     Breakpoint{at: Duration"100ms", level: 1},
+//!     Breakpoint{at: Duration"300ms", level: 0.5},
+//!     Breakpoint{at: Duration"700ms", level: 0.5},
+//!     Breakpoint{at: Duration"1s", level: 0},
 //! ]
 //
 pub fn envelope(
@@ -250,9 +250,9 @@ end
 //! )
 //!
 //! assert curve == [
-//!     Point{at: Duration"0s", level: 1},
-//!     Point{at: Duration"750ms", level: 1},
-//!     Point{at: Duration"1s", level: 0},
+//!     Breakpoint{at: Duration"0s", level: 1},
+//!     Breakpoint{at: Duration"750ms", level: 1},
+//!     Breakpoint{at: Duration"1s", level: 0},
 //! ]
 //
 pub fn fading(sound: Sound, over: Duration) -> Sound
@@ -410,7 +410,7 @@ once zero = Duration.seconds(0)
 struct Around
     start:  Duration
     volume: Float
-    gains:  List<List<Point>>
+    gains:  List<List<Breakpoint>>
     slide:  Option<Float>
 end
 
@@ -445,9 +445,9 @@ fn gathered(sound: Sound, around: Around, later: List<Voice>) -> List<Voice>
             fade_from = Duration.max(stop - over, around.start)
 
             curve = [
-                Point{at: around.start, level: 1},
-                Point{at: fade_from, level: 1},
-                Point{at: stop, level: 0},
+                Breakpoint{at: around.start, level: 1},
+                Breakpoint{at: fade_from, level: 1},
+                Breakpoint{at: stop, level: 0},
             ]
 
             gathered(inner, {..around, gains: [curve, ..around.gains]}, later)
@@ -489,18 +489,18 @@ fn envelope_curve(
     decay:   Duration,
     sustain: Float,
     release: Duration,
-) -> List<Point>
+) -> List<Breakpoint>
     parts = attack + decay + release
     fit = fn part: Duration -> if parts > whole then shortened(part, whole, parts) else part
     rise = start + fit(attack)
     stop = start + whole
 
     [
-        Point{at: start, level: 0},
-        Point{at: rise, level: 1},
-        Point{at: rise + fit(decay), level: sustain},
-        Point{at: stop - fit(release), level: sustain},
-        Point{at: stop, level: 0},
+        Breakpoint{at: start, level: 0},
+        Breakpoint{at: rise, level: 1},
+        Breakpoint{at: rise + fit(decay), level: sustain},
+        Breakpoint{at: stop - fit(release), level: sustain},
+        Breakpoint{at: stop, level: 0},
     ]
 end
 
@@ -572,11 +572,11 @@ test "an envelope longer than its sound is shortened in proportion"
     ] = voices(short)
 
     assert curve == [
-        Point{at: Duration"0s", level: 0},
-        Point{at: Duration"500ms", level: 1},
-        Point{at: Duration"750ms", level: 0.8},
-        Point{at: Duration"750ms", level: 0.8},
-        Point{at: Duration"1s", level: 0},
+        Breakpoint{at: Duration"0s", level: 0},
+        Breakpoint{at: Duration"500ms", level: 1},
+        Breakpoint{at: Duration"750ms", level: 0.8},
+        Breakpoint{at: Duration"750ms", level: 0.8},
+        Breakpoint{at: Duration"1s", level: 0},
     ]
 end
 
@@ -594,17 +594,17 @@ test "an envelope's curve is on the whole sound's clock, and curves list the inn
     assert start == Duration"2s"
 
     assert inner == [
-        Point{at: Duration"2s", level: 0},
-        Point{at: Duration"2s", level: 1},
-        Point{at: Duration"2s", level: 1},
-        Point{at: Duration"2s800ms", level: 1},
-        Point{at: Duration"3s", level: 0},
+        Breakpoint{at: Duration"2s", level: 0},
+        Breakpoint{at: Duration"2s", level: 1},
+        Breakpoint{at: Duration"2s", level: 1},
+        Breakpoint{at: Duration"2s800ms", level: 1},
+        Breakpoint{at: Duration"3s", level: 0},
     ]
 
     assert outer == [
-        Point{at: Duration"0s", level: 1},
-        Point{at: Duration"2s", level: 1},
-        Point{at: Duration"3s", level: 0},
+        Breakpoint{at: Duration"0s", level: 1},
+        Breakpoint{at: Duration"2s", level: 1},
+        Breakpoint{at: Duration"3s", level: 0},
     ]
 end
 
@@ -616,9 +616,9 @@ test "a fading on a sequence gives every voice the same one curve"
         |> fading(Duration"500ms")
 
     curve = [
-        Point{at: Duration"0s", level: 1},
-        Point{at: Duration"2s500ms", level: 1},
-        Point{at: Duration"3s", level: 0},
+        Breakpoint{at: Duration"0s", level: 1},
+        Breakpoint{at: Duration"2s500ms", level: 1},
+        Breakpoint{at: Duration"3s", level: 0},
     ]
 
     assert Iter.all_match?(voices(tune), fn v -> v.gains == [curve])

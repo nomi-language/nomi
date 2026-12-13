@@ -63,7 +63,7 @@ import
     picture.{Picture, steps}
     pitch.Pitch
     sets.Set
-    sound.{Playing, Point, Voice, Wave, after, at, fading, mix, noise, slide, tone, voices}
+    sound.{Breakpoint, Playing, Voice, Wave, after, at, fading, mix, noise, slide, tone, voices}
     strings.String
 end
 
@@ -496,7 +496,7 @@ fn voice_crossing(voice: Voice) -> host.Voice
 end
 
 // `curve` as it crosses: each point as its time in seconds and its level.
-fn curve_crossing(curve: List<Point>) -> List<(Float, Float)>
+fn curve_crossing(curve: List<Breakpoint>) -> List<(Float, Float)>
     curve |> Iter.map(fn point -> (seconds(point.at), point.level)) |> Iter.to_list()
 end
 

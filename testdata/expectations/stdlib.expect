@@ -1869,10 +1869,10 @@ T
 C sound
 E 0
 N 28
-H 9d6ef3aa6b9736fe7bd14df731bc86d8e10530ba865d7ab4e2fa822762ff1b65
+H 8f8463143664829aac4fb1735f2a3bcc551b6b15c289b6cac4deae895bcc131a
 T ok <root>/std/sound.nomi :: Wave //! test lines 34-36
 T ok <root>/std/sound.nomi :: Sound //! test lines 53-56
-T ok <root>/std/sound.nomi :: Point //! test lines 83-93
+T ok <root>/std/sound.nomi :: Breakpoint //! test lines 83-93
 T ok <root>/std/sound.nomi :: Source //! test lines 105-110
 T ok <root>/std/sound.nomi :: Voice //! test lines 131-135
 T ok <root>/std/sound.nomi :: tone //! test lines 150-158

@@ -1629,10 +1629,10 @@ T ok signatures.decrypt
 C sound
 E 0
 N 20
-H 7c087b68a3480fdebd648dd8a173086468ece85a5808e7092a20d9924b301909
+H 696fb266736d33cbfc1b17b281d30a46aef26ba6799632b2919f5b912e99338a
 T ok enum Wave
 T ok enum Sound
-T ok struct Point
+T ok struct Breakpoint
 T ok enum Source
 T ok struct Voice
 T ok sound.tone
