@@ -219,7 +219,7 @@ N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
 T
-C book/a-different-game-each-time.md:L16522
+C book/a-different-game-each-time.md:L16527
 E 1
 N 1
 H 2281c41b399b56c5167e2cf267ec3f9a38cde17933209a7c91e29555611f692d
@@ -761,7 +761,7 @@ T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
 T test result: ok. 84 passed, 0 failed
 T
-C book/a-pointer-and-a-finger.md:L15628
+C book/a-pointer-and-a-finger.md:L15633
 E 1
 N 1
 H a69869c12ee34e7bb4280aeaa8e188185f9981aa7c468e4a808f68d8a8ffa5e7
@@ -3003,7 +3003,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/what-it-sounds-like.md:L17347
+C book/what-it-sounds-like.md:L17354
 E 1
 N 1
 H 1b3603a2d79a627a7147573e5cd86ce464288dcdb2abdd2413394feee3cc4b07
@@ -6290,7 +6290,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C pictures-animation-and-sound.md:L389
+C pictures-animation-and-sound.md:L388
 E 0
 N 1
 H 61b60abf256816c6b8efecc8d6d071c8b0f180b071038cd1ae57e4a910af5f9f
