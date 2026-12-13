@@ -523,7 +523,9 @@ NOMI_REGENERATE_EXPECTATIONS=1 go test ./cmd/nomi-docgen -run TestReferenceInter
 NOMI_REGENERATE_EXPECTATIONS=1 go test ./internal/vm -run TestIRImage_DecodedProgramsMatchTheCommittedRecords -count=1
 ```
 
-Run the last after the `internal/expectation` command, since it reads
+`scripts/refresh-records.sh` runs the four in that order, keeps each run's
+whole output in a log and prints a failed run's failing tests and its
+log's path. Run the last after the `internal/expectation` command, since it reads
 `corpus.expect`. The other golden files are described where their tests
 are: `vm-corpus-programs.txt` and `vm-corpus-reports.txt`
 (`vmComparableLists`, `internal/vm/expectation_test.go`), `vm-retained.txt`
