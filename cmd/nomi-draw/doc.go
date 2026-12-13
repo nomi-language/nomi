@@ -17,8 +17,12 @@
 // few megabytes, and a collection takes milliseconds. It collects when
 // the heap has grown fourfold (main.go says why).
 //
-// The worker loads it the first time a page draws, a still frame
-// included, so a page with no pictures never fetches it. For each picture
+// The worker loads it the first time a page draws, so a page that is only
+// read never fetches it. A page draws a recorded frame from a list of what
+// still did to draw it, which the site's build records by calling still
+// under Node on a context that keeps each call (tour/prehighlight.mjs);
+// the worker calls still itself only for a frame with no list, as under
+// the dev server. For each picture
 // the compiler compiles the block to the image `nomi build` would append
 // to a runner (its nomiBuildPicture, vmhost.Program.RunImage) and hands it
 // over with the files the block starts with; draw boots the image with

@@ -957,7 +957,10 @@ animation's output in the block is what it wrote at tick 0, before it
 first asked for input, since its page shows each tick's output with that
 tick's frame. The build finds
 the block by that section (`rehype-shiki.mjs`): the page gives it a
-picture above its output, shaped like that stage and showing that frame.
+picture above its output, shaped like that stage and showing that frame,
+which the page draws from what the drawing runner did to draw it at
+`npm run build` (`tour/prehighlight.mjs`), so a page that is only read
+loads no wasm (`tour/README.md`, "Staged tokens").
 The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
@@ -1107,9 +1110,10 @@ go test ./vmhost -run TestTourDoctests    # run every nomi-run block
 ```
 
 `make deploy-tour` rebuilds the wasm bundle and runs `npm run build`, which
-runs `prehighlight.mjs` (colors every Nomi block in the built HTML, and
-stages each runnable block's analyzer answer in `nomi/sem/`, both with the
-staged wasm) and ends with `csp-audit.mjs` (the built HTML must match
+runs `prehighlight.mjs` (colors every Nomi block in the built HTML,
+stages each runnable block's analyzer answer in `nomi/sem/` and each
+picture's image in `nomi/image/`, and records each recorded frame's still
+list beside it, all with the staged wasm) and ends with `csp-audit.mjs` (the built HTML must match
 `public/_headers`' hash-pinned CSP) and `check-dist.mjs` (no file over
 25 MiB); the tour's tests
 run in `make check-full`, not here. Deployment settings are in
