@@ -345,7 +345,7 @@ export default defineConfig({
 						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
 						{ label: 'Validated Types & Subtypes', link: '/validated-types-and-subtypes/' },
 						{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
-						{ label: 'What Can Fail at Run Time', link: '/runtime-failures/' },
+						{ label: 'No Runtime Errors', link: '/runtime-failures/' },
 						{ label: 'Testing', link: '/testing/' },
 						{ label: 'Generics', link: '/generics/' },
 						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },

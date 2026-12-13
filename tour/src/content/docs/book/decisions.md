@@ -6,9 +6,10 @@ description: "Learn Programming with Nomi, chapter 10: make a program choose bet
 In [chapter 9](/book/round-and-round/) the narwhal came back around, doing
 the same thing in every lap. In this chapter it chooses.
 
-Start with the program below: the sea from chapter 9 without the bubble.
-The function `lap` counts the ticks round to 400. Press **Play**: the
-narwhal swims to the right and comes back around. In this chapter you
+Start with the program below. It is the sea from chapter 9 without the
+bubble, with the lap 400 ticks long again and counted by the function
+`lap`. Press **Play**: the narwhal swims to the right and comes back
+around. In this chapter you
 change this program, step by step, until it swims to the right, turns
 around, and swims back, wagging its tail.
 
@@ -243,8 +244,7 @@ fn narwhal(tick: Int) -> picture.Picture
 end
 ```
 
-`picture.flip` mirrors a picture left to right, so a narwhal that faced
-right faces left.
+`picture.flip` mirrors a picture left to right.
 
 The choice asks a question. Add `heading_right?` above `lap`:
 
@@ -384,8 +384,7 @@ A value that can only be `True` or `False` is called a **Boolean**. Its
 type is written `Bool`, as a whole number's is written `Int`.
 
 For laps 0 to 199 the answer is `True`, and for laps 200 to 399 it is
-`False`. So it is `True` for the first half of each lap and `False` for
-the second.
+`False`.
 
 These are the signs that compare two numbers:
 
@@ -395,11 +394,10 @@ These are the signs that compare two numbers:
   means giving a value a name.
 - `!=` is not equal to.
 
-`heading_right?` gives the question a name. In Nomi the name of a function
-that hands back a `Bool` ends in `?`, so that `if heading_right?(tick)`
-reads the way you would say it. Nomi requires it: such a function without
-the `?` is an error. A `Bool` value's name may end in `?` too, and no
-other name may.
+`heading_right?` gives the question a name. The name of a function that
+hands back a `Bool` ends in `?`, so `if heading_right?(tick)` reads the
+way you would say it. Nomi requires the `?` there, and allows it only on
+names of `Bool` values.
 
 ### Choosing by the answer
 
@@ -614,36 +612,10 @@ fn tail(tick: Int) -> picture.Picture
 end
 ```
 
-Change `body`, and in `narwhal` change `body()` to `body(tick)`:
-
-```nomi
-fn body(tick: Int) -> picture.Picture
-    bend = swing(tick) / 5
-
-    back =
-        picture.curve([
-            (11,    0),
-            (8,     6.5),
-            (1,     9.5),
-            (-8,    8.5),
-            (-16,   5.5 + bend / 2),
-            (-23,   3.5 + bend),
-            (-23.5, 1 + bend),
-            (-17,   -2.5 + bend / 2),
-            (-8,    -7),
-            (1,     -9),
-            (8,     -6.5),
-        ])
-        |> picture.fill(.Rgb((125, 170, 230)))
-
-    flipper =
-        picture.curve([(-1, -6), (-5, -11), (-9, -13.5), (-4, -12.5), (2, -8.5)])
-        |> picture.fill(.Rgb((95, 140, 205)))
-
-    [back, flipper]
-    |> picture.group()
-end
-```
+The body should bend with the tail. Its new `body` is a long curve with
+nothing new in it, so take it ready-made: open your program below and
+press **Reset to this step**, then **Are you sure?**. That gives you this
+whole step, with `narwhal` calling `body(tick)`.
 
 <!-- edit here -->
 
@@ -777,8 +749,8 @@ end
 ```
 
 Press **Play**. The body bends as the tail wags. A curve's points are
-numbers, so they can be worked out too. `body` moves the four points
-nearest the tail by `bend`, so the picture changes shape.
+numbers, so they can be worked out too. In `body`, `bend` is
+`swing(tick) / 5`, and it moves the four points nearest the tail.
 
 ## Change it
 
@@ -789,6 +761,8 @@ Make these changes to your program, and press **Play** after each.
 2. In `narwhal`, change `picture.flip(shape)` to `shape`. Nothing turns
    the narwhal around now, so it swims back tail first.
 3. In `tail`, change `* 2.5` to `* 5`. The tail now wags twice as far.
+
+Then change all three back, or press **Reset to this step**.
 
 <!-- edit here -->
 
@@ -955,14 +929,11 @@ The answers are `True`, `False`, 50, `True` and `False`. Tick 450 is 50
 ticks into a lap, and 50 is less than 200. Tick 650 is 250 ticks into a
 lap, and 250 is not.
 
-A question with a name is easier to read than the comparison itself, and
-[chapter 11](/book/and-or-not/) uses that.
-
 ## Your turn
 
 Each of these programs has a goal picture that changes. **Play** runs the
-goal and yours side by side, tick by tick; pause, or drag the slider, to
-compare them at any tick. Change the program until yours does the same.
+goal and yours side by side, and the slider compares them at any tick.
+Change the program until yours does the same.
 
 ### A narwhal the right way around
 
