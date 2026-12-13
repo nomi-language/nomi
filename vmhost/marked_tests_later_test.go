@@ -52,11 +52,12 @@ end
 
 const laterToml = "[package]\nname = \"app\"\nentry_points = [\"main\"]\n\n[effects.self]\neffects = [\"std::io\"]\neffects_in_tests = [\"std::fs\"]\n"
 
-// A block's test files that its entry imports are loaded on their first
-// use: LoadMarked builds the entry's program alone, which runs, and Cases
-// then answers the entry's cases and each test file's, in block order. So
-// it is for a block loaded from memory and for one written as files (a
-// [dependencies] table).
+// A block with [effects] lists loads the test files its entry imports on
+// their first use, each entered at it, so each file's cases are held to
+// the lists as that file's: LoadMarked builds the entry's program alone,
+// which runs, and Cases then answers the entry's cases and each test
+// file's, in block order. So it is for a block loaded from memory and for
+// one written as files (a [dependencies] table).
 func TestLoadMarked_ImportedTestFilesLoadOnFirstUse(t *testing.T) {
 	for _, toml := range []string{laterToml, laterToml + "\n[dependencies]\n"} {
 		t.Run(map[bool]string{true: "memory", false: "files"}[toml == laterToml], func(t *testing.T) { importedTestFilesLoadOnFirstUse(t, toml) })
