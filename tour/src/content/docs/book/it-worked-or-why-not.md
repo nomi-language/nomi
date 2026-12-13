@@ -1490,7 +1490,9 @@ end
 ok a new game waits at the start screen
 ok Enter at the start screen begins wave 1 with every heart
 ok without Enter the start screen stays
-ok Enter at game over starts a new game at wave 1
+ok an Enter held down from before does not start the game
+ok Enter at game over goes back to the start screen
+ok an Enter still held after game over leaves the start screen waiting
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
 ok a narwhal pointing at its target fires
@@ -1519,7 +1521,7 @@ ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok every arriving enemy starts outside the arena
-test result: ok. 32 passed, 0 failed
+test result: ok. 34 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

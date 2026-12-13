@@ -2005,7 +2005,10 @@ range 110
 ok a new game waits at the start screen
 ok Enter at the start screen begins wave 1 with every heart
 ok without Enter the start screen stays
-ok Enter at game over starts a new game at wave 1
+ok an Enter held down from before does not start the game
+ok Enter at game over goes back to the start screen
+ok an Enter still held after game over leaves the start screen waiting
+ok holding a number key buys once
 ok key 1 picks the first card, key 2 the second and key 3 the third
 ok a shark takes three hits to beat
 ok a crab touches the narwhal closer than 19, and not at 19
@@ -2055,7 +2058,7 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 53 passed, 0 failed
+test result: ok. 56 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
