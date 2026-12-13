@@ -134,7 +134,9 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+sound:
+seconds: 0.2
+Voice{start: 0.0, length: 0.2, source: "square", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}
 -->
 
 Press **Play** to hear it again. `.Sine`, the default, is soft,
@@ -167,7 +169,9 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+sound:
+seconds: 0.2
+Voice{start: 0.0, length: 0.2, source: "sine", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}
 -->
 
 - `sound.fading` lets the sound die away over its last 200 milliseconds,
@@ -199,7 +203,10 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+sound:
+seconds: 0.2
+Voice{start: 0.0, length: 0.1, source: "sine", hertz: 523.2511306011972, slide_to: None, volume: 1.0, gains: []}
+Voice{start: 0.1, length: 0.1, source: "sine", hertz: 783.9908719634985, slide_to: None, volume: 1.0, gains: []}
 -->
 
 `sound.sequence` starts each sound where the one before it ends.
@@ -225,7 +232,10 @@ fn beep() -> Sound
 end
 ```
 <!-- expect
-pending
+sound:
+seconds: 0.3
+Voice{start: 0.0, length: 0.15, source: "noise", hertz: 0.0, slide_to: None, volume: 0.3, gains: [[(0.0, 1.0), (0.0, 1.0), (0.15, 0.0)]]}
+Voice{start: 0.0, length: 0.3, source: "square", hertz: 110.0, slide_to: None, volume: 1.0, gains: [[(0.0, 1.0), (0.0, 1.0), (0.3, 0.0)]]}
 -->
 
 Since a sound is a value, a program can ask about it. `sound.length` is
