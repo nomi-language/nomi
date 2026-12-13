@@ -4,14 +4,17 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 37](/book/what-it-sounds-like/) leaves it: the
+This is Tusk as [chapter 38](/book/a-pointer-and-a-finger/) leaves it: the
 whole game, in the files you built.
 
-Press **Play**, then Enter at the start screen, and steer with the arrow
-keys or W, A, S and D. The narwhal points its tusk at the nearest enemy
-and fires on its own at one inside its range. Swim over the sand dollars to pick them up. When the
-clock at the top reaches zero the shop opens: press 1, 2 or 3 to buy, and
-Enter to start the next wave.
+Press **Play**, then press Enter or tap the picture at the start screen.
+Steer with the arrow keys or W, A, S and D, or hold the mouse button or a
+finger down where the narwhal should swim. The narwhal points its tusk at
+the nearest enemy and fires on its own at one inside its range. Swim over
+the sand dollars to pick them up. When the clock at the top reaches zero
+the shop opens: press 1, 2 or 3 or tap a card to buy, and press Enter or
+tap Next wave to start the next wave. On a phone, one finger plays the
+whole game.
 
 The game makes sound, and a tune plays under it. The **Mute** button
 beside the picture's heading turns it off.
@@ -109,11 +112,11 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start -> if controls.confirm then started(game) else game
+        .Start -> if Controls.play?(controls) then started(game) else game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then started(fresh(game.settings, game.runs)) else game
+        .Over -> if Controls.play?(controls) then started(fresh(game.settings, game.runs)) else game
     end
 end
 
@@ -150,11 +153,16 @@ fn shop_opened(game: Game, fight: Fight) -> Game
     }
 end
 
+// A tap on a card buys it, as its key does. A tap on the Next wave button
+// starts the next wave, as Enter does.
 fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
-    if controls.confirm then
+    tapped_card = Option.flat_map(controls.tapped, Shop.slot_at)
+    tapped_button = Option.map(controls.tapped, Shop.on_button?) == Some(True)
+
+    if controls.confirm or tapped_button then
         next_wave(game)
     else
-        case controls.buy
+        case Option.otherwise(controls.buy, tapped_card)
             Some(slot) -> bought(game, shop, slot)
             None       -> game
         end
@@ -217,7 +225,7 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, -50),
 
-        picture.text("Press Enter to play", size: 18)
+        picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
     ]
     |> picture.group()
@@ -291,6 +299,45 @@ test "Enter at game over starts a new game at wave 1"
     assert game.runs is [hud.Run{wave: 3, ..}]
 end
 
+// A tap at `x`, `y`: the pointer pressed there on this tick.
+fn press_at(x: Float, y: Float) -> Input
+    {..canvas.idle, pointer_pressed: True, pointer_down: True, pointer_x: x, pointer_y: y}
+end
+
+// The shop after wave 1, with sand dollars enough for every card.
+fn shopping() -> Game
+    {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
+end
+
+test "a tap anywhere starts the game, at the start screen and at game over"
+    start = fresh(Settings.built_in(), [])
+    over = {..start, phase: .Over}
+
+    assert step(start, press_at(110, 8)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Playing(_)
+end
+
+test "a tap on a card buys that card, as its key does"
+    assert step(shopping(), press_at(-110, 8)).dollars == 91.50
+    assert step(shopping(), press_at(0, 8)).dollars == 87.00
+    assert step(shopping(), press_at(110, 8)).dollars == 93.00
+    assert step(shopping(), {..canvas.idle, keys: [.Digit3]}).dollars == 93.00
+end
+
+test "a tap between the cards buys nothing and stays in the shop"
+    game = step(shopping(), press_at(55, 8))
+
+    assert game.dollars == 99.00
+    assert game.phase is .Shopping(_)
+end
+
+test "a tap on the Next wave button starts the next wave"
+    game = step(shopping(), press_at(120, -78))
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 2
+end
+
 // FILE: cards.nomi
 //# The pieces one card in the shop is drawn from.
 
@@ -298,6 +345,10 @@ import
     std::picture.{self, Picture}
     screen
 end
+
+// How big a card is.
+once wide: Float = 100
+once high: Float = 124
 
 once gold: picture.Color = .Rgb((255, 200, 60))
 once pale: picture.Color = .Rgb((170, 205, 235))
@@ -311,7 +362,7 @@ fn frame(discount: Option<Decimal>) -> Picture
             picture.Color.Rgb((90, 130, 170))
         end
 
-    picture.rectangle(100, 124)
+    picture.rectangle(wide, high)
     |> picture.fill(.Rgb((30, 62, 98)))
     |> picture.outline(edge, 2)
 end
@@ -360,25 +411,42 @@ fn sold(name: Picture, discount: Option<Decimal>) -> Picture
 end
 
 // FILE: controls.nomi
-//# The keys. `Controls.read` is the only function that names one.
+//# The keys and the pointer. `Controls.read` is the only function that
+//# names one.
 
-import std::canvas.{self, Input, Key}
+import
+    std::canvas.{self, Input, Key}
+    place.Place
+end
 
 // What the player is asking for this tick. `read` is the only function in
-// the game that names a key.
+// the game that names a key or the pointer. `tapped` is where the pointer
+// was pressed, on the tick it was pressed, and `toward` is where it is
+// while it is held.
 struct Controls
     across:  Float
     up:      Float
     buy:     Option<Int>
     confirm: Bool
+    tapped:  Option<Place>
+    toward:  Option<Place>
 
     fn read(input: Input) -> Controls
+        pointer = Place{x: input.pointer_x, y: input.pointer_y}
+
         Controls{
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
             confirm: down?(input, [.Enter]),
+            tapped:  if input.pointer_pressed then Some(pointer) else None,
+            toward:  if input.pointer_down then Some(pointer) else None,
         }
+    end
+
+    // Enter, or a tap anywhere, starts a game.
+    fn play?(controls: Controls) -> Bool
+        controls.confirm or controls.tapped is Some(_)
     end
 end
 
@@ -411,6 +479,20 @@ test "key 1 picks the first card, key 2 the second and key 3 the third"
     assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
     assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
     assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+end
+
+test "a press is a tap where the pointer is, on its first tick only"
+    press = {..canvas.idle, pointer_pressed: True, pointer_down: True, pointer_x: 110, pointer_y: 8}
+
+    assert Controls.read(press).tapped == Some(Place{x: 110, y: 8})
+    assert Controls.read({..press, pointer_pressed: False}).tapped == None
+end
+
+test "a held pointer is a place to swim toward, and one let go is none"
+    held = {..canvas.idle, pointer_down: True, pointer_x: -40, pointer_y: 25}
+
+    assert Controls.read(held).toward == Some(Place{x: -40, y: 25})
+    assert Controls.read(canvas.idle).toward == None
 end
 
 // FILE: cues.nomi
@@ -1282,7 +1364,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to play again", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -1425,10 +1507,9 @@ struct Narwhal
         top = screen.high / 2 - 32
         bottom = 12 - screen.high / 2
 
-        // The keys say how fast to go. The narwhal gets there a little at a
-        // time, so it glides to a stop when they are let go.
-        wanted = Drift{across: controls.across * narwhal.speed, up: controls.up * narwhal.speed}
-        drift = Drift.eased(narwhal.drift, wanted, 15%)
+        // The narwhal gets to the drift it wants a little at a time, so it
+        // glides to a stop when the keys or the pointer are let go.
+        drift = Drift.eased(narwhal.drift, Narwhal.wanted(narwhal, controls), 15%)
 
         {
             ..narwhal,
@@ -1439,6 +1520,21 @@ struct Narwhal
             drift:,
             pose: Pose.swum(narwhal.pose, narwhal.drift, drift),
         }
+    end
+
+    // The keys say how fast to go. With no key held, a held pointer pulls
+    // the narwhal toward it at its speed, until it is closer than 4.
+    fn wanted(narwhal: Narwhal, controls: Controls) -> Drift
+        keys = Drift{across: controls.across * narwhal.speed, up: controls.up * narwhal.speed}
+
+        case controls.toward
+            Some(to) when keys == Drift.still() and Place.distance(narwhal.place, to) >= 4 ->
+                next = Place.toward(narwhal.place, to, narwhal.speed)
+                Drift{across: next.x - narwhal.place.x, up: next.y - narwhal.place.y}
+
+            _ ->
+                keys
+        end
     end
 
     fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
@@ -1489,8 +1585,18 @@ struct Narwhal
     end
 end
 
+// No key held and no pointer: the tests below change the fields they need.
+once nothing_held: Controls = Controls{
+    across:  0,
+    up:      0,
+    buy:     None,
+    confirm: False,
+    tapped:  None,
+    toward:  None,
+}
+
 test "the narwhal glides: it speeds up over several ticks"
-    right = Controls{across: 1, up: 0, buy: None, confirm: False}
+    right = {..nothing_held, across: 1}
     one = Narwhal.steered(Narwhal.new(Settings.built_in()), right)
     two = Narwhal.steered(one, right)
 
@@ -1499,7 +1605,7 @@ test "the narwhal glides: it speeds up over several ticks"
 end
 
 test "the narwhal stays in the arena"
-    right = Controls{across: 1, up: 0, buy: None, confirm: False}
+    right = {..nothing_held, across: 1}
 
     far = Iter.reduce(0..600, Narwhal.new(Settings.built_in()), fn narwhal, _ ->
         Narwhal.steered(narwhal, right)
@@ -1514,6 +1620,32 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "a held pointer pulls the narwhal toward it"
+    held = {..nothing_held, toward: Some(Place{x: 100, y: 0})}
+    one = Narwhal.steered(Narwhal.new(Settings.built_in()), held)
+    two = Narwhal.steered(one, held)
+
+    assert one.place.x > 0 and one.place.y == 0
+    assert two.place.x > one.place.x
+end
+
+test "the narwhal comes to rest at the pointer"
+    held = {..nothing_held, toward: Some(Place{x: 60, y: -30})}
+
+    there = Iter.reduce(0..300, Narwhal.new(Settings.built_in()), fn narwhal, _ ->
+        Narwhal.steered(narwhal, held)
+    end)
+
+    assert Place.distance(there.place, Place{x: 60, y: -30}) < 4
+    assert Narwhal.steered(there, held).place == there.place
+end
+
+test "a held key beats the pointer"
+    both = {..nothing_held, across: 1, toward: Some(Place{x: -100, y: 0})}
+
+    assert Narwhal.steered(Narwhal.new(Settings.built_in()), both).place.x > 0
 end
 
 // FILE: place.nomi
@@ -1571,10 +1703,24 @@ fn between(n: Float, low: Float, high: Float) -> Float
     if capped < low then low else capped
 end
 
+// Whether `place` is on the rectangle `width` across and `height` high
+// whose middle is `center`. A place on its edge is on it.
+fn inside?(place: Place, center: Place, width: Float, height: Float) -> Bool
+    Float.abs(place.x - center.x) <= width / 2 and Float.abs(place.y - center.y) <= height / 2
+end
+
 test "between keeps a number inside its limits"
     assert between(5, 0, 10) == 5
     assert between(-3, 0, 10) == 0
     assert between(12, 0, 10) == 10
+end
+
+test "a place is inside a rectangle, on its edge too, and not outside it"
+    middle = Place{x: 10, y: 20}
+
+    assert inside?(Place{x: 12, y: 17}, middle, 40, 20)
+    assert inside?(Place{x: 30, y: 20}, middle, 40, 20)
+    assert not inside?(Place{x: 10, y: 31}, middle, 40, 20)
 end
 
 test "toward moves no farther than the pace, and stops on arrival"
@@ -2002,6 +2148,7 @@ import
     cards
     items.{Effect, Item}
     narwhal.Narwhal
+    place.{Place, inside?}
     screen
     settings.Settings
 end
@@ -2109,13 +2256,23 @@ struct Shop
         end
     end
 
+    // The slot of the card at `place`, or `None` for a place on no card.
+    fn slot_at(place: Place) -> Option<Int>
+        Iter.find(0..3, fn slot -> inside?(place, spot(slot), cards.wide, cards.high))
+    end
+
+    // Whether `place` is on the Next wave button.
+    fn on_button?(place: Place) -> Bool
+        inside?(place, button, button_wide, button_high)
+    end
+
     fn draw(shop: Shop, dollars: Decimal, next_wave: Int) -> Picture
         cards =
             shop.offers
             |> Iter.with_index()
             |> Iter.map(fn (slot, offer) ->
                 Offer.draw(offer, slot, dollars)
-                |> picture.move(Int.to_float(slot - 1) * 110, 8)
+                |> Place.moved_to(spot(slot))
             end)
             |> Iter.to_list()
             |> picture.group()
@@ -2131,8 +2288,9 @@ struct Shop
             cards,
             screen.purse(dollars, 0, -70),
             screen.words(shop.notice, .Small, .Rgb((255, 140, 130)), 0, -86),
+            next_button(),
             screen.words(
-                "Press 1, 2 or 3 to buy.  Enter starts wave ${next_wave}",
+                "Tap a card or press 1, 2 or 3.  Enter starts wave ${next_wave}",
                 .Medium,
                 .White,
                 0,
@@ -2141,6 +2299,30 @@ struct Shop
         ]
         |> picture.group()
     end
+end
+
+// The middle of the card in each slot: the three in a row, 110 apart.
+fn spot(slot: Int) -> Place
+    Place{x: Int.to_float(slot - 1) * 110, y: 8}
+end
+
+// The middle of the Next wave button.
+once button: Place = Place{x: 120, y: -78}
+
+// How big the button is.
+once button_wide: Float = 80
+once button_high: Float = 24
+
+fn next_button() -> Picture
+    [
+        picture.rectangle(button_wide, button_high)
+        |> picture.fill(.Rgb((40, 110, 80)))
+        |> picture.outline(.Rgb((140, 230, 150)), 2),
+
+        screen.words("Next wave", .Medium, .White, 0, 0),
+    ]
+    |> picture.group()
+    |> Place.moved_to(button)
 end
 
 test "the shop of wave 1 offers three things, the first at 25% off"
@@ -2176,6 +2358,14 @@ end
 
 test "there is no fourth offer"
     assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+end
+
+test "a place on a card is that card's slot, and one between cards is none"
+    assert Shop.slot_at(Place{x: -110, y: 8}) == Some(0)
+    assert Shop.slot_at(Place{x: 0, y: 60}) == Some(1)
+    assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
+    assert Shop.slot_at(Place{x: 55, y: 8}) == None
+    assert Shop.slot_at(Place{x: 0, y: -70}) == None
 end
 
 // FILE: shots.nomi

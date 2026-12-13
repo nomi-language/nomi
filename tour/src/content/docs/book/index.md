@@ -122,6 +122,8 @@ was.
     and a body that curls into a turn
 37. [What it sounds like](/book/what-it-sounds-like/): a sound for each
     event, and a tune under the game
+38. [A pointer, and a finger](/book/a-pointer-and-a-finger/): tap to
+    start, tap a card to buy, and hold to swim, with a mouse or on a phone
 
 The book ends with [The finished game](/book/the-finished-game/): the
 whole of Tusk on one page, to play and to read.
