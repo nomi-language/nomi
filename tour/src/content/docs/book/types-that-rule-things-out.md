@@ -7812,7 +7812,10 @@ fn main()
 end
 ```
 <!-- expect
-pending
+dbg line 8: last = 2
+dbg line 9: last + 1 = 3
+dbg line 10: Slot.option_from(1) = Some(1)
+dbg line 11: Slot.option_from(3) = None
 -->
 
 - `subtype Slot Int` names the new type and the type it narrows. Like

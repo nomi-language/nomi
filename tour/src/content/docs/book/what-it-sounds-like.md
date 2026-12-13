@@ -74,7 +74,13 @@ fn scene(bell: Bell) -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+later frame:
+Stage{width: 400, height: 300}
+Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+reads input
 -->
 
 Nothing plays until you press **Play** and then click the picture. Once
