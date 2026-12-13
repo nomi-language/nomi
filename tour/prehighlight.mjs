@@ -249,7 +249,29 @@ export async function prehighlighter() {
   // (firstFile), as rehype-shiki.mjs's staticView laid it out; a static
   // block shows every file. A ```nomi-run frame block (framed) has its
   // frame lines muted, as its editor mutes them.
-  const highlight = (code, runnable, framed) => {
+  // Each answer below is a function of its text alone, and the book shows
+  // one program many times (a chapter's first program is the last
+  // chapter's final one, and each step's program is kept for its Reset),
+  // so each is asked of the wasm once a build and remembered (once).
+  const once = (memo, key, make) => {
+    if (!memo.has(key)) memo.set(key, make());
+    return memo.get(key);
+  };
+  // spent is the milliseconds each kind of answer took, for the build's
+  // last line: a build that grows slow says where.
+  const spent = { highlight: 0, picture: 0, still: 0, sound: 0 };
+  const timed = (kind, make) => {
+    const from = performance.now();
+    try {
+      return make();
+    } finally {
+      spent[kind] += performance.now() - from;
+    }
+  };
+  const highlights = new Map();
+  const highlight = (code, runnable, framed) =>
+    once(highlights, `${runnable ? 1 : 0}${framed ? 1 : 0}${code}`, () => timed("highlight", () => highlightNow(code, runnable, framed)));
+  const highlightNow = (code, runnable, framed) => {
     const { source, files } = semRequest(code);
     const answer = (files ? globalThis.nomiSemTokensIn(source, ...files) : globalThis.nomiSemTokens(source)) || "{}";
     const sem = JSON.parse(answer);
@@ -270,13 +292,15 @@ export async function prehighlighter() {
 
   // picture stages the image of drawn, the source the page sends to draw,
   // and answers the attribute that names it, or "" for none.
-  const picture = (drawn, stage) => {
-    const staged = stagedPicture(drawn);
-    if (!staged) return "";
-    const hash = hashOf(drawn);
-    stage(`image/${hash}.gz`, staged);
-    return ` data-nomi-image="${hash}"`;
-  };
+  const pictures = new Map();
+  const picture = (drawn, stage) =>
+    once(pictures, drawn, () => {
+      const staged = timed("picture", () => stagedPicture(drawn));
+      if (!staged) return "";
+      const hash = hashOf(drawn);
+      stage(`image/${hash}.gz`, staged);
+      return ` data-nomi-image="${hash}"`;
+    });
 
   // still answers the attribute that carries frame's still list
   // (drawingRunner), data-nomi-still, or "" for a text that is no frame.
@@ -285,7 +309,7 @@ export async function prehighlighter() {
   // text, and the attribute names the hash.
   const stills = { inline: 0, staged: 0, none: 0, bytes: 0, largest: 0 };
   const still = (frame, stage) => {
-    const list = runner.still(frame);
+    const list = timed("still", () => runner.still(frame));
     if (!list) {
       stills.none++;
       return "";
@@ -309,7 +333,7 @@ export async function prehighlighter() {
   // the hash of source, its JSON staged as sound/<hash>.json.
   const sounds = { inline: 0, staged: 0, bytes: 0 };
   const voices = (source, stage) => {
-    const played = runner.sound(source);
+    const played = timed("sound", () => runner.sound(source));
     if (!played) return "";
     const json = JSON.stringify(played);
     if (json.length > STILL_INLINE) {
@@ -353,6 +377,7 @@ export async function prehighlighter() {
   };
   processHtml.stills = stills;
   processHtml.sounds = sounds;
+  processHtml.spent = spent;
   return processHtml;
 }
 
@@ -379,13 +404,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (statSync(p).isDirectory()) walk(p);
       else if (p.endsWith(".html")) {
         const html = readFileSync(p, "utf8");
+        const from = Date.now();
         const out = processHtml(html, stage);
+        pages.push([Date.now() - from, p.slice(distDir.length)]);
         if (out !== html) writeFileSync(p, out);
       }
     }
   };
+  const pages = [];
   walk(distDir);
-  const { stills, sounds } = processHtml;
+  const { stills, sounds, spent } = processHtml;
+  const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
   const kb = (n) => `${Math.round(n / 1024)} KB`;
   console.log(
     `prehighlight: done in ${((Date.now() - started) / 1000).toFixed(1)} s, ${staged.sem} analyzer answers and ${staged.image} images ` +
@@ -393,6 +422,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       `${stills.inline} still lists in their pages (${kb(stills.bytes)}, the largest ${kb(stills.largest)}), ` +
       `${stills.staged} staged, ${stills.none} frames with none; ` +
       `${sounds.inline} sounds in their pages (${sounds.bytes} bytes), ${sounds.staged} staged`,
+  );
+  console.log(
+    `prehighlight: highlighting ${secs(spent.highlight)}, images ${secs(spent.picture)}, stills ${secs(spent.still)}, sounds ${secs(spent.sound)}; slowest pages: ` +
+      pages.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([ms, page]) => `${page} ${secs(ms)}`).join(", "),
   );
   process.exit(0);
 }
