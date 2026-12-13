@@ -1621,17 +1621,17 @@ T
 C pitch
 E 0
 N 14
-H f07dcc925ff23b51776bb3d35b09d54f72f7886e65197a04864b0583c7a768b1
+H a9da5f5dca79bfd921b1a6d8ec1d741e0d65ad5542fae201de0b1cb2506602a3
 T ok <root>/std/pitch.nomi :: Note //! test lines 30-31
 T ok <root>/std/pitch.nomi :: Pitch //! test lines 56-58
 T ok <root>/std/pitch.nomi :: impl / hertz //! test lines 62-63
 T ok <root>/std/pitch.nomi :: impl / as_hertz //! test lines 70-71
 T ok <root>/std/pitch.nomi :: impl / note //! test lines 79-82
 T ok <root>/std/pitch.nomi :: impl / transposed //! test lines 91-93
-T ok <root>/std/pitch.nomi :: impl / parse //! test lines 108-116
-T ok <root>/std/pitch.nomi :: impl / from_fragments //! test lines 248-251
-T ok <root>/std/pitch.nomi :: impl / to_string //! test lines 275-278
-T ok <root>/std/pitch.nomi :: impl / inspect //! test line 292
+T ok <root>/std/pitch.nomi :: impl / parse //! test lines 113-121
+T ok <root>/std/pitch.nomi :: impl / from_fragments //! test lines 277-280
+T ok <root>/std/pitch.nomi :: impl / to_string //! test lines 304-307
+T ok <root>/std/pitch.nomi :: impl / inspect //! test line 321
 T ok <root>/std/pitch.nomi :: a note's hertz
 T ok <root>/std/pitch.nomi :: twelve semitones double the hertz
 T ok <root>/std/pitch.nomi :: every note's text reads back as the note

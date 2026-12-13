@@ -4,7 +4,7 @@
 // GOARCH=wasm, it registers these global functions:
 //
 //	nomiRun(source, mode?, goal?, later?) -> { output, error, stage } // run a program on the VM
-//	nomiBuildPicture(source) -> { key, image, files, dir } | { output, error, stage } // a program that draws, for the drawing runner
+//	nomiBuildPicture(source) -> { key, image, files, dir, tests } | { output, error, stage } // a program that draws, for the drawing runner
 //	nomiPictureEnd(key, output?, stopped?) -> { output, error, stage } // its tests, after its main ran there
 //	nomiRunStdlibTest(module, body, context) -> { output, error, stage }
 //	nomiTool(source, module, name) -> { output, error, stage, source, files } // `nomi tool` in a block's project
@@ -240,13 +240,14 @@ var pictureKey int
 // the run's end (finish), and answers what the drawing runner
 // (cmd/nomi-draw) runs it from:
 //
-//	{ key, image, files, dir }
+//	{ key, image, files, dir, tests }
 //
 // image, a Uint8Array, is the program's image (vmhost.Program.RunImage),
 // files the data files the block starts with, by their paths from its
-// root, each a Uint8Array, and dir the project's directory under that root,
-// "" but in a block of sibling projects (stdio.BlockMemory). The page
-// passes key to nomiPictureEnd once the run has ended. A block that does
+// root, each a Uint8Array, dir the project's directory under that root,
+// "" but in a block of sibling projects (stdio.BlockMemory), and tests
+// whether the program has tests. The page passes key to nomiPictureEnd
+// once the run has ended. A block that does
 // not compile, has no main or cannot run on the drawing runner gets the
 // run's answer instead, `{ output, error, stage }`, as nomiRun answers it.
 func buildPicture(this js.Value, args []js.Value) (res any) {
@@ -288,7 +289,7 @@ func buildPicture(this js.Value, args []js.Value) (res any) {
 	if hasTests {
 		pictures[pictureKey] = p
 	}
-	return map[string]any{"key": pictureKey, "image": jsBytes(image), "files": files, "dir": project.Dir}
+	return map[string]any{"key": pictureKey, "image": jsBytes(image), "files": files, "dir": project.Dir, "tests": hasTests}
 }
 
 // pictureEnd ends the run of picture args[0] (buildPicture's key): it

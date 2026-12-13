@@ -313,6 +313,26 @@ export function splitFiles(source) {
   return sections && sections.files.map((f) => ({ name: f.name, base64: f.base64, body: fileText(f) }));
 }
 
+// stitchFiles joins a per-tab file list back into the source string the
+// wasm reads, with the FILE markers virtualproject reads: a base64 file's
+// marker says so.
+export function stitchFiles(files) {
+  return files.map((f) => `// FILE: ${f.name}${f.base64 ? " (base64)" : ""}\n${f.body}`).join("\n\n");
+}
+
+// semRequest is what a block's editor asks the analyzer about before the
+// reader edits it, given the block's text: source, the text as a run reads
+// it (a block of several files stitched back from its tabs), and files, its
+// Nomi tabs' names, or null for a block of one file, which the editor reads
+// whole, a `// FILE:` line of a block of one section included. The editor
+// (tour-client.mjs's builtSem) and the build that stages the answer
+// (prehighlight.mjs) both ask with it.
+export function semRequest(text) {
+  const files = splitFiles(text);
+  if (!files || files.length < 2) return { source: text, files: null };
+  return { source: stitchFiles(files), files: files.filter((f) => fileLanguage(f.name) === "nomi").map((f) => f.name) };
+}
+
 // fileLanguage names the language a multi-file example's tab holds, by its
 // file name: "nomi" for a Nomi source, "toml" for a manifest or phrase
 // catalog, "json" for JSON data, and "text" for anything else

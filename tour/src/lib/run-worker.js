@@ -21,12 +21,13 @@
 //                                            // lesson where the page cannot draw), and compare
 //                                            // its first frame with goal
 //        { op: "draw", pictures }            // run a block's pictures, each
-//                                            // { id, source, canvas, files?, goal?, later? }, a
-//                                            // program on canvas, an OffscreenCanvas, until it
-//                                            // ends or stops, all on one clock; with goal (and
-//                                            // later) its frames are compared with the goal's,
-//                                            // beside a goal that moves with those of the
-//                                            // picture that runs the solution
+//                                            // { id, source, canvas, files?, image?, goal?, later? },
+//                                            // a program on canvas, an OffscreenCanvas, until it
+//                                            // ends or stops, all on one clock; image names the
+//                                            // image the build staged for it (stagePictures);
+//                                            // with goal (and later) its frames are compared with
+//                                            // the goal's, beside a goal that moves with those of
+//                                            // the picture that runs the solution
 //        { op: "display", id, call, args }   // the page's call to picture id's run: key(code,
 //                                            // down), pointer(x, y), button(down), letGo(),
 //                                            // resize(width, height) of its canvas in device
@@ -39,7 +40,10 @@
 //                                            // it imports are loaded
 //        { id, kind: "sem", semtokens, frame } // analyzer tokens and frame lines (semOf)
 //                                            // — computed first, ({ file: ... } for a
-//                                            // multi-file run)
+//                                            // multi-file run); a picture run from its
+//                                            // staged image has none
+//        { id, kind: "loading" }             // a picture run from its staged image ended,
+//                                            // and its tests wait for the compiler to load
 //        { id, kind: "run", output, error, stage, written } // so a hanging run still highlights;
 //                                            // written: the files the tools wrote, by path;
 //                                            // stage: where it failed ("compile", "run",
@@ -57,6 +61,7 @@
 //                                            // { id, began, voices } (sound.mjs); after a
 //                                            // seek, reset, and start lists all that sound
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
+//                                            // (again after "loading", as they start)
 //        { id, kind: "compared", compared }  // a drawing run with a goal: how its frames
 //                                            // compare, { frame, matches, difference, tick };
 //                                            // beside a goal that moves, a match and then
@@ -66,19 +71,26 @@
 //        { id, op: "complete", items, cut }   // completion reply: the items nomiCompleteIn
 //                                            // answers, cut when it capped the list
 //        { id, op: "sem", semtokens, frame }  // semantic tokens and frame lines reply
-//   out: { type: "ready" }                   // wasm loaded, queued work flushed
+//   out: { type: "ready" }                   // the compiler loaded, queued work flushed
 //        { type: "exited" }                  // the Go runtime stopped; replace this worker
 //
-// Two Go instances run here. The compiler (cmd/nomi-wasm, nomi.wasm.gz)
-// answers every message but a picture's run. A block's pictures run on the
-// drawing runner (cmd/nomi-draw, nomi-draw.wasm.gz), loaded the first time
-// a page draws: the compiler compiles each picture's program to an image
-// (nomiBuildPicture), the runner runs it on the picture's canvas, and the
-// compiler runs its tests once its main has returned (nomiPictureEnd). The
-// compiler's heap is about 300 MB and a js/wasm program has one thread, so
-// a program drawing there made each collection mark all of it on the
-// program's own thread, a third of a second every few seconds; the
-// runner's heap is the program's own.
+// Two Go instances run here, each loaded the first time a message needs it
+// (hold). The compiler (cmd/nomi-wasm, nomi.wasm.gz) answers every message
+// but a still frame, a picture's run and the page's calls to it. A block's
+// pictures run on the drawing runner (cmd/nomi-draw, nomi-draw.wasm.gz),
+// loaded the first time a page draws or shows a still frame: the runner
+// runs each picture's program from its image on the picture's canvas. The
+// image of a program the reader has not changed is the one the build
+// staged (prehighlight.mjs, stagePictures); any other the compiler
+// compiles (nomiBuildPicture). A program with tests has them run by the
+// compiler once its main has returned (nomiPictureEnd). So a page whose
+// blocks show their recorded frames and the tokens the build staged
+// (tour-client.mjs's requestSem), and play the programs as written, never
+// loads the compiler, whose heap is about 300 MB and more than a phone
+// gives a tab. A js/wasm program has one thread, so a program drawing in
+// the compiler made each collection mark all of its heap on the program's
+// own thread, a third of a second every few seconds; the runner's heap is
+// the program's own.
 //
 // Classic worker (importScripts) loaded from this file's own directory, so the
 // relative fetches resolve against /nomi/.
@@ -129,6 +141,7 @@ globalThis.fs.writeSync = function (fd, buf) {
   return shimWriteSync.call(this, fd, buf);
 };
 
+// ready: the compiler is loaded. dead: it stopped, or could not load.
 let ready = false;
 let dead = false;
 let warmed = false;
@@ -139,8 +152,9 @@ const queue = [];
 // here, not by the host. The gzip magic is checked first so that a host which
 // does add `Content-Encoding: gzip` (the browser then hands over the already
 // decompressed module) still works. The drawing runner is staged the same
-// way (nomi-draw.wasm.gz).
-async function fetchWasm(name) {
+// way (nomi-draw.wasm.gz), and so are the programs' images
+// (image/<hash>.gz).
+async function fetchStaged(name) {
   const r = await fetch("./" + name);
   if (!r.ok) throw new Error(`fetch ${name}: HTTP ${r.status}`);
   const buf = await r.arrayBuffer();
@@ -160,28 +174,44 @@ const go = new Go();
 // stop-the-world collection marks at its trigger, so the heap stays near
 // twice what is live. vmhost's node driver sets the same.
 go.env = { GODEBUG: "gcstoptheworld=1" };
-fetchWasm("nomi.wasm.gz")
-  .then((buf) => WebAssembly.instantiate(buf, go.importObject))
-  .then(({ instance }) => {
+
+// loadCompiler loads the compiler. A compiler that cannot load is dead, and
+// the page, told so, fails what it waits on and replaces this worker.
+async function loadCompiler() {
+  try {
+    const { instance } = await WebAssembly.instantiate(await fetchStaged("nomi.wasm.gz"), go.importObject);
     go.run(instance); // registers self.nomiRun + self.nomiSemTokens, then parks
     ready = true;
     postMessage({ type: "ready" });
-    flush();
-  })
-  .catch((err) => postMessage({ type: "error", error: String(err) }));
+  } catch (err) {
+    dead = true;
+    postMessage({ type: "error", error: String(err) });
+  }
+}
 
-// A message that needs the drawing runner while it loads holds every
-// message after it in queue, so the page's calls reach a run in the order
-// it sent them.
+// A message that needs the compiler or the drawing runner while it loads
+// holds every message after it in queue, so the page's calls reach a run
+// in the order it sent them.
 let holding = false;
 
 onmessage = (e) => {
-  if (!ready || holding) {
+  if (holding) {
     queue.push(e.data);
     return;
   }
   handle(e.data);
 };
+
+// hold puts msg back at the head of the queue until loading, the load of
+// what it needs, settles, and then handles the queue.
+function hold(msg, loading) {
+  holding = true;
+  queue.unshift(msg);
+  loading.finally(() => {
+    holding = false;
+    flush();
+  });
+}
 
 // flush handles the messages queued while the compiler or the drawing
 // runner loaded.
@@ -200,7 +230,7 @@ let runnerFailure = "";
 async function loadRunner() {
   const rgo = new Go();
   rgo.env = { GODEBUG: "gcstoptheworld=1" };
-  const { instance } = await WebAssembly.instantiate(await fetchWasm("nomi-draw.wasm.gz"), rgo.importObject);
+  const { instance } = await WebAssembly.instantiate(await fetchStaged("nomi-draw.wasm.gz"), rgo.importObject);
   const loaded = { go: rgo, api: null };
   // A runtime that stops between calls, in a tick of a run, ends that run.
   rgo.run(instance).then(() => runnerStopped(loaded, ""));
@@ -250,7 +280,7 @@ function runnerStopped(r, failure) {
   }
   for (const run of drawing.values()) {
     run.ended = true;
-    if (!dead) callGo(() => self.nomiPictureEnd(run.key));
+    dropPicture(run);
     postMessage({ id: run.id, kind: "run", output: "", error: failure, stage: "run", written: {} });
   }
   drawing = new Map();
@@ -277,19 +307,27 @@ let drawing = new Map();
 const stills = new Map();
 
 function handleOne(msg) {
-  // A picture or a still frame waits for the drawing runner, and every
-  // message after it waits with it (holding).
+  // A block's pictures first look for the images the build staged for
+  // them (stagePictures). Every message but a still frame, the page's
+  // calls to a picture's run and pictures that all have their images
+  // waits for the compiler, and a picture or a still frame for the drawing
+  // runner; every message after it waits with it (hold).
+  if (msg.op === "draw" && !msg.staged) {
+    msg.staged = true;
+    hold(msg, stagePictures(msg.pictures));
+    return;
+  }
+  if (!ready && needsCompiler(msg)) {
+    hold(msg, loadCompiler());
+    return;
+  }
   if ((msg.op === "draw" || msg.op === "still") && !runner && !runnerFailure) {
-    holding = true;
-    queue.unshift(msg);
-    loadRunner()
-      .catch((err) => {
+    hold(
+      msg,
+      loadRunner().catch((err) => {
         runnerFailure = "the Nomi drawing runner failed to load: " + String(err);
-      })
-      .finally(() => {
-        holding = false;
-        flush();
-      });
+      }),
+    );
     return;
   }
   if (msg.op === "display") {
@@ -374,7 +412,7 @@ function handleOne(msg) {
   // read never pays for it. It happens before the run's start, inside the
   // page's load allowance, not the run's budget.
   const runs = msg.op === "draw" ? msg.pictures : [msg];
-  if (!warmed) {
+  if (!warmed && needsCompiler(msg)) {
     const w = callGo(() => self.nomiWarm());
     if (w.failure) {
       for (const r of runs) {
@@ -387,6 +425,11 @@ function handleOne(msg) {
   }
   if (msg.op === "draw") {
     drawPictures(msg.pictures);
+    return;
+  }
+  if (msg.op === "end") {
+    if (msg.waited) postMessage({ id: msg.id, kind: "drawn" });
+    testPicture(msg.run, msg.res);
     return;
   }
 
@@ -465,15 +508,75 @@ function comparedOf(c) {
   return { frame: c.frame || "", matches: !!c.matches, difference: c.difference || "", tick: c.tick || 0 };
 }
 
+// needsCompiler is whether msg waits for the compiler: every message but
+// a still frame and the page's calls to a picture's run, and a block's
+// pictures unless each has the image the build staged.
+function needsCompiler(msg) {
+  if (msg.op === "draw") return msg.pictures.some((p) => !p.built);
+  return msg.op !== "still" && msg.op !== "forget" && msg.op !== "display";
+}
+
+// stagePictures gives each picture whose image the build staged (image,
+// the hash of the source it was built from) and whose source is still
+// that one the answer nomiBuildPicture gave for it then (built), read from
+// image/<hash>.gz (readPicture). A picture the reader has changed, or
+// whose file does not load, gets none, and the compiler compiles it.
+async function stagePictures(pictures) {
+  await Promise.all(
+    pictures.map(async (p) => {
+      if (!p.image) return;
+      try {
+        if ((await hashOf(p.source)) !== p.image) return;
+        p.built = readPicture(await fetchStaged(`image/${p.image}.gz`));
+      } catch (_) {}
+    }),
+  );
+}
+
+// hashOf is the name prehighlight.mjs stages source's image under: the
+// first 16 hex digits of its SHA-256.
+async function hashOf(source) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+  return [...new Uint8Array(digest, 0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// readPicture reads a staged image (prehighlight.mjs's stagedPicture) as
+// nomiBuildPicture answers it, without a key: { image, files, dir, tests }.
+function readPicture(buf) {
+  const bytes = new Uint8Array(buf);
+  const size = new DataView(buf).getUint32(0, true);
+  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + size)));
+  let at = 4 + size;
+  const take = (n) => bytes.subarray(at, (at += n));
+  const image = take(head.image);
+  const files = {};
+  for (const [path, n] of head.files) files[path] = take(n);
+  return { image, files, dir: head.dir, tests: head.tests };
+}
+
+// buildPicture is the compiler's answer for a picture's source
+// (nomiBuildPicture), or a run's answer when the call stopped the runtime.
+function buildPicture(source) {
+  const b = callGo(() => self.nomiBuildPicture(source));
+  return b.failure ? { output: "", error: b.failure, stage: "run" } : b.value;
+}
+
+// dropPicture tells the compiler a run it compiled ended with no tests
+// run, and it keeps nothing for it.
+function dropPicture(run) {
+  if (!dead && run.key != null) callGo(() => self.nomiPictureEnd(run.key));
+}
+
 // drawPictures starts a block's pictures (a "draw" message's), each a
 // program on its canvas, together on one clock (the drawing runner's
-// draw), which returns while the programs wait for their next tick. Each
-// picture's tokens come first, as a run's do, then the compiler compiles
-// it (nomiBuildPicture); one whose analysis stopped the runtime, or that
-// does not compile or cannot run there, ends there with the answer the
-// compiler gave. A run's end comes later, through done, after which the
-// compiler runs its tests (endPicture) and the "run" answer a plain run
-// posts follows, its tests' report included. done can come before draw
+// draw), which returns while the programs wait for their next tick. A
+// picture with its staged image (built) starts from it, and keeps the
+// tokens the page has. Any other's tokens come first, as a run's do, then
+// the compiler compiles it (nomiBuildPicture); one whose analysis stopped
+// the runtime, or that does not compile or cannot run there, ends there
+// with the answer the compiler gave. A run's end comes later, through
+// done (endPicture), after which the "run" answer a plain run posts
+// follows, its tests' report included. done can come before draw
 // returns, for a goal that is no frame. Each frame drawn posts its tick,
 // and the output the program wrote at that tick when it is not the output
 // the run posted last, so a program that prints nothing, or the same at
@@ -486,7 +589,7 @@ function drawPictures(pictures) {
   const starting = [];
   for (const p of pictures) {
     postMessage({ id: p.id, kind: "start" });
-    const sem = semOf(p, p.source);
+    const sem = p.built ? {} : semOf(p, p.source);
     postMessage({ id: p.id, kind: "sem", semtokens: sem.semtokens, frame: sem.frame });
     if (sem.failure) {
       postMessage({ id: p.id, kind: "run", output: "", error: sem.failure, stage: "", written: {} });
@@ -496,8 +599,7 @@ function drawPictures(pictures) {
       postMessage({ id: p.id, kind: "run", output: "", error: runnerFailure, stage: "run", written: {} });
       continue;
     }
-    const b = callGo(() => self.nomiBuildPicture(p.source));
-    const built = b.failure ? { output: "", error: b.failure, stage: "run" } : b.value;
+    const built = p.built ?? buildPicture(p.source);
     if (!built.image) {
       postRun(p.id, built);
       continue;
@@ -505,7 +607,17 @@ function drawPictures(pictures) {
     starting.push({ p, built });
   }
   if (!starting.length) return;
-  const runs = starting.map(({ p, built }) => ({ id: p.id, key: built.key, events: null, ended: false, output: null }));
+  // A run keeps what its end needs: the compiler's key for a program it
+  // compiled, and the source and whether it has tests.
+  const runs = starting.map(({ p, built }) => ({
+    id: p.id,
+    key: built.key ?? null,
+    source: p.source,
+    tests: !!built.tests,
+    events: null,
+    ended: false,
+    output: null,
+  }));
   const r = callGo(
     () =>
       runner.api.draw(
@@ -549,7 +661,7 @@ function drawPictures(pictures) {
   if (r.failure) {
     for (const run of runs) {
       if (run.ended) continue;
-      callGo(() => self.nomiPictureEnd(run.key));
+      dropPicture(run);
       postMessage({ id: run.id, kind: "run", output: "", error: r.failure, stage: "run", written: {} });
     }
     return;
@@ -565,13 +677,41 @@ function drawPictures(pictures) {
 }
 
 // endPicture ends run, whose main the drawing runner ran and which ended
-// as res says, { output, error }: the compiler runs its tests on that
-// output (nomiPictureEnd) and the run's answer is posted.
+// as res says, { output, error }. A program with no tests ends with its
+// main, and the run's answer is posted as nomiPictureEnd answers one: its
+// output, and a main that failed as the stage "run". One with tests waits
+// for the compiler, which runs them (testPicture), behind any message
+// waiting before it. A compiler not loaded and warmed yet, as after a run
+// from a staged image, loads within the page's load budget ("loading"),
+// and the tests' budget starts again with them ("drawn").
 function endPicture(run, res) {
   if (dead) return;
-  const r = callGo(() => self.nomiPictureEnd(run.key, res.output, res.error));
+  if (!run.tests) {
+    postRun(run.id, res.error ? { output: res.output, error: res.error, stage: "run" } : { output: res.output, error: "" });
+    return;
+  }
+  const msg = { op: "end", id: run.id, run, res, waited: !(ready && warmed) };
+  if (msg.waited) postMessage({ id: run.id, kind: "loading" });
+  if (holding) queue.push(msg);
+  else handle(msg);
+}
+
+// testPicture runs the tests of run, whose main ended as res says, on its
+// output (nomiPictureEnd), and posts the run's answer. A run from a staged
+// image has no program in the compiler, which compiles its source again
+// for the key.
+function testPicture(run, res) {
+  let key = run.key;
+  if (key == null) {
+    const built = buildPicture(run.source);
+    if (!built.image) {
+      postRun(run.id, built);
+      return;
+    }
+    key = built.key;
+  }
+  const r = callGo(() => self.nomiPictureEnd(key, res.output, res.error));
   postRun(run.id, r.failure ? { output: "", error: r.failure, stage: "run" } : r.value);
-  if (dead) postMessage({ type: "exited" });
 }
 
 // postRun posts res, a run's answer { output, error, stage }, for run id.

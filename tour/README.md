@@ -71,8 +71,8 @@ browser side.
 
 **Recorded output.** A page runs nothing when it loads. Until a block's
 first run its output panel shows its expect block, over the files as the
-block holds them, and the page asks the worker only for the analyzer's
-tokens. The build carries the expect text in the page beside the block's
+block holds them, and its editor shows the analyzer's tokens the build
+staged for it (below, "Staged tokens"). The build carries the expect text in the page beside the block's
 code (`src/lib/rehype-shiki.mjs`, empty for a block with no expect block).
 The reader's first edit runs the block. A `manual` block runs only on its
 Run button, labeled "Recorded output. Press Run to run it." until then, and
@@ -116,12 +116,46 @@ and types at 3:1 against the editor's background. Between answers, and
 while the code does not parse (a frame of null), it keeps the last answer's
 lines, carried onto the edited text by the lines before and after the edit
 (`carryLines`), and the line the cursor is on is never muted.
-`prehighlight.mjs` mutes them in the built page and bakes the answer into
-the block's `<pre>` (`data-nomi-frame-lines`; a static view's `<pre>` keeps
-`data-nomi-framed` for it), so the editor mutes them from its
-first paint; under `astro dev` a block shows them unmuted until the worker
-answers. A frame lesson's solution mutes its frame too, asking the worker
-when the page has not baked it.
+`prehighlight.mjs` mutes them in the built page (a static view's `<pre>`
+keeps `data-nomi-framed` for it), and the editor mutes them from its first
+paint with the answer the build staged; under `astro dev` a block shows them
+unmuted until the worker answers. A frame lesson's solution mutes its frame
+too, asking the worker when the page has not baked it.
+
+**Staged tokens.** A page that is only read never loads the compiler
+(`nomi.wasm.gz`, whose heap grows past 200 MB once it has analyzed a
+block). `prehighlight.mjs`, at `npm run build`, asks the staged wasm what
+each `nomi-run` block's editor would ask before the reader edits it
+(`semRequest` in `highlight.mjs`: the block's text, a block of several
+files stitched back from its tabs), writes the answer, `{ tokens, frame }`,
+to `nomi/sem/<hash>.json` (the hash the first 16 hex digits of the SHA-256
+of the source asked about) and names the hash on the block's `<pre>`
+(`data-nomi-sem`). `requestSem` in `tour-client.mjs` is the one place that
+decides: while the source is the one the page was built with, the answer is
+that file, fetched before the editor's first paint; once the reader has
+changed it, or when the page names none (the dev server) or the file does
+not load, the worker answers. A program the page can draw before the
+reader edits it, a block that draws or the solution of a goal lesson
+whose goal moves (each marked `data-nomi-draws`), has its image staged
+too: what `nomiBuildPicture` answers for the source the page sends to
+draw, in `nomi/image/<hash>.gz`, the hash of that source, named by
+`data-nomi-image` on its `<pre>`. The file is gzipped: a 4-byte
+little-endian length, that much JSON (`{ dir, tests, image, files }`,
+the image's and each data file's length), then the image's bytes and each
+file's (`stagedPicture`). The page sends the name with each picture, and
+the worker's `stagePictures` is the one place that decides: while the
+picture's source hashes to that name, it fetches the file and hands the
+image to the drawing runner; when the source differs or the file does not
+load, the compiler compiles it. A program with tests loads the compiler
+once its main has returned, compiles it again for its key and runs the
+tests (`testPicture`), within the page's load budget (`{ kind: "loading"
+}`). The worker loads the compiler the first time a message needs it,
+which a still frame and a picture run from its image do not, so a page's
+first compiler load is the reader's first edit, run, Check, hover or
+completion, the end of a program with tests, or a block that runs when it
+scrolls into view (a `no-run` block, a stdlib reference example).
+`tour/test/staged-tokens.test.mjs` and `staged-pictures.test.mjs` hold
+this.
 
 **Blocks that draw.** A block whose expect block has a `first frame:`
 section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
@@ -140,20 +174,24 @@ puts a picture in its output panel, a canvas shaped like the stage the
 frame's first line names, as wide as the panel and sized in device
 pixels. Pictures run in the drawing runner (`cmd/nomi-draw`), a second
 Go module in the worker, `nomi-draw.wasm.gz`, which links the VM and no
-front end. The worker loads it the first time the page draws, so a page
-with no pictures never fetches it. A program drawing in the compiler's
+front end. The worker loads it the first time the page draws or shows a
+recorded frame, so a page with no pictures never fetches it, and a page
+whose pictures only show their recorded frames fetches it and not the
+compiler. A program drawing in the compiler's
 module, whose heap holds about 300 MB of compiler state, paused for a
 third of a second at each collection, every few seconds; the runner's
 heap is the program's own. Before any run the worker draws the recorded
 frame on the picture (the runner's `still`, the Go display the program
 draws with, reading the frame's text). The picture's button hands a
 fresh canvas to the worker as an `OffscreenCanvas` (`{ op: "draw",
-pictures }`, each picture `{ id, source, canvas }`). The compiler
-compiles each picture's program to the image `nomi build` would make
-(`nomiBuildPicture`), the runner's `draw` starts each one on its own
-goroutine, all on one clock (`stdcanvas.Clock`), and returns, and when a
-program's main returns the compiler runs its tests (`nomiPictureEnd`),
-so each run's end arrives as a plain run's answer, its tests' report
+pictures }`, each picture `{ id, source, canvas, image }`). A picture
+whose program the reader has not changed runs from the image the build
+staged (below, "Staged tokens"); the compiler compiles any other to the
+image `nomi build` would make (`nomiBuildPicture`). The runner's `draw`
+starts each one on its own goroutine, all on one clock
+(`stdcanvas.Clock`), and returns. When a program with tests has ended,
+the compiler, loaded then if it was not, runs them (`nomiPictureEnd`), so
+each run's end arrives as a plain run's answer, its tests' report
 included. One block's pictures run at a time. While the canvas has focus every key but Escape reaches the
 program (`{ op: "display", id }`), and the keys that scroll the page do not
 scroll it unless Ctrl, Cmd or Alt is held; Escape and leaving it give the
@@ -205,7 +243,8 @@ shown ("tick 0"). The worker reports each frame drawn with its tick
 (`{ kind: "frame", tick }`). The button reads Play: it starts the program,
 then reads Pause while the program goes. From the start to the run's
 first frame it reads "Starting…" (`is-starting`), since the worker
-compiles the program before it draws, a second or two for a long one;
+fetches or compiles the program before it draws, a second or two for a
+long one;
 through that wait the canvas shown before lies over the run's own
 (`keep`, `is-kept`), so the picture never goes blank. Pause holds the program
 (`pause()` among the `display` calls) and reads Play until the reader

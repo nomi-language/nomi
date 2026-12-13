@@ -93,7 +93,12 @@ pub opaque type Pitch Float
     //! assert Pitch.transposed(Pitch"A4", 0.5) < Pitch"A#4"
     //
     pub fn transposed(pitch: Pitch, semitones: Float) -> Pitch
-        Pitch(as_hertz(pitch) * Float.pow(2, semitones / 12))
+        whole = Float.floor(semitones)
+
+        case Float.to_int(whole)
+            Some(n) -> Pitch(as_hertz(pitch) * step(n) * Float.pow(2, (semitones - whole) / 12))
+            None    -> Pitch(as_hertz(pitch) * Float.pow(2, semitones / 12))
+        end
     end
 
     /// Reads a pitch written as a note or as hertz. A note is its letter, `A`
@@ -127,7 +132,31 @@ end
 
 // The pitch `n` semitones above A4, or below it when `n` is negative.
 fn from_semitones(n: Int) -> Pitch
-    Pitch.hertz(440 * Float.pow(2, Int.to_float(n) / 12))
+    Pitch.hertz(440 * step(n))
+end
+
+// How many times higher a pitch `n` semitones up is: 2 to the power n/12.
+// The twelve ratios within an octave are written out, and an octave is an
+// exact doubling, so a note's hertz is the same number on every machine,
+// where a power computed with a fraction can differ in its last digit.
+fn step(n: Int) -> Float
+    ratio =
+        case Int.modulo(n, 12)
+            0  -> 1.0
+            1  -> 1.0594630943592953
+            2  -> 1.122462048309373
+            3  -> 1.189207115002721
+            4  -> 1.2599210498948732
+            5  -> 1.3348398541700344
+            6  -> 1.4142135623730951
+            7  -> 1.4983070768766815
+            8  -> 1.5874010519681994
+            9  -> 1.681792830507429
+            10 -> 1.7817974362806785
+            _  -> 1.8877486253633868
+        end
+
+    ratio * Float.pow(2, Int.to_float(Int.floor_div(n, 12)))
 end
 
 // How many semitones `note` is above C in its octave.

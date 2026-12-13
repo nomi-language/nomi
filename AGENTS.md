@@ -808,7 +808,11 @@ what its page shows, its output and then its tests' report, in a hidden
 `<!-- expect ... -->` block right after the fence.
 `NOMI_REGENERATE_EXPECTATIONS=1 go test ./vmhost -run TestTourDoctests`
 writes those blocks from the runs. The page shows the expect block as the
-block's output and runs nothing until the reader edits it. A block without
+block's output and runs nothing until the reader edits it. It colors the
+block from the analyzer's answer the production build staged for it
+(`prehighlight.mjs`), so a page that is only read never loads the
+compiler, which loads on the reader's first edit, run, check, hover or
+completion; under the dev server it asks the compiler. A block without
 `error` whose run stops fails the doctest, and so does one the VM cannot
 run. A fence may carry these words after `nomi-run`, and any other fails
 the doctest:
@@ -963,16 +967,19 @@ which shows the picture and its control alone on the whole screen; a run
 goes on across the change.
 The program runs only on the picture's button, drawing on an
 OffscreenCanvas, in the worker's drawing runner (`cmd/nomi-draw`), a small
-module with no front end that the compiler hands the program's image, so
-a collection never marks the compiler's heap while it plays; one block's
-pictures run at a time. A still picture's button is Run, which reads Stop once the
+module with no front end that runs the program's image, so a collection
+never marks the compiler's heap while it plays; one block's pictures run
+at a time. The image of a program the reader has not changed is the one
+`npm run build` staged (`tour/prehighlight.mjs`), so playing it loads no
+compiler until a program with tests has ended; the compiler compiles any
+other (`tour/README.md`, "Staged tokens"). A still picture's button is Run, which reads Stop once the
 program has run for 400 ms, so a picture drawn and done never shows it;
 the button or an edit ends a run and leaves its last frame. An
 animation has a time control under its canvas instead, from the start:
 one button, the tick of the frame shown ("tick 0"), and a slider that
 sets the program's time. The button reads Play, and Pause while the
 program goes: Play starts the program or lets it go on, and Pause holds
-it. From a run's start to its first frame, while the page compiles the
+it. From a run's start to its first frame, while the page fetches or compiles the
 program, it reads "Starting…" and the picture shown before stays on
 screen. The slider shows the frame of the tick chosen and holds the program
 there, and before the program has started it starts it held there. For
@@ -1100,8 +1107,11 @@ go test ./vmhost -run TestTourDoctests    # run every nomi-run block
 ```
 
 `make deploy-tour` rebuilds the wasm bundle and runs `npm run build`, which
-ends with `csp-audit.mjs` (the built HTML must match `public/_headers`'
-hash-pinned CSP) and `check-dist.mjs` (no file over 25 MiB); the tour's tests
+runs `prehighlight.mjs` (colors every Nomi block in the built HTML, and
+stages each runnable block's analyzer answer in `nomi/sem/`, both with the
+staged wasm) and ends with `csp-audit.mjs` (the built HTML must match
+`public/_headers`' hash-pinned CSP) and `check-dist.mjs` (no file over
+25 MiB); the tour's tests
 run in `make check-full`, not here. Deployment settings are in
 `tour/README.md`. Re-run `scripts/build-tour-wasm.sh` after changing tour
 content, the grammar, client JS, stdlib doc comments, or any compiler, VM or

@@ -47,8 +47,9 @@
 #   `/pagefind/pagefind-worker.js`. No `blob:` needed.
 # - `connect-src 'self'` blocks data exfiltration if the worker or wasm
 #   ever fetches an attacker URL. The only legitimate fetches are
-#   same-origin loads of /nomi/*.{wasm,js,scm,mjs} and Pagefind's index
-#   fragments.
+#   same-origin loads of /nomi/*.{wasm,js,scm,mjs}, the analyzer answers and
+#   program images the build staged (/nomi/sem/*.json, /nomi/image/*.gz)
+#   and Pagefind's index fragments.
 # - `base-uri 'none'`, `form-action 'none'`, `frame-src 'none'`: the build
 #   contains zero <base>, <form>, <iframe>, <object> and <embed> elements
 #   and no script creates one. (DOMPurify constructs a detached <form> for

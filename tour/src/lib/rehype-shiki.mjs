@@ -464,9 +464,14 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const view = (s) => (s ? [element("span", { hidden: true }, [text(s)])] : []);
   const shown = shownFile(sections, first);
   code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
-  // A frame block's pre stays marked too: prehighlight.mjs mutes the
-  // frame of the file it shows, and bakes in its lines.
-  pre.properties = { className: "nomi-tour nomi-code-nomi", ...(data.dataNomiFramed ? { dataNomiFramed: "1" } : {}) };
+  // A frame block's pre stays marked too, and so does one that draws:
+  // prehighlight.mjs mutes the frame of the file it shows, and stages the
+  // image of a program that draws.
+  pre.properties = {
+    className: "nomi-tour nomi-code-nomi",
+    ...(data.dataNomiFramed ? { dataNomiFramed: "1" } : {}),
+    ...(data.dataNomiDraws ? { dataNomiDraws: "1" } : {}),
+  };
 
   let nav = [];
   let bar;
@@ -661,7 +666,10 @@ export default function rehypeShiki() {
             // "Solution" by the wrapper. A goal lesson's solution records
             // its first frame, the goal, in a frame section after it, which
             // the wrapper carries as data-nomi-goal, and a goal that moves
-            // its later frame, carried as data-nomi-goal-later.
+            // its later frame, carried as data-nomi-goal-later. The page
+            // plays a goal that moves on the goal's picture, so its block
+            // is marked data-nomi-draws, for prehighlight.mjs to stage its
+            // image.
             code.properties = { ...(code.properties || {}), className: ["language-nomi"] };
             setCodeLabel(child, "Nomi");
             if (framedLesson) child.properties = { ...(child.properties || {}), dataNomiFramed: "1" };
@@ -669,6 +677,7 @@ export default function rehypeShiki() {
             const { frame: goal, later } = splitFrame(recordedOutput(node, i) ?? "");
             if (goal !== null) props.dataNomiGoal = goal;
             if (later !== null) props.dataNomiGoalLater = later;
+            if (later !== null) child.properties = { ...(child.properties || {}), dataNomiDraws: "1" };
             node.children[i] = { type: "element", tagName: "div", properties: props, children: [child] };
             visit(child, node.children[i]);
             continue;

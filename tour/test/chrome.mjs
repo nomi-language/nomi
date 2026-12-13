@@ -1,6 +1,7 @@
 // Headless Chrome for the tests that load tour-client.mjs into a page:
 // findChrome finds its binary (NOMI_CHROME names it), serve answers the
-// test's page at / and the client's files under /nomi/, and openPage drives
+// test's page at / and the client's files under /nomi/ and keeps the path
+// of every request it hears, and openPage drives
 // a page over the DevTools protocol. serve answers /tour.css with the
 // site's stylesheet, for a test that measures where the page puts things.
 // fence and built write a page's blocks as the build does.
@@ -49,10 +50,18 @@ export function findChrome() {
 
 const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".scm": "text/plain", ".css": "text/css" };
 
-// serve answers page at / and the client's files under /nomi/.
-export function serve(page) {
+// serve answers page at / and the client's files under /nomi/, and files,
+// contents by path (/nomi/sem/<hash>.json), at theirs. The server's
+// requests are the paths it was asked for, in order.
+export function serve(page, files = {}) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, "http://localhost").pathname;
+    server.requests.push(path);
+    if (Object.hasOwn(files, path)) {
+      res.writeHead(200, { "content-type": path.endsWith(".json") ? "application/json" : "application/octet-stream" });
+      res.end(files[path]);
+      return;
+    }
     if (path === "/") {
       res.writeHead(200, { "content-type": "text/html" });
       res.end(page);
@@ -62,7 +71,7 @@ export function serve(page) {
     // The client as the source tree holds it, the rest as staged.
     let file = null;
     if (path === "/tour.css") file = join(TOUR, "src/styles/tour.css");
-    else if (["tour-client.mjs", "highlight.mjs", "sound.mjs"].includes(name)) file = join(TOUR, "src/lib", name);
+    else if (["tour-client.mjs", "highlight.mjs", "sound.mjs", "run-worker.js", "go-memfs.js"].includes(name)) file = join(TOUR, "src/lib", name);
     else if (path.startsWith("/nomi/") && !name.includes("..")) file = join(TOUR, "public/nomi", name);
     if (!file || !existsSync(file)) {
       res.writeHead(404);
@@ -73,6 +82,7 @@ export function serve(page) {
     res.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream" });
     res.end(readFileSync(file));
   });
+  server.requests = [];
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
