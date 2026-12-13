@@ -1,21 +1,26 @@
 ---
 title: "26. Maybe nothing"
-description: "Learn Programming with Nomi, chapter 26: meet Option, a value that may not be there, find the nearest enemy with Iter.min_by, and turn the narwhal's tusk toward a target with a case on Some and None."
+description: "Learn Programming with Nomi, chapter 26: meet Option, a value that may not be there, and turn the narwhal's tusk toward the nearest enemy with a case on Some and None."
 ---
 
-Part 4, the last part, begins here. The narwhal starts to fight back, the
-programs start to deal with things that are missing or go wrong, and by
-the end of the part the game is finished.
+Part 4 begins here. The narwhal fights back, the programs deal with
+things that are missing or go wrong, and by the end the game's rules are
+finished.
+
+The game is about 900 lines now, so from here some steps are
+ready-made: code moved between files, or drawing with nothing new in it.
+For those you press **Reset to this step** and read what arrived. You
+still type the lines that carry each chapter's idea.
 
 In this chapter the narwhal picks a target: the nearest enemy inside its
-range, a faint disc around it. Then it turns its tusk toward the target.
+range, a faint ring around it. Then it turns its tusk toward the target.
 Often there is no enemy that near, so the target is a value that may not
 be there. Nomi has a type for that, `Option`.
 
 Start with the game you finished in [chapter 25](/book/a-table/), with
 one more tab, `pose.nomi`, which holds only a comment so far. Press
 **Play**, click the picture and swim. The tusk points the way the
-narwhal last swam, right or left, wherever the crabs are.
+narwhal last swam.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -1036,7 +1041,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0:00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0:00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -1047,7 +1052,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1167,7 +1172,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0:00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0:00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -1178,7 +1183,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1189,21 +1194,9 @@ reads input
 ### The nearest enemy
 
 The narwhal's target starts with the enemy nearest to it. In
-`narwhal.nomi`, add `enemies.Enemy` to the import:
-
-```nomi
-import
-    std::angle.Angle
-    std::canvas.{self, Input, Key}
-    std::picture.{self, Picture}
-    enemies.Enemy
-    place.{Drift, Place, between}
-    screen
-end
-```
-
-`enemies.nomi` imports `narwhal.nomi` too. Two files may import each
-other. Now add `nearest` to `Narwhal`, after `steered`:
+`narwhal.nomi`, add `enemies.Enemy` to the import, below
+`std::picture`. `enemies.nomi` imports `narwhal.nomi` too: two files may
+import each other. Now add `nearest` to `Narwhal`, after `steered`:
 
 ```nomi
     fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
@@ -1212,12 +1205,11 @@ other. Now add `nearest` to `Narwhal`, after `steered`:
 ```
 
 `Iter.min_by` takes a key, as `Iter.sort_by` does, and hands back the
-item whose key is least: here, the enemy at the least distance. But for
-the first second of a run the list of enemies is empty, and there is no
-nearest one. So `Iter.min_by` does not hand back an `Enemy`. It hands
+item whose key is least: the nearest enemy. But for the first second of
+a run there are no enemies, and no nearest one. So `Iter.min_by` hands
 back an `Option<Enemy>`.
 
-`Option` is an enum from Nomi's library with two values:
+`Option` is an enum from Nomi's library with two kinds:
 
 - `Some` carries a value, as `.Rgb((225, 230, 235))` carries three
   numbers. `Some(enemy)` is an enemy that is there.
@@ -1226,13 +1218,13 @@ back an `Option<Enemy>`.
 The type in the angle brackets says what `Some` carries, as `List<Enemy>`
 says what a list holds. An `Option<Enemy>` is maybe an enemy.
 
-A maybe is not the thing itself. This program asks for the length of the
-shortest word, and it does not run:
+An `Option` is not the thing itself. This program asks for the length of the
+shortest name, and it does not run:
 
 ```nomi-run error
 fn main()
-    words = ["pear", "fig", "plum"]
-    shortest = Iter.min_by(words, fn word -> String.length(word))
+    animals = ["crab", "eel", "shark"]
+    shortest = Iter.min_by(animals, fn name -> String.length(name))
 
     dbg String.length(shortest)
 end
@@ -1242,18 +1234,18 @@ main.nomi:5:23: argument 1: expected String, got Option<String>
 -->
 
 `String.length` takes a `String`, and `shortest` is an `Option<String>`.
-Here the list has three words, but Nomi checks the type, not the list.
-The same function could get an empty list another day.
+This list has three names, but Nomi checks the type, and another list
+could be empty.
 
 ### In range
 
 The target is the nearest enemy, but only when it is close. Add a
-`range` part to `Narwhal`, after `speed`, and start it at 110 in `new`
-with the line `range:  110,`.
+`range` field to `Narwhal`, after `speed`: a distance this time, not a
+range of numbers. Start it at 110 in `new` with the line `range:  110,`.
 
-To look inside an `Option`, use a `case`, with an arm for each value.
-Add `target` after `nearest`. Below are `Narwhal`'s parts, with `range`
-added, and then `target`. The functions between them are not shown.
+To look inside an `Option`, use a `case`, with an arm for each kind.
+Add `target` after `nearest`. Below are `Narwhal`'s fields and
+`target`, without the functions between them.
 
 ```nomi
 struct Narwhal
@@ -1281,21 +1273,19 @@ struct Narwhal
     end
 ```
 
-- The arm `Some(enemy)` is taken when there is a nearest enemy. It names
-  the enemy inside `enemy`, and the name holds only in that arm.
+- The left side of an arm is a **pattern**, a shape the value is tried
+  against. `Some(enemy)` matches when there is a nearest enemy, and
+  names the enemy inside `enemy`, for that arm only.
 - An arm too long for one line ends its first line with `->`. What it
-  hands back goes on the lines below, one step in, up to the next arm.
-- The `Some` arm hands back `Some(enemy)` when the enemy is within range,
-  and `None` when it is farther.
-- The `None` arm is taken when there are no enemies at all. Then there is
-  no target either.
+  hands back goes on the lines below, indented, up to the next arm.
+- The `Some` arm hands back `Some(enemy)` within range, and `None`
+  farther away. With no enemies at all, the `None` arm gives `None`.
 
-A `case` on an `Option` must have both arms, as a `case` on `Kind` must
-name every kind. Leave out the `None` arm, and the program does not run.
-The `case` is the only way to the enemy inside, so no part of the program
-can use the target and forget that there may be none.
+A `case` on an `Option` must have both arms, as one on `Kind` must name
+every kind. The `case` is the only way to the enemy inside, so no part
+of the program can use the target and forget that there may be none.
 
-### The disc
+### The ring
 
 The player should see the range. In `draw`, add `ring` at the top: a
 circle whose edge is `range` from its middle, almost see-through.
@@ -1308,7 +1298,7 @@ circle whose edge is `range` from its middle, almost see-through.
 ```
 
 Then change the last line of `draw`, `Place.moved_to(shown, narwhal.place)`,
-to these, so the disc goes under the narwhal and moves with it:
+to these, so the ring goes under the narwhal and moves with it:
 
 ```nomi
         [ring, shown]
@@ -2228,7 +2218,7 @@ fn purse(dollars: Int, x: Float, y: Float) -> Picture
 end
 ```
 
-Press **Play**. A faint disc goes everywhere the narwhal goes. Crabs walk
+Press **Play**. A faint ring goes everywhere the narwhal goes. Crabs walk
 into it, but nothing uses `target` yet.
 
 ## A tusk that turns
@@ -2236,27 +2226,18 @@ into it, but nothing uses `target` yet.
 ### The narwhal's pose
 
 To point its tusk at a crab, the narwhal has to turn all the way around,
-not only flip left or right. That needs a new way to draw it, and it goes
-in a file of its own, `pose.nomi`. A `Pose` holds `age` and `stroke`, as
-`Narwhal` did, `facing`, which is an `Angle` now, and `roll`. Your tail,
-body, flipper, tusk and eye from chapters 8 to 17 move there unchanged,
-with their tests. `Pose.draw` groups them and turns the group to its
-facing.
+not only flip left or right. That needs a new way to draw it, in a file
+of its own, `pose.nomi`. This step is code moved from one file to
+another, so you do not type it. Press **Reset to this step** above your
+program, and then **Are you sure?**. Then read `pose.nomi`:
 
-When the tusk turns past straight up or straight down, the narwhal rolls
-over, as a real one does, so its back stays on top. Over a few ticks its
-picture gets thinner and comes back as its mirror image.
-`picture.stretch(1, thick)` does that: it stretches a picture across by
-one amount and up and down by another, and a negative amount mirrors it.
-
-`Narwhal` keeps a `pose` in place of `age`, `stroke` and `facing`.
-`steered` hands each tick's drift to `Pose.swum`, and `draw` draws the
-disc and `Pose.draw`. Nothing in `narwhal.nomi` uses an angle now, so its
-import of `std::angle.Angle` goes.
-
-This step is code moved from one file to another, so you do not type it.
-Press **Reset to this step** above your program, and then **Are you
-sure?**.
+- A `Pose` holds `age`, `stroke`, `facing`, an `Angle` now, and `roll`.
+  `Narwhal` keeps a `pose` in their place.
+- Your tail, body, flipper, tusk and eye moved there unchanged, with
+  their tests. `Pose.draw` groups them and turns the group to its facing.
+- `roll` is for a tusk turned past straight up or down: the narwhal rolls
+  over, as a real one does, and `picture.stretch(1, thick)` draws it
+  thinner, then mirrored.
 
 <!-- edit here -->
 
@@ -3196,14 +3177,14 @@ fn purse(dollars: Int, x: Float, y: Float) -> Picture
 end
 ```
 
-Press **Play** and swim left. The narwhal faces right wherever it swims.
-The rest of the chapter turns it toward its target.
+Press **Play** and swim left. The narwhal faces right wherever it swims,
+for now.
 
 ### Which way to turn
 
 The narwhal aims at a place, if it has one, so what it gets is an
-`Option<Place>`. In `narwhal.nomi`, add `std::angle.Angle` back to the
-import, and add `turned` after `target`:
+`Option<Place>`. In `narwhal.nomi`, add `std::angle.Angle` to the
+import again, and add `turned` after `target`:
 
 ```nomi
     // The narwhal turns its tusk toward the place it aims at.
@@ -3222,13 +3203,12 @@ import, and add `turned` after `target`:
 another, up first, and hands back the angle of the line between them.
 0 degrees points right and 90 points up, the way `picture.turn` counts.
 
-The `case` hands back an `Option<Angle>`: `Some` angle when there is a
-place to aim at, and `None` when there is not. The `None` arm cannot make
-up an angle. It passes the nothing on.
+The `case` hands back an `Option<Angle>`. The `None` arm cannot make up
+an angle, so it passes the nothing on.
 
 ### A little each tick
 
-A real narwhal does not snap round in one tick. In `pose.nomi`, add
+A real narwhal does not snap around in one tick. In `pose.nomi`, add
 `turned` to `Pose`, after `swum`:
 
 ```nomi
@@ -3250,16 +3230,13 @@ A real narwhal does not snap round in one tick. In `pose.nomi`, add
 ```
 
 - `Angle.toward` turns the first angle toward the second, the short way
-  around, by no more than the third. Called each tick, it turns the tusk
-  5 degrees at a time until it points at the target, and then holds it
-  there.
+  around, by no more than the third: 5 degrees a tick, until the tusk
+  points at the target.
 - `Angle"5deg"` is an angle of 5 degrees written as a literal, the same
   as `Angle.degrees(5)`.
-- With nothing wanted, the `None` arm keeps the facing the narwhal had.
-- The last two lines are the roll: the narwhal rolls over when it faces
-  anywhere to the left.
+- The last two lines roll the narwhal over when it faces left.
 
-Two tests hold the turn to that. Add them to `pose.nomi`, above the test
+Add two tests to `pose.nomi`, above the test
 "the tail beats only while the narwhal moves":
 
 ```nomi
@@ -4301,11 +4278,11 @@ end
 ```
 
 Press **Play**, click the picture and wait for the first crab. When it
-walks into the disc, the tusk turns toward it and follows it. Swim away,
+walks into the ring, the tusk turns toward it and follows it. Swim away,
 and the tusk stays where it last pointed. When a crab passes to the
 narwhal's left, the narwhal rolls over.
 
-The maybe passes from function to function: `nearest` hands one to
+The `Option` passes from function to function: `nearest` hands one to
 `target`, `target` to `aim`, `aim` to `turned`, and `turned` to
 `Pose.turned`. On the way, each `None` arm passes the nothing on. Only
 `Pose.turned` decides what no target means: keep facing the same way.
@@ -4314,17 +4291,15 @@ The maybe passes from function to function: `nearest` hands one to
 
 Make these changes, and press **Play** after each.
 
-1. In `Narwhal.new`, change `range: 110` to `range: 200`. The disc
+1. In `Narwhal.new`, change `range: 110` to `range: 200`. The ring
    covers most of the arena, and the tusk finds a crab soon after it
    arrives. Put back 110.
-2. In `Pose.turned`, change `Angle"5deg"` to `Angle"1deg"`. The tusk
-   turns slowly and falls behind a crab that walks past. Put back 5.
-3. In `Game.aim`, change `Narwhal.target` to `Narwhal.nearest`. The tusk
-   follows the nearest enemy wherever it is, inside the disc or not.
+2. In `Game.aim`, change `Narwhal.target` to `Narwhal.nearest`. The tusk
+   follows the nearest enemy wherever it is, inside the ring or not.
    Change it back.
-4. In `target`, delete the two lines of the `None` arm. The error says
+3. In `target`, delete the two lines of the `None` arm. The error says
    "non-exhaustive case on Option: missing None". Put them back.
-5. Press **Reset to this step** above your program, and then **Are you
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -5318,81 +5293,20 @@ fn purse(dollars: Int, x: Float, y: Float) -> Picture
 end
 ```
 
-## Away from the game
+## Predict it
 
 Many of Nomi's functions hand back an `Option` when there may be no
 answer. `Iter.first` hands back the first item of a list, and an empty
 list has none. `String.to_int` reads a whole number from text, and some
-text is not a number.
-
-```nomi-run
-import std::io
-
-fn main()
-    queue = ["ada", "grace", "linus"]
-    nobody: List<String> = []
-
-    dbg Iter.first(queue)
-    dbg Iter.first(nobody)
-
-    io.print(next_up(queue))
-    io.print(next_up(nobody))
-
-    dbg String.to_int("41")
-    dbg String.to_int("forty")
-
-    io.print(next_year("41"))
-    io.print(next_year("forty"))
-end
-
-fn next_up(queue: List<String>) -> String
-    case Iter.first(queue)
-        Some(name) -> "Next up: ${name}"
-        None       -> "Nobody is waiting"
-    end
-end
-
-fn next_year(typed: String) -> String
-    case String.to_int(typed)
-        Some(age) -> "Next year you will be ${age + 1}"
-        None      -> "\"${typed}\" is not a number"
-    end
-end
-```
-<!-- expect
-dbg line 7: Iter.first(queue) = Some("ada")
-dbg line 8: Iter.first(nobody) = None
-Next up: ada
-Nobody is waiting
-dbg line 13: String.to_int("41") = Some(41)
-dbg line 14: String.to_int("forty") = None
-Next year you will be 42
-"forty" is not a number
--->
-
-- `nobody` is written `List<String>` so that Nomi knows what the empty
-  list would hold.
-- `dbg` shows the `Option` itself: `Some("ada")`, or `None`.
-- `next_up` and `next_year` each take an `Option` apart with a `case`.
-  The `Some` arm uses the value, and the `None` arm says what to do
-  without one.
-- `"\"${typed}\""` puts quote marks around the text: `\"` is a quote
-  mark inside a text.
-
-In the last line of `main`, change `"forty"` to `"40"`, and press
-**Run**.
-
-## Predict it
-
-This program draws nothing. Decide what the five lines print, then press
+text is not a number. Decide what the five lines print, then press
 **Show me**.
 
 ```nomi-run predict
 fn main()
-    words = ["pear", "fig", "banana"]
+    animals = ["shark", "eel", "salmon"]
 
-    dbg Iter.min_by(words, fn word -> String.length(word))
-    dbg Iter.first(Iter.filter(words, fn word -> String.length(word) > 9))
+    dbg Iter.min_by(animals, fn name -> String.length(name))
+    dbg Iter.first(Iter.filter(animals, fn name -> String.length(name) > 9))
     dbg String.to_int("twelve")
     dbg doubled(String.to_int("21"))
     dbg doubled(String.to_int("twelve"))
@@ -5406,17 +5320,17 @@ fn doubled(found: Option<Int>) -> Int
 end
 ```
 <!-- expect
-dbg line 4: Iter.min_by(words, fn word -> String.length(word)) = Some("fig")
-dbg line 5: Iter.first(Iter.filter(words, fn word -> String.length(word) > 9)) = None
+dbg line 4: Iter.min_by(animals, fn name -> String.length(name)) = Some("eel")
+dbg line 5: Iter.first(Iter.filter(animals, fn name -> String.length(name) > 9)) = None
 dbg line 6: String.to_int("twelve") = None
 dbg line 7: doubled(String.to_int("21")) = 42
 dbg line 8: doubled(String.to_int("twelve")) = 0
 -->
 
-"fig" is the shortest word, and `Iter.min_by` hands it back inside
-`Some`. No word is longer than 9 letters, so the filter keeps none, and
+"eel" is the shortest name, and `Iter.min_by` hands it back inside
+`Some`. No name is longer than 9 letters, so the filter keeps none, and
 `Iter.first` of nothing is `None`. "twelve" is a word, not digits, so
-`String.to_int` gives `None`. `doubled` takes a maybe: "21" reads as
+`String.to_int` gives `None`. `doubled` takes an `Option<Int>`: "21" reads as
 `Some(21)`, which it doubles to 42, and for `None` it hands back 0.
 
 ## Your turn
@@ -5551,103 +5465,20 @@ test "none to find"
 end
 ```
 
-### Only in range
-
-`in_range` should keep the nearest crab only when it is closer to the
-narwhal than `range`, as `target` does. It keeps the wrong ones. Fix it
-until all three tests pass.
-
-```nomi-run lesson
-struct Place
-    x: Float
-    y: Float
-
-    fn distance(a: Place, b: Place) -> Float
-        Float.hypot(a.x - b.x, a.y - b.y)
-    end
-end
-
-// The nearest crab, if there is one and it is closer to the narwhal than
-// `range`.
-fn in_range(nearest: Option<Place>, narwhal: Place, range: Float) -> Option<Place>
-    case nearest
-        Some(crab) -> if Place.distance(crab, narwhal) > range then Some(crab) else None
-        None       -> None
-    end
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "a crab close by"
-    crab = Place{x: 30, y: 40}
-
-    assert in_range(Some(crab), Place{x: 0, y: 0}, 110) == Some(crab)
-end
-
-test "a crab far away"
-    assert in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110) == None
-end
-
-test "no crab at all"
-    assert in_range(None, Place{x: 0, y: 0}, 110) == None
-end
-```
-
-```nomi-hint
-Which crab does the Some arm keep, the close one or the far one?
-```
-
-```nomi-hint
-In the Some arm, change > to <.
-```
-
-```nomi-solution
-struct Place
-    x: Float
-    y: Float
-
-    fn distance(a: Place, b: Place) -> Float
-        Float.hypot(a.x - b.x, a.y - b.y)
-    end
-end
-
-// The nearest crab, if there is one and it is closer to the narwhal than
-// `range`.
-fn in_range(nearest: Option<Place>, narwhal: Place, range: Float) -> Option<Place>
-    case nearest
-        Some(crab) -> if Place.distance(crab, narwhal) < range then Some(crab) else None
-        None       -> None
-    end
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "a crab close by"
-    crab = Place{x: 30, y: 40}
-
-    assert in_range(Some(crab), Place{x: 0, y: 0}, 110) == Some(crab)
-end
-
-test "a crab far away"
-    assert in_range(Some(Place{x: 300, y: 0}), Place{x: 0, y: 0}, 110) == None
-end
-
-test "no crab at all"
-    assert in_range(None, Place{x: 0, y: 0}, 110) == None
-end
-```
-
 ## What you learned
 
+The game gained a range ring and a tusk that turns to the nearest enemy
+inside it.
+
 - An `Option` is a value that may not be there. `Some` carries a value,
-  and `None` carries nothing.
-- The type in angle brackets, as in `Option<Enemy>`, says what `Some`
-  carries.
+  and `None` carries nothing. `Option<Enemy>` says what `Some` carries.
 - A function that may find nothing hands back an `Option`:
   `Iter.min_by`, `Iter.first` and `String.to_int` do.
 - An `Option<Enemy>` is not an `Enemy`. A `case` with an arm for `Some`
-  and one for `None` is the way to the value inside, so the program
-  cannot forget the empty case.
-- The pattern `Some(enemy)` names the value inside, for that arm.
-- An arm can hand back an `Option` too, to pass the maybe on.
+  and one for `None` is the way to the value inside.
+- An arm's left side is a **pattern**. `Some(enemy)` names the value
+  inside, for that arm.
+- An arm can hand back an `Option` too, to pass it on.
 
 Next: [One shot, or none](/book/one-shot-or-none/), where the narwhal
 fires a bubble at its target, and there is one bubble in flight, or none.

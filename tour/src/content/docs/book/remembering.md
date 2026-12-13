@@ -280,9 +280,6 @@ Restore
 
 ## A narwhal that drifts
 
-In this part the narwhal drifts away. In
-[the next](#a-narwhal-that-turns) it turns at the walls.
-
 ### A narwhal that stands still
 
 Until now `scene` took the tick and worked out the narwhal from it. From
@@ -298,8 +295,10 @@ it is handed. First the narwhal gets new fields.
 - `size` goes: the narwhal is drawn at its own size, which leaves it room
   to swim.
 
-`new` makes the narwhal the game starts with, in the middle. In
-`narwhal.nomi`, change everything above `swing` to this:
+`new` makes the narwhal the game starts with, in the middle.
+`Place.moved_to(shape, place)` moves a picture to a place: it is
+`picture.move` with the place's `x` and `y`. In `narwhal.nomi`, change
+everything above `swing` to this:
 
 ```nomi
 //# The narwhal: where it is, which way it swims, and its picture.
@@ -549,9 +548,9 @@ test "the nose does not curl and the tail end curls the whole pull"
 end
 ```
 
-Press **Play**: the narwhal stays in the middle and nothing moves, so
-the button goes back to **Run**. In `new`, change `x: 0` to `x: -150`
-and press **Run**: the narwhal is on the left. Put `0` back.
+Press **Play**: the narwhal stays in the middle and nothing moves. In
+`new`, change `x: 0` to `x: -150` and press **Run**: the narwhal is on the
+left. Put `0` back.
 
 ### Three pieces
 
@@ -841,9 +840,8 @@ Use `canvas.animate` when the time alone says what the picture is, and
 
 ### What happens each tick
 
-`canvas.run` keeps one narwhal. Each tick it calls `step` with the
-narwhal it has, keeps the narwhal that comes back in its place, and shows
-`scene` of it.
+`canvas.run` keeps one narwhal, and each tick it keeps the one `step`
+hands back in its place.
 
 - At the start it has `Narwhal.new()`, at `x` 0.0 and `y` 0.0.
 - After one tick it has the step of that one, at 1.5 and 0.5.
@@ -1188,6 +1186,8 @@ end
 - `side: Float = 188` gives the name a type. Without `: Float`, 188
   would be an `Int`, and Nomi does not compare a `Float` with an `Int`.
 - `0 - narwhal.drift.across` turns 1.5 into -1.5 and -1.5 into 1.5.
+- `top` is nearer the middle than `bottom`, to leave the top row free
+  for words.
 - `Drift{across:, up:}` is short for `Drift{across: across, up: up}`.
 
 So you can watch the turn, change `dbg next.place` in `step` to
@@ -1465,7 +1465,8 @@ In `main.nomi`, put `step` back to its one line, `Narwhal.swum(narwhal)`.
 Last, add a test for `swum` in `narwhal.nomi`, above the other three. It
 takes one tick from two places. In the middle, the narwhal moves by its
 drift and faces right. At the right wall, 188, it swims past, so its
-drift across turns around and it faces left.
+drift across turns around and it faces left. Two structs are equal when
+every field is.
 
 ```nomi
 test "the narwhal swims its drift, and turns back at a wall"
@@ -1720,11 +1721,6 @@ end
 
 Press **Play**: the narwhal turns around at each wall and swims on, nose
 first.
-
-Nothing in `swum` works out where the narwhal is from the time. It only
-says what happens next. In [chapter 16](/book/a-small-game/) the keys
-steer the narwhal, and no formula of the tick could say where that takes
-it.
 
 ## Your turn
 
@@ -3217,6 +3213,9 @@ Restore
 - A struct's field can hold another struct, as `narwhal.place.x` shows.
 - An underscore at the start of an input's name says the function does
   not use that input.
+
+The game's narwhal now swims on its own, turns at the walls and faces the
+way it swims.
 
 Next: [A small game](/book/a-small-game/), where the keys steer the
 narwhal and it gathers sand dollars.

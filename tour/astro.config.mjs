@@ -287,7 +287,7 @@ export default defineConfig({
 							],
 						},
 						{
-							label: 'Part 4: Finishing the game',
+							label: 'Part 4: Fighting back',
 							items: [
 								{ label: '26. Maybe nothing', link: '/book/maybe-nothing/' },
 								{ label: '27. One shot, or none', link: '/book/one-shot-or-none/' },
@@ -299,8 +299,15 @@ export default defineConfig({
 								{ label: '33. Finding the bug', link: '/book/finding-the-bug/' },
 								{ label: '34. Money', link: '/book/money/' },
 								{ label: '35. What you own', link: '/book/what-you-own/' },
+							],
+						},
+						{
+							label: 'Part 5: Finishing the game',
+							items: [
 								{ label: '36. Making it feel alive', link: '/book/making-it-feel-alive/' },
 								{ label: '37. What it sounds like', link: '/book/what-it-sounds-like/' },
+								{ label: '38. A pointer, and a finger', link: '/book/a-pointer-and-a-finger/' },
+								{ label: '39. A different game each time', link: '/book/a-different-game-each-time/' },
 								{ label: 'The finished game', link: '/book/the-finished-game/' },
 							],
 						},
@@ -345,7 +352,7 @@ export default defineConfig({
 						{ label: 'Structs, Enums, Distinct Types', link: '/structs-enums-distinct/' },
 						{ label: 'Validated Types & Subtypes', link: '/validated-types-and-subtypes/' },
 						{ label: 'Pattern Matching, Option & Result', link: '/pattern-matching/' },
-						{ label: 'What Can Fail at Run Time', link: '/runtime-failures/' },
+						{ label: 'No Runtime Errors', link: '/runtime-failures/' },
 						{ label: 'Testing', link: '/testing/' },
 						{ label: 'Generics', link: '/generics/' },
 						{ label: 'Interfaces & Dispatch', link: '/interfaces-and-dispatch/' },
@@ -364,6 +371,7 @@ export default defineConfig({
 						{ label: 'JSON & Dynamic', link: '/json-and-dynamic/' },
 						{ label: 'HTTP', link: '/http/' },
 						{ label: 'Frontends', link: '/frontends/' },
+						{ label: 'Pictures, Animation & Sound', link: '/pictures-animation-and-sound/' },
 						{ label: 'Background Work', link: '/background-work/' },
 						{ label: 'Databases', link: '/databases/' },
 					],

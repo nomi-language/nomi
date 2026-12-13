@@ -1,13 +1,14 @@
 // Package stdcanvas is std/canvas/host: the display a program draws on,
-// and the three crossings std::canvas makes to it.
+// the three crossings std::canvas makes to it, and the one std::sound's
+// `play` makes.
 //
 // # The display
 //
 // A Display is the screen a machine's program draws on. Its embedder hands
 // it to the machine (vmhost.WithDisplay, vm.Machine.WithDisplay), which puts
 // it on the context every frame it runs is built over (WithDisplay), as it
-// does the file system and the phrases. `present`, `sounding` and
-// `next_input` read it from the calling frame (displayOf). With none
+// does the file system and the phrases. `present`, `sounding`,
+// `next_input` and `play` read it from the calling frame (displayOf). With none
 // installed, as under `nomi test` and on a machine outside a browser, each
 // traps with NoDisplay, which ends the program with that one line. A test
 // of a game's `update`, `view` and `sound` reaches no crossing, so it runs
@@ -19,13 +20,16 @@
 // its voices. NextInput waits for the display's next tick and answers the input then,
 // or false once the display has closed (the reader pressed Stop, the page
 // went away, a recording's script ran out). std::canvas's and the `play`
-// package's loops end on that answer.
+// package's loops end on that answer. Play hands it one sound alone, which
+// replaces one handed to it before: a program whose whole job is a sound
+// hands it over with std::sound's `play` and is done, drawing no frame and
+// waiting for no tick.
 //
 // std::canvas fixes no size and no keys. A frame names its stage, how
 // many units wide and high it is, and the display fits that stage into its
-// screen. An input holds every key held, by the browser's
-// KeyboardEvent.code, which std::canvas reads as its Key enum
-// (Key.from_code), and the pointer in stage units. A library over
+// screen. An input holds every key held and every key pressed since the
+// tick before, by the browser's KeyboardEvent.code, which std::canvas
+// reads as its Key enum (Key.from_code), and the pointer in stage units. A library over
 // std::canvas, such as lib/play, decides its stage and what its keys mean.
 //
 // # How a frame and a sound cross
@@ -40,14 +44,16 @@
 // the variants' fields by name, shared where two variants name the same
 // one. A Float field is read from the record unboxed, a fill or an
 // outline as a *Paint or *Outline, nil for None, a Paint's parts as the
-// Ints Nomi holds, and a polygon's or a curve's points as Points. The
+// Ints Nomi holds, a polygon's or a curve's points as Points, a text's
+// face, weight and anchor as Face, Weight and Anchor, each the tag of
+// its variant as Op is the step's, and its `italic?` as Italic. The
 // generator holds Op to the declaration's order
 // (internal/hostgen's TestTaggedLayoutMatchesRtTagConstants), and refuses a
 // Go field no variant names, or a variant's field with no Go field. An
 // input crosses the other way as a tuple of std::canvas's `Input` fields
-// in order, after whether the display is still open, with the keys as a
-// list of names, which std::canvas collects into a Set, and the pointer's
-// place as two Floats, unrounded.
+// in order, after whether the display is still open, with the keys held
+// and the keys pressed each as a list of names, which std::canvas collects
+// into a Set, and the pointer's place as two Floats, unrounded.
 //
 // std::canvas's `sounding` flattens each std::sound `Playing` with
 // `sound.voices` and hands the list to `sounding` as std/canvas/host's own
@@ -56,9 +62,12 @@
 // name, a tone's hertz (0 for noise), the hertz it slides to as a
 // *float64, nil for none, its volume, and each loudness curve as its
 // points, (Float, Float) pairs read as Gains as a polygon's points are
-// read as Points. std::canvas turns std::sound's Durations into seconds,
-// so std::sound's types stay as a program reads them. A playing's Began
-// is an Int as Nomi holds it, as a Paint's parts are.
+// read as Points. std::sound turns its Durations into seconds (its
+// `crossed`, which std::canvas calls for each playing), so its types stay
+// as a program reads them. A playing's Began is an Int as Nomi holds it,
+// as a Paint's parts are. std::sound's `play` hands `play` the same
+// voices, from the same `crossed`, with the sound's length in seconds,
+// which runs past its last voice when the sound ends in silence (Played).
 //
 // One table, fields, names each variant's fields in the order `Step`
 // declares them and says where a Step keeps each. A step's text form
@@ -86,9 +95,15 @@
 // unmatched Restore does nothing, and a Save left open ends with the
 // frame), Move, Turn and Scale are translate, rotate and scale, and
 // Opacity sets globalAlpha. A text step undoes the stage's y flip around
-// it, so it reads upright unless a Scale before it mirrors it. It is
-// centered on its point, 24 units tall, in a font stack with emoji faces.
-// An oval is an ellipse. A polygon is a closed path
+// it, so it reads upright unless a Scale before it mirrors it. Its font
+// is its slant, its weight, its size in units and its face's families
+// (faces): the host's fonts of that kind, then faces that have the emoji,
+// then the kind's generic family, so an emoji draws in every face. Its
+// alignment is which edge of each line is at its point. Its words are
+// split into lines at each line break, each line drawn 1.2 sizes below
+// the one before and the lines together centered on the point up and down,
+// so one line is centered on it. A text of no size draws nothing. An oval
+// is an ellipse. A polygon is a closed path
 // through its points, and a curve a closed path of cubic Béziers through
 // its points (curveSegment, the one place the curve's control points are
 // worked out); one of fewer than three points draws nothing. A shape with
@@ -113,8 +128,12 @@
 // up), LetGo (the canvas lost the keys, so nothing held is held any more)
 // and Stop; Events wraps them, Resize, Pause, Resume and Seek as
 // JavaScript functions. NextInput waits for a tick of the display's Clock,
-// 60 a second, and answers the state then: the keys held, sorted, and a
-// press since the last tick. A tick due before the call, missed while the
+// 60 a second, and answers the state then: the keys held, sorted, and the
+// presses since the last tick. A key and the button are pressed alike: one
+// that goes down is pressed at the next tick, held or let go by then, and
+// at no tick after it until it goes down again. A key down that comes
+// while the key is held, as the browser's auto-repeat sends one, presses
+// nothing. A tick due before the call, missed while the
 // program drew, is dropped, so a slow frame waits for the next tick. After
 // Stop it answers closed. The display counts the ticks it answers, and
 // tells a page that asks (OnShow) each frame it draws and its tick, which
@@ -135,12 +154,19 @@
 // that has `sounds`. The web runner's page does not ask, so a program run
 // there makes no sound.
 //
+// A page that plays a sound handed over alone asks to hear it (OnPlay).
+// The display tells it at once, since such a program draws no frame to
+// tell it at, as a Played, which the page reads as a plain object
+// (Played.Value): {voices, seconds}, the voices in the form a SoundEvent's
+// started sounds carry theirs (voicesValue). A second one replaces the
+// first. The tour's drawing runner asks for a page that has `sound`.
+//
 // The tour pauses a program while the reader cannot see its picture (the
 // canvas is out of the window or the page is hidden) and when the reader
 // presses Pause. Pause holds the program in its next NextInput, or the one
 // it waits in, stops the clock, and lets go of every key and the button,
-// as LetGo does; a key or the button that changes during the pause is
-// ignored. Resume starts the clock again, and the held call answers at the
+// as LetGo does, though a press not yet answered is answered after it; a
+// key or the button that changes during the pause is ignored. Resume starts the clock again, and the held call answers at the
 // first tick after it, so the program sees one tick for the whole pause
 // and goes on from where it was: animate's count of ticks carries on, and
 // run's state is kept. The page silences the program's sound when it
@@ -165,8 +191,9 @@
 // a main it runs again). The display then counts from 0, and
 // NextInput answers each tick before the one sought at once, with no wait,
 // while Present draws none of their frames. Each such tick's input is the
-// one the display answered at that tick in this run, which it keeps when
-// asked (Record): a run program that read keys reaches the same state. A
+// one the display answered at that tick in this run, its keys held and
+// pressed among it, which it keeps when asked (Record): a run program that
+// read keys reaches the same state. A
 // tick past the record is answered with nothing held, and joins the
 // record. A live tick after a seek replaces the record from there, since
 // the ticks after it are another course of the run. For a tick past the
@@ -234,8 +261,12 @@
 // sound's text form (Started.Text) is its tick and then the playing as Nomi
 // writes std/canvas/host's `Playing` value, on one line, in the style of a
 // step's; the tour records a block's started sounds as those lines after
-// its frames (SoundsText). A Watch hands what sounds to the display under
-// it as it is.
+// its frames (SoundsText). It keeps the sound handed over alone last
+// (Played), whose text form (Played.Text) is its length, `seconds: 0.2`,
+// and then each voice as Nomi writes std/canvas/host's `Voice` value, a
+// line each; the tour records a sound block as those lines. A Watch hands
+// what sounds, and a sound handed over alone, to the display under it as
+// they are.
 //
 // # Comparing frames
 //
@@ -245,16 +276,18 @@
 // frames differ on one stage, Compare names the first difference a reader
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
-// differs, a different kind, size, color or place. A shape is a Circle,
-// Oval, Rectangle, Line, Text, Polygon or Curve step, placed by the Move,
-// Turn and Scale steps before it in its Save, so a shape grown after a
-// move is in another place than one moved after it grows. Its place is
-// where its center lands, and for a polygon or a curve where its first
-// point lands. Its size is its own measures (a polygon's and a curve's are
-// the width and height of the box around its points) grown by those Scale
-// steps, by the square root of how much they grow its area, and its color is its fill or that it has none (a line's color),
-// its outline's color and its opacity, the last Opacity step before it in
-// its Save. A difference none of these names (a turn, a mirror, a stretch
+// differs, a different kind, size, color or place, or for words a
+// different face, weight, slant or anchor. A shape is a Circle, Oval,
+// Rectangle, Line, Text, Polygon or Curve step, placed by the Move, Turn
+// and Scale steps before it in its Save, so a shape grown after a move is
+// in another place than one moved after it grows. Its place is where its
+// center lands, and for a polygon or a curve where its first point lands.
+// Its size is its own measures (a polygon's and a curve's are the width
+// and height of the box around its points, a text's is its size) grown by
+// those Scale steps, by the square root of how much they grow its area,
+// and its color is its fill or that it has none (a line's color), its
+// outline's color and its opacity, the last Opacity step before it in its
+// Save. A difference none of these names (a turn, a mirror, a stretch
 // that keeps the area, other words, other points in the same box, the same
 // size drawn by other steps) answers no sentence.
 //

@@ -44,6 +44,12 @@ func TestTaggedLayoutMatchesRtTagConstants(t *testing.T) {
 			"Circle": uint8(stdcanvas.OpCircle), "Rectangle": uint8(stdcanvas.OpRectangle), "Oval": uint8(stdcanvas.OpOval),
 			"Line": uint8(stdcanvas.OpLine), "Text": uint8(stdcanvas.OpText), "Polygon": uint8(stdcanvas.OpPolygon),
 			"Curve": uint8(stdcanvas.OpCurve)}},
+		{"picture", "Face", reflect.TypeFor[stdcanvas.Face](), map[string]uint8{
+			"Sans": stdcanvas.FaceSans, "Serif": stdcanvas.FaceSerif, "Monospace": stdcanvas.FaceMonospace}},
+		{"picture", "Weight", reflect.TypeFor[stdcanvas.Weight](), map[string]uint8{
+			"Regular": stdcanvas.WeightRegular, "Bold": stdcanvas.WeightBold}},
+		{"picture", "Anchor", reflect.TypeFor[stdcanvas.Anchor](), map[string]uint8{
+			"Left": stdcanvas.AnchorLeft, "Center": stdcanvas.AnchorCenter, "Right": stdcanvas.AnchorRight}},
 	}
 	var mods []*Module
 	load := func(name string) *Module {

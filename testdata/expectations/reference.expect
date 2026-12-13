@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 102
-declared-cases 1617
+declared-cases 1621
 failing 0
 C actors
 E 0
@@ -1390,8 +1390,8 @@ T ok path.relative
 T ok path.matches?
 C picture
 E 0
-N 24
-H fbf472bb66ce110036ccc5cb7b67c6ca9c5b79935dec1cc7dd4c49beef8c8202
+N 27
+H 0ba97e2456be81e157afe1ebb4555bab5750c62d265ca18e3f6eb738658db731
 T ok enum Color
 T ok enum Picture
 T ok struct Paint
@@ -1404,6 +1404,9 @@ T ok picture.line
 T ok picture.polygon
 T ok picture.curve
 T ok picture.text
+T ok enum Face
+T ok enum Weight
+T ok enum Anchor
 T ok picture.group
 T ok picture.empty
 T ok picture.fill
@@ -1484,8 +1487,8 @@ H 160ca3a8a6588c1e688c9dfee1c5e35f497aa4ac7e136b369308cf3c6b427846
 T ok interface Productable
 C random
 E 0
-N 13
-H 3cfb6e6bf1b93ffae98ad821e904243b29f94f6b889d076be430b220efe3ecc8
+N 14
+H 230cfed848fcb274d6a35849e1c320ef9dfe837e1a2a6c945da7e750a0a403d1
 T ok type FiniteRange
 T ok Seed.from_int
 T ok random.secure_bytes
@@ -1499,6 +1502,7 @@ T ok Generator.weighted
 T ok Generator.map
 T ok Generator.flat_map
 T ok Generator.list
+T ok Generator.shuffle
 C ranges
 E 0
 N 14

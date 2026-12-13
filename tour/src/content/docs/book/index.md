@@ -7,9 +7,20 @@ This book teaches programming from the beginning. It is for anyone who
 has never written a program, a child as much as an adult.
 You need nothing but this page: every program runs here.
 
-The programs are written in Nomi, a programming language. The first two
-parts of the book draw pictures, still ones and then moving ones, so you
-see at once what a program does.
+The programs are written in Nomi, a programming language. Over the book
+you build one game with it, a little at a time: Tusk, where a narwhal in
+a sea arena fights off crabs and sharks, collects sand dollars and shops
+between waves. You can play [the finished game](/book/the-finished-game/)
+now, to see where the book is going.
+
+It starts out crude. In Part 1 you draw the game's pieces as still
+pictures: the first sand dollar is a black circle, and the first crab is
+a rectangle with two circles for claws. In chapters 8 to 12 the narwhal
+learns to move and to choose, in a scene the game later leaves behind.
+The game itself begins in chapter 13.
+
+Some steps are there to teach you the language and do little for the
+game. A chapter says so when it is one of these.
 
 ## How a page works
 
@@ -22,13 +33,15 @@ it, and watch what changes.
   to see what your change does.
 - **Show me** appears on programs whose result is hidden. Decide what the
   program will do first, then press it to see if you were right.
-- **Tasks** show a goal picture beside your own. You change the program and
-  press Run. The page shows your picture and tells you whether it matches
-  the goal. Each task has a hint and a solution for when you get stuck.
+- **Your turn** sections show a goal picture beside your own. Change the
+  program and press Run, and the page tells you whether they match. Each
+  has a hint and a solution for when you get stuck. From chapter 12, some
+  are checked by tests instead: press **Check**.
+- **Your program so far**: from chapter 8, a chapter starts from your
+  program and changes it step by step. **Reset to this step** puts it
+  right if you get lost.
 - **Hold the pointer over a name** in a program, and a box says what it
   is.
-- **Suggestions** appear as you type. Pick one with the arrow keys and
-  press Enter, or keep typing.
 
 Nothing you type is kept. Reloading the page puts every program back as it
 was.
@@ -37,17 +50,19 @@ was.
 
 ### Part 1: Pictures
 
-1. [A first picture](/book/a-first-picture/)
-2. [Color and place](/book/color-and-place/)
-3. [Many shapes](/book/many-shapes/)
-4. [Words](/book/words/)
-5. [Names](/book/names/)
-6. [Your own shapes](/book/your-own-shapes/)
-7. [Functions that use functions](/book/functions-that-use-functions/)
+1. [A first picture](/book/a-first-picture/): a sand dollar
+2. [Color and place](/book/color-and-place/): its color and its place
+3. [Many shapes](/book/many-shapes/): a crab
+4. [Words](/book/words/): the start screen
+5. [Names](/book/names/): the crab's legs
+6. [Your own shapes](/book/your-own-shapes/): a row of crabs
+7. [Functions that use functions](/book/functions-that-use-functions/):
+   the narwhal
 
 ### Part 2: Decisions and motion
 
-8. [Time is a number](/book/time-is-a-number/): a sand dollar that spins
+8. [Time is a number](/book/time-is-a-number/): the narwhal swims across
+   the sea
 9. [Round and round](/book/round-and-round/): a tail that flicks, again
    and again
 10. [Decisions](/book/decisions/): a tail that wags and a body that bends
@@ -66,8 +81,6 @@ was.
 
 ### Part 3: Data
 
-All eight of these chapters are written.
-
 18. [A list of crabs](/book/a-list-of-crabs/): five crabs cross the sea,
     from one field
 19. [A function with no name](/book/a-function-with-no-name/): crabs
@@ -85,16 +98,14 @@ All eight of these chapters are written.
 25. [A table](/book/a-table/): the best three runs, from a sorted list
     of records
 
-### Part 4: Finishing the game
-
-All twelve of these chapters are written.
+### Part 4: Fighting back
 
 26. [Maybe nothing](/book/maybe-nothing/): a target for the tusk, which
     may not be there
 27. [One shot, or none](/book/one-shot-or-none/): the narwhal fires a
     bubble
-28. [Wave after wave](/book/wave-after-wave/): waves of enemies, with a
-    rest between
+28. [Wave after wave](/book/wave-after-wave/): a start screen, and waves
+    of enemies with a rest between
 29. [It worked, or why not](/book/it-worked-or-why-not/): a shop where
     buying works or says why not
 30. [A file of settings](/book/a-file-of-settings/): the game's numbers,
@@ -107,10 +118,17 @@ All twelve of these chapters are written.
     game, mended
 34. [Money](/book/money/): sand dollars with cents, and a percent off
 35. [What you own](/book/what-you-own/): five items, each a row of data
+
+### Part 5: Finishing the game
+
 36. [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
     and a body that curls into a turn
 37. [What it sounds like](/book/what-it-sounds-like/): a sound for each
     event, and a tune under the game
+38. [A pointer, and a finger](/book/a-pointer-and-a-finger/): tap to
+    start, tap a card to buy, and hold to swim, with a mouse or on a phone
+39. [A different game each time](/book/a-different-game-each-time/):
+    enemies from places drawn from a seed, and a shuffled shop
 
 The book ends with [The finished game](/book/the-finished-game/): the
 whole of Tusk on one page, to play and to read.

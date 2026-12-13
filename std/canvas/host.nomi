@@ -1,9 +1,12 @@
-//# The Go-backed half of std::canvas: a frame handed to the display the
-//# machine has, what sounds now, and the input of the display's next tick
+//# The Go-backed half of std::canvas and of std::sound's `play`: a frame
+//# handed to the display the machine has, what sounds now, the input of
+//# the display's next tick, and one sound handed to the display alone
 //# (internal/stdcanvas). A frame crosses as its stage's width and height
-//# and its steps, std::picture's, as they are. A sound crosses as the tick
-//# it began at and its voices, each std::sound's `Voice` in plain parts.
-//# It is internal; a program imports std::canvas.
+//# and its steps, std::picture's, as they are. A sound crosses as its
+//# voices, each std::sound's `Voice` in plain parts, with the tick it began
+//# at when it sounds in a program that draws, and with its length when it
+//# is handed over alone. It is internal; a program imports std::canvas or
+//# std::sound.
 
 import
     bool.Bool
@@ -23,12 +26,16 @@ host fn present(width: Int, height: Int, steps: List<Step>) -> Unit
 /// Tells the display what sounds now, in place of what sounded before.
 host fn sounding(playing: List<Playing>) -> Unit
 
+/// Hands the display one sound alone, `seconds` long, made of `voices`, in
+/// place of one handed to it before.
+host fn play(seconds: Float, voices: List<Voice>) -> Unit
+
 /// Waits for the display's next tick and answers whether it is still open,
-/// then its input: the names of the keys held, the pointer's x and y in
-/// stage units, whether its main button is held, and whether it went down
-/// since the tick before. A display that has closed answers False and
-/// nothing held.
-host fn next_input() -> (Bool, List<String>, Float, Float, Bool, Bool)
+/// then its input: the names of the keys held, the names of the keys that
+/// went down since the tick before, the pointer's x and y in stage units,
+/// whether its main button is held, and whether it went down since the
+/// tick before. A display that has closed answers False and nothing held.
+host fn next_input() -> (Bool, List<String>, List<String>, Float, Float, Bool, Bool)
 
 /// A sound that sounds: the display's tick it began at, and its voices.
 struct Playing

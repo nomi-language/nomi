@@ -22,7 +22,8 @@
 //                                            // its first frame with goal
 //        { op: "draw", pictures }            // run a block's pictures, each
 //                                            // { id, source, canvas, files?, image?, goal?, later? },
-//                                            // a program on canvas, an OffscreenCanvas, until it
+//                                            // a program on canvas, an OffscreenCanvas (none for a
+//                                            // program that only hands over a sound), until it
 //                                            // ends or stops, all on one clock; image names the
 //                                            // image the build staged for it (stagePictures);
 //                                            // with goal (and later) its frames are compared with
@@ -62,6 +63,11 @@
 //                                            // stop by id and those to start, each
 //                                            // { id, began, voices } (sound.mjs); after a
 //                                            // seek, reset, and start lists all that sound
+//        { id, kind: "sound", voices, seconds } // a drawing run's program handed its screen
+//                                            // one sound alone (std::sound's play): voices
+//                                            // as a "sounds" event's start[i].voices carry
+//                                            // them (sound.mjs's playSound), seconds the
+//                                            // sound's length; a second replaces the first
 //        { id, kind: "drawn" }               // a drawing run's main returned; its tests run
 //                                            // (again after "loading", as they start)
 //        { id, kind: "compared", compared }  // a drawing run with a goal: how its frames
@@ -588,7 +594,8 @@ function dropPicture(run) {
 // and the output the program wrote at that tick when it is not the output
 // the run posted last, so a program that prints nothing, or the same at
 // every tick, posts no text after its first frame. A change in what a run
-// sounds posts the runner's event for it (sounds). A goal lesson's run
+// sounds posts the runner's event for it (sounds), and a sound the program
+// hands over alone posts it with its length (sound). A goal lesson's run
 // (goal, and later for a goal that moves) also posts how what it shows
 // compares with the goal: once, or beside a goal that moves a match and
 // then perhaps a difference.
@@ -632,7 +639,7 @@ function drawPictures(pictures) {
           image: built.image,
           files: built.files,
           dir: built.dir,
-          context: p.canvas.getContext("2d"),
+          context: p.canvas ? p.canvas.getContext("2d") : null,
           goal: p.goal,
           later: p.later || "",
           page: {
@@ -646,6 +653,9 @@ function drawPictures(pictures) {
             },
             sounds(event) {
               postMessage({ id: p.id, kind: "sounds", event });
+            },
+            sound(played) {
+              postMessage({ id: p.id, kind: "sound", voices: played.voices, seconds: played.seconds });
             },
             drawn() {
               postMessage({ id: p.id, kind: "drawn" });

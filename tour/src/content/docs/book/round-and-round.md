@@ -8,7 +8,7 @@ once and was gone. In this chapter it comes back, again and again, and
 its tail flicks. That takes one new function, `Int.remainder`.
 
 Start with the program below. It is the program you finished chapter 8
-with. Press **Play**: the narwhal swims across in about eight seconds and
+with. Press **Play**: the narwhal swims across in about seven seconds and
 leaves. In this chapter you change this program, step by step, until the
 narwhal comes back.
 
@@ -234,7 +234,7 @@ end
 is handed on to `picture.scale`. A pipe puts the value in as the first
 input, so `tick |> Int.remainder(400)` is `Int.remainder(tick, 400)`.
 
-The `|> dbg` stage in the middle prints what reaches it, the remainder,
+The `|> dbg` step in the middle prints what reaches it, the remainder,
 and hands it on to `Int.to_float`. That is the number **Output** under
 the picture shows at each tick.
 
@@ -360,7 +360,7 @@ its place runs from the left edge to the right edge and starts again.
 
 A clock does the same. After 12 comes 1, not 13.
 
-**Output** has shown you the numbers, so the `|> dbg` stage can go. Take
+**Output** has shown you the numbers, so the `|> dbg` step can go. Take
 it out of `narwhal`:
 
 ```nomi
@@ -473,20 +473,23 @@ fn sand() -> picture.Picture
 end
 ```
 
-Press **Play**: the narwhal goes round as before, and **Output** shows
+Press **Play**: the narwhal goes around as before, and **Output** shows
 nothing.
 
 ## Change it
 
 Make these changes in `narwhal`, and press **Play** after each.
 
-1. The narwhal appears and vanishes with half of it on the canvas. Change
-   `400` to `560` and `200` to `280`. The lap is now 160 longer, and the
-   narwhal swims in and out.
-2. Change `tick`, the first line of the pipeline, to `tick * 2`. The
+1. Change `tick`, the first line of the pipeline, to `tick * 2`. The
    narwhal swims twice as fast.
-3. Change `tick * 2` to `tick / 2`. It swims at half the first speed.
+2. Change `tick * 2` to `tick / 2`. It swims at half the first speed.
    Then change it back to `tick`.
+
+## A tail that flicks
+
+The narwhal appears and vanishes with half of it on the canvas. In
+`narwhal`, change `400` to `560` and `200` to `280`. The lap is now 160
+longer, and the narwhal swims in and out.
 
 A remainder can stop the tail spinning too. Change `tail` to this:
 
@@ -505,10 +508,11 @@ end
 ```
 
 `flick` counts from 0 to 19 and starts again, so the turn goes from -20
-degrees to 18 and jumps back to -20. The `* 2` and `- 20` come after the
+degrees to 18 and jumps back to -20. In `flick * 2 - 20` the multiplying
+is done first, then the taking away. The `* 2` and `- 20` come after the
 remainder, so they change how far the tail turns, not how often.
 
-A bubble can go round the same way, upward. Add this function, and put
+A bubble can go around the same way, upward. Add this function, and put
 `bubble(tick)` in the list in `scene`, after `water()`:
 
 ```nomi
@@ -642,62 +646,46 @@ Multiplying the tick makes time pass faster, as `tick * 2` does for the
 bubble, and dividing it makes time pass slower. The multiplying or
 dividing comes first, and `Int.remainder` works on its result.
 
-## A clock
-
-The remainder also turns the tick into a clock:
-
-```nomi
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
-end
-```
-
-- `tick / 10` goes up by one every 10 ticks, so an hour lasts 10 ticks.
-- The remainder by 24 makes the count start again after 23, as the hours
-  of a day do.
-
-A whole day is 240 ticks, which is four seconds.
-
 ## Predict it
 
-This program draws nothing. It asks what hour it is at five ticks. Decide
-the five numbers, then press **Show me**.
+This program draws nothing. `lap` is the narwhal's count from the start
+of this chapter, made into a function. Decide the four numbers, then
+press **Show me**.
 
 ```nomi-run predict
 fn main()
-    dbg hour(0)
-    dbg hour(10)
-    dbg hour(95)
-    dbg hour(239)
-    dbg hour(240)
+    dbg lap(150)
+    dbg lap(1000)
+    dbg lap(450 * 2)
+    dbg lap(450 / 2)
 end
 
-fn hour(tick: Int) -> Int
-    Int.remainder(tick / 10, 24)
+fn lap(tick: Int) -> Int
+    Int.remainder(tick, 400)
 end
 ```
 <!-- expect
-dbg line 2: hour(0) = 0
-dbg line 3: hour(10) = 1
-dbg line 4: hour(95) = 9
-dbg line 5: hour(239) = 23
-dbg line 6: hour(240) = 0
+dbg line 2: lap(150) = 150
+dbg line 3: lap(1000) = 200
+dbg line 4: lap(450 * 2) = 100
+dbg line 5: lap(450 / 2) = 225
 -->
 
-The answers are 0, 1, 9, 23 and 0. Tick 95 is hour 9: 95 divided by 10 is
-9, with the 5 left over dropped. Tick 240 is the first tick of the next
-day.
+The answers are 150, 200, 100 and 225. In 1000, two 400s fit with 200
+left over. `450 * 2` is worked out first, so `lap` gets 900, which is two
+400s and 100. `450 / 2` is 225, less than 400, so all of it is left
+over.
 
 ## Your turn
 
-Each of these programs has a goal picture that moves. **Play** runs the goal
-and yours side by side, tick by tick; pause, or drag the slider, to compare
-them at any tick. Change the program until yours moves the same way.
+Each of these programs has a goal picture that moves. **Play** runs the
+goal and yours side by side, and the slider compares them at any tick.
+Change the program until yours moves the same way.
 
 ### A narwhal that starts in the middle
 
 This narwhal starts its lap at the left edge. Make it start in the middle
-of the sea, and go round from there as before.
+of the sea, and go around from there as before.
 
 ```nomi-run lesson
 import
@@ -901,7 +889,7 @@ Restore
 -->
 
 ```nomi-hint
-The lap is 560 ticks long, and the middle of the sea is halfway round it. The narwhal has to start 280 ticks into its lap.
+The lap is 560 ticks long, and the middle of the sea is halfway around it. The narwhal has to start 280 ticks into its lap.
 ```
 
 ```nomi-hint
@@ -1239,8 +1227,6 @@ Restore
   anything built from it repeats.
 - Multiplying the tick makes a thing move faster, and dividing it makes it
   move slower.
-- `Int.remainder(tick / 10, 24)` is a clock: an hour every 10 ticks, from
-  0 to 23.
 - When a line has several signs, `*` and `/` are worked out before `+` and
   `-`.
 

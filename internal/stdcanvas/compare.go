@@ -9,12 +9,16 @@ import (
 // The sentences Compare answers, each naming one way a picture differs
 // from the one it should match.
 const (
-	DifferentCount = "Your picture has a different number of shapes."
-	DifferentOrder = "Your shapes are right, but in a different order."
-	DifferentKind  = "A shape is a different kind of shape."
-	DifferentSize  = "A shape is a different size."
-	DifferentColor = "A shape is a different color."
-	DifferentPlace = "A shape is in a different place."
+	DifferentCount  = "Your picture has a different number of shapes."
+	DifferentOrder  = "Your shapes are right, but in a different order."
+	DifferentKind   = "A shape is a different kind of shape."
+	DifferentSize   = "A shape is a different size."
+	DifferentColor  = "A shape is a different color."
+	DifferentPlace  = "A shape is in a different place."
+	DifferentFace   = "Some words are in a different kind of font."
+	DifferentWeight = "Some words are a different weight."
+	DifferentSlant  = "Some words slant differently."
+	DifferentAnchor = "Some words are anchored at a different edge."
 )
 
 // Compare answers whether yours is the same stage and steps as goal,
@@ -48,6 +52,14 @@ func Compare(goal, yours Frame) (same bool, difference string) {
 			return false, DifferentColor
 		case !near(w.x, g.x) || !near(w.y, g.y):
 			return false, DifferentPlace
+		case w.step.Face != g.step.Face:
+			return false, DifferentFace
+		case w.step.Weight != g.step.Weight:
+			return false, DifferentWeight
+		case w.step.Italic != g.step.Italic:
+			return false, DifferentSlant
+		case w.step.Anchor != g.step.Anchor:
+			return false, DifferentAnchor
 		case w.step.Text() != g.step.Text() || !sameNumbers(w.turn[:], g.turn[:]):
 			return false, ""
 		}
@@ -331,8 +343,8 @@ func shapesOf(f []Step) []shape {
 	return shapes
 }
 
-// sizes is how large the shape is drawn: its own measures, and its
-// outline's thickness, each grown by its scale.
+// sizes is how large the shape is drawn: its own measures (a text's, its
+// size), and its outline's thickness, each grown by its scale.
 func (s shape) sizes() []float64 {
 	var own []float64
 	switch s.step.Op {
@@ -343,7 +355,7 @@ func (s shape) sizes() []float64 {
 	case OpLine:
 		own = []float64{math.Hypot(s.step.X, s.step.Y), s.step.Thickness}
 	case OpText:
-		own = []float64{1}
+		own = []float64{s.step.Size}
 	case OpPolygon, OpCurve:
 		own = boundingBox(s.step.Points)
 	default:

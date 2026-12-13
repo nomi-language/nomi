@@ -513,7 +513,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -573,7 +573,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -581,16 +581,17 @@ reads input
 
 ## Five crabs in one list
 
-One crab would be one more part in `Game`, one more line in `scene` and
-one more line in `step`. Five crabs would be five of each, and twenty
-would be twenty of each. A list holds them all in one part. In this
+One crab would be one more field in `Game`, one more line in `scene` and
+one more line in `step`. Five crabs would be five of each. A list holds
+them all in one field. In this
 section the crabs stand still. Later in this chapter they walk.
 
 ### A list in the state
 
-A crab in the game is an `Enemy`: a struct with one part, its `place`, and
-its own `draw`. Open `enemies.nomi`, the second tab. Add `narwhal.Place` to
-its import, and add `Enemy` below the import:
+A crab in the game is an `Enemy`, named so because sharks join the crabs
+later: a struct with one field, its `place`, and its own `draw`. Open
+`enemies.nomi`, the second tab. Add `narwhal.Place` to its import, and add
+`Enemy` below the import:
 
 ```nomi
 import
@@ -607,12 +608,12 @@ struct Enemy
 end
 ```
 
-`Game`, in `main.nomi`, gets a fourth part, `enemies`. Its type is
+`Game`, in `main.nomi`, gets a fourth field, `enemies`. Its type is
 `List<Enemy>`, a list of enemies. You have written lists since
 [chapter 3](/book/many-shapes/), with square brackets and commas. Those
 were lists of pictures. A list can hold values of any type, as long as
 every item has the same type. Add `enemies.Enemy` to the import at the top
-of `main.nomi`, and the new part to `Game`:
+of `main.nomi`, and the new field to `Game`:
 
 ```nomi
 import
@@ -1594,10 +1595,10 @@ The new line works in two parts:
   [chapter 8](/book/time-is-a-number/#handing-over-a-function).
 - The two dots in front put each of those pictures into the list, where
   the line stands. They work as the two dots of a changed copy,
-  `{..game, ...}`, which bring in every part of the struct.
+  `{..game, ...}`, which bring in every field of the struct.
 
 `Iter` is short for "iterate", which means to go through things one after
-another. `map` is the `Iter` function you will use most.
+another.
 
 Nothing in the new line says five. It works for one crab, for fifty, and
 for none.
@@ -2217,7 +2218,7 @@ end
 
 `advanced` makes the next game, with every crab stepped. It maps the rule
 over the crabs and puts what comes out in a new list, with `[..` in front
-and `]` after, because the `enemies` part is a `List<Enemy>`. In
+and `]` after, because the `enemies` field is a `List<Enemy>`. In
 `main.nomi`, add it to `Game`, above `gathered`:
 
 ```nomi
@@ -2761,11 +2762,11 @@ end
 Press **Play**. The crabs walk in from the right one after another, cross
 the sea, and come back in at the right.
 
-The program maps over its crabs twice each tick. In `scene` it makes
-pictures from crabs. In `step` it makes crabs from crabs.
+The program maps over its crabs twice each tick: in `scene` to make
+pictures, and in `step` to make the next crabs.
 
-For now a crab walks under the narwhal and nothing happens, and chapters
-20 and 21 change that.
+The game now has five crabs that cross the sea. For now a crab walks
+under the narwhal and nothing happens; chapters 20 and 21 change that.
 
 ## Your turn
 
@@ -3224,7 +3225,7 @@ Restore
 ## What you learned
 
 - A list can hold structs. Its type names what is in it: `List<Enemy>`.
-- A list can be a part of the state, so one part holds every crab.
+- A list can be a field of the state, so one field holds every crab.
 - `Iter.map` calls a function once for each item of a list and hands on
   the results, in the same order.
 - A function handed to another function is written by its name, with no

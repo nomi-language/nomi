@@ -85,6 +85,17 @@ test("a block of several files is built as its editor's first view", async () =>
   assert.match(lesson, /data-nomi-lesson="1"/);
   assert.match(lesson, /<div class="nomi-goal-pair"><div class="nomi-stage"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Goal<\/span><span class="nomi-stage-where"><\/span><\/div>[\s\S]*?<span class="nomi-out-title">Yours<\/span><span class="nomi-grid-button">Grid<\/span><span class="nomi-stage-where"><\/span><\/div>/);
 
+  // A block whose program hands over a sound has a sound player in a
+  // picture's place, its axis drawn from its record's length, and its
+  // output before the sound section.
+  const sounds = await build(fence("nomi-run", "", source, `beeped\nsound:\nseconds: 0.2\nVoice{start: 0.0, length: 0.2, source: "square", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}`));
+  assert.match(sounds, /data-nomi-sound="0.2"/);
+  assert.doesNotMatch(sounds, /nomi-stage|data-nomi-draws/, "a sound is no picture");
+  assert.match(sounds, /<div class="nomi-player"><div class="nomi-out-head" data-pagefind-ignore=""><span class="nomi-out-title">Sound<\/span>/);
+  assert.match(sounds, /<span class="nomi-player-tick is-last" style="left:100%">200ms<\/span>/);
+  assert.match(sounds, /<pre class="nomi-out"><span data-nomi-recorded="">beeped<\/span><\/pre>/);
+  assert.doesNotMatch(visible(sounds), /Voice|seconds:/, "the sound section does not show");
+
   // A block with a file under a directory lists its files in a tree.
   const tree = await build(fence("nomi-run", "", `// FILE: main.nomi\n${program("x")}\n\n// FILE: lib/shapes.nomi\npub fn x() -> Int\n    1\nend\n\n// FILE: nomi.toml\n${toml}`, ""));
   assert.match(tree, /^<div class="nomi-interactive nomi-multifile nomi-has-tree is-static"><nav class="nomi-tree" aria-label="Files" data-pagefind-ignore=""><ul><li><span class="nomi-tree-folder" style="--depth:0">lib\/<\/span><ul><li><span class="nomi-tree-file" style="--depth:1">shapes\.nomi<\/span><\/li><\/ul><\/li><li><span class="nomi-tree-file is-active" style="--depth:0">main\.nomi<\/span><\/li><li><span class="nomi-tree-file is-setup" style="--depth:0">nomi\.toml<\/span><\/li><\/ul><\/nav>/);
@@ -113,6 +124,7 @@ const blocks = [
   ["plain", fence("nomi-run", "", twoFiles("play.circle(60)"), "Circle drawn\nok 1 test")],
   ["manual", fence("nomi-run", "manual", twoFiles("play.circle(60)"), "Circle drawn")],
   ["draws", fence("nomi-run", "", twoFiles("play.circle(60)"), frame(60))],
+  ["sounds", fence("nomi-run", "", twoFiles("play.circle(60)"), `sound:\nseconds: 0.2\nVoice{start: 0.0, length: 0.2, source: "square", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}`)],
   // An animation, whose record holds a later frame, and a goal lesson whose
   // goal moves: each has a time control under its pictures.
   ["animates", fence("nomi-run", "", twoFiles("play.circle(60)"), `${frame(60)}\nlater frame:\nStage{width: 400, height: 300}\n${circle(70)}`)],

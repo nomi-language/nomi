@@ -51,7 +51,9 @@ import (
 // with the lines to add (tourpackages.Source). A block that draws runs on a
 // recording screen, and its expect block ends with the first frame it drew,
 // and for an animation its frame at the screen's last tick (withTourFrame),
-// its output being what it wrote at tick 0 (firstTick). A ```nomi-run lesson block is held by checkTourLesson,
+// its output being what it wrote at tick 0 (firstTick). A block whose
+// program hands its screen a sound alone ends with that sound instead
+// (withTourFrame). A ```nomi-run lesson block is held by checkTourLesson,
 // its hints by lessonHintRefusal,
 // and a goal lesson's ```nomi-solution fence is followed by an expect
 // block holding its goal, written by the same regeneration.
@@ -655,14 +657,15 @@ func (f *firstTick) NextInput() (stdcanvas.Input, bool) {
 // The page's build finds a block that draws by the line that opens its
 // frame section, a goal that moves by the line that opens its later frame,
 // the sounds a program started by the line that opens them, which it keeps
-// out of every frame, and a program that reads its input by the line that
-// ends the section, which rehype-shiki.mjs spells as doctest does.
+// out of every frame, a program that reads its input by the line that
+// ends the section, and a block that hands over a sound by the line that
+// opens its sound section, which rehype-shiki.mjs spells as doctest does.
 func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 	data, err := os.ReadFile("../tour/src/lib/rehype-shiki.mjs")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading, "SOUNDS_HEADING": doctest.SoundsHeading, "INPUT_HEADING": doctest.InputHeading} {
+	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading, "SOUNDS_HEADING": doctest.SoundsHeading, "INPUT_HEADING": doctest.InputHeading, "SOUND_HEADING": doctest.SoundHeading} {
 		want := "const " + name + " = " + strconv.Quote(heading) + ";"
 		if !strings.Contains(string(data), want) {
 			t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not read the frame sections the doctest writes", want)
@@ -671,25 +674,35 @@ func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 }
 
 // withTourFrame is what a block's expect block holds, shown and, for a
-// block that draws (its program reaches the display class), the frame
-// section with the first frame the program presented on screen, which the
-// page draws as the block's picture before any run (doctest.WithFrame), and
-// for a program still running at the screen's last tick, an animation, its
-// frame there, which tells the page to give the picture a Play button and
-// a slider. A program that started a sound holds each one it started, in
-// order, with its tick (stdcanvas.Recording.SoundsText), so a block whose
-// sounds change fails here. A program that reads its input
-// (Program.ReadsInput) ends the section with doctest.InputHeading's line,
-// which tells the page to give its picture the button alone and no
-// coordinate grid. rec is the recording screen the program ran on
+// block that draws (its program reaches std::canvas's crossings,
+// Program.Presents), the frame section with the first frame the program
+// presented on screen, which the page draws as the block's picture before
+// any run (doctest.WithFrame), and for a program still running at the
+// screen's last tick, an animation, its frame there, which tells the page
+// to give the picture a Play button and a slider. A program that started a
+// sound holds each one it started, in order, with its tick
+// (stdcanvas.Recording.SoundsText), so a block whose sounds change fails
+// here. A program that reads its input (Program.ReadsInput) ends the
+// section with doctest.InputHeading's line, which tells the page to give
+// its picture the button alone and no coordinate grid. A block whose
+// program hands its screen a sound alone (std::sound's `play`) holds
+// instead the sound section, with the sound it handed over last
+// (doctest.WithSound). rec is the recording screen the program ran on
 // (stdcanvas.TourScreen), and screen the watch over it to that tick. The
 // page runs a block that draws only on its picture's button, and gives a
 // picture only to a block with no tool.
 func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, rec *stdcanvas.Recording, screen *stdcanvas.Watch, shown string) string {
 	t.Helper()
-	draws := p.Uses(vmhost.ClassDisplay, false)
-	if msg := drawErrors(b, draws, shown); msg != "" {
+	draws, sounds := p.Presents()
+	if msg := drawErrors(b, draws, sounds, shown); msg != "" {
 		t.Fatalf("%s:\n%s", msg, b.Code)
+	}
+	if sounds {
+		played, ok := rec.Played()
+		if !ok {
+			t.Fatalf("the block's program reaches sound.play and its run hands the screen no sound:\n%s", b.Code)
+		}
+		return doctest.WithSound(shown, played.Text())
 	}
 	if !draws {
 		return shown
@@ -705,16 +718,24 @@ func withTourFrame(t *testing.T, b doctest.Block, p *vmhost.Program, rec *stdcan
 	return doctest.WithFrame(shown, frame, later, rec.SoundsText(), p.ReadsInput())
 }
 
-// drawErrors answers what keeps a block from drawing or not as its words
-// say, or "": draws is whether its program reaches the display class, and
-// shown what its run shows before any frame section. A block that draws
-// nothing prints no frame section's heading. A block that draws runs on
-// its picture's button and gives its picture to the page, so it carries
-// neither `manual` nor a tool: word.
-func drawErrors(b doctest.Block, draws bool, shown string) string {
+// drawErrors answers what keeps a block from drawing or sounding as its
+// words say, or "": draws is whether its program reaches std::canvas's
+// crossings, sounds whether it reaches std::sound's `play`
+// (Program.Presents), and shown what its run shows before any frame or
+// sound section. A block is a picture or a sound, not both. A block that
+// draws nothing prints no frame section's heading, and one that hands over
+// no sound no sound section's. A block that draws runs on its picture's
+// button and gives its picture to the page, so it carries neither `manual`
+// nor a tool: word.
+func drawErrors(b doctest.Block, draws, sounds bool, shown string) string {
+	lines := strings.Split(shown, "\n")
 	switch {
-	case !draws && slices.Contains(strings.Split(shown, "\n"), doctest.FrameHeading):
+	case draws && sounds:
+		return "a block is a picture or a sound, not both: this program draws with std::canvas and hands its screen a sound with sound.play; say what sounds with canvas.sounding or the run_with_sound loops instead"
+	case !draws && slices.Contains(lines, doctest.FrameHeading):
 		return fmt.Sprintf("the block prints %q, the line that opens a drawing block's frame section, and it draws nothing", doctest.FrameHeading)
+	case !sounds && slices.Contains(lines, doctest.SoundHeading):
+		return fmt.Sprintf("the block prints %q, the line that opens a sound block's section, and it hands over no sound", doctest.SoundHeading)
 	case draws && b.HasInfo(doctest.InfoManual):
 		return "a block that draws runs only when the reader presses its picture's Run, so it carries no `manual`"
 	case draws && len(b.Tools()) > 0:

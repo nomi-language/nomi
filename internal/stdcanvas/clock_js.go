@@ -56,7 +56,7 @@ func (c *Clock) Browser(ctx js.Value) *Browser {
 	c.members++
 	c.arm()
 	c.mu.Unlock()
-	return &Browser{ctx: ctx, clock: c, wake: make(chan struct{}), held: map[string]bool{}}
+	return &Browser{ctx: ctx, clock: c, wake: make(chan struct{}), held: map[string]bool{}, struck: map[string]bool{}}
 }
 
 // arm notes when every member has come to wait with none paused. c.mu is

@@ -312,11 +312,11 @@ func taggedLayout(s *Shape, t reflect.Type) ([]taggedVariant, error) {
 			tv.fields = []goField{f}
 		default:
 			for _, sf := range v.Fields {
-				f, ok := fields[sf.Name]
+				f, ok := fields[fieldKey(sf.Name)]
 				if !ok {
 					return nil, fmt.Errorf("Go %s has no field for %s.%s.%s", t, s.Name, v.Name, sf.Name)
 				}
-				claimed[sf.Name] = true
+				claimed[fieldKey(sf.Name)] = true
 				tv.fields = append(tv.fields, f)
 			}
 		}

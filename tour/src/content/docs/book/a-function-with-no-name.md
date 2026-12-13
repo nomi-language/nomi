@@ -919,7 +919,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1329,7 +1329,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1338,11 +1338,50 @@ reads input
 ## A place to walk toward
 
 `Place`, `Drift` and `between` are about places, not the narwhal, and
-the crabs are about to need them too. Move them and their two tests from
-`narwhal.nomi` into `place.nomi`, under the line
-`import std::picture.{self, Picture}`. Then make `narwhal.nomi` import
-`place.{Drift, Place, between}`, and `main.nomi` and `enemies.nomi` import
-`place.Place` in place of `Place` from `narwhal`.
+the crabs are about to need them too. Move them, and the tests of
+`between` and `eased`, from `narwhal.nomi` into `place.nomi`, under the
+line `import std::picture.{self, Picture}`. Then change the imports of the
+other three files to these.
+
+In `main.nomi`:
+
+```nomi
+import
+    std::canvas.{self, Input}
+    std::picture.{self, Picture}
+    enemies.Enemy
+    narwhal.Narwhal
+    place.Place
+    screen
+end
+```
+
+In `enemies.nomi`:
+
+```nomi
+import
+    std::picture.{self, Picture}
+    place.Place
+    screen
+end
+```
+
+In `narwhal.nomi`:
+
+```nomi
+import
+    std::angle.Angle
+    std::canvas.{self, Input, Key}
+    std::picture.{self, Picture}
+    place.{Drift, Place, between}
+    screen
+end
+```
+
+`narwhal.nomi` brings in `between` by name, so `steered` calls it as
+before, with no `place.` in front. That breaks
+[chapter 14](/book/more-than-one-file/#a-function-that-belongs-to-a-type)'s
+habit of saying where each function comes from.
 
 A crab needs one more rule: a place moved a little toward another. Add
 `toward` to `Place`, and its test after the test of `between`:
@@ -2454,25 +2493,26 @@ end
 ```
 
 Press **Play**: the crabs turn toward the narwhal, and follow it as it
-swims. They still pass through it, and the next chapter changes that.
+swims. That is what this chapter adds to the game. They still pass
+through it, and the next chapter changes that.
 
 `fn enemy -> Enemy.stepped(enemy, narwhal)` is a **lambda**, a function
 with no name, written at the place it is used. It has three parts.
 
 - `fn` starts it, as it starts every function.
-- `enemy` is its parameter. `Iter.map` calls the lambda once for each
-  crab, and `enemy` is the name of that crab.
+- `enemy` is the name of its input. `Iter.map` calls the lambda once for
+  each crab, and `enemy` names that crab.
 - After the `->` comes its body. What the body makes is what the lambda
   hands back, here the crab after `stepped`.
 
-The lambda is written inside `advanced`, where `narwhal` is a parameter,
+The lambda is written inside `advanced`, where `narwhal` is an input,
 so the lambda can use `narwhal`. `Iter.map` hands the lambda a crab, and
 the lambda hands `stepped` that crab and the narwhal. A function with a
 name is written on its own, outside `advanced`, and sees only its own
-parameters, so it could not do this.
+inputs, so it could not do this.
 
 Nothing is written after `enemy`: no colon and no type. A lambda's
-parameter takes its type from where the lambda is passed. `Iter.map` is
+input takes its type from where the lambda is passed. `Iter.map` is
 going through a list of `Enemy` values, so `enemy` is an `Enemy`. Hold the
 pointer over `fn` in the lambda, and the box shows `enemy` with its type.
 
@@ -2485,10 +2525,9 @@ the picture.
    as the narwhal swims. Put back `1.2`.
 2. In `step`, change `Game.advanced(game, narwhal)` to
    `Game.advanced(game, Narwhal.new())`. The crabs walk to the middle,
-   where a new narwhal starts, wherever you swim: the lambda hands each
-   crab the narwhal `advanced` was given. Change it back.
+   where a new narwhal starts, wherever you swim. Change it back.
 3. Change both `enemy`s in the lambda to `crab`. The program works as
-   before. A lambda's parameter names are its own, as a function's are.
+   before. A lambda's input names are its own, as a function's are.
 4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
@@ -2991,9 +3030,52 @@ end
 
 ## Lambdas that draw
 
+Each of the narwhal body's eleven points adds its curl by hand, as in
+`(8, 6.5 + curl(8, pull))`. A lambda can add it once. In `narwhal.nomi`,
+change `body` to this:
+
+```nomi
+fn body(tick: Int) -> Picture
+    pull = swing(tick) / 5
+
+    // The body at rest. Each point is then pulled by the curl at its place.
+    still: List<(Float, Float)> = [
+        (11,    0),
+        (8,     6.5),
+        (1,     9.5),
+        (-8,    8.5),
+        (-16,   5.5),
+        (-23,   3.5),
+        (-23.5, 1),
+        (-17,   -2.5),
+        (-8,    -7),
+        (1,     -9),
+        (8,     -6.5),
+    ]
+
+    still
+    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.to_list()
+    |> picture.curve()
+    |> picture.fill(.Rgb((125, 170, 230)))
+end
+```
+
+- `still` holds the body's points at rest. Values held together in
+  parentheses, as these points are, make a **tuple**.
+- `List<(Float, Float)>` says each tuple holds two `Float`s. Without it,
+  `11` would be an `Int`.
+- The lambda's input, `(x, y)`, names the two numbers of a point. It
+  hands back the point pulled by the curl, using `pull` from `body`, so
+  the curl is written once, not eleven times.
+- `Iter.map` hands on an `Iter`, and `Iter.to_list()` makes a list of it,
+  as `[..Iter.map(...)]` does. It fits at the end of a pipeline, and
+  `picture.curve` takes a list.
+
 The crab's eight legs, two arms and two eye stalks are twelve calls of
 `leg`, each with four numbers and the same `color`. Here is the crab on
-its own, drawn large, with lambdas making its legs and claws. Press **Run**.
+its own, drawn large, with lambdas making its legs and claws. Press
+**Run**.
 
 ```nomi-run
 import
@@ -3137,55 +3219,15 @@ Restore
 Restore
 -->
 
-- Values held together in parentheses, as the points of `picture.curve`
-  are, make a **tuple**. Each tuple in `limbs` is one leg, arm or eye
-  stalk: where it starts, and how far it reaches.
-- `List<(Float, Float, Float, Float)>` says each tuple holds four
-  `Float`s. Without it, `-7` would be an `Int`. The `.0` in `-12.0` does
-  the same for the claws.
-- The legs' lambda takes a tuple, and its parameter, `(x, y, across, up)`,
-  names the four numbers.
-- Its body is on the lines below the `->`, so it ends with `end`.
-- The body uses `color`, `crab`'s parameter, from around the lambda.
-- `Iter.map` hands on an `Iter`, and `Iter.to_list()` makes a list of
-  it, as `[..Iter.map(...)]` does. It fits at the end of a pipeline, and
-  `picture.group` takes a list.
+- Each tuple in `limbs` holds four `Float`s: where a leg, arm or eye
+  stalk starts, and how far it reaches. The `.0` in `-12.0` makes the
+  claws' numbers `Float`s too.
+- The legs' lambda body is on the lines below the `->`, so it ends with
+  `end`.
+- The body uses `color`, `crab`'s input, from around the lambda.
 
 In `enemies.nomi`, change `crab` to the one above, and delete `leg` and
 `claw`, which nothing calls now.
-
-Each of the narwhal body's eleven points adds its curl by hand, as in
-`(8, 6.5 + curl(8, pull))`. In `narwhal.nomi`, change `body` to this:
-
-```nomi
-fn body(tick: Int) -> Picture
-    pull = swing(tick) / 5
-
-    // The body at rest. Each point is then pulled by the curl at its place.
-    still: List<(Float, Float)> = [
-        (11,    0),
-        (8,     6.5),
-        (1,     9.5),
-        (-8,    8.5),
-        (-16,   5.5),
-        (-23,   3.5),
-        (-23.5, 1),
-        (-17,   -2.5),
-        (-8,    -7),
-        (1,     -9),
-        (8,     -6.5),
-    ]
-
-    still
-    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
-    |> Iter.to_list()
-    |> picture.curve()
-    |> picture.fill(.Rgb((125, 170, 230)))
-end
-```
-
-The lambda hands back each point pulled by the curl, using `pull` from
-`body`. The curl is written once, not eleven times.
 
 <!-- edit here -->
 
@@ -3812,9 +3854,6 @@ struct Place
 end
 ```
 
-This lambda holds its whole rule. It is one short line and used once, so
-it needs no name.
-
 ### Crabs that warn
 
 `warning` is written, and nothing calls it. It draws a crab red when it
@@ -3906,7 +3945,7 @@ Restore
 -->
 
 ```nomi-hint
-draw_crabs needs the narwhal: give it a second parameter, narwhal: Place. In main, hand it narwhal.
+draw_crabs needs the narwhal: give it a second input, narwhal: Place. In main, hand it narwhal.
 ```
 
 ```nomi-hint
@@ -3990,24 +4029,19 @@ Oval{width: 18.0, height: 10.0, fill: Some(Paint{red: 255, green: 165, blue: 0})
 Restore
 -->
 
-This lambda is in a function that draws. A lambda fits anywhere a
-function needs a name from around it.
-
 ## What you learned
 
 - A **lambda** is a function with no name, written at the place it is
   used: `fn enemy -> Enemy.stepped(enemy, narwhal)`.
-- `fn` starts it, its parameters come next, and after the `->` comes its
+- `fn` starts it, its inputs come next, and after the `->` comes its
   body, which makes what it hands back. A body on several lines ends with
   `end`.
-- A lambda's parameter takes its type from where the lambda is passed, so
-  nothing is written after its name. A tuple parameter, such as `(x, y)`,
+- A lambda's input takes its type from where the lambda is passed, so
+  nothing is written after its name. A tuple input, such as `(x, y)`,
   names each part.
-- A lambda can use the names around it, such as a parameter of the
+- A lambda can use the names around it, such as an input of the
   function it is written in. That is how it hands `Iter.map`'s item and a
   nearby value to a function that needs both.
-- A named function is the usual choice. A lambda is for a short rule used
-  once, or one that needs a name from the place it is used.
 
 Next: [Keeping some](/book/keeping-some/), where a crab that reaches the
 narwhal bites and is gone, by keeping some of a list.

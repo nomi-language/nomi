@@ -4,10 +4,10 @@ description: "Learn Programming with Nomi, chapter 12: write tests, small checks
 ---
 
 So far you have checked a function by looking at the picture, or by
-printing a value with `dbg` and reading it. That is how you checked the
-narwhal and the crab. In this chapter you write the check down in the
-program, and the computer runs it for you every time. Such a check is
-called a **test**.
+printing a value with `dbg` and reading it. In this chapter you write the
+check down in the program, and the computer runs it for you every time.
+Such a check is called a **test**. Nothing on the screen changes in this
+chapter.
 
 ## A first test
 
@@ -75,15 +75,15 @@ passes only if every answer is `True`.
 - `assert not heading_right?(200)` says that at tick 200 it must not be.
 - `assert across(0) == -100` says that at tick 0 it must be at -100.
 
-A test does not change what the program does. It only says what you
-expect, in a form the computer can check.
+A test changes nothing the program does. It says what you expect, in a
+form the computer can check.
 
 ## Change it
 
 The program below adds `swing` from [chapter 10](/book/decisions/),
 `safe?` and `blinking?` from [chapter 11](/book/and-or-not/), and five
 tests. `swing` is a good function to test: its answer is a number you
-know at four moments, and it repeats every 40 ticks. The last test checks
+know at four moments. The last test checks
 a "never". At tick 360 the remainder says blink, but the crab is out, so
 `assert not blinking?(360)`.
 
@@ -195,9 +195,8 @@ right: one tick is too quick to see. The test looked at the edge.
 
 ## Predict it
 
-An `assert` passes exactly when its question is `True`. This program
-prints the answers to three questions. Decide which of them would pass as
-an `assert`, then press **Show me**.
+This program prints the answers to three questions. Decide which of them
+would pass as an `assert`, then press **Show me**.
 
 ```nomi-run predict
 fn main()
@@ -241,8 +240,9 @@ the middle.
 
 ## Your turn
 
-These two tasks are checked by tests, not by a picture. Press **Check**
-to run them.
+These two are checked by tests, not by a picture. Press **Check** to run
+them. A line that starts with `//` is a **comment**, a note the computer
+skips.
 
 ### A tail that snaps back
 
@@ -260,7 +260,7 @@ fn swing(tick: Int) -> Float
     end
 end
 
-// The checks below run when you press Check. You don't need to change them.
+// The tests below run when you press Check. You don't need to change them.
 test "the tail starts all the way to one side"
     assert swing(0) == -10
 end
@@ -294,7 +294,7 @@ fn swing(tick: Int) -> Float
     end
 end
 
-// The checks below run when you press Check. You don't need to change them.
+// The tests below run when you press Check. You don't need to change them.
 test "the tail starts all the way to one side"
     assert swing(0) == -10
 end
@@ -311,9 +311,8 @@ end
 
 ### A test that is wrong
 
-A test is written by a person, so a test can be wrong too. In this program
-`heading_right?` is right: the narwhal heads right for the first 200 ticks
-of each lap. One of the three tests says something else. Press **Check**,
+A test can be wrong too. In this program `heading_right?` is right: the
+narwhal heads right for the first 200 ticks of each lap. One of the three tests says something else. Press **Check**,
 read which test fails, and fix that test.
 
 ```nomi-run lesson
@@ -383,5 +382,6 @@ end
 - A test can be wrong too. When one fails, decide which is mistaken, the
   code or the test.
 
-Next: [A thing with parts](/book/a-thing-with-parts/), where the narwhal
-gets a place and a speed of its own, and the game begins.
+Next: [A thing with parts](/book/a-thing-with-parts/), where the game
+begins in a new scene, seen from above. It keeps the narwhal, `swing`,
+`blinking?` and their tests, and the narwhal gets a place and a size.

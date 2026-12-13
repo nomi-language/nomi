@@ -17,6 +17,7 @@ import {
   stageOf,
   usesTree,
 } from "./highlight.mjs";
+import { playerShell } from "./sound-player.mjs";
 
 function textContent(node) {
   if (!node) return "";
@@ -320,18 +321,31 @@ function holdAnswer(parent, index) {
 // (doctest's SoundsHeading) and the sounds it started, one per line, which
 // the doctest compares and the page leaves out. A program that reads its
 // input ends the section with a line that reads INPUT_HEADING (doctest's
-// InputHeading). splitFrame answers the output before the section, the
-// first frame's text, or null for a block that draws nothing, the later
-// frame's text, or null for none, and whether the program reads its input.
-// No frame holds the sounds or that line.
+// InputHeading). A block whose program hands the page one sound and draws
+// nothing records instead a sound section, after a line that reads
+// SOUND_HEADING (doctest's SoundHeading): the sound's length, a line that
+// reads `seconds: 0.2`, and its voices, which the page leaves out, since
+// the build stages the voices the program hands over (prehighlight.mjs).
+// splitFrame answers the output before the section, the first frame's
+// text, or null for a block that draws nothing, the later frame's text, or
+// null for none, whether the program reads its input, and the sound's
+// length in seconds, or null for a block that hands over no sound. No
+// frame holds the sounds or that line.
 const FRAME_HEADING = "first frame:";
 const LATER_FRAME_HEADING = "later frame:";
 const SOUNDS_HEADING = "sounds:";
 const INPUT_HEADING = "reads input";
+const SOUND_HEADING = "sound:";
+const SECONDS = /^seconds: (\S+)$/;
 function splitFrame(text) {
   const lines = text.split("\n");
+  const sound = lines.lastIndexOf(SOUND_HEADING);
+  if (sound >= 0) {
+    const seconds = Number(SECONDS.exec(lines[sound + 1] ?? "")?.[1]);
+    return { output: lines.slice(0, sound).join("\n"), frame: null, later: null, readsInput: false, seconds: Number.isFinite(seconds) ? seconds : 0 };
+  }
   const at = lines.lastIndexOf(FRAME_HEADING);
-  if (at < 0) return { output: text, frame: null, later: null, readsInput: false };
+  if (at < 0) return { output: text, frame: null, later: null, readsInput: false, seconds: null };
   let section = lines.slice(at + 1);
   const readsInput = section.at(-1) === INPUT_HEADING;
   if (readsInput) section = section.slice(0, -1);
@@ -343,6 +357,7 @@ function splitFrame(text) {
     frame: (cut < 0 ? section : section.slice(0, cut)).join("\n"),
     later: cut < 0 ? null : section.slice(cut + 1).join("\n"),
     readsInput,
+    seconds: null,
   };
 }
 
@@ -359,13 +374,15 @@ const text = (value) => ({ type: "text", value });
 // text with every other line hidden (shownFile), since the editor reads
 // its source from there; and the output panel, with the block's picture
 // (a goal lesson's two) and its grid, an animation's time control, a
-// game's picture with no grid and its control's button alone, and its recorded
+// game's picture with no grid and its control's button alone, a sound
+// block's player (sound-player.mjs's playerShell, for a sound of seconds,
+// the length its record names), and its recorded
 // output, or a predict block's question in their place. A lesson (lesson, lessonAfter's, or null) whose
 // bar will offer buttons is marked is-lesson, and tour.css keeps the bar's
 // room under it. The block's data attributes and its frame move from pre
 // to the view, which the editor reads them from. With no script the
 // reader sees the open file and the other files' names.
-function staticView(pre, code, sections, record, frame, lesson) {
+function staticView(pre, code, sections, record, frame, lesson, seconds = null) {
   const goal = lesson?.goal ?? null;
   const { className, ...data } = pre.properties;
   // The view's labels are the editor's, which the site's search never
@@ -436,7 +453,8 @@ function staticView(pre, code, sections, record, frame, lesson) {
   // A picture whose program runs on has a time control, an animation's
   // under its canvas and a moving goal lesson's under the two pictures.
   const pictures =
-    frame === null ? []
+    seconds !== null ? [playerShell(seconds)]
+    : frame === null ? []
     : goal != null ? [
         element("div", { className: "nomi-goal-pair" }, [stage(GOAL_LABEL, goal, false, false), stage(YOURS_LABEL, frame)]),
         ...(lesson.later != null ? [control(frame)] : []),
@@ -468,13 +486,14 @@ function staticView(pre, code, sections, record, frame, lesson) {
   const view = (s) => (s ? [element("span", { hidden: true }, [text(s)])] : []);
   const shown = shownFile(sections, first);
   code.children = [...view(shown.before), text(shown.text), ...view(shown.after)];
-  // A frame block's pre stays marked too, and so does one that draws:
-  // prehighlight.mjs mutes the frame of the file it shows, and stages the
-  // image of a program that draws.
+  // A frame block's pre stays marked too, and so does one that draws or
+  // sounds: prehighlight.mjs mutes the frame of the file it shows, stages
+  // the image of a program that draws, and the voices of one that sounds.
   pre.properties = {
     className: "nomi-tour nomi-code-nomi",
     ...(data.dataNomiFramed ? { dataNomiFramed: "1" } : {}),
     ...(data.dataNomiDraws ? { dataNomiDraws: "1" } : {}),
+    ...(data.dataNomiSound ? { dataNomiSound: data.dataNomiSound } : {}),
   };
 
   let nav = [];
@@ -745,13 +764,14 @@ export default function rehypeShiki() {
               // view (staticView), built once the page's blocks are read.
               const sections = fileSections(textContent(code).replace(/\n+$/, ""));
               if (sections && sections.files.length > 1) {
-                const { output, frame, later, readsInput } = words.includes("no-run")
-                  ? { output: null, frame: null, later: null, readsInput: false }
+                const { output, frame, later, readsInput, seconds } = words.includes("no-run")
+                  ? { output: null, frame: null, later: null, readsInput: false, seconds: null }
                   : splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";
                 if (readsInput) props.dataNomiReadsInput = "1";
-                views.push({ parent: node, index: i, pre: child, code, sections, output, frame });
+                if (seconds !== null) props.dataNomiSound = String(seconds);
+                views.push({ parent: node, index: i, pre: child, code, sections, output, frame, seconds });
                 if (words.includes("predict")) holdAnswer(node, i);
                 continue;
               }
@@ -765,11 +785,15 @@ export default function rehypeShiki() {
               // picture before any run, an animation, one whose record
               // holds a later frame, carries data-nomi-animates, and a
               // program that reads its input carries data-nomi-reads-input.
+              // A block whose program hands over a sound carries
+              // data-nomi-sound, the sound's length in seconds, and gets a
+              // sound player in place of a picture (sound-player.mjs).
               if (!words.includes("no-run")) {
-                const { output, frame, later, readsInput } = splitFrame(recordedOutput(node, i) ?? "");
+                const { output, frame, later, readsInput, seconds } = splitFrame(recordedOutput(node, i) ?? "");
                 if (frame !== null) props.dataNomiDraws = "1";
                 if (later !== null) props.dataNomiAnimates = "1";
                 if (readsInput) props.dataNomiReadsInput = "1";
+                if (seconds !== null) props.dataNomiSound = String(seconds);
                 recorded.push({ pre: child, text: output, frame });
               }
               if (words.includes("predict")) holdAnswer(node, i);
@@ -784,9 +808,9 @@ export default function rehypeShiki() {
     for (const edit of edits) {
       edit.parent.children[edit.index] = await highlight(edit.code, SHIKI_LANGS[edit.fence]);
     }
-    for (const { parent, index, pre, code, sections, output, frame } of views) {
+    for (const { parent, index, pre, code, sections, output, frame, seconds } of views) {
       const lesson = pre.properties.dataNomiLesson === "1" ? lessonAfter(parent, index) : null;
-      parent.children[index] = staticView(pre, code, sections, output, frame, lesson);
+      parent.children[index] = staticView(pre, code, sections, output, frame, lesson, seconds);
     }
     for (const { pre, text, frame } of recorded) {
       pre.children.push({

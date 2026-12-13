@@ -1,6 +1,9 @@
 package stdcanvas
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Compare names the first way a picture differs from its goal: a frame
 // that is the goal's steps matches, and each pair below differs in one way
@@ -34,6 +37,14 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		return "Curve{points: " + points + ", fill: " + fill + ", outline: None}\n"
 	}
 	const square = "[(0.0, 0.0), (40.0, 0.0), (40.0, 30.0), (0.0, 30.0)]"
+	// text is a text step with one of its styling fields written in place
+	// of its default.
+	text := func(field, value string) string {
+		style := map[string]string{"size": "24.0", "face": "Sans", "weight": "Regular", "italic?": "False", "anchor": "Center"}
+		style[field] = value
+		return `Text{words: "Wave 1", size: ` + style["size"] + ", face: " + style["face"] + ", weight: " + style["weight"] +
+			", italic?: " + style["italic?"] + ", anchor: " + style["anchor"] + ", fill: " + black + ", outline: None}\n"
+	}
 	const (
 		stage = "Stage{width: 400, height: 300}\n"
 		wide  = "Stage{width: 800, height: 300}\n"
@@ -102,6 +113,16 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 		// A shape with nothing inside is another color than a filled one.
 		{"a ring for a disc", circle("10.0"), "Circle{radius: 10.0, fill: None, outline: None}\n", false, DifferentColor},
 		{"an empty oval", oval("40.0", "20.0", none), oval("40.0", "20.0", none), true, ""},
+		// Words are sized by their size, and each of their other styling
+		// fields has a sentence of its own.
+		{"the same words", text("size", "24.0"), text("size", "24.0"), true, ""},
+		{"bigger words", text("size", "48.0"), text("size", "24.0"), false, DifferentSize},
+		{"words grown to their size", text("size", "48.0"), scaled("2.0", text("size", "24.0")), false, ""},
+		{"words in a serif face", text("face", "Serif"), text("face", "Sans"), false, DifferentFace},
+		{"bold words", text("weight", "Bold"), text("weight", "Regular"), false, DifferentWeight},
+		{"slanted words", text("italic?", "True"), text("italic?", "False"), false, DifferentSlant},
+		{"words anchored left", text("anchor", "Left"), text("anchor", "Center"), false, DifferentAnchor},
+		{"other words", text("size", "24.0"), strings.Replace(text("size", "24.0"), "Wave 1", "Wave 2", 1), false, ""},
 	} {
 		goal, err := ParseFrame(stage + c.goal)
 		if err != nil {
@@ -131,13 +152,13 @@ func TestCompare_NamesTheFirstDifference(t *testing.T) {
 // reported as differing later.
 func TestCompareSeen_ComparesTheLaterFrameWhenTheGoalMoves(t *testing.T) {
 	frame := func(x string) *Frame {
-		f, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: " + x + ", y: 0.0}\nText{words: \"🌞\", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n")
+		f, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: " + x + ", y: 0.0}\nText{words: \"🌞\", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return &f
 	}
-	turned, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: -140.0, y: 0.0}\nTurn{degrees: 90.0}\nText{words: \"🌞\", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n")
+	turned, err := ParseFrame("Stage{width: 400, height: 300}\nSave\nMove{x: -140.0, y: 0.0}\nTurn{degrees: 90.0}\nText{words: \"🌞\", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}\nRestore\n")
 	if err != nil {
 		t.Fatal(err)
 	}

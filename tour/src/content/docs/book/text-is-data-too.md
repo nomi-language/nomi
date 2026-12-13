@@ -911,7 +911,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1031,7 +1031,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -6115,9 +6115,8 @@ end
 
 ## Programs that print
 
-Every program so far has drawn a picture or used `dbg`. A program can
-also print lines of text, with no picture. Most programs work this way.
-This one has `time` from your game, and prints a scoreboard.
+A program can also print lines of text, with no picture. This one has
+`time` from your game, and prints a scoreboard.
 
 ```nomi-run
 import std::io
@@ -6160,7 +6159,7 @@ LINUS....104   0:09
 - `io.print` prints a value on a line of its own, and nothing else. `dbg`
   is for you while you work on a program. `io.print` is for whoever uses
   it.
-- `line` tidies the name in a pipeline. `String.trim` takes away the
+- `line` cleans up the name in a pipeline. `String.trim` takes away the
   spaces at both ends, `String.uppercase` makes capitals, and
   `String.pad_end` adds dots to the end until the name is 8 wide. A
   pipeline carries a text the way it carries a list.
@@ -6172,7 +6171,8 @@ the numbers end in one column.
 
 ## Text and lists
 
-`String` has functions that go between a text and a list.
+`String` has functions that go between a text and a list. Chapter 30
+reads a file with them.
 
 ```nomi-run
 fn main()
@@ -6295,7 +6295,7 @@ fn title(name: String) -> String
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a tidy name"
+test "a name typed neatly"
     assert title("tusk") == "Tusk the narwhal"
 end
 
@@ -6318,16 +6318,16 @@ Trim the name before it is capitalized: a pipeline with String.trim() and then S
 
 ```nomi-solution
 fn title(name: String) -> String
-    tidy =
+    clean =
         name
         |> String.trim()
         |> String.capitalize()
 
-    "${tidy} the narwhal"
+    "${clean} the narwhal"
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "a tidy name"
+test "a name typed neatly"
     assert title("tusk") == "Tusk the narwhal"
 end
 
@@ -6394,6 +6394,9 @@ end
 
 ## What you learned
 
+The game gained a clock, a coin by the sand dollars, and a card that
+says how long you lasted.
+
 - Text is a value. A function can build a `String` from other values, or
   hand back a new one made from a text, which does not change.
 - A value, a call or another text can go in a `${}`.
@@ -6406,7 +6409,6 @@ end
 - `String.trim` takes away the spaces at both ends.
 - `String.words` cuts a text into a list of words, and `String.join`
   makes one text from a list.
-- A text goes through a pipeline the way a list does.
 - `io.print` prints a line of text. A program can print without drawing.
 
 Next: [A table](/book/a-table/), where the game over card shows the best

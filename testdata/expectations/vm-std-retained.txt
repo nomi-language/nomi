@@ -655,6 +655,11 @@ picture.nomi:outline	ran
 picture.nomi:oval	ran
 picture.nomi:paint	ran
 picture.nomi:picture.outline default 3	ran
+picture.nomi:picture.text default 2	ran
+picture.nomi:picture.text default 3	ran
+picture.nomi:picture.text default 4	ran
+picture.nomi:picture.text default 5	ran
+picture.nomi:picture.text default 6	ran
 picture.nomi:picture.turn default 3	ran
 picture.nomi:placed	ran
 picture.nomi:polygon	ran

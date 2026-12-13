@@ -145,9 +145,9 @@ const ClassConnect = "connect"
 const ClassListen = "listen"
 
 // ClassDisplay is the effect class of a function that draws a frame on a
-// screen, says what sounds on it or waits for its next tick: std/canvas's
-// `show`, `sounding` and `next_input`. Only a js/wasm module, run in a
-// browser, has it.
+// screen, says what sounds on it, waits for its next tick or hands it one
+// sound: std/canvas's `show`, `sounding` and `next_input`, and std/sound's
+// `play`. Only a js/wasm module, run in a browser, has it.
 const ClassDisplay = "display"
 
 // Classes is the effect class of every host function that has one, by
@@ -401,10 +401,11 @@ func Funcs() []Binding {
 		{Name: "String.lowercase_in", Fn: stdstrings.HostLowercaseIn, Pure: true},
 		{Name: "String.uppercase_in", Fn: stdstrings.HostUppercaseIn, Pure: true},
 		{Name: "strings.join_list_raw", Fn: stdformat.HostJoinList, Pure: true},
-		// A frame drawn on the display the machine's host gave it, and what
-		// sounds on it.
+		// A frame drawn on the display the machine's host gave it, what
+		// sounds on it, and a sound handed to it alone.
 		{Name: "canvas/host.present", Fn: stdcanvas.Present, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 		{Name: "canvas/host.sounding", Fn: stdcanvas.Sounding, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
+		{Name: stdcanvas.PlayCrossing, Fn: stdcanvas.Play, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 	}
 }
 

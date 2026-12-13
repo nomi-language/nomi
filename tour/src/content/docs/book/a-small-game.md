@@ -355,8 +355,6 @@ Restore
 
 ## A narwhal you steer
 
-The chapter has two parts. In the first, your keys steer the narwhal.
-
 ### What the input holds
 
 Each tick, `canvas.run` hands `step` an `input`: what the player is doing
@@ -618,7 +616,7 @@ reads `Set[ArrowRight]`. Let go, and it reads `Set[]`, a set with nothing
 in it. The narwhal still swims on its own, because nothing else reads the
 keys yet. Press Escape to give the keys back to the page.
 
-One part of `input` is `keys`, the keys held down right now. A key's name
+One field of `input` is `keys`, the keys held down right now. A key's name
 is written with a dot in front, as a color's is: `.ArrowLeft`, `.Space`,
 and `.W` for the W key. Their type is `Key`.
 
@@ -641,8 +639,7 @@ import
 end
 ```
 
-Then add `down?` below `Drift`. It asks one question: is this key held
-down?
+Then add `down?` below `Drift`. It asks whether a key is held down:
 
 ```nomi
 fn down?(input: Input, key: Key) -> Bool
@@ -681,7 +678,7 @@ struct Drift
 end
 ```
 
-In `Narwhal`, add a `speed` part, and change `new` so the narwhal starts
+In `Narwhal`, add a `speed` field, and change `new` so the narwhal starts
 still, with a speed of 2.5:
 
 ```nomi
@@ -748,7 +745,8 @@ arrow moves the narwhal 2.5 right in one tick, and W moves it 2.5 up. A
 test cannot press
 a key, so it makes the input itself. `canvas.idle` is the input with
 nothing held, and `{..canvas.idle, keys: [.ArrowRight]}` is a copy of it
-that holds the right arrow.
+that holds the right arrow. Square brackets here make a set, because
+`keys` is one.
 
 ```nomi
 test "a held arrow or letter key moves the narwhal its speed that way"
@@ -1018,9 +1016,9 @@ end
 Press **Play**, click the picture, and steer with the arrows or with W, A,
 S and D. The narwhal swims while you hold a key and stops when you let go.
 
-No formula of the tick could say where this narwhal is. The program cannot
-know ahead of time what you will press, so it remembers where the narwhal
-was and asks what you hold now. That is what a state is for.
+No formula of the tick could say where this narwhal is, since the program
+cannot know what you will press. So it remembers where the narwhal was
+and asks what you hold now. That is what a state is for.
 
 ### Walls, and a tail at rest
 
@@ -1727,18 +1725,16 @@ and the left arrow it is -1, not -2: `or` asks whether either key is
 held. Each number has a point, as in `1.0`, because `axis` hands back a
 `Float`.
 
-The first lesson below has tests that make their inputs the same way.
-
 ## A sand dollar to catch
 
-The second part puts a sand dollar on the sea floor and counts the ones
-the narwhal gathers. Go on with your program, the narwhal you steer.
+Go on with your program, the narwhal you steer. Now it gathers sand
+dollars from the sea floor, and the game counts them.
 
-### A state with three parts
+### A state with three fields
 
-The state is now a `Game`, a new struct with three parts: the narwhal,
+The state is now a `Game`, a new struct with three fields: the narwhal,
 the place of the sand dollar, and how many sand dollars the narwhal has
-gathered. A part of a struct can be another struct: `game.narwhal` is a
+gathered. A field can hold another struct: `game.narwhal` is a
 `Narwhal`, and `game.narwhal.place.x` is its `x`.
 
 Change the top of `main.nomi` to this. `Place` joins the import for the
@@ -1793,8 +1789,11 @@ fn step(game: Game, input: Input) -> Game
 end
 ```
 
-`scene` draws the sand dollar between the floor and the narwhal. Change
-it, and add `draw_sand_dollar` at the end of the file:
+`scene` draws the sand dollar between the floor and the narwhal. Here a
+sand dollar is only a `Place`. Chapter 14 put a function that works on one
+type inside that type, but `draw_sand_dollar` draws a sand dollar, not any
+place, so it stays a plain function. Change `scene`, and add
+`draw_sand_dollar` at the end of the file:
 
 ```nomi
 fn scene(game: Game) -> Picture
@@ -2121,14 +2120,12 @@ end
 Press **Play**, click the picture, and swim to the sand dollar. Nothing
 happens when you get there yet.
 
-### What happens each tick
+### Gathering it
 
 `gathered` takes the game and the narwhal after its move. When the sand
 dollar is in reach, it hands back the game with a new sand dollar and one
-more gathered, and otherwise the game as it was. It goes in the body of
-`Game`, as `draw` is in the body of `Narwhal` since
-[chapter 14](/book/more-than-one-file/#a-function-that-belongs-to-a-type), so a call to it is
-`Game.gathered`. Add it to `Game`:
+more gathered, and otherwise the game as it was. It goes inside `Game`,
+so a call to it is `Game.gathered`. Add it to `Game`:
 
 ```nomi
 struct Game
@@ -3131,7 +3128,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 -->
@@ -3183,7 +3180,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 3", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 3", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 -->
@@ -3194,13 +3191,14 @@ Restore
   doing at that tick.
 - `input.keys` is a **set** of the keys held down, and `Set.contains?`
   asks whether a key is in it.
-- A program that reads its input does not do the same thing every time,
-  so it needs a state.
-- A struct can have structs as parts. One state can hold a narwhal, a sand
-  dollar and a count.
+- A struct's fields can hold structs. One state can hold a narwhal, a
+  sand dollar and a count.
 - `canvas.idle` is an input with nothing held. A changed copy of it lets
   a test check what a key does.
 - `${...}` inside a string stands for the value between the braces.
+
+The game now has a narwhal you steer, a sand dollar to gather and a
+count of the ones you have.
 
 Next: [Change the game](/book/change-the-game/), the chapter that ends
 Part 2.

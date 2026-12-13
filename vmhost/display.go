@@ -11,7 +11,7 @@ import (
 // Display is a screen a program draws on through std::canvas: Present
 // shows a frame, Sounding is told what sounds now, and NextInput waits for
 // the next tick and answers the input then, or false once the screen has
-// closed.
+// closed. Play is handed the one sound std::sound's `play` hands over.
 type Display = stdcanvas.Display
 
 // DisplayFrame is what one `canvas.show` hands a Display, its stage and
@@ -23,21 +23,23 @@ type (
 )
 
 // DisplayPlaying is a sound one `canvas.sounding` hands a Display, the tick
-// it began at and its voices, DisplayVoice one voice, its times in
-// seconds, and DisplayGain one point of a voice's loudness curve.
+// it began at and its voices, DisplayPlayed the sound `sound.play` hands
+// it, its length in seconds and its voices, DisplayVoice one voice, its
+// times in seconds, and DisplayGain one point of a voice's loudness curve.
 type (
 	DisplayPlaying = stdcanvas.Playing
+	DisplayPlayed  = stdcanvas.Played
 	DisplayVoice   = stdcanvas.Voice
 	DisplayGain    = stdcanvas.Gain
 )
 
-// DisplayInput is std::canvas's `Input`: the keys held and the pointer at
-// one tick.
+// DisplayInput is std::canvas's `Input`: the keys held and pressed and the
+// pointer at one tick.
 type DisplayInput = stdcanvas.Input
 
 // RecordingDisplay is a Display for tests: it answers a script of inputs,
-// one per tick, then reports closed, and keeps every frame presented and
-// what the program said sounds last.
+// one per tick, then reports closed, and keeps every frame presented, what
+// the program said sounds last and the sound it handed over alone last.
 type RecordingDisplay = stdcanvas.Recording
 
 // NewRecordingDisplay is a RecordingDisplay over script.
@@ -50,6 +52,25 @@ func NewRecordingDisplay(script ...DisplayInput) *RecordingDisplay {
 // `canvas.next_input` stop the program.
 func WithDisplay(d Display) Option {
 	return func(c *config) { c.display = d }
+}
+
+// Presents answers what the program's main hands its screen, from the
+// crossings of the display class it reaches (ClassUses): draws, when it
+// reaches one of std::canvas's, which show a frame, say what sounds at a
+// tick or wait for a tick's input, and sound, when it reaches std::sound's
+// `play`, which hands the screen one sound alone. A program that reaches
+// neither answers false twice.
+func (p *Program) Presents() (draws, sound bool) {
+	for _, u := range p.ClassUses(false) {
+		switch {
+		case u.Class != ClassDisplay:
+		case u.Crossing == stdcanvas.PlayCrossing:
+			sound = true
+		default:
+			draws = true
+		}
+	}
+	return draws, sound
 }
 
 // ReadsInput reports whether the program reads the input its screen gives

@@ -1042,14 +1042,14 @@ Save
 Move{x: -140.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Hearts: 5", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Hearts: 5", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1459,14 +1459,14 @@ Save
 Move{x: -140.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Hearts: 5", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Hearts: 5", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1524,16 +1524,13 @@ Then add `arriving` inside `struct Enemy`, above `stepped`:
   worked out the way `gathered` places the next sand dollar. `up` is a
   spot along a side.
 
-Here is where three crabs start:
+Here is where two crabs start:
 
 - **Crab 1.** The remainder of 1 by 4 is 1: the right edge. 1 times 89 is
   89, less 150 is -61, so it starts at x 215, y -61, a little below the
   middle.
 - **Crab 2.** The remainder of 2 by 4 is 2: the bottom. 2 times 137 is
   274, less 200 is 74, so it starts at x 74, y -165, right of the middle.
-- **Crab 5.** The remainder of 5 by 4 is 1: the right edge again. 5 times
-  89 is 445, and its remainder by 300 is 145, less 150 is -5. It starts at
-  x 215, y -5, 56 above crab 1.
 
 Multiplying by 137 and 89 moves each crab a long way along its edge from
 the last one on that edge, so they do not arrive in a line.
@@ -1553,9 +1550,10 @@ list of crabs to this:
 
 A test at the end of `enemies.nomi` pins down why the 15 is there: every
 crab starts out of sight. `0..=19` is the numbers 0 to 19, five for each
-edge, and the next section says more about it. `Float.abs` drops a
-number's minus sign, so the test asks whether a crab is past a side or
-past the top or bottom.
+edge, and the next section says more about it. `Iter.all_match?`, from
+chapter 21's "Change it", asks whether every place is outside.
+`Float.abs` drops a number's minus sign, so the lambda asks whether a crab
+is past a side or past the top or bottom.
 
 ```nomi
 test "every arriving enemy starts outside the arena"
@@ -2916,7 +2914,7 @@ fn fresh() -> Game
 end
 ```
 
-In `played`, the game goes through two new stages before the crabs
+In `played`, the game goes through two new steps before the crabs
 advance. Change the comment above `played`, and the line of `moved`:
 
 ```nomi
@@ -3585,7 +3583,8 @@ end
 Press **Play** and leave the keys alone. For a second the arena is
 empty. Then a crab walks in from the right, one from below, one from the
 left and one from the top, and they keep coming. Nobody typed them.
-`arriving` says where crab `n` starts, and the tick count says when.
+`arriving` says where crab `n` starts, and the tick count says when. The
+game now sends crabs forever, from every side.
 
 ## Hearts from a range
 
@@ -3633,12 +3632,12 @@ end
 ```
 
 A test at the end of `main.nomi` pins down that `hearts` draws one heart
-for each point of health, and none for 0. `picture.steps` turns a
-picture into the list of steps a screen follows to draw it: each move
-and each shape, in order. A shape's step says what it is, such as
-`.Circle` or `.Polygon`. Each heart has one triangle, so the test counts
-the polygons. `step is .Polygon{..}` asks whether a step is one, whatever
-its points and color.
+for each point of health, and none for 0. It uses two things
+[chapter 23](/book/one-of-several-kinds/) explains, so take its lines as
+they are for now. `picture.steps` lists the moves and shapes a picture is
+drawn from, and `step is .Polygon{..}` asks whether one is a triangle,
+whatever its points and color. Each heart has one triangle, so the test
+counts them.
 
 ```nomi
 test "the hearts are as many as the health"
@@ -4318,7 +4317,7 @@ end
 ```
 
 Press **Play**. Five red hearts sit at the top left, and each bite takes
-one away.
+one away. The game now draws its hearts as hearts.
 
 ## Change it
 
@@ -5040,13 +5039,7 @@ dbg line 8: Iter.to_set([1, 2, 2]) = Set[1, 2]
 
 `Iter.map` and `Iter.filter` take a list, a range, a text or a set, and
 hand on items one at a time without collecting them. `[..` collects them
-into a list, and so does `Iter.to_list()` at the end of a pipe.
-
-Nomi has two more kinds of collection, which this book only names. A
-`Vector` is like a list, and is quicker at reaching an item in the
-middle. A `Map` looks one value up by another, the way a phone book finds
-a number by a name. Both are in the Language Tour's
-[Collections](/collections/) page, and the `Iter` functions take both.
+into a list, and so does `Iter.to_list()` at the end of a pipeline.
 
 ## Predict it
 

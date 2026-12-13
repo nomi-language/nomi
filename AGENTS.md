@@ -934,9 +934,11 @@ the doctest:
   requires its first error to find that note first, so reword a message
   and its note's match together.
 
-A block draws when its program reaches the `display` class (it calls
-std::canvas's `show`, `run` or `animate`, or `play`'s `game`); no fence
-word says so. `TestTourDoctests` runs it on a recording screen, 30 ticks
+A block draws when its program reaches std::canvas's crossings of the
+`display` class (it calls std::canvas's `show`, `run` or `animate`, or the
+`play` package's `game`; `Program.Presents` in `vmhost/display.go`); no
+fence word says so. `TestTourDoctests` runs it on a recording
+screen, 30 ticks
 of nothing held and then closed, and its expect block holds its output
 and tests' report,
 then a `first frame:` line and the first frame it presented: its stage, as
@@ -965,6 +967,8 @@ The page draws a faint coordinate grid over every picture but a game's
 and reads the point under the pointer in its heading, until the reader
 turns both off with the picture's Grid button (`tour/README.md`, "Blocks
 that draw"). A game's picture has no grid, readout or Grid button.
+While a game's program is not running, a press on its picture starts it,
+as its Play button does, and is not sent to the program.
 A picture with a program has a Full screen button beside its heading,
 which shows the picture and its control alone on the whole screen; a run
 goes on across the change.
@@ -1020,6 +1024,20 @@ program has sounded has a Mute button, and the choice is kept
 sound as started by the rule the browser display tells a start by, and
 its record holds each one (the `sounds:` lines above); the page draws
 nothing from them.
+A block whose program hands its screen one sound with std::sound's
+`play`, and draws nothing, is a sound and not a picture: its expect block
+holds its output and tests' report, then a `sound:` line, the sound's
+length (`seconds: 0.2`) and its voices, one per line, as std/canvas/host's
+`Voice` values, and no frame section. A block that draws and plays a
+sound fails the doctest. The page shows such a block with a sound player
+in a picture's place (`tour/src/lib/sound-player.mjs`): its notes, its
+wave, a time axis, and Play, Loop, the time and Mute. `npm run build`
+stages the voices the program hands over on the block's element
+(`tour/prehighlight.mjs`), so a page whose sounds are played as written
+loads no wasm. Once the reader edits the program, Play runs it in the
+drawing runner, which hands the sound to the page
+(`tour/src/lib/run-worker.js`'s `sound` message; `tour/README.md`,
+"Blocks that sound").
 
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.

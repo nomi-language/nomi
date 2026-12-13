@@ -972,7 +972,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1382,7 +1382,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1393,7 +1393,7 @@ reads input
 ### Five hearts
 
 The narwhal has to remember how many hearts it has left. In
-`narwhal.nomi`, add a `health` part to `Narwhal`, and start it at 5 in
+`narwhal.nomi`, add a `health` field to `Narwhal`, and start it at 5 in
 `new`:
 
 ```nomi
@@ -1472,6 +1472,9 @@ fn draw_top(game: Game) -> Picture
     picture.group([hearts, dollars])
 end
 ```
+
+`row` is how high the top row sits, named in
+[chapter 17](/book/change-the-game/#into-the-game).
 
 <!-- edit here -->
 
@@ -2078,7 +2081,9 @@ fn step(game: Game, input: Input) -> Game
 end
 ```
 
-`bitten` is the narwhal after this tick's bites.
+Three names here sound alike. `Narwhal.bitten` takes hearts from the
+narwhal, `Game.bitten` drops the crabs that bit, and the name `bitten` in
+`step` is the narwhal after this tick's bites.
 
 <!-- edit here -->
 
@@ -2669,10 +2674,6 @@ same tick are two bites, and `Iter.count` asks the list and gets 2.
 `Game.biting` and `Game.bitten` ask the same question,
 `Enemy.touching?`. So each crab counted is a crab that leaves the list,
 none missed and none counted twice.
-
-The hearts themselves are a part of `Narwhal`, as the sand dollars are a
-part of `Game`. A crab that has bitten is gone, so nothing is left to
-count them from later.
 
 ### Game over
 
@@ -3956,7 +3957,7 @@ Now the game has a goal: gather as many sand dollars as you can before
 the crabs take your hearts. Drag the slider back to tick 0, press
 **Play**, click the picture, and play.
 
-### One value
+## One value
 
 `Iter.map` and `Iter.filter` hand on items, and `[..]` collects them into
 a list. `Iter.count` boils the whole list down to one value, a number.
@@ -3974,15 +3975,7 @@ count. This one counts the crabs to the left of the narwhal:
 No `[..]` goes around it. Count hands back one number, and there are no
 items left to collect.
 
-### Empty or not
-
-`Iter.empty?` answers `True` for a list with no items. Here,
-`Iter.empty?(game.enemies)` turns `True` on the same tick as
-`Narwhal.beaten?`, since there are five crabs and five hearts. The game
-asks the hearts anyway, because in the next chapter the crabs never run
-out.
-
-### Any of several keys
+## Any of several keys
 
 `Iter.any_match?` takes a list and a function, as filter does, and
 answers `True` when the function answers `True` for at least one item.
@@ -5306,9 +5299,10 @@ dbg line 8: count_above(points, 2) = 3
 - `Iter.sum(points)` adds the items: 3 + 0 + 5 + 2 + 4 is 14. Hold the
   pointer over `sum` to see what it takes.
 - `Iter.any_match?` is `True`, because one round scored 0.
-- `Iter.empty?(points)` is `False`, since the list holds five items.
+- `Iter.empty?` answers `True` for a list with no items, so
+  `Iter.empty?(points)` is `False`.
 - `count_above` keeps the rounds that scored more than `limit`, and its
-  last stage counts them. Three rounds scored more than 2.
+  last step counts them. Three rounds scored more than 2.
 
 Change `n == 0` to `n > 5`, and press **Run**. No round scored more than
 5, so `any_match?` is `False`.
@@ -5583,7 +5577,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Crabs: 5", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Crabs: 5", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 -->
@@ -5669,7 +5663,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Crabs: 3", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Crabs: 3", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 -->

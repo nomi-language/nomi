@@ -148,10 +148,10 @@ end
 
 /// A description of how to produce a `T` from a seed. Build one with
 /// `Generator.int`, `Generator.float`, `Generator.bool`,
-/// `Generator.uniform` or `Generator.weighted`, change it with `map` and
-/// `flat_map`, then run it with `Generator.step`. `Generator.weighted`
-/// returns a `Result`, since its weights may come from data: unwrap it with
-/// `try` or `case` before composing.
+/// `Generator.uniform`, `Generator.weighted` or `Generator.shuffle`, change
+/// it with `map` and `flat_map`, then run it with `Generator.step`.
+/// `Generator.weighted` returns a `Result`, since its weights may come from
+/// data: unwrap it with `try` or `case` before composing.
 pub opaque struct Generator<T>
     run: (Seed) -> (T, Seed)
 
@@ -335,6 +335,34 @@ pub opaque struct Generator<T>
     pub fn list<T>(gen: Generator<T>, length: NonNegativeInt) -> Generator<List<T>>
         Generator{run: &draw_list(gen, length, &1, [])}
     end
+
+    /// The elements of `items` in a random order, each order equally likely.
+    /// The result holds every element `items` holds, repeated ones included.
+    /// An empty list or a list of one gives itself and draws nothing. A
+    /// shuffle of n elements takes n - 1 draws and O(n log n) time.
+    ///
+    /// To take a few different items, shuffle and take the first ones:
+    ///
+    /// ```nomi
+    /// (order, _) = Generator.step(Generator.shuffle(players), seed)
+    ///
+    /// starters = order |> Iter.take(3) |> Iter.to_list()
+    /// ```
+    //! (order, _) =
+    //!     Generator.shuffle([1, 2, 3, 4, 5])
+    //!     |> Generator.step(Seed.from_int(7))
+    //!
+    //! assert order == [5, 2, 4, 1, 3]
+    //! assert Iter.sort(order) == [1, 2, 3, 4, 5]
+    //!
+    //! (same, _) = Generator.step(Generator.shuffle(["only"]), Seed.from_int(7))
+    //! assert same == ["only"]
+    //
+    pub fn shuffle<T>(items: List<T>) -> Generator<List<T>>
+        all = Iter.to_vector(items)
+
+        Generator{run: &swap_down(all, Vector.length(all) - 1, &1)}
+    end
 end
 
 fn unsafe_int(from: Int, to: Int) -> Generator<Int>
@@ -371,6 +399,21 @@ fn draw_list<T>(gen: Generator<T>, remaining: Int, seed: Seed, acc: List<T>) -> 
     else
         (x, seed) = Generator.step(gen, seed)
         draw_list(gen, remaining - 1, seed, [x, ..acc])
+    end
+end
+
+/// Fisher-Yates for `Generator.shuffle`: swaps the element at `last` with
+/// one drawn uniformly from 0 to `last`, then does the same below it.
+fn swap_down<T>(items: Vector<T>, last: Int, seed: Seed) -> (List<T>, Seed)
+    if last <= 0 then
+        (Iter.to_list(items), seed)
+    else
+        (pick, seed) = between(seed, 0, last)
+        at_last = must Vector.get(items, last)
+        at_pick = must Vector.get(items, pick)
+        swapped = must Vector.set(items, last, at_pick)
+
+        swap_down(must Vector.set(swapped, pick, at_last), last - 1, seed)
     end
 end
 
@@ -411,4 +454,49 @@ fn total_weight<T>(items: List<(NonNegativeFloat, T)>, acc: Float) -> Result<Flo
                 total_weight(tail, acc + w)
             end
     end
+end
+
+test "a shuffle from the same seed gives the same order"
+    items = Iter.to_list(1..=20)
+    (first, _) = Generator.step(Generator.shuffle(items), Seed.from_int(99))
+    (again, _) = Generator.step(Generator.shuffle(items), Seed.from_int(99))
+
+    assert first == again
+end
+
+test "a shuffle holds exactly the elements it was given"
+    for_each_length =
+        [0, 1, 2, 5, 50]
+        |> Iter.all_match?(fn length ->
+            items = Iter.to_list(0..length)
+
+            0..20
+            |> Iter.all_match?(fn n ->
+                (order, _) = Generator.step(Generator.shuffle(items), Seed.from_int(n))
+                Iter.sort(order) == items
+            end)
+        end)
+
+    assert for_each_length
+end
+
+test "a shuffle keeps repeated elements"
+    (order, _) = Generator.step(Generator.shuffle(["a", "b", "a", "a"]), Seed.from_int(3))
+
+    assert Iter.frequencies(order) == {"a" => 3, "b" => 1}
+end
+
+test "each element of a shuffle lands in each position about as often"
+    landings =
+        0..600
+        |> Iter.flat_map(fn n ->
+            (order, _) = Generator.step(Generator.shuffle(["x", "y", "z"]), Seed.from_int(n))
+            Iter.with_index(order)
+        end)
+        |> Iter.frequencies()
+
+    // 600 shuffles put each element in each of the 3 positions 200 times on
+    // average; the bound is loose, so only a skewed shuffle misses it.
+    assert Iter.count(landings) == 9
+    assert Iter.all_match?(landings, fn (_, count) -> count >= 140 and count <= 260)
 end

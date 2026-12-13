@@ -1,6 +1,6 @@
 ---
 title: "29. It worked, or why not"
-description: "Learn Programming with Nomi, chapter 29: open a shop between waves where buying hands back a Result, Ok with the purchase or Err with the reason it was refused, and pass a failure up with ?."
+description: "Learn Programming with Nomi, chapter 29: open a shop between waves where buying hands back a Result, Ok with the purchase or Err with the reason it was refused, and pass a failure up with try."
 ---
 
 When a wave ends, the game rests for three seconds and the next wave
@@ -12,7 +12,6 @@ and the shop says why. An `Option` says that a value may be missing. A
 Start with the game you finished in chapter 28, with two more tabs,
 `controls.nomi` and `shop.nomi`. Each holds only its first line so far.
 Press **Play**, click the picture and play through the first wave.
-Between waves a card names the next wave for three seconds.
 
 ```nomi-run build
 // FILE: main.nomi
@@ -20,18 +19,22 @@ Between waves a card names the next wave for three seconds.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::picture.{self, Picture}
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, resting before the next wave, or
-// over. `Resting` counts down the ticks of the rest.
+// Where the game is: at the start screen, in a wave's fight, resting
+// before the next wave, or over. `Start` counts up the ticks it has
+// waited, and `Resting` counts down the ticks of the rest.
 enum Phase
+    Start Int
     Playing Fight
     Resting Int
     Over
@@ -57,7 +60,7 @@ fn fresh(runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start(0),
         runs:,
     }
 end
@@ -65,12 +68,19 @@ end
 // One tick of the game. Each phase has its own function below.
 fn step(game: Game, input: Input) -> Game
     case game.phase
+        .Start(_) when Set.contains?(input.keys_pressed, .Enter) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
         .Playing(fight) -> fought(game, fight, input)
         .Resting(0) -> next_wave(game)
         .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if Set.contains?(input.keys, .Enter) then fresh(game.runs) else game
+        .Over -> if Set.contains?(input.keys_pressed, .Enter) then fresh(game.runs) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, input: Input) -> Game
@@ -101,10 +111,59 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Resting(_)     -> draw_resting(game)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start(waited: Int) -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, risen(70, waited)),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, risen(30, waited)),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
+        |> picture.scale(220%)
+        |> picture.move(0, -52 + bob(waited)),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -143,6 +202,72 @@ end
 
 fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
+end
+
+test "a new game waits at the start screen"
+    assert fresh([]).phase is .Start(_)
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh([]), canvas.idle).phase is .Start(_)
+end
+
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start(_)
+end
+
+test "Enter at game over goes back to the start screen"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
+
+    assert game.phase is .Start(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start(_)
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh([]), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
 end
 
 // FILE: controls.nomi
@@ -478,7 +603,7 @@ struct Fight
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
         case fight.shot
             Some(shot) ->
@@ -489,6 +614,7 @@ struct Fight
             None ->
                 aimed =
                     Narwhal.target(narwhal, fight.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..fight, shot: aimed}
@@ -544,9 +670,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -569,6 +695,37 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -699,7 +856,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -780,12 +937,18 @@ struct Narwhal
         }
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -801,6 +964,29 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        Narwhal.off(narwhal, at) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -864,6 +1050,37 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
 end
 
 // FILE: place.nomi
@@ -1203,10 +1420,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -1347,8 +1566,21 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 <!-- expect
+ok a new game waits at the start screen
+ok Enter at the start screen begins wave 1 with every heart
+ok without Enter the start screen stays
+ok an Enter held down from before does not start the game
+ok Enter at game over goes back to the start screen
+ok an Enter still held after game over leaves the start screen waiting
+ok the start screen counts the ticks it waits
+ok a bubble rises a third of a unit a tick and comes back in at the bottom
+ok the waiting narwhal floats up and back
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+ok a narwhal pointing at its target fires
+ok a narwhal pointing away does not fire, and turns toward its target
+ok a bubble starts at the tip of the tusk
+ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab that touches the narwhal bites and is gone
@@ -1357,6 +1589,10 @@ ok the hearts are as many as the health
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
+ok of two enemies as near, the narwhal goes for the one its tusk points toward
+ok an enemy 10 nearer but a quarter turn to the side does not take over
+ok an enemy 80 nearer takes over, a quarter turn to the side
+ok the tusk is 0 degrees off straight ahead and 180 off behind
 ok between keeps a number inside its limits
 ok toward moves no farther than the pace, and stops on arrival
 ok an eased drift goes a share of the way
@@ -1371,20 +1607,30 @@ ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok every arriving enemy starts outside the arena
-test result: ok. 24 passed, 0 failed
+test result: ok. 41 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: -130.0, y: 70.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
+Save
+Move{x: 150.0, y: 30.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -52.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
 Save
 Turn{degrees: 0.0}
 Save
@@ -1435,116 +1681,39 @@ Restore
 Restore
 Restore
 Restore
-Save
-Move{x: -182.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -168.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -154.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -140.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -126.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 158.3, y: 136.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
-Restore
-Save
-Move{x: 170.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Save
-Opacity{amount: 0.19999999999999996}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Save
-Move{x: -0.0, y: 0.0}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
-Restore
-Restore
+Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: -130.0, y: 80.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
+Save
+Move{x: 150.0, y: 40.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -49.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
 Save
 Turn{degrees: 0.0}
 Save
 Scale{wide: 1.0, tall: 1.0}
 Save
-Move{x: -22.0, y: 0.6159169550173011}
+Move{x: -22.0, y: 3.8322478974258654}
 Save
-Turn{degrees: -17.67766952966369}
+Turn{degrees: -1.5308084989341894e-15}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1572,11 +1741,11 @@ Move{x: 19.3, y: -0.25}
 Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Curve{points: [(11.0, 0.0), (8.0, 6.511010313201867), (1.0, 9.622336813354075), (-8.0, 8.941635896208208), (-16.0, 6.391835369351199), (-23.0, 4.914213562373095), (-23.5, 2.456113920946865), (-17.0, -1.5408793833040604), (-8.0, -6.558364103791793), (1.0, -8.877663186645925), (8.0, -6.488989686798133)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
-Move{x: -2.0, y: -6.2923875432525955}
+Move{x: -2.0, y: -5.793250785431615}
 Save
-Turn{degrees: 5.0}
+Turn{degrees: -3.5355339059327373}
 Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
@@ -1587,95 +1756,8 @@ Restore
 Restore
 Restore
 Restore
-Save
-Move{x: -182.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -168.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -154.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -140.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -126.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 158.3, y: 136.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
-Restore
-Save
-Move{x: 170.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Save
-Opacity{amount: 0.19999999999999996}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Save
-Move{x: -1.1666666666666665, y: 0.0}
-Rectangle{width: 67.66666666666667, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
-Restore
-Restore
+Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 reads input
 -->
 
@@ -1683,108 +1765,23 @@ reads input
 
 The shop is worked with keys: 1, 2 and 3 buy a card, and Enter starts
 the next wave. Keys are read in two files now, `narwhal.nomi` for the
-arrows and `main.nomi` for Enter. Before adding more, gather them in one
-place.
+arrows and `main.nomi` for Enter, so this step gathers them in one
+place, `controls.nomi`. None of it is new, so it is ready-made: press
+**Reset to this step** above your program, and then **Are you sure?**.
+Then read `controls.nomi`:
 
-`Controls` is what the player asks for on one tick: how far to swim
-across and up, which card to buy, if any, and whether Enter is down. Add
-this to `controls.nomi`, under its first line. `axis` and `down?` are the
-two functions at the end of `narwhal.nomi`, so cut them from there.
-
-```nomi
-import std::canvas.{Input, Key}
-
-// What the player is asking for this tick. `read` is the only function in
-// the game that names a key.
-struct Controls
-    across:  Float
-    up:      Float
-    buy:     Option<Int>
-    confirm: Bool
-
-    fn read(input: Input) -> Controls
-        Controls{
-            across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
-            up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
-            buy:     slot(input),
-            confirm: down?(input, [.Enter]),
-        }
-    end
-end
-
-// 1 when a key of `forward` is held, -1 for one of `back`, 0 for both or
-// neither.
-fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
-    ahead = if down?(input, forward) then 1.0 else 0.0
-    behind = if down?(input, back) then 1.0 else 0.0
-
-    ahead - behind
-end
-
-fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
-        Some(0)
-    else if down?(input, [.Digit2]) then
-        Some(1)
-    else if down?(input, [.Digit3]) then
-        Some(2)
-    else
-        None
-    end
-end
-
-fn down?(input: Input, keys: List<Key>) -> Bool
-    Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
-end
-```
-
-`slot` hands back the place of the card a number key asks for, counted
-from 0 as `Iter.with_index` counts, or `None` when no number key is
-down.
-
-In `narwhal.nomi`, the import of `std::canvas` goes, and
-`controls.Controls` comes in after `std::picture`. `steered` takes the
-controls and reads its two numbers from them:
-
-```nomi
-    fn steered(narwhal: Narwhal, controls: Controls) -> Narwhal
-        side = screen.wide / 2 - 12
-        top = screen.high / 2 - 32
-        bottom = 12 - screen.high / 2
-
-        // The keys say how fast to go. The narwhal gets there a little at a
-        // time, so it glides to a stop when they are let go.
-        wanted = Drift{across: controls.across * narwhal.speed, up: controls.up * narwhal.speed}
-        drift = Drift.eased(narwhal.drift, wanted, 15%)
-```
-
-In the two tests that swim right, change the line that makes `right` to
-this:
-
-```nomi
-    right = Controls{across: 1, up: 0, buy: None, confirm: False}
-```
-
-In `main.nomi`, import `controls.Controls` above `fight.Fight`. `step`
-reads the controls once, at the top, and hands them on:
-
-```nomi
-fn step(game: Game, input: Input) -> Game
-    controls = Controls.read(input)
-
-    case game.phase
-        .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
-        .Playing(fight) -> fought(game, fight, controls)
-        .Resting(0) -> next_wave(game)
-        .Resting(left) -> {..game, phase: .Resting(left - 1)}
-        .Over -> if controls.confirm then fresh(game.runs) else game
-    end
-end
-```
-
-`fought` takes `controls: Controls` in place of `input: Input`, and
-hands them to `Narwhal.steered`. To play with other keys now, you change
-`Controls.read` and nothing else.
+- `Controls` is what the player asks for on one tick: how far to swim
+  across and up, which card to buy, if any, and whether Enter was
+  pressed. `Controls.read` makes it from the keys.
+- `down?` asks whether a key is held, and `pressed?` whether it went down
+  on this tick. Swimming lasts as long as an arrow is held, so `axis`
+  uses `down?`. A card is bought once per press, and Enter acts once, so
+  `slot` and `confirm` use `pressed?`.
+- `slot` hands back the place of the card a number key asks for, counted
+  from 0 as `Iter.with_index` counts, or `None` when no number key was
+  pressed. It is an `Option<Int>`.
+- `step` reads the controls once and hands them on. To play with other
+  keys, you change `Controls.read` and nothing else.
 
 <!-- edit here -->
 
@@ -1794,19 +1791,24 @@ hands them to `Narwhal.steered`. To play with other keys now, you change
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::picture.{self, Picture}
     controls.Controls
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, resting before the next wave, or
-// over. `Resting` counts down the ticks of the rest.
+// Where the game is: at the start screen, in a wave's fight, resting
+// before the next wave, or over. `Resting` counts down the ticks of the
+// rest.
+// `Start` counts up the ticks it has waited.
 enum Phase
+    Start Int
     Playing Fight
     Resting Int
     Over
@@ -1832,7 +1834,7 @@ fn fresh(runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start(0),
         runs:,
     }
 end
@@ -1842,12 +1844,19 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start(_) when controls.confirm -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> {..game, phase: .Resting(180)}
         .Playing(fight) -> fought(game, fight, controls)
         .Resting(0) -> next_wave(game)
         .Resting(left) -> {..game, phase: .Resting(left - 1)}
         .Over -> if controls.confirm then fresh(game.runs) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -1878,10 +1887,59 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Resting(_)     -> draw_resting(game)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start(waited: Int) -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, risen(70, waited)),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, risen(30, waited)),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
+        |> picture.scale(220%)
+        |> picture.move(0, -52 + bob(waited)),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -1922,6 +1980,72 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
 end
 
+test "a new game waits at the start screen"
+    assert fresh([]).phase is .Start(_)
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh([]), canvas.idle).phase is .Start(_)
+end
+
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start(_)
+end
+
+test "Enter at game over goes back to the start screen"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
+
+    assert game.phase is .Start(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start(_)
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh([]), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
+end
+
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
@@ -1940,7 +2064,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -1955,19 +2079,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -2300,7 +2431,7 @@ struct Fight
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
         case fight.shot
             Some(shot) ->
@@ -2311,6 +2442,7 @@ struct Fight
             None ->
                 aimed =
                     Narwhal.target(narwhal, fight.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..fight, shot: aimed}
@@ -2366,9 +2498,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -2391,6 +2523,37 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -2521,7 +2684,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -2600,12 +2763,18 @@ struct Narwhal
         }
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -2621,6 +2790,29 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        Narwhal.off(narwhal, at) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -2671,6 +2863,37 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
 end
 
 // FILE: place.nomi
@@ -3010,10 +3233,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -3202,15 +3427,14 @@ enum Item
 end
 ```
 
-`Item.applied` is what an item does. Flippers make the narwhal swim a
-fifth faster, the Spyglass makes its tusk aim a fifth farther, and a
-Shell gives it two more hearts.
+`Item.applied` is what an item does: Flippers swim a fifth faster, a
+Spyglass aims a fifth farther, and a Shell gives two more hearts.
 
-A thing in a shop is only worth buying if you start without enough of
-it. Until now the narwhal swam at 2.5, which outruns everything, so
-nobody would pay to swim faster. In `Narwhal.new`, in `narwhal.nomi`,
-change `speed: 2.5` to `speed: 1.5`. A crab swims at 1.2, so the narwhal
-now only stays a little ahead of one, and the Flippers earn their price.
+A thing is only worth buying if you start without enough of it. The
+narwhal swam at 2.5, faster than everything, so nobody would pay for
+Flippers. In `Narwhal.new`, in `narwhal.nomi`, change `speed: 2.5` to
+`speed: 1.5`. A crab swims at 1.2, so now the narwhal stays only a
+little ahead of one.
 
 An item on sale is an **offer**, and an offer can be sold. The shop is
 its offers. Add these below `Item`:
@@ -3246,12 +3470,14 @@ end
 ### The shop's phase
 
 In `main.nomi`, import `shop.Shop` above `waves.Wave`. The shop takes
-the place of the rest in `Phase`, and it carries the shop, as `Playing`
-carries the fight:
+the place of the countdown you wrote in chapter 28, and `Shopping`
+carries the shop, as `Playing` carries the fight:
 
 ```nomi
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
 enum Phase
+    Start
     Playing Fight
     Shopping Shop
     Over
@@ -3280,13 +3506,11 @@ In `scene`, the arm `.Shopping(shop) -> draw_shopping(game, shop)`
 takes the place of the `.Resting` arm, and `draw_shopping` takes the
 place of `draw_resting`.
 
-The drawing is long and has nothing new. `Offer.draw` draws one card:
-a frame, a white circle with the key that buys it, the item's name and
-its price. A sold card says "Sold" in place of the key and price, and
-is faded. `Shop.draw` puts the three cards in a row on a bigger card,
-with the purse under them and a line saying which keys to press. The
-drawing and a test of the items are in the program at this step: press
-**Reset to this step** above your program, and then **Are you sure?**.
+The drawing is long and has nothing new, so it is ready-made, with a
+test of the items: press **Reset to this step** above your program, and
+then **Are you sure?**. Then read `Offer.draw`, which draws one card,
+faded once it is sold, and `Shop.draw`, which puts the three in a row
+with the purse under them.
 
 <!-- edit here -->
 
@@ -3296,19 +3520,24 @@ drawing and a test of the items are in the program at this step: press
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::picture.{self, Picture}
     controls.Controls
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     shop.Shop
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -3334,7 +3563,7 @@ fn fresh(runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start(0),
         runs:,
     }
 end
@@ -3344,11 +3573,18 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start(_) when controls.confirm -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(_) -> if controls.confirm then next_wave(game) else game
         .Over -> if controls.confirm then fresh(game.runs) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -3384,10 +3620,59 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start(waited: Int) -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, risen(70, waited)),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, risen(30, waited)),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
+        |> picture.scale(220%)
+        |> picture.move(0, -52 + bob(waited)),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -3425,6 +3710,72 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
 end
 
+test "a new game waits at the start screen"
+    assert fresh([]).phase is .Start(_)
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh([]), canvas.idle).phase is .Start(_)
+end
+
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start(_)
+end
+
+test "Enter at game over goes back to the start screen"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
+
+    assert game.phase is .Start(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start(_)
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh([]), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
+end
+
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
@@ -3443,7 +3794,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -3458,19 +3809,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -3803,7 +4161,7 @@ struct Fight
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
         case fight.shot
             Some(shot) ->
@@ -3814,6 +4172,7 @@ struct Fight
             None ->
                 aimed =
                     Narwhal.target(narwhal, fight.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..fight, shot: aimed}
@@ -3869,9 +4228,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -3894,6 +4253,37 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -4024,7 +4414,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -4103,12 +4493,18 @@ struct Narwhal
         }
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -4124,6 +4520,29 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        Narwhal.off(narwhal, at) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -4174,6 +4593,37 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
 end
 
 // FILE: place.nomi
@@ -4656,10 +5106,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -4855,8 +5307,8 @@ kinds, like an `Option`:
 - `Ok(purchase)`: it worked, and here is the purchase.
 - `Err(why)`: it did not, and `why` is a `Refusal` that says why.
 
-The first type in the angle brackets is what you get when it works. The
-second is the reason when it does not.
+The first type in the angle brackets is what you get when it works, and
+the second is the reason when it does not.
 
 Here is `buy` written with what you know. Read it, but do not type it.
 
@@ -4892,29 +5344,28 @@ Here is `buy` written with what you know. Read it, but do not type it.
     end
 ```
 
-- `Iter.get(shop.offers, slot)` hands back the offer at that place as
-  an `Option`, since there may be none.
-- With no offer, `buy` refuses with `NoSuchOffer`. With one, it checks
-  the other two reasons in turn, and makes the purchase, `Ok(...)`, only
-  when neither holds. `marked` is the offers with the bought one sold.
-
-It works, but the part that matters most sits two levels in, under the
-`Some` arm. A function that looked up two things would go a level
-deeper again.
+`Iter.get` hands back the offer at that place as an `Option`. With
+none, `buy` refuses with `NoSuchOffer`. With one, it checks the other two
+reasons, and only then makes the purchase. It works, but the part that
+matters most sits two levels in, under the `Some` arm.
 
 ### Passing a failure up with `try`
 
 `Option.to_result` turns an `Option` into a `Result`: `Some(offer)`
 becomes `Ok(offer)`, and `None` becomes `Err` with the reason you give
-it. `buy` wants to say: if this failed, stop here and hand the failure
-to whoever called us. The word `try` in front of the step says that:
+it.
+
+Given that `Result`, `buy` wants to say: if it is an `Err`, stop here and
+hand the failure to whoever called `buy`. The word `try` says that:
 
 - On `Ok`, it hands over the value inside, and the function goes on.
 - On `Err`, the function stops there and hands that `Err` back to its
   caller. The failure is passed up.
 
 `try` works only in a function that hands back a `Result`, since the
-`Err` becomes its answer. Put this `buy` in `Shop`, below `open`:
+`Err` becomes its answer. In a pipeline it goes in front of the step
+that can fail, as in `buy` below. Elsewhere it goes in front of a call
+that can fail: `try half(n)`. Put this `buy` in `Shop`, below `open`:
 
 ```nomi
     fn buy(shop: Shop, slot: Int, narwhal: Narwhal, dollars: Int) -> Result<Purchase, Refusal>
@@ -4949,8 +5400,8 @@ tells Nomi which enum the dot would mean.
 
 ### What the game does with the answer
 
-A refusal should show on the screen. Add `refused` to `Shop`, below
-`buy`. When you are short, the notice says by how many:
+Add `refused` to `Shop`, below `buy`, so a refusal shows. When you are
+short, the notice says by how many:
 
 ```nomi
     fn refused(shop: Shop, why: Refusal) -> Shop
@@ -4961,10 +5412,9 @@ A refusal should show on the screen. Add `refused` to `Shop`, below
     end
 ```
 
-The other reasons leave the shop as it was. A key stays down for
-several ticks, so the first tick buys the card and the next ones are
-refused with `AlreadySold`, which keeps the notice saying what you
-bought.
+The other reasons leave the shop as it was. Press a card's key again
+after you buy it, and the shop refuses with `AlreadySold`. The notice
+keeps saying what you bought.
 
 In `main.nomi`, the `.Shopping` arm in `step` becomes
 `.Shopping(shop) -> shopped(game, shop, controls)`. Add `shopped` below
@@ -5036,6 +5486,21 @@ The Shell, in place 2, costs 6, so 10 sand dollars leave 4. The
 Spyglass costs 10, so 8 is 2 short. The cards are in places 0, 1 and 2,
 so place 3 has none.
 
+A number key counts on the tick it goes down, so holding it down buys
+one card. Add this test at the end of `main.nomi`. Its first step
+presses 1, and its second holds 1 down:
+
+```nomi
+test "holding a number key buys once"
+    shopping = {..fresh([]), dollars: 99, phase: .Shopping(Shop.open())}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
+end
+```
+
 <!-- edit here -->
 
 ```nomi-step
@@ -5044,19 +5509,24 @@ so place 3 has none.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::picture.{self, Picture}
     controls.Controls
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     shop.Shop
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -5082,7 +5552,7 @@ fn fresh(runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start(0),
         runs:,
     }
 end
@@ -5092,11 +5562,18 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start(_) when controls.confirm -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
         .Over -> if controls.confirm then fresh(game.runs) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -5158,10 +5635,59 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start(waited: Int) -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, risen(70, waited)),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, risen(30, waited)),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
+        |> picture.scale(220%)
+        |> picture.move(0, -52 + bob(waited)),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -5199,6 +5725,81 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
 end
 
+test "a new game waits at the start screen"
+    assert fresh([]).phase is .Start(_)
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh([]), canvas.idle).phase is .Start(_)
+end
+
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start(_)
+end
+
+test "Enter at game over goes back to the start screen"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
+
+    assert game.phase is .Start(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start(_)
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh([]), dollars: 99, phase: .Shopping(Shop.open())}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh([]), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
+end
+
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
@@ -5217,7 +5818,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -5232,19 +5833,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -5577,7 +6185,7 @@ struct Fight
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
         case fight.shot
             Some(shot) ->
@@ -5588,6 +6196,7 @@ struct Fight
             None ->
                 aimed =
                     Narwhal.target(narwhal, fight.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..fight, shot: aimed}
@@ -5643,9 +6252,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -5668,6 +6277,37 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -5798,7 +6438,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -5877,12 +6517,18 @@ struct Narwhal
         }
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -5898,6 +6544,29 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        Narwhal.off(narwhal, at) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -5948,6 +6617,37 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
 end
 
 // FILE: place.nomi
@@ -6491,10 +7191,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -6653,10 +7355,7 @@ Make these changes, and press **Play** after each. With `health: 50` in
 3. In `buy`, delete the `try` in the first line. The program
    does not run: `Offer.price` expected an `Offer` and got a
    `Result<Offer, Refusal>`. Put the `try` back.
-4. In `Controls.read`, change `[.Enter]` to `[.Enter, .Space]`. The
-   space bar now starts the next wave, and a new game after the last.
-   Change it back.
-5. Press **Reset to this step** above your program, and then **Are you
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -6667,19 +7366,24 @@ Make these changes, and press **Play** after each. With `health: 50` in
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::picture.{self, Picture}
     controls.Controls
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     shop.Shop
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
+    Start Int
     Playing Fight
     Shopping Shop
     Over
@@ -6705,7 +7409,7 @@ fn fresh(runs: List<hud.Run>) -> Game
         narwhal: Narwhal.new(),
         dollars: 0,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start(0),
         runs:,
     }
 end
@@ -6715,11 +7419,18 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start(_) when controls.confirm -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
         .Over -> if controls.confirm then fresh(game.runs) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -6781,10 +7492,59 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start(waited: Int) -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, risen(70, waited)),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, risen(30, waited)),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
+        |> picture.scale(220%)
+        |> picture.move(0, -52 + bob(waited)),
+
+        picture.text("Press Enter to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -6822,6 +7582,81 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
 end
 
+test "a new game waits at the start screen"
+    assert fresh([]).phase is .Start(_)
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh([]), enter)
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh([]), canvas.idle).phase is .Start(_)
+end
+
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh([]), held).phase is .Start(_)
+end
+
+test "Enter at game over goes back to the start screen"
+    over = {
+        ..fresh([]),
+        narwhal: Narwhal.bitten(Narwhal.new(), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, dollars: 12}],
+    }
+
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
+
+    assert game.phase is .Start(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new().health
+    assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh([]), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start(_)
+end
+
+test "holding a number key buys once"
+    shopping = {..fresh([]), dollars: 99, phase: .Shopping(Shop.open())}
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping.dollars
+    assert step(bought, held).dollars == bought.dollars
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh([]), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
+end
+
 // FILE: controls.nomi
 //# The keys. `Controls.read` is the only function that names one.
 
@@ -6840,7 +7675,7 @@ struct Controls
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
         }
     end
 end
@@ -6855,19 +7690,26 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
+end
+
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
 end
 
 // FILE: drops.nomi
@@ -7200,7 +8042,7 @@ struct Fight
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
         case fight.shot
             Some(shot) ->
@@ -7211,6 +8053,7 @@ struct Fight
             None ->
                 aimed =
                     Narwhal.target(narwhal, fight.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..fight, shot: aimed}
@@ -7266,9 +8109,9 @@ struct Fight
         {..fight, drops: [..Iter.filter(fight.drops, fn drop -> not Drop.near?(drop, narwhal))]}
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -7291,6 +8134,37 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new()
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -7421,7 +8295,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -7500,12 +8374,18 @@ struct Narwhal
         }
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -7521,6 +8401,29 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        Narwhal.off(narwhal, at) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -7571,6 +8474,37 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new()
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new()
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
 end
 
 // FILE: place.nomi
@@ -8114,10 +9048,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -8258,95 +9194,6 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 
-## Away from the game
-
-This vending machine sells snacks by their code, and refuses for three
-reasons.
-
-```nomi-run
-import std::io
-
-struct Snack
-    code:  String
-    name:  String
-    price: Int
-    left:  Int
-end
-
-enum Refusal
-    NoSuchCode
-    SoldOut
-    NotEnough Int
-end
-
-// The snack with this code, or the reason the machine will not sell it. An
-// `Ok` holds the snack's name and the change.
-fn sell(snacks: List<Snack>, code: String, paid: Int) -> Result<(String, Int), Refusal>
-    snack =
-        Iter.find(snacks, fn snack -> snack.code == code)
-        |> try Option.to_result(Refusal.NoSuchCode)
-
-    if snack.left == 0 then
-        Err(.SoldOut)
-    else if paid < snack.price then
-        Err(.NotEnough(snack.price - paid))
-    else
-        Ok((snack.name, paid - snack.price))
-    end
-end
-
-// Two snacks, the second paid for with the change from the first.
-fn two(snacks: List<Snack>, first: String, second: String, paid: Int) -> Result<Int, Refusal>
-    (_, change) = try sell(snacks, first, paid)
-    (_, left) = try sell(snacks, second, change)
-
-    Ok(left)
-end
-
-fn said(result: Result<(String, Int), Refusal>) -> String
-    case result
-        Ok((name, change))    -> "Here are your ${name}. Change: ${change}"
-        Err(.NoSuchCode)      -> "No snack has that code."
-        Err(.SoldOut)         -> "Sold out."
-        Err(.NotEnough(more)) -> "Put in ${more} more."
-    end
-end
-
-fn main()
-    snacks = [
-        Snack{code: "A1", name: "pretzels", price: 3, left: 4},
-        Snack{code: "A2", name: "raisins", price: 2, left: 0},
-        Snack{code: "B1", name: "crackers", price: 4, left: 2},
-    ]
-
-    io.print(said(sell(snacks, "A1", 5)))
-    io.print(said(sell(snacks, "A2", 5)))
-    io.print(said(sell(snacks, "B1", 1)))
-    io.print(said(sell(snacks, "C9", 5)))
-
-    dbg two(snacks, "A1", "B1", 10)
-    dbg two(snacks, "A1", "B1", 5)
-end
-```
-<!-- expect
-Here are your pretzels. Change: 2
-Sold out.
-Put in 3 more.
-No snack has that code.
-dbg line 61: two(snacks, "A1", "B1", 10) = Ok(3)
-dbg line 62: two(snacks, "A1", "B1", 5) = Err(NotEnough(2))
--->
-
-- `sell` finds the snack with `Iter.find`, which hands back an
-  `Option`, and turns a missing one into `Err(.NoSuchCode)` with
-  `Option.to_result` and `try`, as `buy` does.
-- Its `Ok` holds a tuple: the snack's name and the change.
-- `two` buys a second snack with the change from the first. Each `try`
-  passes a refusal up, so `two` stops at the first snack it cannot buy.
-  With 5, the pretzels leave 2, and the crackers cost 4: 2 more.
-- `said`'s arms look inside the `Err`, as `Err(.NotEnough(more))`, so
-  each reason gets its own words.
-
 ## Predict it
 
 This program draws nothing. Decide what the five lines print, then press
@@ -8383,30 +9230,29 @@ dbg line 5: quarter(7) = Err("7 is odd")
 dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
 -->
 
-`quarter(12)` halves 12 to 6, and 6 to 3. `quarter(10)` halves 10 to 5,
-and then `half(5)` is an `Err`, which `quarter` hands back as its own
-answer. `quarter(7)` stops at its first line: `half(7)` is an `Err`, and
-the `try` passes it up before the second half is tried. `[4, 8]` has
+`quarter(12)` halves twice, to 3. `quarter(10)` halves to 5, and
+`half(5)` is an `Err`, which `quarter` hands back. `quarter(7)` stops at
+its first line: the `try` passes `half(7)`'s `Err` up. `[4, 8]` has
 nothing at place 5, so the last line is an `Err`.
 
 ## Your turn
 
 ### How many more
 
-`ticket` should say how many more are needed when too little is paid.
-It says a number below zero. Fix it until all three tests pass.
+`sell` should say how many more sand dollars are needed when too few are
+paid. It says a number below zero. Fix it until all three tests pass.
 
 ```nomi-run lesson
 enum Refusal
-    SoldOut
+    AlreadySold
     NotEnough Int
 end
 
-// A ticket costs `price`. The booth sells one when any are left and enough
-// is paid, and hands back the change.
-fn ticket(left: Int, price: Int, paid: Int) -> Result<Int, Refusal>
-    if left == 0 then
-        Err(.SoldOut)
+// A card costs `price`. The shop sells it when it is not sold already and
+// enough is paid, and hands back the sand dollars left.
+fn sell(sold: Bool, price: Int, paid: Int) -> Result<Int, Refusal>
+    if sold then
+        Err(.AlreadySold)
     else if paid < price then
         Err(.NotEnough(paid - price))
     else
@@ -8416,37 +9262,37 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "enough is paid"
-    assert ticket(10, 5, 8) == Ok(3)
+    assert sell(False, 6, 8) == Ok(2)
 end
 
 test "three short"
-    assert ticket(10, 5, 2) is Err(.NotEnough(3))
+    assert sell(False, 6, 3) is Err(.NotEnough(3))
 end
 
-test "none left"
-    assert ticket(0, 5, 8) is Err(.SoldOut)
+test "sold already"
+    assert sell(True, 6, 8) is Err(.AlreadySold)
 end
 ```
 
 ```nomi-hint
-Which test fails? 2 is paid for a ticket that costs 5. How many more are needed?
+Which test fails? 3 is paid for a card that costs 6. How many more are needed?
 ```
 
 ```nomi-hint
-The number in NotEnough is the price take away what was paid: price - paid.
+The number in NotEnough is the price minus what was paid: price - paid.
 ```
 
 ```nomi-solution
 enum Refusal
-    SoldOut
+    AlreadySold
     NotEnough Int
 end
 
-// A ticket costs `price`. The booth sells one when any are left and enough
-// is paid, and hands back the change.
-fn ticket(left: Int, price: Int, paid: Int) -> Result<Int, Refusal>
-    if left == 0 then
-        Err(.SoldOut)
+// A card costs `price`. The shop sells it when it is not sold already and
+// enough is paid, and hands back the sand dollars left.
+fn sell(sold: Bool, price: Int, paid: Int) -> Result<Int, Refusal>
+    if sold then
+        Err(.AlreadySold)
     else if paid < price then
         Err(.NotEnough(price - paid))
     else
@@ -8456,262 +9302,247 @@ end
 
 // The checks below run when you press Check. You don't need to change them.
 test "enough is paid"
-    assert ticket(10, 5, 8) == Ok(3)
+    assert sell(False, 6, 8) == Ok(2)
 end
 
 test "three short"
-    assert ticket(10, 5, 2) is Err(.NotEnough(3))
+    assert sell(False, 6, 3) is Err(.NotEnough(3))
 end
 
-test "none left"
-    assert ticket(0, 5, 8) is Err(.SoldOut)
+test "sold already"
+    assert sell(True, 6, 8) is Err(.AlreadySold)
 end
 ```
 
 ### The wrong reason
 
-`board` should refuse a ride that does not exist with `NoSuchRide`. It
-says the rider is too short by 0. Fix it until all three tests pass.
+A shop can keep a card back until a later wave. `offer` should refuse a
+card the shop does not have with `NoSuchCard`. It says the card is 0
+waves too early. `Iter.find` hands back the first item its function says
+`True` to, as an `Option`. Fix `offer` until all three tests pass.
 
 ```nomi-run lesson
-struct Ride
-    name:  String
-    least: Int
+struct Card
+    name: String
+    wave: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// Whether someone `height` centimeters tall may go on the ride called
-// `name`. A rider shorter than the ride's `least` is refused, with how many
-// centimeters short they are.
-fn board(rides: List<Ride>, name: String, height: Int) -> Result<String, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.TooShort(0))
+// Whether the card called `name` is for sale in wave `wave`. A card for a
+// later wave is refused, with how many waves are still to go.
+fn offer(cards: List<Card>, name: String, wave: Int) -> Result<String, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.TooEarly(0))
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok("Enjoy the ${ride.name}!")
+        Ok("The ${card.name} is for sale")
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "tall enough"
-    rides = [Ride{name: "carousel", least: 90}]
+test "for sale"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "carousel", 120) == Ok("Enjoy the carousel!")
+    assert offer(cards, "Shell", 2) == Ok("The Shell is for sale")
 end
 
-test "too short"
-    rides = [Ride{name: "pirate ship", least: 130}]
+test "too early"
+    cards = [Card{name: "Spyglass", wave: 4}]
 
-    assert board(rides, "pirate ship", 120) is Err(.TooShort(10))
+    assert offer(cards, "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "no such ride"
-    rides = [Ride{name: "carousel", least: 90}]
+test "no such card"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "moon swing", 120) is Err(.NoSuchRide)
+    assert offer(cards, "Anchor", 2) is Err(.NoSuchCard)
 end
 ```
 
 ```nomi-hint
-Which reason does Option.to_result give when Iter.find finds no ride?
+Which reason does Option.to_result give when Iter.find finds no card?
 ```
 
 ```nomi-hint
-Change Refusal.TooShort(0) to Refusal.NoSuchRide.
+Change Refusal.TooEarly(0) to Refusal.NoSuchCard.
 ```
 
 ```nomi-solution
-struct Ride
-    name:  String
-    least: Int
+struct Card
+    name: String
+    wave: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// Whether someone `height` centimeters tall may go on the ride called
-// `name`. A rider shorter than the ride's `least` is refused, with how many
-// centimeters short they are.
-fn board(rides: List<Ride>, name: String, height: Int) -> Result<String, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.NoSuchRide)
+// Whether the card called `name` is for sale in wave `wave`. A card for a
+// later wave is refused, with how many waves are still to go.
+fn offer(cards: List<Card>, name: String, wave: Int) -> Result<String, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.NoSuchCard)
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok("Enjoy the ${ride.name}!")
+        Ok("The ${card.name} is for sale")
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "tall enough"
-    rides = [Ride{name: "carousel", least: 90}]
+test "for sale"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "carousel", 120) == Ok("Enjoy the carousel!")
+    assert offer(cards, "Shell", 2) == Ok("The Shell is for sale")
 end
 
-test "too short"
-    rides = [Ride{name: "pirate ship", least: 130}]
+test "too early"
+    cards = [Card{name: "Spyglass", wave: 4}]
 
-    assert board(rides, "pirate ship", 120) is Err(.TooShort(10))
+    assert offer(cards, "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "no such ride"
-    rides = [Ride{name: "carousel", least: 90}]
+test "no such card"
+    cards = [Card{name: "Shell", wave: 1}]
 
-    assert board(rides, "moon swing", 120) is Err(.NoSuchRide)
+    assert offer(cards, "Anchor", 2) is Err(.NoSuchCard)
 end
 ```
 
-### Two rides
+### Two cards
 
-`both` should hand back the tickets two rides cost together, or the
-reason either ride is refused. When the first ride is refused, it counts
-that ride as 0 tickets and goes on. Fix it until all three tests pass.
+`both` should hand back what two cards cost together, or the reason
+either is refused. `Result.with_default` takes the value out of an `Ok`,
+and gives the number you pass for an `Err`, so when the first card is
+refused, `both` counts it as 0. Fix it until all three tests pass.
 
 ```nomi-run lesson
-struct Ride
-    name:    String
-    least:   Int
-    tickets: Int
+struct Card
+    name:  String
+    wave:  Int
+    price: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// The tickets one ride costs someone `height` centimeters tall.
-fn tickets(rides: List<Ride>, name: String, height: Int) -> Result<Int, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.NoSuchRide)
+// What the card called `name` costs in wave `wave`.
+fn price(cards: List<Card>, name: String, wave: Int) -> Result<Int, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.NoSuchCard)
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok(ride.tickets)
+        Ok(card.price)
     end
 end
 
-// The tickets two rides cost together, or the reason one of them is refused.
-fn both(rides: List<Ride>, first: String, second: String, height: Int) -> Result<Int, Refusal>
-    one = Result.with_default(tickets(rides, first, height), 0)
-    two = try tickets(rides, second, height)
+// What two cards cost together, or the reason one of them is refused.
+fn both(cards: List<Card>, first: String, second: String, wave: Int) -> Result<Int, Refusal>
+    one = Result.with_default(price(cards, first, wave), 0)
+    two = try price(cards, second, wave)
 
     Ok(one + two)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "both rides"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "both cards"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 140) == Ok(7)
+    assert both(cards, "Shell", "Spyglass", 5) == Ok(16)
 end
 
-test "the second ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the second card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 120) is Err(.TooShort(10))
+    assert both(cards, "Shell", "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "the first ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the first card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "pirate ship", "carousel", 120) is Err(.TooShort(10))
+    assert both(cards, "Spyglass", "Shell", 2) is Err(.TooEarly(2))
 end
 ```
 
 ```nomi-hint
-Result.with_default turns an Err into 0. The second ride's line passes its refusal up instead. How?
+Result.with_default turns an Err into 0. The second card's line passes its refusal up instead. How?
 ```
 
 ```nomi-hint
-Change the first line of both to one = try tickets(rides, first, height).
+Change the first line of both to one = try price(cards, first, wave).
 ```
 
 ```nomi-solution
-struct Ride
-    name:    String
-    least:   Int
-    tickets: Int
+struct Card
+    name:  String
+    wave:  Int
+    price: Int
 end
 
 enum Refusal
-    NoSuchRide
-    TooShort Int
+    NoSuchCard
+    TooEarly Int
 end
 
-// The tickets one ride costs someone `height` centimeters tall.
-fn tickets(rides: List<Ride>, name: String, height: Int) -> Result<Int, Refusal>
-    ride =
-        Iter.find(rides, fn ride -> ride.name == name)
-        |> try Option.to_result(Refusal.NoSuchRide)
+// What the card called `name` costs in wave `wave`.
+fn price(cards: List<Card>, name: String, wave: Int) -> Result<Int, Refusal>
+    card =
+        Iter.find(cards, fn card -> card.name == name)
+        |> try Option.to_result(Refusal.NoSuchCard)
 
-    if height < ride.least then
-        Err(.TooShort(ride.least - height))
+    if wave < card.wave then
+        Err(.TooEarly(card.wave - wave))
     else
-        Ok(ride.tickets)
+        Ok(card.price)
     end
 end
 
-// The tickets two rides cost together, or the reason one of them is refused.
-fn both(rides: List<Ride>, first: String, second: String, height: Int) -> Result<Int, Refusal>
-    one = try tickets(rides, first, height)
-    two = try tickets(rides, second, height)
+// What two cards cost together, or the reason one of them is refused.
+fn both(cards: List<Card>, first: String, second: String, wave: Int) -> Result<Int, Refusal>
+    one = try price(cards, first, wave)
+    two = try price(cards, second, wave)
 
     Ok(one + two)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "both rides"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "both cards"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 140) == Ok(7)
+    assert both(cards, "Shell", "Spyglass", 5) == Ok(16)
 end
 
-test "the second ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the second card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "carousel", "pirate ship", 120) is Err(.TooShort(10))
+    assert both(cards, "Shell", "Spyglass", 2) is Err(.TooEarly(2))
 end
 
-test "the first ride refuses"
-    rides = [
-        Ride{name: "carousel", least: 90, tickets: 2},
-        Ride{name: "pirate ship", least: 130, tickets: 5},
-    ]
+test "the first card is refused"
+    cards = [Card{name: "Shell", wave: 1, price: 6}, Card{name: "Spyglass", wave: 4, price: 10}]
 
-    assert both(rides, "pirate ship", "carousel", 120) is Err(.TooShort(10))
+    assert both(cards, "Spyglass", "Shell", 2) is Err(.TooEarly(2))
 end
 ```
 
 ## What you learned
+
+The game gained a shop between waves, which says why when it refuses.
 
 - A `Result` is `Ok` with a value, or `Err` with the reason there is
   none. `Result<Purchase, Refusal>` names both types.
@@ -8724,8 +9555,6 @@ end
 - `is Err(.NotEnough(2))` in a test checks the reason.
   `assert Ok(purchase) = ...` checks that something worked and names
   what it gave.
-- With one function that reads every key, `Controls.read`, changing a
-  key is one edit.
 
 Next: [A file of settings](/book/a-file-of-settings/), where the game's
 numbers, such as the narwhal's hearts and speed, come from a file you can

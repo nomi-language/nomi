@@ -40,7 +40,8 @@
 //# `std::sound` `Playing`, a sound and the tick it began at, counted as
 //# `run` counts its ticks. `run_with_sound` and `animate_with_sound` are
 //# `run` and `animate` with one more function, which answers what sounds
-//# in a state.
+//# in a state. A program that only makes one sound hands it to the
+//# screen with `std::sound`'s `play`.
 //#
 //# `show`, `sounding` and `next_input`, and so `run` and `animate`, need a
 //# screen to draw on, which only a program running in a browser has.
@@ -51,7 +52,6 @@ import
     bool.Bool.{self, False}
     canvas::host
     debug.Debug
-    duration.Duration
     equatable.Equatable
     float.Float
     hashable.Hashable
@@ -61,9 +61,8 @@ import
     maps.Map
     option.Option.{self, None, Some}
     picture.{Picture, steps}
-    pitch.Pitch
     sets.Set
-    sound.{Breakpoint, Playing, Voice, Wave, after, at, fading, mix, noise, slide, tone, voices}
+    sound.{Playing, crossed}
     strings.String
 end
 
@@ -286,22 +285,39 @@ once keys_by_code: Map<String, Key> =
     |> Iter.map(fn key -> (Key.code(key), key))
     |> Iter.to_map()
 
-/// What the reader holds and where the pointer is, at one tick.
+/// What the reader holds and presses and where the pointer is, at one
+/// tick.
 ///
 /// `keys` holds each key held down. A key is named for its place on the
 /// keyboard, so `.W` is the key above `.S` on every layout, and `.Other`
 /// holds the browser's code for a key `Key` does not name.
 ///
+/// `keys_pressed` holds each key that went down since the tick before. A
+/// key held across ticks is in `keys` at each of them and in
+/// `keys_pressed` only at the first, and the keyboard's repeats while it is
+/// held press nothing. A key pressed and let go between two ticks is in
+/// `keys_pressed` and not in `keys`. Moving while a key is held reads
+/// `keys`; something that happens once per press, such as a jump or the
+/// next screen, reads `keys_pressed`:
+///
+/// ```nomi
+/// fn count_jumps(jumps: Int, input: Input) -> Int
+///     if Set.contains?(input.keys_pressed, .Space) then jumps + 1 else jumps
+/// end
+/// ```
+///
 /// `pointer_x` and `pointer_y` are where the mouse or the touch is, in
 /// stage units, not rounded: a place between two units is kept as it is.
 /// `pointer_down` is whether its main button is held, and
-/// `pointer_pressed` whether it went down since the tick before.
-//! jumping = {..idle, keys: [.Space]}
-//! assert Set.contains?(jumping.keys, .Space)
+/// `pointer_pressed` whether it went down since the tick before, as for a
+/// key: a click between two ticks is pressed and not down.
+//! jumping = {..idle, keys: [.Space], keys_pressed: [.Space]}
+//! assert Set.contains?(jumping.keys_pressed, .Space)
 //! refute Set.contains?(jumping.keys, .W)
 //
 pub struct Input
     keys:            Set<Key>
+    keys_pressed:    Set<Key>
     pointer_x:       Float
     pointer_y:       Float
     pointer_down:    Bool
@@ -311,12 +327,14 @@ end
 derive Equatable for Input
 derive Debug for Input
 
-/// The input with nothing held and the pointer at 0, 0. A test changes the
-/// parts it needs: `{..idle, keys: [.Space]}`.
+/// The input with nothing held or pressed and the pointer at 0, 0. A test
+/// changes the parts it needs: `{..idle, keys: [.Space]}`.
 //! assert Set.size(idle.keys) == 0 and idle.pointer_x == 0
+//! assert Set.size(idle.keys_pressed) == 0
 //
 pub once idle: Input = Input{
     keys:            [],
+    keys_pressed:    [],
     pointer_x:       0,
     pointer_y:       0,
     pointer_down:    False,
@@ -343,12 +361,13 @@ end
 /// Waits for the next tick and answers the input at that moment, or `None`
 /// once the screen has closed: the reader pressed Stop or left the page.
 pub fn next_input() -> Option<Input>
-    (open, keys, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
+    (open, keys, keys_pressed, pointer_x, pointer_y, pointer_down, pointer_pressed) = host.next_input()
 
     if open then
         Some(
             Input{
-                keys: keys |> Iter.map(Key.from_code) |> Iter.to_set(),
+                keys:         keys |> Iter.map(Key.from_code) |> Iter.to_set(),
+                keys_pressed: keys_pressed |> Iter.map(Key.from_code) |> Iter.to_set(),
                 pointer_x:,
                 pointer_y:,
                 pointer_down:,
@@ -402,7 +421,7 @@ end
 ///
 /// fn update(game: Game, input: Input) -> Game
 ///     tick = game.tick + 1
-///     jumped = if Set.contains?(input.keys, .Space) then Some(tick) else game.jumped
+///     jumped = if Set.contains?(input.keys_pressed, .Space) then Some(tick) else game.jumped
 ///     Game{tick:, jumped:}
 /// end
 ///
@@ -469,58 +488,20 @@ pub fn animate_with_sound(
 end
 
 // `playing` as it crosses to the display: its voices in plain parts
-// (std/canvas/host's `Playing`).
+// (std/canvas/host's `Playing`), as `sound.play` sends a sound's.
 fn crossing(playing: Playing) -> host.Playing
-    host.Playing{
-        began:  playing.began,
-        voices: voices(playing.sound) |> Iter.map(voice_crossing) |> Iter.to_list(),
-    }
+    host.Playing{began: playing.began, voices: crossed(playing.sound)}
 end
 
-// `voice` as it crosses: its times in seconds and its source by name.
-fn voice_crossing(voice: Voice) -> host.Voice
-    crossed = host.Voice{
-        start:    seconds(voice.start),
-        length:   seconds(voice.length),
-        source:   "noise",
-        hertz:    0,
-        slide_to: None,
-        volume:   voice.volume,
-        gains:    voice.gains |> Iter.map(curve_crossing) |> Iter.to_list(),
-    }
-
-    case voice.source
-        .Tone{hertz:, wave:, slide_to:} -> {..crossed, source: wave_name(wave), hertz:, slide_to:}
-        .Noise                          -> crossed
-    end
-end
-
-// `curve` as it crosses: each point as its time in seconds and its level.
-fn curve_crossing(curve: List<Breakpoint>) -> List<(Float, Float)>
-    curve |> Iter.map(fn point -> (seconds(point.at), point.level)) |> Iter.to_list()
-end
-
-fn wave_name(wave: Wave) -> String
-    case wave
-        .Sine     -> "sine"
-        .Square   -> "square"
-        .Triangle -> "triangle"
-        .Saw      -> "saw"
-    end
-end
-
-// `d` in seconds.
-fn seconds(d: Duration) -> Float
-    Int.to_float(Duration.as_nanos(d)) / 1_000_000_000
-end
-
-test "idle is the input with nothing held"
-    input = {..idle, keys: [.ArrowRight]}
+test "idle is the input with nothing held or pressed"
+    input = {..idle, keys: [.ArrowRight], keys_pressed: [.ArrowRight]}
 
     assert Set.contains?(input.keys, .ArrowRight)
+    assert Set.size(idle.keys_pressed) == 0
     refute idle.pointer_down or idle.pointer_pressed
     assert input != idle
-    assert {..input, keys: []} == idle
+    assert {..input, keys: []} != idle
+    assert {..input, keys: [], keys_pressed: []} == idle
 end
 
 test "a key's code reads back as the key"
@@ -534,16 +515,4 @@ test "a key's code reads back as the key"
     assert Key.from_code("Digit0") == .Digit0
     assert Key.from_code("ArrowLeft") == .ArrowLeft
     assert Key.from_code("NumpadEnter") == .Other("NumpadEnter")
-end
-
-test "a playing crosses with its times in seconds and its sources by name"
-    beep = tone(Pitch"A4", Duration"250ms", .Square) |> slide(Pitch"A5") |> after(Duration"500ms")
-    hiss = noise(Duration"1s") |> fading(Duration"1s")
-
-    assert host.Playing{began: 7, voices: [first, second]} = crossing(at(mix([beep, hiss]), 7))
-    assert first.source == "noise" and first.hertz == 0 and first.slide_to == None
-    assert first.start == 0 and first.length == 1 and first.volume == 1
-    assert first.gains == [[(0.0, 1.0), (0.0, 1.0), (1.0, 0.0)]]
-    assert second.source == "square" and second.hertz == 440 and second.slide_to == Some(880.0)
-    assert second.start == 0.5 and second.length == 0.25 and second.gains == []
 end

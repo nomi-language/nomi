@@ -19,7 +19,7 @@ prev: false
 # the mark cannot be seen.
 hero:
   title: "A friendly language that catches mistakes before your program runs."
-  tagline: '<a href="/runtime-failures/">No runtime errors</a>, and effects you can check.'
+  tagline: 'No runtime errors, and effects you can check.'
   image:
     alt: Nomi Lang
     light: ../../assets/nomi-wordmark.svg
@@ -253,7 +253,7 @@ There is no null. A lookup that can miss gives back an
 [`Option`](/pattern-matching/#optiont-and-resultt-e), and a call that can
 fail gives back a [`Result`](/pattern-matching/#optiont-and-resultt-e),
 so both outcomes are cases you have to cover.
-[What can still stop a program](/runtime-failures/).
+[What can still stop a program](/runtime-failures/#where-a-run-can-still-stop).
 
 </div>
 

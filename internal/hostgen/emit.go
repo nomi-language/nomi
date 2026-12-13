@@ -815,7 +815,7 @@ func (g *Generator) in(s *Shape, t reflect.Type) (string, error) {
 		fmt.Fprintf(&w, "\tr, err := hostadapt.Record(v, %q)\n\tif err != nil {\n%s\t}\n", s.Name, fail)
 		offsets := layoutOffsets(fieldSlots(s))
 		for i, f := range s.Fields {
-			gf := fields[f.Name]
+			gf := fields[fieldKey(f.Name)]
 			if err := g.readField(&w, d, i, offsets[i], f, gf); err != nil {
 				return "", fmt.Errorf("field %s: %w", f.Name, err)
 			}
@@ -1048,7 +1048,7 @@ func (g *Generator) out(s *Shape, t reflect.Type) (string, error) {
 		fmt.Fprintf(&w, "\tr := b.%s.New()\n", d)
 		offsets := layoutOffsets(fieldSlots(s))
 		for i, f := range s.Fields {
-			if err := g.store(&w, "r", offsets[i], f.Shape, fields[f.Name].typ, "v."+fields[f.Name].path, false, fmt.Sprintf("fmt.Errorf(\"field %%q: %%w\", %q, err)", f.Name)); err != nil {
+			if err := g.store(&w, "r", offsets[i], f.Shape, fields[fieldKey(f.Name)].typ, "v."+fields[fieldKey(f.Name)].path, false, fmt.Sprintf("fmt.Errorf(\"field %%q: %%w\", %q, err)", f.Name)); err != nil {
 				return "", fmt.Errorf("field %s: %w", f.Name, err)
 			}
 		}
@@ -1369,8 +1369,9 @@ type goField struct {
 }
 
 // goFields is a Go struct's fields by the Nomi field name each projects to,
-// its Go name in snake_case. Every field is exported, since a generated
-// adapter in another package reads and writes them all.
+// its Go name in snake_case, as fieldKey files a Nomi name. Every field is
+// exported, since a generated adapter in another package reads and writes
+// them all.
 func goFields(t reflect.Type) (map[string]goField, error) {
 	out := map[string]goField{}
 	for i := range t.NumField() {
@@ -1387,6 +1388,11 @@ func goFields(t reflect.Type) (map[string]goField, error) {
 	return out, nil
 }
 
+// fieldKey is the key goFields files the Go field Nomi field name projects
+// to under: the name without the `?` a Bool's name may end in, which a Go
+// name cannot hold, so Go's Italic is Nomi's `italic?`.
+func fieldKey(name string) string { return strings.TrimSuffix(name, "?") }
+
 // sameFields requires the Go struct to carry exactly the declared fields. The
 // marshaler builds a record from whatever the Go struct has; a generated
 // adapter writes the declared layout, so a drift between the two is refused
@@ -1395,8 +1401,8 @@ func goFields(t reflect.Type) (map[string]goField, error) {
 func sameFields(s *Shape, fields map[string]goField) error {
 	declared := map[string]bool{}
 	for _, f := range s.Fields {
-		declared[f.Name] = true
-		if _, ok := fields[f.Name]; !ok {
+		declared[fieldKey(f.Name)] = true
+		if _, ok := fields[fieldKey(f.Name)]; !ok {
 			return fmt.Errorf("%s declares field %s and the Go struct has no field projecting to it", s.Name, f.Name)
 		}
 	}

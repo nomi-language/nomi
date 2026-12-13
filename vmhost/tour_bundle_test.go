@@ -131,6 +131,7 @@ directory missing one of them was assembled some other way. Fix: %s`,
 //	go-memfs.js           ../tour/src/lib/go-memfs.js
 //	tour-client.mjs       ../tour/src/lib/tour-client.mjs
 //	sound.mjs             ../tour/src/lib/sound.mjs
+//	sound-player.mjs      ../tour/src/lib/sound-player.mjs
 //
 // The wasm is staged gzipped because Cloudflare Pages refuses files over
 // 25 MiB (scripts/build-tour-wasm.sh). The row decompresses it and compares
@@ -193,6 +194,7 @@ func TestTourWasmBundleIsTheCurrentSources(t *testing.T) {
 		{"go-memfs.js", "../tour/src/lib/go-memfs.js", "the committed file system the worker gives Go"},
 		{"tour-client.mjs", "../tour/src/lib/tour-client.mjs", "the committed tour client"},
 		{"sound.mjs", "../tour/src/lib/sound.mjs", "the committed tour synthesizer"},
+		{"sound-player.mjs", "../tour/src/lib/sound-player.mjs", "the committed sound player"},
 	} {
 		c := c
 		t.Run(c.staged, func(t *testing.T) {
@@ -631,6 +633,11 @@ func TestTourWasmAnswersTheTourBlocks(t *testing.T) {
 	probes := make([]probe, 0, len(blocks))
 	for _, b := range blocks {
 		_, _, _, _, draws, _ := doctest.SplitFrame(b.block.Expected)
+		// A block that plays one sound needs a screen as one that draws
+		// does, so it too runs its tests alone here.
+		if _, sounds := shownBeforeSound(b.block.Expected); sounds {
+			draws = true
+		}
 		mode := ""
 		switch {
 		case b.goal != "":
@@ -669,7 +676,11 @@ can be a manual block (an example's NOTES.md says so with a "Run: manual"
 line under its subject).`,
 					b.name, got.Ms, limit, 2*limit)
 			}
-			if shown, _, _, _, draws, _ := doctest.SplitFrame(b.block.Expected); draws && !b.block.HasInfo(doctest.InfoLesson) {
+			shown, _, _, _, draws, _ := doctest.SplitFrame(b.block.Expected)
+			if before, sounds := shownBeforeSound(b.block.Expected); sounds {
+				shown, draws = before, true
+			}
+			if draws && !b.block.HasInfo(doctest.InfoLesson) {
 				// A block that draws runs on its picture on the page
 				// (TestTourWasmDrawsAndStops). Here its tests run alone, and
 				// their report must end what its record shows.
@@ -1645,3 +1656,14 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
   process.exit(1);
 });
 `
+
+// shownBeforeSound answers the lines of an expect block before its sound
+// section (doctest.SoundHeading), and whether it has one: the block's
+// program hands its screen one sound and draws nothing.
+func shownBeforeSound(expected []string) ([]string, bool) {
+	i := slices.Index(expected, doctest.SoundHeading)
+	if i < 0 {
+		return expected, false
+	}
+	return expected[:i], true
+}

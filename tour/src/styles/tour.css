@@ -1484,7 +1484,9 @@ button.nomi-copy > svg + svg {
    lesson's goal with them, so the message sits right under the picture's
    heading and its Run button. */
 .nomi-out-panel.is-failed .nomi-stage-canvas,
-.nomi-out-panel.is-failed .nomi-stage-grid {
+.nomi-out-panel.is-failed .nomi-stage-grid,
+.nomi-out-panel.is-failed .nomi-player-view,
+.nomi-out-panel.is-failed .nomi-player-axis {
   display: none;
 }
 .nomi-out-head {
@@ -1549,9 +1551,10 @@ button.nomi-copy > svg + svg {
   border: 0;
 }
 .nomi-out-panel > .nomi-out { padding-top: 0.2em; }
-/* A picture whose program printed nothing has no Output section under it. */
-.nomi-out-panel.is-silent:has(.nomi-stage) > .nomi-out-head,
-.nomi-out-panel.is-silent:has(.nomi-stage) > .nomi-out {
+/* A picture or a sound whose program printed nothing has no Output
+   section under it. */
+.nomi-out-panel.is-silent:has(.nomi-stage, .nomi-player) > .nomi-out-head,
+.nomi-out-panel.is-silent:has(.nomi-stage, .nomi-player) > .nomi-out {
   display: none;
 }
 /* A block that draws: its picture, above its output, with its own Run
@@ -1579,6 +1582,10 @@ button.nomi-copy > svg + svg {
   border-radius: 8px;
   background: #fff;
   touch-action: none;
+}
+/* A game's picture that is not running starts on a press. */
+.nomi-stage[data-startable] canvas.nomi-stage-canvas {
+  cursor: pointer;
 }
 /* The coordinate grid over a picture (tour-client.mjs's stageGrid): faint
    lines every 100 units, the two through the origin a little stronger, and
@@ -1850,6 +1857,127 @@ button.nomi-grid-button:hover {
   min-width: 0;
   margin: 0;
   accent-color: var(--sl-color-accent);
+}
+/* A block that sounds: its player (sound-player.mjs), above its output in
+   a picture's place, in the site's colors. Its view is a slider: the
+   canvas the page draws the notes row and the wave on, its notes' height
+   fixed (sound-player.mjs's NOTES_HEIGHT) and the wave under them, and the
+   playhead over both. The canvas reads its colors from its own style: its
+   color for the notes and the wave, its outline color for noise and the
+   faint lines, its text-decoration color for the notes' names. Under it
+   the time axis, then Play, Loop and the time. A browser that cannot
+   render the wave offline shows the notes alone (is-notes-only). */
+.nomi-player {
+  padding-bottom: 0.6em;
+}
+.nomi-player-view {
+  position: relative;
+  margin: 0.2em 1em 0;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background: var(--tour-bg);
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+}
+.nomi-player-view:focus {
+  outline: none;
+}
+.nomi-player-view:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+.nomi-player-canvas {
+  display: block;
+  width: 100%;
+  height: 120px;
+  color: var(--sl-color-accent);
+  outline: none;
+  outline-color: color-mix(in srgb, var(--tour-fg) 55%, var(--tour-bg));
+  text-decoration-color: var(--tour-fg);
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+}
+.nomi-player.is-notes-only .nomi-player-canvas {
+  height: 56px;
+}
+.nomi-player-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--sl-color-accent);
+  pointer-events: none;
+}
+.nomi-player-axis {
+  position: relative;
+  height: 1.5em;
+  margin: 0.2em 1em 0;
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.68em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
+}
+.nomi-player-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.nomi-player-tick.is-first {
+  transform: none;
+}
+.nomi-player-tick.is-last {
+  transform: translateX(-100%);
+}
+.nomi-player-control {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0.3em 1em 0;
+}
+/* Loop: a toggle beside Play, outlined while off and filled while on. */
+.nomi-loop-button {
+  box-sizing: border-box;
+  padding: 0.15em 0.7em;
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sl-color-accent);
+  font-family: var(--sl-font);
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+button.nomi-loop-button {
+  cursor: pointer;
+}
+.nomi-loop-button[aria-pressed="true"] {
+  background: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-black);
+}
+.nomi-loop-button:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+/* The player's Play is the size of its Loop, larger than a picture's. */
+.nomi-player-control .nomi-hold-button {
+  box-sizing: border-box;
+  height: auto;
+  padding: 0.15em 0.7em;
+  font-family: var(--sl-font);
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.nomi-player-time {
+  margin-left: auto;
+  font-family: var(--sl-font-mono, ui-monospace), monospace;
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tour-fg) 70%, var(--tour-out-bg));
 }
 /* A ```nomi-run predict block's output panel before Show me: the question
    and its button in place of the picture and the output. */

@@ -159,7 +159,7 @@ Each recorded frame the page shows before a run, a block's first frame
 and a goal lesson's goal, has its still list too: `prehighlight.mjs`
 loads the staged drawing runner beside the compiler and calls its `still`
 on a recording 2D context of the frame's stage at one pixel to a unit
-(`stillRecorder`, `recordingContext`), which keeps each method call and
+(`drawingRunner`, `recordingContext`), which keeps each method call and
 property set in order, `{ size, names, calls }`. The runner reads nothing
 from the context but its canvas's width and height; any other read stops
 the build. The list goes on the element that carries the frame, the
@@ -173,6 +173,18 @@ stage, and through the canvas's `OffscreenCanvas`, as a run draws, so a
 run's first frame lands on the same pixels. A page that is only read
 fetches neither wasm. `tour/test/staged-tokens.test.mjs`,
 `staged-pictures.test.mjs` and `replayed-stills.test.mjs` hold this.
+
+A block that sounds (`data-nomi-sound`, below) has its sound staged the
+same way: `prehighlight.mjs` builds the source its editor asks about with
+`nomiBuildPicture`, runs it in the drawing runner with no canvas
+(`drawingRunner`'s `sound`), and keeps the sound the program hands over,
+`{ voices, seconds }`, on the block's `<pre>` as `data-nomi-voices`: its
+JSON, or for one over `STILL_INLINE` the hash of the source, the JSON
+staged as `nomi/sound/<hash>.json`. A program the runner leaves running,
+or one that fails, stops the build. The book's sounds take 116 to 243
+bytes each, so every one is in its page, and a page whose sounds are
+played as written fetches neither wasm. `test/sound-player.test.mjs`
+holds this.
 
 **Blocks that draw.** A block whose expect block has a `first frame:`
 section draws: `rehype-shiki.mjs` marks it `data-nomi-draws` and carries
@@ -294,6 +306,11 @@ budget, and between frames `FRAME_BUDGET_MS`, past which it replaces the
 worker and says the program stopped responding. No budget runs while the
 program is paused or held by a seek, and the one it was in starts again
 whole when it goes on.
+
+A game's picture that is not running starts on a press of the picture
+(`startable`, the stage's `data-startable` attribute, which gives it a
+pointer cursor), as its Play button does. The press starts the program and is not
+sent to it, so a start screen that asks for a tap gets the next one.
 
 A drawing run sounds through the runner's `sounds(event)` callback, which
 the worker posts as `{ id, kind: "sounds", event }` when what sounds
@@ -438,6 +455,55 @@ of the step's files into the editor of its name
 (`typeText`, the path Tab's indent takes), so the editor paints, analyzes
 and runs it as an edit, and focuses the editor.
 `test/step-program.test.mjs` holds the build and the client to this.
+
+**Blocks that sound.** A block whose program hands the page one sound
+with std::sound's `play` records a `sound:` section in its expect block:
+a `seconds: N` line, the sound's length, and a line per voice, which the
+doctest compares. `splitFrame` in `rehype-shiki.mjs` cuts the section
+from the output and marks the block `data-nomi-sound` with the length,
+and the block shows a sound player (`src/lib/sound-player.mjs`) in its
+output panel where a picture would be, the static view of a block of
+several files included (`playerShell`). `tour-client.mjs` only builds it
+for the block (`soundOn`) and gives it the page's `AudioContext`, Mute
+button and one-at-a-time rule (`activeStage`): a player that plays
+stops the picture or player that played before, and a picture that
+starts stops it.
+
+The player is DOM over one canvas the page draws, in the site's colors
+(tour.css's `.nomi-player`), with the heading "Sound". The canvas holds a
+notes row, a bar per voice placed by its start and length, higher pitches
+higher at even steps per semitone over the pitches the sound uses, named
+as std::pitch names a note (`A4`, `C#5`, `261.5hz`) or `noise` in the
+muted color, a sliding voice slanted to its end; and under it the wave,
+the sound rendered once through `sound.mjs` on an `OfflineAudioContext`
+(mono, the page's context's rate, the sound's length), as each pixel
+column's lowest and highest sample (`peaks`). A short sound shows its
+wave's shape, a long one its loudness. The wave renders when the player
+nears the viewport; a browser with no `OfflineAudioContext` gets the
+notes alone (`is-notes-only`). Under the canvas are a time axis of 3 to
+8 round labels (`axisTicks`), and Play, Loop and the time (`0.12s /
+0.20s`). A screen reader hears the notes' names from a hidden line.
+
+Play schedules the voices with `playSound` 30 ms ahead on the audio clock
+and moves the playhead from the context's time each animation frame; at
+the end the playhead goes back to the start. With Loop pressed, each pass
+is scheduled 250 ms before the last one ends, so the sound repeats with
+no gap. Pause holds the place. A click or a drag on the canvas, which is
+a slider (`role="slider"`; the arrow keys step a twentieth of the sound,
+Home and End go to its ends), moves the place, and a sound that was
+playing goes on from there. Space anywhere in the player but on a button
+plays and pauses.
+
+The sound comes from the build while the block reads as written
+(`builtSem`'s `sound`). Under `astro dev`, and once the reader has changed
+the program, Play reads "Starting…" and runs the program in the worker
+as a picture runs (`{ op: "draw" }` with no canvas): the compiler builds
+it, and the runner posts the sound it hands over (`{ id, kind: "sound",
+voices, seconds }`), which the player draws and plays. A run that fails
+shows its error where a picture's does, and one that hands over no sound
+says so in the player's heading. `test/sound-player.test.mjs` holds the
+player to this with the real worker and a faked `AudioContext`, and
+`test/sound-player-parts.test.mjs` its pure parts.
 
 **Hints and solutions.** A lesson's ` ```nomi-hint ` fences, none, one
 or several in a row right after its block, and its ` ```nomi-solution `

@@ -409,6 +409,24 @@ func lineEnded(text string) string {
 	return text + "\n"
 }
 
+// SoundHeading opens the sound section of a block whose program hands its
+// screen one sound alone (std::sound's `play`) and draws nothing: its
+// expect block holds what the page shows in the output panel, then this
+// line, then the sound the program handed over last, a line each
+// (stdcanvas.Played.Text): its length, `seconds: 0.2`, and then each voice
+// as Nomi writes std/canvas/host's `Voice` value. Such a block has no frame
+// section.
+const SoundHeading = "sound:"
+
+// WithSound is shown, what the output panel shows, followed by the sound
+// section holding sound, a played sound's lines (stdcanvas.Played.Text).
+func WithSound(shown, sound string) string {
+	if shown != "" && !strings.HasSuffix(shown, "\n") {
+		shown += "\n"
+	}
+	return shown + SoundHeading + "\n" + sound
+}
+
 // SplitFrame answers an expect block's lines before its frame section, the
 // section's first frame, its later frame (nil for none) and its started
 // sounds' lines (nil for none), whether it has a section, and whether the

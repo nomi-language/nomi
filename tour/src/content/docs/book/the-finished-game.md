@@ -4,14 +4,21 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 37](/book/what-it-sounds-like/) leaves it: the
-whole game, in the files you wrote.
+This is Tusk as [chapter 39](/book/a-different-game-each-time/) leaves
+it: the whole game, in the files you built.
 
-Press **Play**, then steer with the arrow keys or W, A, S and D. The
-narwhal points its tusk at the nearest enemy and fires on its own at one
-inside its range. Swim over the sand dollars to pick them up. When the
-clock at the top reaches zero the shop opens: press 1, 2 or 3 to buy, and
-Enter to start the next wave.
+Press **Play**, then press Enter or tap the picture at the start screen.
+Steer with the arrow keys or W, A, S and D, or hold the mouse button or a
+finger down where the narwhal should swim. The narwhal turns its tusk
+toward a near enemy, the one it already points at unless another is much
+nearer, and fires on its own once the tusk points at one inside its range. Swim over the sand dollars to pick them up. When the clock at the top reaches zero
+the shop opens: press 1, 2 or 3 or tap a card to buy, and press Enter or
+tap Next wave to start the next wave. On a phone, one finger plays the
+whole game.
+
+Each game is different from the last: where the enemies come in and
+which cards the shop offers are drawn from a new seed every time the
+game starts.
 
 The game makes sound, and a tune plays under it. The **Mute** button
 beside the picture's heading turns it off.
@@ -26,14 +33,17 @@ starting numbers, and you can change them there.
 //# Start at `main`, then read `step` and `scene`.
 
 import
+    std::angle.Angle
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
+    std::random.{Generator, Seed}
     std::sound.Playing
     controls.Controls
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     settings.{Problem, Settings}
     shop.Shop
@@ -41,15 +51,19 @@ import
     waves.Wave
 end
 
-// Where the game is: in a wave's fight, in the shop between waves, or over.
+// Where the game is: at the start screen, in a wave's fight, in the shop
+// between waves, or over.
+// `Start` counts up the ticks it has waited.
 enum Phase
+    Start Int
     Playing Fight
     Shopping Shop
     Over
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
-// are the runs finished since the page was opened.
+// are the runs finished since the page was opened. `seed` is where the
+// next draw starts: each draw hands back a new one, and the game keeps it.
 struct Game
     settings: Settings
     narwhal:  Narwhal
@@ -58,6 +72,7 @@ struct Game
     wave:     Wave
     phase:    Phase
     runs:     List<hud.Run>
+    seed:     Seed
 end
 
 fn main()
@@ -71,22 +86,34 @@ fn main()
                 Settings.built_in()
         end
 
-    canvas.run_with_sound((fresh(settings, []), 0), fn (game, tick), input ->
+    seed =
+        case Seed.from_os()
+            Ok(seed) ->
+                seed
+
+            Err(_) ->
+                io.print("No seed from this computer. Every game is the same.")
+                Seed.from_int(1)
+        end
+
+    canvas.run_with_sound((fresh(settings, [], seed), 0), fn (game, tick), input ->
         (step(game, input), tick + 1)
     end, fn (game, tick) -> heard(game, tick), fn (game, _) ->
         scene(game)
     end)
 end
 
-// The theme plays in every phase, and a fight's own sounds over it.
+// Nothing sounds at the start screen. The theme plays in every other
+// phase, and a fight's own sounds over it.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
+        .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
         _               -> [sounds.music(tick)]
     end
 end
 
-fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
+fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
     first = Wave.at(1)
 
     Game{
@@ -95,8 +122,9 @@ fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
         dollars: 0.00,
         earned:  0.00,
         wave:    first,
-        phase:   .Playing(Fight.new(first)),
+        phase:   .Start(0),
         runs:,
+        seed:,
     }
 end
 
@@ -105,11 +133,24 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
+        .Start(_) when Controls.play?(controls) -> started(game)
+        .Start(waited) -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight) -> fought(game, fight, controls)
         .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Over -> if Controls.play?(controls) then next_game(game) else game
     end
+end
+
+// Wave 1 begins.
+fn started(game: Game) -> Game
+    wave_begun(game, game.wave.number)
+end
+
+// The next game, waiting at the start screen after game over. It keeps the
+// runs so far, and draws on from the seed the last game ended with.
+fn next_game(game: Game) -> Game
+    fresh(game.settings, game.runs, game.seed)
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -131,20 +172,29 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     end
 end
 
-// The wave is over. Sand dollars left in the arena pay half.
+// The wave is over. Sand dollars left in the arena pay half. The shop's
+// cards are drawn from the game's seed.
 fn shop_opened(game: Game, fight: Fight) -> Game
+    (shop, seed) = Generator.step(Shop.open(game.wave.number), game.seed)
+
     {
         ..game,
         dollars: game.dollars + Decimal.round(Fight.left_over(fight) * 50%, 2, .HalfEven),
-        phase:   .Shopping(Shop.open(game.wave.number)),
+        phase:   .Shopping(shop),
+        seed:,
     }
 end
 
+// A tap on a card buys it, as its key does. A tap on the Next wave button
+// starts the next wave, as Enter does.
 fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
-    if controls.confirm then
+    tapped_card = Option.flat_map(controls.tapped, Shop.slot_at)
+    tapped_button = Option.map(controls.tapped, Shop.on_button?) == Some(True)
+
+    if controls.confirm or tapped_button then
         next_wave(game)
     else
-        case controls.buy
+        case Option.otherwise(controls.buy, tapped_card)
             Some(slot) -> bought(game, shop, slot)
             None       -> game
         end
@@ -152,9 +202,15 @@ fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
 end
 
 fn next_wave(game: Game) -> Game
-    coming = Wave.at(game.wave.number + 1)
+    wave_begun(game, game.wave.number + 1)
+end
 
-    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
+// Wave `number` begins. Where its enemies come in is drawn from the game's
+// seed, and the game keeps the seed the draw hands back.
+fn wave_begun(game: Game, number: Int) -> Game
+    (wave, seed) = Generator.step(Wave.drawn(number), game.seed)
+
+    {..game, wave:, phase: .Playing(Fight.new(wave)), seed:}
 end
 
 fn bought(game: Game, shop: Shop, slot: Int) -> Game
@@ -175,10 +231,59 @@ end
 // The picture of the game. Each phase has its own function below.
 fn scene(game: Game) -> Picture
     case game.phase
+        .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
         .Over           -> draw_over(game)
     end
+end
+
+// The screen you drew in chapter 4, with a line that says how to play.
+fn draw_start(waited: Int) -> Picture
+    [
+        screen.floor(),
+
+        picture.rectangle(400, 70)
+        |> picture.fill(.Rgb((214, 190, 140)))
+        |> picture.move(0, -115),
+
+        picture.circle(10)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(-130, risen(70, waited)),
+
+        picture.circle(6)
+        |> picture.fill(.Rgb((90, 140, 180)))
+        |> picture.move(150, risen(30, waited)),
+
+        picture.text("Tusk", size: 84, weight: .Bold)
+        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.move(0, 50),
+
+        // The narwhal is as old as the wait, so it blinks and beats its tail.
+        // Its eye is shut for the first ticks: it wakes when the game runs.
+        Pose.draw({..Pose.fresh(), age: waited, stroke: waited / 2})
+        |> picture.scale(220%)
+        |> picture.move(0, -52 + bob(waited)),
+
+        picture.text("Press Enter or tap to play", size: 18)
+        |> picture.fill(.White),
+    ]
+    |> picture.group()
+end
+
+// How high a bubble is that began at `from` and has risen for `waited`
+// ticks, a third of a unit a tick. Past the top of the screen, at 150, it
+// comes back in at the bottom, at -80.
+fn risen(from: Float, waited: Int) -> Float
+    climbed = from + 80 + Int.to_float(waited) / 3
+
+    climbed - Float.floor_div(climbed, 230) * 230 - 80
+end
+
+// How far the waiting narwhal floats above or below its place: up and down
+// 3 units, once every 120 ticks.
+fn bob(waited: Int) -> Float
+    3 * Angle.sin(Angle.turns(Int.to_float(waited) / 120))
 end
 
 fn draw_playing(game: Game, fight: Fight) -> Picture
@@ -216,6 +321,141 @@ fn draw_top(game: Game) -> Picture
     hud.draw(game.narwhal.health, game.wave.number, game.dollars)
 end
 
+test "a new game waits at the start screen"
+    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
+end
+
+test "Enter at the start screen begins wave 1 with every heart"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    game = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+end
+
+test "wave 1 drawn again, from the seed the game kept, comes in at new places"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    first = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+    again = started(first)
+
+    assert again.wave.number == 1
+    assert again.wave.places != first.wave.places
+end
+
+test "without Enter the start screen stays"
+    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
+end
+
+test "an Enter held down from before does not start the game"
+    held = {..canvas.idle, keys: [.Enter]}
+
+    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
+end
+
+test "Enter at game over goes back to the start screen"
+    over = {
+        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
+        wave:    Wave.at(3),
+        phase:   .Over,
+        runs:    [hud.Run{wave: 3, earned: 12.00}],
+    }
+
+    game = step(over, {..canvas.idle, keys_pressed: [.Enter]})
+
+    assert game.phase is .Start(_)
+    assert game.wave.number == 1
+    assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
+    assert game.runs is [hud.Run{wave: 3, ..}]
+end
+
+test "an Enter still held after game over leaves the start screen waiting"
+    held = {..canvas.idle, keys: [.Enter]}
+    over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over}
+    back = step(over, {..held, keys_pressed: [.Enter]})
+
+    assert step(back, held).phase is .Start(_)
+end
+
+test "holding a number key buys once"
+    held = {..canvas.idle, keys: [.Digit1]}
+    bought = step(shopping(), {..held, keys_pressed: [.Digit1]})
+
+    assert bought.dollars < shopping().dollars
+    assert step(bought, held).dollars == bought.dollars
+end
+
+// A tap at `x`, `y`: the pointer pressed there on this tick.
+fn press_at(x: Float, y: Float) -> Input
+    {..canvas.idle, pointer_pressed: True, pointer_down: True, pointer_x: x, pointer_y: y}
+end
+
+// The shop after wave 1, with sand dollars enough for every card.
+fn shopping() -> Game
+    {
+        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        dollars: 99.00,
+        phase:   .Shopping(Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])),
+    }
+end
+
+test "a tap anywhere starts the game, and at game over goes back to the start screen"
+    start = fresh(Settings.built_in(), [], Seed.from_int(1))
+    over = {..start, phase: .Over}
+
+    assert step(start, press_at(110, 8)).phase is .Playing(_)
+    assert step(over, press_at(-50, 90)).phase is .Start(_)
+end
+
+test "a tap on a card buys that card, as its key does"
+    assert step(shopping(), press_at(-110, 8)).dollars == 91.50
+    assert step(shopping(), press_at(0, 8)).dollars == 87.00
+    assert step(shopping(), press_at(110, 8)).dollars == 93.00
+    assert step(shopping(), {..canvas.idle, keys_pressed: [.Digit3]}).dollars == 93.00
+end
+
+test "a tap between the cards buys nothing and stays in the shop"
+    game = step(shopping(), press_at(55, 8))
+
+    assert game.dollars == 99.00
+    assert game.phase is .Shopping(_)
+end
+
+test "a tap on the Next wave button starts the next wave"
+    game = step(shopping(), press_at(120, -78))
+
+    assert game.phase is .Playing(_)
+    assert game.wave.number == 2
+end
+
+test "a new game comes in at new places, from where the last game's seed ended"
+    enter = {..canvas.idle, keys_pressed: [.Enter]}
+    first = step(fresh(Settings.built_in(), [], Seed.from_int(5)), enter)
+    second = step(step({..first, phase: .Over}, enter), enter)
+
+    assert second.wave.number == 1
+    assert second.wave.places != first.wave.places
+end
+
+test "the start screen counts the ticks it waits"
+    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+
+    assert waiting.phase == .Start(2)
+end
+
+test "a bubble rises a third of a unit a tick and comes back in at the bottom"
+    assert risen(70, 0) == 70
+    assert risen(70, 30) == 80
+    assert risen(70, 240) == -80
+end
+
+test "the waiting narwhal floats up and back"
+    assert bob(0) == 0
+    assert Float.equal_within?(bob(30), 3, 0.001)
+    assert Float.equal_within?(bob(60), 0, 0.001)
+end
+
 // FILE: cards.nomi
 //# The pieces one card in the shop is drawn from.
 
@@ -223,6 +463,10 @@ import
     std::picture.{self, Picture}
     screen
 end
+
+// How big a card is.
+once wide: Float = 100
+once high: Float = 124
 
 once gold: picture.Color = .Rgb((255, 200, 60))
 once pale: picture.Color = .Rgb((170, 205, 235))
@@ -236,7 +480,7 @@ fn frame(discount: Option<Decimal>) -> Picture
             picture.Color.Rgb((90, 130, 170))
         end
 
-    picture.rectangle(100, 124)
+    picture.rectangle(wide, high)
     |> picture.fill(.Rgb((30, 62, 98)))
     |> picture.outline(edge, 2)
 end
@@ -285,25 +529,43 @@ fn sold(name: Picture, discount: Option<Decimal>) -> Picture
 end
 
 // FILE: controls.nomi
-//# The keys. `Controls.read` is the only function that names one.
+//# The keys and the pointer. `Controls.read` is the only function that
+//# names one.
 
-import std::canvas.{self, Input, Key}
+import
+    std::canvas.{self, Input, Key}
+    place.Place
+end
 
 // What the player is asking for this tick. `read` is the only function in
-// the game that names a key.
+// the game that names a key or the pointer. `tapped` is where the pointer
+// was pressed, on the tick it was pressed, and `toward` is where it is
+// while it is held.
 struct Controls
     across:  Float
     up:      Float
     buy:     Option<Int>
     confirm: Bool
+    tapped:  Option<Place>
+    toward:  Option<Place>
 
     fn read(input: Input) -> Controls
+        pointer = Place{x: input.pointer_x, y: input.pointer_y}
+
         Controls{
             across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
             up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
             buy:     slot(input),
-            confirm: down?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]),
+            tapped:  if input.pointer_pressed then Some(pointer) else None,
+            toward:  if input.pointer_down then Some(pointer) else None,
         }
+    end
+
+    // Enter, or a tap anywhere. It starts a game, and at game over it goes
+    // back to the start screen.
+    fn play?(controls: Controls) -> Bool
+        controls.confirm or controls.tapped is Some(_)
     end
 end
 
@@ -317,25 +579,46 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
 end
 
 fn slot(input: Input) -> Option<Int>
-    if down?(input, [.Digit1]) then
+    if pressed?(input, [.Digit1]) then
         Some(0)
-    else if down?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) then
         Some(1)
-    else if down?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) then
         Some(2)
     else
         None
     end
 end
 
+// True while a key of `keys` is held.
 fn down?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys, key))
 end
 
+// True on the tick a key of `keys` goes down. A key held down counts only
+// on that first tick.
+fn pressed?(input: Input, keys: List<Key>) -> Bool
+    Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
 test "key 1 picks the first card, key 2 the second and key 3 the third"
-    assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
-    assert slot({..canvas.idle, keys: [.Digit2]}) == Some(1)
-    assert slot({..canvas.idle, keys: [.Digit3]}) == Some(2)
+    assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
+    assert slot({..canvas.idle, keys_pressed: [.Digit2]}) == Some(1)
+    assert slot({..canvas.idle, keys_pressed: [.Digit3]}) == Some(2)
+end
+
+test "a press is a tap where the pointer is, on its first tick only"
+    press = {..canvas.idle, pointer_pressed: True, pointer_down: True, pointer_x: 110, pointer_y: 8}
+
+    assert Controls.read(press).tapped == Some(Place{x: 110, y: 8})
+    assert Controls.read({..press, pointer_pressed: False}).tapped == None
+end
+
+test "a held pointer is a place to swim toward, and one let go is none"
+    held = {..canvas.idle, pointer_down: True, pointer_x: -40, pointer_y: 25}
+
+    assert Controls.read(held).toward == Some(Place{x: -40, y: 25})
+    assert Controls.read(canvas.idle).toward == None
 end
 
 // FILE: cues.nomi
@@ -894,7 +1177,7 @@ struct Fight
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.cooldown == 0 ->
+            Some(enemy) when fight.cooldown == 0 and Narwhal.aimed_at?(narwhal, enemy.place) ->
                 {..fight, shots: [..flying, Shot.aimed(narwhal, enemy)], cooldown: narwhal.reload}
 
             _ ->
@@ -965,9 +1248,9 @@ struct Fight
         total(fight.drops)
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -1061,6 +1344,38 @@ test "nothing fires with no enemy in range"
     assert Fight.fired(empty, narwhal).shots == []
     assert Fight.fired(beyond, narwhal).shots == []
     assert Fight.fired(beyond, narwhal).cooldown == 0
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == [Shot.aimed(narwhal, crab)]
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == []
+    assert Fight.fired(fight, narwhal).cooldown == 0
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -1207,7 +1522,7 @@ fn game_over(wave: Int, runs: List<Run>) -> Picture
         screen.words("Wave ${wave}", .Large, .Rgb((255, 200, 60)), 0, 22),
         screen.words("Best runs", .Small, .Rgb((170, 190, 215)), 0, -20),
         board(runs),
-        screen.words("Press Enter to play again", .Small, .White, 0, -78),
+        screen.words("Press Enter or tap to continue", .Small, .White, 0, -78),
     ]
     |> picture.group()
 end
@@ -1245,6 +1560,7 @@ enum Effect
     Sooner Float
     Tougher Int
     Wider Float
+    Nimbler Float
 
     fn words(effect: Effect) -> String
         case effect
@@ -1253,6 +1569,7 @@ enum Effect
             .Sooner(share)   -> "fires ${percent(share)} sooner"
             .Tougher(hearts) -> "+${hearts} health"
             .Wider(share)    -> "+${percent(share)} pickup"
+            .Nimbler(share)  -> "turns ${percent(share)} faster"
         end
     end
 
@@ -1263,6 +1580,7 @@ enum Effect
             .Sooner(share)   -> {..narwhal, reload: narwhal.reload * (1 - share)}
             .Tougher(hearts) -> {..narwhal, health: narwhal.health + hearts}
             .Wider(share)    -> {..narwhal, pickup: narwhal.pickup * (1 + share)}
+            .Nimbler(share)  -> {..narwhal, turn: narwhal.turn * (1 + share)}
         end
     end
 end
@@ -1279,6 +1597,7 @@ enum Item
     HotSauce
     Shell
     Net
+    Pinwheel
 
     fn listing(item: Item) -> Listing
         case item
@@ -1287,6 +1606,7 @@ enum Item
             .HotSauce -> Listing{name: "Hot sauce", price: 12.00, effect: .Sooner(20%)}
             .Shell    -> Listing{name: "Shell", price: 6.00, effect: .Tougher(2)}
             .Net      -> Listing{name: "Net", price: 5.00, effect: .Wider(30%)}
+            .Pinwheel -> Listing{name: "Pinwheel", price: 11.00, effect: .Nimbler(25%)}
         end
     end
 end
@@ -1301,6 +1621,13 @@ test "each effect changes one thing about the narwhal"
     assert Effect.applied(.Tougher(2), narwhal).health == narwhal.health + 2
     assert Effect.applied(.Faster(20%), narwhal).speed == narwhal.speed * 1.2
     assert Effect.applied(.Sooner(20%), narwhal).reload == narwhal.reload * 0.8
+end
+
+test "a pinwheel makes the narwhal turn a quarter faster"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Effect.applied(.Nimbler(25%), narwhal).turn == narwhal.turn * 1.25
+    assert Effect.words(.Nimbler(25%)) == "turns 25% faster"
 end
 
 test "an effect says what it does"
@@ -1331,6 +1658,7 @@ struct Narwhal
     range:  Float
     reload: Float
     pickup: Float
+    turn:   Float
 
     fn new(settings: Settings) -> Narwhal
         Narwhal{
@@ -1342,6 +1670,7 @@ struct Narwhal
             range:  settings.range,
             reload: 30,
             pickup: 25,
+            turn:   1,
         }
     end
 
@@ -1350,10 +1679,9 @@ struct Narwhal
         top = screen.high / 2 - 32
         bottom = 12 - screen.high / 2
 
-        // The keys say how fast to go. The narwhal gets there a little at a
-        // time, so it glides to a stop when they are let go.
-        wanted = Drift{across: controls.across * narwhal.speed, up: controls.up * narwhal.speed}
-        drift = Drift.eased(narwhal.drift, wanted, 15%)
+        // The narwhal gets to the drift it wants a little at a time, so it
+        // glides to a stop when the keys or the pointer are let go.
+        drift = Drift.eased(narwhal.drift, Narwhal.wanted(narwhal, controls), 15%)
 
         {
             ..narwhal,
@@ -1366,12 +1694,33 @@ struct Narwhal
         }
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The keys say how fast to go. With no key held, a held pointer pulls
+    // the narwhal toward it at its speed, until it is closer than 4.
+    fn wanted(narwhal: Narwhal, controls: Controls) -> Drift
+        keys = Drift{across: controls.across * narwhal.speed, up: controls.up * narwhal.speed}
+
+        case controls.toward
+            Some(to) when keys == Drift.still() and Place.distance(narwhal.place, to) >= 4 ->
+                next = Place.toward(narwhal.place, to, narwhal.speed)
+                Drift{across: next.x - narwhal.place.x, up: next.y - narwhal.place.y}
+
+            _ ->
+                keys
+        end
+    end
+
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -1386,7 +1735,30 @@ struct Narwhal
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
         end)
 
-        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted, quick: narwhal.turn)}
+    end
+
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(Pose.aim(narwhal.pose), wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        Narwhal.off(narwhal, at) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(Pose.aim(narwhal.pose)) * reach,
+            y: narwhal.place.y + Angle.sin(Pose.aim(narwhal.pose)) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -1414,8 +1786,18 @@ struct Narwhal
     end
 end
 
+// No key held and no pointer: the tests below change the fields they need.
+once nothing_held: Controls = Controls{
+    across:  0,
+    up:      0,
+    buy:     None,
+    confirm: False,
+    tapped:  None,
+    toward:  None,
+}
+
 test "the narwhal glides: it speeds up over several ticks"
-    right = Controls{across: 1, up: 0, buy: None, confirm: False}
+    right = {..nothing_held, across: 1}
     one = Narwhal.steered(Narwhal.new(Settings.built_in()), right)
     two = Narwhal.steered(one, right)
 
@@ -1424,7 +1806,7 @@ test "the narwhal glides: it speeds up over several ticks"
 end
 
 test "the narwhal stays in the arena"
-    right = Controls{across: 1, up: 0, buy: None, confirm: False}
+    right = {..nothing_held, across: 1}
 
     far = Iter.reduce(0..600, Narwhal.new(Settings.built_in()), fn narwhal, _ ->
         Narwhal.steered(narwhal, right)
@@ -1439,6 +1821,73 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new(Settings.built_in())
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new(Settings.built_in())
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new(Settings.built_in())
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
+end
+
+test "the narwhal aims with its head, not its body"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Place{x: 50, y: 0}
+    looking = {..narwhal, pose: {.., facing: Angle"30deg", neck: -30}}
+    looking_away = {..narwhal, pose: {.., facing: Angle"30deg"}}
+
+    assert Narwhal.aimed_at?(looking, crab)
+    assert not Narwhal.aimed_at?(looking_away, crab)
+end
+
+test "a held pointer pulls the narwhal toward it"
+    held = {..nothing_held, toward: Some(Place{x: 100, y: 0})}
+    one = Narwhal.steered(Narwhal.new(Settings.built_in()), held)
+    two = Narwhal.steered(one, held)
+
+    assert one.place.x > 0 and one.place.y == 0
+    assert two.place.x > one.place.x
+end
+
+test "the narwhal comes to rest at the pointer"
+    held = {..nothing_held, toward: Some(Place{x: 60, y: -30})}
+
+    there = Iter.reduce(0..300, Narwhal.new(Settings.built_in()), fn narwhal, _ ->
+        Narwhal.steered(narwhal, held)
+    end)
+
+    assert Place.distance(there.place, Place{x: 60, y: -30}) < 4
+    assert Narwhal.steered(there, held).place == there.place
+end
+
+test "a held key beats the pointer"
+    both = {..nothing_held, across: 1, toward: Some(Place{x: -100, y: 0})}
+
+    assert Narwhal.steered(Narwhal.new(Settings.built_in()), both).place.x > 0
 end
 
 // FILE: place.nomi
@@ -1496,10 +1945,24 @@ fn between(n: Float, low: Float, high: Float) -> Float
     if capped < low then low else capped
 end
 
+// Whether `place` is on the rectangle `width` across and `height` high
+// whose middle is `center`. A place on its edge is on it.
+fn inside?(place: Place, center: Place, width: Float, height: Float) -> Bool
+    Float.abs(place.x - center.x) <= width / 2 and Float.abs(place.y - center.y) <= height / 2
+end
+
 test "between keeps a number inside its limits"
     assert between(5, 0, 10) == 5
     assert between(-3, 0, 10) == 0
     assert between(12, 0, 10) == 10
+end
+
+test "a place is inside a rectangle, on its edge too, and not outside it"
+    middle = Place{x: 10, y: 20}
+
+    assert inside?(Place{x: 12, y: 17}, middle, 40, 20)
+    assert inside?(Place{x: 30, y: 20}, middle, 40, 20)
+    assert not inside?(Place{x: 10, y: 31}, middle, 40, 20)
 end
 
 test "toward moves no farther than the pace, and stops on arrival"
@@ -1534,9 +1997,10 @@ struct Pose
     roll:   Float
     lean:   Float
     surge:  Float
+    neck:   Float
 
     fn fresh() -> Pose
-        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1, lean: 0, surge: 0}
+        Pose{age: 0, stroke: 0, facing: Angle"0deg", roll: 1, lean: 0, surge: 0, neck: 0}
     end
 
     // One tick of swimming, from the drift a tick ago to the drift now.
@@ -1545,8 +2009,9 @@ struct Pose
         beat = if Drift.speed(now) > 0.2 then 1 else 0
 
         // Speeding up stretches the narwhal and braking bunches it up: `surge`
-        // follows how much faster it is than a tick ago, never past 30%.
-        quicker = between((Drift.speed(now) - Drift.speed(before)) * 2.5, -0.3, 0.3)
+        // follows how much faster it is than a tick ago: up to 30% longer, and
+        // up to 15% shorter.
+        quicker = between((Drift.speed(now) - Drift.speed(before)) * 2.5, -0.15, 0.3)
 
         {
             ..pose,
@@ -1560,21 +2025,34 @@ struct Pose
     // the short way around. The roll is 1 when the narwhal is upright and -1
     // when it is mirrored; facing left it rolls over, a quarter of the way
     // each tick, so it never swims on its back.
-    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+    // `quick` is how many times faster than usual the narwhal turns.
+    fn turned(pose: Pose, wanted: Option<Angle>, quick: Float = 1) -> Pose
         facing =
             case wanted
-                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle.degrees(5 * quick))
                 None        -> pose.facing
             end
+
+        // The head swings ahead of the body: up to 35 degrees to either side,
+        // and up to 15 degrees a tick, three times as fast as the body turns.
+        // `neck` is how far the head is turned from the body, in degrees.
+        off =
+            case wanted
+                Some(angle) -> Angle.difference(facing, angle) |> Angle.as_degrees()
+                None        -> 0.0
+            end
+
+        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15 * quick, 15 * quick)
 
         upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
 
         // Turning curls the body toward the turn: `lean` is how far the tail
-        // end is pulled to the turn's side, up to 22, from how many degrees
+        // end is pulled to the turn's side, up to 12, from how many degrees
         // the narwhal turned this tick. It curls quickly and straightens
         // slowly.
         turn = Angle.difference(pose.facing, facing) |> Angle.as_degrees()
-        bent = turn * 4.4
+        // A quicker narwhal turns more degrees a tick and curls no harder.
+        bent = turn * 2.4 / quick
         share: Float = if Float.abs(bent) > Float.abs(pose.lean) then 35% else 8%
 
         {
@@ -1582,32 +2060,43 @@ struct Pose
             facing:,
             roll: eased(pose.roll, upright),
             lean: pose.lean + (bent - pose.lean) * share,
+            neck:,
         }
     end
 
-    // The narwhal at 0, 0, pointing its tusk along its facing.
+    // Where the tusk points: the body's facing, turned by the neck.
+    fn aim(pose: Pose) -> Angle
+        Angle.degrees(Angle.as_degrees(pose.facing) + pose.neck)
+    end
+
+    // The narwhal at 0, 0, its body along its facing and its tusk along its
+    // aim.
     fn draw(pose: Pose) -> Picture
         // While it speeds up, the tail beats up to 90% harder.
         kick = 1 + between(pose.surge, 0, 0.3) * 3
 
         // The roll squeezes the narwhal from top to bottom and brings it back
-        // as its mirror image. The tusk stays on the line it points along. A
-        // surge makes it longer and thinner; braking, shorter and fatter.
+        // as its mirror image.
         thick = squeeze(pose.roll)
 
         // Mirrored, the narwhal's up is down, so the curl is drawn the other
         // way to stay on the turn's side.
         curled = if thick < 0 then 0 - pose.lean else pose.lean
+        // Each part is stretched first and bent by the neck after, so a turned
+        // head keeps its shape. A surge makes the narwhal longer and thinner;
+        // braking, shorter and fatter.
+        long = 1 + pose.surge
+        tall = thick * (1 - pose.surge)
+        nod = pose.neck
 
         [
-            tail(pose.stroke, curled, kick),
-            tusk(),
-            body(pose.stroke, curled),
-            flipper(pose.stroke, curled),
-            eye(pose.age),
+            tail(pose.stroke, curled, kick) |> carried(-22, 0, nod, long, tall),
+            tusk() |> carried(4, 0, nod, long, tall),
+            body(pose.stroke, curled, nod, long, tall),
+            flipper(pose.stroke, curled) |> carried(-2, -6, nod, long, tall),
+            eye(pose.age) |> carried(4, 0, nod, long, tall),
         ]
         |> picture.group()
-        |> picture.stretch(1 + pose.surge, thick * (1 - pose.surge))
         |> picture.turn(pose.facing)
     end
 end
@@ -1662,26 +2151,86 @@ fn tail(tick: Int, lean: Float, kick: Float) -> Picture
     |> picture.move(-22, 2.5 + curl(-22, pull))
 end
 
-fn body(tick: Int, lean: Float) -> Picture
+// The neck bends the body along its middle line, from behind the shoulders
+// at -18 to the head at 4, by `nod` degrees in all. The bend eases in and out,
+// so the back has no corner where it starts. A point keeps its distance from
+// the middle line, so the body stays as thick as it was: the outside of the
+// bend spreads and the inside gathers. `long` is how much the narwhal is
+// stretched from nose to tail, which stretches the bend too.
+fn bent(x: Float, y: Float, nod: Float, long: Float) -> (Float, Float)
+    from = -18 * long
+    span = 22 * long
+
+    // How far into the bend the point is, and how far past either end.
+    into = between(x - from, 0, span)
+    past = x - from - into
+    by = turned_by(into / span, nod)
+
+    // The middle line up to the point, walked in 8 steps, each along the way
+    // the line heads at the step's middle.
+    step = into / 8
+    middles = Iter.map(0..8, fn n -> turned_by((Int.to_float(n) + 0.5) * step / span, nod))
+    along = Iter.sum_by(middles, Angle.cos) * step
+    across = Iter.sum_by(middles, Angle.sin) * step
+
+    (
+        from + along + past * Angle.cos(by) - y * Angle.sin(by),
+        across + past * Angle.sin(by) + y * Angle.cos(by),
+    )
+end
+
+// How far the body has turned a `share` of the way through the bend: slowly
+// at first, fastest in the middle, slowly at the end.
+fn turned_by(share: Float, nod: Float) -> Angle
+    Angle.degrees(nod * share * share * (3 - 2 * share))
+end
+
+// A part drawn for a narwhal at rest, stretched as the narwhal is and then
+// carried to its place on the bent body: the point `x`, `y` it sits at goes
+// where the bend sends it, and the part turns as far as the body has turned
+// there.
+fn carried(part: Picture, x: Float, y: Float, nod: Float, long: Float, tall: Float) -> Picture
+    (to_x, to_y) = bent(x * long, y * tall, nod, long)
+    share = between((x + 18) / 22, 0, 1)
+
+    // A picture turns where it is, so the part goes in a group, which turns
+    // about the group's 0, 0.
+    [picture.move(part, 0 - x, 0 - y)]
+    |> picture.group()
+    |> picture.stretch(long, tall)
+    |> picture.turn(turned_by(share, nod))
+    |> picture.move(to_x, to_y)
+end
+
+fn body(tick: Int, lean: Float, nod: Float, long: Float, tall: Float) -> Picture
     pull = swing(tick) / 5 + lean
 
-    // The body at rest. Each point is then pulled by the curl at its place.
+    // The body at rest. Each point is pulled by the curl at its place,
+    // stretched, and then bent by the neck.
     still: List<(Float, Float)> = [
         (11,    0),
+        (10.2,  3.6),
         (8,     6.5),
+        (4.8,   8.6),
         (1,     9.5),
+        (-3.5,  9.4),
         (-8,    8.5),
+        (-12,   7.1),
         (-16,   5.5),
         (-23,   3.5),
         (-23.5, 1),
         (-17,   -2.5),
+        (-12.5, -4.9),
         (-8,    -7),
+        (-3.5,  -8.4),
         (1,     -9),
+        (4.8,   -8.3),
         (8,     -6.5),
+        (10.2,  -3.6),
     ]
 
     still
-    |> Iter.map(fn (x, y) -> (x, y + curl(x, pull)))
+    |> Iter.map(fn (x, y) -> bent(x * long, (y + curl(x, pull)) * tall, nod, long))
     |> Iter.to_list()
     |> picture.curve()
     |> picture.fill(.Rgb((125, 170, 230)))
@@ -1696,7 +2245,7 @@ end
 
 fn tusk() -> Picture
     horn =
-        picture.polygon([(0, 1.5), (25, 0), (0, -1.5)])
+        picture.polygon([(-3, 1.7), (25, 0), (-3, -1.7)])
         |> picture.fill(.Rgb((240, 232, 208)))
 
     [horn, groove(4, 2.4), groove(8, 2), groove(12, 1.5), groove(16, 1), groove(20, 0.5)]
@@ -1765,9 +2314,54 @@ test "the lean eases toward a turn and back to 0"
     easing = Pose.turned(turning, None)
     settled = Iter.reduce(1..=100, easing, fn pose, _ -> Pose.turned(pose, None))
 
-    assert turning.lean > 0 and turning.lean < 22
+    assert turning.lean > 0 and turning.lean < 12
     assert easing.lean > 0 and easing.lean < turning.lean
     assert Float.equal_within?(settled.lean, 0, 0.01)
+end
+
+test "the head never turns more than 35 degrees from the body"
+    necks =
+        Iter.scan(0..40, Pose.fresh(), fn pose, _ -> Pose.turned(pose, Some(Angle"150deg")))
+        |> Iter.map(fn pose -> Float.abs(pose.neck))
+
+    assert Iter.all_match?(necks, fn neck -> neck <= 35)
+    assert Iter.any_match?(necks, fn neck -> neck == 35)
+end
+
+test "turning a quarter turn, the head is nearer the target than the body after 3 ticks"
+    three = Iter.reduce(0..3, Pose.fresh(), fn pose, _ -> Pose.turned(pose, Some(Angle"90deg")))
+    body = Angle.difference(three.facing, Angle"90deg") |> Angle.as_degrees()
+    head = Angle.difference(Pose.aim(three), Angle"90deg") |> Angle.as_degrees()
+
+    assert Float.abs(head) < Float.abs(body)
+end
+
+test "with nothing wanted, the head turns back to the body"
+    turned = Iter.reduce(0..3, Pose.fresh(), fn pose, _ -> Pose.turned(pose, Some(Angle"90deg")))
+    back = Iter.reduce(0..3, turned, fn pose, _ -> Pose.turned(pose, None))
+
+    assert turned.neck == 35
+    assert back.neck == 0
+end
+
+test "with no nod, the bend leaves a point where it was"
+    (x, y) = bent(3, 2, 0, 1)
+
+    assert Float.equal_within?(x, 3, 0.001)
+    assert Float.equal_within?(y, 2, 0.001)
+end
+
+test "a point behind the bend stays where it was, however far the head turns"
+    assert Iter.all_match?([-35.0, 10, 35], fn nod -> bent(-20, 3, nod, 1) == (-20, 3))
+end
+
+test "a quicker narwhal turns farther each tick and curls no harder"
+    usual = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    quick = Pose.turned(Pose.fresh(), Some(Angle"90deg"), quick: 2)
+
+    assert usual.facing == Angle"5deg"
+    assert quick.facing == Angle"10deg"
+    assert Float.equal_within?(quick.lean, usual.lean, 0.001)
 end
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
@@ -1924,9 +2518,11 @@ end
 
 import
     std::picture.{self, Picture}
+    std::random.{Generator, Seed}
     cards
     items.{Effect, Item}
     narwhal.Narwhal
+    place.{Place, inside?}
     screen
     settings.Settings
 end
@@ -1983,18 +2579,22 @@ struct Shop
     offers: List<Offer>
     notice: String
 
-    fn open(number: Int) -> Shop
-        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net]
-        skip = NonNegativeInt.option_from(Int.remainder(number, 5)) |> Option.with_default(0)
+    // The shop after wave `number`: three of the six items, in an order
+    // drawn from the seed.
+    fn open(number: Int) -> Generator<Shop>
+        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
 
+        Generator.shuffle(shelf)
+        |> Generator.map(fn order -> Shop.stocked(number, [..Iter.take(order, 3)]))
+    end
+
+    // A shop that offers `items` after wave `number`, the first at 25% off.
+    fn stocked(number: Int, items: List<Item>) -> Shop
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
-            shelf
-            |> Iter.concat(shelf)
-            |> Iter.drop(skip)
-            |> Iter.take(3)
+            items
             |> Iter.with_index()
             |> Iter.map(fn (slot, item) ->
                 Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
@@ -2034,13 +2634,23 @@ struct Shop
         end
     end
 
+    // The slot of the card at `place`, or `None` for a place on no card.
+    fn slot_at(place: Place) -> Option<Int>
+        Iter.find(0..3, fn slot -> inside?(place, spot(slot), cards.wide, cards.high))
+    end
+
+    // Whether `place` is on the Next wave button.
+    fn on_button?(place: Place) -> Bool
+        inside?(place, button, button_wide, button_high)
+    end
+
     fn draw(shop: Shop, dollars: Decimal, next_wave: Int) -> Picture
         cards =
             shop.offers
             |> Iter.with_index()
             |> Iter.map(fn (slot, offer) ->
                 Offer.draw(offer, slot, dollars)
-                |> picture.move(Int.to_float(slot - 1) * 110, 8)
+                |> Place.moved_to(spot(slot))
             end)
             |> Iter.to_list()
             |> picture.group()
@@ -2056,8 +2666,9 @@ struct Shop
             cards,
             screen.purse(dollars, 0, -70),
             screen.words(shop.notice, .Small, .Rgb((255, 140, 130)), 0, -86),
+            next_button(),
             screen.words(
-                "Press 1, 2 or 3 to buy.  Enter starts wave ${next_wave}",
+                "Tap a card or press 1, 2 or 3.  Enter starts wave ${next_wave}",
                 .Medium,
                 .White,
                 0,
@@ -2068,9 +2679,35 @@ struct Shop
     end
 end
 
+// The middle of the card in each slot: the three in a row, 110 apart.
+fn spot(slot: Int) -> Place
+    Place{x: Int.to_float(slot - 1) * 110, y: 8}
+end
+
+// The middle of the Next wave button.
+once button: Place = Place{x: 120, y: -78}
+
+// How big the button is.
+once button_wide: Float = 80
+once button_high: Float = 24
+
+fn next_button() -> Picture
+    [
+        picture.rectangle(button_wide, button_high)
+        |> picture.fill(.Rgb((40, 110, 80)))
+        |> picture.outline(.Rgb((140, 230, 150)), 2),
+
+        screen.words("Next wave", .Medium, .White, 0, 0),
+    ]
+    |> picture.group()
+    |> Place.moved_to(button)
+end
+
+// Three cards for the tests below, as a shop after wave 1 might offer them.
+once sample: Shop = Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])
+
 test "the shop of wave 1 offers three things, the first at 25% off"
-    shop = Shop.open(1)
-    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
+    prices = sample.offers |> Iter.map(Offer.price) |> Iter.to_list()
 
     assert prices == [7.50, 12.00, 6.00]
 end
@@ -2083,7 +2720,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(Shop.open(1), 2, narwhal, 10.00)
+    purchase = must Shop.buy(sample, 2, narwhal, 10.00)
 
     assert purchase.dollars == 4.00
     assert purchase.narwhal.health == narwhal.health + 2
@@ -2091,16 +2728,37 @@ test "buying takes the price, marks the offer sold and changes the narwhal"
 end
 
 test "the shop says how much more is needed"
-    assert Shop.buy(
-        Shop.open(1),
-        1,
-        Narwhal.new(Settings.built_in()),
-        10.00,
-    ) is Err(.NotEnough(2.00))
+    assert Shop.buy(sample, 1, Narwhal.new(Settings.built_in()), 10.00) is Err(.NotEnough(2.00))
 end
 
 test "there is no fourth offer"
-    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+    assert Shop.buy(sample, 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+end
+
+test "a place on a card is that card's slot, and one between cards is none"
+    assert Shop.slot_at(Place{x: -110, y: 8}) == Some(0)
+    assert Shop.slot_at(Place{x: 0, y: 60}) == Some(1)
+    assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
+    assert Shop.slot_at(Place{x: 55, y: 8}) == None
+    assert Shop.slot_at(Place{x: 0, y: -70}) == None
+end
+
+// The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
+fn items_from(n: Int) -> List<Item>
+    (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
+    [..Iter.map(shop.offers, .item)]
+end
+
+test "the shop offers three different items"
+    assert Iter.all_match?(1..=20, fn n -> Iter.count(Iter.to_set(items_from(n))) == 3)
+end
+
+test "the same seed gives the same shop"
+    assert items_from(4) == items_from(4)
+end
+
+test "two seeds can give different shops"
+    assert items_from(1) != items_from(2)
 end
 
 // FILE: shots.nomi
@@ -2120,10 +2778,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -2314,20 +2974,25 @@ test "the theme starts again every 240 ticks"
 end
 
 // FILE: waves.nomi
-//# A wave: how long it lasts, how often enemies arrive and which kinds.
+//# A wave: how long it lasts, how often enemies arrive, which kinds, and
+//# where each one comes in.
 
 import
+    std::random.{Generator, Seed}
     enemies.{Enemy, Kind}
     place.Place
     screen
 end
 
+// `places` are where the wave's newcomers come in, in the order they
+// arrive. `Wave.at` has none yet, and `Wave.drawn` draws them.
 struct Wave
     number: Int
-    length: Int
+    length: PositiveInt
     gap:    PositiveInt
     boost:  Float
     sharks: Option<PositiveInt>
+    places: List<Place>
 
     fn at(number: Int) -> Wave
         Wave{
@@ -2336,7 +3001,37 @@ struct Wave
             gap:    Wave.gap_at(number),
             boost:  1 + Int.to_float(number - 1) / 10,
             sharks: Wave.sharks_at(number),
+            places: [],
         }
+    end
+
+    // Wave `number`, with a place drawn for each newcomer. A newcomer
+    // arrives every `gap` ticks, so `length / gap` of them arrive.
+    fn drawn(number: Int) -> Generator<Wave>
+        wave = Wave.at(number)
+
+        Wave.entry()
+        |> Generator.list(wave.length / wave.gap)
+        |> Generator.map(fn places -> {..wave, places:})
+    end
+
+    // Where one newcomer comes in: a share of the way along an edge, then
+    // one of the four edges, just outside the arena.
+    fn entry() -> Generator<Place>
+        Generator.float(0.0..1.0)
+        |> Generator.flat_map(fn share ->
+            across = (share - 0.5) * screen.wide
+            up = (share - 0.5) * screen.high
+            side = screen.wide / 2 + 15
+            top = screen.high / 2 + 15
+
+            Generator.uniform([
+                Place{x: across, y: top},
+                Place{x: side, y: up},
+                Place{x: across, y: -top},
+                Place{x: -side, y: up},
+            ])
+        end)
     end
 
     fn gap_at(number: Int) -> PositiveInt
@@ -2358,36 +3053,38 @@ struct Wave
         end
     end
 
+    // The newcomer of this tick, if one arrives. The first comes in at the
+    // first place, the second at the second, and so on.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
+        n = age / wave.gap
+
         if Int.remainder(age, wave.gap) == 0 then
-            Some(Wave.newcomer(wave, age / wave.gap))
+            Iter.get(wave.places, n - 1) |> Option.map(fn place -> Wave.newcomer(wave, n, place))
         else
             None
         end
     end
 
-    fn newcomer(wave: Wave, n: Int) -> Enemy
-        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
-        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
-        side = screen.wide / 2 + 15
-        top = screen.high / 2 + 15
-
+    fn newcomer(wave: Wave, n: Int, place: Place) -> Enemy
         kind =
             case wave.sharks
                 Some(every) when Int.remainder(n, every) == 0 -> Kind.Shark
                 _ -> Kind.Crab
             end
 
-        edge =
-            case Int.remainder(n, 4)
-                0 -> Place{x: across, y: top}
-                1 -> Place{x: side, y: up}
-                2 -> Place{x: across, y: -top}
-                _ -> Place{x: -side, y: up}
-            end
-
-        Enemy.new(edge, kind)
+        Enemy.new(place, kind)
     end
+end
+
+// Wave `number`, drawn from `Seed.from_int(n)`.
+fn drawn_from(number: Int, n: Int) -> Wave
+    (wave, _) = Generator.step(Wave.drawn(number), Seed.from_int(n))
+    wave
+end
+
+// The kind of newcomer that arrives on each tick of `wave`, or `None`.
+fn kinds(wave: Wave) -> List<Option<Kind>>
+    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
 end
 
 test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
@@ -2402,7 +3099,7 @@ test "the first wave has no sharks"
 end
 
 test "an enemy arrives when the gap says so"
-    wave = Wave.at(1)
+    wave = drawn_from(1, 1)
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
@@ -2410,26 +3107,50 @@ end
 
 test "every sixth newcomer of wave 2 is a shark"
     wave = Wave.at(2)
+    somewhere = Place{x: 0, y: 0}
 
-    assert Wave.newcomer(wave, 6).kind is .Shark
-    assert Wave.newcomer(wave, 7).kind is .Crab
+    assert Wave.newcomer(wave, 6, somewhere).kind is .Shark
+    assert Wave.newcomer(wave, 7, somewhere).kind is .Crab
 end
 
-test "newcomers take turns at the top, right, bottom and left edges"
-    wave = Wave.at(1)
+test "newcomers come in at the top, right, bottom and left edges"
+    places = drawn_from(20, 1).places
 
-    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
-    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
-    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
-    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
+    assert Iter.any_match?(places, fn place -> place.y > screen.high / 2)
+    assert Iter.any_match?(places, fn place -> place.x > screen.wide / 2)
+    assert Iter.any_match?(places, fn place -> place.y < -screen.high / 2)
+    assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts outside the arena"
-    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
+test "every arriving enemy starts on an edge, just outside the arena"
+    side = screen.wide / 2 + 15
+    top = screen.high / 2 + 15
 
-    assert Iter.all_match?(places, fn place ->
-        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
+    assert Iter.all_match?(drawn_from(20, 1).places, fn place ->
+        on_top_or_bottom = Float.abs(place.y) == top and Float.abs(place.x) <= screen.wide / 2
+        on_a_side = Float.abs(place.x) == side and Float.abs(place.y) <= screen.high / 2
+        on_top_or_bottom or on_a_side
     end)
+end
+
+test "the same seed gives the same wave"
+    assert drawn_from(3, 7) == drawn_from(3, 7)
+end
+
+test "two seeds give different places"
+    assert drawn_from(3, 1).places != drawn_from(3, 2).places
+end
+
+test "every newcomer of a wave has a place, and none is left over"
+    wave = drawn_from(4, 1)
+    arrived = Iter.count(Iter.filter(kinds(wave), fn kind -> kind is Some(_)))
+
+    assert arrived == wave.length / wave.gap
+    assert Iter.count(wave.places) == arrived
+end
+
+test "the seed changes where newcomers come in, and not when or which kind"
+    assert kinds(drawn_from(4, 1)) == kinds(drawn_from(4, 2))
 end
 
 test "every wave's gap is at least 1, over the first 50 waves"
@@ -2442,7 +3163,25 @@ speed 1.5
 range 110
 ```
 <!-- expect
+ok a new game waits at the start screen
+ok Enter at the start screen begins wave 1 with every heart
+ok wave 1 drawn again, from the seed the game kept, comes in at new places
+ok without Enter the start screen stays
+ok an Enter held down from before does not start the game
+ok Enter at game over goes back to the start screen
+ok an Enter still held after game over leaves the start screen waiting
+ok holding a number key buys once
+ok a tap anywhere starts the game, and at game over goes back to the start screen
+ok a tap on a card buys that card, as its key does
+ok a tap between the cards buys nothing and stays in the shop
+ok a tap on the Next wave button starts the next wave
+ok a new game comes in at new places, from where the last game's seed ended
+ok the start screen counts the ticks it waits
+ok a bubble rises a third of a unit a tick and comes back in at the bottom
+ok the waiting narwhal floats up and back
 ok key 1 picks the first card, key 2 the second and key 3 the third
+ok a press is a tap where the pointer is, on its first tick only
+ok a held pointer is a place to swim toward, and one let go is none
 ok a shark takes three hits to beat
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
@@ -2456,6 +3195,10 @@ ok a shot that lands is gone and one that misses flies on
 ok a new shot joins those in flight, and a shot at the end of its life is gone
 ok nothing fires while reloading, and one fires when the reload ends
 ok nothing fires with no enemy in range
+ok a narwhal pointing at its target fires
+ok a narwhal pointing away does not fire, and turns toward its target
+ok a bubble starts at the tip of the tusk
+ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab that touches the narwhal bites and is gone
@@ -2464,11 +3207,21 @@ ok a beaten enemy leaves a pop where it was
 ok the board keeps the three runs that got farthest
 ok the hearts are as many as the health
 ok each effect changes one thing about the narwhal
+ok a pinwheel makes the narwhal turn a quarter faster
 ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
+ok of two enemies as near, the narwhal goes for the one its tusk points toward
+ok an enemy 10 nearer but a quarter turn to the side does not take over
+ok an enemy 80 nearer takes over, a quarter turn to the side
+ok the tusk is 0 degrees off straight ahead and 180 off behind
+ok the narwhal aims with its head, not its body
+ok a held pointer pulls the narwhal toward it
+ok the narwhal comes to rest at the pointer
+ok a held key beats the pointer
 ok between keeps a number inside its limits
+ok a place is inside a rectangle, on its edge too, and not outside it
 ok toward moves no farther than the pace, and stops on arrival
 ok an eased drift goes a share of the way
 ok the swing starts at -10, reaches 10 halfway round and comes back
@@ -2478,6 +3231,12 @@ ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
 ok the lean eases toward a turn and back to 0
+ok the head never turns more than 35 degrees from the body
+ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+ok with nothing wanted, the head turns back to the body
+ok with no nod, the bend leaves a point where it was
+ok a point behind the bend stays where it was, however far the head turns
+ok a quicker narwhal turns farther each tick and curls no harder
 ok the file's lines change the built-in settings
 ok an empty file gives the built-in settings
 ok each kind of bad line is named
@@ -2487,6 +3246,10 @@ ok prices rise by a quarter each wave
 ok buying takes the price, marks the offer sold and changes the narwhal
 ok the shop says how much more is needed
 ok there is no fourth offer
+ok a place on a card is that card's slot, and one between cards is none
+ok the shop offers three different items
+ok the same seed gives the same shop
+ok two seeds can give different shops
 ok a shot touches an enemy closer than its size and 8, and not at it
 ok a fight's fanfare began when the fight did
 ok after its first 30 ticks, a fight with nothing happening is silent
@@ -2497,27 +3260,47 @@ ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
-ok newcomers take turns at the top, right, bottom and left edges
-ok every arriving enemy starts outside the arena
+ok newcomers come in at the top, right, bottom and left edges
+ok every arriving enemy starts on an edge, just outside the arena
+ok the same seed gives the same wave
+ok two seeds give different places
+ok every newcomer of a wave has a place, and none is left over
+ok the seed changes where newcomers come in, and not when or which kind
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 58 passed, 0 failed
+test result: ok. 104 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: -130.0, y: 70.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
+Save
+Move{x: 150.0, y: 30.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -52.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: -22.0, y: 0.0}
 Save
 Turn{degrees: 0.0}
 Save
 Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 22.0, y: 0.0}
 Save
 Move{x: -22.0, y: 0.6159169550173011}
 Save
@@ -2525,9 +3308,21 @@ Turn{degrees: -17.67766952966369}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
 Save
 Move{x: 8.0, y: 1.0}
-Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Polygon{points: [(-3.0, 1.7), (25.0, 0.0), (-3.0, -1.7)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
 Save
 Move{x: 3.3, y: -1.2}
 Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
@@ -2549,7 +3344,19 @@ Move{x: 19.3, y: -0.25}
 Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (10.2, 3.5988927335640137), (8.0, 6.484429065743945), (4.800000000000001, 8.53349480968858), (1.0, 9.326989619377162), (-3.5, 9.036245674740485), (-8.0, 7.875432525951557), (-12.0, 6.18477508650519), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-12.5, -5.85544982698962), (-8.0, -7.624567474048443), (-3.5, -8.763754325259516), (1.0, -9.173010380622838), (4.800000000000001, -8.36650519031142), (8.0, -6.515570934256055), (10.2, -3.6011072664359864)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 2.0, y: 6.0}
 Save
 Move{x: -2.0, y: -6.2923875432525955}
 Save
@@ -2557,6 +3364,18 @@ Turn{degrees: 5.0}
 Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
 Save
 Move{x: 5.0, y: 3.0}
 Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
@@ -2564,122 +3383,66 @@ Restore
 Restore
 Restore
 Restore
-Save
-Move{x: -182.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -168.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -154.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -140.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -126.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
-Save
-Move{x: 150.2, y: 136.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
-Restore
-Save
-Move{x: 170.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
-Save
-Move{x: 0.0, y: 125.0}
-Save
-Opacity{amount: 0.19999999999999996}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Save
-Move{x: -0.0, y: 0.0}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
-Restore
-Restore
+Text{words: "Press Enter or tap to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: -130.0, y: 80.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
+Save
+Move{x: 150.0, y: 40.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -49.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: -22.0, y: 0.0}
 Save
 Turn{degrees: 0.0}
 Save
 Scale{wide: 1.0, tall: 1.0}
 Save
-Move{x: -22.0, y: 0.6159169550173011}
+Move{x: 22.0, y: 0.0}
 Save
-Turn{degrees: -17.67766952966369}
+Move{x: -22.0, y: 3.8322478974258654}
+Save
+Turn{degrees: -1.5308084989341894e-15}
 Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
 Save
 Move{x: 8.0, y: 1.0}
-Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Polygon{points: [(-3.0, 1.7), (25.0, 0.0), (-3.0, -1.7)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
 Save
 Move{x: 3.3, y: -1.2}
 Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
@@ -2701,14 +3464,38 @@ Move{x: 19.3, y: -0.25}
 Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
 Restore
 Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (10.2, 3.600782955605466), (8.0, 6.511010313201867), (4.800000000000001, 8.647026271053306), (1.0, 9.622336813354075), (-3.5, 9.657213150076942), (-8.0, 8.941635896208208), (-12.0, 7.747161742643051), (-16.0, 6.391835369351199), (-23.0, 4.914213562373095), (-23.5, 2.456113920946865), (-17.0, -1.5408793833040604), (-12.5, -4.224394948252127), (-8.0, -6.558364103791793), (-3.5, -8.14278684992306), (1.0, -8.877663186645925), (4.800000000000001, -8.252973728946694), (8.0, -6.488989686798133), (10.2, -3.599217044394534)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
 Save
-Move{x: -2.0, y: -6.2923875432525955}
+Move{x: -2.0, y: -6.0}
 Save
-Turn{degrees: 5.0}
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 2.0, y: 6.0}
+Save
+Move{x: -2.0, y: -5.793250785431615}
+Save
+Turn{degrees: -3.5355339059327373}
 Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
 Restore
 Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
 Save
 Move{x: 5.0, y: 3.0}
 Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
@@ -2716,100 +3503,41 @@ Restore
 Restore
 Restore
 Restore
-Save
-Move{x: -182.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -168.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -154.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -140.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -126.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
-Save
-Move{x: 150.2, y: 136.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
-Restore
-Save
-Move{x: 170.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
-Save
-Move{x: 0.0, y: 125.0}
-Save
-Opacity{amount: 0.19999999999999996}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Save
-Move{x: -1.1666666666666665, y: 0.0}
-Rectangle{width: 67.66666666666667, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
-Restore
-Restore
-sounds:
-tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.25, source: "triangle", hertz: 440.0, slide_to: None, volume: 0.08, gains: [[(0.0, 1.0), (0.0, 1.0), (0.25, 0.0)]]}, Voice{start: 0.0, length: 0.5, source: "sine", hertz: 110.0, slide_to: None, volume: 0.12, gains: [[(0.0, 1.0), (0.0, 1.0), (0.5, 0.0)]]}, Voice{start: 0.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(0.25, 1.0), (0.25, 1.0), (0.5, 0.0)]]}, Voice{start: 0.5, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(0.5, 1.0), (0.5, 1.0), (0.75, 0.0)]]}, Voice{start: 0.5, length: 0.5, source: "sine", hertz: 110.0, slide_to: None, volume: 0.12, gains: [[(0.5, 1.0), (0.5, 1.0), (1.0, 0.0)]]}, Voice{start: 0.75, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(0.75, 1.0), (0.75, 1.0), (1.0, 0.0)]]}, Voice{start: 1.0, length: 0.25, source: "triangle", hertz: 587.3295358348151, slide_to: None, volume: 0.08, gains: [[(1.0, 1.0), (1.0, 1.0), (1.25, 0.0)]]}, Voice{start: 1.0, length: 0.5, source: "sine", hertz: 97.99885899543732, slide_to: None, volume: 0.12, gains: [[(1.0, 1.0), (1.0, 1.0), (1.5, 0.0)]]}, Voice{start: 1.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(1.25, 1.0), (1.25, 1.0), (1.5, 0.0)]]}, Voice{start: 1.5, length: 0.25, source: "triangle", hertz: 493.8833012561241, slide_to: None, volume: 0.08, gains: [[(1.5, 1.0), (1.5, 1.0), (1.75, 0.0)]]}, Voice{start: 1.5, length: 0.5, source: "sine", hertz: 97.99885899543732, slide_to: None, volume: 0.12, gains: [[(1.5, 1.0), (1.5, 1.0), (2.0, 0.0)]]}, Voice{start: 1.75, length: 0.25, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.08, gains: [[(1.75, 1.0), (1.75, 1.0), (2.0, 0.0)]]}, Voice{start: 2.0, length: 0.25, source: "triangle", hertz: 440.0, slide_to: None, volume: 0.08, gains: [[(2.0, 1.0), (2.0, 1.0), (2.25, 0.0)]]}, Voice{start: 2.0, length: 0.5, source: "sine", hertz: 87.30705785825097, slide_to: None, volume: 0.12, gains: [[(2.0, 1.0), (2.0, 1.0), (2.5, 0.0)]]}, Voice{start: 2.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(2.25, 1.0), (2.25, 1.0), (2.5, 0.0)]]}, Voice{start: 2.5, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(2.5, 1.0), (2.5, 1.0), (2.75, 0.0)]]}, Voice{start: 2.5, length: 0.5, source: "sine", hertz: 87.30705785825097, slide_to: None, volume: 0.12, gains: [[(2.5, 1.0), (2.5, 1.0), (3.0, 0.0)]]}, Voice{start: 2.75, length: 0.25, source: "triangle", hertz: 880.0, slide_to: None, volume: 0.08, gains: [[(2.75, 1.0), (2.75, 1.0), (3.0, 0.0)]]}, Voice{start: 3.0, length: 0.25, source: "triangle", hertz: 783.9908719634985, slide_to: None, volume: 0.08, gains: [[(3.0, 1.0), (3.0, 1.0), (3.25, 0.0)]]}, Voice{start: 3.0, length: 0.5, source: "sine", hertz: 82.40688922821748, slide_to: None, volume: 0.12, gains: [[(3.0, 1.0), (3.0, 1.0), (3.5, 0.0)]]}, Voice{start: 3.25, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(3.25, 1.0), (3.25, 1.0), (3.5, 0.0)]]}, Voice{start: 3.5, length: 0.25, source: "triangle", hertz: 587.3295358348151, slide_to: None, volume: 0.08, gains: [[(3.5, 1.0), (3.5, 1.0), (3.75, 0.0)]]}, Voice{start: 3.5, length: 0.5, source: "sine", hertz: 82.40688922821748, slide_to: None, volume: 0.12, gains: [[(3.5, 1.0), (3.5, 1.0), (4.0, 0.0)]]}, Voice{start: 3.75, length: 0.25, source: "triangle", hertz: 493.8833012561241, slide_to: None, volume: 0.08, gains: [[(3.75, 1.0), (3.75, 1.0), (4.0, 0.0)]]}]}
-tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.11, source: "triangle", hertz: 261.6255653005986, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.11, length: 0.11, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.22, length: 0.22, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.35, gains: [[(0.22, 1.0), (0.29, 1.0), (0.44, 0.0)]]}]}
+Text{words: "Press Enter or tap to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 reads input
 -->
+
+## Changes to try
+
+Tusk is finished, and it is yours now. Each of these is a change you can
+make with what the book taught. When one goes wrong, the method from
+[chapter 33](/book/finding-the-bug/) finds out why.
+
+- **Fire faster from the file.** `tusk.txt` has no line for how often
+  the narwhal fires. Add a `reload` to `Settings`, an arm in `changed`
+  that reads it, and a test, and let `Narwhal.new` take it from the
+  settings. A reload of 10 puts two bubbles in the water at once.
+- **A new kind of effect.** Give an item something none does yet, such
+  as bigger bubbles. Add a kind to `Effect`, and Nomi points at
+  `applied` and `words`, the two `case`s that need an arm for it. Then
+  sell it: a row in `Item.listing` and a place on the shelf.
+- **A third kind of enemy.** Add a jellyfish, slow and pink, to `Kind`.
+  Nomi points at each `case` that needs an arm for it, its traits and its
+  drawing among them. Then choose in `Wave.newcomer` when one arrives.
+- **A wave of sharks.** In `Wave.sharks_at`, give every fifth wave
+  `Some(1)`, so that every newcomer in it is a shark.
+- **A sound for buying.** Three quick square notes rising, C5, E5 and G5,
+  fit a sale. The shop needs to know when it sold something: give `Shop`
+  an age, as a fight has, and keep the age of its last sale.
+- **A sound for game over.** Notes that fall, G4, E4, C4 and a long A3,
+  fit the end. `Over` needs to know when the game ended, as the shop
+  needs to know when it sold.
+- **A tune of your own.** Write your own sixteen notes in `melody`. Keep
+  each 250 milliseconds, so that the theme still lasts 240 ticks.
 
 To keep the game, put Nomi on your own computer:
 [Install](/tooling/install/). There it is a folder of these files, and it

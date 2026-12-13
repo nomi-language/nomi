@@ -3,6 +3,7 @@ package stdcanvas
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,6 +19,8 @@ type Display interface {
 	NextInput() (Input, bool)
 	// Sounding is told what sounds now, in place of what sounded before.
 	Sounding(playing []Playing)
+	// Play is handed one sound alone, in place of one handed to it before.
+	Play(sound Played)
 }
 
 // NoDisplay is how a crossing stops a program whose machine has no display.
@@ -56,12 +59,13 @@ func Present(fr *rt.Frame, width, height rt.Int, steps []Step) rt.Unit {
 // NextInput is std/canvas/host's `next_input`: whether the display is still
 // open, and its next input field by field, as std::canvas's `Input`
 // declares them.
-func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointerY float64, pointerDown, pointerPressed bool) {
+func NextInput(fr *rt.Frame) (open bool, keys, keysPressed *rt.List[string], pointerX, pointerY float64, pointerDown, pointerPressed bool) {
 	in, ok := displayOf(fr).NextInput()
 	if !ok {
-		return false, nil, 0, 0, false, false
+		return false, nil, nil, 0, 0, false, false
 	}
-	return true, rt.ListFromGo(in.Keys, func(k string) string { return k }), in.PointerX, in.PointerY, in.PointerDown, in.PointerPressed
+	codes := func(k string) string { return k }
+	return true, rt.ListFromGo(in.Keys, codes), rt.ListFromGo(in.KeysPressed, codes), in.PointerX, in.PointerY, in.PointerDown, in.PointerPressed
 }
 
 // Sounding is std/canvas/host's `sounding`: what sounds now, handed to the
@@ -69,6 +73,27 @@ func NextInput(fr *rt.Frame) (open bool, keys *rt.List[string], pointerX, pointe
 func Sounding(fr *rt.Frame, playing []Playing) rt.Unit {
 	displayOf(fr).Sounding(playing)
 	return rt.Unit{}
+}
+
+// PlayCrossing is the key of std/canvas/host's `play`, the crossing by
+// which a program that reaches it is one that hands its screen a sound
+// (vmhost's Program.Presents).
+const PlayCrossing = "canvas/host.play"
+
+// Play is std/canvas/host's `play`: one sound, seconds long and made of
+// voices, handed to the display alone (package doc, "How a frame and a
+// sound cross").
+func Play(fr *rt.Frame, seconds float64, voices []Voice) rt.Unit {
+	displayOf(fr).Play(Played{Seconds: seconds, Voices: voices})
+	return rt.Unit{}
+}
+
+// Played is a sound a program hands the display alone (std::sound's
+// `play`): its length in seconds, which may run past its last voice, and
+// its voices.
+type Played struct {
+	Seconds float64
+	Voices  []Voice
 }
 
 // Playing is std/canvas/host's `Playing`: a sound that sounds, as the tick
@@ -99,11 +124,12 @@ type Voice struct {
 // Float)`, the level at a time in seconds.
 type Gain struct{ At, Level float64 }
 
-// Input is std::canvas's `Input`: the keys held and where the pointer is
-// at one tick.
+// Input is std::canvas's `Input`: the keys held and pressed and where the
+// pointer is at one tick.
 type Input struct {
-	// Keys is each key held, by its KeyboardEvent.code.
-	Keys []string
+	// Keys is each key held, by its KeyboardEvent.code, and KeysPressed
+	// each key that went down since the tick before, held now or not.
+	Keys, KeysPressed []string
 	// PointerX and PointerY are the pointer's place in stage units, as
 	// exactly as the display measures it.
 	PointerX, PointerY float64
@@ -136,6 +162,41 @@ type Outline struct {
 	Color     Paint
 	Thickness float64
 }
+
+// Face, Weight and Anchor are std::picture's enums of those names, which a
+// Text step carries, in the form the generator reads an enum into: Tag is
+// the variant's place in the declaration, from 1 (FaceSans, WeightBold,
+// AnchorLeft, ...).
+type (
+	Face   struct{ Tag uint8 }
+	Weight struct{ Tag uint8 }
+	Anchor struct{ Tag uint8 }
+)
+
+// The tags of Face's, Weight's and Anchor's variants, in declaration order.
+const (
+	FaceSans uint8 = iota + 1
+	FaceSerif
+	FaceMonospace
+)
+
+const (
+	WeightRegular uint8 = iota + 1
+	WeightBold
+)
+
+const (
+	AnchorLeft uint8 = iota + 1
+	AnchorCenter
+	AnchorRight
+)
+
+// faceNames, weightNames and anchorNames are each variant's name, by tag.
+var (
+	faceNames   = []string{FaceSans: "Sans", FaceSerif: "Serif", FaceMonospace: "Monospace"}
+	weightNames = []string{WeightRegular: "Regular", WeightBold: "Bold"}
+	anchorNames = []string{AnchorLeft: "Left", AnchorCenter: "Center", AnchorRight: "Right"}
+)
 
 // Op is which of std::picture's `Step` variants a Step is: its tag, the
 // variant's place in the declaration, from 1, as the generated adapter
@@ -198,7 +259,16 @@ type Step struct {
 	Outline *Outline
 	// Thickness is Line's.
 	Thickness float64
-	Words     string
+	// Words, Size, Face, Weight, Italic and Anchor are Text's: the words,
+	// with any line breaks, how tall the letters are, the kind of font,
+	// how heavy, whether they slant, and which edge of each line is at the
+	// step's point.
+	Words  string
+	Size   float64
+	Face   Face
+	Weight Weight
+	Italic bool
+	Anchor Anchor
 	// Points is Polygon's and Curve's points, in order.
 	Points []Point
 }
@@ -212,10 +282,18 @@ type Frame struct {
 
 // A field is one field of a `Step` variant: its name, and where a Step
 // keeps it, as a *float64, a *Paint, a **Paint (nil for no fill), a
-// **Outline (nil for no outline), a *string or a *[]Point.
+// **Outline (nil for no outline), a *string, a *bool, a *[]Point or a
+// choice.
 type field struct {
 	name string
 	of   func(*Step) any
+}
+
+// A choice is where a Step keeps a field of a bare enum (Face, Weight,
+// Anchor): its tag, and the enum's variant names by tag.
+type choice struct {
+	tag   *uint8
+	names []string
 }
 
 // fields is each Op's fields, in the order std::picture's `Step`
@@ -247,6 +325,11 @@ var fields = [...][]field{
 	},
 	OpText: {
 		{"words", func(s *Step) any { return &s.Words }},
+		{"size", func(s *Step) any { return &s.Size }},
+		{"face", func(s *Step) any { return choice{&s.Face.Tag, faceNames} }},
+		{"weight", func(s *Step) any { return choice{&s.Weight.Tag, weightNames} }},
+		{"italic?", func(s *Step) any { return &s.Italic }},
+		{"anchor", func(s *Step) any { return choice{&s.Anchor.Tag, anchorNames} }},
 		{"fill", func(s *Step) any { return &s.Fill }},
 		{"outline", func(s *Step) any { return &s.Outline }},
 	},
@@ -298,6 +381,16 @@ func (s Step) Text() string {
 			}
 		case *string:
 			value = strconv.Quote(*v)
+		case *bool:
+			value = boolNames[0]
+			if *v {
+				value = boolNames[1]
+			}
+		case choice:
+			value = fmt.Sprintf("Tag(%d)", *v.tag)
+			if *v.tag != 0 && int(*v.tag) < len(v.names) {
+				value = v.names[*v.tag]
+			}
 		case *[]Point:
 			corners := make([]string, len(*v))
 			for i, p := range *v {
@@ -309,6 +402,10 @@ func (s Step) Text() string {
 	}
 	return fmt.Sprintf("%s{%s}", s.Op, strings.Join(parts, ", "))
 }
+
+// boolNames is a Bool as Nomi writes it, by its Go value's place: False,
+// then True.
+var boolNames = []string{"False", "True"}
 
 // paintText is p as Step.Text writes it, and textReader.paint reads it:
 // each part as Nomi writes the Int.
@@ -392,6 +489,10 @@ func parseStep(line string) (Step, error) {
 				*v = p.outline()
 			case *string:
 				*v = p.quoted()
+			case *bool:
+				*v = p.oneOf(boolNames) == 1
+			case choice:
+				*v.tag = uint8(p.oneOf(v.names))
 			case *[]Point:
 				*v = p.points()
 			}
@@ -556,6 +657,19 @@ func (p *textReader) outline() *Outline {
 	edge.Thickness = p.float()
 	p.literal("})")
 	return &edge
+}
+
+// oneOf reads one of names, which is indexed by what each name stands
+// for, and answers its index. An empty name stands for nothing.
+func (p *textReader) oneOf(names []string) int {
+	at := p.at
+	name := p.name()
+	if i := slices.Index(names, name); name != "" && i >= 0 {
+		return i
+	}
+	p.at = at
+	p.fail("want a name of " + strings.Join(slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == "" }), ", "))
+	return 0
 }
 
 // quoted reads a string as strconv.Quote writes it.

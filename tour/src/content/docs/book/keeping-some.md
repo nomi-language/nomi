@@ -935,7 +935,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1345,7 +1345,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1965,8 +1965,8 @@ that are not touching the narwhal, so the lambda answers
 `not Enemy.touching?(enemy, narwhal)`. `not` turns `True` into `False`
 and `False` into `True`, as in
 [chapter 11](/book/and-or-not/#the-other-way-around). `touching?` needs
-the narwhal as well as the crab, so the stage is a lambda that hands it
-both, as `advanced` does for `stepped`.
+the narwhal as well as the crab, so filter's function is a lambda that
+hands it both, as `advanced` does for `stepped`.
 
 The test of `bitten`, at the bottom of `main.nomi`, gives it a crab by
 the narwhal and one far off. Only the far one is left:
@@ -1982,9 +1982,9 @@ test "a crab that touches the narwhal bites and is gone"
 end
 ```
 
-### Which stage comes first
+### Which comes first
 
-`step` gives the game to `bitten` between the two stages it has. Change
+`step` gives the game to `bitten` between `advanced` and `gathered`. Change
 the line of `cleared`, and the comment above `step`, so that the end of
 `main.nomi` begins:
 
@@ -2005,7 +2005,7 @@ fn step(game: Game, input: Input) -> Game
 end
 ```
 
-A pipe hands a game from stage to stage as it hands a picture:
+A pipeline hands a game from step to step as it hands a picture:
 `moved |> Game.bitten(narwhal)` is `Game.bitten(moved, narwhal)`.
 
 The crabs advance first, and then bite. So `touching?` asks about each
@@ -2555,7 +2555,8 @@ end
 ```
 
 Press **Play** and leave the keys alone. The crabs walk in, and each one
-that reaches the narwhal is gone. A bite costs nothing yet, and
+that reaches the narwhal is gone: the game's crabs now bite. A bite costs
+nothing yet, and
 [chapter 21](/book/boiling-it-down/) changes that.
 
 ### Map and filter
@@ -3126,10 +3127,10 @@ end
 ## Away from the game
 
 `Iter.filter` works on any list. The program below starts from four
-places for trees. `left?` answers `True` for a place left of the middle,
-and filter keeps those places. `Iter.map` then makes a tree at each place
-that is left. The filter comes first: `left?` asks about a number, and
-after the map stage there are only pictures.
+places for seaweed. `left?` answers `True` for a place left of the
+middle, and filter keeps those places. `Iter.map` then makes seaweed at
+each place that is left. The filter comes first: `left?` asks about a
+number, and after the map step there are only pictures.
 
 ```nomi-run
 import
@@ -3140,7 +3141,7 @@ end
 fn main()
     [-120, -40, 40, 120]
     |> Iter.filter(left?)
-    |> Iter.map(tree)
+    |> Iter.map(seaweed)
     |> Iter.to_list()
     |> picture.group()
     |> canvas.show()
@@ -3150,45 +3151,45 @@ fn left?(x: Float) -> Bool
     x < 0
 end
 
-fn tree(x: Float) -> Picture
-    trunk =
-        picture.rectangle(20, 60)
-        |> picture.fill(.Brown)
-
-    crown =
-        picture.circle(35)
+fn seaweed(x: Float) -> Picture
+    stem =
+        picture.rectangle(8, 90)
         |> picture.fill(.Green)
-        |> picture.move(0, 55)
 
-    [trunk, crown]
+    leaf =
+        picture.oval(24, 10)
+        |> picture.fill(.Green)
+        |> picture.move(10, 10)
+
+    [stem, leaf]
     |> picture.group()
-    |> picture.move(x, -30)
+    |> picture.move(x, -60)
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
 Save
-Move{x: -120.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -120.0, y: -60.0}
+Rectangle{width: 8.0, height: 90.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 10.0, y: 10.0}
+Oval{width: 24.0, height: 10.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 Save
-Move{x: -40.0, y: -30.0}
-Rectangle{width: 20.0, height: 60.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Move{x: -40.0, y: -60.0}
+Rectangle{width: 8.0, height: 90.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Save
-Move{x: 0.0, y: 55.0}
-Circle{radius: 35.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
+Move{x: 10.0, y: 10.0}
+Oval{width: 24.0, height: 10.0, fill: Some(Paint{red: 0, green: 128, blue: 0}), outline: None}
 Restore
 Restore
 -->
 
-Two places are kept, so two trees are drawn. Change `x < 0` in `left?`
-to `x < 100`, and press **Run**: three trees. Change it to `x < -500`: no
-place is kept, and the picture is empty.
+Two places are kept, so two seaweeds are drawn. Change `x < 0` in
+`left?` to `x < 100`, and press **Run**: three. Change it to `x < -500`:
+no place is kept, and the picture is empty.
 
 ## Predict it
 
@@ -3440,8 +3441,8 @@ to keep.
 Here the sea floor holds five sand dollars, and a plain oval stands in for
 the narwhal. It has gathered the two less than 25 from it, but the picture
 still shows them. Write `in_reach?`, which answers `True` for a place less
-than 25 from the narwhal, and add a stage to `scene`'s pipe that keeps the
-sand dollars not in reach.
+than 25 from the narwhal, and add a step to `scene`'s pipeline that keeps
+the sand dollars not in reach.
 
 ```nomi-run lesson
 import
@@ -3534,7 +3535,7 @@ in_reach? takes the sand dollar's place and the narwhal's, and answers Place.dis
 ```
 
 ```nomi-hint
-Put Iter.filter(fn place -> not in_reach?(place, narwhal)) before the Iter.map stage. After the map there are only pictures.
+Put Iter.filter(fn place -> not in_reach?(place, narwhal)) before the Iter.map step. After the map there are only pictures.
 ```
 
 ```nomi-solution
@@ -3631,7 +3632,7 @@ Restore
   it: `fn enemy -> not Enemy.touching?(enemy, narwhal)`.
 - `Iter.map` makes a list as long as the one it was given. `Iter.filter`
   can make a shorter one, or an empty one.
-- Order matters in a pipe. Filter before map when the rule asks about the
+- Order matters in a pipeline. Filter before map when the rule asks about the
   items and not their pictures, and bite after the crabs have moved.
 - `Float.hypot` gives the straight-line distance for an across and an up.
 

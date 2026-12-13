@@ -5,24 +5,23 @@ description: "Learn Programming with Nomi, chapter 17: plan a change to the game
 
 The game of [chapter 16](/book/a-small-game/) works, and its seven tests
 pass. In this chapter you change it: one change from start to finish,
-then two more the same way. Each change starts with its tests.
+then two more the same way. Each change starts with its tests. The walls
+come from the screen's size, the tail swings smoothly, and the narwhal
+glides. Only the glide is easy to see; the rest tidies the code.
 
 ## Plan a change
 
-A change goes better when you know what it touches before you type.
-Answer these questions first. The example is the walls: numbers worked
-out by hand for a screen 400 wide and 300 high, which a smaller screen
-would leave behind.
+Before you type, answer these questions. The example is the walls, which
+are numbers worked out by hand for a screen 400 wide and 300 high.
 
 1. **Say what should happen, in a sentence.** "The walls come from the
    screen's size, and a narwhal past a wall is put back on it."
 2. **Ask what the game has to remember.** Anything it must know next tick
    goes in the state. Walls need nothing new.
 3. **Find where the change belongs.** The sea floor, the walls and the
-   words at the top all use the size, and they are in two files. So the
-   size goes in a third, `screen.nomi`, that both import.
-4. **Write the rule as a small function with tests.** A rule you can test
-   on its own is a rule you can trust inside the game. A test of the old
+   words at the top all use the size, in two files. So the size goes in a
+   third, `screen.nomi`, that both import.
+4. **Write the rule as a small function with tests.** A test of the old
    rule changes before the code does.
 5. **Put it in, and play.** Press **Play** and try to break it.
 
@@ -439,7 +438,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -499,7 +498,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -552,35 +551,6 @@ test result: ok. 2 passed, 0 failed
 - The right wall is half the screen's width, less 12, so the nose and the
   tail stay inside. For a width of 400, that is 188.
 
-### Predict it
-
-This program asks where four numbers end up between the left wall, -188,
-and the right wall, 188. Decide, then press **Show me**.
-
-```nomi-run predict
-fn main()
-    dbg between(0, -188, 188)
-    dbg between(188, -188, 188)
-    dbg between(190, -188, 188)
-    dbg between(-500, -188, 188)
-end
-
-fn between(n: Float, low: Float, high: Float) -> Float
-    capped = if n > high then high else n
-
-    if capped < low then low else capped
-end
-```
-<!-- expect
-dbg line 2: between(0, -188, 188) = 0.0
-dbg line 3: between(188, -188, 188) = 188.0
-dbg line 4: between(190, -188, 188) = 188.0
-dbg line 5: between(-500, -188, 188) = -188.0
--->
-
-The answers are 0.0, 188.0, 188.0 and -188.0. A number past a wall comes
-back as that wall, however far past it was.
-
 ### Into the game
 
 The test of the walls changes first. It expected 188, a number worked out
@@ -596,10 +566,16 @@ test "the narwhal stays in the arena"
 end
 ```
 
-The test of `between` joins it in `narwhal.nomi`. Then the code: in the
-game below, `screen.nomi` also holds the sea floor, and the words at the
-top are placed from the size. `Narwhal.steered` works out the walls from
-the size, and two calls of `between` take the place of the four `if`s.
+The test of `between` joins it in `narwhal.nomi`, and so does `between`.
+The game below has the code changed too. Read its `screen.nomi` tab:
+`wide`, `high`, and the sea floor, which moved there from `main.nomi` and
+takes its size from them. `main.nomi` imports `screen` and draws
+`screen.floor()`. Above `draw_top`, `once row` names how high the top row
+sits, and `draw_top` moves the words to `row`.
+
+In `Narwhal.steered`, `side`, `top` and `bottom` are worked out from the
+size, and the new `place` calls `between` twice, in place of the four
+`if`s.
 
 Press **Play** and swim at each wall. Then, in `screen.nomi`, change
 `wide` to 300. The floor narrows, the narwhal stops at the new walls and
@@ -1031,7 +1007,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1091,7 +1067,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1103,8 +1079,7 @@ reads input
 
 The tail turns sharply at each end of its swing, where a real tail slows
 down. The change belongs in `swing`, and its test has been in the game
-since chapter 12: the tail's two ends, its middle, and that it comes back
-after 40 ticks. In `narwhal.nomi` above, make `swing` this:
+since chapter 12. In `narwhal.nomi` above, make `swing` this:
 
 ```nomi
 fn swing(tick: Int) -> Float
@@ -1112,27 +1087,26 @@ fn swing(tick: Int) -> Float
 end
 ```
 
-A turn is once round, and 40 ticks make one turn. `Angle.cos` gives the
-cosine of how far round you are, which goes smoothly from 1 to -1 halfway
-round and back. Times -10, that is a swing from -10 to 10 and back.
+A turn is once round, and 40 ticks make one turn. `Angle.cos` takes how
+far round you are and gives a number that goes smoothly from 1 down to -1
+halfway round, and back up. Times -10, that is a swing from -10 to 10 and
+back.
 
-The test still passes. You changed how a function works, and it shows the
-function still does the same job. The middle is checked with
-`Float.equal_within?(swing(10), 0, 0.001)`, which asks whether two numbers
-are within 0.001 of each other. The cosine's answer there is a tiny bit
-off 0.
+The test still passes: the function works another way and does the same
+job. At tick 10 the answer is a tiny bit off 0, which is why the test
+asks `Float.equal_within?(swing(10), 0, 0.001)` and not
+`swing(10) == 0`.
 
 ### A narwhal that glides
 
 Let go of the keys, and the narwhal stops dead. It should glide. The game
 already remembers how fast it goes, in `drift`, so the rule belongs to
-`Drift`: `Drift.eased` moves the drift a share of the way to the one the
-keys ask for, so the narwhal speeds up gently and slows down gently.
+`Drift`, as a function `eased`.
 
-The tests come first again. The test of the keys says one tick moves the
-narwhal its whole speed, and a narwhal that glides does not. That test
-goes, and one that asks for the glide takes its place: the second tick
-takes the narwhal farther than the first.
+The tests come first again. A gliding narwhal does not move its whole
+speed in one tick, so in `narwhal.nomi` above the test of the keys goes.
+In its place goes one that asks for the glide: the second tick takes the
+narwhal farther than the first.
 
 ```nomi
 test "the narwhal glides: it speeds up over several ticks"
@@ -1146,8 +1120,7 @@ end
 ```
 
 `eased` gets a test of its own, after the test of `between`. It asks for
-`50%`, half the way. A `%` after a number means percent, as in
-`picture.scale(50%)` in [chapter 2](/book/color-and-place/).
+`50%`, half the way.
 
 ```nomi
 test "an eased drift goes a share of the way"
@@ -1157,9 +1130,40 @@ test "an eased drift goes a share of the way"
 end
 ```
 
+Now the code. Add `eased` inside `struct Drift`, after `still`:
+
+```nomi
+fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+    Drift{
+        across: drift.across + (wanted.across - drift.across) * share,
+        up:     drift.up + (wanted.up - drift.up) * share,
+    }
+end
+```
+
+`wanted.across - drift.across` is how far the drift is from the one
+wanted, and `eased` goes `share` of that way. With 15%, each tick closes
+15% of the gap that is left, so the narwhal speeds up and slows down
+gently.
+
+In `steered`, the line that made `drift` becomes two. The keys say the
+drift the narwhal wants, and `eased` takes it part of the way there:
+
+```nomi
+        wanted = Drift{across: across * narwhal.speed, up: up * narwhal.speed}
+
+        drift = Drift.eased(narwhal.drift, wanted, 15%)
+```
+
 Gliding, the narwhal moves with no key held, so the tail's beat now asks
-the drift instead of the keys. Its test does not change, and it still
-passes.
+the drift instead of the keys. Change the `beat` line to this, which
+beats while the narwhal moves faster than 0.2 a tick:
+
+```nomi
+        beat = if drift.across * drift.across + drift.up * drift.up > 0.2 * 0.2 then 1 else 0
+```
+
+The test of the tail does not change, and it still passes.
 
 This is the game with all three changes. Press **Play**, then let go of
 the keys.
@@ -1602,7 +1606,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1662,20 +1666,91 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
 -->
 
-## When it does not work
+The game's walls now come from the screen's size, its tail swings
+smoothly, and the narwhal glides to a stop.
 
-- **Read the first message.** It names the line.
-- **Print a value.** Put `dbg` in front of it and drag the slider to the
-  tick where it goes wrong ([chapter 8](/book/time-is-a-number/#look-at-a-value-as-it-changes)).
-- **Test the rule on its own,** as this chapter did for the walls.
-- **Make one change at a time,** so that when something breaks, you know
-  where to look.
+## Your turn
+
+### Gliding up and down
+
+`eased` eases the drift across, but the drift up jumps straight to the
+one wanted. Fix it until both tests pass.
+
+```nomi-run lesson
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     wanted.up,
+        }
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "an eased drift goes a share of the way across"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+
+test "an eased drift goes a share of the way up"
+    wanted = Drift{across: 0, up: 4}
+
+    assert Drift.eased(Drift.still(), wanted, 25%) == Drift{across: 0, up: 1}
+end
+```
+
+```nomi-hint
+Read how across is worked out: the drift, and then share of the way from it to the one wanted.
+```
+
+```nomi-hint
+Work out up the same way, with up in place of across.
+```
+
+```nomi-solution
+struct Drift
+    across: Float
+    up:     Float
+
+    fn still() -> Drift
+        Drift{across: 0, up: 0}
+    end
+
+    fn eased(drift: Drift, wanted: Drift, share: Float) -> Drift
+        Drift{
+            across: drift.across + (wanted.across - drift.across) * share,
+            up:     drift.up + (wanted.up - drift.up) * share,
+        }
+    end
+end
+
+// The checks below run when you press Check. You don't need to change them.
+test "an eased drift goes a share of the way across"
+    wanted = Drift{across: 2, up: 0}
+
+    assert Drift.eased(Drift.still(), wanted, 50%) == Drift{across: 1, up: 0}
+end
+
+test "an eased drift goes a share of the way up"
+    wanted = Drift{across: 0, up: 4}
+
+    assert Drift.eased(Drift.still(), wanted, 25%) == Drift{across: 0, up: 1}
+end
+```
 
 ## What you learned in Part 2
 
@@ -1695,8 +1770,7 @@ reads input
 - A **state** is what a program remembers from one tick to the next
   ([chapter 15](/book/remembering/)).
 - A program can read its **input** ([chapter 16](/book/a-small-game/)).
-- A change goes in by a plan, its rule tested first. Tests let you change
-  how a function works and know it still does its job.
+- A change goes in by a plan, its rule tested first (this chapter).
 
 The Language Tour covers these ideas for readers who have programmed
 before: [Structs, Enums, Distinct Types](/structs-enums-distinct/),

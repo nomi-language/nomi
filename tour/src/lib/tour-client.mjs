@@ -12,7 +12,11 @@
 //              runs when it scrolls into view. A block that draws shows its
 //              recorded first frame on a picture above its output, drawn from
 //              the still list the build recorded for it (replayStill), and runs
-//              only on the picture's Run (drawingStage). A ```nomi-run predict
+//              only on the picture's Run (drawingStage). A block whose
+//              program hands the page one sound shows a sound player in
+//              place of a picture, which plays the voices the build staged
+//              and runs the program only once the reader has changed it
+//              (sound-player.mjs). A ```nomi-run predict
 //              block holds its record and picture back until the reader
 //              presses Show me (holdForPrediction). A ```nomi-run build
 //              block starts with its code collapsed, and its widget opens
@@ -52,6 +56,7 @@ import {
   usesTree,
 } from "./highlight.mjs";
 import { FADE_SECONDS, playSound } from "./sound.mjs";
+import { soundPlayer } from "./sound-player.mjs";
 
 const ASSET = (f) => new URL(f, import.meta.url).href;
 const DEBOUNCE_MS = 300;
@@ -199,6 +204,9 @@ function ensureWorker() {
     } else if (m.kind === "sounds") {
       // A drawing run's sounds changed (drawingStage's sounds).
       p.cbs.onSounds?.(m.event);
+    } else if (m.kind === "sound") {
+      // A drawing run's program handed over one sound (soundPlayer's sound).
+      p.cbs.onSound?.(m.voices, m.seconds);
     } else if (m.kind === "loading") {
       // A picture run from its staged image ended, and its tests wait for
       // the compiler to load, within the load budget.
@@ -353,7 +361,8 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 
 // dispatchDraw runs a block's pictures, runs, together on one clock, each
 // { id, source, canvas, cbs, files, image, goal, later }: a program on canvas, an
-// OffscreenCanvas the worker takes, until it ends or the reader stops it
+// OffscreenCanvas the worker takes (null for a program that hands over a
+// sound and draws nothing), until it ends or the reader stops it
 // (postDisplay). cbs.onFrame hears the tick of each frame it draws, with
 // what the program wrote at that tick when that is not what the worker
 // sent last (undefined otherwise), and
@@ -377,7 +386,7 @@ function dispatchDraw(runs) {
   });
   const msg = { op: "draw", pictures };
   for (const r of runs) track(r.id, msg, r.cbs, RUN_BUDGET_MS);
-  worker.postMessage(msg, runs.map((r) => r.canvas));
+  worker.postMessage(msg, runs.map((r) => r.canvas).filter(Boolean));
 }
 
 // postDisplay hands drawing run id what the reader does: key(code, down),
@@ -450,15 +459,26 @@ function requestSem(source, files, cb, built = null) {
 // text) and answer a promise of the analyzer's answer, the file
 // data-nomi-sem names, { tokens, frame }, null when it does not load. For
 // a block that draws, image is the hash data-nomi-image names, of the
-// image of the program as written (dispatchDraw), and otherwise null.
-// null for a page that names none (the dev server).
+// image of the program as written (dispatchDraw), and otherwise null. For
+// a block that sounds, sound is the sound the program as written hands
+// over, { voices, seconds }, from data-nomi-voices: its JSON, or the hash
+// of a file staged as sound/<hash>.json, as a promise of it, null when it
+// does not load; otherwise null. null for a page that names none (the dev
+// server).
 function builtSem(block, text) {
   const pre = block.matches("[data-nomi-sem]") ? block : block.querySelector("pre[data-nomi-sem]");
   if (!pre) return null;
   const answer = fetch(ASSET(`sem/${pre.dataset.nomiSem}.json`))
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
-  return { source: semRequest(text).source, answer, image: pre.dataset.nomiImage ?? null };
+  const voices = pre.dataset.nomiVoices;
+  const sound =
+    voices === undefined ? null
+    : voices.startsWith("{") ? JSON.parse(voices)
+    : fetch(ASSET(`sound/${voices}.json`))
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+  return { source: semRequest(text).source, answer, image: pre.dataset.nomiImage ?? null, sound };
 }
 
 // --- hover and completion (the language server's answers via the worker) ---
@@ -1912,7 +1932,7 @@ function frameOf(pre) {
 
 // --- recorded frames, drawn by the page ---
 // The build records what the drawing runner's still does to draw each
-// frame a page shows before a run (prehighlight.mjs's stillRecorder): a
+// frame a page shows before a run (prehighlight.mjs's drawingRunner): a
 // still list, { size, names, calls }, the calls and property sets it made
 // on a 2D context of a canvas size[0] by size[1] pixels. Each sits on the
 // element that carries its frame, a block's hidden frame span or a goal
@@ -2397,6 +2417,16 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let keyed = false; // whether the reader has given this run a key
   // live answers whether the picture's run goes on: started and not stopped.
   const live = () => runId !== null && !stopped;
+  // A game's picture that is not running starts on a press of the picture
+  // itself, as its Play button does: its start screen asks for a key or a
+  // tap, and the program must be running to hear one. The press starts
+  // the program and is not sent to it.
+  const startable = () => !!launch && readsInput && supported && !live();
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !startable() || !(e.target instanceof HTMLCanvasElement)) return;
+    e.preventDefault();
+    stage.start();
+  });
   // runs is the runs this picture's controls reach: its own, and its
   // partner's while that runs.
   const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
@@ -2520,8 +2550,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let beyond = false; // whether this run has drawn a frame past tick 0
   // showTime draws the time control at the tick the canvas shows, keyed
   // from the start for a program that reads its input.
-  const showTime = () =>
+  const showTime = () => {
+    el.toggleAttribute("data-startable", startable());
     control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), starting: live() && !drew, dragging, keyed: keyed || readsInput });
+  };
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the worker draws for the picture, or null
   let redraws = 0;
@@ -2827,6 +2859,36 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   return stage;
 }
 
+// soundOn builds a block's sound player (sound-player.mjs) for sound, {
+// seconds, staged } (blockPicture), on the page's AudioContext and its
+// Mute button, held to the rule pictures keep: one thing on the page
+// sounds at a time, so a player that plays stops the picture or player
+// that played before, and a picture that starts stops it (activeStage).
+// launch runs the block's program for its sound.
+function soundOn(sound, launch) {
+  return soundPlayer(sound.seconds, {
+    audio: () => audio,
+    wake: wakeAudio,
+    muteButton,
+    claim(p) {
+      if (activeStage && activeStage !== p) activeStage.stop();
+      activeStage = p;
+    },
+    release(p) {
+      if (activeStage === p) activeStage = null;
+    },
+    staged: sound.staged,
+    launch,
+  });
+}
+
+// soundOf answers the length in seconds of the sound a block's record
+// holds (rehype-shiki.mjs's data-nomi-sound), or null for a block whose
+// program hands over no sound.
+function soundOf(pre) {
+  return pre.dataset.nomiSound === undefined ? null : Number(pre.dataset.nomiSound);
+}
+
 // blockPicture gives a block that draws (frame, its recorded first frame,
 // or null for a block that draws nothing) its picture at the top of its
 // output panel, out, whose program launch starts (drawingStage), and
@@ -2840,8 +2902,17 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
 // (drawOnStage). A goal that stands still leaves the reader's picture its
 // Run button. With readsInput (the block's data-nomi-reads-input) both
 // pictures are a game's (drawingStage). The block draws their frames
-// (still) once it is in the page.
-function blockPicture(out, frame, launch, lesson, animates, readsInput) {
+// (still) once it is in the page. A block whose program hands over a sound
+// (sound, { seconds, staged }: the length its record names, and what
+// answers the voices the build staged for the program as the block now
+// reads, or null) gets a sound player there instead (soundOn), whose
+// program launch([null]) runs with no canvas.
+function blockPicture(out, frame, launch, lesson, animates, readsInput, sound = null) {
+  if (sound !== null) {
+    const stage = soundOn(sound, () => launch([null]));
+    out.panel.prepend(stage.el);
+    return { stage, goal: null };
+  }
   if (frame === null) return { stage: null, goal: null };
   const goal = lesson?.goal != null ? drawingStage(lesson.goal, null, GOAL_LABEL, null, false, false, readsInput) : null;
   const moves = goal ? lesson.later != null : animates;
@@ -2947,6 +3018,7 @@ function drawOnStage(block, stage, out, code, files, image, canvases, parser, qu
       if (block.req === id) paintSem(sem);
     },
     onSounds: (event) => stage.sounds(id, event),
+    onSound: (voices, seconds) => stage.sound?.(id, voices, seconds),
     onCompared: (c) => {
       // A difference after a match says that the picture matched at first.
       compared = compared?.matches && !c.matches ? { ...c, matchedFirst: true } : c;
@@ -3645,7 +3717,11 @@ async function enhanceBlock(pre) {
   // what it shows with the goal; a lesson that draws and has tests
   // checks its tests alone.
   const frame = isStdlibTest ? null : frameOf(pre);
-  const draws = frame !== null;
+  // A block whose program hands over a sound: the sound's length, which
+  // its player shows until it has the sound (soundOn), or null. Its
+  // program runs only on the player's Play, as a picture's does.
+  const seconds = isStdlibTest ? null : soundOf(pre);
+  const draws = frame !== null || seconds !== null;
   // ```nomi-run frame: the lines every program has (its imports, main's
   // first line and its end) are drawn muted (editorLayer).
   const framed = pre.dataset.nomiFramed === "1";
@@ -3660,7 +3736,7 @@ async function enhanceBlock(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson, framed, built);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson, framed, built, seconds);
   }
   const runs = blockRuns(draws, manual, lesson);
 
@@ -3680,7 +3756,15 @@ async function enhanceBlock(pre) {
     "</div>";
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1", pre.dataset.nomiReadsInput === "1");
+  const hl = widget.querySelector(".nomi-hl");
+  const ta = widget.querySelector(".nomi-src");
+  ta.value = source;
+  ta.written = source;
+  ta.dataset.file = SINGLE_FILE;
+  // The sound the build staged is the program's while the block reads as
+  // it was built.
+  const sound = seconds === null ? null : { seconds, staged: () => (built?.source === ta.value ? built.sound : null) };
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1", pre.dataset.nomiReadsInput === "1", sound);
   pre.replaceWith(widget);
   goal?.still();
   if (!predict) stage?.still();
@@ -3691,12 +3775,6 @@ async function enhanceBlock(pre) {
       formatNow(ta.value);
     }, !draws);
   const trackExpected = expectError ? expectedErrorTracker(source, live) : () => {};
-
-  const hl = widget.querySelector(".nomi-hl");
-  const ta = widget.querySelector(".nomi-src");
-  ta.value = source;
-  ta.written = source;
-  ta.dataset.file = SINGLE_FILE;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
   const layer = editorLayer(hl, ta, framed);
@@ -4301,8 +4379,8 @@ function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
 // (lesson, lessonOf's, or null) is wired as a single-file one is. In a
 // ```nomi-run frame block (framed) each Nomi tab mutes its frame
 // (editorLayer).
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null, framed = false, built = null) {
-  const draws = frame !== null;
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null, framed = false, built = null, seconds = null) {
+  const draws = frame !== null || seconds !== null;
   const runs = blockRuns(draws, manual, lesson);
   const tree = usesTree(files);
   const widget = document.createElement("div");
@@ -4318,7 +4396,8 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const hint = tabHint(main);
   const out = outputPanel(OUTPUT_LABEL);
   widget.append(main, out.panel);
-  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1", pre.dataset.nomiReadsInput === "1");
+  const sound = seconds === null ? null : { seconds, staged: () => (built?.source === stitchSource() ? built.sound : null) };
+  const { stage, goal } = blockPicture(out, frame, (canvases) => drawRun(canvases), lesson, pre.dataset.nomiAnimates === "1", pre.dataset.nomiReadsInput === "1", sound);
 
   // The block opens on the file its static view shows (firstFile).
   const first = firstFile(files);
@@ -4353,6 +4432,11 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const layer = lang === "nomi" ? editorLayer(hl, ta, framed) : null;
     return { file, lang, readOnly, pane, hl, ta, layer, captures: null, code: ta.value };
   });
+
+  // The tabs as the run reads them; hover sends the same text, so a hover
+  // after a run reuses the worker's analysis of it.
+  const stitchSource = () =>
+    stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
 
   const split = splitPanes(widget, main, bar, editors, panes, first);
   const nav = (tree ? treeNav : tabsNav)(widget, bar, panes, first, (i, focus) => {
@@ -4421,10 +4505,6 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     if (!edited || focusInPanes() || !cleanFormatSnapshots) return;
     if (cleanFormatSnapshots.every((s) => s.p.ta.value === s.body)) formatNow(cleanFormatSnapshots);
   };
-  // The tabs as the run reads them; hover sends the same text, so a hover
-  // after a run reuses the worker's analysis of it.
-  const stitchSource = () =>
-    stitchFiles(panes.map((p) => ({ name: p.file.name, base64: p.file.base64, body: p.file.base64 ? p.file.body : p.ta.value })));
   // paintTabs paints each Nomi tab still holding the code it had when the
   // tokens were asked for (painted) with its tokens in sem and its frame
   // lines in frame.

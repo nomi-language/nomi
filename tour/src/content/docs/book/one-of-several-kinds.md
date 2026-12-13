@@ -813,7 +813,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -933,7 +933,7 @@ Save
 Move{x: 130.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "Sand dollars: 0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Sand dollars: 0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -955,9 +955,12 @@ enum Kind
 end
 ```
 
-`Kind` is a new type. A value of it is `Crab` or `Shark`, the way a
-`Bool` is `True` or `False`. Add a `kind` field to `Enemy`, below
-`place`:
+`Kind` is a new type. Each name listed in an enum is a **kind**, so a
+`Kind` is `Crab` or `Shark`, the way a `Bool` is `True` or `False`. A
+kind's whole name is the enum, a dot, then the kind: `Kind.Crab`. Where
+Nomi knows which enum is meant, the dot alone is enough: `.Crab`.
+
+Add a `kind` field to `Enemy`, below `place`:
 
 ```nomi
 struct Enemy
@@ -977,10 +980,10 @@ to it, above `edge =`, and change its last line to
 kind = if Int.remainder(n, 6) == 0 then Kind.Shark else Kind.Crab
 ```
 
-The 6th enemy is a shark, and so are the 12th and the 18th. `Kind.Shark`
-is the value's whole name: the enum, a dot, then the value. Add "Every
-sixth is a shark." to the comment above `arriving`, and a test at the
-end of the file:
+The 6th enemy is a shark, and so are the 12th and the 18th. Nothing
+tells `kind = ...` which enum it is, so here the kinds need their whole
+names. Add "Every sixth is a shark." to the comment above `arriving`,
+and a test at the end of the file:
 
 ```nomi
 test "every sixth enemy to arrive is a shark"
@@ -989,7 +992,7 @@ test "every sixth enemy to arrive is a shark"
 end
 ```
 
-`is` asks whether a value is one of an enum's values.
+`is` asks whether a value is a certain kind.
 
 ### Drawing each kind
 
@@ -1069,7 +1072,7 @@ end
 ```
 
 - `case enemy.kind` says which value to look at.
-- Each arm is a value of the enum with a dot in front, then `->`, then
+- Each arm is a kind with a dot in front, then `->`, then
   what the `case` hands back for it.
 - The `case` ends with `end`. Like `if`, it hands back a value, here
   named `shape`.
@@ -1815,7 +1818,7 @@ end
 ```
 
 Press **Play** and keep away from the crabs. After six seconds a shark
-comes in. It walks like a crab.
+comes in. It moves like a crab.
 
 ### A kind left out
 
@@ -1841,7 +1844,7 @@ end
 ```
 
 `traits` belongs to `Kind`, so it goes inside `enum Kind`, after the
-values and a blank line, as a struct's functions go after its fields.
+kinds and a blank line, as a struct's functions go after its fields.
 Its `case` hands back a whole `Traits` for each kind. Change `Kind` to
 this:
 
@@ -1859,7 +1862,7 @@ enum Kind
 end
 ```
 
-A shark walks 0.7 a tick, where a crab walks 1.2, and reaches 22 from
+A shark moves 0.7 a tick, where a crab moves 1.2, and reaches 22 from
 its middle, where a crab reaches 9.
 
 Now add `traits` to `Enemy`, above `stepped`, and change `stepped`,
@@ -2688,7 +2691,7 @@ A shark with the narwhal on its left, at a smaller `x`, takes the
 second arm and is flipped. Any other shark takes the third. The arms are
 tried from the top, so the arm with the guard comes first.
 
-`draw` needs the narwhal now. In `main.nomi`, the stage in
+`draw` needs the narwhal now. In `main.nomi`, the step in
 `draw_playing` becomes a lambda that hands it both, as `advanced` does
 for `stepped`:
 
@@ -4244,13 +4247,10 @@ end
 
 `picture.Color`, the type of `.Orange` and `.Gray`, is an enum from
 Nomi's library, and so is `Key`, with `.ArrowRight` and `.Enter`.
-`.Rgb((225, 230, 235))` is a value of `Color` that carries three numbers.
-
-The dot is short for the whole name. Nomi lets you leave `Kind` out
-wherever it knows which enum is meant: `Kind.traits` takes a `Kind`, so
-in `Kind.traits(.Shark)` the dot is enough. Nothing tells
-`kind = if ...` in `arriving` which type it is, so there the values need
-their whole names, as the shark's belly needs `picture.Color.Rgb`.
+`.Rgb((225, 230, 235))` is a kind of `Color` that carries three numbers.
+Where nothing says which enum is meant, as in the shark's belly, it
+needs its whole name, `picture.Color.Rgb`, as `Kind.Shark` does in
+`arriving`.
 
 A text would not be checked this way. This program has a shark spelled
 wrong:
@@ -4287,121 +4287,50 @@ This program draws nothing. Decide what the five lines print, then press
 **Show me**.
 
 ```nomi-run predict
-enum Size
-    Small
-    Medium
-    Large
+enum Tide
+    Low
+    Middle
+    High
 end
 
 fn main()
-    dbg price(.Small)
-    dbg price(.Large)
-    dbg price(bigger(.Small))
-    dbg price(bigger(bigger(.Small)))
-    dbg price(bigger(.Large))
+    dbg depth(.Low)
+    dbg depth(.High)
+    dbg depth(rising(.Low))
+    dbg depth(rising(rising(.Low)))
+    dbg depth(rising(.High))
 end
 
-fn price(size: Size) -> Int
-    case size
-        .Small  -> 2
-        .Medium -> 3
-        .Large  -> 4
+fn depth(tide: Tide) -> Int
+    case tide
+        .Low    -> 2
+        .Middle -> 3
+        .High   -> 4
     end
 end
 
-fn bigger(size: Size) -> Size
-    case size
-        .Small  -> .Medium
-        .Medium -> .Large
-        .Large  -> .Large
+fn rising(tide: Tide) -> Tide
+    case tide
+        .Low    -> .Middle
+        .Middle -> .High
+        .High   -> .High
     end
 end
 ```
 <!-- expect
-dbg line 8: price(.Small) = 2
-dbg line 9: price(.Large) = 4
-dbg line 10: price(bigger(.Small)) = 3
-dbg line 11: price(bigger(bigger(.Small))) = 4
-dbg line 12: price(bigger(.Large)) = 4
+dbg line 8: depth(.Low) = 2
+dbg line 9: depth(.High) = 4
+dbg line 10: depth(rising(.Low)) = 3
+dbg line 11: depth(rising(rising(.Low))) = 4
+dbg line 12: depth(rising(.High)) = 4
 -->
 
-`bigger(.Small)` is `.Medium`, so the third line prints the price of a
-medium, 3. Two calls of `bigger` reach `.Large`. The last arm of `bigger`
-hands a large back as it is, since nothing is bigger, so the last line
-prints 4 again.
+`rising(.Low)` is `.Middle`, so the third line prints the depth at middle
+tide, 3. Two calls of `rising` reach `.High`. The last arm of `rising`
+hands a high tide back as it is, since nothing is higher, so the last
+line prints 4 again.
 
 ## Your turn
-
-### Coins
-
-`cents` should say what a coin is worth: 1 for a penny, 5 for a nickel
-and 10 for a dime. One arm is wrong. Fix it until all three tests pass.
-
-```nomi-run lesson
-enum Coin
-    Penny
-    Nickel
-    Dime
-end
-
-fn cents(coin: Coin) -> Int
-    case coin
-        .Penny  -> 1
-        .Nickel -> 5
-        .Dime   -> 5
-    end
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "a penny"
-    assert cents(.Penny) == 1
-end
-
-test "a nickel"
-    assert cents(.Nickel) == 5
-end
-
-test "a dime"
-    assert cents(.Dime) == 10
-end
-```
-
-```nomi-hint
-Which test fails? Find the arm for that coin.
-```
-
-```nomi-hint
-The arm for a dime hands back 5. A dime is worth 10.
-```
-
-```nomi-solution
-enum Coin
-    Penny
-    Nickel
-    Dime
-end
-
-fn cents(coin: Coin) -> Int
-    case coin
-        .Penny  -> 1
-        .Nickel -> 5
-        .Dime   -> 10
-    end
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "a penny"
-    assert cents(.Penny) == 1
-end
-
-test "a nickel"
-    assert cents(.Nickel) == 5
-end
-
-test "a dime"
-    assert cents(.Dime) == 10
-end
-```
 
 ### What a shark is like
 
@@ -5251,13 +5180,16 @@ Restore
 
 ## What you learned
 
-- An **enum** is a type whose values you list. `Kind` is `Crab` or
+The game gained sharks: slower and bigger than crabs, and turning to face
+the narwhal.
+
+- An **enum** is a type whose kinds you list. `Kind` is `Crab` or
   `Shark`, and nothing else.
-- A value of an enum is written with a dot, `.Shark`, where Nomi knows
-  which enum is meant. The whole name is `Kind.Shark`.
+- A kind is written with a dot, `.Shark`, where Nomi knows which enum is
+  meant. The whole name is `Kind.Shark`.
 - A `case` has one arm for each thing a value can be, and hands back a
   value, as `if` does.
-- A `case` over an enum must have an arm for every value. Leave one out,
+- A `case` over an enum must have an arm for every kind. Leave one out,
   and Nomi names it.
 - A **guard**, `when` and a question, lets an arm take only some of a
   value. Arms are tried from the top.

@@ -967,7 +967,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0:00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0:00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -978,7 +978,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 later frame:
@@ -1098,7 +1098,7 @@ Save
 Move{x: 0.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0:00", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0:00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 Save
@@ -1109,7 +1109,7 @@ Save
 Move{x: 170.0, y: 136.0}
 Save
 Scale{wide: 0.45, tall: 0.45}
-Text{words: "0", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "0", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 reads input
@@ -1132,7 +1132,7 @@ end
 ```
 
 The game remembers only what is in its state, so the runs go there, as a
-list. In `main.nomi`, add a `runs` part to `Game`, after `age`, and change
+list. In `main.nomi`, add a `runs` field to `Game`, after `age`, and change
 the comment above it:
 
 ```nomi
@@ -1150,8 +1150,8 @@ struct Game
 `main.nomi` imports `hud` itself, not a name from it, so the type is
 written `hud.Run`, as `screen.wide` is written with its file's name.
 
-A list of structs with the same parts is a **table**. Each run is a row,
-and each part is a column: a column of sand dollars and a column of
+A list of structs with the same fields is a **table**. Each run is a row,
+and each field is a column: a column of sand dollars and a column of
 seconds.
 
 `fresh` makes the game a run starts with. It now takes the runs so far
@@ -3034,7 +3034,7 @@ end
 - `fn run -> run.dollars` is the **key**. `Iter.sort_by` calls it with
   each run and compares the numbers it hands back.
 - `.Descending` says to go from the greatest key down. Without it the
-  order is `.Ascending`, from the least up. Both are values of an enum,
+  order is `.Ascending`, from the least up. Both are kinds of an enum,
   like `.Crab` and `.Shark`.
 - `Iter.sort_by` hands back a new list. `game.runs` keeps the order the
   runs were played in.
@@ -3932,7 +3932,7 @@ end
 ```
 
 `best` is a pipeline now: sort, then take three, then collect them into
-a list. The order of the stages matters. Taking three first and sorting
+a list. The order of the steps matters. Taking three first and sorting
 after would keep the first three runs you played, and the best run
 would be there only by luck.
 
@@ -4836,6 +4836,8 @@ end
 ```
 
 The test maps `best`'s runs to their sand dollars and compares those.
+None of its runs tie, so the seconds show their part only on the card,
+when two runs gather the same sand dollars.
 
 <!-- edit here -->
 
@@ -6622,44 +6624,28 @@ end
 
 You met tuples in [chapter 19](/book/a-function-with-no-name/): values
 in round brackets, told apart by their order, such as each of the crab's
-legs. This program shows three more things about them.
+legs. A tuple can be taken apart on a line of its own:
 
 ```nomi-run
 fn main()
-    row = ("grace", 7)
+    run = (41, 150)
+    (dollars, seconds) = run
 
-    (player, score) = row
-
-    dbg player
-    dbg score + 1
-
-    dbg (41, 150) > (30, 400)
-    dbg (41, 150) > (41, 90)
-
-    names = ["linus", "edsger", "grace"]
-
-    dbg Iter.to_list(Iter.with_index(names))
+    dbg dollars
+    dbg seconds / 60
 end
 ```
 <!-- expect
-dbg line 6: player = "grace"
-dbg line 7: score + 1 = 8
-dbg line 9: (41, 150) > (30, 400) = True
-dbg line 10: (41, 150) > (41, 90) = True
-dbg line 14: Iter.to_list(Iter.with_index(names)) = [(0, "linus"), (1, "edsger"), (2, "grace")]
+dbg line 5: dollars = 41
+dbg line 6: seconds / 60 = 2
 -->
 
-- `(player, score) = row` takes the tuple apart. The left side has the
-  shape of the tuple with a name in each place, and each name gets the
-  value in that place: `player` is "grace" and `score` is 7.
-- `(41, 150) > (30, 400)` is `True`, because 41 is greater than 30.
-  `(41, 150) > (41, 90)` is `True` too: the first values are equal, so
-  the second ones decide.
-- `Iter.with_index(names)` hands on three tuples. Collected into a list,
-  they are `(0, "linus")`, `(1, "edsger")` and `(2, "grace")`.
+The left side of `(dollars, seconds) = run` has the shape of the tuple
+with a name in each place, and each name gets the value in that place:
+`dollars` is 41 and `seconds` is 150.
 
 So why is a run a `Run` and not a tuple such as `(41, 150)`? A struct
-names its parts, so `run.dollars` says what it is. Nothing in
+names its fields, so `run.dollars` says what it is. Nothing in
 `(41, 150)` says that 41 is the sand dollars. For your own data, a
 struct is usually the better choice. A tuple suits values that are
 together only for a moment, such as the two `Iter.with_index` hands you,
@@ -6668,68 +6654,41 @@ names, as `board` does.
 
 ## A table that prints
 
-A table does not need a picture. This program prints the same board
-twice, sorted two ways.
+A table does not need a picture. This program prints the runs, the best
+first.
 
 ```nomi-run
 import std::io
 
-struct Entry
-    player: String
-    score:  Int
+struct Run
+    dollars: Int
+    seconds: Int
 end
 
 fn main()
-    board = [
-        Entry{player: "grace", score: 7},
-        Entry{player: "linus", score: 12},
-        Entry{player: "alan", score: 3},
-        Entry{player: "edsger", score: 9},
+    runs = [
+        Run{dollars: 9, seconds: 40},
+        Run{dollars: 80, seconds: 300},
+        Run{dollars: 30, seconds: 120},
     ]
 
-    io.print("BY SCORE")
-
-    board
-    |> Iter.sort_by(.Descending, fn entry -> entry.score)
-    |> Iter.map(row)
+    runs
+    |> Iter.sort_by(.Descending, fn run -> run.dollars)
+    |> Iter.map(fn run -> "${run.dollars} sand dollars in ${run.seconds} seconds")
     |> Iter.each(io.print)
-
-    io.print("BY NAME")
-
-    board
-    |> Iter.sort_by(fn entry -> entry.player)
-    |> Iter.map(row)
-    |> Iter.each(io.print)
-end
-
-fn row(entry: Entry) -> String
-    "${String.pad_end(entry.player, 8, ".")}${String.pad_start("${entry.score}", 4, ".")}"
 end
 ```
 <!-- expect
-BY SCORE
-linus.....12
-edsger.....9
-grace......7
-alan.......3
-BY NAME
-alan.......3
-edsger.....9
-grace......7
-linus.....12
+80 sand dollars in 300 seconds
+30 sand dollars in 120 seconds
+9 sand dollars in 40 seconds
 -->
 
-- `row` makes the text for one entry, as `board`'s lambda does for a
-  run.
-- Each pipeline sorts the board, maps `row` over it, and ends with
-  `Iter.each`. `Iter.each` calls a function with each item and hands
-  nothing on. Use it when the function is called for what it does, such
-  as printing. `Iter.map` is for making new values.
-- The second `Iter.sort_by` has no `.Descending`, so the names go up from
-  "alan". The board itself is the same list both times.
-
-Most programs that keep records work this way: a list of structs, and
-pipelines that sort it, filter it, count it and print it.
+`Iter.each` calls a function with each item and hands nothing on. Use it
+when the function is called for what it does, such as printing.
+`Iter.map` is for making new values. Most programs that keep records
+work this way: a list of structs, and pipelines that sort it, filter it,
+count it and print it.
 
 ## Predict it
 
@@ -6738,105 +6697,31 @@ This program draws nothing. Decide what the five lines print, then press
 
 ```nomi-run predict
 fn main()
-    words = ["pear", "fig", "banana", "kiwi"]
+    animals = ["seal", "eel", "narwhal", "crab"]
 
-    dbg Iter.sort(words)
-    dbg Iter.sort_by(words, fn word -> String.length(word))
-    dbg Iter.sort_by(words, .Descending, fn word -> String.length(word))
-    dbg Iter.to_list(Iter.take(words, 2))
-    dbg Iter.to_list(Iter.take(Iter.sort(words), 9))
+    dbg Iter.sort(animals)
+    dbg Iter.sort_by(animals, fn name -> String.length(name))
+    dbg Iter.sort_by(animals, .Descending, fn name -> String.length(name))
+    dbg Iter.to_list(Iter.take(animals, 2))
+    dbg Iter.to_list(Iter.take(Iter.sort(animals), 9))
 end
 ```
 <!-- expect
-dbg line 4: Iter.sort(words) = ["banana", "fig", "kiwi", "pear"]
-dbg line 5: Iter.sort_by(words, fn word -> String.length(word)) = ["fig", "pear", "kiwi", "banana"]
-dbg line 6: Iter.sort_by(words, .Descending, fn word -> String.length(word)) = ["banana", "pear", "kiwi", "fig"]
-dbg line 7: Iter.to_list(Iter.take(words, 2)) = ["pear", "fig"]
-dbg line 8: Iter.to_list(Iter.take(Iter.sort(words), 9)) = ["banana", "fig", "kiwi", "pear"]
+dbg line 4: Iter.sort(animals) = ["crab", "eel", "narwhal", "seal"]
+dbg line 5: Iter.sort_by(animals, fn name -> String.length(name)) = ["eel", "seal", "crab", "narwhal"]
+dbg line 6: Iter.sort_by(animals, .Descending, fn name -> String.length(name)) = ["narwhal", "seal", "crab", "eel"]
+dbg line 7: Iter.to_list(Iter.take(animals, 2)) = ["seal", "eel"]
+dbg line 8: Iter.to_list(Iter.take(Iter.sort(animals), 9)) = ["crab", "eel", "narwhal", "seal"]
 -->
 
 `Iter.sort` sorts a list of plain values, with no key, and texts go in
-the order of the alphabet. Sorted by length, "fig" is first. "pear" and
-"kiwi" are both 4 long, and they keep the order they had in the list,
-"pear" before "kiwi", going up and going down. `Iter.take(words, 2)`
+the order of the alphabet. Sorted by length, "eel" is first. "seal" and
+"crab" are both 4 long, and they keep the order they had in the list,
+"seal" before "crab", going up and going down. `Iter.take(animals, 2)`
 does not sort: it takes the first two as they are. The list has four
-words, so taking 9 hands on all four.
+names, so taking 9 hands on all four.
 
 ## Your turn
-
-### The two worst runs
-
-`worst` should hand back the sand dollars of the two runs that gathered
-the fewest, the fewest first. It hands back the two with the most. Fix it
-until both tests pass.
-
-```nomi-run lesson
-struct Run
-    dollars: Int
-    seconds: Int
-end
-
-fn worst(runs: List<Run>) -> List<Int>
-    runs
-    |> Iter.sort_by(.Descending, fn run -> run.dollars)
-    |> Iter.take(2)
-    |> Iter.map(fn run -> run.dollars)
-    |> Iter.to_list()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the two worst, worst first"
-    runs = [
-        Run{dollars: 12, seconds: 80},
-        Run{dollars: 3, seconds: 25},
-        Run{dollars: 7, seconds: 50},
-    ]
-
-    assert worst(runs) == [3, 7]
-end
-
-test "one run"
-    assert worst([Run{dollars: 5, seconds: 30}]) == [5]
-end
-```
-
-```nomi-hint
-Which way does the sort go? The worst run has the fewest sand dollars.
-```
-
-```nomi-hint
-Take .Descending out of Iter.sort_by, comma and all. Without it the sort goes from the fewest sand dollars up.
-```
-
-```nomi-solution
-struct Run
-    dollars: Int
-    seconds: Int
-end
-
-fn worst(runs: List<Run>) -> List<Int>
-    runs
-    |> Iter.sort_by(fn run -> run.dollars)
-    |> Iter.take(2)
-    |> Iter.map(fn run -> run.dollars)
-    |> Iter.to_list()
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the two worst, worst first"
-    runs = [
-        Run{dollars: 12, seconds: 80},
-        Run{dollars: 3, seconds: 25},
-        Run{dollars: 7, seconds: 50},
-    ]
-
-    assert worst(runs) == [3, 7]
-end
-
-test "one run"
-    assert worst([Run{dollars: 5, seconds: 30}]) == [5]
-end
-```
 
 ### Right to left
 
@@ -6981,7 +6866,7 @@ end
 
 `longest` should hand back the seconds of the three runs that lasted
 longest, the longest first. It hands back every run's seconds, in the
-order the runs were played. Add two stages to the pipeline until both
+order the runs were played. Add two steps to the pipeline until both
 tests pass.
 
 ```nomi-run lesson
@@ -7020,7 +6905,7 @@ Sort before you take. The key is the run's seconds, and the most should come fir
 ```
 
 ```nomi-hint
-Add two stages above Iter.map: Iter.sort_by(.Descending, fn run -> run.seconds) and then Iter.take(3).
+Add two steps above Iter.map: Iter.sort_by(.Descending, fn run -> run.seconds) and then Iter.take(3).
 ```
 
 ```nomi-solution
@@ -7073,8 +6958,8 @@ Part 3 taught. They are in order, easiest first.
 
 ## What you learned
 
-- A list of structs with the same parts is a **table**: a struct is a row
-  and a part is a column.
+- A list of structs with the same fields is a **table**: a struct is a
+  row and a field is a column.
 - `Iter.sort_by` puts a list in order by a **key**, a function that hands
   back the value to sort by. `.Descending` goes from the greatest down.
 - `Iter.sort` sorts numbers or texts as they are.
@@ -7083,7 +6968,7 @@ Part 3 taught. They are in order, easiest first.
   tuple.
 - Tuples compare a place at a time, so a tuple key sorts by its second
   value when the first values are equal.
-- `(x, y) = point` takes a tuple apart.
+- `(dollars, seconds) = run` takes a tuple apart.
 - A struct is usually the better way to keep your own values together.
   A tuple suits values that are together only for a moment.
 - What the game must remember from one run to the next goes in its
@@ -7102,7 +6987,7 @@ Part 3 taught. They are in order, easiest first.
   ([chapter 21](/book/boiling-it-down/)).
 - A **range** makes a list from numbers nobody typed
   ([chapter 22](/book/lists-from-numbers/)).
-- An **enum** lists the values a thing can be, and a `case` has an arm
+- An **enum** lists the kinds a thing can be, and a `case` has an arm
   for each ([chapter 23](/book/one-of-several-kinds/)).
 - Text is data: `String` functions measure it, change it and line it up
   ([chapter 24](/book/text-is-data-too/)).
@@ -7118,6 +7003,6 @@ programmed before: [Collections](/collections/) and
 [Structs, Enums, Distinct Types](/structs-enums-distinct/). It moves
 faster than this book, and you do not need it to go on.
 
-Next: Part 4, Finishing the game. It starts with
+Next: Part 4, Fighting back. It starts with
 [Maybe nothing](/book/maybe-nothing/), where the narwhal aims its tusk at
 the nearest enemy, which may be nothing at all.

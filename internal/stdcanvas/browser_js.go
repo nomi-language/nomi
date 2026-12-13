@@ -6,14 +6,50 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall/js"
 	"time"
 )
 
-// textFont is a text step's font: 24 units tall, in faces that have the
-// letters and then the emoji.
-const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`
+// faces is each Face's font families, by tag: the faces of that kind a
+// host may have, then faces that have the emoji, then the kind's generic
+// family, so an emoji draws in every face.
+var faces = []string{
+	FaceSans:      `system-ui, ` + emojiFaces + `, sans-serif`,
+	FaceSerif:     `ui-serif, Georgia, ` + emojiFaces + `, serif`,
+	FaceMonospace: `ui-monospace, Menlo, Consolas, ` + emojiFaces + `, monospace`,
+}
+
+const emojiFaces = `"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`
+
+// textFont is a text step's font, as a context's font property takes it:
+// slanted when it is italic, bold when its weight is, its size in units,
+// then its face's families.
+func textFont(s Step) string {
+	font := ""
+	if s.Italic {
+		font += "italic "
+	}
+	if s.Weight.Tag == WeightBold {
+		font += "bold "
+	}
+	family := faces[FaceSans]
+	if s.Face.Tag != 0 && int(s.Face.Tag) < len(faces) {
+		family = faces[s.Face.Tag]
+	}
+	return font + strconv.FormatFloat(s.Size, 'f', -1, 64) + "px " + family
+}
+
+// textAlign is a text step's alignment as a context's textAlign property
+// takes it.
+func textAlign(a Anchor) string {
+	if a.Tag == 0 || int(a.Tag) >= len(anchorNames) {
+		return "center"
+	}
+	return strings.ToLower(anchorNames[a.Tag])
+}
 
 // Browser is a display over a JavaScript 2D drawing context (package doc,
 // "In a browser"). Its input comes from Key, Pointer, Button, LetGo and
@@ -22,7 +58,8 @@ const textFont = `24px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto C
 // program and when the program may go on, and Seek, which sets the
 // program's time (Events), or from another display on its clock that it
 // follows (Follow). Its ticks come from its Clock, which other displays may
-// share. A page that sounds hears what the program sounds (OnSounds).
+// share. A page that sounds hears what the program sounds (OnSounds), and
+// the sound a program hands over alone (OnPlay).
 type Browser struct {
 	ctx   js.Value
 	clock *Clock
@@ -33,11 +70,16 @@ type Browser struct {
 	// onSounds hears what sounds changed, at the frame drawn after the
 	// change (OnSounds), or is nil.
 	onSounds func(SoundEvent)
+	// onPlay hears each sound the program hands over alone (OnPlay), or is
+	// nil.
+	onPlay func(Played)
 	// last is the frame drawn last, which Resize draws again.
 	last Frame
 
-	mu                 sync.Mutex
-	held               map[string]bool
+	mu sync.Mutex
+	// held is each key held and struck each key that went down since the
+	// input last read them, as down and pressed are for the button.
+	held, struck       map[string]bool
 	pointerX, pointerY float64
 	down, pressed      bool
 	stopped            bool
@@ -116,6 +158,11 @@ func (b *Browser) OnShow(f func(frame Frame, tick int)) { b.onShow = f }
 // it goes on, f hears a reset that starts every sound sounding then.
 func (b *Browser) OnSounds(f func(SoundEvent)) { b.onSounds = f }
 
+// OnPlay has f hear each sound the program hands the display alone
+// (std::sound's `play`), for a page that plays it, as the program hands it
+// over. A second replaces the first.
+func (b *Browser) OnPlay(f func(Played)) { b.onPlay = f }
+
 // Record has the display keep the input it answers at each tick, which a
 // seek replays (Seek). A page that seeks asks for it. One that does not
 // keeps no record, so a long run's memory does not grow with its ticks.
@@ -141,7 +188,10 @@ func (b *Browser) Follow(lead *Browser) {
 }
 
 // Key reports the key code (a KeyboardEvent.code) going down or up. A key
-// with no code is ignored, and so is every key while the display is paused.
+// going down that is not held is a press the next input reports, as
+// Button's is; a key that is held already, as the browser's auto-repeat
+// reports it again and again, presses nothing. A key with no code is
+// ignored, and so is every key while the display is paused.
 func (b *Browser) Key(code string, down bool) {
 	if code == "" {
 		return
@@ -152,6 +202,9 @@ func (b *Browser) Key(code string, down bool) {
 		return
 	}
 	if down {
+		if !b.held[code] {
+			b.struck[code] = true
+		}
 		b.held[code] = true
 	} else {
 		delete(b.held, code)
@@ -449,7 +502,7 @@ func (b *Browser) answer(live bool) Input {
 	if lead := b.lead; lead != nil {
 		lead.mu.Lock()
 		if lead.left || live && lead.again {
-			in = Input{Keys: []string{}}
+			in = nothing()
 		} else {
 			in = lead.inputAt(b.tick, live)
 		}
@@ -469,31 +522,40 @@ func (b *Browser) answer(live bool) Input {
 // reader holds, and it replaces the record from there, which was another
 // course's. b.mu is held.
 func (b *Browser) inputAt(n int, live bool) Input {
-	nothing := Input{Keys: []string{}}
 	if !live {
 		if n < len(b.seen) {
 			return b.seen[n]
 		}
 		if b.recording && n == len(b.seen) {
-			b.seen = append(b.seen, nothing)
+			b.seen = append(b.seen, nothing())
 		}
-		return nothing
+		return nothing()
 	}
 	if b.recording && n < b.settled {
 		return b.seen[n]
 	}
-	keys := make([]string, 0, len(b.held))
-	for code := range b.held {
-		keys = append(keys, code)
-	}
-	slices.Sort(keys)
-	in := Input{Keys: keys, PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	in := Input{Keys: codes(b.held), KeysPressed: codes(b.struck), PointerX: b.pointerX, PointerY: b.pointerY, PointerDown: b.down, PointerPressed: b.pressed}
+	clear(b.struck)
 	b.pressed = false
 	if b.recording && n <= len(b.seen) {
 		b.seen = append(b.seen[:n], in)
 		b.settled = n + 1
 	}
 	return in
+}
+
+// nothing is the input with nothing held or pressed and the pointer at 0,
+// 0.
+func nothing() Input { return Input{Keys: []string{}, KeysPressed: []string{}} }
+
+// codes is the key codes set in keys, sorted.
+func codes(keys map[string]bool) []string {
+	out := make([]string, 0, len(keys))
+	for code := range keys {
+		out = append(out, code)
+	}
+	slices.Sort(out)
+	return out
 }
 
 // size is the canvas's size in pixels.
@@ -567,9 +629,7 @@ type SoundEvent struct {
 
 // Value is the event as the page reads it, a plain object for
 // js.ValueOf: {tick, reset, stop, start}, each start {id, began, voices},
-// each voice {start, length, source, hertz, slideTo, volume, gains}, its
-// times in seconds, hertz left out for noise, slideTo null for none, and
-// each gain curve a list of [seconds, level].
+// its voices as voicesValue writes them.
 func (e SoundEvent) Value() map[string]any {
 	stop := make([]any, len(e.Stop))
 	for i, id := range e.Stop {
@@ -577,26 +637,7 @@ func (e SoundEvent) Value() map[string]any {
 	}
 	start := make([]any, len(e.Start))
 	for i, s := range e.Start {
-		voices := make([]any, len(s.Voices))
-		for j, v := range s.Voices {
-			gains := make([]any, len(v.Gains))
-			for k, curve := range v.Gains {
-				points := make([]any, len(curve))
-				for n, p := range curve {
-					points[n] = []any{p.At, p.Level}
-				}
-				gains[k] = points
-			}
-			voice := map[string]any{"start": v.Start, "length": v.Length, "source": v.Source, "slideTo": nil, "volume": v.Volume, "gains": gains}
-			if v.Source != "noise" {
-				voice["hertz"] = v.Hertz
-			}
-			if v.SlideTo != nil {
-				voice["slideTo"] = *v.SlideTo
-			}
-			voices[j] = voice
-		}
-		start[i] = map[string]any{"id": s.ID, "began": s.Began.Saturated(), "voices": voices}
+		start[i] = map[string]any{"id": s.ID, "began": s.Began.Saturated(), "voices": voicesValue(s.Voices)}
 	}
 	return map[string]any{"tick": e.Tick, "reset": e.Reset, "stop": stop, "start": start}
 }
@@ -611,6 +652,18 @@ func (b *Browser) Sounding(playing []Playing) {
 		return
 	}
 	b.sounds.say(playing)
+}
+
+// Play tells the page, when it asks (OnPlay), the sound the program hands
+// over alone, at once: a program that only makes a sound draws no frame to
+// tell it at. A display that has stopped tells nothing.
+func (b *Browser) Play(sound Played) {
+	b.mu.Lock()
+	stopped := b.stopped
+	b.mu.Unlock()
+	if b.onPlay != nil && !stopped {
+		b.onPlay(sound)
+	}
 }
 
 // tell has the page hear, at the frame of tick, what sounds changed since
@@ -729,18 +782,30 @@ func (b *Browser) step(s Step, depth int) int {
 			b.stroke(Outline{Color: s.Color, Thickness: s.Thickness}, "stroke")
 		}
 	case OpText:
+		// A context's font has no size of zero or less.
+		if s.Size <= 0 {
+			break
+		}
 		// Upright: the stage's y grows upward, a glyph's downward.
 		c.Call("save")
 		c.Call("scale", 1, -1)
-		c.Set("font", textFont)
-		c.Set("textAlign", "center")
+		c.Set("font", textFont(s))
+		c.Set("textAlign", textAlign(s.Anchor))
 		c.Set("textBaseline", "middle")
 		if s.Fill != nil {
 			c.Set("fillStyle", css(*s.Fill))
-			c.Call("fillText", s.Words, 0, 0)
 		}
-		if s.Outline != nil {
-			b.stroke(*s.Outline, "strokeText", s.Words, 0, 0)
+		// Each line 1.2 sizes below the one before, the lines together
+		// centered on the point, so one line is on it.
+		lines := strings.Split(s.Words, "\n")
+		for i, line := range lines {
+			y := (float64(i) - float64(len(lines)-1)/2) * 1.2 * s.Size
+			if s.Fill != nil {
+				c.Call("fillText", line, 0, y)
+			}
+			if s.Outline != nil {
+				b.stroke(*s.Outline, "strokeText", line, 0, y)
+			}
 		}
 		c.Call("restore")
 	case OpPolygon:

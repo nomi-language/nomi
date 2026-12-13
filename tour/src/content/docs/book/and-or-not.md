@@ -488,8 +488,8 @@ across(tick) < 0 and lap(tick) >= 200
 answers are `True`. At tick 50 of a lap the second is false, at tick 250
 the first is false, and at tick 350 both are true.
 
-The question gets a name, `safe?`. Its answer is `True` or `False`, so its
-type is `Bool`. Add this function under `peeking_crab`:
+The question gets a name, `safe?`. Add this function under
+`peeking_crab`:
 
 ```nomi
 fn safe?(tick: Int) -> Bool
@@ -507,8 +507,10 @@ fn peeking_crab(tick: Int) -> picture.Picture
 end
 ```
 
-It now takes the tick, so in `scene` change `peeking_crab()` to
-`peeking_crab(tick)` as well:
+An `if` that fits on one line needs no `end`, and it can stand wherever
+a value goes, here as the crab's height. `peeking_crab` now takes the
+tick, so in `scene` change `peeking_crab()` to `peeking_crab(tick)` as
+well:
 
 ```nomi
 fn scene(tick: Int) -> picture.Picture
@@ -729,18 +731,6 @@ Press **Play**. On the narwhal's way back, once it is past the middle,
 the crab peeks out over the rock. It hides when the narwhal turns at
 the left edge.
 
-## One or the other
-
-The crab hides the rest of the time: while the narwhal is on its half,
-or swimming toward it. Either one is enough:
-
-```nomi
-across(tick) >= 0 or heading_right?(tick)
-```
-
-`or` also joins two questions. The answer is `True` when at least one of
-the answers is `True`.
-
 ## The other way around
 
 `heading_right?` asks `lap(tick) < 200`, and `safe?` asks the opposite,
@@ -775,40 +765,11 @@ fn eye(tick: Int) -> picture.Picture
 end
 ```
 
-The flipper moves out of `body` into its own function, drawn with its
-base at 0, 0 like the tail. It turns by half the swing, the other way.
-A whale steers with its flippers, so it only tilts a little:
-
-```nomi
-fn body(tick: Int) -> picture.Picture
-    bend = swing(tick) / 5
-
-    picture.curve([
-        (11,    0),
-        (8,     6.5),
-        (1,     9.5),
-        (-8,    8.5),
-        (-16,   5.5 + bend / 2),
-        (-23,   3.5 + bend),
-        (-23.5, 1 + bend),
-        (-17,   -2.5 + bend / 2),
-        (-8,    -7),
-        (1,     -9),
-        (8,     -6.5),
-    ])
-    |> picture.fill(.Rgb((125, 170, 230)))
-end
-
-fn flipper(tick: Int) -> picture.Picture
-    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
-    |> picture.move(-2, -6)
-end
-```
-
-In `narwhal`, the list becomes
-`[tail(tick), tusk(), body(tick), flipper(tick), eye(tick)]`.
+The flipper also moves out of `body` into its own function. That change
+is long and is not about `and`, `or` or `not`, so take this whole step
+ready-made: open your program below and press **Reset to this step**,
+then **Are you sure?**. In `flipper`, read the turn: half the swing, the
+other way, so the flipper only tilts a little.
 
 <!-- edit here -->
 
@@ -1036,8 +997,11 @@ Make these changes to your program, and press **Play** after each.
    The crab peeks the whole way back, even while the narwhal is close.
    At the left edge the lap starts again from 0, and it hides.
 3. In the same place, add `or lap(tick) < 50` after
-   `not heading_right?(tick)`. The crab stays out for 50 ticks after the
-   narwhal turns.
+   `not heading_right?(tick)`. `or` also joins two questions, and its
+   answer is `True` when at least one of them is. The crab stays out for
+   50 ticks after the narwhal turns.
+
+Then change all three back, or press **Reset to this step**.
 
 <!-- edit here -->
 
@@ -1308,8 +1272,8 @@ question.
 ## Your turn
 
 Each of these programs has a goal picture that changes. **Play** runs the
-goal and yours side by side, tick by tick; pause, or drag the slider, to
-compare them at any tick. Change the program until yours does the same.
+goal and yours side by side, and the slider compares them at any tick.
+Change the program until yours does the same.
 
 ### A crab that never comes out
 

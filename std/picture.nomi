@@ -31,13 +31,13 @@
 //# `fade(25%)` is `fade(0.25)`.
 //#
 //# A size of zero or less, or one that is not finite, draws nothing: a
-//# circle's radius, an oval's or a rectangle's width or height. So do a
-//# `scale` or a `stretch` by zero or by a number that is not finite, a
-//# `move` by a number and a `turn` by an angle that is not finite, and a
-//# polygon or a curve of fewer than three points. A negative factor
-//# mirrors the picture. An outline whose thickness is zero or less, or not
-//# finite, draws no outline. `fade` and colors are clamped into their
-//# range.
+//# circle's radius, an oval's or a rectangle's width or height, and a
+//# text's size. So do a `scale` or a `stretch` by zero or by a number that
+//# is not finite, a `move` by a number and a `turn` by an angle that is not
+//# finite, and a polygon or a curve of fewer than three points. A
+//# negative factor mirrors the picture. An outline whose thickness is zero
+//# or less, or not finite, draws no outline. `fade` and colors are clamped
+//# into their range.
 //#
 //# A picture is made of shapes only. Reading or writing an image file, such
 //# as a PNG, is not this module's job.
@@ -115,7 +115,7 @@ pub opaque enum Picture
     Line {x: Float, y: Float}
     Polygon List<(Float, Float)>
     Curve List<(Float, Float)>
-    Text String
+    Text {words: String, size: Float, face: Face, weight: Weight, italic?: Bool, anchor: Anchor}
     Group List<Picture>
     Fill {picture: Picture, color: Color}
     Outline {picture: Picture, color: Color, thickness: Float}
@@ -174,8 +174,10 @@ derive Debug for Outline
 /// multiplies every `x` after it by `wide` and every `y` by `tall`, so a
 /// negative one mirrors. A `Move`'s, a `Turn`'s and a `Scale`'s numbers are
 /// finite, a `Scale`'s are not zero, and a size and a thickness are above
-/// zero and finite. `Opacity` runs from 0.0, unseen, to 1.0, solid, and
-/// replaces the one before. A shape's `fill` is `None` when it has nothing
+/// zero and finite. A `Text`'s words are as the program wrote them, line
+/// breaks and all, and a screen lays out their lines as `text` says.
+/// `Opacity` runs from 0.0, unseen, to 1.0, solid, and replaces the one
+/// before. A shape's `fill` is `None` when it has nothing
 /// inside. A `Polygon` is the closed shape through its points in order, and
 /// a `Curve` the closed shape with smooth edges that passes through its
 /// points in order. One of fewer than three points draws nothing.
@@ -203,7 +205,16 @@ pub enum Step
     Rectangle {width: Float, height: Float, fill: Option<Paint>, outline: Option<Outline>}
     Oval {width: Float, height: Float, fill: Option<Paint>, outline: Option<Outline>}
     Line {x: Float, y: Float, color: Paint, thickness: Float}
-    Text {words: String, fill: Option<Paint>, outline: Option<Outline>}
+    Text {
+        words: String,
+        size: Float,
+        face: Face,
+        weight: Weight,
+        italic?: Bool,
+        anchor: Anchor,
+        fill: Option<Paint>,
+        outline: Option<Outline>,
+    }
     Polygon {points: List<(Float, Float)>, fill: Option<Paint>, outline: Option<Outline>}
     Curve {points: List<(Float, Float)>, fill: Option<Paint>, outline: Option<Outline>}
 end
@@ -275,12 +286,76 @@ pub fn curve(points: List<(Float, Float)>) -> Picture
 end
 
 /// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
-/// rocket.
-//! assert [Step.Text{words: "🚀", ..}] = steps(text("🚀"))
+/// rocket. `size` is how tall the letters are, in units. `face` is the kind
+/// of font they are drawn in, `weight` how heavy they are, and `italic?`
+/// whether they slant. `anchor` is which edge of the words is at 0 across:
+/// `.Left` puts their left edge there, so words that grow, such as a score,
+/// grow to the right.
+///
+/// A line break in `words` starts a new line, 1.2 times `size` below the
+/// one before, each line set by `anchor`, and the lines together are
+/// centered on 0 up and down. A size of zero or less, or one that is not
+/// finite, draws nothing. `scale` grows the letters and an outline's edge
+/// together, and `size` grows the letters alone.
+//! assert [Step.Text{words: "🚀", size: 24, ..}] = steps(text("🚀"))
+//!
+//! title = text("Tusk", size: 84, face: .Serif, weight: .Bold)
+//! assert [Step.Text{size: 84, face: .Serif, weight: .Bold, italic?: False, ..}] = steps(title)
+//!
+//! note = text("press space\nto start", italic?: True)
+//! assert [Step.Text{words: "press space\nto start", italic?: True, ..}] = steps(note)
 //
-pub fn text(words: String) -> Picture
-    Picture.Text(words)
+pub fn text(
+    words:   String,
+    size:    Float = 24,
+    face:    Face = .Sans,
+    weight:  Weight = .Regular,
+    italic?: Bool = False,
+    anchor:  Anchor = .Center,
+) -> Picture
+    Picture.Text{words:, size:, face:, weight:, italic?:, anchor:}
 end
+
+/// The kind of font `text` draws its words in: the host's own sans-serif,
+/// serif or monospace font. No font ships with Nomi, so the letters differ
+/// a little from one machine to the next, and a picture's steps name the
+/// kind, never the font.
+//! assert text("hi", face: .Monospace) != text("hi")
+//! assert text("hi", face: .Sans) == text("hi")
+//
+pub enum Face
+    Sans
+    Serif
+    Monospace
+end
+
+derive Equatable for Face
+derive Debug for Face
+
+/// How heavy `text` draws its letters.
+//! assert [Step.Text{weight: .Bold, ..}] = steps(text("Wave 1", weight: .Bold))
+//
+pub enum Weight
+    Regular
+    Bold
+end
+
+derive Equatable for Weight
+derive Debug for Weight
+
+/// Which edge of each line of `text` is at its 0 across: the left edge,
+/// the center or the right edge.
+//! score = text("Score: 120", anchor: .Left) |> move(-180, 130)
+//! assert [.Save, .Move{..}, Step.Text{anchor: .Left, ..}, .Restore] = steps(score)
+//
+pub enum Anchor
+    Left
+    Center
+    Right
+end
+
+derive Equatable for Anchor
+derive Debug for Anchor
 
 /// Several pictures in one. Each one is drawn on top of the ones before it.
 //! face = group([circle(50) |> fill(.Yellow), text("🙂")])
@@ -518,8 +593,24 @@ fn styled_steps(picture: Picture, style: Style, after: List<Step>) -> List<Step>
                 after
             end
 
-        .Text(words) ->
-            [.Text{words:, fill: style.fill, outline: style.outline}, ..after]
+        .Text{words:, size:, face:, weight:, italic?:, anchor:} ->
+            if drawn?(size) then
+                [
+                    .Text{
+                        words:,
+                        size:,
+                        face:,
+                        weight:,
+                        italic?:,
+                        anchor:,
+                        fill:    style.fill,
+                        outline: style.outline,
+                    },
+                    ..after
+                ]
+            else
+                after
+            end
 
         .Group(pictures) ->
             within = {..style, fill_set: False, outline_set: False}
@@ -724,7 +815,19 @@ test "each shape draws one step in black"
     ]
 
     assert steps(line(5, 6)) == [.Line{x: 5, y: 6, color: black, thickness: 2}]
-    assert steps(text("hi")) == [.Text{words: "hi", fill: Some(black), outline: None}]
+
+    assert steps(text("hi")) == [
+        .Text{
+            words:   "hi",
+            size:    24,
+            face:    .Sans,
+            weight:  .Regular,
+            italic?: False,
+            anchor:  .Center,
+            fill:    Some(black),
+            outline: None,
+        },
+    ]
 
     assert steps(polygon([(0, 0), (4, 0), (0, 3)])) == [
         .Polygon{points: [(0, 0), (4, 0), (0, 3)], fill: Some(black), outline: None},
@@ -738,10 +841,62 @@ test "each shape draws one step in black"
     assert steps(empty) == []
 end
 
+test "text takes a size, a face, a weight, a slant and an anchor"
+    assert text("hi")
+        == text("hi", size: 24, face: .Sans, weight: .Regular, italic?: False, anchor: .Center)
+
+    styled = text("hi", size: 40, face: .Monospace, weight: .Bold, italic?: True, anchor: .Right)
+
+    assert steps(styled) == [
+        .Text{
+            words:   "hi",
+            size:    40,
+            face:    .Monospace,
+            weight:  .Bold,
+            italic?: True,
+            anchor:  .Right,
+            fill:    Some(black),
+            outline: None,
+        },
+    ]
+
+    // Each one alone makes another picture.
+    refute text("hi", size: 25) == text("hi")
+    refute text("hi", face: .Serif) == text("hi")
+    refute text("hi", weight: .Bold) == text("hi")
+    refute text("hi", italic?: True) == text("hi")
+    refute text("hi", anchor: .Left) == text("hi")
+end
+
+test "a text's lines stay in one step, as the words were written"
+    assert [.Text{words: "one\ntwo", anchor: .Left, ..}] = steps(text("one\ntwo", anchor: .Left))
+end
+
+test "a text of no size draws nothing"
+    assert steps(text("hi", size: 0)) == []
+    assert steps(text("hi", size: -24)) == []
+    assert steps(text("hi", size: Float.nan())) == []
+    assert steps(text("hi", size: Float.positive_infinity())) == []
+
+    assert steps(
+        text("hi", size: 0)
+        |> move(5, 5)
+    ) == []
+end
+
 test "a later picture in a group draws on top"
     assert steps(group([circle(1), text("a")])) == [
         .Circle{radius: 1, fill: Some(black), outline: None},
-        .Text{words: "a", fill: Some(black), outline: None},
+        .Text{
+            words:   "a",
+            size:    24,
+            face:    .Sans,
+            weight:  .Regular,
+            italic?: False,
+            anchor:  .Center,
+            fill:    Some(black),
+            outline: None,
+        },
     ]
 end
 
@@ -942,7 +1097,16 @@ test "a transparent fill leaves every shape with nothing inside"
         .Rectangle{width: 2, height: 3, fill: None, outline: white},
         .Polygon{points:, fill: None, outline: white},
         .Curve{points:, fill: None, outline: white},
-        .Text{words: "hi", fill: None, outline: white},
+        .Text{
+            words:   "hi",
+            size:    24,
+            face:    .Sans,
+            weight:  .Regular,
+            italic?: False,
+            anchor:  .Center,
+            fill:    None,
+            outline: white,
+        },
     ]
 
     // The later fill wins, as with any color.

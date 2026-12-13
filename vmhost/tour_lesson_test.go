@@ -504,7 +504,7 @@ func TestTourDoctest_ADrawingLessonRecordsItsFirstFrame(t *testing.T) {
 	ship := `Stage{width: 400, height: 300}
 Save
 Move{x: 0.0, y: -100.0}
-Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 `
 	want := doctest.WithFrame("", ship, ship, "", true)
@@ -644,6 +644,56 @@ func TestTourDoctest_ASilentProgramRecordsNoSounds(t *testing.T) {
 	}
 	if slices.Contains(strings.Split(got, "\n"), doctest.SoundsHeading) {
 		t.Errorf("a silent program's record holds a %q line:\n%s", doctest.SoundsHeading, got)
+	}
+}
+
+// soundBlock is a block whose program hands its screen a 200 ms A4 square
+// tone with sound.play, after the lines of main, with the std imports
+// imports names besides its own.
+func soundBlock(imports, main string) string {
+	return "```nomi-run\nimport\n" + imports + "    std::duration.Duration\n    std::pitch.Pitch\n    std::sound\nend\n\n" +
+		"fn main()\n" + main + "    sound.tone(Pitch\"A4\", Duration\"200ms\", .Square) |> sound.play()\nend\n```\n"
+}
+
+// A block whose program hands its screen a sound alone records, after its
+// output, the sound section: the sound's length and its voices. It has no
+// frame section, and its run passes no tick.
+func TestTourDoctest_ASoundBlockRecordsItsSound(t *testing.T) {
+	blocks := doctest.ExtractBlocks(soundBlock("", ""), "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	got, failure := tourBlockShown(t, blocks[0], blocks[0].Code, "")
+	want := "sound:\nseconds: 0.2\nVoice{start: 0.0, length: 0.2, source: \"square\", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}\n"
+	if got != want || failure != "" {
+		t.Errorf("the block records\n%s\nfailing %q; want\n%s", got, failure, want)
+	}
+	if got != doctest.WithSound("", "seconds: 0.2\nVoice{start: 0.0, length: 0.2, source: \"square\", hertz: 440.0, slide_to: None, volume: 1.0, gains: []}\n") {
+		t.Errorf("the record is not doctest.WithSound's:\n%s", got)
+	}
+	if slices.Contains(strings.Split(got, "\n"), doctest.FrameHeading) {
+		t.Errorf("a sound block's record holds a %q line:\n%s", doctest.FrameHeading, got)
+	}
+}
+
+// A block is a picture or a sound, not both: the doctest refuses a program
+// that draws and hands its screen a sound, and says why.
+func TestTourDoctest_ABlockThatDrawsAndPlaysASoundIsRefused(t *testing.T) {
+	blocks := doctest.ExtractBlocks(soundBlock("    std::canvas\n    std::picture\n", "    canvas.show(picture.circle(10))\n"), "nomi-run")
+	if len(blocks) != 1 {
+		t.Fatalf("%d blocks", len(blocks))
+	}
+	p, _, err := vmhost.LoadMarked(blocks[0].Code, t.TempDir())
+	if err != nil {
+		t.Fatalf("the front end rejects the program, which draws and plays a sound: %v", err)
+	}
+	draws, sounds := p.Presents()
+	if !draws || !sounds {
+		t.Fatalf("Presents answers draws %v, sound %v for a program that does both", draws, sounds)
+	}
+	msg := drawErrors(blocks[0], draws, sounds, "")
+	if !strings.Contains(msg, "a block is a picture or a sound, not both") {
+		t.Errorf("the doctest refuses the block with %q, want it to say a block is a picture or a sound, not both", msg)
 	}
 }
 

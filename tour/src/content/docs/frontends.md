@@ -358,5 +358,5 @@ Shipping](/building-and-shipping/#web-pages) covers both, and [Calling Nomi
 from a page](/building-and-shipping/#calling-nomi-from-a-page) shows a page
 calling a program's functions.
 
-[Background Work](/background-work/) is next. It keeps work running after
-the call that started it.
+[Pictures, Animation & Sound](/pictures-animation-and-sound/) is next. It
+draws pictures, animates them and plays sounds in the browser.

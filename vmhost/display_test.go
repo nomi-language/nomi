@@ -75,7 +75,7 @@ Save
 Move{x: 0.0, y: 80.0}
 Save
 Scale{wide: 3.0, tall: 3.0}
-Text{words: "🚀", fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 `
@@ -108,7 +108,8 @@ fn main()
         picture.circle(4.5) |> picture.fill(.Transparent) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
         picture.oval(6, 2.5) |> edged(),
         picture.text("🚀") |> edged(),
-        picture.text("two") |> picture.fill(.Red),
+        picture.text("two\nlines", size: 12.5, face: .Serif, weight: .Bold, italic?: True, anchor: .Left)
+        |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
         picture.curve([(0, 0), (-10.5, 5), (3, -4)]) |> picture.fill(.Transparent),
     ])
@@ -141,8 +142,8 @@ Rectangle{width: 2.0, height: 3.25, fill: Some(Paint{red: 255, green: 0, blue: 0
 Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
 Circle{radius: 4.5, fill: None, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75})}
 Oval{width: 6.0, height: 2.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
-Text{words: "🚀", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
-Text{words: "two", fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Text{words: "two\nlines", size: 12.5, face: Serif, weight: Bold, italic?: True, anchor: Left, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Curve{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: None, outline: None}
 Restore
@@ -178,12 +179,12 @@ fn main()
     io.print(Debug.inspect(canvas.next_input()))
 end
 `
-	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true})
+	rec := vmhost.NewRecordingDisplay(vmhost.DisplayInput{Keys: []string{"ArrowRight", "KeyW", "Space"}, KeysPressed: []string{"KeyW", "KeyQ"}, PointerX: -7, PointerY: 9.25, PointerDown: true, PointerPressed: true})
 	out, err := runDrawing(t, src, vmhost.WithDisplay(rec))
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `Some(Input{keys: Set[ArrowRight, W, Space], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
+	want := `Some(Input{keys: Set[ArrowRight, W, Space], keys_pressed: Set[W, Q], pointer_x: -7.0, pointer_y: 9.25, pointer_down: True, pointer_pressed: True})` + "\nNone\n"
 	if out != want {
 		t.Errorf("the program printed\n%s\nwant\n%s", out, want)
 	}
@@ -270,6 +271,66 @@ end
 	}
 	if !reflect.DeepEqual(rec.heard, want) {
 		t.Errorf("the display heard %#v, want %#v", rec.heard, want)
+	}
+}
+
+// sound.play hands the screen its sound alone, its length and its voices
+// with their times in seconds, and draws no frame and waits for no tick. A
+// second call replaces the first.
+func TestDisplay_SoundPlayHandsTheScreenOneSound(t *testing.T) {
+	src := `import
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound
+end
+
+fn main()
+    sound.tone(Pitch"A5", Duration"1s") |> sound.play()
+    sound.tone(Pitch"A4", Duration"200ms", .Square) |> sound.after(Duration"100ms") |> sound.play()
+end
+`
+	rec := vmhost.NewRecordingDisplay(make([]vmhost.DisplayInput, 3)...)
+	if _, err := runDrawing(t, src, vmhost.WithDisplay(rec)); err != nil {
+		t.Fatal(err)
+	}
+	want := vmhost.DisplayPlayed{Seconds: 0.3, Voices: []vmhost.DisplayVoice{{Start: 0.1, Length: 0.2, Source: "square", Hertz: 440, Volume: 1, Gains: [][]vmhost.DisplayGain{}}}}
+	if got, ok := rec.Played(); !ok || !reflect.DeepEqual(got, want) {
+		t.Errorf("the screen holds %#v, %v, want %#v", got, ok, want)
+	}
+	if n := len(rec.Frames()); n != 0 {
+		t.Errorf("sound.play presented %d frames, want none", n)
+	}
+	if rec.Sounds() != nil || len(rec.Started()) != 0 {
+		t.Errorf("sound.play said what sounds at a tick: %#v", rec.Started())
+	}
+}
+
+// A program that hands its screen a sound is a sound, one that draws or
+// says what sounds at a tick is a picture, and one that builds a sound and
+// hands it to neither is neither.
+func TestDisplay_PresentsTellsASoundFromAPicture(t *testing.T) {
+	const beep = "fn beep() -> sound.Sound\n    sound.tone(Pitch\"A4\", Duration\"200ms\")\nend\n\n"
+	imports := func(modules ...string) string {
+		return "import\n    std::duration.Duration\n    std::pitch.Pitch\n    std::sound\n    std::" + strings.Join(modules, "\n    std::") + "\nend\n\n" + beep
+	}
+	for _, c := range []struct {
+		name, src     string
+		draws, sounds bool
+	}{
+		{"it plays a sound", imports("io") + "fn main()\n    sound.play(beep())\n    io.print(\"played\")\nend\n", false, true},
+		{"it shows a picture", imports("canvas", "picture") + "fn main()\n    _ = beep()\n    canvas.show(picture.circle(1))\nend\n", true, false},
+		{"it sounds as it animates", imports("canvas", "picture") + "fn main()\n    canvas.animate_with_sound(sound: fn tick -> [sound.at(beep(), tick)], fn _ -> picture.circle(1))\nend\n", true, false},
+		{"it does both", imports("canvas", "picture") + "fn main()\n    sound.play(beep())\n    canvas.show(picture.circle(1))\nend\n", true, true},
+		{"it prints a sound's length", imports("io") + "fn main()\n    io.print(Debug.inspect(sound.length(beep())))\nend\n", false, false},
+	} {
+		p, err := vmhost.LoadSource("main", c.src)
+		if err != nil {
+			t.Errorf("%s: the program does not load: %v", c.name, err)
+			continue
+		}
+		if draws, sounds := p.Presents(); draws != c.draws || sounds != c.sounds {
+			t.Errorf("%s: Presents answers draws %v, sound %v; want %v, %v", c.name, draws, sounds, c.draws, c.sounds)
+		}
 	}
 }
 
@@ -390,9 +451,10 @@ func TestDisplay_AFrameAllocatesWithinItsBound(t *testing.T) {
 	}
 }
 
-// A program run with no display stops at its first drawing with one line.
+// A program run with no display stops at its first drawing, or at the
+// sound it hands over, with one line.
 func TestDisplay_WithNoDisplayAProgramThatDrawsStops(t *testing.T) {
-	src := `import
+	for _, src := range []string{`import
     std::canvas
     std::picture
 end
@@ -400,13 +462,21 @@ end
 fn main()
     picture.empty |> canvas.show()
 end
-`
-	_, err := runDrawing(t, src)
-	if err == nil {
-		t.Fatal("a program that draws with no display ran to its end")
-	}
-	if !strings.Contains(err.Error(), stdcanvas.NoDisplay) {
-		t.Errorf("it stopped with %q, want %q", err.Error(), stdcanvas.NoDisplay)
+`, `import
+    std::sound
+end
+
+fn main()
+    sound.play(sound.empty)
+end
+`} {
+		_, err := runDrawing(t, src)
+		if err == nil {
+			t.Fatalf("a program that draws with no display ran to its end:\n%s", src)
+		}
+		if !strings.Contains(err.Error(), stdcanvas.NoDisplay) {
+			t.Errorf("it stopped with %q, want %q", err.Error(), stdcanvas.NoDisplay)
+		}
 	}
 }
 
@@ -507,6 +577,7 @@ func TestDisplay_ReadsInput(t *testing.T) {
 			"import\n    std::canvas\n    std::picture\n    steer\nend\n\nfn main()\n    canvas.run(30, steer.grow, fn radius -> picture.circle(radius))\nend\n",
 			"import std::canvas.Input\n\nfn grow(radius: Float, input: Input) -> Float\n    if Set.contains?(input.keys, .Space) then radius + 1 else radius\nend\n", true},
 		{"it animates", plain + "fn main()\n    canvas.animate(fn tick -> picture.circle(Int.to_float(tick)))\nend\n", "", false},
+		{"it plays a sound", "import\n    std::sound\nend\n\nfn main()\n    sound.play(sound.empty)\nend\n", "", false},
 		{"its step ignores its input", imports + "fn grow(radius: Float, _: Input) -> Float\n    radius + 1\nend\n\n" + runs, "", false},
 		{"it destructures its input", imports + "fn grow(radius: Float, input: Input) -> Float\n    Input{keys:, ..} = input\n    if Set.contains?(keys, .Space) then radius + 1 else radius\nend\n\n" + runs, "", true},
 		{"it maps a field accessor over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(.pointer_x))\nend\n\n" + runs, "", true},
