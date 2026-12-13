@@ -55,6 +55,15 @@
 //# supervisor, which restarts it after a failure and lets a stop end it;
 //# `Restart.Permanent` would start it again on its closed inbox.
 //#
+//# ## For the length of one piece of work
+//#
+//# `Actor.within(state, handle, body)` and `Agent.within(state, body)` run
+//# `body` with an actor or an agent that lives only as long as `body` does,
+//# under no supervisor, and return what `body` returned with the state it
+//# ended with. Use one for state the tasks of a single batch share while
+//# they run. For a total at the end, have each task return its part and
+//# add them up.
+//#
 //# ## Agents
 //#
 //# An `Agent` is an actor whose messages are functions on its state, for a
@@ -90,6 +99,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Task
     unit.Unit
 end
 
@@ -159,6 +169,40 @@ pub opaque struct Actor<M>
     /// queued and ends; a later cast or call returns `Err(Stopped)`.
     pub fn stop(actor: Actor<M>) -> Unit
         Sender.close(actor.inbox.sender)
+    end
+
+    /// Runs `body` with an actor that lives only as long as `body` does,
+    /// and returns what `body` returned with the state the actor ended
+    /// with. The actor holds `state` and folds each message into it with
+    /// `handle`, as one `Actor.start` starts does, and needs no supervisor:
+    /// the call owns its task. When `body` returns, the actor handles the
+    /// messages already queued and ends. For state the tasks of one batch
+    /// share while they run, such as the addresses a crawl has seen.
+    ///
+    /// A handler that traps ends the actor for good: the caller waiting on
+    /// that message gets `Err(Crashed)`, a later cast or call
+    /// `Err(Stopped)`, and the trap goes on from `within` once `body`
+    /// returns, as a task's trap goes on from its `Task.await`.
+    pub fn within<S, R>(
+        state:  S,
+        handle: (S, M) -> S,
+        inbox:  PositiveInt = 64,
+        body:   (Actor<M>) -> R,
+    ) -> (R, S)
+        inbox = Channel.buffered<Letter<M>>(inbox)
+
+        concurrent
+            holder = Task.spawn(fn ->
+                // No supervisor starts this actor again, so nothing more
+                // will read its inbox.
+                defer on error Sender.close(inbox.sender)
+                hold(inbox.receiver, state, handle)
+            end)
+
+            result = body(Actor{inbox:})
+            Sender.close(inbox.sender)
+            (result, Task.await(holder))
+        end
     end
 end
 
@@ -276,6 +320,29 @@ pub opaque struct Agent<T>
     pub fn stop(agent: Agent<T>) -> Unit
         Actor.stop(agent.actor)
     end
+
+    /// Runs `body` with an agent that lives only as long as `body` does,
+    /// and returns what `body` returned with the value the agent ended
+    /// with. The agent holds `state` and needs no supervisor: the call owns
+    /// its task. When `body` returns, the agent runs the changes already
+    /// queued and ends. A change that traps ends it as a handler's trap
+    /// ends an actor in `Actor.within`.
+    ///
+    /// ```nomi
+    /// (pages, fetched) = Agent.within(0, fn count ->
+    ///     concurrent
+    ///         urls
+    ///         |> Task.spawn_all(max_running: 8, fn url ->
+    ///             _ = Agent.cast(count, fn n -> n + 1)
+    ///             fetch(url)
+    ///         end)
+    ///         |> Task.await_all()
+    ///     end
+    /// end)
+    /// ```
+    pub fn within<R>(state: T, inbox: PositiveInt = 64, body: (Agent<T>) -> R) -> (R, T)
+        Actor.within(state, apply, inbox, fn actor -> body(Agent{actor:}))
+    end
 end
 
 // An agent's handler: each message is the change to make.
@@ -301,7 +368,13 @@ fn answering<T, R>(reply: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
 end
 
 fn serve<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> Unit
-    _final = Iter.loop(state, fn current ->
+    _final = hold(inbox, state, handle)
+end
+
+// Folds each message on `inbox` into `state` until the inbox is closed and
+// empty, and answers the state it ended with.
+fn hold<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> S
+    Iter.loop(state, fn current ->
         case Receiver.receive(inbox)
             Some(Letter{message:, abandon:}) ->
                 // A trap in the handler ends the task; its caller hears now.

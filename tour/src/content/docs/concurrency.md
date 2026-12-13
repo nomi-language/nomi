@@ -545,13 +545,66 @@ tokens. Give that state to one task, and talk to the task with messages.
 The task handles one message at a time, so no two changes overlap and no
 locks are needed. [`std::actors`](/reference/actors/) has two ways to do it.
 
-Both live longer than any one `concurrent` block, so each is started under
-a supervisor, in `boot`, and kept in an app field. The examples make the
-smallest supervisor that will do; [Background Work](/background-work/)
-covers supervisors in full.
-
 An `Agent` holds a value. Callers send it functions on the value, and it
-runs them one at a time, in the order they were sent:
+runs them one at a time, in the order they were sent.
+[`Agent.within`](/reference/actors/#agentwithin) runs a function with an
+agent that lives only as long as that function does, and returns the
+function's result with the value the agent ended with. Here eight tasks
+fetch pages and share a budget of five fetches:
+
+```nomi-run
+import
+    std::actors.Agent
+    std::tasks.Task
+end
+
+fn main()
+    (pages, left) = Agent.within(5, fn budget ->
+        concurrent
+            1..=8
+            |> Task.spawn_all(max_running: 4, fn page -> fetch(page, budget))
+            |> Task.await_all()
+        end
+    end)
+
+    fetched = pages |> Iter.filter(&(&1 != "skipped")) |> Iter.count()
+
+    dbg fetched
+    dbg left
+end
+
+// Takes one from the budget if any is left, and fetches only then.
+fn fetch(page: Int, budget: Agent<Int>) -> String
+    took = Agent.get_and_update(budget, fn left ->
+        if left > 0 then
+            (True, left - 1)
+        else
+            (False, left)
+        end
+    end)
+
+    case took
+        Ok(True) -> "page ${page}"
+        _        -> "skipped"
+    end
+end
+```
+<!-- expect
+dbg line 17: fetched = 5
+dbg line 18: left = 0
+-->
+
+`Agent.get_and_update` asks and changes in one step, so no two tasks take
+the same one of the five. `Agent.update` changes the value and returns once
+the change has run, `Agent.cast` returns once it is queued, and `Agent.get`
+reads the value. Use an agent inside a batch when the tasks must see each
+other's changes while they run. For a total at the end, have each task
+return its part and add them up, which costs no messages.
+
+An agent that should live as long as the program is started under a
+supervisor, in `boot`, and kept in an app field. This example makes the
+smallest supervisor that will do; [Background Work](/background-work/)
+covers supervisors in full:
 
 ```nomi-run
 import
@@ -599,10 +652,8 @@ ok a hit counter / changes run in order, and a read sees every one sent before i
 test result: ok. 1 passed, 0 failed
 -->
 
-`Agent.update` returns once its change has run, and `Agent.cast` once it is
-queued. `Agent.get` reads the value, and `Agent.get_and_update` changes it
-and returns part of it in one step, such as taking the next id. Nothing
-outside the agent's task can reach the value, so no locks are needed.
+Nothing outside the agent's task can reach the value, so no locks are
+needed.
 
 An `Actor` is for a protocol: messages that mean different things, as an
 enum of your own, and a handler that folds each one into the state. This
@@ -682,6 +733,8 @@ test result: ok. 1 passed, 0 failed
 In a running service a job that
 [`timer.every`](/reference/timer/#timerevery) runs would send `Refill` each
 second, from a task under the same supervisor.
+[`Actor.within`](/reference/actors/#actorwithin) runs an actor for the
+length of one function, as `Agent.within` does an agent.
 
 `Actor.cast` returns once its message is queued. `Actor.call` builds its
 message around a new `Reply`, which the handler answers with `Reply.send`,
