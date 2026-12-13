@@ -253,7 +253,7 @@ There is no null. A lookup that can miss gives back an
 [`Option`](/pattern-matching/#optiont-and-resultt-e), and a call that can
 fail gives back a [`Result`](/pattern-matching/#optiont-and-resultt-e),
 so both outcomes are cases you have to cover.
-[What can still stop a program](/runtime-failures/).
+[What can still stop a program](/runtime-failures/#where-a-run-can-still-stop).
 
 </div>
 
