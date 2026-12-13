@@ -11133,7 +11133,7 @@ A task that was canceled, or whose deadline has passed, stops at the first safe 
 
 ### Channels
 
-Taught in [Concurrency](/concurrency/#channels).
+Taught in [Channels](/channels/).
 
 A channel is a typed FIFO queue between tasks, held as two halves. `std::channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
 

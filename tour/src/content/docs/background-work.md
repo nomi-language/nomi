@@ -431,129 +431,18 @@ the queued notifications went out before you report success.
 
 ## Where mutable state lives
 
-Nomi has no variable you can change. Values are immutable, and app fields
-can't change once `boot` returns. Sometimes several callers need to share
-something that changes: a hit counter, an in-memory cache, a rate limiter's
-tokens. Give that state to one task, and talk to the task with messages.
-[`std::actors`](/reference/actors/) has two ways to do it.
+State that several callers share and change, such as a hit counter or a rate
+limiter's tokens, lives in one supervised task that takes messages one at a
+time: an `Agent` or an `Actor` from [`std::actors`](/reference/actors/).
+[Shared state: agents and actors](/concurrency/#shared-state-agents-and-actors)
+teaches both.
 
-An `Agent` holds a value. Callers send it functions on the value, and it
-runs them one at a time, in the order they were sent:
-
-```nomi-run
-import
-    std::actors.{Agent, CallError}
-    std::io
-    std::supervisors.{Restart, Supervisor}
-    std::testing.Clock
-end
-
-struct Config
-    context: Context
-    hits:    Agent<Int>
-end
-
-fn boot() -> Result<Config, String>
-    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), hits: Agent.start(workers, 0)})
-end
-
-fn main()
-    _ = Agent.update(Config.hits, &(&1 + 2))
-    io.print("hits: ${hits()}")
-end
-
-fn hits() -> Result<Int, CallError>
-    Agent.get(Config.hits, fn n -> n)
-end
-
-group "a hit counter"
-    // Waits take no real time under a virtual clock.
-    clock Clock.Virtual
-
-    boot boot()
-
-    test "changes run in order, and a read sees every one sent before it"
-        _ = Agent.cast(Config.hits, &(&1 + 5))
-        _ = Agent.cast(Config.hits, &(&1 + 7))
-        assert hits() == Ok(12)
-    end
-end
-```
-<!-- expect
-hits: Ok(2)
-ok a hit counter / changes run in order, and a read sees every one sent before it
-test result: ok. 1 passed, 0 failed
--->
-
-`Agent.update` returns once its change has run, and `Agent.cast` once it is
-queued. `Agent.get` reads the value, and `Agent.get_and_update` changes it
-and returns part of it in one step, such as taking the next id. Nothing
-outside the agent's task can reach the value, so no locks are needed.
-
-An `Actor` is for a protocol: messages that mean different things, as an
-enum of your own, and a handler that folds each one into the state. This
-rate limiter hands out tokens, and a job that
-[`timer.every`](/reference/timer/#timerevery) runs refills them every
-second:
-
-```nomi
-enum Limiter
-    Take {reply: Reply<Bool>}
-    Refill
-end
-
-fn handle(tokens: Int, message: Limiter) -> Int
-    case message
-        .Take{reply:} ->
-            Reply.send(reply, tokens > 0)
-            if tokens > 0 then tokens - 1 else 0
-
-        .Refill ->
-            10
-    end
-end
-
-fn boot() -> Result<Config, String>
-    workers = Supervisor.new(max_running: 2, restart: Restart.Transient)
-    limiter = Actor.start(workers, 10, handle)
-
-    _ = Supervisor.spawn(workers, fn ->
-        timer.every(Duration.seconds(1), fn ->
-            _ = Actor.cast(limiter, .Refill)
-        end)
-    end)
-
-    Ok(Config{context: Context.root(), limiter:})
-end
-
-fn allowed() -> Result<Bool, CallError>
-    Actor.call(Config.limiter, fn reply -> .Take{reply:})
-end
-```
-
-`Actor.cast` returns once its message is queued. `Actor.call` builds its
-message around a new `Reply`, which the handler answers with `Reply.send`,
-and waits for it up to a timeout, five seconds unless the call gives another
-(`timeout: Duration.seconds(1)`). Each call has its own `Reply`, so callers
-can't get each other's replies.
-
-A call to an agent or an actor fails with a
-[`CallError`](/reference/actors/#enum-callerror):
-
-- `Crashed`, at once, when the handler or the change traps on the message.
-  The supervisor's restart rule decides whether the task starts again, with
-  the state it was started with.
-- `TimedOut`, when no reply comes within the timeout.
-- `Stopped`, when the agent or actor has been stopped.
-
-Each read costs two channel operations and a switch between tasks. If the
-state is mostly read, ask whether it needs to live in the program and change
-at all. A value you can compute again, or a row in a database you already
-query, needs none of this.
-
-Use an agent or an actor when several callers change shared state and the
-changes must happen one at a time.
+Each is started with a supervisor, in `boot`, and that supervisor's rules
+are the ones this page describes. When a handler traps on a message, the
+caller gets `Err(CallError.Crashed)`, and the supervisor's restart rule
+decides whether the task starts again, with the state it was started with.
+At shutdown an agent or an actor ends with the rest of its supervisor's
+work.
 
 ## What background work can't promise
 
@@ -645,6 +534,5 @@ ok the receipt goes to the customer
 test result: ok. 1 passed, 0 failed
 -->
 
-[Databases](/databases/) is next. It queries SQLite and Postgres from Nomi
-and shows the [transactions](/databases/#transactions) a job is enqueued
-in.
+[Channels](/channels/) is next: the streams of values that tasks, agents
+and actors are built on.

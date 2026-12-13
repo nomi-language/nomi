@@ -373,6 +373,7 @@ export default defineConfig({
 						{ label: 'Frontends', link: '/frontends/' },
 						{ label: 'Pictures, Animation & Sound', link: '/pictures-animation-and-sound/' },
 						{ label: 'Background Work', link: '/background-work/' },
+						{ label: 'Channels', link: '/channels/' },
 						{ label: 'Databases', link: '/databases/' },
 					],
 				},

@@ -2443,7 +2443,7 @@ quote = Task.within(Duration.seconds(2), fetch_quote)
 ### 57. Use an `Agent` for a value and an `Actor` for a protocol
 
 State that several callers change lives in one task from `std::actors`
-(tour: [Background Work](/background-work/#where-mutable-state-lives)).
+(tour: [Concurrency](/concurrency/#shared-state-agents-and-actors)).
 When every message is a change to one value, such as a counter or a cache,
 make it an `Agent`; when the messages mean different things, an `Actor`
 with a message enum:

@@ -74,7 +74,7 @@ The whole list. Each of these fails to compile, or answers with a value instead 
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
 - `Sender.send` on a closed channel returns an `Err`
-  ([Channels](/concurrency/#channels)).
+  ([Channels](/channels/)).
 - Nothing mutates. Bindings, structs and collections never change, so tasks
   share no mutable state.
 

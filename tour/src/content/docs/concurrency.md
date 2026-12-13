@@ -1,19 +1,23 @@
 ---
 title: "Concurrency"
-description: "Run work at the same time with `concurrent` blocks and tasks: batches, errors and cancellation, races and time limits, then channels for streams of events."
+description: "Run work at the same time with `concurrent` blocks and tasks: batches, errors and cancellation, races and time limits, then agents and actors for state that several callers share."
 ---
 
 In Nomi, every task has an owner. The owner makes sure the task finishes, is
 canceled, or has its failure reported. You can't start a task that nothing
 owns.
 
-There are two kinds of owner. Pick by asking how long the work should live:
+Three questions pick the tool:
 
-- If you need the result here, use a `concurrent` ... `end` block and
-  `Task.spawn(fn -> …)`.
-- If the work should keep running after this call returns, use
+- Do you need the result here? Use a `concurrent` ... `end` block and
+  `Task.spawn(fn -> …)`. Most of this page is about that.
+- Should the work keep running after this call returns? Use
   `Supervisor.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
+- Do several callers share state that changes? Give it to an agent or an
+  actor, one task that takes messages one at a time.
+  [Shared state](#shared-state-agents-and-actors) is near the end of this
+  page.
 
 One function can use both. A request handler might compute its response in
 a `concurrent` block, then give an audit write to a supervisor. The response
@@ -26,9 +30,9 @@ number of CPU cores.
 
 Most concurrent code needs only the task functions on this page: run a few
 things at once, run a batch, stop at the first error, take the first answer,
-or give up after a wait. Channels come last. Several of those functions are
-written in Nomi over channels, and you reach for one yourself for a stream
-of events.
+or give up after a wait. Those functions, agents and actors are written in
+Nomi over channels, which you rarely name yourself;
+[Channels](/channels/) has a page of its own.
 
 ## `concurrent`, `Task.spawn`, `Task.await`
 
@@ -532,159 +536,183 @@ Nomi values are immutable, so a task that dies halfway can't leave in-memory
 data half written. Writes it made outside the program, to a file or a
 database, stay made.
 
-## State that outlives a request
+## Shared state: agents and actors
 
-A `concurrent` block's tasks end with the block. State that several callers
-share and change, such as a counter or a cache, lives in one long-lived task
-instead, which handles one message at a time. From
-[`std::actors`](/reference/actors/), an `Agent` holds a value and runs the
-changes callers send it, and an `Actor` handles a message type of your own
-when the messages mean different things.
-[Where mutable state lives](/background-work/#where-mutable-state-lives)
-teaches both.
+Nomi has no variable you can change. Values are immutable, and app fields
+can't change once `boot` returns. Sometimes several callers need to share
+something that changes: a hit counter, an in-memory cache, a rate limiter's
+tokens. Give that state to one task, and talk to the task with messages.
+The task handles one message at a time, so no two changes overlap and no
+locks are needed. [`std::actors`](/reference/actors/) has two ways to do it.
 
-## Channels
+Both live longer than any one `concurrent` block, so each is started under
+a supervisor, in `boot`, and kept in an app field. The examples make the
+smallest supervisor that will do; [Background Work](/background-work/)
+covers supervisors in full.
 
-`Task.race`, `Task.await_all_ok`, `timer.every` and std's agents and actors
-are written over channels, and most programs need no channel of their own.
-Use one for a stream of events: signals, file changes, messages from a
-websocket, or values one task makes and another reads as they come. Use
-`Channel.select` to wait on several different things at once.
-
-A [`Channel`](/reference/channels/) passes values between tasks. It has
-two halves. Producers send on the
-[`Sender`](/reference/channels/#type-sender). A consumer receives on the
-[`Receiver`](/reference/channels/#type-receiver) until the channel is
-closed.
+An `Agent` holds a value. Callers send it functions on the value, and it
+runs them one at a time, in the order they were sent:
 
 ```nomi-run
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.{Agent, CallError}
     std::io
-    std::tasks.Task
+    std::supervisors.{Restart, Supervisor}
+    std::testing.Clock
+end
+
+struct Config
+    context: Context
+    hits:    Agent<Int>
+end
+
+fn boot() -> Result<Config, String>
+    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    Ok(Config{context: Context.root(), hits: Agent.start(workers, 0)})
 end
 
 fn main()
-    ch = Channel.buffered<Int>(4)
-
-    total =
-        concurrent
-            p1 = Task.spawn(fn -> produce(ch.sender, 10))
-            p2 = Task.spawn(fn -> produce(ch.sender, 20))
-            p3 = Task.spawn(fn -> produce(ch.sender, 30))
-            sum = Task.spawn(fn -> Receiver.iter(ch.receiver) |> Iter.sum())
-
-            // Wait for the producers, then close so the sum's walk ends.
-            Task.await(p1)
-            Task.await(p2)
-            Task.await(p3)
-            Sender.close(ch.sender)
-            Task.await(sum)
-        end
-
-    dbg total
+    _ = Agent.update(Config.hits, &(&1 + 2))
+    io.print("hits: ${hits()}")
 end
 
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(_)  -> Unit
-        Err(_) -> io.print("send failed")
+fn hits() -> Result<Int, CallError>
+    Agent.get(Config.hits, fn n -> n)
+end
+
+group "a hit counter"
+    // Waits take no real time under a virtual clock.
+    clock Clock.Virtual
+
+    boot boot()
+
+    test "changes run in order, and a read sees every one sent before it"
+        _ = Agent.cast(Config.hits, &(&1 + 5))
+        _ = Agent.cast(Config.hits, &(&1 + 7))
+        assert hits() == Ok(12)
     end
 end
 ```
 <!-- expect
-dbg line 25: total = 60
+hits: Ok(2)
+ok a hit counter / changes run in order, and a read sees every one sent before it
+test result: ok. 1 passed, 0 failed
 -->
 
-[`Receiver.iter`](/reference/channels/#receiveriter) reads the values as an
-`Iter`, waiting for each, until the channel is closed and empty. So the
-summing task is a pipeline, and it ends once the sender is closed. The
-example closes it only after all three producers have finished.
+`Agent.update` returns once its change has run, and `Agent.cast` once it is
+queued. `Agent.get` reads the value, and `Agent.get_and_update` changes it
+and returns part of it in one step, such as taking the next id. Nothing
+outside the agent's task can reach the value, so no locks are needed.
 
-The summing task gets only the `Receiver<Int>`, so it can't send or close
-the channel. Closing is done with
-[`Sender.close`](/reference/channels/#senderclose). Closing means "nothing
-more is coming", and only the sending side can promise that. Where std makes
-the channel, it closes it for you: a `signals.receiver` closes when the
-block that made it ends or the program shuts down, and a file watcher's
-events close when it stops, so a walk over either ends by itself.
-
-There are two ways to make a channel:
-
-- [`Channel.buffered<T>(n)`](/reference/channels/#channelbuffered) holds up
-  to `n` values. A producer can get `n` values ahead of its consumer before
-  `send` waits. Choose `n` by how far ahead is useful and how much you are
-  willing to hold in memory.
-- [`Channel.unbuffered<T>()`](/reference/channels/#channelunbuffered) holds
-  nothing. Each `send` waits until another task receives the value.
-
-With an unbuffered channel, the producer runs only as fast as the consumer.
-That makes deadlock easy: a task that sends and then receives on the same
-channel waits forever, and once every task waits, the program stops with a
-report of each wait. Use `buffered` by default, `unbuffered` for a hand-off.
-
-### Waiting on more than one channel
-
-[`Channel.select`](/reference/channels/#channelselect) waits on several
-channels, or a timer, and runs the handler of whichever arm finishes first.
-Each arm's handler turns its own outcome into the one result:
+An `Actor` is for a protocol: messages that mean different things, as an
+enum of your own, and a handler that folds each one into the state. This
+rate limiter hands out tokens until none are left, and a `Refill` message
+gives it more:
 
 ```nomi-run
 import
-    std::channels.{Arm, Channel, Sender}
-    std::duration.Duration
-    std::tasks.Task
+    std::actors.{Actor, CallError, Reply}
+    std::io
+    std::supervisors.{Restart, Supervisor}
+    std::testing.Clock
+end
+
+enum Limiter
+    Take {reply: Reply<Bool>}
+    Refill
+end
+
+struct Config
+    context: Context
+    limiter: Actor<Limiter>
+end
+
+fn boot() -> Result<Config, String>
+    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    Ok(Config{context: Context.root(), limiter: Actor.start(workers, 2, handle)})
+end
+
+fn handle(tokens: Int, message: Limiter) -> Int
+    case message
+        .Take{reply:} ->
+            Reply.send(reply, tokens > 0)
+            if tokens > 0 then tokens - 1 else 0
+
+        .Refill ->
+            2
+    end
 end
 
 fn main()
-    replies = Channel.buffered<String>(1)
-    failures = Channel.buffered<Int>(1)
+    io.print("first: ${allowed()}")
+    io.print("second: ${allowed()}")
+    io.print("third: ${allowed()}")
+    _ = Actor.cast(Config.limiter, .Refill)
+    io.print("after a refill: ${allowed()}")
+end
 
-    answer =
-        concurrent
-            worker = Task.spawn(fn -> Sender.send(failures.sender, 503))
-            _ = Task.await(worker)
+fn allowed() -> Result<Bool, CallError>
+    Actor.call(Config.limiter, fn reply -> .Take{reply:})
+end
 
-            Channel.select([
-                Arm.receive(replies.receiver, fn reply -> Option.with_default(reply, "closed")),
-                Arm.receive(failures.receiver, fn code ->
-                    "failed: ${Option.with_default(code, 0)}"
-                end),
-                Arm.after(Duration.seconds(1), fn -> "timed out"),
-            ])
-        end
+group "a rate limiter"
+    // Waits take no real time under a virtual clock.
+    clock Clock.Virtual
 
-    dbg answer
+    boot boot()
+
+    test "it allows two, then none until a refill"
+        assert allowed() == Ok(True)
+        assert allowed() == Ok(True)
+        assert allowed() == Ok(False)
+        _ = Actor.cast(Config.limiter, .Refill)
+        assert allowed() == Ok(True)
+    end
 end
 ```
 <!-- expect
-dbg line 25: answer = "failed: 503"
+first: Ok(True)
+second: Ok(True)
+third: Ok(False)
+after a refill: Ok(True)
+ok a rate limiter / it allows two, then none until a refill
+test result: ok. 1 passed, 0 failed
 -->
 
-When several arms are ready at once, the first one listed wins. For one
-channel and a timeout,
-[`Receiver.receive_within`](/reference/channels/#receiverreceive_within)
-returns `Ok(Some(v))`, `Ok(None)` when closed, or `Err(TimedOut)`.
+In a running service a job that
+[`timer.every`](/reference/timer/#timerevery) runs would send `Refill` each
+second, from a task under the same supervisor.
 
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
+`Actor.cast` returns once its message is queued. `Actor.call` builds its
+message around a new `Reply`, which the handler answers with `Reply.send`,
+and waits for it up to a timeout, five seconds unless the call gives another
+(`timeout: Duration.seconds(1)`). Each call has its own `Reply`, so callers
+can't get each other's replies.
 
-- `Sender.send` on a closed channel returns `Err(ChannelClosed)`.
-  `Receiver.receive` keeps returning values already sent after the close,
-  and `None` once they are gone.
-- There is no `Receiver.close`. Only the sending side closes.
-- The capacity is a `PositiveInt`, so `Channel.buffered(0)` does not
-  compile. A channel with no buffer is `Channel.unbuffered()`.
-- A channel belongs to no block. It can be made in one block and used in a
-  later one.
-- A `send`, `receive` or `select` that is waiting when its task is
-  canceled stops like any other wait.
-- Timers in `select` run on the clock in force, so under
-  `clock Clock.Virtual` a test of a timeout takes no real time.
+A call to an agent or an actor fails with a
+[`CallError`](/reference/actors/#enum-callerror):
 
-Spec: [Channels](/spec/concurrency/#channels).
+- `Crashed`, at once, when the handler or the change traps on the message.
+  The supervisor's restart rule decides whether the task starts again, with
+  the state it was started with.
+- `TimedOut`, when no reply comes within the timeout.
+- `Stopped`, when the agent or actor has been stopped.
 
-</div>
+Each read costs two channel operations and a switch between tasks. If the
+state is mostly read, ask whether it needs to live in the program and change
+at all. A value you can compute again, or a row in a database you already
+query, needs none of this.
+
+Use an agent or an actor when several callers change shared state and the
+changes must happen one at a time.
+
+## Channels
+
+All of the above is written in Nomi over channels: `Task.race`,
+`Task.await_all_ok`, `timer.every`, agents and actors. Most programs need
+no channel of their own. [Channels](/channels/) covers the two cases that
+do: a stream of events that one task makes and another reads, and waiting
+on several different things at once.
 
 [Generating Code](/generating-code/) is next. It shows how a tool writes
 Nomi code from data, as sqlkit does in [Databases](/databases/).
