@@ -53,7 +53,21 @@ fn house() -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 120.0, height: 80.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: Some(Outline{color: Paint{red: 0, green: 0, blue: 0}, thickness: 2.0})}
+Polygon{points: [(-75.0, 40.0), (75.0, 40.0), (0.0, 100.0)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Save
+Move{x: -25.0, y: -18.0}
+Rectangle{width: 24.0, height: 44.0, fill: Some(Paint{red: 165, green: 42, blue: 42}), outline: None}
+Restore
+Save
+Move{x: 30.0, y: 5.0}
+Save
+Turn{degrees: 45.0}
+Rectangle{width: 22.0, height: 22.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: Some(Outline{color: Paint{red: 0, green: 0, blue: 0}, thickness: 3.0})}
+Restore
+Restore
 -->
 
 The stage is 400 by 300 units with 0, 0 at its center, and `y` grows
@@ -91,7 +105,20 @@ fn main()
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 20.0}
+Text{words: "Starship", size: 64.0, face: Serif, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: -180.0, y: -100.0}
+Text{words: "press space\nto start", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Left, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+Save
+Move{x: 185.0, y: 125.0}
+Text{words: "Score: 120", size: 24.0, face: Monospace, weight: Regular, italic?: False, anchor: Right, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
 -->
 
 `.Right` keeps the score against the stage's right edge however many digits
@@ -124,7 +151,26 @@ fn orbit(tick: Int) -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: 110.0, y: 0.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Restore
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Circle{radius: 30.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Save
+Turn{degrees: 30.0}
+Save
+Move{x: 110.0, y: 0.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 0, green: 0, blue: 255}), outline: None}
+Restore
+Restore
 -->
 
 The earth is moved 110 units to the right inside a group, and the group
@@ -170,7 +216,19 @@ fn scene(ship: Ship) -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 0.0}
+Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 0.0}
+Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+reads input
 -->
 
 `input.keys` is a `Set<Key>` of the keys held down. A key is named for its
@@ -232,7 +290,13 @@ fn fanfare() -> Sound
 end
 ```
 <!-- expect
-pending
+sound:
+seconds: 0.7
+Voice{start: 0.0, length: 0.15, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 1.0, gains: [[(0.0, 1.0), (0.0, 1.0), (0.15, 0.0)]]}
+Voice{start: 0.0, length: 0.7, source: "square", hertz: 65.40639132514966, slide_to: Some(130.8127826502993), volume: 0.2, gains: []}
+Voice{start: 0.0, length: 0.3, source: "noise", hertz: 0.0, slide_to: None, volume: 0.1, gains: [[(0.0, 1.0), (0.0, 1.0), (0.3, 0.0)]]}
+Voice{start: 0.15, length: 0.15, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 1.0, gains: [[(0.15, 1.0), (0.15, 1.0), (0.3, 0.0)]]}
+Voice{start: 0.3, length: 0.4, source: "triangle", hertz: 783.9908719634985, slide_to: None, volume: 1.0, gains: [[(0.3, 1.0), (0.3, 1.0), (0.7, 0.0)]]}
 -->
 
 The melody is three notes in a row, 700 milliseconds in all. Under it the
@@ -289,7 +353,19 @@ fn scene(bell: Bell) -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Save
+Turn{degrees: 0.0}
+Text{words: "🔔", size: 80.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Turn{degrees: 0.0}
+Text{words: "🔔", size: 80.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+reads input
 -->
 
 Each tick the runtime compares the list with the one before. A sound
@@ -351,7 +427,9 @@ test "a chime is two notes, one after the other"
 end
 ```
 <!-- expect
-pending
+ok the right arrow moves the ship, and the scene draws it there
+ok a chime is two notes, one after the other
+test result: ok. 2 passed, 0 failed
 -->
 
 Two pictures are equal when they paint the same steps, and two sounds when
