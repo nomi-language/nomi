@@ -61,7 +61,7 @@ fn heard(bell: Bell) -> List<Playing>
     end
 end
 
-// A circle, yellow for a moment after each click.
+// The sea and a circle to click, yellow for a moment after each click.
 fn scene(bell: Bell) -> Picture
     lit =
         case bell.clicked
@@ -69,17 +69,30 @@ fn scene(bell: Bell) -> Picture
             None       -> False
         end
 
-    picture.circle(60)
-    |> picture.fill(if lit then .Yellow else .White)
+    [
+        picture.rectangle(400, 300)
+        |> picture.fill(.Rgb((18, 48, 78))),
+
+        picture.circle(60)
+        |> picture.fill(if lit then .Yellow else .Rgb((240, 225, 190))),
+
+        picture.text("Click me")
+        |> picture.fill(.Rgb((18, 48, 78))),
+    ]
+    |> picture.group()
 end
 ```
 <!-- expect
 first frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Click me", fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 later frame:
 Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Circle{radius: 60.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Click me", fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 reads input
 -->
 
