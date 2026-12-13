@@ -2417,6 +2417,16 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let keyed = false; // whether the reader has given this run a key
   // live answers whether the picture's run goes on: started and not stopped.
   const live = () => runId !== null && !stopped;
+  // A game's picture that is not running starts on a press of the picture
+  // itself, as its Play button does: its start screen asks for a key or a
+  // tap, and the program must be running to hear one. The press starts
+  // the program and is not sent to it.
+  const startable = () => !!launch && readsInput && supported && !live();
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !startable() || !(e.target instanceof HTMLCanvasElement)) return;
+    e.preventDefault();
+    stage.start();
+  });
   // runs is the runs this picture's controls reach: its own, and its
   // partner's while that runs.
   const runs = () => [runId, partner?.running() ?? null].filter((id) => id !== null);
@@ -2540,8 +2550,10 @@ function drawingStage(frame, launch, label = PICTURE_LABEL, partner = null, anim
   let beyond = false; // whether this run has drawn a frame past tick 0
   // showTime draws the time control at the tick the canvas shows, keyed
   // from the start for a program that reads its input.
-  const showTime = () =>
+  const showTime = () => {
+    el.toggleAttribute("data-startable", startable());
     control?.show({ tick, max: Math.max(TIME_SPAN_TICKS, furthest), playing: live() && !held, started: live(), starting: live() && !drew, dragging, keyed: keyed || readsInput });
+  };
   const key = ++stageSeq; // the worker's name for this picture's still
   let stillText = null; // the still frame the worker draws for the picture, or null
   let redraws = 0;
