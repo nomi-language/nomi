@@ -74,7 +74,7 @@ test("a block of several files is built as its editor's first view", async () =>
   assert.match(animates, /<div class="nomi-stage-canvas" style="--stage-width:400;--stage-height:300"><\/div><div class="nomi-stage-grid" [\s\S]*?<\/div><div class="nomi-stage-control" style="--stage-width:400;--stage-height:300" data-pagefind-ignore=""><span class="nomi-hold-button is-held">Play<\/span><input type="range" class="nomi-stage-time" min="0" max="1000" value="0" disabled aria-hidden="true" tabindex="-1"><span class="nomi-stage-tick">tick 0<\/span><\/div><\/div>/);
 
   const predict = await build(fence("nomi-run", "predict", source, "printed"));
-  assert.match(predict, /<div class="nomi-out-panel is-predicting">/);
+  assert.match(predict, /<div class="nomi-out-panel is-recorded is-predicting">/);
   assert.match(predict, /<div class="nomi-predict" data-pagefind-ignore=""><p>What will this do\? Decide, then look\.<\/p><span class="nomi-lesson-button">Show me<\/span><\/div>/);
 
   const lesson = await build([

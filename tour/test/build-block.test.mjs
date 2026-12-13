@@ -61,6 +61,9 @@ test("a build block and each marker after it are its places, each with a hidden 
   assert.ok(html.startsWith("<!-- edit here -->"), "a marker with no build block above it stays as it was");
   assert.match(html, new RegExp(`<div class="nomi-edit-place" data-nomi-build="1"><pre class="nomi-code-nomi nomi-tour" data-nomi-draws="1">[\\s\\S]*</pre>${BUTTON}</div>`), "the one-file block in its place, its button after it");
   assert.match(html, new RegExp(`<div class="nomi-edit-place" data-nomi-build="2"><div class="nomi-interactive nomi-multifile is-static">[\\s\\S]*</div>${BUTTON}</div>`), "the block of several files, its static view in its place");
+  // The built page marks the recorded output, so a collapsed block has it put
+  // away before the editor is there (tour.css, .is-recorded).
+  assert.match(html, /<div class="nomi-out-panel is-recorded[ "]/);
   assert.equal(html.split(`<div class="nomi-edit-place" data-nomi-build="1">${BUTTON}</div>`).length, 3, "two empty places for the first block");
   assert.equal(html.split(`<div class="nomi-edit-place" data-nomi-build="2">${BUTTON}</div>`).length, 2, "one empty place for the second");
   assert.match(html, /<\/div>\n?<!-- expect\nok a recorded test\nfirst frame:/, "the expect comment stays after the place");

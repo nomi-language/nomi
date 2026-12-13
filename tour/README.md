@@ -388,8 +388,9 @@ written: that place has the block but does not hold it, so its header
 reads "Your program so far", the row and the lines come first, and under
 them is the block's picture, with its Play and time control, which run
 the program as written, or as edited once the reader has. Its recorded
-output is put away with the code (the panel's `is-recorded`, which
-`showRecorded` sets and a run's `showOutput` clears), so a run's output
+output is put away with the code (the panel's `is-recorded`, which the
+built page's panel carries, `showRecorded` sets and a run's `showOutput`
+clears), so a run's output
 or error shows there. tour.css puts the code and the file tree away under
 `@media (scripting: enabled)`, so the code does not show before the
 client runs. A press anywhere on a row and its lines opens the block

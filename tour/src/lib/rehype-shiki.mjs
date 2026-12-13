@@ -450,7 +450,11 @@ function staticView(pre, code, sections, record, frame, lesson) {
     : [];
   // A record of no output is silent, as the editor's showOutput marks it.
   const silent = record !== null && record.trim() === "";
-  const panel = element("div", { className: "nomi-out-panel" + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
+  // What the panel shows is the record, as the editor's showRecorded marks
+  // it, so a build block collapsed where it was written has its recorded
+  // output put away from the first paint, before the editor is there.
+  const recorded = record !== null;
+  const panel = element("div", { className: "nomi-out-panel" + (recorded ? " is-recorded" : "") + (predict ? " is-predicting" : "") + (silent ? " is-silent" : "") }, [...pictures, head(OUTPUT_LABEL), out, ...cover]);
   const frameSpan = frame === null ? [] : [element("span", { hidden: true, dataNomiFrame: "", dataPagefindIgnore: "" }, [text(frame)])];
 
   const files = sections.files;
