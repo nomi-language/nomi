@@ -11,9 +11,9 @@
 # T <transcript line>, verbatim
 population tour
 what one record per runnable ```nomi-run block in tour, keyed chapter:L<line>, run the way the tour playground runs it. N is 1 when the block declares tests and 0 otherwise; a block's own tests run and their report is part of the transcript, which the hidden <!-- expect --> block does not cover. A block that stops on purpose (a todo reached, a trap, an Err from main) is recorded with exit 1 and its failure on stderr, as `nomi run` prints it. A block that imports a tour module (sqlite) runs with the module's files attached, as the playground attaches them.
-records 639
-declared-cases 291
-failing 65
+records 652
+declared-cases 296
+failing 67
 C app-fields.md:L105
 E 0
 N 1
@@ -219,63 +219,90 @@ N 0
 H 846c50cb89d94b0c243a181848e8050db24870d2dee116b015aa227fc9a6d594
 T dbg line 4: area(6, 7) = 42
 T
-C book/a-file-of-settings.md:L11083
+C book/a-different-game-each-time.md:L16522
+E 1
+N 1
+H 2281c41b399b56c5167e2cf267ec3f9a38cde17933209a7c91e29555611f692d
+T ok two dice make 2 to 12
+T FAIL a 7 comes up more than three times as often as a 2
+T   line 28: assertion failed
+T     assert sevens > 3 * twos
+T     values:
+T       sevens
+T         = 52
+T       3 * twos
+T         = 168
+T test result: FAILED. 1 passed, 1 failed
+T
+C book/a-different-game-each-time.md:L38
 E 0
 N 0
-H a3cb6d57b1e4334a16d537077924a5b0b4a37937f05e2bc3ed8d1d473d055f2a
-T dbg line 2: String.words("  range   110 ") = ["range", "110"]
-T dbg line 3: String.to_float("110") = Some(110.0)
-T dbg line 4: String.to_float("fast") = None
-T dbg line 5: Iter.reduce_ok(["4", "x", "y"], 0, added) = Err("x")
-T dbg line 6: Iter.reduce_ok([], 0, added) = Ok(0)
+H a3675034d357927e3fc2b42c2e70a91f81f642b61828c55dd230e0f5ad641e1b
+T dbg line 11: roll = 4
+T dbg line 12: again = 4
+T dbg line 13: later = 1
 T
-C book/a-file-of-settings.md:L11119
-E 1
-N 1
-H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
-T ok numbers are added
-T ok no lines add up to 0
-T FAIL the first line that is not a number is named
-T   line 24: assertion failed
-T     assert total(["1", "x", "3", "y"]) == Err("x")
-T     values:
-T       total(["1", "x", "3", "y"])
-T         = Ok(4)
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/a-file-of-settings.md:L11190
-E 1
-N 1
-H ef857b4f7c210c59d58b5ad82fb9cb53505857fd13a8407e71c5a547c7e5f6c5
-T ok a line changes its price
-T FAIL a thing the shop does not sell is named
-T   line 34: assertion failed
-T     assert changed(Prices{shell: 6, flippers: 8}, "anchor 5") == Err(.NoSuchSetting("anchor"))
-T     values:
-T       Prices{shell: 6, flippers: 8}
-T         = Prices{flippers: 8, shell: 6}
-T       changed(Prices{shell: 6, flippers: 8}, "anchor 5")
-T         = Err(NotANameAndANumber("anchor 5"))
-T       Err(.NoSuchSetting("anchor"))
-T         = Err(NoSuchSetting("anchor"))
-T ok a line that is not a name and a number is named
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/a-file-of-settings.md:L15
+C book/a-different-game-each-time.md:L89
 E 0
 N 1
-H b4d7b68b1f42acec03f58ad7dd7445a39a34c021f8cd15984a3f93552043bc5e
+H 919c719c0b34179448b5895f6df45938f4eafb2311a4523e435a206e086cade6
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok a tap anywhere starts the game, and at game over goes back to the start screen
+T ok a tap on a card buys that card, as its key does
+T ok a tap between the cards buys nothing and stays in the shop
+T ok a tap on the Next wave button starts the next wave
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a press is a tap where the pointer is, on its first tick only
+T ok a held pointer is a place to swim toward, and one let go is none
+T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok an enemy grows a tick older each step
+T ok a shark right of the narwhal rolls over, a quarter of the way each step
+T ok an enemy near the narwhal opens up a quarter of the way each step
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
+T ok a cue ages each tick, and one at the end of its life is gone
+T ok a beaten enemy leaves a pop where it was
 T ok the board keeps the three runs that got farthest
 T ok the hearts are as many as the health
+T ok each effect changes one thing about the narwhal
+T ok a pinwheel makes the narwhal turn a quarter faster
+T ok an effect says what it does
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
+T ok the narwhal aims with its head, not its body
+T ok a held pointer pulls the narwhal toward it
+T ok the narwhal comes to rest at the pointer
+T ok a held key beats the pointer
 T ok between keeps a number inside its limits
+T ok a place is inside a rectangle, on its edge too, and not outside it
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T ok the swing starts at -10, reaches 10 halfway round and comes back
@@ -284,42 +311,58 @@ T ok the nose does not curl and the tail end curls the whole pull
 T ok a turn goes 5 degrees a tick and stops at the angle wanted
 T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
-T ok the shop offers three things
+T ok the lean eases toward a turn and back to 0
+T ok the head never turns more than 35 degrees from the body
+T ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+T ok with nothing wanted, the head turns back to the body
+T ok with no nod, the bend leaves a point where it was
+T ok a point behind the bend stays where it was, however far the head turns
+T ok a quicker narwhal turns farther each tick and curls no harder
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
 T ok buying takes the price, marks the offer sold and changes the narwhal
 T ok the shop says how much more is needed
 T ok there is no fourth offer
-T ok each item changes one thing about the narwhal
+T ok a place on a card is that card's slot, and one between cards is none
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok a fight's fanfare began when the fight did
+T ok after its first 30 ticks, a fight with nothing happening is silent
+T ok a cue three ticks old began three ticks ago
+T ok the theme is four seconds long
+T ok the theme starts again every 240 ticks
 T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
-T test result: ok. 29 passed, 0 failed
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 95 passed, 0 failed
 T
-C book/a-file-of-settings.md:L3660
-E 0
-N 0
-H 15ead4320779a7f893c5146c322349400c429c7fcf115831d3038b3e5e8d498d
-T dbg line 4: fs.read_text("tusk.txt") = Ok("hearts 5\nspeed 1.5\nrange 110\n")
-T dbg line 5: fs.read_text("tusk.text") = Err(NotFound{path: "tusk.text"})
-T dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
-T
-C book/a-file-of-settings.md:L3707
-E 0
-N 0
-H cd468ce606ed6cc6efbad2b44687eb0e89f8f51a2b611b4d8421e02ce8c394e4
-T dbg line 2: String.words("speed 1.5") = ["speed", "1.5"]
-T dbg line 3: described("speed 1.5") = "speed is set to 1.5"
-T dbg line 4: described("   ") = "an empty line"
-T dbg line 5: described("speed") = "not a name and a number"
-T dbg line 6: described("speed is 1.5") = "not a name and a number"
-T
-C book/a-file-of-settings.md:L9008
+C book/a-file-of-settings.md:L10058
 E 0
 N 1
-H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
+H 64a895bd6df1dea1f0407e4b234912461f4df39bf13604cc3fdcb8c061a19eba
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -328,6 +371,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -351,7 +398,120 @@ T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
-T test result: ok. 33 passed, 0 failed
+T test result: ok. 51 passed, 0 failed
+T
+C book/a-file-of-settings.md:L12234
+E 0
+N 0
+H a3cb6d57b1e4334a16d537077924a5b0b4a37937f05e2bc3ed8d1d473d055f2a
+T dbg line 2: String.words("  range   110 ") = ["range", "110"]
+T dbg line 3: String.to_float("110") = Some(110.0)
+T dbg line 4: String.to_float("fast") = None
+T dbg line 5: Iter.reduce_ok(["4", "x", "y"], 0, added) = Err("x")
+T dbg line 6: Iter.reduce_ok([], 0, added) = Ok(0)
+T
+C book/a-file-of-settings.md:L12270
+E 1
+N 1
+H d9fb0d60619074c600d5b116b397b2a9868d03ef4d7a9e9c7ab051264c5256b3
+T ok numbers are added
+T ok no lines add up to 0
+T FAIL the first line that is not a number is named
+T   line 24: assertion failed
+T     assert total(["1", "x", "3", "y"]) == Err("x")
+T     values:
+T       total(["1", "x", "3", "y"])
+T         = Ok(4)
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L12341
+E 1
+N 1
+H ef857b4f7c210c59d58b5ad82fb9cb53505857fd13a8407e71c5a547c7e5f6c5
+T ok a line changes its price
+T FAIL a thing the shop does not sell is named
+T   line 34: assertion failed
+T     assert changed(Prices{shell: 6, flippers: 8}, "anchor 5") == Err(.NoSuchSetting("anchor"))
+T     values:
+T       Prices{shell: 6, flippers: 8}
+T         = Prices{flippers: 8, shell: 6}
+T       changed(Prices{shell: 6, flippers: 8}, "anchor 5")
+T         = Err(NotANameAndANumber("anchor 5"))
+T       Err(.NoSuchSetting("anchor"))
+T         = Err(NoSuchSetting("anchor"))
+T ok a line that is not a name and a number is named
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-file-of-settings.md:L15
+E 0
+N 1
+H 0169ba8877dfc9235099550e5c46341a7f1f4af53a71c9b9b99fe194ee536f05
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the shop offers three things
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok each item changes one thing about the narwhal
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok every arriving enemy starts outside the arena
+T test result: ok. 47 passed, 0 failed
+T
+C book/a-file-of-settings.md:L3999
+E 0
+N 0
+H 15ead4320779a7f893c5146c322349400c429c7fcf115831d3038b3e5e8d498d
+T dbg line 4: fs.read_text("tusk.txt") = Ok("hearts 5\nspeed 1.5\nrange 110\n")
+T dbg line 5: fs.read_text("tusk.text") = Err(NotFound{path: "tusk.text"})
+T dbg line 6: lines_of("tusk.txt") = ["hearts 5", "speed 1.5", "range 110"]
+T
+C book/a-file-of-settings.md:L4046
+E 0
+N 0
+H cd468ce606ed6cc6efbad2b44687eb0e89f8f51a2b611b4d8421e02ce8c394e4
+T dbg line 2: String.words("speed 1.5") = ["speed", "1.5"]
+T dbg line 3: described("speed 1.5") = "speed is set to 1.5"
+T dbg line 4: described("   ") = "an empty line"
+T dbg line 5: described("speed") = "not a name and a number"
+T dbg line 6: described("speed is 1.5") = "not a name and a number"
 T
 C book/a-first-picture.md:L110
 E 0
@@ -511,6 +671,121 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/a-pointer-and-a-finger.md:L126
+E 0
+N 1
+H 667c05e350c69724fa13b7fd54e2257537b4b6ed4aa348f99bc22ce095380594
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
+T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a shark takes three hits to beat
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok an enemy grows a tick older each step
+T ok a shark right of the narwhal rolls over, a quarter of the way each step
+T ok an enemy near the narwhal opens up a quarter of the way each step
+T ok with no shots and no enemies nothing lands
+T ok a shot hits the enemy it touches and no other
+T ok two shots on one enemy are two hits
+T ok a shot that lands is gone and one that misses flies on
+T ok a new shot joins those in flight, and a shot at the end of its life is gone
+T ok nothing fires while reloading, and one fires when the reload ends
+T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok a cue ages each tick, and one at the end of its life is gone
+T ok a beaten enemy leaves a pop where it was
+T ok the board keeps the three runs that got farthest
+T ok the hearts are as many as the health
+T ok each effect changes one thing about the narwhal
+T ok a pinwheel makes the narwhal turn a quarter faster
+T ok an effect says what it does
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
+T ok the narwhal aims with its head, not its body
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T ok the lean eases toward a turn and back to 0
+T ok the head never turns more than 35 degrees from the body
+T ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+T ok with nothing wanted, the head turns back to the body
+T ok with no nod, the bend leaves a point where it was
+T ok a point behind the bend stays where it was, however far the head turns
+T ok a quicker narwhal turns farther each tick and curls no harder
+T ok the file's lines change the built-in settings
+T ok an empty file gives the built-in settings
+T ok each kind of bad line is named
+T ok reading stops at the first bad line
+T ok the shop of wave 1 offers three things, the first at 25% off
+T ok prices rise by a quarter each wave
+T ok buying takes the price, marks the offer sold and changes the narwhal
+T ok the shop says how much more is needed
+T ok there is no fourth offer
+T ok a shot touches an enemy closer than its size and 8, and not at it
+T ok a fight's fanfare began when the fight did
+T ok after its first 30 ticks, a fight with nothing happening is silent
+T ok a cue three ticks old began three ticks ago
+T ok the theme is four seconds long
+T ok the theme starts again every 240 ticks
+T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+T ok the first wave has no sharks
+T ok an enemy arrives when the gap says so
+T ok every sixth newcomer of wave 2 is a shark
+T ok newcomers take turns at the top, right, bottom and left edges
+T ok every arriving enemy starts outside the arena
+T ok every wave's gap is at least 1, over the first 50 waves
+T test result: ok. 84 passed, 0 failed
+T
+C book/a-pointer-and-a-finger.md:L15628
+E 1
+N 1
+H a69869c12ee34e7bb4280aeaa8e188185f9981aa7c468e4a808f68d8a8ffa5e7
+T ok the middle of the button is on it
+T ok a place on the button's right edge is on it
+T FAIL a place past the right edge is not
+T   line 22: assertion failed
+T     assert not inside?(Place{x: 170, y: -78}, Place{x: 120, y: -78}, 80, 24)
+T     values:
+T       Place{x: 170, y: -78}
+T         = Place{x: 170.0, y: -78.0}
+T       Place{x: 120, y: -78}
+T         = Place{x: 120.0, y: -78.0}
+T       80
+T         = 80.0
+T       24
+T         = 24.0
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/a-pointer-and-a-finger.md:L43
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
 C book/a-small-game.md:L14
 E 0
 N 1
@@ -532,14 +807,14 @@ T
 C book/a-small-game.md:L2917
 E 1
 N 1
-H 6f1b8dedac771bd35f41deb67672295fec13d3e8f3e80ba5057a68d22d169ad2
+H 36057022fbdc3e07a755d1b87014cd1fbdb876e31476c640fb7c40bb4cd676f1
 T ok the up arrow
 T FAIL W swims up
 T   line 34: assertion failed
 T     assert up(w) == 1
 T     values:
 T       w
-T         = Input{keys: Set[W], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T         = Input{keys: Set[W], keys_pressed: Set[], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
 T       up(w)
 T         = 0.0
 T FAIL S swims down
@@ -547,7 +822,7 @@ T   line 40: assertion failed
 T     assert up(s) == -1
 T     values:
 T       s
-T         = Input{keys: Set[S], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T         = Input{keys: Set[S], keys_pressed: Set[], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
 T       up(s)
 T         = 0.0
 T       -1
@@ -984,21 +1259,21 @@ T         = 200
 T ok on the way back it heads left
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/choosing-tests.md:L11094
+C book/choosing-tests.md:L12391
 E 0
 N 1
 H f10ffd2877a67db6645b0255f1b689d8fe989749c70d968a1b4dea73072b9e66
 T ok an older diver and a younger one
 T test result: ok. 1 passed, 0 failed
 T
-C book/choosing-tests.md:L11146
+C book/choosing-tests.md:L12443
 E 0
 N 1
 H 3255397599367222fd7711f123dbba064fab1d77fb863a1b3564b5cd06e17de6
 T ok no fish, a long fish and a short fish
 T test result: ok. 1 passed, 0 failed
 T
-C book/choosing-tests.md:L11199
+C book/choosing-tests.md:L12496
 E 1
 N 1
 H e04f30e3c93efa2e33d88aea12530179bfadda6641f18de9d2bf001095ed8f6a
@@ -1012,9 +1287,23 @@ T
 C book/choosing-tests.md:L17
 E 0
 N 1
-H 62d124ef55957d81f0f7eb5b41aff733ddbce29dea81e0fb3e437b6c9bf21a11
+H 64a895bd6df1dea1f0407e4b234912461f4df39bf13604cc3fdcb8c061a19eba
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -1023,6 +1312,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -1046,7 +1339,7 @@ T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
-T test result: ok. 33 passed, 0 failed
+T test result: ok. 51 passed, 0 failed
 T
 C book/color-and-place.md:L16
 E 0
@@ -1098,21 +1391,21 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/finding-the-bug.md:L2294
+C book/finding-the-bug.md:L2395
 E 1
 N 1
-H abe92732f227789ae9bb88c62665f235b1e441df55ed6a3b7c3a36f0284f0dcd
+H 2f5bb1868b6193c4d914e04ef4ac8ea1cddeafca4b1405a6cf464c7774cf6213
 T FAIL key 1 picks the first card, key 2 the second and key 3 the third
-T   line 51: assertion failed
-T     assert slot({..canvas.idle, keys: [.Digit1]}) == Some(0)
+T   line 58: assertion failed
+T     assert slot({..canvas.idle, keys_pressed: [.Digit1]}) == Some(0)
 T     values:
-T       {..canvas.idle, keys: [.Digit1]}
-T         = Input{keys: Set[Digit1], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
-T       slot({..canvas.idle, keys: [.Digit1]})
+T       {..canvas.idle, keys_pressed: [.Digit1]}
+T         = Input{keys: Set[], keys_pressed: Set[Digit1], pointer_down: False, pointer_pressed: False, pointer_x: 0.0, pointer_y: 0.0}
+T       slot({..canvas.idle, keys_pressed: [.Digit1]})
 T         = Some(1)
 T test result: FAILED. 0 passed, 1 failed
 T
-C book/finding-the-bug.md:L2427
+C book/finding-the-bug.md:L2542
 E 1
 N 1
 H 4a14de5c7eff7a63cc03d99f53f64c035264635307ad31df410aef12b8d378f2
@@ -1151,7 +1444,17 @@ T
 C book/finding-the-bug.md:L34
 E 0
 N 1
-H 334458e426083cff365f383f446f8e972594fe9dade90c064e83951d39474f3c
+H 46ab35f378654e4cb10a206f9c1709794f9abd8290f84dc9d2e4e8410a70c502
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
 T ok with no shots and no enemies nothing lands
@@ -1161,6 +1464,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -1169,6 +1476,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -1194,12 +1505,22 @@ T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 42 passed, 0 failed
+T test result: ok. 60 passed, 0 failed
 T
-C book/finding-the-bug.md:L4327
+C book/finding-the-bug.md:L4482
 E 0
 N 1
-H 2889834f72f572fa06acc03e7e86782df9ba0fab56e2736fe2cfc4e8143c1c60
+H 3b452bfcc74c566c36c1289518ee830e335302efe9c542a5fcb38efa22ac1362
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok key 1 picks the first card, key 2 the second and key 3 the third
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
@@ -1211,6 +1532,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -1219,6 +1544,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -1245,7 +1574,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 45 passed, 0 failed
+T test result: ok. 63 passed, 0 failed
 T
 C book/functions-that-use-functions.md:L1696
 E 0
@@ -1280,9 +1609,22 @@ T
 C book/it-worked-or-why-not.md:L16
 E 0
 N 1
-H e3ad331380b76fbaf1a8fbef554684e6b7228e9534e024a32af251138b9b01c6
+H f36e0573c6252c342e8e47af9169e0adfb35fc93c451748a51a9333219cc7e44
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -1291,6 +1633,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -1305,9 +1651,9 @@ T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
-T test result: ok. 24 passed, 0 failed
+T test result: ok. 41 passed, 0 failed
 T
-C book/it-worked-or-why-not.md:L8168
+C book/it-worked-or-why-not.md:L9202
 E 0
 N 0
 H 2c64652a80d8784ddaa653b4dca0afae8655f180d9083c2bba321496a064c3d6
@@ -1317,7 +1663,7 @@ T dbg line 4: quarter(10) = Err("5 is odd")
 T dbg line 5: quarter(7) = Err("7 is odd")
 T dbg line 6: Option.to_result(Iter.get([4, 8], 5), "no such place") = Err("no such place")
 T
-C book/it-worked-or-why-not.md:L8211
+C book/it-worked-or-why-not.md:L9245
 E 1
 N 1
 H c895f5adda28e69fd9692361ec7e80013277d4ccc65b28b8fa804ea1602cf164
@@ -1328,7 +1674,7 @@ T     assert sell(False, 6, 3) is Err(.NotEnough(3))
 T ok sold already
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/it-worked-or-why-not.md:L8290
+C book/it-worked-or-why-not.md:L9324
 E 1
 N 1
 H 2bdbbea56667646c94c331b3b26ef053dc67e85f766d9d5ea2444b993cc87b7b
@@ -1342,7 +1688,7 @@ T       cards
 T         = [Card{name: "Shell", wave: 1}]
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/it-worked-or-why-not.md:L8395
+C book/it-worked-or-why-not.md:L9429
 E 1
 N 1
 H 7d309de8974f7c55c78154f57d133056a35aae9effb304892ba5a0eb3178b0eb
@@ -1542,7 +1888,7 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/making-it-feel-alive.md:L13566
+C book/making-it-feel-alive.md:L17771
 E 0
 N 0
 H 3dd18fca615f6426e581d58ece7ea55cc1e085500e55c24a17d6e8b4bb5c4676
@@ -1551,7 +1897,7 @@ T dbg line 3: eased(50, 100, 50%) = 75.0
 T dbg line 4: eased(0, 100, 100%) = 100.0
 T dbg line 5: eased(100, 0, 50%) = 50.0
 T
-C book/making-it-feel-alive.md:L13598
+C book/making-it-feel-alive.md:L17803
 E 1
 N 1
 H 699dc08a4e1647603a84fa34addb1577726b5808b7ebbba6890259a4d65cf1fd
@@ -1567,7 +1913,7 @@ T         = [Cue{age: 20, mark: "pop"}]
 T ok no cues stay no cues
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/making-it-feel-alive.md:L13671
+C book/making-it-feel-alive.md:L17876
 E 1
 N 1
 H 3e0f8e3e187ed91ada768738f2a519fe69704fa27e6c351c98577e37969d6c8c
@@ -1586,15 +1932,25 @@ T       eased(100, 100, 25%)
 T         = 125.0
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/making-it-feel-alive.md:L13725
+C book/making-it-feel-alive.md:L17930
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/making-it-feel-alive.md:L20
+C book/making-it-feel-alive.md:L23
 E 0
 N 1
-H 48fd5093719f5d0380f0f407c62df6ab8f973ada036636054d94ac908eaf0fd2
+H b3fe9a93fc72ee60f20ec7914578428fc5c50b2508ec685b432151f0ffb7de63
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok key 1 picks the first card, key 2 the second and key 3 the third
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
@@ -1606,6 +1962,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -1616,6 +1976,10 @@ T ok an effect says what it does
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -1642,7 +2006,7 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 47 passed, 0 failed
+T test result: ok. 65 passed, 0 failed
 T
 C book/many-shapes.md:L112
 E 0
@@ -1736,7 +2100,7 @@ T         = Some(Place{x: 30.0, y: 10.0})
 T ok none to find
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/money.md:L11730
+C book/money.md:L13016
 E 1
 N 1
 H e59cd8b00068b74c1064367a71d379f667a1fc0ac36a028c06c4e945f3a415cc
@@ -1750,7 +2114,7 @@ T         = 0.30000000000000004
 T ok no shells
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/money.md:L11784
+C book/money.md:L13070
 E 1
 N 1
 H 5c7b08041c309be3954aa18a99d43fa9c858f0b074c8a1b7b8003402f755015b
@@ -1769,7 +2133,7 @@ T       "${sale(10.00, 25%)}"
 T         = "7.5000"
 T test result: FAILED. 1 passed, 2 failed
 T
-C book/money.md:L11838
+C book/money.md:L13124
 E 1
 N 1
 H fbf49892a36380591fe82676c48ec3946097aced30eb155cf1cac36a9181fd35
@@ -1791,7 +2155,17 @@ T
 C book/money.md:L18
 E 0
 N 1
-H 2889834f72f572fa06acc03e7e86782df9ba0fab56e2736fe2cfc4e8143c1c60
+H 3b452bfcc74c566c36c1289518ee830e335302efe9c542a5fcb38efa22ac1362
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok key 1 picks the first card, key 2 the second and key 3 the third
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
@@ -1803,6 +2177,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -1811,6 +2189,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -1837,9 +2219,9 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 45 passed, 0 failed
+T test result: ok. 63 passed, 0 failed
 T
-C book/money.md:L2208
+C book/money.md:L2309
 E 0
 N 0
 H 5657214b47cfe4e9442fa22163e4858be4a2d4ae276ca04869d3899a80bc4552
@@ -2041,7 +2423,7 @@ T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T test result: ok. 21 passed, 0 failed
 T
-C book/one-shot-or-none.md:L7098
+C book/one-shot-or-none.md:L7490
 E 0
 N 0
 H 5095b919645051249d9591ced3023caa35ea4aaa45061a99dac91f518f12bb12
@@ -2050,7 +2432,7 @@ T dbg line 3: Option.map(String.to_int("O"), fn n -> n + 5) = None
 T dbg line 4: Option.map(Iter.first([3, 1, 2]), fn n -> n * 10) = Some(30)
 T dbg line 5: Option.map(Iter.first([3, 1, 2]), fn n -> n > 5) = Some(False)
 T
-C book/one-shot-or-none.md:L7128
+C book/one-shot-or-none.md:L7519
 E 1
 N 1
 H 960a44816a9ddccbe6503fcb8e7da8642151b8b8750b4590be192530725166ea
@@ -2063,7 +2445,7 @@ T         = Some(4)
 T ok an empty list has no first number
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/one-shot-or-none.md:L7174
+C book/one-shot-or-none.md:L7565
 E 1
 N 1
 H 310d1df1110501fa3b28d4653012f4080b99a3efe2da050880c2689ce0acb00f
@@ -2079,7 +2461,7 @@ T       risen(Some(Bubble{x: 5, y: 95}))
 T         = Some(Bubble{x: 5.0, y: 105.0})
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/one-shot-or-none.md:L7249
+C book/one-shot-or-none.md:L7640
 E 1
 N 1
 H 63340ca5f9b9dd3aa01e0bdc2b536631d5207806763fe343e74daa6f6989f48f
@@ -2276,11 +2658,29 @@ T       String.length(row("jellyfish", 105))
 T         = 13
 T test result: FAILED. 0 passed, 3 failed
 T
-C book/the-finished-game.md:L23
+C book/the-finished-game.md:L30
 E 0
 N 1
-H 35b1dbe160cf10712984913ff5d7483b7d35889bd27c6450a29c2f3504c085bf
+H f755e408708428422a289452a659a155e10bb3a70be871e7d092576f77586a30
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok wave 1 drawn again, from the seed the game kept, comes in at new places
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok a tap anywhere starts the game, and at game over goes back to the start screen
+T ok a tap on a card buys that card, as its key does
+T ok a tap between the cards buys nothing and stays in the shop
+T ok a tap on the Next wave button starts the next wave
+T ok a new game comes in at new places, from where the last game's seed ended
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok key 1 picks the first card, key 2 the second and key 3 the third
+T ok a press is a tap where the pointer is, on its first tick only
+T ok a held pointer is a place to swim toward, and one let go is none
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
@@ -2294,6 +2694,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -2302,11 +2706,21 @@ T ok a beaten enemy leaves a pop where it was
 T ok the board keeps the three runs that got farthest
 T ok the hearts are as many as the health
 T ok each effect changes one thing about the narwhal
+T ok a pinwheel makes the narwhal turn a quarter faster
 T ok an effect says what it does
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
+T ok the narwhal aims with its head, not its body
+T ok a held pointer pulls the narwhal toward it
+T ok the narwhal comes to rest at the pointer
+T ok a held key beats the pointer
 T ok between keeps a number inside its limits
+T ok a place is inside a rectangle, on its edge too, and not outside it
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
 T ok the swing starts at -10, reaches 10 halfway round and comes back
@@ -2316,6 +2730,12 @@ T ok a turn goes 5 degrees a tick and stops at the angle wanted
 T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T ok the lean eases toward a turn and back to 0
+T ok the head never turns more than 35 degrees from the body
+T ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+T ok with nothing wanted, the head turns back to the body
+T ok with no nod, the bend leaves a point where it was
+T ok a point behind the bend stays where it was, however far the head turns
+T ok a quicker narwhal turns farther each tick and curls no harder
 T ok the file's lines change the built-in settings
 T ok an empty file gives the built-in settings
 T ok each kind of bad line is named
@@ -2325,6 +2745,10 @@ T ok prices rise by a quarter each wave
 T ok buying takes the price, marks the offer sold and changes the narwhal
 T ok the shop says how much more is needed
 T ok there is no fourth offer
+T ok a place on a card is that card's slot, and one between cards is none
+T ok the shop offers three different items
+T ok the same seed gives the same shop
+T ok two seeds can give different shops
 T ok a shot touches an enemy closer than its size and 8, and not at it
 T ok a fight's fanfare began when the fight did
 T ok after its first 30 ticks, a fight with nothing happening is silent
@@ -2335,10 +2759,14 @@ T ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
-T ok newcomers take turns at the top, right, bottom and left edges
-T ok every arriving enemy starts outside the arena
+T ok newcomers come in at the top, right, bottom and left edges
+T ok every arriving enemy starts on an edge, just outside the arena
+T ok the same seed gives the same wave
+T ok two seeds give different places
+T ok every newcomer of a wave has a place, and none is left over
+T ok the seed changes where newcomers come in, and not when or which kind
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 58 passed, 0 failed
+T test result: ok. 104 passed, 0 failed
 T
 C book/time-is-a-number.md:L19
 E 0
@@ -2368,10 +2796,55 @@ E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
+C book/types-that-rule-things-out.md:L10713
+E 0
+N 0
+H 160d803d9cedd518463d53ade0fed5f4cdc9f858fc04594e5de0e498dc06f2ee
+T dbg line 2: PositiveInt.option_from(3) = Some(3)
+T dbg line 3: PositiveInt.option_from(0) = None
+T dbg line 4: NonNegativeInt.option_from(0) = Some(0)
+T dbg line 5: NonZeroInt.option_from(-2) = Some(-2)
+T dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
+T
+C book/types-that-rule-things-out.md:L10742
+E 1
+N 1
+H cb552d1ad54e638d8a071f5016d28ef3f98bb4878218d26c4f2e6e8af1cd544d
+T ok three crabs
+T FAIL no crabs is no wave
+T   line 13: assertion failed
+T     assert crabs("0") is None
+T ok minus one and words are no number of crabs
+T test result: FAILED. 2 passed, 1 failed
+T
+C book/types-that-rule-things-out.md:L10799
+E 1
+N 1
+H 904cc61c8f0862cf376acdd15f3cc07cb6f2650f00527fcb0e25581beeaa7d48
+T ok calm and force 5
+T FAIL a hurricane is a force
+T   line 22: assertion failed
+T     assert Force.option_from(12) |> Option.map(name) == Some("hurricane")
+T     values:
+T       Force.option_from(12) |> Option.map(name)
+T         = None
+T ok there is no force -1 or 13
+T test result: FAILED. 2 passed, 1 failed
+T
 C book/types-that-rule-things-out.md:L17
 E 0
 N 1
-H bb4dac35c56503842c282c36ed748c59b34a22e5a08dd482eb13f1d72c8bb2fe
+H 1f929878d371ea1b72c91c2697896b3f3edd628f95d5feb43b1b69f35d36ddab
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok a crab touches the narwhal closer than 19, and not at 19
 T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
 T ok with no shots and no enemies nothing lands
@@ -2381,6 +2854,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -2389,6 +2866,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -2413,9 +2894,9 @@ T ok the first wave has no sharks
 T ok an enemy arrives when the gap says so
 T ok every sixth newcomer of wave 2 is a shark
 T ok every arriving enemy starts outside the arena
-T test result: ok. 41 passed, 0 failed
+T test result: ok. 59 passed, 0 failed
 T
-C book/types-that-rule-things-out.md:L7801
+C book/types-that-rule-things-out.md:L8616
 E 0
 N 0
 H af7381d02a70fa2a8a1db68b9b65fad7f511cd747ca098bf428258a1a45312fd
@@ -2424,70 +2905,7 @@ T dbg line 9: last + 1 = 3
 T dbg line 10: Slot.option_from(1) = Some(1)
 T dbg line 11: Slot.option_from(3) = None
 T
-C book/types-that-rule-things-out.md:L9661
-E 0
-N 0
-H 160d803d9cedd518463d53ade0fed5f4cdc9f858fc04594e5de0e498dc06f2ee
-T dbg line 2: PositiveInt.option_from(3) = Some(3)
-T dbg line 3: PositiveInt.option_from(0) = None
-T dbg line 4: NonNegativeInt.option_from(0) = Some(0)
-T dbg line 5: NonZeroInt.option_from(-2) = Some(-2)
-T dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
-T
-C book/types-that-rule-things-out.md:L9690
-E 1
-N 1
-H cb552d1ad54e638d8a071f5016d28ef3f98bb4878218d26c4f2e6e8af1cd544d
-T ok three crabs
-T FAIL no crabs is no wave
-T   line 13: assertion failed
-T     assert crabs("0") is None
-T ok minus one and words are no number of crabs
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/types-that-rule-things-out.md:L9747
-E 1
-N 1
-H 904cc61c8f0862cf376acdd15f3cc07cb6f2650f00527fcb0e25581beeaa7d48
-T ok calm and force 5
-T FAIL a hurricane is a force
-T   line 22: assertion failed
-T     assert Force.option_from(12) |> Option.map(name) == Some("hurricane")
-T     values:
-T       Force.option_from(12) |> Option.map(name)
-T         = None
-T ok there is no force -1 or 13
-T test result: FAILED. 2 passed, 1 failed
-T
-C book/wave-after-wave.md:L16
-E 0
-N 1
-H 688b5a5ca2dc4a5076028a1516c4709d5f1ef2acde56358def3b69003636a6f4
-T ok a sand dollar in reach is gathered and one out of reach is not
-T ok every crab takes its step each tick
-T ok a crab that touches the narwhal bites and is gone
-T ok every sixth enemy to arrive is a shark
-T ok a crab touches the narwhal closer than 19, and not at 19
-T ok every arriving enemy starts outside the arena
-T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
-T ok the board keeps the three runs with the most sand dollars
-T ok the time survived reads as minutes and seconds
-T ok the hearts are as many as the health
-T ok the narwhal glides: it speeds up over several ticks
-T ok the narwhal stays in the arena
-T ok bites take hearts, and none left is the end
-T ok between keeps a number inside its limits
-T ok toward moves no farther than the pace, and stops on arrival
-T ok an eased drift goes a share of the way
-T ok the swing starts at -10, reaches 10 halfway round and comes back
-T ok the narwhal blinks for 6 ticks of every 60
-T ok the nose does not curl and the tail end curls the whole pull
-T ok a turn goes 5 degrees a tick and stops at the angle wanted
-T ok with nothing to aim at, the narwhal keeps facing where it was
-T ok the tail beats only while the narwhal moves
-T test result: ok. 22 passed, 0 failed
-T
-C book/wave-after-wave.md:L8318
+C book/wave-after-wave.md:L10997
 E 0
 N 0
 H 737ebfcb95244017571d5cde0a585fbedea9c688757df1f59cc6ee38a5501c85
@@ -2496,7 +2914,7 @@ T dbg line 9: warning(.Sharks(3)) = "3 sharks"
 T dbg line 10: warning(.Sharks(9)) = "Swim for it!"
 T dbg line 11: warning(.Rest) = "Rest"
 T
-C book/wave-after-wave.md:L8359
+C book/wave-after-wave.md:L11038
 E 1
 N 1
 H ca08ad8bd07687438cf7be8803327512bb644e4a4185377ae20259beccb5c706
@@ -2511,7 +2929,7 @@ T       status(.Stunned(3))
 T         = "Stunned"
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/wave-after-wave.md:L8428
+C book/wave-after-wave.md:L11107
 E 1
 N 1
 H 9e6da59ddfb65a57ff2e3edf0acb63e85c15dc28346f49b5b79d8c7df98d8309
@@ -2525,7 +2943,7 @@ T         = Resting(0)
 T ok a fight goes on
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/wave-after-wave.md:L8502
+C book/wave-after-wave.md:L11181
 E 1
 N 1
 H 65b9c9427b82e1187584637ef5439f5911e26b72ec1088720e7c5832a2710c71
@@ -2539,12 +2957,53 @@ T         = "In 1 seconds"
 T ok later
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/what-it-sounds-like.md:L120
+C book/wave-after-wave.md:L16
+E 0
+N 1
+H 24f75bb5a035ec99060693b34ae97a286df0936f33b7e665563ca22b1349c4b3
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
+T ok a sand dollar in reach is gathered and one out of reach is not
+T ok every crab takes its step each tick
+T ok a crab that touches the narwhal bites and is gone
+T ok every sixth enemy to arrive is a shark
+T ok a crab touches the narwhal closer than 19, and not at 19
+T ok every arriving enemy starts outside the arena
+T ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+T ok the board keeps the three runs with the most sand dollars
+T ok the time survived reads as minutes and seconds
+T ok the hearts are as many as the health
+T ok the narwhal glides: it speeds up over several ticks
+T ok the narwhal stays in the arena
+T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
+T ok between keeps a number inside its limits
+T ok toward moves no farther than the pace, and stops on arrival
+T ok an eased drift goes a share of the way
+T ok the swing starts at -10, reaches 10 halfway round and comes back
+T ok the narwhal blinks for 6 ticks of every 60
+T ok the nose does not curl and the tail end curls the whole pull
+T ok a turn goes 5 degrees a tick and stops at the angle wanted
+T ok with nothing to aim at, the narwhal keeps facing where it was
+T ok the tail beats only while the narwhal moves
+T test result: ok. 30 passed, 0 failed
+T
+C book/what-it-sounds-like.md:L122
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/what-it-sounds-like.md:L15157
+C book/what-it-sounds-like.md:L151
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L17347
 E 1
 N 1
 H 1b3603a2d79a627a7147573e5cd86ce464288dcdb2abdd2413394feee3cc4b07
@@ -2564,27 +3023,7 @@ T ok a new cue begins now
 T ok no cues, no sound
 T test result: FAILED. 2 passed, 1 failed
 T
-C book/what-it-sounds-like.md:L165
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/what-it-sounds-like.md:L217
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/what-it-sounds-like.md:L22
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/what-it-sounds-like.md:L264
-E 0
-N 0
-H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-T
-C book/what-it-sounds-like.md:L311
+C book/what-it-sounds-like.md:L181
 E 0
 N 0
 H e986d640bdf071ffdd86d3d01b204d7f43b4333872e8f5d4d7bfd6cd92597567
@@ -2592,10 +3031,25 @@ T dbg line 11: sound.length(sound.sequence([c, g])) = 200ms
 T dbg line 12: sound.length(sound.mix([c, g])) = 100ms
 T dbg line 13: Iter.count(sound.voices(sound.mix([c, g]))) = 2
 T
-C book/what-it-sounds-like.md:L364
+C book/what-it-sounds-like.md:L21
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L234
 E 0
 N 1
-H aee293d5416fff30b3ea9feab3b81f71b76a8a19399d24b106f8440d1e9abff5
+H 40ef2973e1a277da1757121467c5997763d3f7e257189846f224acb251c7905c
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok key 1 picks the first card, key 2 the second and key 3 the third
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
@@ -2610,6 +3064,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -2618,10 +3076,16 @@ T ok a beaten enemy leaves a pop where it was
 T ok the board keeps the three runs that got farthest
 T ok the hearts are as many as the health
 T ok each effect changes one thing about the narwhal
+T ok a pinwheel makes the narwhal turn a quarter faster
 T ok an effect says what it does
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
+T ok the narwhal aims with its head, not its body
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -2632,6 +3096,12 @@ T ok a turn goes 5 degrees a tick and stops at the angle wanted
 T ok with nothing to aim at, the narwhal keeps facing where it was
 T ok the tail beats only while the narwhal moves
 T ok the lean eases toward a turn and back to 0
+T ok the head never turns more than 35 degrees from the body
+T ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+T ok with nothing wanted, the head turns back to the body
+T ok with no nod, the bend leaves a point where it was
+T ok a point behind the bend stays where it was, however far the head turns
+T ok a quicker narwhal turns farther each tick and curls no harder
 T ok the file's lines change the built-in settings
 T ok an empty file gives the built-in settings
 T ok each kind of bad line is named
@@ -2649,9 +3119,19 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 53 passed, 0 failed
+T test result: ok. 79 passed, 0 failed
 T
-C book/what-you-own.md:L12141
+C book/what-it-sounds-like.md:L56
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-it-sounds-like.md:L86
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C book/what-you-own.md:L13427
 E 0
 N 0
 H 9a5c9d8b78d3f7b8215990b61127235484739da7e758083ccd3ca2969be80e71
@@ -2660,7 +3140,7 @@ T dbg line 24: Bonus.applied(.Double, Bonus.applied(.Points(5), start)) = Score{
 T dbg line 25: Bonus.applied(.Points(5), Bonus.applied(.Double, start)) = Score{points: 25, stars: 0}
 T dbg line 26: Bonus.applied(.Star, start).points = 10
 T
-C book/what-you-own.md:L12189
+C book/what-you-own.md:L13475
 E 1
 N 1
 H 6ee82842bc6188ca7bae41beea86281326f055bb2738054b6a2b41bfc067ba21
@@ -2677,7 +3157,7 @@ T         = 2
 T ok a current makes the seal half again as fast
 T test result: FAILED. 1 passed, 1 failed
 T
-C book/what-you-own.md:L12269
+C book/what-you-own.md:L13555
 E 1
 N 1
 H 4f993633c7be42c4a267f02f11f63a32fd00d33b39acb6a1136de8b57c72174a
@@ -2698,7 +3178,17 @@ T
 C book/what-you-own.md:L19
 E 0
 N 1
-H 9df2fab29ccdcb36253d6bec86fb5c125bbc723a8fae9f07690176be10cd2b68
+H a31e6c156b138aef06dfa9723f67d94b2fac2cb7b553ca70c43fc76110ffaa93
+T ok a new game waits at the start screen
+T ok Enter at the start screen begins wave 1 with every heart
+T ok without Enter the start screen stays
+T ok an Enter held down from before does not start the game
+T ok Enter at game over goes back to the start screen
+T ok an Enter still held after game over leaves the start screen waiting
+T ok holding a number key buys once
+T ok the start screen counts the ticks it waits
+T ok a bubble rises a third of a unit a tick and comes back in at the bottom
+T ok the waiting narwhal floats up and back
 T ok key 1 picks the first card, key 2 the second and key 3 the third
 T ok a shark takes three hits to beat
 T ok a crab touches the narwhal closer than 19, and not at 19
@@ -2710,6 +3200,10 @@ T ok a shot that lands is gone and one that misses flies on
 T ok a new shot joins those in flight, and a shot at the end of its life is gone
 T ok nothing fires while reloading, and one fires when the reload ends
 T ok nothing fires with no enemy in range
+T ok a narwhal pointing at its target fires
+T ok a narwhal pointing away does not fire, and turns toward its target
+T ok a bubble starts at the tip of the tusk
+T ok a bubble for an enemy nearer than the tip starts at the enemy's distance
 T ok a sand dollar in reach is gathered and one out of reach is not
 T ok every crab takes its step each tick
 T ok a crab that touches the narwhal bites and is gone
@@ -2718,6 +3212,10 @@ T ok the hearts are as many as the health
 T ok the narwhal glides: it speeds up over several ticks
 T ok the narwhal stays in the arena
 T ok bites take hearts, and none left is the end
+T ok of two enemies as near, the narwhal goes for the one its tusk points toward
+T ok an enemy 10 nearer but a quarter turn to the side does not take over
+T ok an enemy 80 nearer takes over, a quarter turn to the side
+T ok the tusk is 0 degrees off straight ahead and 180 off behind
 T ok between keeps a number inside its limits
 T ok toward moves no farther than the pace, and stops on arrival
 T ok an eased drift goes a share of the way
@@ -2745,39 +3243,39 @@ T ok every sixth newcomer of wave 2 is a shark
 T ok newcomers take turns at the top, right, bottom and left edges
 T ok every arriving enemy starts outside the arena
 T ok every wave's gap is at least 1, over the first 50 waves
-T test result: ok. 46 passed, 0 failed
+T test result: ok. 64 passed, 0 failed
 T
-C book/words.md:L144
+C book/words.md:L157
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L17
+C book/words.md:L18
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L245
+C book/words.md:L254
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L306
+C book/words.md:L315
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L346
+C book/words.md:L355
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L479
+C book/words.md:L481
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
-C book/words.md:L76
+C book/words.md:L83
 E 0
 N 0
 H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -5766,6 +6264,44 @@ N 0
 H 0b664881722b493d9b050893e50820a94064efa42e7fb2dad7a8bccc2e32ac7b
 T dbg line 7: area(.Circle(3.0)) = 28.27431
 T dbg line 8: area(.Rectangle{width: 4.0, height: 5.0}) = 20.0
+T
+C pictures-animation-and-sound.md:L135
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C pictures-animation-and-sound.md:L190
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C pictures-animation-and-sound.md:L260
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C pictures-animation-and-sound.md:L29
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C pictures-animation-and-sound.md:L315
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+T
+C pictures-animation-and-sound.md:L389
+E 0
+N 1
+H 61b60abf256816c6b8efecc8d6d071c8b0f180b071038cd1ae57e4a910af5f9f
+T ok the right arrow moves the ship, and the scene draws it there
+T ok a chime is two notes, one after the other
+T test result: ok. 2 passed, 0 failed
+T
+C pictures-animation-and-sound.md:L92
+E 0
+N 0
+H e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 T
 C pipes.md:L105
 E 0
