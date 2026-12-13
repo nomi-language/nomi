@@ -657,14 +657,15 @@ func (f *firstTick) NextInput() (stdcanvas.Input, bool) {
 // The page's build finds a block that draws by the line that opens its
 // frame section, a goal that moves by the line that opens its later frame,
 // the sounds a program started by the line that opens them, which it keeps
-// out of every frame, and a program that reads its input by the line that
-// ends the section, which rehype-shiki.mjs spells as doctest does.
+// out of every frame, a program that reads its input by the line that
+// ends the section, and a block that hands over a sound by the line that
+// opens its sound section, which rehype-shiki.mjs spells as doctest does.
 func TestTourFrameHeadingIsThePagesOwn(t *testing.T) {
 	data, err := os.ReadFile("../tour/src/lib/rehype-shiki.mjs")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading, "SOUNDS_HEADING": doctest.SoundsHeading, "INPUT_HEADING": doctest.InputHeading} {
+	for name, heading := range map[string]string{"FRAME_HEADING": doctest.FrameHeading, "LATER_FRAME_HEADING": doctest.LaterFrameHeading, "SOUNDS_HEADING": doctest.SoundsHeading, "INPUT_HEADING": doctest.InputHeading, "SOUND_HEADING": doctest.SoundHeading} {
 		want := "const " + name + " = " + strconv.Quote(heading) + ";"
 		if !strings.Contains(string(data), want) {
 			t.Errorf("rehype-shiki.mjs declares no `%s`, so the page would not read the frame sections the doctest writes", want)

@@ -1,6 +1,6 @@
 // A page draws its pictures' recorded frames itself. The build records,
 // for each frame a page shows before a run, what the drawing runner's
-// still does on a 2D context (prehighlight.mjs's stillRecorder), and the
+// still does on a 2D context (prehighlight.mjs's drawingRunner), and the
 // page replays that list on the picture's canvas (tour-client.mjs's
 // replayStill): a block of several files as its static view arrives,
 // before any block becomes an editor, and every picture as its editor
