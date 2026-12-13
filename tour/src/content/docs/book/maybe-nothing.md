@@ -3,9 +3,9 @@ title: "26. Maybe nothing"
 description: "Learn Programming with Nomi, chapter 26: meet Option, a value that may not be there, and turn the narwhal's tusk toward the nearest enemy with a case on Some and None."
 ---
 
-Part 4, the last part, begins here. The narwhal fights back, the
-programs deal with things that are missing or go wrong, and by the end
-the game is finished.
+Part 4 begins here. The narwhal fights back, the programs deal with
+things that are missing or go wrong, and by the end the game's rules are
+finished.
 
 The game is about 900 lines now, so from here some steps are
 ready-made: code moved between files, or drawing with nothing new in it.

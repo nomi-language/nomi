@@ -3,6 +3,9 @@ title: "36. Making it feel alive"
 description: "Learn Programming with Nomi, chapter 36: make every event in the game show, with cues that are drawn and then age away and with looks that ease toward where they should be, and give the narwhal a head that turns ahead of its body."
 ---
 
+Part 5, the last part, begins here. The game's rules are finished. These
+four chapters make it look, sound and play like a real game.
+
 Much of what happens in Tusk is hard to see. A beaten crab is gone from
 one tick to the next, and a bite shows only as one heart fewer. In this
 chapter every event shows, and only one rule changes: near the end, the

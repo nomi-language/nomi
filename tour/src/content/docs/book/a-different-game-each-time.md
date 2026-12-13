@@ -16219,33 +16219,8 @@ end
 - A game asks the computer for one seed with `Seed.from_os` when it
   starts, and passes the seed along from there.
 
-## What you learned in Part 4
+## What you learned in Part 5
 
-- An `Option` is a value that may be missing: `Some` with the value, or
-  `None` ([chapter 26](/book/maybe-nothing/)).
-- A struct can have an `Option` field, and `Option.map` changes the
-  value inside an `Option` without taking it out
-  ([chapter 27](/book/one-shot-or-none/)).
-- An enum's kinds can carry values, as `Playing` carries a fight
-  ([chapter 28](/book/wave-after-wave/)).
-- A `Result` is `Ok` with a value or `Err` with the reason there is
-  none, and `try` passes a failure up
-  ([chapter 29](/book/it-worked-or-why-not/)).
-- Reading a file can fail, so it gives a `Result`, and each way the file
-  can be wrong gets a name ([chapter 30](/book/a-file-of-settings/)).
-- Tests can come before the code, and the useful ones are chosen: none,
-  one, more than one, and the edges between them
-  ([chapter 31](/book/choosing-tests/)).
-- A **subtype**, such as `PositiveInt`, is a type with a rule, and a
-  value is checked against the rule before it gets the type
-  ([chapter 32](/book/types-that-rule-things-out/)).
-- A bug is found with a method: see it, narrow it down, write a test
-  that fails, fix it, and keep the test
-  ([chapter 33](/book/finding-the-bug/)).
-- A `Decimal` is an exact number for money, and a percent of a price is
-  rounded to whole cents ([chapter 34](/book/money/)).
-- Things that differ only in their numbers are rows of data, so a new
-  one is a new row ([chapter 35](/book/what-you-own/)).
 - Cues and easing make every event show, and change no rule
   ([chapter 36](/book/making-it-feel-alive/)).
 - A sound is a value, and each tick the game lists what is sounding
@@ -16255,11 +16230,9 @@ end
 - A draw is worked out from a seed, so a game can be different each time
   and its tests still exact (this chapter).
 
-With them the narwhal fights back. It picks an enemy, turns its tusk to
-it and fires bubbles, waves come one after another with a shop between
-them, its numbers come from a file you can edit, every hit, pop and turn
-shows and sounds, a tune plays under it all, it plays with keys, a mouse
-or one finger, and no two games are the same.
+With them Tusk plays like a real game: every hit, pop and turn shows and
+sounds, a tune plays under it all, it plays with keys, a mouse or one
+finger, and no two games are the same.
 
 ## Where to go from here
 

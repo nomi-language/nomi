@@ -13331,5 +13331,38 @@ The shop now sells five items, and each card says what its item does,
 shows its price in a color that says whether you can pay it, and marks
 its discount.
 
-Next: [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
-and a body that curls into a turn.
+## What you learned in Part 4
+
+- An `Option` is a value that may be missing: `Some` with the value, or
+  `None` ([chapter 26](/book/maybe-nothing/)).
+- A struct can have an `Option` field, and `Option.map` changes the
+  value inside an `Option` without taking it out
+  ([chapter 27](/book/one-shot-or-none/)).
+- An enum's kinds can carry values, as `Playing` carries a fight
+  ([chapter 28](/book/wave-after-wave/)).
+- A `Result` is `Ok` with a value or `Err` with the reason there is
+  none, and `try` passes a failure up
+  ([chapter 29](/book/it-worked-or-why-not/)).
+- Reading a file can fail, so it gives a `Result`, and each way the file
+  can be wrong gets a name ([chapter 30](/book/a-file-of-settings/)).
+- Tests can come before the code, and the useful ones are chosen: none,
+  one, more than one, and the edges between them
+  ([chapter 31](/book/choosing-tests/)).
+- A **subtype**, such as `PositiveInt`, is a type with a rule, and a
+  value is checked against the rule before it gets the type
+  ([chapter 32](/book/types-that-rule-things-out/)).
+- A bug is found with a method: see it, narrow it down, write a test
+  that fails, fix it, and keep the test
+  ([chapter 33](/book/finding-the-bug/)).
+- A `Decimal` is an exact number for money, and a percent of a price is
+  rounded to whole cents ([chapter 34](/book/money/)).
+- Things that differ only in their numbers are rows of data, so a new
+  one is a new row (this chapter).
+With them the narwhal fights back. It picks an enemy, turns its tusk to
+it and fires bubbles, waves come one after another with a shop between
+them, and its numbers come from a file you can edit. The rules of Tusk
+are finished, and its tests hold them.
+
+Next: Part 5, Finishing the game. It starts with
+[Making it feel alive](/book/making-it-feel-alive/): flashes, pops and a
+body that curls into a turn.

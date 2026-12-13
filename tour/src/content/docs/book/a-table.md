@@ -7003,6 +7003,6 @@ programmed before: [Collections](/collections/) and
 [Structs, Enums, Distinct Types](/structs-enums-distinct/). It moves
 faster than this book, and you do not need it to go on.
 
-Next: Part 4, Finishing the game. It starts with
+Next: Part 4, Fighting back. It starts with
 [Maybe nothing](/book/maybe-nothing/), where the narwhal aims its tusk at
 the nearest enemy, which may be nothing at all.

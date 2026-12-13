@@ -98,7 +98,7 @@ was.
 25. [A table](/book/a-table/): the best three runs, from a sorted list
     of records
 
-### Part 4: Finishing the game
+### Part 4: Fighting back
 
 26. [Maybe nothing](/book/maybe-nothing/): a target for the tusk, which
     may not be there
@@ -118,6 +118,9 @@ was.
     game, mended
 34. [Money](/book/money/): sand dollars with cents, and a percent off
 35. [What you own](/book/what-you-own/): five items, each a row of data
+
+### Part 5: Finishing the game
+
 36. [Making it feel alive](/book/making-it-feel-alive/): flashes, pops
     and a body that curls into a turn
 37. [What it sounds like](/book/what-it-sounds-like/): a sound for each
