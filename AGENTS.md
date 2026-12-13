@@ -935,8 +935,9 @@ the doctest:
   and its note's match together.
 
 A block draws when its program reaches the `display` class (it calls
-std::canvas's `show`, `run` or `animate`, or `play`'s `game`); no fence
-word says so. `TestTourDoctests` runs it on a recording screen, 30 ticks
+std::canvas's `show`, `run`, `animate` or `play`, or the `play` package's
+`game`); no fence word says so. `TestTourDoctests` runs it on a recording
+screen, 30 ticks
 of nothing held and then closed, and its expect block holds its output
 and tests' report,
 then a `first frame:` line and the first frame it presented: its stage, as

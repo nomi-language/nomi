@@ -113,43 +113,85 @@ picture's heading.
 - As with `Angle"5deg"`, the text in quotes is checked before the program
   runs.
 
-A tone can take a third input, the shape of its wave, which gives it its
-color. Change the line to this, press **Play** and click:
+A tone's third input, its wave's shape, gives it its color.
+`canvas.play` draws each note as a bar, higher for a higher note, and
+plays the sound while a line crosses the bars. Press **Play**:
 
-```nomi
+```nomi-run
+import
+    std::canvas
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound.{self, Sound}
+end
+
+fn main()
+    canvas.play(beep())
+end
+
+fn beep() -> Sound
     sound.tone(Pitch"A4", Duration"200ms", .Square)
+end
 ```
+<!-- expect
+pending
+-->
 
-`.Sine` is soft, and it is what you get when you leave the shape out.
-`.Triangle` is a little brighter, `.Square` is buzzy, and `.Saw` is the
-harshest.
+Click to hear it again. `.Sine`, the default, is soft, `.Triangle`
+brighter, `.Square` buzzy and `.Saw` harshest.
 
 ## Shaping a sound
 
 A tone is loud from start to end, and it stops with a click. Pipelines
-shape it. Add these three lines to `beep`, one at a time, and press
-**Play** and click after each:
+shape it:
 
-```nomi
+```nomi-run
+import
+    std::canvas
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound.{self, Sound}
+end
+
+fn main()
+    canvas.play(beep())
+end
+
 fn beep() -> Sound
+    // Add these three lines one at a time: delete the `//` in front of
+    // one, then press Play.
     sound.tone(Pitch"A4", Duration"200ms")
-    |> sound.fading(Duration"200ms")
-    |> sound.slide(Pitch"A3")
-    |> sound.volume(50%)
+    // |> sound.fading(Duration"200ms")
+    // |> sound.slide(Pitch"A3")
+    // |> sound.volume(50%)
 end
 ```
+<!-- expect
+pending
+-->
 
 - `sound.fading` lets the sound die away over its last 200 milliseconds,
-  here the whole of it, like a plucked string.
-- `sound.slide` glides the note down to `A3` by its end. `A3` is the A
-  one octave lower, at 220 hertz.
-- `sound.volume(50%)` makes it half as loud.
+  here the whole of it, like a plucked string. Its bar thins to a point.
+- `sound.slide` glides the note down to `A3` by its end, and its bar
+  slants down. `A3` is the A one octave lower, at 220 hertz.
+- `sound.volume(50%)` makes it half as loud, and its bar half as thick.
 
 ## Putting sounds together
 
-Two notes can play one after the other. Change `beep` to this:
+Two notes can follow each other. Press **Play** and watch the bars:
 
-```nomi
+```nomi-run
+import
+    std::canvas
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound.{self, Sound}
+end
+
+fn main()
+    canvas.play(beep())
+end
+
 fn beep() -> Sound
     sound.sequence([
         sound.tone(Pitch"C5", Duration"100ms"),
@@ -157,12 +199,27 @@ fn beep() -> Sound
     ])
 end
 ```
+<!-- expect
+pending
+-->
 
-`sound.sequence` starts each sound in the list where the one before it
-ends. `sound.mix` plays them all at once. `sound.noise` is a hiss, every
-pitch at once. Mixed with a low note, it makes a thump:
+`sound.sequence` starts each sound where the one before it ends.
+`sound.mix` plays them at once. `sound.noise` is a hiss, every pitch at
+once, drawn gray. Press **Play** for a thump, a hiss with a low
+note:
 
-```nomi
+```nomi-run
+import
+    std::canvas
+    std::duration.Duration
+    std::pitch.Pitch
+    std::sound.{self, Sound}
+end
+
+fn main()
+    canvas.play(beep())
+end
+
 fn beep() -> Sound
     sound.mix([
         sound.noise(Duration"150ms") |> sound.fading(Duration"150ms") |> sound.volume(30%),
@@ -170,6 +227,9 @@ fn beep() -> Sound
     ])
 end
 ```
+<!-- expect
+pending
+-->
 
 Since a sound is a value, a program can ask about it. `sound.length` is
 how long a sound lasts. `sound.voices` lists the tones and noises that

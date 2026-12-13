@@ -40,15 +40,16 @@
 //# `std::sound` `Playing`, a sound and the tick it began at, counted as
 //# `run` counts its ticks. `run_with_sound` and `animate_with_sound` are
 //# `run` and `animate` with one more function, which answers what sounds
-//# in a state.
+//# in a state. `play` is a whole program for one sound: it draws the
+//# sound and plays it, and plays it again at each click.
 //#
-//# `show`, `sounding` and `next_input`, and so `run` and `animate`, need a
+//# `show`, `sounding` and `next_input`, and so `run`, `animate` and `play`, need a
 //# screen to draw on, which only a program running in a browser has.
 //# Anywhere else they stop the program. A test of what a state sounds
 //# calls none of them.
 
 import
-    bool.Bool.{self, False}
+    bool.Bool.{self, False, True}
     canvas::host
     debug.Debug
     duration.Duration
@@ -60,10 +61,27 @@ import
     lists.List
     maps.Map
     option.Option.{self, None, Some}
-    picture.{Picture, steps}
+    picture.{self, Color, Paint, Picture, Step, steps}
     pitch.Pitch
     sets.Set
-    sound.{Breakpoint, Playing, Voice, Wave, after, at, fading, mix, noise, slide, tone, voices}
+    sound.{
+        Breakpoint,
+        Playing,
+        Sound,
+        Voice,
+        Wave,
+        after,
+        at,
+        fading,
+        length,
+        mix,
+        noise,
+        sequence,
+        silence,
+        slide,
+        tone,
+        voices
+    }
     strings.String
 end
 
@@ -468,6 +486,176 @@ pub fn animate_with_sound(
     run_with_sound(0, fn tick, _ -> tick + 1, sound, stage, view)
 end
 
+/// Shows a drawing of `sound` and plays it once, from the program's start.
+/// A click on the picture plays it again from its start. It runs until the
+/// screen closes, as `run` does.
+///
+/// The drawing has a bar for each voice of the sound (`sound.voices`),
+/// placed left to right by when the voice starts and how long it lasts. A
+/// tone's bar is higher for a higher pitch, each octave the same step up,
+/// and a tone that slides slants to the pitch it slides to. Noise is a gray
+/// bar near the bottom. A bar is thicker for a louder voice, and thins
+/// where its loudness falls, as across a `fading`. A line moves across the
+/// bars as the sound plays. A sound of length zero draws no bars and plays
+/// nothing.
+///
+/// ```nomi
+/// fn main()
+///     sound.tone(Pitch"A4", Duration"1s")
+///     |> sound.slide(Pitch"A5")
+///     |> sound.fading(Duration"500ms")
+///     |> canvas.play()
+/// end
+/// ```
+pub fn play(sound: Sound)
+    whole = seconds(length(sound))
+    drawn = bars(sound)
+
+    heard = fn replay: Replay -> if whole > 0 then [at(sound, replay.began)] else []
+    view = fn replay: Replay -> sound_frame(drawn, whole, replay.tick - replay.began)
+    run_with_sound(Replay{tick: 0, began: 0}, replayed, heard, view)
+end
+
+// `play`'s state: the ticks so far, and the tick the sound last began at.
+struct Replay
+    tick:  Int
+    began: Int
+end
+
+// The next tick of `play`: a click begins the sound again at that tick.
+fn replayed(replay: Replay, input: Input) -> Replay
+    tick = replay.tick + 1
+
+    if input.pointer_pressed then
+        Replay{tick:, began: tick}
+    else
+        {..replay, tick:}
+    end
+end
+
+// The left and right ends of a sound's drawing, its start and its end.
+once sound_left: Float  = -180
+once sound_right: Float = 180
+
+// The background `play` draws on, as large as its stage.
+once sound_backdrop: Picture = picture.rectangle(400, 300) |> picture.fill(.Rgb((18, 48, 78)))
+
+// The frame of a sound `whole` seconds long, drawn as `drawn`, `elapsed`
+// ticks after it began: the bars, and the playhead where the sound has
+// reached. A sound of no length is the background alone.
+fn sound_frame(drawn: Picture, whole: Float, elapsed: Int) -> Picture
+    if whole <= 0 then return sound_backdrop
+
+    // Ticks come 60 times a second.
+    reached = Float.clamp(Int.to_float(elapsed) / 60 / whole, 0.0..=1.0)
+    x = sound_left + (sound_right - sound_left) * reached
+
+    picture.group([
+        sound_backdrop,
+        drawn,
+        picture.line(0, 260) |> picture.outline(.White, thickness: 1) |> picture.move(x, -130),
+    ])
+end
+
+// A bar for each voice of `sound`, or nothing when the sound has no length.
+fn bars(sound: Sound) -> Picture
+    whole = seconds(length(sound))
+    if whole <= 0 then return picture.empty
+
+    voices(sound)
+    |> Iter.map(fn voice ->
+        picture.polygon(bar_points(voice, whole)) |> picture.fill(bar_color(voice))
+    end)
+    |> Iter.to_list()
+    |> picture.group()
+end
+
+// Cream for a tone, gray for noise.
+fn bar_color(voice: Voice) -> Color
+    case voice.source
+        .Tone{..} -> .Rgb((240, 225, 190))
+        .Noise    -> .Rgb((130, 140, 150))
+    end
+end
+
+// The corners of `voice`'s bar in a sound `whole` seconds long: along its
+// top from its start to its end, then back along its bottom. Its middle is
+// at its pitch, and it is as thick as the voice is loud, at its start, at
+// its end and at each point of its loudness curves between.
+fn bar_points(voice: Voice, whole: Float) -> List<(Float, Float)>
+    stop = voice.start + voice.length
+
+    inside =
+        voice.gains
+        |> Iter.flatten()
+        |> Iter.map(.at)
+        |> Iter.filter(fn t -> t > voice.start and t < stop)
+        |> Iter.sort()
+
+    edges =
+        [voice.start, ..inside, stop]
+        |> Iter.map(fn t ->
+            x = sound_left + (sound_right - sound_left) * seconds(t) / whole
+            middle = bar_height(voice, t)
+            half = Float.clamp(loudness(voice, t) * 8, 0.0..=20.0)
+            ((x, middle + half), (x, middle - half))
+        end)
+        |> Iter.to_list()
+
+    [..Iter.map(edges, .first) |> Iter.to_list(), ..Iter.map(edges, .second) |> Iter.reverse()]
+end
+
+// The height of the middle of `voice`'s bar at `t` on the whole sound's
+// clock. A tone's is its pitch there, gliding in hertz as it is played,
+// each octave 35 units up from A1 at the bottom to A7 at the top, and held
+// between them. Noise has every pitch, so its bar is below the tones'.
+fn bar_height(voice: Voice, t: Duration) -> Float
+    case voice.source
+        .Tone{hertz:, slide_to:, ..} ->
+            through =
+                if seconds(voice.length) > 0 then
+                    seconds(t - voice.start) / seconds(voice.length)
+                else
+                    0
+                end
+
+            now =
+                case slide_to
+                    Some(to) -> hertz + (to - hertz) * through
+                    None     -> hertz
+                end
+
+            if now <= 0 then
+                -80
+            else
+                Float.clamp(-80 + Float.log2(now / 55) * 35, -80.0..=130.0)
+            end
+
+        .Noise ->
+            -115
+    end
+end
+
+// How loud `voice` is at `t` on the whole sound's clock: its volume times
+// the level of each of its curves there.
+fn loudness(voice: Voice, t: Duration) -> Float
+    voice.gains |> Iter.reduce(voice.volume, fn product, curve -> product * curve_level(curve, t))
+end
+
+// The level of `curve` at `t`: on the straight line between the points
+// around it. Where two points have one time, the line into them is read,
+// and off the curve its last point's level holds.
+fn curve_level(curve: List<Breakpoint>, t: Duration) -> Float
+    around =
+        Iter.zip(curve, Iter.drop(curve, 1))
+        |> Iter.find(fn (a, b) -> a.at < b.at and a.at <= t and t <= b.at)
+
+    case around
+        Some((a, b)) -> a.level + (b.level - a.level) * seconds(t - a.at) / seconds(b.at - a.at)
+        None         -> Iter.last(curve) |> Option.map(.level) |> Option.with_default(1)
+    end
+end
+
 // `playing` as it crosses to the display: its voices in plain parts
 // (std/canvas/host's `Playing`).
 fn crossing(playing: Playing) -> host.Playing
@@ -546,4 +734,81 @@ test "a playing crosses with its times in seconds and its sources by name"
     assert first.gains == [[(0.0, 1.0), (0.0, 1.0), (1.0, 0.0)]]
     assert second.source == "square" and second.hertz == 440 and second.slide_to == Some(880.0)
     assert second.start == 0.5 and second.length == 0.25 and second.gains == []
+end
+
+test "play plays from the start and again from each click"
+    start = Replay{tick: 0, began: 0}
+    later = replayed(start, idle)
+    clicked = replayed(later, {..idle, pointer_pressed: True})
+
+    assert later == Replay{tick: 1, began: 0}
+    assert clicked == Replay{tick: 2, began: 2}
+end
+
+test "the bars of a sequence sit end to end, and a mix's start together"
+    c = tone(Pitch"C4", Duration"1s")
+    e = tone(Pitch"E4", Duration"1s")
+
+    assert [first, second] = voices(sequence([c, e]))
+    assert ends(bar_points(first, 2)) == (sound_left, 0.0)
+    assert ends(bar_points(second, 2)) == (0.0, sound_right)
+
+    assert [low, high] = voices(mix([c, e]))
+    assert ends(bar_points(low, 1)) == (sound_left, sound_right)
+    assert ends(bar_points(high, 1)) == (sound_left, sound_right)
+    assert bar_points(low, 1) != bar_points(high, 1)
+end
+
+test "a higher tone sits higher, a slide slants, and a fading thins to nothing"
+    assert [a4, a5, a6] = voices(
+        sequence(
+            [
+                tone(Pitch"A4", Duration"1s"),
+                tone(Pitch"A5", Duration"1s"),
+                tone(Pitch"A6", Duration"1s"),
+            ]
+        )
+    )
+
+    at_start = fn v: Voice -> bar_height(v, v.start)
+    assert at_start(a6) - at_start(a5) == at_start(a5) - at_start(a4)
+    assert at_start(a5) > at_start(a4)
+
+    assert [slid] = voices(
+        tone(Pitch"A4", Duration"1s")
+        |> slide(Pitch"A5")
+        |> fading(Duration"1s")
+    )
+
+    assert [(_, top_start), (_, top_stop), (_, bottom_stop), (_, bottom_start)] = bar_points(
+        slid,
+        1,
+    )
+
+    assert top_stop == bottom_stop and top_stop > top_start
+    assert top_start - bottom_start == 16
+end
+
+test "noise is a gray bar below the tones"
+    assert [
+        Step.Polygon{points:, fill: Some(Paint{red: 130, ..}), ..},
+    ] = steps(bars(noise(Duration"1s")))
+
+    assert [low] = voices(tone(Pitch"A1", Duration"1s"))
+    assert Iter.all_match?(points, fn (_, y) -> y < bar_height(low, low.start))
+end
+
+test "a sound of no length draws only the background, and the playhead stops at the end"
+    assert bars(silence(Duration"0s")) == picture.empty
+    assert sound_frame(bars(mix([])), 0, 30) == sound_backdrop
+
+    beep = bars(tone(Pitch"A4", Duration"500ms"))
+    assert sound_frame(beep, 0.5, 600) == sound_frame(beep, 0.5, 30)
+    assert sound_frame(beep, 0.5, 15) != sound_frame(beep, 0.5, 30)
+end
+
+// The leftmost and rightmost x of `points`.
+fn ends(points: List<(Float, Float)>) -> (Float, Float)
+    xs = points |> Iter.map(.first) |> Iter.to_list()
+    (Iter.min(xs) |> Option.with_default(0), Iter.max(xs) |> Option.with_default(0))
 end
