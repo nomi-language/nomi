@@ -1027,9 +1027,15 @@ A block whose program hands its screen one sound with std::sound's
 holds its output and tests' report, then a `sound:` line, the sound's
 length (`seconds: 0.2`) and its voices, one per line, as std/canvas/host's
 `Voice` values, and no frame section. A block that draws and plays a
-sound fails the doctest. The drawing runner hands the sound to the page
-as the program hands it over (`tour/src/lib/run-worker.js`'s `sound`
-message).
+sound fails the doctest. The page shows such a block with a sound player
+in a picture's place (`tour/src/lib/sound-player.mjs`): its notes, its
+wave, a time axis, and Play, Loop, the time and Mute. `npm run build`
+stages the voices the program hands over on the block's element
+(`tour/prehighlight.mjs`), so a page whose sounds are played as written
+loads no wasm. Once the reader edits the program, Play runs it in the
+drawing runner, which hands the sound to the page
+(`tour/src/lib/run-worker.js`'s `sound` message; `tour/README.md`,
+"Blocks that sound").
 
 `tour/src/content/docs/play-demo.md`, a page no sidebar lists, holds one of
 each kind.

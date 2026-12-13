@@ -34,10 +34,19 @@
 // - Each recorded frame the page shows before a run, a block's hidden
 //   frame span and a goal lesson's data-nomi-goal, gets its still list:
 //   what the staged drawing runner's still does to draw it, recorded on a
-//   2D context that keeps each call (stillRecorder), on the element as
+//   2D context that keeps each call (drawingRunner), on the element as
 //   data-nomi-still, or staged in nomi/still/<hash>.json when it is large.
 //   The page draws the frame from it (tour-client.mjs's replayStill), so a
 //   page that is only read loads neither wasm.
+// - A ```nomi-run block whose program hands the page one sound (marked
+//   data-nomi-sound by rehype-shiki.mjs) has that sound staged: the block's
+//   program runs in the staged drawing runner, from the image
+//   nomiBuildPicture answers for the source its editor asks about, and the
+//   sound it hands over, { voices, seconds } as run-worker.js's "sound"
+//   message carries it, goes on its <pre> as data-nomi-voices, its JSON, or
+//   staged in nomi/sound/<hash>.json, the hash of that source, when it is
+//   large. The block's player plays it (sound-player.mjs), so a page whose
+//   sounds are played as written loads neither wasm.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { createHash, webcrypto } from "node:crypto";
@@ -157,24 +166,50 @@ function recordingContext(width, height) {
   return { ctx, list: () => ({ size: [width, height], names, calls }) };
 }
 
-// stillRecorder loads the drawing runner (the staged nomi-draw.wasm.gz)
-// and answers still(frame): what its still does to draw frame, a recorded
-// frame's text, on a canvas of the frame's stage at one pixel to a unit
-// (recordingContext), or null for a text that is no frame. The page draws
-// it (tour-client.mjs's replayStill) at its canvas's size, and so shows a
-// recorded frame without the runner.
-async function stillRecorder() {
+// drawingRunner loads the drawing runner (the staged nomi-draw.wasm.gz)
+// and answers { still, sound }. still(frame) is what its still does to draw
+// frame, a recorded frame's text, on a canvas of the frame's stage at one
+// pixel to a unit (recordingContext), or null for a text that is no frame.
+// The page draws it (tour-client.mjs's replayStill) at its canvas's size,
+// and so shows a recorded frame without the runner. sound(source) runs
+// source, a block whose program hands over a sound, as the page's worker
+// runs it (run-worker.js's drawPictures), with no canvas, and answers the
+// last sound it handed over, { voices, seconds }, or null for a program
+// that does not build. The runner's draw runs a program that passes no
+// tick to its end before it returns; a program it leaves running, or one
+// that fails, stops the build.
+async function drawingRunner() {
   const go = new globalThis.Go();
   const { instance } = await WebAssembly.instantiate(gunzipSync(readFileSync(asset("nomi-draw.wasm.gz"))), go.importObject);
   go.run(instance);
   const runner = globalThis.nomiDrawRunner;
-  return (frame) => {
+  const still = (frame) => {
     const [width, height] = stageOf(frame) ?? DEFAULT_STAGE;
     const { ctx, list } = recordingContext(width, height);
     const failed = runner.still(ctx, frame);
     if (go.exited) throw new Error("the drawing runner stopped recording a still");
     return failed ? null : list();
   };
+  const sound = (source) => {
+    const built = globalThis.nomiBuildPicture(source);
+    if (!built?.image) return null;
+    globalThis.nomiPictureEnd(built.key); // the compiler keeps nothing for it
+    let played = null;
+    let ended = null;
+    const noop = () => {};
+    runner.draw([{ image: built.image, files: built.files, dir: built.dir, context: null, page: {
+      presented: noop,
+      sound: (p) => (played = { voices: p.voices, seconds: p.seconds }),
+      drawn: noop,
+      done: (res) => (ended = res),
+      compared: noop,
+    } }]);
+    if (go.exited) throw new Error("the drawing runner stopped running a sound");
+    if (!ended) throw new Error("a sound block's program was still running when the drawing runner returned:\n" + source);
+    if (ended.error) throw new Error(`a sound block's program failed: ${ended.error}\n${source}`);
+    return played;
+  };
+  return { still, sound };
 }
 
 // prehighlighter loads the analyzer (the staged nomi.wasm.gz, with the
@@ -195,7 +230,7 @@ export async function prehighlighter() {
     go.importObject,
   );
   go.run(instance);
-  const recordStill = await stillRecorder();
+  const runner = await drawingRunner();
 
   // Syntax (tree-sitter grammar + queries).
   await Parser.init({ locateFile: () => asset("web-tree-sitter.wasm") });
@@ -244,13 +279,13 @@ export async function prehighlighter() {
   };
 
   // still answers the attribute that carries frame's still list
-  // (stillRecorder), data-nomi-still, or "" for a text that is no frame.
+  // (drawingRunner), data-nomi-still, or "" for a text that is no frame.
   // A list of up to STILL_INLINE bytes of JSON is the attribute's value;
   // a larger one is staged as still/<hash>.json, the hash of the frame's
   // text, and the attribute names the hash.
   const stills = { inline: 0, staged: 0, none: 0, bytes: 0, largest: 0 };
   const still = (frame, stage) => {
-    const list = recordStill(frame);
+    const list = runner.still(frame);
     if (!list) {
       stills.none++;
       return "";
@@ -268,10 +303,31 @@ export async function prehighlighter() {
     return ` data-nomi-still="${json.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
   };
 
+  // voices answers the attribute that carries the sound source's program
+  // hands over (drawingRunner's sound), data-nomi-voices, or "" for none: its
+  // JSON, { voices, seconds }, up to STILL_INLINE bytes, or for a larger one
+  // the hash of source, its JSON staged as sound/<hash>.json.
+  const sounds = { inline: 0, staged: 0, bytes: 0 };
+  const voices = (source, stage) => {
+    const played = runner.sound(source);
+    if (!played) return "";
+    const json = JSON.stringify(played);
+    if (json.length > STILL_INLINE) {
+      const hash = hashOf(source);
+      stage(`sound/${hash}.json`, json);
+      sounds.staged++;
+      return ` data-nomi-voices="${hash}"`;
+    }
+    sounds.inline++;
+    sounds.bytes += json.length;
+    return ` data-nomi-voices="${json.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`;
+  };
+
   const processHtml = (html, stage) => {
     const highlighted = html.replace(BLOCK, (_m, preAttrs, lang, codeAttrs, body, hidden) => {
       const framed = /\bdata-nomi-framed="1"/.test(preAttrs);
       const draws = /\bdata-nomi-draws="1"/.test(preAttrs);
+      const plays = /\bdata-nomi-sound="/.test(preAttrs);
       const { html: hl, source, answer } = highlight(decode(body.replace(/<[^>]*>/g, "")).replace(/\n+$/, ""), lang !== "nomi", framed);
       if (lang === "nomi") {
         // A goal's solution: the page draws the text it reads from the
@@ -284,8 +340,9 @@ export async function prehighlighter() {
         const hash = hashOf(source);
         stage(`sem/${hash}.json`, answer);
         stamp = ` data-nomi-sem="${hash}"`;
-        // A block draws the source its editor asks about.
+        // A block draws or sounds the source its editor asks about.
         if (draws) stamp += picture(source, stage);
+        if (plays) stamp += voices(source, stage);
       }
       return `<pre${preAttrs}${stamp}><code class="language-${lang}"${codeAttrs}>${hl}</code>${hidden}</pre>`;
     });
@@ -295,6 +352,7 @@ export async function prehighlighter() {
       .replace(GOAL, (m, text) => m + still(decode(text), stage));
   };
   processHtml.stills = stills;
+  processHtml.sounds = sounds;
   return processHtml;
 }
 
@@ -302,7 +360,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const started = Date.now();
   const distDir = fileURLToPath(new URL(process.argv[2] || "dist", import.meta.url));
   const processHtml = await prehighlighter();
-  const staged = { sem: 0, image: 0, still: 0 };
+  const staged = { sem: 0, image: 0, still: 0, sound: 0 };
   let imageBytes = 0;
   let largest = { path: "", size: 0 };
   const stage = (path, contents) => {
@@ -327,13 +385,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
   };
   walk(distDir);
-  const { stills } = processHtml;
+  const { stills, sounds } = processHtml;
   const kb = (n) => `${Math.round(n / 1024)} KB`;
   console.log(
     `prehighlight: done in ${((Date.now() - started) / 1000).toFixed(1)} s, ${staged.sem} analyzer answers and ${staged.image} images ` +
       `(${kb(imageBytes)}, the largest ${largest.path} at ${kb(largest.size)}) staged in ${distDir}/nomi; ` +
       `${stills.inline} still lists in their pages (${kb(stills.bytes)}, the largest ${kb(stills.largest)}), ` +
-      `${stills.staged} staged, ${stills.none} frames with none`,
+      `${stills.staged} staged, ${stills.none} frames with none; ` +
+      `${sounds.inline} sounds in their pages (${sounds.bytes} bytes), ${sounds.staged} staged`,
   );
   process.exit(0);
 }
