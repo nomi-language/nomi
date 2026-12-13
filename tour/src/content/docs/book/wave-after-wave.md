@@ -4565,7 +4565,10 @@ In `scene`, add this arm above the others:
         .Start          -> draw_start()
 ```
 
-Add `draw_start` above `draw_playing`:
+Add `draw_start` above `draw_playing`. It is the screen from chapter 4
+with one change: where that screen had a plain sand dollar, this one has
+the narwhal, drawn at rest by `Pose.draw`. Add `pose.Pose` to the
+imports, below `narwhal.Narwhal`:
 
 ```nomi
 // The screen you drew in chapter 4, with a line that says how to play.
@@ -4589,9 +4592,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter to play", size: 18)
         |> picture.fill(.White),
@@ -4668,6 +4671,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     waves.Wave
 end
@@ -4780,9 +4784,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter to play", size: 18)
         |> picture.fill(.White),
@@ -6187,6 +6191,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     waves.Wave
 end
@@ -6299,9 +6304,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter to play", size: 18)
         |> picture.fill(.White),
@@ -7755,6 +7760,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     waves.Wave
 end
@@ -7867,9 +7873,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter to play", size: 18)
         |> picture.fill(.White),
@@ -9284,6 +9290,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     waves.Wave
 end
@@ -9396,9 +9403,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter to play", size: 18)
         |> picture.fill(.White),

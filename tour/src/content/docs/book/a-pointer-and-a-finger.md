@@ -137,6 +137,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     settings.{Problem, Settings}
     shop.Shop
@@ -316,9 +317,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter to play", size: 18)
         |> picture.fill(.White),
@@ -3002,8 +3003,104 @@ Move{x: 0.0, y: 50.0}
 Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: -50.0}
-Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Move{x: 0.0, y: -52.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: -22.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 22.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(-3.0, 1.7), (25.0, 0.0), (-3.0, -1.7)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (10.2, 3.5988927335640137), (8.0, 6.484429065743945), (4.800000000000001, 8.53349480968858), (1.0, 9.326989619377162), (-3.5, 9.036245674740485), (-8.0, 7.875432525951557), (-12.0, 6.18477508650519), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-12.5, -5.85544982698962), (-8.0, -7.624567474048443), (-3.5, -8.763754325259516), (1.0, -9.173010380622838), (4.800000000000001, -8.36650519031142), (8.0, -6.515570934256055), (10.2, -3.6011072664359864)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 2.0, y: 6.0}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
 Restore
 Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 later frame:
@@ -3026,8 +3123,104 @@ Move{x: 0.0, y: 50.0}
 Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 0.0, y: -50.0}
-Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Move{x: 0.0, y: -52.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: -22.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 22.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(-3.0, 1.7), (25.0, 0.0), (-3.0, -1.7)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (10.2, 3.5988927335640137), (8.0, 6.484429065743945), (4.800000000000001, 8.53349480968858), (1.0, 9.326989619377162), (-3.5, 9.036245674740485), (-8.0, 7.875432525951557), (-12.0, 6.18477508650519), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-12.5, -5.85544982698962), (-8.0, -7.624567474048443), (-3.5, -8.763754325259516), (1.0, -9.173010380622838), (4.800000000000001, -8.36650519031142), (8.0, -6.515570934256055), (10.2, -3.6011072664359864)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 2.0, y: 6.0}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
 Restore
 Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 reads input
@@ -3187,6 +3380,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     settings.{Problem, Settings}
     shop.Shop
@@ -3366,9 +3560,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
@@ -6232,6 +6426,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     settings.{Problem, Settings}
     shop.Shop
@@ -6416,9 +6611,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
@@ -9280,6 +9475,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     settings.{Problem, Settings}
     shop.Shop
@@ -9464,9 +9660,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
@@ -12276,6 +12472,7 @@ import
     fight.Fight
     hud
     narwhal.Narwhal
+    pose.Pose
     screen
     settings.{Problem, Settings}
     shop.Shop
@@ -12460,9 +12657,9 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        picture.circle(18)
-        |> picture.fill(.Rgb((240, 225, 190)))
-        |> picture.move(0, -50),
+        Pose.draw(Pose.fresh())
+        |> picture.scale(220%)
+        |> picture.move(0, -52),
 
         picture.text("Press Enter or tap to play", size: 18)
         |> picture.fill(.White),
