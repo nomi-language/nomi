@@ -182,10 +182,12 @@ function ensureWorker() {
       return;
     }
     if (m.kind === "sem") {
+      // A picture run from its staged image has no tokens: the block
+      // keeps the ones it has.
       clearTimeout(p.loadTimer);
       p.phase = "run";
       budget(p);
-      p.cbs.onSem?.(m.semtokens, m.frame);
+      if (m.semtokens !== undefined) p.cbs.onSem?.(m.semtokens, m.frame);
     } else if (m.kind === "frame") {
       // A block that draws drew a frame: its frame budget starts again.
       // output, when the worker sends it, is what the program wrote at
@@ -196,8 +198,15 @@ function ensureWorker() {
     } else if (m.kind === "sounds") {
       // A drawing run's sounds changed (drawingStage's sounds).
       p.cbs.onSounds?.(m.event);
+    } else if (m.kind === "loading") {
+      // A picture run from its staged image ended, and its tests wait for
+      // the compiler to load, within the load budget.
+      clearTimeout(p.runTimer);
+      p.phase = null;
+      p.loadTimer = setTimeout(() => fail(m.id), LOAD_BUDGET_MS);
     } else if (m.kind === "drawn") {
       // Its main returned, and its tests run within the run budget.
+      clearTimeout(p.loadTimer);
       p.phase = "tests";
       budget(p);
     } else if (m.kind === "compared") {
@@ -342,22 +351,25 @@ function dispatch(id, source, cbs, files, tools = [], manual = false, mode = "",
 }
 
 // dispatchDraw runs a block's pictures, runs, together on one clock, each
-// { id, source, canvas, cbs, files, goal, later }: a program on canvas, an
+// { id, source, canvas, cbs, files, image, goal, later }: a program on canvas, an
 // OffscreenCanvas the worker takes, until it ends or the reader stops it
 // (postDisplay). cbs.onFrame hears the tick of each frame it draws, with
 // what the program wrote at that tick when that is not what the worker
 // sent last (undefined otherwise), and
 // cbs.onRun of its end. files names a multi-file source's Nomi tabs, as
-// for a run. A goal lesson's run takes goal, the goal's first frame as
+// for a run. image names the image the build staged for the program as
+// written (builtSem), which the worker runs while source is that program
+// (run-worker.js's stagePictures). A goal lesson's run takes goal, the goal's first frame as
 // text, and later, its later frame or null for a goal whose program has
 // ended by then, and cbs.onCompared hears how what the run shows compares
 // with the goal: once, or beside a goal that moves a match and then
 // perhaps a difference (cmd/nomi-draw's draw.go).
 function dispatchDraw(runs) {
   ensureWorker();
-  const pictures = runs.map(({ id, source, canvas, files, goal, later }) => {
+  const pictures = runs.map(({ id, source, canvas, files, image, goal, later }) => {
     const p = { id, source, canvas };
     if (files) p.files = files;
+    if (image) p.image = image;
     if (goal != null) p.goal = goal;
     if (goal != null && later != null) p.later = later;
     return p;
@@ -429,21 +441,23 @@ function requestSem(source, files, cb, built = null) {
   built.answer.then((a) => (a ? cb(a.tokens ?? (files ? {} : []), a.frame ?? (files ? {} : null)) : ask()));
 }
 
-// builtSem is the analyzer's answer the build staged for a ```nomi-run
-// block as the page holds it (prehighlight.mjs, which names its file in
-// data-nomi-sem on the block's <pre>, the <pre> in its static view for a
-// block of several files), for requestSem: { source, answer }, source the
-// text the block's editor asks about before the reader edits it
-// (semRequest of text, the block's text) and answer a promise of the
-// file's { tokens, frame }, null when it does not load. null for a page
-// that names none (the dev server).
+// builtSem is what the build staged for a ```nomi-run block as the page
+// holds it (prehighlight.mjs, which names its files on the block's <pre>,
+// the <pre> in its static view for a block of several files): { source,
+// answer, image }. For requestSem, source is the text the block's editor
+// asks about before the reader edits it (semRequest of text, the block's
+// text) and answer a promise of the analyzer's answer, the file
+// data-nomi-sem names, { tokens, frame }, null when it does not load. For
+// a block that draws, image is the hash data-nomi-image names, of the
+// image of the program as written (dispatchDraw), and otherwise null.
+// null for a page that names none (the dev server).
 function builtSem(block, text) {
   const pre = block.matches("[data-nomi-sem]") ? block : block.querySelector("pre[data-nomi-sem]");
   if (!pre) return null;
   const answer = fetch(ASSET(`sem/${pre.dataset.nomiSem}.json`))
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null);
-  return { source: semRequest(text).source, answer };
+  return { source: semRequest(text).source, answer, image: pre.dataset.nomiImage ?? null };
 }
 
 // --- hover and completion (the language server's answers via the worker) ---
@@ -2755,7 +2769,8 @@ function blockRuns(draws, manual, lesson) {
 // drawOnStage runs code, a block's source, on canvases[0], its picture's
 // (the stage's launch), or with no canvases runs its tests, and answers the
 // runs' ids, its own first. files names a multi-file source's Nomi tabs,
-// as for a run, and paintSem paints the tokens the run answers while
+// as for a run, image the image the build staged for the block's program
+// as written (dispatchDraw), and paintSem paints the tokens the run answers while
 // block.req is the run. The output panel shows the run's status until its
 // first frame, and what the program printed and its tests' report when it
 // ends. Each frame drawn moves the picture's time control (stage.shown).
@@ -2787,7 +2802,7 @@ function blockRuns(draws, manual, lesson) {
 // good() is called once, when the run shows the text good: at its first
 // frame, or at an end with no error. The block formats the text then if
 // the reader has left the editor, as after any other run.
-function drawOnStage(block, stage, out, code, files, canvases, parser, query, paintSem, lesson = null, good = () => {}) {
+function drawOnStage(block, stage, out, code, files, image, canvases, parser, query, paintSem, lesson = null, good = () => {}) {
   const id = ++reqSeq;
   block.req = id;
   out.setNote("");
@@ -2856,12 +2871,12 @@ function drawOnStage(block, stage, out, code, files, canvases, parser, query, pa
     else dispatch(id, code, cbs, files, [], false, "tests");
     return [id];
   }
-  const runs = [{ id, source: code, canvas: canvases[0], cbs, files, goal, later }];
+  const runs = [{ id, source: code, canvas: canvases[0], cbs, files, image, goal, later }];
   if (canvases[1]) {
     const beside = ++reqSeq;
     const ended = () => stage.partner.ended(beside);
     const source = lesson.solution;
-    runs.push({ id: beside, source, canvas: canvases[1], cbs: { onRun: ended, onFail: ended }, files: nomiFilesOf(source) });
+    runs.push({ id: beside, source, canvas: canvases[1], cbs: { onRun: ended, onFail: ended }, files: nomiFilesOf(source), image: lesson.solutionImage });
   }
   dispatchDraw(runs);
   return runs.map((r) => r.id);
@@ -3251,8 +3266,10 @@ function lessonOf(pre) {
     goal,
     later,
     // The solution's code, read before the reader asks to see it replaces
-    // its block (solutionTabs), which the goal's picture runs.
+    // its block (solutionTabs), which the goal's picture runs, and for a
+    // goal that moves the image the build staged for it (prehighlight.mjs).
     solution: solution?.querySelector("pre")?.textContent.replace(/\n+$/, "") ?? "",
+    solutionImage: solution?.querySelector("pre")?.dataset.nomiImage ?? null,
     mode: draws ? "tests" : "",
     // attach puts the lesson's bar in widget, under its output panel, out.
     // word is the word on the button that runs a goal lesson's picture
@@ -3656,7 +3673,7 @@ async function enhanceBlock(pre) {
   };
   const drawRun = (canvases) => {
     const { code, captures } = block;
-    return drawOnStage(block, stage, out, code, undefined, canvases, parser, query, (sem, frame) => {
+    return drawOnStage(block, stage, out, code, undefined, built?.image, canvases, parser, query, (sem, frame) => {
       layer.draw(captures, sem, code, frame);
     }, lesson, () => {
       cleanFormatSource = code;
@@ -4330,7 +4347,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const drawRun = (canvases) => {
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
     const snapshots = nomiPanes.map((p) => ({ p, body: p.ta.value }));
-    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), canvases, parser, query, (sem, frame) =>
+    return drawOnStage(block, stage, out, stitchSource(), nomiPanes.map((p) => p.file.name), built?.image, canvases, parser, query, (sem, frame) =>
       paintTabs(painted, sem, frame),
     lesson, () => {
       cleanFormatSnapshots = snapshots;

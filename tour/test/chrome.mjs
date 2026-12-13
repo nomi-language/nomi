@@ -51,14 +51,14 @@ export function findChrome() {
 const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".scm": "text/plain", ".css": "text/css" };
 
 // serve answers page at / and the client's files under /nomi/, and files,
-// text by path (/nomi/sem/<hash>.json), at theirs. The server's requests
-// are the paths it was asked for, in order.
+// contents by path (/nomi/sem/<hash>.json), at theirs. The server's
+// requests are the paths it was asked for, in order.
 export function serve(page, files = {}) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, "http://localhost").pathname;
     server.requests.push(path);
     if (Object.hasOwn(files, path)) {
-      res.writeHead(200, { "content-type": "application/json" });
+      res.writeHead(200, { "content-type": path.endsWith(".json") ? "application/json" : "application/octet-stream" });
       res.end(files[path]);
       return;
     }

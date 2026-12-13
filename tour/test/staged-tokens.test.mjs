@@ -51,8 +51,8 @@ test("a block shows the analyzer's colors from the staged answer, and loads the 
   const processHtml = await prehighlighter();
   const staged = {};
   const blocks = [...fence("nomi-run", "", program, "hi"), ...fence("nomi-run", "frame", twoFiles, "hi"), ...fence("nomi-run", "", draws, frame)];
-  const html = processHtml(await built(blocks), (hash, answer) => {
-    staged[`/nomi/sem/${hash}.json`] = answer;
+  const html = processHtml(await built(blocks), (path, contents) => {
+    if (path.startsWith("sem/")) staged[`/nomi/${path}`] = contents;
   });
   assert.equal(Object.keys(staged).length, 3, "each block has its answer staged");
   for (const answer of Object.values(staged)) {
