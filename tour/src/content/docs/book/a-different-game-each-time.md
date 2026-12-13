@@ -52,7 +52,9 @@ fn main()
 end
 ```
 <!-- expect
-pending
+dbg line 11: roll = 4
+dbg line 12: again = 4
+dbg line 13: later = 1
 -->
 
 `roll` and `again` are the same number. They come from the same die and

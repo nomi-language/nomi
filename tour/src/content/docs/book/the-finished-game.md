@@ -2898,12 +2898,14 @@ range 110
 <!-- expect
 ok a new game waits at the start screen
 ok Enter at the start screen begins wave 1 with every heart
+ok wave 1 drawn again, from the seed the game kept, comes in at new places
 ok without Enter the start screen stays
 ok Enter at game over starts a new game at wave 1
 ok a tap anywhere starts the game, at the start screen and at game over
 ok a tap on a card buys that card, as its key does
 ok a tap between the cards buys nothing and stays in the shop
 ok a tap on the Next wave button starts the next wave
+ok a new game comes in at new places, from where the last game's seed ended
 ok key 1 picks the first card, key 2 the second and key 3 the third
 ok a press is a tap where the pointer is, on its first tick only
 ok a held pointer is a place to swim toward, and one let go is none
@@ -2960,6 +2962,9 @@ ok buying takes the price, marks the offer sold and changes the narwhal
 ok the shop says how much more is needed
 ok there is no fourth offer
 ok a place on a card is that card's slot, and one between cards is none
+ok the shop offers three different items
+ok the same seed gives the same shop
+ok two seeds can give different shops
 ok a shot touches an enemy closer than its size and 8, and not at it
 ok a fight's fanfare began when the fight did
 ok after its first 30 ticks, a fight with nothing happening is silent
@@ -2970,10 +2975,14 @@ ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
-ok newcomers take turns at the top, right, bottom and left edges
-ok every arriving enemy starts outside the arena
+ok newcomers come in at the top, right, bottom and left edges
+ok every arriving enemy starts on an edge, just outside the arena
+ok the same seed gives the same wave
+ok two seeds give different places
+ok every newcomer of a wave has a place, and none is left over
+ok the seed changes where newcomers come in, and not when or which kind
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 77 passed, 0 failed
+test result: ok. 86 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
