@@ -77,7 +77,21 @@ fn scene(dot: Dot) -> Picture
 end
 ```
 <!-- expect
-pending
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 20.0, fill: Some(Paint{red: 128, green: 128, blue: 128}), outline: None}
+Restore
+reads input
 -->
 
 - `step` reads the pointer from `input` each tick, the way Tusk reads

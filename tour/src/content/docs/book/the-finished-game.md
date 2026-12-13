@@ -2711,7 +2711,13 @@ ok a new game waits at the start screen
 ok Enter at the start screen begins wave 1 with every heart
 ok without Enter the start screen stays
 ok Enter at game over starts a new game at wave 1
+ok a tap anywhere starts the game, at the start screen and at game over
+ok a tap on a card buys that card, as its key does
+ok a tap between the cards buys nothing and stays in the shop
+ok a tap on the Next wave button starts the next wave
 ok key 1 picks the first card, key 2 the second and key 3 the third
+ok a press is a tap where the pointer is, on its first tick only
+ok a held pointer is a place to swim toward, and one let go is none
 ok a shark takes three hits to beat
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
@@ -2737,7 +2743,11 @@ ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
+ok a held pointer pulls the narwhal toward it
+ok the narwhal comes to rest at the pointer
+ok a held key beats the pointer
 ok between keeps a number inside its limits
+ok a place is inside a rectangle, on its edge too, and not outside it
 ok toward moves no farther than the pace, and stops on arrival
 ok an eased drift goes a share of the way
 ok the swing starts at -10, reaches 10 halfway round and comes back
@@ -2756,6 +2766,7 @@ ok prices rise by a quarter each wave
 ok buying takes the price, marks the offer sold and changes the narwhal
 ok the shop says how much more is needed
 ok there is no fourth offer
+ok a place on a card is that card's slot, and one between cards is none
 ok a shot touches an enemy closer than its size and 8, and not at it
 ok a fight's fanfare began when the fight did
 ok after its first 30 ticks, a fight with nothing happening is silent
@@ -2769,7 +2780,7 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 62 passed, 0 failed
+test result: ok. 73 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -2793,7 +2804,7 @@ Save
 Move{x: 0.0, y: -50.0}
 Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
-Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Press Enter or tap to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -2817,7 +2828,7 @@ Save
 Move{x: 0.0, y: -50.0}
 Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
-Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+Text{words: "Press Enter or tap to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 reads input
 -->
 
