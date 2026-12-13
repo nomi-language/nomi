@@ -306,7 +306,10 @@ func (o *stdObjects) decodedModules(mods map[string]*ir.Module, pkgOf map[string
 func (x *stdlibIndex) linkedShared(have map[string]*ir.Module, imports []string, from ...[]*ir.Module) []*ir.Module {
 	pkgs := make([]string, 0, len(have))
 	if o := x.objects; o != nil && x.lib != nil {
-		in := map[string]bool{}
+		// closed holds each module whose imports at any depth are queued
+		// already: those a module imports are a part of its own, so a
+		// module the closure of another queued needs no closure read.
+		in, closed := map[string]bool{}, map[string]bool{}
 		queue := append(std.BaseModules(), imports...)
 		queue = append(queue, o.definers(from)...)
 		for len(queue) > 0 {
@@ -316,7 +319,13 @@ func (x *stdlibIndex) linkedShared(have map[string]*ir.Module, imports []string,
 				continue
 			}
 			in[name] = true
-			queue = append(queue, x.lib.ModuleImports(name)...)
+			if !closed[name] {
+				deep := x.lib.ModuleImports(name)
+				for _, d := range deep {
+					closed[d] = true
+				}
+				queue = append(queue, deep...)
+			}
 			if rec := o.byName[name]; rec != nil {
 				for _, d := range rec.deps {
 					queue = append(queue, o.recs[d].name)
