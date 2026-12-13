@@ -474,8 +474,7 @@ Restore
 
 In the game, the top left corner says which wave of enemies you are on.
 The sand dollar has its five dots now. Add the text `Wave 1` to this
-screen: cream, which is `.Rgb((240, 225, 190))`, at a scale of 150%, and
-moved to -130, 120.
+screen: filled with `.White`, at a scale of 150%, and moved to -130, 120.
 
 ```nomi-run lesson frame
 import
@@ -617,7 +616,7 @@ fn main()
         |> picture.move(-9, -47),
 
         picture.text("Wave 1")
-        |> picture.fill(.Rgb((240, 225, 190)))
+        |> picture.fill(.White)
         |> picture.scale(150%)
         |> picture.move(-130, 120),
     ]
@@ -668,7 +667,7 @@ Save
 Move{x: -130.0, y: 120.0}
 Save
 Scale{wide: 1.5, tall: 1.5}
-Text{words: "Wave 1", fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Text{words: "Wave 1", fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 Restore
 Restore
 -->
