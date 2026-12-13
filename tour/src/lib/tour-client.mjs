@@ -2,7 +2,8 @@
 // (Astro's syntax highlighting is off) and turns each into a live, editable,
 // run-on-type example using the same analyzer and grammar as Zed:
 //   syntax     web-tree-sitter (grammar + queries/highlights.scm) on this thread
-//   semantics  the analyzer's tokens, from the Nomi wasm (async overlay)
+//   semantics  the analyzer's tokens: the answer the build staged for a block
+//              as written (requestSem), else from the Nomi wasm (async overlay)
 //   run        debounced, in a Web Worker so a runaway program can't freeze the page.
 //              A block shows its recorded output (its expect block, which the
 //              build carries) until the reader edits it, and runs only then; a
@@ -21,8 +22,10 @@
 //              (cmd/nomi-docgen's promptClassifier).
 // A block of several files arrives as its editor's first view, built by
 // rehype-shiki.mjs (staticView), which the editor replaces whole.
-// Served statically from /nomi/ (no bundling); web-tree-sitter + the wasm load
-// lazily when the first example scrolls into view.
+// Served statically from /nomi/ (no bundling); web-tree-sitter loads lazily
+// when the first example scrolls into view, and the Nomi wasm when the reader
+// first edits, runs, checks, hovers or completes (or a block that runs on
+// view scrolls in).
 import {
   DEFAULT_STAGE,
   GOAL_LABEL,
@@ -40,9 +43,11 @@ import {
   isSetupFile,
   render,
   renderData,
+  semRequest,
   splitFiles,
   stageOf,
   stagePoint,
+  stitchFiles,
   usesTree,
 } from "./highlight.mjs";
 import { FADE_SECONDS, playSound } from "./sound.mjs";
@@ -400,9 +405,13 @@ function requestFormat(source, cb, op = "format") {
   postFormat(id, { cb, msg: { id, op, source } });
 }
 
-// requestSem asks for a source's semantic tokens and frame lines without
+// requestSem answers a source's semantic tokens and frame lines without
 // running it (a block before its first run), which cb hears as (tokens,
 // frame); files names a multi-file source's Nomi tabs, as for a run.
+// built is the answer the build staged for the block (builtSem), or null.
+// While source is the text the page was built with, the answer is the
+// staged one and the compiler is not loaded; once the reader has changed
+// it, or when the page has none or it does not load, the worker answers.
 let semSeq = 0;
 function postSem(id, f) {
   ensureWorker();
@@ -410,10 +419,31 @@ function postSem(id, f) {
   worker.postMessage(f.msg);
 }
 
-function requestSem(source, files, cb) {
-  const id = "s" + ++semSeq;
-  const msg = files ? { id, op: "sem", source, files } : { id, op: "sem", source };
-  postSem(id, { cb, msg });
+function requestSem(source, files, cb, built = null) {
+  const ask = () => {
+    const id = "s" + ++semSeq;
+    const msg = files ? { id, op: "sem", source, files } : { id, op: "sem", source };
+    postSem(id, { cb, msg });
+  };
+  if (built?.source !== source) return ask();
+  built.answer.then((a) => (a ? cb(a.tokens ?? (files ? {} : []), a.frame ?? (files ? {} : null)) : ask()));
+}
+
+// builtSem is the analyzer's answer the build staged for a ```nomi-run
+// block as the page holds it (prehighlight.mjs, which names its file in
+// data-nomi-sem on the block's <pre>, the <pre> in its static view for a
+// block of several files), for requestSem: { source, answer }, source the
+// text the block's editor asks about before the reader edits it
+// (semRequest of text, the block's text) and answer a promise of the
+// file's { tokens, frame }, null when it does not load. null for a page
+// that names none (the dev server).
+function builtSem(block, text) {
+  const pre = block.matches("[data-nomi-sem]") ? block : block.querySelector("pre[data-nomi-sem]");
+  if (!pre) return null;
+  const answer = fetch(ASSET(`sem/${pre.dataset.nomiSem}.json`))
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  return { source: semRequest(text).source, answer };
 }
 
 // --- hover and completion (the language server's answers via the worker) ---
@@ -1364,13 +1394,6 @@ function splitPanes(widget, main, bar, editors, panes, first) {
     },
     render,
   });
-}
-
-// Stitch a per-tab file list back into the source string the wasm
-// runtime expects, with the FILE markers virtualproject reads: a base64
-// file's marker says so.
-function stitchFiles(files) {
-  return files.map((f) => `// FILE: ${f.name}${f.base64 ? " (base64)" : ""}\n${f.body}`).join("\n\n");
 }
 
 // SINGLE_FILE is the file a single-file block is, as its bar and the wasm
@@ -3394,17 +3417,16 @@ function lessonOf(pre) {
 // lines cmd/nomi-wasm answers with the tokens (frame, null for code that
 // does not parse): the last answer's lines, carried onto the code as it is
 // now (carryLines), so a paint between answers, or of code that does not
-// parse, mutes the lines it knew. seed is an answer the build baked into
-// the page ({ code, lines }), or null. The line the cursor is on is never
+// parse, mutes the lines it knew. The line the cursor is on is never
 // muted, and the layer is drawn again when the cursor changes line. An
 // answer for code the textarea no longer holds, which arrives after the
 // reader typed on, is not drawn. A draw with sem null is a paint between
 // answers: it shows the last answer's tokens carried onto the code as it
 // is now (carryTokens), so typing does not strip the analyzer's colors
 // until the next answer.
-function editorLayer(hl, ta, framed, seed = null) {
+function editorLayer(hl, ta, framed) {
   let drawn = null;
-  let known = framed ? seed : null;
+  let known = null;
   let answered = null;
   let cursor = 0;
   const cursorLine = () => (document.activeElement === ta ? lineAt(ta.value, ta.selectionStart) : 0);
@@ -3458,20 +3480,6 @@ function carryLines(from, to, lines) {
   return lines.flatMap((l) => (l <= head ? [l] : l > a.length - tail ? [l + b.length - a.length] : []));
 }
 
-// frameSeed is the frame lines the build baked into a ```nomi-run frame
-// block's page for its code (prehighlight.mjs, data-nomi-frame-lines, on
-// the block's <pre>, which a block of several files holds in its static
-// view): an array for a block of one file, an object by file name for one
-// of several, or null when the page has none.
-function frameSeed(block) {
-  const baked = block.matches("[data-nomi-frame-lines]") ? block : block.querySelector("pre[data-nomi-frame-lines]");
-  try {
-    return baked ? JSON.parse(baked.dataset.nomiFrameLines) : null;
-  } catch {
-    return null;
-  }
-}
-
 // enhance turns a runnable block, its <pre> or its static view, into its
 // widget, once: it answers the one enhancement's promise, which settles
 // once the widget has taken the block's place.
@@ -3492,9 +3500,12 @@ function enhance(pre) {
 async function enhanceBlock(pre) {
   const lesson = pre.dataset.nomiLesson === "1" ? lessonOf(pre) : null;
 
-  const { parser, query, marked, DOMPurify } = await syntax();
   const codeEl = pre.querySelector("code");
   const source = codeEl.textContent.replace(/\n+$/, "");
+  // The analyzer's answer the build staged, settled before the editor's
+  // first paint, so its colors and muted frame come with it.
+  const built = builtSem(pre, source);
+  const [{ parser, query, marked, DOMPurify }] = await Promise.all([syntax(), built?.answer]);
   const isStdlibTest = codeEl.classList.contains("language-nomi-test");
   const stdlibModule = pre.dataset.nomiStdlibModule || "";
   const stdlibContext = pre.dataset.nomiStdlibContext || "";
@@ -3527,7 +3538,7 @@ async function enhanceBlock(pre) {
       .split(" ")
       .filter(Boolean)
       .map((w) => ({ module: w.slice(0, w.indexOf("/")), name: w.slice(w.indexOf("/") + 1) }));
-    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson, framed);
+    return enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools, predict, frame, lesson, framed, built);
   }
   const runs = blockRuns(draws, manual, lesson);
 
@@ -3566,8 +3577,7 @@ async function enhanceBlock(pre) {
   ta.dataset.file = SINGLE_FILE;
 
   const block = { hl, ta, out, captures: null, code: "", req: 0 };
-  const seed = frameSeed(pre);
-  const layer = editorLayer(hl, ta, framed, Array.isArray(seed) ? { code: source, lines: seed } : null);
+  const layer = editorLayer(hl, ta, framed);
 
   const paint = () => {
     block.code = ta.value;
@@ -3660,7 +3670,7 @@ async function enhanceBlock(pre) {
     const { code, captures } = block;
     requestSem(code, null, (sem, frame) => {
       if (sem && ta.value === code) layer.draw(captures, sem, code, frame);
-    });
+    }, built);
   };
   let debounce;
   ta.addEventListener("input", () => {
@@ -3720,7 +3730,7 @@ async function enhanceBlock(pre) {
   const { code, captures } = block;
   requestSem(code, null, (sem, frame) => {
     if (block.req === id && sem) layer.draw(captures, sem, code, frame);
-  });
+  }, built);
 }
 
 // textGrid is the monospace grid an editor's textarea lays its text on: a
@@ -4169,7 +4179,7 @@ function attachCompletion(ta, marked, DOMPurify, capturesOf, ask) {
 // (lesson, lessonOf's, or null) is wired as a single-file one is. In a
 // ```nomi-run frame block (framed) each Nomi tab mutes its frame
 // (editorLayer).
-async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null, framed = false) {
+async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, expectError, manual, recorded, readOnlyGlobs, tools = [], predict = false, frame = null, lesson = null, framed = false, built = null) {
   const draws = frame !== null;
   const runs = blockRuns(draws, manual, lesson);
   const tree = usesTree(files);
@@ -4190,7 +4200,6 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
 
   // The block opens on the file its static view shows (firstFile).
   const first = firstFile(files);
-  const seed = frameSeed(pre);
 
   const panes = files.map((file, i) => {
     const lang = fileLanguage(file.name);
@@ -4219,8 +4228,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
       pane.classList.add("is-readonly");
     }
 
-    const lines = seed?.[file.name];
-    const layer = lang === "nomi" ? editorLayer(hl, ta, framed, Array.isArray(lines) ? { code: ta.value, lines } : null) : null;
+    const layer = lang === "nomi" ? editorLayer(hl, ta, framed) : null;
     return { file, lang, readOnly, pane, hl, ta, layer, captures: null, code: ta.value };
   });
 
@@ -4309,7 +4317,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
     const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
     requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem, frame) => {
       if (sem) paintTabs(painted, sem, frame);
-    });
+    }, built);
   };
   // After a format the code runs again, so that its output names the new
   // lines, except a block its picture's Run runs (blockRuns): formatting
@@ -4445,7 +4453,7 @@ async function enhanceMultiFile(pre, files, parser, query, marked, DOMPurify, ex
   const painted = nomiPanes.map((p) => ({ p, code: p.code, captures: p.captures }));
   requestSem(stitchSource(), nomiPanes.map((p) => p.file.name), (sem, frame) => {
     if (block.req === id && sem) paintTabs(painted, sem, frame);
-  });
+  }, built);
 }
 
 // showOutput writes a run's output and error into the output panel, and its
