@@ -11,7 +11,10 @@ rectangles.
 
 A **program** is text that tells a computer what to do. Below is one. The
 white box under it is the **canvas**, and the circle on it is what this
-program draws: a sand dollar, black for now.
+program draws: a sand dollar, black for now. It is the first piece of
+Tusk, the game this book builds, and it does not look like much yet. It
+gets its color in chapter 2, and from chapter 16 a narwhal swims around
+collecting sand dollars.
 
 Find the `60` in the program and change it to `120`. Then press **Run**,
 just above the canvas, and watch the sand dollar. Change it again, to `20`,
@@ -41,10 +44,8 @@ A number like `60` or `120` is called a **value**: a piece of information
 the program works with. This one says how far the sand dollar reaches from
 its center to its edge.
 
-In this chapter you only change numbers.
-[Chapter 2](/book/color-and-place/) explains the rest of the program. The
-gray lines are in every program in this book, and you can ignore them for
-now.
+[Chapter 2](/book/color-and-place/) explains the rest of the program.
+Ignore the gray lines for now.
 
 ## Change it
 
@@ -99,9 +100,8 @@ The first one is the width.
 
 ## Your turn
 
-Now you finish two programs yourself. Each one has a goal picture. Change
-the program until your picture matches it. Press **Run**, and the page shows
-your picture and tells you whether it matches the goal.
+Each of the next two programs has a goal picture. Change the program and
+press **Run**, and the page tells you whether your picture matches the goal.
 
 ### A bigger sand dollar
 
@@ -201,5 +201,4 @@ Rectangle{width: 80.0, height: 160.0, fill: Some(Paint{red: 0, green: 0, blue: 0
 
 Next: [Color and place](/book/color-and-place/), where you find out what
 the rest of the program says, and the sand dollar gets its sandy color and
-its place on the canvas. By the end of the book, a narwhal swims
-around collecting them.
+its place on the canvas.
