@@ -2517,6 +2517,10 @@ speed 1.5
 range 110
 ```
 <!-- expect
+ok a new game waits at the start screen
+ok Enter at the start screen begins wave 1 with every heart
+ok without Enter the start screen stays
+ok Enter at game over starts a new game at wave 1
 ok key 1 picks the first card, key 2 the second and key 3 the third
 ok a shark takes three hits to beat
 ok a crab touches the narwhal closer than 19, and not at 19
@@ -2575,314 +2579,55 @@ ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 58 passed, 0 failed
+test result: ok. 62 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: -130.0, y: 70.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
 Save
-Turn{degrees: 0.0}
-Save
-Scale{wide: 1.0, tall: 1.0}
-Save
-Move{x: -22.0, y: 0.6159169550173011}
-Save
-Turn{degrees: -17.67766952966369}
-Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
-Restore
+Move{x: 150.0, y: 30.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
 Save
-Move{x: 8.0, y: 1.0}
-Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
-Save
-Move{x: 3.3, y: -1.2}
-Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 7.3, y: -1.0}
-Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Move{x: 0.0, y: -50.0}
+Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
-Save
-Move{x: 11.3, y: -0.75}
-Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
-Restore
-Save
-Move{x: 15.3, y: -0.5}
-Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
-Restore
-Save
-Move{x: 19.3, y: -0.25}
-Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
-Restore
-Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Save
-Move{x: -2.0, y: -6.2923875432525955}
-Save
-Turn{degrees: 5.0}
-Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
-Restore
-Restore
-Save
-Move{x: 5.0, y: 3.0}
-Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
-Restore
-Restore
-Restore
-Restore
-Save
-Move{x: -182.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -168.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -154.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -140.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -126.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 150.2, y: 136.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
-Restore
-Save
-Move{x: 170.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Save
-Opacity{amount: 0.19999999999999996}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Save
-Move{x: -0.0, y: 0.0}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
-Restore
-Restore
+Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 later frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
 Save
-Move{x: 0.0, y: 0.0}
-Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 110.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
 Restore
 Save
-Opacity{amount: 0.050000000000000044}
-Circle{radius: 25.0, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Move{x: -130.0, y: 70.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
 Save
-Turn{degrees: 0.0}
-Save
-Scale{wide: 1.0, tall: 1.0}
-Save
-Move{x: -22.0, y: 0.6159169550173011}
-Save
-Turn{degrees: -17.67766952966369}
-Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
-Restore
+Move{x: 150.0, y: 30.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
 Restore
 Save
-Move{x: 8.0, y: 1.0}
-Polygon{points: [(0.0, 1.5), (25.0, 0.0), (0.0, -1.5)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
-Save
-Move{x: 3.3, y: -1.2}
-Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
 Save
-Move{x: 7.3, y: -1.0}
-Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Move{x: 0.0, y: -50.0}
+Circle{radius: 18.0, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
 Restore
-Save
-Move{x: 11.3, y: -0.75}
-Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
-Restore
-Save
-Move{x: 15.3, y: -0.5}
-Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
-Restore
-Save
-Move{x: 19.3, y: -0.25}
-Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
-Restore
-Restore
-Curve{points: [(11.0, 0.0), (8.0, 6.484429065743945), (1.0, 9.326989619377162), (-8.0, 7.875432525951557), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-8.0, -7.624567474048443), (1.0, -9.173010380622838), (8.0, -6.515570934256055)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
-Save
-Move{x: -2.0, y: -6.2923875432525955}
-Save
-Turn{degrees: 5.0}
-Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
-Restore
-Restore
-Save
-Move{x: 5.0, y: 3.0}
-Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
-Restore
-Restore
-Restore
-Restore
-Save
-Move{x: -182.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -168.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -154.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -140.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: -126.0, y: 136.0}
-Save
-Move{x: -2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 2.8, y: 1.6}
-Circle{radius: 3.2, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Polygon{points: [(-5.7, 0.2), (5.7, 0.2), (0.0, -6.5)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
-Restore
-Save
-Move{x: 0.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "Wave 1", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 150.2, y: 136.0}
-Circle{radius: 5.0, fill: Some(Paint{red: 255, green: 200, blue: 60}), outline: Some(Outline{color: Paint{red: 200, green: 140, blue: 20}, thickness: 1.0})}
-Restore
-Save
-Move{x: 170.0, y: 136.0}
-Save
-Scale{wide: 0.45, tall: 0.45}
-Text{words: "0.00", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Restore
-Save
-Move{x: 0.0, y: 125.0}
-Save
-Opacity{amount: 0.19999999999999996}
-Rectangle{width: 70.0, height: 4.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-Restore
-Save
-Move{x: -1.1666666666666665, y: 0.0}
-Rectangle{width: 67.66666666666667, height: 4.0, fill: Some(Paint{red: 120, green: 200, blue: 255}), outline: None}
-Restore
-Restore
-sounds:
-tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.25, source: "triangle", hertz: 440.0, slide_to: None, volume: 0.08, gains: [[(0.0, 1.0), (0.0, 1.0), (0.25, 0.0)]]}, Voice{start: 0.0, length: 0.5, source: "sine", hertz: 110.0, slide_to: None, volume: 0.12, gains: [[(0.0, 1.0), (0.0, 1.0), (0.5, 0.0)]]}, Voice{start: 0.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(0.25, 1.0), (0.25, 1.0), (0.5, 0.0)]]}, Voice{start: 0.5, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(0.5, 1.0), (0.5, 1.0), (0.75, 0.0)]]}, Voice{start: 0.5, length: 0.5, source: "sine", hertz: 110.0, slide_to: None, volume: 0.12, gains: [[(0.5, 1.0), (0.5, 1.0), (1.0, 0.0)]]}, Voice{start: 0.75, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(0.75, 1.0), (0.75, 1.0), (1.0, 0.0)]]}, Voice{start: 1.0, length: 0.25, source: "triangle", hertz: 587.3295358348151, slide_to: None, volume: 0.08, gains: [[(1.0, 1.0), (1.0, 1.0), (1.25, 0.0)]]}, Voice{start: 1.0, length: 0.5, source: "sine", hertz: 97.99885899543732, slide_to: None, volume: 0.12, gains: [[(1.0, 1.0), (1.0, 1.0), (1.5, 0.0)]]}, Voice{start: 1.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(1.25, 1.0), (1.25, 1.0), (1.5, 0.0)]]}, Voice{start: 1.5, length: 0.25, source: "triangle", hertz: 493.8833012561241, slide_to: None, volume: 0.08, gains: [[(1.5, 1.0), (1.5, 1.0), (1.75, 0.0)]]}, Voice{start: 1.5, length: 0.5, source: "sine", hertz: 97.99885899543732, slide_to: None, volume: 0.12, gains: [[(1.5, 1.0), (1.5, 1.0), (2.0, 0.0)]]}, Voice{start: 1.75, length: 0.25, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.08, gains: [[(1.75, 1.0), (1.75, 1.0), (2.0, 0.0)]]}, Voice{start: 2.0, length: 0.25, source: "triangle", hertz: 440.0, slide_to: None, volume: 0.08, gains: [[(2.0, 1.0), (2.0, 1.0), (2.25, 0.0)]]}, Voice{start: 2.0, length: 0.5, source: "sine", hertz: 87.30705785825097, slide_to: None, volume: 0.12, gains: [[(2.0, 1.0), (2.0, 1.0), (2.5, 0.0)]]}, Voice{start: 2.25, length: 0.25, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.08, gains: [[(2.25, 1.0), (2.25, 1.0), (2.5, 0.0)]]}, Voice{start: 2.5, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(2.5, 1.0), (2.5, 1.0), (2.75, 0.0)]]}, Voice{start: 2.5, length: 0.5, source: "sine", hertz: 87.30705785825097, slide_to: None, volume: 0.12, gains: [[(2.5, 1.0), (2.5, 1.0), (3.0, 0.0)]]}, Voice{start: 2.75, length: 0.25, source: "triangle", hertz: 880.0, slide_to: None, volume: 0.08, gains: [[(2.75, 1.0), (2.75, 1.0), (3.0, 0.0)]]}, Voice{start: 3.0, length: 0.25, source: "triangle", hertz: 783.9908719634985, slide_to: None, volume: 0.08, gains: [[(3.0, 1.0), (3.0, 1.0), (3.25, 0.0)]]}, Voice{start: 3.0, length: 0.5, source: "sine", hertz: 82.40688922821748, slide_to: None, volume: 0.12, gains: [[(3.0, 1.0), (3.0, 1.0), (3.5, 0.0)]]}, Voice{start: 3.25, length: 0.25, source: "triangle", hertz: 659.2551138257398, slide_to: None, volume: 0.08, gains: [[(3.25, 1.0), (3.25, 1.0), (3.5, 0.0)]]}, Voice{start: 3.5, length: 0.25, source: "triangle", hertz: 587.3295358348151, slide_to: None, volume: 0.08, gains: [[(3.5, 1.0), (3.5, 1.0), (3.75, 0.0)]]}, Voice{start: 3.5, length: 0.5, source: "sine", hertz: 82.40688922821748, slide_to: None, volume: 0.12, gains: [[(3.5, 1.0), (3.5, 1.0), (4.0, 0.0)]]}, Voice{start: 3.75, length: 0.25, source: "triangle", hertz: 493.8833012561241, slide_to: None, volume: 0.08, gains: [[(3.75, 1.0), (3.75, 1.0), (4.0, 0.0)]]}]}
-tick 0: Playing{began: 0, voices: [Voice{start: 0.0, length: 0.11, source: "triangle", hertz: 261.6255653005986, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.11, length: 0.11, source: "triangle", hertz: 391.99543598174927, slide_to: None, volume: 0.35, gains: []}, Voice{start: 0.22, length: 0.22, source: "triangle", hertz: 523.2511306011972, slide_to: None, volume: 0.35, gains: [[(0.22, 1.0), (0.29, 1.0), (0.44, 0.0)]]}]}
+Text{words: "Press Enter to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
 reads input
 -->
 
