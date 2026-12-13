@@ -10,8 +10,8 @@ it: the whole game, in the files you built.
 Press **Play**, then press Enter or tap the picture at the start screen.
 Steer with the arrow keys or W, A, S and D, or hold the mouse button or a
 finger down where the narwhal should swim. The narwhal turns its tusk
-toward the nearest enemy and fires on its own once the tusk points at one
-inside its range. Swim over the sand dollars to pick them up. When the clock at the top reaches zero
+toward a near enemy, the one it already points at unless another is much
+nearer, and fires on its own once the tusk points at one inside its range. Swim over the sand dollars to pick them up. When the clock at the top reaches zero
 the shop opens: press 1, 2 or 3 or tap a card to buy, and press Enter or
 tap Next wave to start the next wave. On a phone, one finger plays the
 whole game.
@@ -1209,9 +1209,9 @@ struct Fight
         total(fight.drops)
     end
 
-    // Where the narwhal's tusk points: at the nearest enemy, if there is one.
+    // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.nearest(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -1656,12 +1656,18 @@ struct Narwhal
         end
     end
 
-    fn nearest(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        Iter.min_by(enemies, fn enemy -> Place.distance(enemy.place, narwhal.place))
+    // The enemy the narwhal goes for: a near one, and one its tusk already
+    // points toward. Each degree the tusk would have to turn counts as half a
+    // unit farther away, so the narwhal finishes what it is aiming at unless
+    // another enemy is a good deal nearer.
+    fn chosen(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
+        Iter.min_by(enemies, fn enemy ->
+            Place.distance(enemy.place, narwhal.place) + Narwhal.off(narwhal, enemy.place) * 0.5
+        end)
     end
 
     fn target(narwhal: Narwhal, enemies: List<Enemy>) -> Option<Enemy>
-        case Narwhal.nearest(narwhal, enemies)
+        case Narwhal.chosen(narwhal, enemies)
             Some(enemy) when Place.distance(enemy.place, narwhal.place) < narwhal.range ->
                 Some(enemy)
 
@@ -1679,12 +1685,16 @@ struct Narwhal
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
     end
 
+    // How many degrees the tusk is from pointing at a place.
+    fn off(narwhal: Narwhal, at: Place) -> Float
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+
+        Angle.difference(Pose.aim(narwhal.pose), wanted) |> Angle.as_degrees() |> Float.abs()
+    end
+
     // Whether the tusk points at a place, to within 15 degrees.
     fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
-        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
-        off = Angle.difference(Pose.aim(narwhal.pose), wanted) |> Angle.as_degrees()
-
-        Float.abs(off) <= 15
+        Narwhal.off(narwhal, at) <= 15
     end
 
     // Where a bubble leaves for a place: the tip of the tusk, 33 from the
@@ -1758,6 +1768,37 @@ test "bites take hearts, and none left is the end"
     assert Narwhal.bitten(narwhal, 2).health == 3
     assert not Narwhal.beaten?(narwhal)
     assert Narwhal.beaten?(Narwhal.bitten(narwhal, 5))
+end
+
+test "of two enemies as near, the narwhal goes for the one its tusk points toward"
+    narwhal = Narwhal.new(Settings.built_in())
+    ahead = Enemy.new(Place{x: 60, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 60}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 10 nearer but a quarter turn to the side does not take over"
+    narwhal = Narwhal.new(Settings.built_in())
+    ahead = Enemy.new(Place{x: 80, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 70}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [beside, ahead]) == Some(ahead)
+end
+
+test "an enemy 80 nearer takes over, a quarter turn to the side"
+    narwhal = Narwhal.new(Settings.built_in())
+    ahead = Enemy.new(Place{x: 100, y: 0}, .Crab)
+    beside = Enemy.new(Place{x: 0, y: 20}, .Crab)
+
+    assert Narwhal.chosen(narwhal, [ahead, beside]) == Some(beside)
+end
+
+test "the tusk is 0 degrees off straight ahead and 180 off behind"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Narwhal.off(narwhal, Place{x: 50, y: 0}) == 0
+    assert Narwhal.off(narwhal, Place{x: -50, y: 0}) == 180
 end
 
 test "the narwhal aims with its head, not its body"
