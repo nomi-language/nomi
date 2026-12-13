@@ -15308,53 +15308,9 @@ end
 - Sounds are values, so tests compare them with `==`, and ask
   `sound.length` and `sound.voices` about them.
 
-## What you learned in Part 4
+The game plays by the same rules as before, and now every event sounds,
+with a tune under it all. It still needs a keyboard.
 
-- An `Option` is a value that may be missing: `Some` with the value, or
-  `None` ([chapter 26](/book/maybe-nothing/)).
-- A struct can have an `Option` field, and `Option.map` changes the
-  value inside an `Option` without taking it out
-  ([chapter 27](/book/one-shot-or-none/)).
-- An enum's kinds can carry values, as `Playing` carries a fight
-  ([chapter 28](/book/wave-after-wave/)).
-- A `Result` is `Ok` with a value or `Err` with the reason there is
-  none, and `try` passes a failure up
-  ([chapter 29](/book/it-worked-or-why-not/)).
-- Reading a file can fail, so it gives a `Result`, and each way the file
-  can be wrong gets a name ([chapter 30](/book/a-file-of-settings/)).
-- Tests can come before the code, and the useful ones are chosen: none,
-  one, more than one, and the edges between them
-  ([chapter 31](/book/choosing-tests/)).
-- A **subtype**, such as `PositiveInt`, is a type with a rule, and a
-  value is checked against the rule before it gets the type
-  ([chapter 32](/book/types-that-rule-things-out/)).
-- A bug is found with a method: see it, narrow it down, write a test
-  that fails, fix it, and keep the test
-  ([chapter 33](/book/finding-the-bug/)).
-- A `Decimal` is an exact number for money, and a percent of a price is
-  rounded to whole cents ([chapter 34](/book/money/)).
-- Things that differ only in their numbers are rows of data, so a new
-  one is a new row ([chapter 35](/book/what-you-own/)).
-- Cues and easing make every event show, and change no rule
-  ([chapter 36](/book/making-it-feel-alive/)).
-- A sound is a value, and each tick the game lists what is sounding
-  (this chapter).
-
-With them the narwhal fights back. It fires bubbles at the nearest
-enemy, waves come one after another with a shop between them, its numbers
-come from a file you can edit, every hit, pop and turn shows and sounds,
-and a tune plays under it all.
-
-## Where to go from here
-
-This is the end of the book. You started with one circle and finished
-with a game of eighteen Nomi files and a file of settings, which you
-wrote, tested and fixed. The whole of it is on the next page,
-[The finished game](/book/the-finished-game/), to play and to read, with
-changes to try.
-
-The Language Tour covers every idea in this book in full, and many the
-book left out. Start with
-[Pattern Matching, Option & Result](/pattern-matching/),
-[Validated Types & Subtypes](/validated-types-and-subtypes/) and
-[Testing](/testing/).
+Next: [A pointer, and a finger](/book/a-pointer-and-a-finger/): tap to
+start, tap a card to buy it, and hold the pointer to swim, with a mouse
+or one finger on a phone.
