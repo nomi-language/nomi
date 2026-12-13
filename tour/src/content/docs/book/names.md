@@ -135,20 +135,12 @@ followed.
 
 ### A name keeps its type
 
-Why `12.0`, when the shell's size is written `18`?
-[Chapter 4](/book/words/#two-types-of-number) named two types of number: a Float, written with a decimal point, and an Int, a
-whole number. They are the two this book uses. Nomi has others.
-
-A picture's sizes and places are Floats, so the full way to write the
-shell is `picture.rectangle(18.0, 10.0)`. The `10` is shorthand: a
-number written straight into a function that needs a Float is read as a
-Float, so `10` means `10.0`. The same goes for a number beside a Float:
-in `reach / 4`, the `4` is read as `4.0`.
-
-A name gets no shorthand. Nomi decides a number's type at the place it is
-written, and nothing on the line `reach = 12` needs a Float. So Nomi
-reads it as it is written, a whole number, and `reach` is an Int, even
-though the next lines use it as a place. Then this rule applies, one of the firmest in Nomi:
+Why `12.0`, when the shell's size is written `18`? The `18` goes straight
+into `picture.rectangle`, which needs a Float, so
+[chapter 4](/book/words/#two-types-of-number)'s shorthand reads it as
+`18.0`. Nothing on the line `reach = 12` needs a Float, so a name written
+`12` is an Int, and a name written `12.0` is a Float. Then this rule
+applies, one of the firmest in Nomi:
 
 **Once a value has a type, it keeps that type.** Nomi never turns an Int
 into a Float for you, or a Float into an Int.
@@ -163,7 +155,8 @@ main.nomi:25:29: argument 2: expected Float, got Int
 ```
 
 There is a line for each claw. `reach` is an Int, and `picture.move`
-needs a Float. The picture coming down the pipe is argument 1. Put the
+needs a Float. An argument is a value a function is given, counted from
+1: the picture coming down the pipeline is argument 1. Put the
 `.0` back. [Chapter 8](/book/time-is-a-number/#a-number-that-counts) shows how to ask for
 a Float from an Int, and says what this strictness is good for.
 
