@@ -4592,7 +4592,8 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        Pose.draw(Pose.fresh())
+        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
+        Pose.draw({..Pose.fresh(), age: 10})
         |> picture.scale(220%)
         |> picture.move(0, -52),
 
@@ -4784,7 +4785,8 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        Pose.draw(Pose.fresh())
+        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
+        Pose.draw({..Pose.fresh(), age: 10})
         |> picture.scale(220%)
         |> picture.move(0, -52),
 
@@ -6304,7 +6306,8 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        Pose.draw(Pose.fresh())
+        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
+        Pose.draw({..Pose.fresh(), age: 10})
         |> picture.scale(220%)
         |> picture.move(0, -52),
 
@@ -7873,7 +7876,8 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        Pose.draw(Pose.fresh())
+        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
+        Pose.draw({..Pose.fresh(), age: 10})
         |> picture.scale(220%)
         |> picture.move(0, -52),
 
@@ -9403,7 +9407,8 @@ fn draw_start() -> Picture
         |> picture.fill(.Rgb((240, 225, 190)))
         |> picture.move(0, 50),
 
-        Pose.draw(Pose.fresh())
+        // Ten ticks old, so its eye is open: a narwhal blinks as it starts.
+        Pose.draw({..Pose.fresh(), age: 10})
         |> picture.scale(220%)
         |> picture.move(0, -52),
 
