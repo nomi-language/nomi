@@ -6,8 +6,9 @@ description: "Learn Programming with Nomi, chapter 32: give a number a subtype t
 In chapter 28, `Wave.arrival` checked that the gap was not 0 before it
 took a remainder, on every tick of every wave. In this chapter the gap
 gets a type that cannot hold 0, a **subtype** of `Int`, so the check
-happens once, where the wave is made. The shop changes too: its cards
-move one place along after each wave.
+happens once, where the wave is made. This chapter is mostly about the
+language: the only change a player sees is that the shop's cards move
+one place along after each wave.
 
 Start with the game you finished in chapter 31. Press **Play**, click the
 picture and play through the first wave. The shop's first card is the
@@ -2163,7 +2164,7 @@ reads input
 
 ## A check on every tick
 
-### What the compiler said
+### What Nomi said
 
 In `waves.nomi`, find `Wave.arrival`. Chapter 28 started it with these
 lines:
@@ -2182,12 +2183,11 @@ Nomi will not run a program that might try. The help offers two ways
 out: "check it first (`if gap == 0 then ...`) or take a NonZeroInt".
 Chapter 28 took the first. Put the check back.
 
-The check works, but look at where it is. The gap is decided once, when
-`Wave.at` makes the wave. The check runs on every tick, sixty times a
-second, and asks the same question each time. `newcomer` asks it again
-about `sharks`, with `every != 0`. And if a mistake in `Wave.at` ever made
-a gap of 0, the check would hide it: no enemy would come, and nothing
-would say why.
+The check works, but the gap is decided once, when `Wave.at` makes the
+wave, and the check asks about it sixty times a second. `newcomer` asks
+the same about `sharks`, with `every != 0`. And if a mistake in
+`Wave.at` ever made a gap of 0, the check would hide it: no enemy would
+come, and nothing would say why.
 
 ### Numbers with a rule
 
@@ -2200,13 +2200,13 @@ whole numbers:
 
 Each is a **subtype** of `Int`: a type whose values are some of `Int`'s
 values, the ones that keep a rule. The rule of `PositiveInt` is that the
-number is more than 0.
+number is more than 0. Chapter 30's settings file checks its hearts by
+the same rule, by hand.
 
-A `PositiveInt` is an `Int`. Wherever an `Int` fits, a `PositiveInt` fits
-too, so you add, compare and print it as before. It does not go the
-other way: an `Int` might be 0 or below, so it does not fit where a
-`PositiveInt` is needed. `Int.remainder` and `/` need a `NonZeroInt`, and
-a `PositiveInt` is one, since no number from 1 up is 0.
+A `PositiveInt` is an `Int`, so you add, compare and print it as before.
+It does not go the other way: an `Int` might be 0 or below, so it does
+not fit where a `PositiveInt` is needed. `Int.remainder` and `/` need a
+`NonZeroInt`, and a `PositiveInt` is one.
 
 ### The gap
 
@@ -2218,11 +2218,10 @@ an `Int`.
 
 ### Checking a number once
 
-`gap_at` works its number out while the program runs, from a `Float`.
-Nomi cannot know before then what the number will be.
-`PositiveInt.option_from` checks it: `PositiveInt.option_from(54)` is
-`Some(54)`, a `PositiveInt`, and `PositiveInt.option_from(0)` is `None`.
-Change `gap_at` to this:
+`gap_at` works its number out while the program runs, so Nomi cannot
+know it before then. `PositiveInt.option_from` checks it:
+`PositiveInt.option_from(54)` is `Some(54)`, a `PositiveInt`, and
+`PositiveInt.option_from(0)` is `None`. Change `gap_at` to this:
 
 ```nomi
     fn gap_at(number: Int) -> PositiveInt
@@ -2235,7 +2234,6 @@ Change `gap_at` to this:
     end
 ```
 
-- `Float.to_int` hands back an `Option<Int>`, as before.
 - `Option.flat_map` is like `Option.map`, for a function that hands back
   an `Option` itself, as `option_from` does. `Option.map` would make an
   `Option` inside an `Option`. `flat_map` hands back one: `Some` when
@@ -2253,9 +2251,8 @@ lines to these:
             Some(Wave.newcomer(wave, age / wave.gap))
 ```
 
-There is no `gap != 0`. A wave's gap cannot be 0, so `Int.remainder` and
-`/` take `wave.gap` as it is. The check happens once, in `gap_at`, when
-the wave is made.
+A wave's gap cannot be 0, so `Int.remainder` and `/` take `wave.gap` as
+it is. The check happens once, in `gap_at`, when the wave is made.
 
 Add a test for the rule at the end of `waves.nomi`:
 
@@ -2265,12 +2262,9 @@ test "every wave's gap is at least 1, over the first 50 waves"
 end
 ```
 
-The type says more than the test does. `gap_at` hands back a
-`PositiveInt`, so no wave, the 50th or the millionth, can have a gap of
-0, and the test cannot fail while that is so. The test looks at the
-first 50 waves only. What it adds is the rule written out where a reader
-sees it, and a check that stays if the gap ever goes back to being an
-`Int`.
+The type already says this for every wave, so this test cannot fail
+while `gap_at` hands back a `PositiveInt`. It writes the rule out where a
+reader sees it.
 
 <!-- edit here -->
 
@@ -4094,23 +4088,22 @@ and each is above 0. A number written in the code that breaks the rule
 is refused:
 
 ```nomi-run error
-// How many full boxes `eggs` eggs fill, `size` to a box.
-fn boxes(eggs: Int, size: PositiveInt) -> Int
-    eggs / size
+// How many enemies arrive in `ticks` ticks, one every `gap` ticks.
+fn arrivals(ticks: Int, gap: PositiveInt) -> Int
+    ticks / gap
 end
 
 fn main()
-    dbg boxes(30, 12)
-    dbg boxes(30, 0)
+    dbg arrivals(600, 60)
+    dbg arrivals(600, 0)
 end
 ```
 <!-- expect
-main.nomi:8:19: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
-main.nomi:8:19: help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
+pending
 -->
 
-The program does not run, not even its first line. `boxes` divides by
-`size`, a `PositiveInt`, so it needs no check, and the 12 passes. The 0
+The program does not run, not even its first line. `arrivals` divides by
+`gap`, a `PositiveInt`, so it needs no check, and the 60 passes. The 0
 is refused, and the error names the rule it breaks. A **literal** is a
 value written in the code, such as `0` or `"Wave"`. The help says the
 rest of this chapter in one line: a literal is checked before the
@@ -5957,19 +5950,14 @@ this:
 keeps the next three. With a `skip` of 1, the cards are the Spyglass, the
 Shell and the Flippers.
 
-`skip` comes from the wave's number. `Int.remainder(number, 3)` is 1 for
-wave 1, 2 for wave 2, 0 for wave 3, and round again. `Iter.drop` takes a
-`NonNegativeInt`, since you cannot leave out -1 items. So does
-`Iter.take`, and the numbers you have given it so far were checked before
-the program ran. But `number` is an `Int`, and a remainder has the sign of
-the number divided: `Int.remainder(-4, 3)` is -1. Nomi does not know
-that waves start at 1. Without a check, it says "argument 2: expected
-NonNegativeInt, got Int".
-
-So `skip` is checked with `NonNegativeInt.option_from`. `Option.with_default`
-takes the number out of a `Some`, and gives 0 for a `None`, as
-`Result.with_default` does for an `Err`. A wave's number is never below
-0, so the 0 is never used, but the program says what it would do.
+`Int.remainder(number, 3)` is 1 for wave 1, 2 for wave 2, 0 for wave 3,
+and round again. `Iter.drop` takes a `NonNegativeInt`, since you cannot
+leave out -1 items. But `number` is an `Int`, and a remainder has the
+sign of the number divided: `Int.remainder(-4, 3)` is -1. Nomi does not
+know that waves start at 1, so `skip` is checked with
+`NonNegativeInt.option_from`. `Option.with_default` takes the number out
+of a `Some`, and gives 0 for a `None`, as `Result.with_default` does for
+an `Err`.
 
 In `main.nomi`, `shop_opened` gives the shop the number of the wave that
 just ended:
@@ -5981,35 +5969,16 @@ fn shop_opened(game: Game) -> Game
 end
 ```
 
-The shop's tests call `Shop.open()`. Each now opens the shop after wave 1,
-where the cards are in a new order, so the places and prices in them
-change too. In `shop.nomi`, change the first four tests to these:
+The shop's first four tests in `shop.nomi` call `Shop.open()`. Make each
+`Shop.open(1)`, the shop after wave 1, where the cards are in a new
+order. The places and prices in them change too:
 
-```nomi
-test "the shop of wave 1 offers three things"
-    shop = Shop.open(1)
-    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
-
-    assert prices == [10, 6, 8]
-end
-
-test "buying takes the price, marks the offer sold and changes the narwhal"
-    narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(Shop.open(1), 1, narwhal, 10)
-
-    assert purchase.dollars == 4
-    assert purchase.narwhal.health == narwhal.health + 2
-    assert Shop.buy(purchase.shop, 1, purchase.narwhal, purchase.dollars) is Err(.AlreadySold)
-end
-
-test "the shop says how much more is needed"
-    assert Shop.buy(Shop.open(1), 2, Narwhal.new(Settings.built_in()), 6) is Err(.NotEnough(2))
-end
-
-test "there is no fourth offer"
-    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99) is Err(.NoSuchOffer)
-end
-```
+- The first test is now named "the shop of wave 1 offers three things",
+  and its prices are `[10, 6, 8]`.
+- The buying test buys place `1`, the Shell, in both of its `Shop.buy`
+  lines.
+- "The shop says how much more is needed" asks for place `2` with `6`
+  dollars.
 
 <!-- edit here -->
 
@@ -7824,39 +7793,37 @@ After the next wave, it is the Shell.
 ## A subtype of your own
 
 The ready subtypes rule out 0, the numbers below 0, or both. A rule of
-your own is written with `subtype`. A die shows 1 to 6:
+your own is written with `subtype`. `Shop.buy` takes a card's place, 0,
+1 or 2, as an `Int`, and checks it by hand: a 3 is `NoSuchOffer`. A
+subtype can say the rule:
 
 ```nomi-run
-// What one die can show.
-subtype Roll Int
-    when fn n -> n >= 1 and n <= 6
+// A card's place in the shop: 0, 1 or 2.
+subtype Slot Int
+    when fn n -> n >= 0 and n <= 2
 end
 
 fn main()
-    lucky: Roll = 6
-    dbg lucky
-    dbg lucky + 1
-    dbg Roll.option_from(4)
-    dbg Roll.option_from(7)
+    last: Slot = 2
+    dbg last
+    dbg last + 1
+    dbg Slot.option_from(1)
+    dbg Slot.option_from(3)
 end
 ```
 <!-- expect
-dbg line 8: lucky = 6
-dbg line 9: lucky + 1 = 7
-dbg line 10: Roll.option_from(4) = Some(4)
-dbg line 11: Roll.option_from(7) = None
+pending
 -->
 
-- `subtype Roll Int` names the new type and the type it narrows. Like
+- `subtype Slot Int` names the new type and the type it narrows. Like
   any type, it ends with `end`.
 - `when` gives the rule: a function that takes an `Int` and gives `True`
-  for the numbers that are a `Roll`.
-- `lucky: Roll = 6` is checked before the program runs. With 7 in place
-  of 6, the program would not run.
-- `lucky + 1` is 7. A `Roll` is an `Int`, so you can add to it, but the
-  sum is no `Roll`.
-- `Roll.option_from` checks a number the program works out, as
-  `PositiveInt.option_from` does.
+  for the numbers that are a `Slot`.
+- `last: Slot = 2` is checked before the program runs. With 3 in place
+  of 2, the program would not run.
+- `last + 1` is 3. A `Slot` is an `Int`, so you can add to it, but the
+  sum is no `Slot`.
+- `Slot.option_from` checks a number the program works out.
 
 ## Change it
 
@@ -7873,10 +7840,7 @@ Make these changes, and press **Play** after each.
 3. In `shop_opened`, change `game.wave.number` to `-1`. The remainder is
    -1, `option_from` gives `None`, and `skip` is 0, so the Flippers come
    first after every wave. Put back `game.wave.number`.
-4. In `arrival`, write `wave.gap != 0 and ` in front of `Int.remainder`.
-   The game plays as before. The check can never be false now, so it does
-   nothing. Take it out.
-5. Press **Reset to this step** above your program, and then **Are you
+4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
 <!-- edit here -->
@@ -9686,68 +9650,9 @@ speed 1.5
 range 110
 ```
 
-## Away from the game
-
-A subtype fits any number with limits. A month is 1 to 12, and a program
-that reads one from text checks it once, where it comes in.
-
-```nomi-run
-import std::io
-
-// A month of the year, from 1 for January to 12 for December.
-subtype Month Int
-    when fn n -> n >= 1 and n <= 12
-
-    fn days(month: Month) -> Int
-        case month
-            2                 -> 28
-            4 or 6 or 9 or 11 -> 30
-            _                 -> 31
-        end
-    end
-end
-
-fn main()
-    dbg Month.days(2)
-    dbg Month.days(7)
-
-    ["4", "12", "13", "0", "June"]
-    |> Iter.each(fn text -> io.print(said(text)))
-end
-
-// What the month typed in as `text` is, or why it is none.
-fn said(text: String) -> String
-    case String.to_int(text) |> Option.flat_map(Month.option_from)
-        Some(month) -> "Month ${month} has ${Month.days(month)} days"
-        None        -> "${text} is not a month"
-    end
-end
-```
-<!-- expect
-dbg line 17: Month.days(2) = 28
-dbg line 18: Month.days(7) = 31
-Month 4 has 30 days
-Month 12 has 31 days
-13 is not a month
-0 is not a month
-June is not a month
--->
-
-- A subtype can have functions in its body, after its rule, as a struct
-  can. `Month.days` takes a `Month`, so it never meets a 13.
-- `4 or 6 or 9 or 11` is a pattern that matches any of the four numbers.
-- `Month.days(2)` and `Month.days(7)` pass literals, checked before the
-  program runs.
-- `said` reads text with `String.to_int` and checks the number with
-  `Month.option_from`, both in one `Option` through `Option.flat_map`. "13"
-  is a number but no month, and "June" is not a number at all. Both give
-  `None`. After the check, `month` is a `Month`, and `Month.days` takes it
-  with no more checks.
-
 ## Predict it
 
-This program draws nothing. Decide what the five lines print, then press
-**Show me**.
+Decide what the five lines print, then press **Show me**.
 
 ```nomi-run predict
 fn main()
@@ -9767,37 +9672,36 @@ dbg line 6: PositiveInt.option_from(-4) |> Option.with_default(1) = 1
 -->
 
 3 is above 0, so it is a `PositiveInt`. 0 is not, but it is a
-`NonNegativeInt`, since that rule lets 0 in. -2 is below 0 but not 0, so
-it is a `NonZeroInt`. -4 is no `PositiveInt`, so `option_from` gives `None`,
-and `Option.with_default` gives 1 in its place.
+`NonNegativeInt`. -2 is not 0, so it is a `NonZeroInt`. -4 is no
+`PositiveInt`, so `Option.with_default` gives 1 in its place.
 
 ## Your turn
 
-### At least one player
+### At least one crab
 
-`players` reads how many players were typed in. A game needs at least
-one, but `players("0")` gives `Some(0)`. Fix it until all three tests
-pass.
+`crabs` reads how many crabs a wave should have from text typed in. A
+wave needs at least one, but `crabs("0")` gives `Some(0)`. Fix it until
+all three tests pass.
 
 ```nomi-run lesson
-// How many players the text typed in asks for. A game needs at least one
-// player, so the text "0" asks for no game at all.
-fn players(text: String) -> Option<NonNegativeInt>
+// How many crabs the text typed in asks for. A wave needs at least one
+// crab, so the text "0" asks for no wave at all.
+fn crabs(text: String) -> Option<NonNegativeInt>
     String.to_int(text) |> Option.flat_map(NonNegativeInt.option_from)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "three players"
-    assert players("3") == Some(3)
+test "three crabs"
+    assert crabs("3") == Some(3)
 end
 
-test "no players is no game"
-    assert players("0") is None
+test "no crabs is no wave"
+    assert crabs("0") is None
 end
 
-test "minus one and words are no number of players"
-    assert players("-1") is None
-    assert players("lots") is None
+test "minus one and words are no number of crabs"
+    assert crabs("-1") is None
+    assert crabs("lots") is None
 end
 ```
 
@@ -9810,104 +9714,99 @@ Change NonNegativeInt to PositiveInt, in both places.
 ```
 
 ```nomi-solution
-// How many players the text typed in asks for. A game needs at least one
-// player, so the text "0" asks for no game at all.
-fn players(text: String) -> Option<PositiveInt>
+// How many crabs the text typed in asks for. A wave needs at least one
+// crab, so the text "0" asks for no wave at all.
+fn crabs(text: String) -> Option<PositiveInt>
     String.to_int(text) |> Option.flat_map(PositiveInt.option_from)
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "three players"
-    assert players("3") == Some(3)
+test "three crabs"
+    assert crabs("3") == Some(3)
 end
 
-test "no players is no game"
-    assert players("0") is None
+test "no crabs is no wave"
+    assert crabs("0") is None
 end
 
-test "minus one and words are no number of players"
-    assert players("-1") is None
-    assert players("lots") is None
+test "minus one and words are no number of crabs"
+    assert crabs("-1") is None
+    assert crabs("lots") is None
 end
 ```
 
-### The king
+### The strongest wind
 
-`Rank` should be the ranks of a playing card, from the ace, 1, to the
-king, 13. Its rule leaves out the king. Fix it until all three tests
-pass.
+Sailors give the wind a force from 0, calm, to 12, a hurricane. The rule
+of `Force` leaves out the hurricane. Fix it until all three tests pass.
 
 ```nomi-run lesson
-// A playing card's rank: 1 for the ace, 2 to 10, and 11, 12 and 13 for the
-// jack, the queen and the king.
-subtype Rank Int
-    when fn n -> n >= 1 and n < 13
+// The force of the wind at sea: 0 when it is calm, up to 12 for a
+// hurricane.
+subtype Force Int
+    when fn n -> n >= 0 and n < 12
 end
 
-fn name(rank: Rank) -> String
-    case rank
-        1  -> "ace"
-        11 -> "jack"
-        12 -> "queen"
-        13 -> "king"
-        n  -> "${n}"
+fn name(force: Force) -> String
+    case force
+        0  -> "calm"
+        12 -> "hurricane"
+        n  -> "force ${n}"
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "the ace and the ten"
-    assert name(1) == "ace"
-    assert name(10) == "10"
+test "calm and force 5"
+    assert name(0) == "calm"
+    assert name(5) == "force 5"
 end
 
-test "the king is a rank"
-    assert Rank.option_from(13) |> Option.map(name) == Some("king")
+test "a hurricane is a force"
+    assert Force.option_from(12) |> Option.map(name) == Some("hurricane")
 end
 
-test "there is no rank 0 or 14"
-    assert Rank.option_from(0) is None
-    assert Rank.option_from(14) is None
+test "there is no force -1 or 13"
+    assert Force.option_from(-1) is None
+    assert Force.option_from(13) is None
 end
 ```
 
 ```nomi-hint
-Which number does n < 13 leave out?
+Which number does n < 12 leave out?
 ```
 
 ```nomi-hint
-Change n < 13 to n <= 13.
+Change n < 12 to n <= 12.
 ```
 
 ```nomi-solution
-// A playing card's rank: 1 for the ace, 2 to 10, and 11, 12 and 13 for the
-// jack, the queen and the king.
-subtype Rank Int
-    when fn n -> n >= 1 and n <= 13
+// The force of the wind at sea: 0 when it is calm, up to 12 for a
+// hurricane.
+subtype Force Int
+    when fn n -> n >= 0 and n <= 12
 end
 
-fn name(rank: Rank) -> String
-    case rank
-        1  -> "ace"
-        11 -> "jack"
-        12 -> "queen"
-        13 -> "king"
-        n  -> "${n}"
+fn name(force: Force) -> String
+    case force
+        0  -> "calm"
+        12 -> "hurricane"
+        n  -> "force ${n}"
     end
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "the ace and the ten"
-    assert name(1) == "ace"
-    assert name(10) == "10"
+test "calm and force 5"
+    assert name(0) == "calm"
+    assert name(5) == "force 5"
 end
 
-test "the king is a rank"
-    assert Rank.option_from(13) |> Option.map(name) == Some("king")
+test "a hurricane is a force"
+    assert Force.option_from(12) |> Option.map(name) == Some("hurricane")
 end
 
-test "there is no rank 0 or 14"
-    assert Rank.option_from(0) is None
-    assert Rank.option_from(14) is None
+test "there is no force -1 or 13"
+    assert Force.option_from(-1) is None
+    assert Force.option_from(13) is None
 end
 ```
 
@@ -9928,7 +9827,9 @@ end
 - `Option.flat_map` runs a function that gives an `Option` on the value
   inside one. `Option.with_default` takes the value out, with a default
   for `None`.
-- `subtype Roll Int` with `when` and a rule writes a subtype of your own.
+- `subtype Slot Int` with `when` and a rule writes a subtype of your own.
+
+The game has two checks fewer, and its shop changes from wave to wave.
 
 Next: [Finding the bug](/book/finding-the-bug/), with three broken copies
 of the game and a method for finding a bug.

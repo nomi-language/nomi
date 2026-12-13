@@ -10,11 +10,10 @@ tune plays under it all.
 
 A sound in Nomi is a value, as a picture is. You build one from notes and
 noise, and making it plays nothing. Each tick the program says which
-sounds are playing, as it says each tick what the picture is.
-
-The chapter starts away from the game, with a program that plays one
-sound when you click it. Then the sounds go into Tusk. Every rule stays
-as it was.
+sounds are playing, as it says each tick what the picture is. The
+chapter starts away from the game, with a program that plays a sound
+when you click it. Then the sounds go into Tusk, and every rule stays as
+it was.
 
 ## A sound is a value
 
@@ -30,13 +29,13 @@ import
 end
 
 // The ticks so far, and the tick of the last click, if there was one.
-struct Board
+struct Bell
     tick:    Int
     clicked: Option<Int>
 end
 
 fn main()
-    canvas.run_with_sound(Board{tick: 0, clicked: None}, step, heard, scene)
+    canvas.run_with_sound(Bell{tick: 0, clicked: None}, step, heard, scene)
 end
 
 // The sound a click plays.
@@ -44,29 +43,29 @@ fn beep() -> Sound
     sound.tone(Pitch"A4", Duration"200ms")
 end
 
-fn step(board: Board, input: Input) -> Board
-    tick = board.tick + 1
+fn step(bell: Bell, input: Input) -> Bell
+    tick = bell.tick + 1
 
     if input.pointer_pressed then
-        Board{tick:, clicked: Some(tick)}
+        Bell{tick:, clicked: Some(tick)}
     else
-        {..board, tick:}
+        {..bell, tick:}
     end
 end
 
 // What is sounding: the beep, from the tick of the last click.
-fn heard(board: Board) -> List<Playing>
-    case board.clicked
+fn heard(bell: Bell) -> List<Playing>
+    case bell.clicked
         Some(tick) -> [sound.at(beep(), tick)]
         None       -> []
     end
 end
 
 // A circle, yellow for a moment after each click.
-fn scene(board: Board) -> Picture
+fn scene(bell: Bell) -> Picture
     lit =
-        case board.clicked
-            Some(tick) -> board.tick - tick < 12
+        case bell.clicked
+            Some(tick) -> bell.tick - tick < 12
             None       -> False
         end
 
@@ -75,13 +74,7 @@ fn scene(board: Board) -> Picture
 end
 ```
 <!-- expect
-first frame:
-Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-later frame:
-Stage{width: 400, height: 300}
-Circle{radius: 60.0, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
-reads input
+pending
 -->
 
 Nothing plays until you press **Play** and then click the picture. Once
@@ -99,7 +92,7 @@ picture's heading.
 - `Duration"200ms"` is how long the note lasts: 200 milliseconds, a fifth
   of a second.
 - As with `Angle"5deg"`, the text in quotes is checked before the program
-  runs, and the name in front says what it is.
+  runs.
 
 A tone can take a third input, the shape of its wave, which gives it its
 color. Change the line to this, press **Play** and click:
@@ -110,13 +103,13 @@ color. Change the line to this, press **Play** and click:
 
 `.Sine` is soft, and it is what you get when you leave the shape out.
 `.Triangle` is a little brighter, `.Square` is buzzy, and `.Saw` is the
-harshest. Try each.
+harshest.
 
 ## Shaping a sound
 
-A tone is loud from start to end, and it stops with a click. Pipes shape
-it. Add these three lines to `beep`, one at a time, and press **Play**
-and click after each:
+A tone is loud from start to end, and it stops with a click. Pipelines
+shape it. Add these three lines to `beep`, one at a time, and press
+**Play** and click after each:
 
 ```nomi
 fn beep() -> Sound
@@ -131,7 +124,7 @@ end
   here the whole of it, like a plucked string.
 - `sound.slide` glides the note down to `A3` by its end. `A3` is the A
   one octave lower, at 220 hertz.
-- `sound.volume(50%)` makes it half as loud. `100%` leaves it as it is.
+- `sound.volume(50%)` makes it half as loud.
 
 ## Putting sounds together
 
@@ -207,8 +200,8 @@ left the list. Change `beep` back to one long note,
 note stops at the second click.
 
 In the game, a cue already knows when its event happened: `age` ticks
-ago. So its sound began at `tick - cue.age`, and the game needs no new
-state to know it.
+ago. So its sound began at `tick - cue.age`. The only new state the game
+needs is a count of ticks.
 
 ## Sounds for Tusk
 
@@ -2866,12 +2859,11 @@ fn heard(fight: Fight, tick: Int) -> List<Playing>
 end
 ```
 
-- `shot` is a whistle: 700 hertz sliding down to 300 in 90 milliseconds,
-  fading, and quiet, since the narwhal fires often.
+- `shot` is a quiet whistle, 700 hertz sliding down to 300.
 - A shot's `life` starts at 12 and goes down by 1 each tick, so a shot is
   `12 - flying.life` ticks old. Its sound began that many ticks ago.
 - When a shot hits or runs out, it leaves `fight.shots`, so its sound
-  leaves the list and stops.
+  stops.
 
 The game has to count ticks to know which one it is. In `main.nomi`, add
 `std::sound.Playing` to the imports below `std::picture.{self, Picture}`,
@@ -2886,9 +2878,11 @@ and `sounds` below `shop.Shop`. Then change the line
     end)
 ```
 
-The state is now a pair: the game and the count of ticks. The first
-function steps the game and counts one more tick. The second says what is
-sounding. The third draws the game, and needs no tick. Add the `heard`
+The state is now a pair, the game and a count of ticks, starting at 0.
+Each of the three functions after it is a lambda that takes the pair
+apart, as `fn (slot, item) ->` did in chapter 34. The first steps the
+game and counts one more tick. The second asks `heard` what is sounding.
+The third draws the game, and `_` says it needs no tick. Add the `heard`
 it calls below `main`:
 
 ```nomi
@@ -5243,11 +5237,9 @@ fn of(mark: Mark) -> Sound
 end
 ```
 
-- `pop` is a hiss mixed with a low note that slides down.
-- `gain` is two quick square notes, E6 and then A6, rising.
-- `ouch` is a saw note, the harshest shape, sliding down.
-- `of` picks the sound for a cue's mark. `.Pop(_)` is a pop of any size:
-  `_` says the size does not matter here.
+`pop` is a hiss over a falling note, `gain` two quick notes rising, and
+`ouch` a harsh saw note sliding down. `of` picks the sound for a cue's
+mark. `.Pop(_)` is a pop of any size: `_` says the size does not matter.
 
 Then add a line for the cues at the top of the list in `heard`, and
 change its comment:
@@ -7633,16 +7625,15 @@ fn heard(fight: Fight, tick: Int) -> List<Playing>
     ]
 end
 ```
-
 `start` is a list of one sound while the fight is young, and an empty
 list after, so it goes into the list with `..` either way, as `ouch` did
 in `bitten`. The three notes last 440 milliseconds, about 27 ticks, so 30
 ticks is long enough.
 
-The sounds get tests. Sounds are values, so a test compares them with
-`==`. In `sounds.nomi`, change `cues.Mark` in the imports to
-`cues.{Cue, Mark}`, and add `place.Place` and `waves.Wave` below
-`fight.Fight`. Then add these tests at the end:
+Sounds are values, so a test compares them with `==`. In `sounds.nomi`,
+change `cues.Mark` in the imports to `cues.{Cue, Mark}`, and add
+`place.Place` and `waves.Wave` below `fight.Fight`. Then add these tests
+at the end:
 
 ```nomi
 test "a fight's fanfare began when the fight did"
@@ -7665,8 +7656,7 @@ test "a cue three ticks old began three ticks ago"
 end
 ```
 
-The second and third tests use a fight 30 ticks old, so that its fanfare
-is over and does not count.
+The last two use a fight 30 ticks old, so that its fanfare is over.
 
 <!-- edit here -->
 
@@ -10091,8 +10081,7 @@ end
 - `note` is a tone that fades over its whole length. Tusk has its own
   `Wave`, a wave of enemies, so the shape of a sound's wave is written
   `sound.Wave`.
-- `melody` is sixteen notes of 250 milliseconds. `Iter.map` makes each
-  pitch a note, and `sound.sequence` plays them one after another.
+- `melody` is sixteen notes of 250 milliseconds, one after another.
 - `bass` is eight low notes of 500 milliseconds, as long as the melody.
 - `sound.mix` plays the two together, quietly, under the game.
 
@@ -10108,13 +10097,9 @@ end
 
 `Int.remainder(tick, 240)` is how far into the theme the tick is. Taking
 it away gives the tick the theme last began on: 0 for ticks 0 to 239,
-then 240 for ticks 240 to 479. For 240 ticks in a row the sound and its
-tick are the same, so the theme plays on. Then the tick jumps, so the old
-theme leaves the list, and a new one starts.
-
-This works because the theme is exactly 240 ticks long: each note of
-250 milliseconds is 15 ticks. A theme a little longer would be cut off at
-each new start, and one a little shorter would leave a gap.
+then 240 for ticks 240 to 479. For 240 ticks the sound and its tick stay
+the same, so the theme plays on. Then the tick jumps, the old theme
+leaves the list, and a new one starts.
 
 Add two tests at the end of `sounds.nomi`:
 
@@ -10129,8 +10114,9 @@ test "the theme starts again every 240 ticks"
 end
 ```
 
-The theme plays all the time, in the shop and after the game is over
-too. In `main.nomi`, change `heard` to this:
+`began` is the tick a `Playing` began on. The theme plays all the time,
+in the shop and after the game is over too. In `main.nomi`, change
+`heard` to this:
 
 ```nomi
 // The theme plays in every phase, and a fight's own sounds over it.
@@ -10141,9 +10127,6 @@ fn heard(game: Game, tick: Int) -> List<Playing>
     end
 end
 ```
-
-`began` is the tick a `Playing` began on. `sounds.heard` stays as it
-was, so the tests of the fight's sounds need no change.
 
 <!-- edit here -->
 
@@ -12584,9 +12567,7 @@ Make these changes, and press **Play** after each.
    `fight.age < 5`. The list drops the fanfare after 5 ticks, so you hear
    a blip of its first note. Put back 30.
 4. In `theme`, change the melody's `sound.volume(8%)` to
-   `sound.volume(40%)`. The tune drowns out the game. Then change the
-   first `Pitch"A4"` in the melody to `Pitch"A5"`: the tune starts an
-   octave higher. Put back both.
+   `sound.volume(40%)`. The tune drowns out the game. Put back 8%.
 5. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
@@ -15016,69 +14997,6 @@ range 110
 
 ## Your turn
 
-### One after the other
-
-`gain` should play E6 and then A6, as the game's pickup does. It plays
-them at once. Fix it until both tests pass.
-
-```nomi-run lesson
-import
-    std::duration.Duration
-    std::pitch.Pitch
-    std::sound.{self, Sound}
-end
-
-// Two quick notes, E6 and then A6.
-fn gain() -> Sound
-    sound.mix([
-        sound.tone(Pitch"E6", Duration"60ms", .Square),
-        sound.tone(Pitch"A6", Duration"60ms", .Square),
-    ])
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the pickup lasts as long as its two notes together"
-    assert sound.length(gain()) == Duration"120ms"
-end
-
-test "the pickup is two notes"
-    assert Iter.count(sound.voices(gain())) == 2
-end
-```
-
-```nomi-hint
-Two notes of 60 milliseconds, one after the other, last 120 milliseconds. Played at once, they last 60.
-```
-
-```nomi-hint
-Change sound.mix to sound.sequence.
-```
-
-```nomi-solution
-import
-    std::duration.Duration
-    std::pitch.Pitch
-    std::sound.{self, Sound}
-end
-
-// Two quick notes, E6 and then A6.
-fn gain() -> Sound
-    sound.sequence([
-        sound.tone(Pitch"E6", Duration"60ms", .Square),
-        sound.tone(Pitch"A6", Duration"60ms", .Square),
-    ])
-end
-
-// The checks below run when you press Check. You don't need to change them.
-test "the pickup lasts as long as its two notes together"
-    assert sound.length(gain()) == Duration"120ms"
-end
-
-test "the pickup is two notes"
-    assert Iter.count(sound.voices(gain())) == 2
-end
-```
-
 ### When it began
 
 `heard` should play a beep for each cue, begun when the cue began: `age`
@@ -15172,35 +15090,10 @@ end
 - Each tick, the program lists what is sounding. A sound starts when it
   first appears in the list, and stops when it leaves it.
 - `sound.at` pairs a sound with the tick it began on. A cue's `age`, a
-  fight's `age` and a shot's `life` say when, so the game needs no new
-  state for its sounds.
+  fight's `age` and a shot's `life` say when.
 - A tune that loops begins again every time its length in ticks passes.
 - Sounds are values, so tests compare them with `==`, and ask
   `sound.length` and `sound.voices` about them.
-
-## Changes to try
-
-Tusk is finished, and it is yours now. Each of these is a change you can
-make with what the book taught. When one goes wrong, the method from
-[chapter 33](/book/finding-the-bug/) finds out why.
-
-- **A fourth thing to buy.** Add it to `Item` and to the shelf in
-  `Shop.open`, and Nomi names each `case` that needs an arm for it.
-- **A third kind of enemy.** Add a jellyfish, slow and pink, to `Kind`,
-  and choose in `Wave.newcomer` when one arrives.
-- **A wave of sharks.** In `Wave.sharks_at`, give every fifth wave
-  `Some(1)`, so that every newcomer in it is a shark.
-- **Two bubbles at once.** In `tusk.txt` there is no line for how often
-  the narwhal fires. Add one to `Settings`, with its name, its problem
-  and its test.
-- **A sound for buying.** Three quick square notes rising, C5, E5 and G5,
-  fit a sale. The shop needs to know when it sold something: give `Shop`
-  an age, as a fight has, and keep the age of its last sale.
-- **A sound for game over.** Notes that fall, G4, E4, C4 and a long A3,
-  fit the end. `Over` needs to know when the game ended, as the shop
-  needs to know when it sold.
-- **A tune of your own.** Write four bars of your own in `melody`. Keep
-  it sixteen notes of 250 milliseconds, so that it still lasts 240 ticks.
 
 ## What you learned in Part 4
 
@@ -15243,14 +15136,12 @@ and a tune plays under it all.
 
 This is the end of the book. You started with one circle and finished
 with a game of eighteen Nomi files and a file of settings, which you
-wrote, tested and mended. The whole of it is on the next page,
-[The finished game](/book/the-finished-game/), to play and to read.
+wrote, tested and fixed. The whole of it is on the next page,
+[The finished game](/book/the-finished-game/), to play and to read, with
+changes to try.
 
-- To keep the game, put Nomi on your own computer:
-  [Install](/tooling/install/). There the game is a folder of files, and
-  it runs in a window of its own.
-- The Language Tour covers every idea in this book in full, and many the
-  book left out. Start with
-  [Pattern Matching, Option & Result](/pattern-matching/),
-  [Validated Types & Subtypes](/validated-types-and-subtypes/) and
-  [Testing](/testing/).
+The Language Tour covers every idea in this book in full, and many the
+book left out. Start with
+[Pattern Matching, Option & Result](/pattern-matching/),
+[Validated Types & Subtypes](/validated-types-and-subtypes/) and
+[Testing](/testing/).

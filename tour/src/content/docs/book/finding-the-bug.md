@@ -3,7 +3,7 @@ title: "33. Finding the bug"
 description: "Learn Programming with Nomi, chapter 33: find a bug with a method: see it happen, narrow down where it can be, write a test that fails, fix it, and keep the test."
 ---
 
-The game passes all 34 of its tests, and it can still be wrong. A test
+The game passes all 42 of its tests, and it can still be wrong. A test
 checks only what someone thought to check. This chapter adds nothing to
 the game. It gives you a way to find a **bug**, a mistake in a program,
 and you use it on three copies of the game, each with one mistake planted
@@ -25,11 +25,11 @@ The method has five steps:
 
 ### See it
 
-The game below has one mistake in it. Sharks first come in wave 2, so you
-need to get through wave 1. To make that easier, open the last tab,
-`tusk.txt`, and change `hearts 5` to `hearts 20`. Then press **Play**,
-click the picture and play through wave 1. Press Enter in the shop, and
-watch what the bubbles do to crabs and to sharks.
+The game below has one mistake in it. Sharks first come in wave 2. To
+get there more easily, open the last tab, `tusk.txt`, and change
+`hearts 5` to `hearts 20`. Then press **Play**, click the picture and
+play through wave 1. Press Enter in the shop, and watch what the bubbles
+do to crabs and to sharks.
 
 ```nomi-run
 // FILE: main.nomi
@@ -2186,7 +2186,7 @@ Restore
 reads input
 -->
 
-In the output, all 34 tests pass. Yet a crab goes at the first bubble,
+In the output, all 42 tests pass. Yet a crab goes at the first bubble,
 and a shark never does. It flashes white each time a bubble hits it, and
 it swims on.
 
@@ -2197,20 +2197,18 @@ beat it.*
 
 ### Narrow it down
 
-The game has fourteen files, and the bug is one line in one of them. You
-do not read them all. You ask which file does the thing that goes wrong.
+The bug is one line in one of fourteen files. Do not read them all: ask
+which file does the thing that goes wrong.
 
-Each part of your exact sentence points into the code. `Fight.struck`,
-in `fight.nomi`, keeps every enemy that is not `Enemy.beaten?`, and
+`Fight.struck` keeps every enemy that is not `Enemy.beaten?`, and
 `beaten?` asks whether the enemy's `health` is 0 or less. The white
 flash comes from `stung`, which `Enemy.hit` sets. So `hit` runs, and the
-health after it is wrong. An enemy's health changes in one function,
-`Enemy.hit`, in `enemies.nomi`. That is where the bug can be.
+health after it is wrong. An enemy's health changes only in `Enemy.hit`,
+in `enemies.nomi`. That is where the bug can be.
 
-Next, look at the health after each hit. You could put a `dbg` line,
-from [chapter 5](/book/names/), in `hit`. But the game calls `hit` for
-every enemy at every tick, and you would have to catch a shark in the
-arena. A test is easier. It can make a shark of its own and hit it three
+Next, look at the health after each hit. A `dbg` line, from
+[chapter 5](/book/names/), in `hit` would print for every enemy at every
+tick. A test is easier: it can make a shark of its own and hit it three
 times, and `dbg` works inside a test too.
 
 ### A test that fails
@@ -2232,33 +2230,23 @@ test "a shark takes three hits to beat"
 end
 ```
 
-`Enemy.new` makes a shark in the middle of the arena. `one`, `two` and
-`three` are the shark after one, two and three hits. The `assert` says
-what should be true: after three hits, the shark is beaten.
+The `assert` says what should be true: after three hits, the shark is
+beaten.
 
 Press **Play**. In the output, the new test says `FAIL`. Under its name
 are the three `dbg` lines, which say 2, 2 and 2, and then the `assert`
 that was not true. The first hit was right. The second and the third
 took nothing off.
 
-That is the bug, seen in numbers. The 34 tests missed it because none of
-them hits an enemy twice. The tests in `fight.nomi` count hits, and one
-hit leaves a shark at 2 with or without the bug.
+That is the bug, seen in numbers. The 42 tests missed it because none of
+them hits an enemy twice.
 
 ### Fix it
 
-Here is `hit` as it is in this copy:
-
-```nomi
-    fn hit(enemy: Enemy, hits: Int) -> Enemy
-        if hits > 0 then {..enemy, health: Enemy.traits(enemy).health - hits, stung: 8} else enemy
-    end
-```
-
-`Enemy.traits(enemy).health` is the health of the enemy's kind, the 3
-that every shark starts with. So each hit starts again from 3 and leaves
-2. The hits should come off the health this shark has left,
-`enemy.health`. Change `hit` to this:
+In this copy, `hit` takes the hits off `Enemy.traits(enemy).health`, the
+3 every shark starts with. So each hit starts again from 3 and leaves 2.
+The hits should come off the health this shark has left, `enemy.health`.
+Change `hit` to this:
 
 ```nomi
     fn hit(enemy: Enemy, hits: Int) -> Enemy
@@ -2270,39 +2258,27 @@ that every shark starts with. So each hit starts again from 3 and leaves
 
 Press **Play**. The test passes, and its `dbg` lines say 2, 1 and 0. A
 `dbg` line is for looking, so take the three out. Keep the rest of the
-test, and add an `assert` for the second hit, the one that was wrong:
+test, and add an `assert` for the second hit, the one that was wrong,
+above the last line:
 
 ```nomi
-test "a shark takes three hits to beat"
-    shark = Enemy.new(Place{x: 0, y: 0}, .Shark)
-    one = Enemy.hit(shark, 1)
-    two = Enemy.hit(one, 1)
-    three = Enemy.hit(two, 1)
-
     assert two.health == 1
-    assert Enemy.beaten?(three)
-end
 ```
 
-Play wave 2 again. A shark flashes three times and is gone.
-
-The test stays in the game. If a later change to `hit` makes the same
-mistake, this test fails at once, and nobody has to play to wave 2 to
-find out.
+Play wave 2 again. A shark flashes three times and is gone. If a later
+change to `hit` makes the same mistake, this test fails at once.
 
 The method does not always find the line on the first try. If the test
-you write passes, the bug is not where you thought. That is still worth
-knowing. Keep the test, since it checks something true, and narrow it
-down again from what you saw.
+you write passes, the bug is not where you thought. Keep the test, since
+it checks something true, and narrow it down again from what you saw.
 
 ## Your turn
 
 Two more copies of the game have one mistake each. In both, a player saw
-the bug, said exactly what was wrong, worked out the file, and wrote a
-test that fails. Each lesson has that file first, with the player's test
-at its bottom, and then the files it needs. It leaves out `main.nomi`, so
-it does not play. Press **Check**, read the test that fails, find the
-line that is wrong, and fix it.
+the bug, worked out the file, and wrote a test that fails. Each lesson
+has that file first, with the player's test at its bottom, then the
+files it needs, but no `main.nomi`, so it does not play. Press **Check**,
+read the test that fails, find the line that is wrong, and fix it.
 
 ### Keys that miss
 
@@ -2310,12 +2286,10 @@ The player wrote: *In the shop, key 1 buys the middle card, key 2 buys
 the card on the right, and key 3 does nothing. The card on the left can
 never be bought.*
 
-Each key buys the card one place to the right of the one its number
-names. The shop's own tests pass, and every key is read in
-`controls.nomi`, so the player looked there. Their test uses
-`canvas.idle`, the input with no key held, and adds one number key to
-it. To name `canvas`, they added `self` to the file's import. Fix it
-until the test passes.
+Every key is read in `controls.nomi`, so the player looked there. Their
+test starts from `canvas.idle`, the input with no key held, and adds one
+number key. You do not need to change the test. Fix the code until it
+passes.
 
 ```nomi-run lesson
 // FILE: controls.nomi
@@ -2447,8 +2421,8 @@ The player wrote: *In wave 1, every enemy comes in from the right edge.
 In wave 2, every one comes from the bottom. They should take turns at
 all four edges.*
 
-Where a newcomer arrives is decided in `waves.nomi`, by `Wave.newcomer`.
-The player's test is the last one there. Fix it until all 21 tests pass.
+`Wave.newcomer`, in `waves.nomi`, decides where a newcomer arrives. The
+player's test is the last one there. Fix it until all 21 tests pass.
 
 ```nomi-run lesson
 // FILE: waves.nomi
@@ -4343,12 +4317,12 @@ end
 - A bug is found with a method: see it and say exactly what is wrong,
   narrow down where it can be, write a test that fails, fix it, and keep
   the test.
-- To see a test earn its place, put one of the three bugs back in the
-  game below and watch its test fail.
 
-## The game, mended
+## The game, fixed
 
-Here is the game as it stands, mended, to make your own.
+Here is the game as it stands, to make your own: the three bugs fixed and
+their three tests kept. To see a test earn its place, put one of the bugs back and
+watch its test fail.
 
 ```nomi-run
 // FILE: main.nomi

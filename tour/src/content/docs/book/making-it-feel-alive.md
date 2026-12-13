@@ -2464,7 +2464,7 @@ it. The other way around, it would live a tick past its end.
 
 ### Where a cue starts
 
-A cue is added in the stage where its event happens. In `struck`, each
+A cue is added in the function where its event happens. In `struck`, each
 beaten enemy leaves a sand dollar, and now a pop too. Add this line below
 `drops:`:
 
@@ -4618,10 +4618,9 @@ when an enemy bites.
 ### The tests still pass
 
 In the output, all 49 tests pass. Two are new, and you changed none of
-the other 47. That matters here. A cue only adds something to draw: no enemy, heart or sand
+the other 47. A cue only adds something to draw: no enemy, heart or sand
 dollar depends on one. A change made for looks should move no rule, and
-the tests are the proof that it did not. Had it moved one, such as which
-enemy a shot hits, a test would fail and say which.
+the tests are the proof that it did not.
 
 ## A body that bends
 
@@ -4629,23 +4628,24 @@ enemy a shot hits, a test would fail and say which.
 
 The narwhal already eases twice. In `Narwhal.steered`, its drift goes
 15% of the way to the drift the keys ask for, so it glides. In
-`Pose.turned`, its roll goes 25% of the way to upright, so it rolls over
-smoothly. Both have this shape:
+`Pose.turned`, its roll goes 25% of the way to upright. Both have this
+shape:
 
 ```nomi
 now + (wanted - now) * share
 ```
 
 `wanted - now` is the gap, and each tick closes a share of it. While the
-gap is big the number moves fast, and as it shrinks the moves shrink too.
+gap is big the number moves fast, and as it shrinks the moves shrink
+too, so the number never quite arrives.
 
 ### How far it turned
 
-A turning narwhal should curl its body toward the turn. In `pose.nomi`,
-add `lean: Float` to `Pose` below `roll`, and `lean: 0` to `fresh`.
-`lean` is how far the tail end is pulled to the side.
-
-Change `turned` in `Pose` to this. The lines from `turn` down are new:
+A turning narwhal should curl its body toward the turn. `Pose` gets a
+new field, `lean`: how far the tail end is pulled to the side. This
+step's code is ready-made: press **Reset to this step** above your
+program, and then **Are you sure?**. Then read `turned` in `pose.nomi`.
+The lines from `turn` down are new:
 
 ```nomi
     fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
@@ -4678,90 +4678,17 @@ Change `turned` in `Pose` to this. The lines from `turn` down are new:
   new one, more than 0 counterclockwise and less than 0 clockwise.
   `Angle.as_degrees` makes it a `Float`.
 - The narwhal turns at most 5 degrees a tick, so `bent`, 4.4 times the
-  turn, is at most 22: how far the tail end should be pulled.
+  turn, is at most 22.
 - `lean` eases toward `bent`. `Float.abs` is a number without its sign,
   so the `if` asks which bend is bigger, on either side. While the curl
   grows, the share is 35% and the body curls quickly. While it shrinks,
-  the share is 8% and the body straightens slowly. `share: Float` makes
-  both percents `Float`s.
+  the share is 8% and it straightens slowly.
 
-### The curl reads it
-
-The tail's swing already bends the body: `curl` pulls the nose not at
-all, the tail end by the whole pull, and the points between along a
-smooth curve. The lean goes into that pull. Change the first lines of
-`body`, and all of `flipper`, to these:
-
-```nomi
-fn body(tick: Int, lean: Float) -> Picture
-    pull = swing(tick) / 5 + lean
-```
-
-```nomi
-fn flipper(tick: Int, lean: Float) -> Picture
-    picture.curve([(1, 0), (-3, -5), (-7, -7.5), (-2, -6.5), (4, -2.5)])
-    |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Angle.degrees(0 - swing(tick) * 0.5))
-    |> picture.move(-2, -6 + curl(-2, swing(tick) / 5 + lean))
-end
-```
-
-The tail moves with the pull, and tips over so that the body's curve
-carries on through it. Change `tail` to this:
-
-```nomi
-fn tail(tick: Int, lean: Float) -> Picture
-    pull = swing(tick) / 5 + lean
-
-    // The tail swings from its base, and tips over by the slope of the curl
-    // where it joins the body, so the curve carries on through it.
-    tip = Angle.atan(lean * 0.057) |> Angle.as_degrees()
-
-    picture.curve([(1, 0), (-5, 5.5), (-10, 7), (-7, 1.5), (-9, -4.5), (-5, -6)])
-    |> picture.fill(.Rgb((95, 140, 205)))
-    |> picture.turn(Angle.degrees(swing(tick - 5) * 2.5 - tip))
-    |> picture.move(-22, 2.5 + curl(-22, pull))
-end
-```
-
-`0.057` is how steep the curl is where the tail joins, for each 1 of
-lean, and `Angle.atan` turns a steepness into an angle. At a lean of 22,
-the tail tips over about 51 degrees.
-
-In `Pose.draw`, add `curled` above the list, and give each part the lean:
-
-```nomi
-        // Mirrored, the narwhal's up is down, so the curl is drawn the other
-        // way to stay on the turn's side.
-        curled = if thick < 0 then 0 - pose.lean else pose.lean
-
-        [
-            tail(pose.stroke, curled),
-            tusk(),
-            body(pose.stroke, curled),
-            flipper(pose.stroke, curled),
-            eye(pose.age),
-        ]
-```
-
-A narwhal facing left is drawn mirrored, so it gets its lean the other
-way around to curl toward the turn.
-
-The lean gets a test too. Add it at the end of `pose.nomi`. A first turn
-of 5 degrees bends the narwhal part of the way to 22. A tick with no turn
-straightens it a little, and 100 more leave it straight to within 0.01.
-
-```nomi
-test "the lean eases toward a turn and back to 0"
-    turning = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
-    easing = Pose.turned(turning, None)
-    settled = Iter.reduce(1..=100, easing, fn pose, _ -> Pose.turned(pose, None))
-
-    assert turning.lean > 0 and turning.lean < 22
-    assert easing.lean > 0 and easing.lean < turning.lean
-    assert Float.equal_within?(settled.lean, 0, 0.01)
-end
-```
+The rest of the step draws the lean. `body`, `flipper` and `tail` add it
+to the pull that already bends the body with each beat of the tail, and
+a narwhal facing left, drawn mirrored, gets its lean the other way
+around. A new test checks that the lean eases toward a turn and back to
+0.
 
 <!-- edit here -->
 
@@ -6879,17 +6806,10 @@ follow it. The body curls into the turn and straightens out after it.
 ## Speeding up and slowing down
 
 The narwhal should stretch long and thin as it sets off, and bunch up
-short and fat as it stops. For that, `Pose.swum` needs the drift a tick
-ago as well as the drift now. In `narwhal.nomi`, `steered` hands it
-both, since `narwhal.drift` there is still the old one:
-
-```nomi
-            pose: Pose.swum(narwhal.pose, narwhal.drift, drift),
-```
-
-In `pose.nomi`, import `between` with `place.{Drift, between}`, add
-`surge: Float` to `Pose` below `lean` and `surge: 0` to `fresh`, and
-change `swum` to this:
+short and fat as it stops. This step's code is ready-made: press **Reset
+to this step** above your program, and then **Are you sure?**. Then read
+`swum` in `pose.nomi`. It now takes the drift a tick ago as well as the
+drift now, which `Narwhal.steered` hands it:
 
 ```nomi
     // One tick of swimming, from the drift a tick ago to the drift now.
@@ -6911,24 +6831,18 @@ change `swum` to this:
 ```
 
 The change in speed is above 0 while the narwhal speeds up and below 0
-while it slows down. Times 2.5, held between -0.3 and 0.3, it is how much
-to stretch, and `surge` eases 18% of the way there each tick. In
-`Pose.draw`, the surge goes into the stretch the roll already uses:
+while it slows down. Held between -0.3 and 0.3, it is how much to
+stretch, and the new field `surge` eases 18% of the way there each
+tick. `Pose.draw` puts the surge into the stretch the roll already
+uses:
 
 ```nomi
         |> picture.stretch(1 + pose.surge, thick * (1 - pose.surge))
 ```
 
 A surge of 0.2 draws the narwhal 120% as long and 80% as thick. Braking,
-at -0.2, draws it 80% as long and 120% as thick.
-
-The tail beats harder while the narwhal speeds up. At the top of
-`Pose.draw`, `kick = 1 + between(pose.surge, 0, 0.3) * 3` is 1 at a
-surge of 0 or less, and 1.9 at 0.3. `tail` takes it as a third input,
-and its swing becomes `swing(tick - 5) * 2.5 * kick - tip`. The test of
-the tail's beat hands `Pose.swum` a drift a tick ago too,
-`Drift.still()`, and checks what it checked before. The next step has
-these lines and their comments.
+at -0.2, draws it 80% as long and 120% as thick. The tail also beats
+harder while the surge is above 0.
 
 <!-- edit here -->
 
@@ -9068,15 +8982,14 @@ across the arena without moving a leg. They get the same treatment: a
 crab's legs scuttle and its claws open when the narwhal is near, and a
 shark's tail sweeps.
 
-Moving takes a clock, so each enemy gets an age, as a cue has. In
-`enemies.nomi`, add `age: Int` to `Enemy` below `stung`, `age: 0` to
-`Enemy.new`, and `age: enemy.age + 1,` to `stepped`. Enemies arrive at
-different times, so their ages differ and they do not all move together.
-Add `std::angle.Angle` and `pose` to the imports, so that the enemies can
-use the narwhal's own `swing`.
+Moving takes a clock, so each enemy gets an `age`, as a cue has, one
+tick older at each step. Enemies arrive at different times, so their
+ages differ and they do not all move together.
 
-A crab's eight walking legs move into a list of their own, `legs`, and
-each row gets a fifth number, `beat`. They are drawn like this:
+This step's code is ready-made: press **Reset to this step** above your
+program, and then **Are you sure?**. Then read how a crab's legs move,
+in `enemies.nomi`. Each leg is a row of five numbers in a list, `legs`,
+and they are drawn like this:
 
 ```nomi
     step = pose.swing(age * 4) * 2
@@ -9093,50 +9006,15 @@ each row gets a fifth number, `beat`. They are drawn like this:
         |> picture.group()
 ```
 
-Each leg turns before it moves, so it turns about where it joins the
-shell, up to 20 degrees each way, four times as fast as the narwhal's
-tail. `beat` is 1 or -1, so each leg swings the other way from its
-neighbor. The arms and eye stalks stay still. Each claw gets two pointed
-fingers, in a new function `claw`.
+`step` uses the narwhal's own `swing`, four times as fast. Each leg
+turns before it moves, so it turns about where it joins the shell. `beat`
+is 1 or -1, so each leg swings the other way from its neighbor.
 
-A shark's tail must turn about where it joins the body, at `(-22, 0)`.
-So its points are now measured from there, and it moves into place after
-it turns:
-
-```nomi
-    tail =
-        picture.curve([(0, 0), (-11, 12), (-14, 13), (-8, 1), (-12, -9), (-9, -9)])
-        |> picture.fill(color)
-        |> picture.turn(Angle.degrees(pose.swing(age) * 2))
-        |> picture.move(-22, 0)
-```
-
-A shark also points at the narwhal now. In `Enemy.draw`, the two `.Shark`
-arms become one, which hands the shark to a new function:
-
-```nomi
-fn pointed(shape: Picture, roll: Float, from: Place, to: Place) -> Picture
-    shape
-    |> picture.stretch(100%, pose.squeeze(roll))
-    |> picture.turn(Angle.atan2(to.y - from.y, to.x - from.x))
-end
-```
-
-`Angle.atan2` gives the angle from the shark to the narwhal, as it does
-for the tusk. A shark turned past straight up would swim on its back, so
-one that points left rolls over first, and its belly stays down. The roll
-is the narwhal's. `Enemy` gets a `roll`, and `stepped` moves it a quarter
-of the way each tick. The two lines that did this for the narwhal move
-into functions in `pose.nomi`, `eased` and `squeeze`, so that the shark
-can share them.
-
-The whole shark rocks a little the other way, a beat late. Its jaw and a
-crab's claws open with `eased` too. `Enemy` gets a `gape`, which
-`stepped` moves toward 1 while the narwhal is closer than 60 and back
-toward 0 when it is not, so they open and shut over a few ticks. Three
-new tests check that an enemy grows a tick older each step, that a shark
-rolls over, and that an enemy near the narwhal opens up. The next step
-has these lines and the rest of `crab` and `shark`.
+The rest of the step works the same way: a shark's tail swings from
+where it joins the body, a shark turns to face the narwhal and rolls
+over so its belly stays down, and an enemy's `gape` eases toward open
+while the narwhal is near, so jaws and claws open over a few ticks.
+Three new tests check the age, the roll and the gape.
 
 <!-- edit here -->
 
@@ -11410,8 +11288,8 @@ Make these changes, and press **Play** after each.
    turns stiff as a board, as in chapter 35. Put back 4.4.
 2. In `Pose.swum`, change `* 2.5, -0.3, 0.3` to `* 10, -0.8, 0.8`. The
    narwhal stretches into a noodle when it sets off and squashes flat
-   when it stops. Then make it `* 2.5, 0, 0`: it never stretches, and
-   its tail never kicks. Put back `* 2.5, -0.3, 0.3`.
+   when it stops. Then make it `* 2.5, 0, 0`: it never stretches. Put
+   back `* 2.5, -0.3, 0.3`.
 3. In `Cue.over?`, change 20 to 1: every cue shows for one tick, too
    short to see. Then make it 120, and in the `.Pop` arm of `Cue.draw`,
    change `age / 20` to `age / 120`: rings swell across the arena and
@@ -13680,51 +13558,6 @@ speed 1.5
 range 110
 ```
 
-## Away from the game
-
-This program starts a number at 0 and moves it a quarter of the way to
-100, ten times.
-
-```nomi-run
-import std::io
-
-fn main()
-    0.0
-    |> Iter.iterate(fn now -> eased(now, 100, 25%))
-    |> Iter.take(11)
-    |> Iter.with_index()
-    |> Iter.each(fn (step, now) ->
-        io.print("${step}: ${Float.round(now, 1)}, ${Float.round(100 - now, 1)} to go")
-    end)
-end
-
-// A share of the way from `now` to `wanted`.
-fn eased(now: Float, wanted: Float, share: Float) -> Float
-    now + (wanted - now) * share
-end
-```
-<!-- expect
-0: 0.0, 100.0 to go
-1: 25.0, 75.0 to go
-2: 43.8, 56.2 to go
-3: 57.8, 42.2 to go
-4: 68.4, 31.6 to go
-5: 76.3, 23.7 to go
-6: 82.2, 17.8 to go
-7: 86.7, 13.3 to go
-8: 90.0, 10.0 to go
-9: 92.5, 7.5 to go
-10: 94.4, 5.6 to go
--->
-
-- `Iter.iterate` starts from a value and calls the function on it, then
-  on its answer, and so on without end. `Iter.take(11)` keeps the start
-  and ten steps.
-- The first step moves 25, the second about 19, the tenth under 2. Each
-  closes a quarter of the gap, so three quarters of it is always left.
-- So the number never quite arrives: after 50 steps it is 99.99994. In a
-  game the gap soon gets too small to see.
-
 ## Predict it
 
 This program draws nothing. Decide what the four lines print, then press
@@ -13797,7 +13630,7 @@ The filter looks at each cue before it is a tick older. A cue at 19 passes, and 
 ```
 
 ```nomi-hint
-Swap the two stages: Iter.map first, then Iter.filter.
+Swap the two steps: Iter.map first, then Iter.filter.
 ```
 
 ```nomi-solution
@@ -13987,14 +13820,17 @@ Restore
 ## What you learned
 
 - A game feels alive when every event shows. Showing an event changes no
-  rule, and the tests you already had are the proof. The cues, the lean
-  and an enemy's age are code too, so they get tests of their own.
+  rule, and the tests you already had are the proof.
 - A cue is a short-lived value in the state. It starts at age 0 where
   its event happens, is drawn by its age, and goes when it is over. A
   list of cues is aged with a map, then cleared with a filter.
 - Easing is `now + (wanted - now) * share`. Each tick closes a share of
   the gap, so the number moves fast when far, slowly when near, and never
   quite arrives.
+
+The game plays by the same rules as before, and now shows every event:
+rings, rising amounts, a red flash, a narwhal that curls and stretches,
+and enemies that move.
 
 Next: [What it sounds like](/book/what-it-sounds-like/): a whistle for
 each bubble, a pop, a chime and a growl, and a tune under the game.
