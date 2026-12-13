@@ -642,7 +642,7 @@ struct Fight
     end
 
     // The shot in flight moves on. With none in flight, the narwhal fires
-    // one at its target.
+    // one at its target, if its tusk points at it.
     fn fired(fight: Fight, narwhal: Narwhal) -> Fight
         case fight.shot
             Some(shot) ->
@@ -653,6 +653,7 @@ struct Fight
             None ->
                 aimed =
                     Narwhal.target(narwhal, fight.enemies)
+                    |> Option.filter(fn enemy -> Narwhal.aimed_at?(narwhal, enemy.place))
                     |> Option.map(fn enemy -> Shot.aimed(narwhal, enemy))
 
                 {..fight, shot: aimed}
@@ -733,6 +734,37 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == Some(Shot.aimed(narwhal, crab))
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shot == None
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -964,6 +996,25 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -1653,10 +1704,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -1943,15 +1996,19 @@ program, and then **Are you sure?**. In `fight.nomi`, `Fight` now has
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.shots == [] -> {..fight, shots: [Shot.aimed(narwhal, enemy)]}
-            _                                  -> {..fight, shots: flying}
+            Some(enemy) when fight.shots == [] and Narwhal.aimed_at?(narwhal, enemy.place) ->
+                {..fight, shots: [Shot.aimed(narwhal, enemy)]}
+
+            _ ->
+                {..fight, shots: flying}
         end
     end
 ```
 
 `flying` is the shots in flight, moved on, without the spent ones. The
-narwhal still fires only when none is in flight. `struck`, `hits_on`,
-`landed?` and `draw` now look at each shot in the list. `Narwhal` has
+narwhal still fires only when none is in flight and its tusk points at
+the target. `struck`, `hits_on`, `landed?` and `draw` now look at each
+shot in the list, and so do the four tests of the aim. `Narwhal` has
 `reload: 30`, half a second, which nothing reads yet.
 
 <!-- edit here -->
@@ -2592,8 +2649,11 @@ struct Fight
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.shots == [] -> {..fight, shots: [Shot.aimed(narwhal, enemy)]}
-            _                                  -> {..fight, shots: flying}
+            Some(enemy) when fight.shots == [] and Narwhal.aimed_at?(narwhal, enemy.place) ->
+                {..fight, shots: [Shot.aimed(narwhal, enemy)]}
+
+            _ ->
+                {..fight, shots: flying}
         end
     end
 
@@ -2661,6 +2721,38 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == [Shot.aimed(narwhal, crab)]
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == []
+    assert Fight.fired(fight, narwhal).cooldown == 0
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -2894,6 +2986,25 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -3583,10 +3694,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -3799,11 +3912,11 @@ test "nothing fires while reloading, and one fires when the reload ends"
 end
 ```
 
-The fight starts with a crab in range and 2 ticks of reload left.
-`waiting` and `ready` are each one tick later. After the first tick,
-nothing fires. On the second the reload reaches 0, and a shot leaves on
-that tick, not one later. The last line checks that firing starts the
-reload again.
+The fight starts with a crab in range, straight ahead of the tusk, and 2
+ticks of reload left. `waiting` and `ready` are each one tick later.
+After the first tick, nothing fires. On the second the reload reaches 0,
+and a shot leaves on that tick, not one later. The last line checks that
+firing starts the reload again.
 
 <!-- edit here -->
 
@@ -4443,8 +4556,11 @@ struct Fight
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.shots == [] -> {..fight, shots: [Shot.aimed(narwhal, enemy)]}
-            _                                  -> {..fight, shots: flying}
+            Some(enemy) when fight.shots == [] and Narwhal.aimed_at?(narwhal, enemy.place) ->
+                {..fight, shots: [Shot.aimed(narwhal, enemy)]}
+
+            _ ->
+                {..fight, shots: flying}
         end
     end
 
@@ -4512,6 +4628,38 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == [Shot.aimed(narwhal, crab)]
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == []
+    assert Fight.fired(fight, narwhal).cooldown == 0
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -4766,6 +4914,25 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -5455,10 +5622,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -5658,12 +5827,13 @@ to this:
     end
 ```
 
-The narwhal fires when the cooldown is 0, whether or not shots are in
-flight. The new shot joins `flying`, and the cooldown starts again at the
-narwhal's reload. In `fired`, change the two arms of the `case` to these:
+The narwhal fires when the cooldown is 0 and the tusk points at the
+target, whether or not shots are in flight. The new shot joins `flying`,
+and the cooldown starts again at the narwhal's reload. In `fired`, change
+the two arms of the `case` to these:
 
 ```nomi
-            Some(enemy) when fight.cooldown == 0 ->
+            Some(enemy) when fight.cooldown == 0 and Narwhal.aimed_at?(narwhal, enemy.place) ->
                 {..fight, shots: [..flying, Shot.aimed(narwhal, enemy)], cooldown: narwhal.reload}
 
             _ ->
@@ -6315,7 +6485,7 @@ struct Fight
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.cooldown == 0 ->
+            Some(enemy) when fight.cooldown == 0 and Narwhal.aimed_at?(narwhal, enemy.place) ->
                 {..fight, shots: [..flying, Shot.aimed(narwhal, enemy)], cooldown: narwhal.reload}
 
             _ ->
@@ -6387,6 +6557,38 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == [Shot.aimed(narwhal, crab)]
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == []
+    assert Fight.fired(fight, narwhal).cooldown == 0
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -6641,6 +6843,25 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -7330,10 +7551,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -8189,7 +8412,7 @@ struct Fight
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.cooldown == 0 ->
+            Some(enemy) when fight.cooldown == 0 and Narwhal.aimed_at?(narwhal, enemy.place) ->
                 {..fight, shots: [..flying, Shot.aimed(narwhal, enemy)], cooldown: narwhal.reload}
 
             _ ->
@@ -8261,6 +8484,38 @@ fn total(drops: List<Drop>) -> Int
     drops
     |> Iter.map(fn drop -> drop.worth)
     |> Iter.sum()
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == [Shot.aimed(narwhal, crab)]
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == []
+    assert Fight.fired(fight, narwhal).cooldown == 0
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -8515,6 +8770,25 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -9206,10 +9480,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -10035,7 +10311,7 @@ struct Fight
             |> Iter.to_list()
 
         case Narwhal.target(narwhal, fight.enemies)
-            Some(enemy) when fight.cooldown == 0 ->
+            Some(enemy) when fight.cooldown == 0 and Narwhal.aimed_at?(narwhal, enemy.place) ->
                 {..fight, shots: [..flying, Shot.aimed(narwhal, enemy)], cooldown: narwhal.reload}
 
             _ ->
@@ -10183,6 +10459,38 @@ test "nothing fires with no enemy in range"
     assert Fight.fired(empty, narwhal).shots == []
     assert Fight.fired(beyond, narwhal).shots == []
     assert Fight.fired(beyond, narwhal).cooldown == 0
+end
+
+test "a narwhal pointing at its target fires"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == [Shot.aimed(narwhal, crab)]
+end
+
+test "a narwhal pointing away does not fire, and turns toward its target"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: -50, y: 0}, .Crab)
+    fight = {..Fight.new(Wave.at(1)), enemies: [crab]}
+
+    assert Fight.fired(fight, narwhal).shots == []
+    assert Fight.fired(fight, narwhal).cooldown == 0
+    assert Narwhal.turned(narwhal, Some(crab.place)).pose.facing != narwhal.pose.facing
+end
+
+test "a bubble starts at the tip of the tusk"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 50, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 33, y: 0}
+end
+
+test "a bubble for an enemy nearer than the tip starts at the enemy's distance"
+    narwhal = Narwhal.new(Settings.built_in())
+    crab = Enemy.new(Place{x: 20, y: 0}, .Crab)
+
+    assert Shot.aimed(narwhal, crab).place == Place{x: 20, y: 0}
 end
 
 test "a sand dollar in reach is gathered and one out of reach is not"
@@ -10416,6 +10724,25 @@ struct Narwhal
         end)
 
         {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+    end
+
+    // Whether the tusk points at a place, to within 15 degrees.
+    fn aimed_at?(narwhal: Narwhal, at: Place) -> Bool
+        wanted = Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
+        off = Angle.difference(narwhal.pose.facing, wanted) |> Angle.as_degrees()
+
+        Float.abs(off) <= 15
+    end
+
+    // Where a bubble leaves for a place: the tip of the tusk, 33 from the
+    // narwhal's middle, or the place itself when it is nearer than that.
+    fn muzzle(narwhal: Narwhal, at: Place) -> Place
+        reach = Float.min(33, Place.distance(at, narwhal.place))
+
+        Place{
+            x: narwhal.place.x + Angle.cos(narwhal.pose.facing) * reach,
+            y: narwhal.place.y + Angle.sin(narwhal.pose.facing) * reach,
+        }
     end
 
     fn bitten(narwhal: Narwhal, bites: Int) -> Narwhal
@@ -11107,10 +11434,12 @@ struct Shot
     life:  Int
 
     fn aimed(narwhal: Narwhal, enemy: Enemy) -> Shot
+        from = Narwhal.muzzle(narwhal, enemy.place)
+
         Shot{
-            place: narwhal.place,
-            dx:    (enemy.place.x - narwhal.place.x) / 8,
-            dy:    (enemy.place.y - narwhal.place.y) / 8,
+            place: from,
+            dx:    (enemy.place.x - from.x) / 8,
+            dy:    (enemy.place.y - from.y) / 8,
             life:  12,
         }
     end
@@ -11466,7 +11795,7 @@ end
   there a step at a time, and `0..600` is 0 up to 600, without 600.
 
 The game now fires on a reload and keeps its shots in a list, with eight
-tests that say what firing must do.
+more tests that say what firing must do.
 
 Next: [Types that rule things out](/book/types-that-rule-things-out/),
 where a type rules a bad number out before the program runs.
