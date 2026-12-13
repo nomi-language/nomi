@@ -46,9 +46,9 @@ const rich = [
   `Curve{points: [(-150.0, -50.0), (-100.0, -120.0), (-50.0, -60.0), (-90.0, -20.0)], fill: Some(Paint{red: 40, green: 160, blue: 80}), outline: ${edge("1.5")}}`,
   "Line{x: 150.0, y: -100.0, color: Paint{red: 255, green: 0, blue: 0}, thickness: 3.0}",
   "Move{x: 0.0, y: -110.0}",
-  `Text{words: "Hello", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: ${black}, outline: ${edge("0.5")}}`,
+  `Text{words: "Hello", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: ${black}, outline: ${edge("0.5")}}`,
   "Move{x: 0.0, y: 200.0}",
-  `Text{words: "Wave\\n1", size: 30.0, face: Serif, weight: Bold, italic?: True, align: Left, fill: ${black}, outline: None}`,
+  `Text{words: "Wave\\n1", size: 30.0, face: Serif, weight: Bold, italic?: True, anchor: Left, fill: ${black}, outline: None}`,
 ].join("\n");
 // A frame whose list is too large for the page, on a stage of another
 // shape.

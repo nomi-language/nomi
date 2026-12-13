@@ -41,7 +41,7 @@
 // one. A Float field is read from the record unboxed, a fill or an
 // outline as a *Paint or *Outline, nil for None, a Paint's parts as the
 // Ints Nomi holds, a polygon's or a curve's points as Points, a text's
-// face, weight and alignment as Face, Weight and Align, each the tag of
+// face, weight and anchor as Face, Weight and Anchor, each the tag of
 // its variant as Op is the step's, and its `italic?` as Italic. The
 // generator holds Op to the declaration's order
 // (internal/hostgen's TestTaggedLayoutMatchesRtTagConstants), and refuses a
@@ -254,7 +254,7 @@
 // can see, in one of the sentences it declares: a different number of
 // shapes, the same shapes in another order, or, at the first shape that
 // differs, a different kind, size, color or place, or for words a
-// different face, weight, slant or alignment. A shape is a Circle, Oval,
+// different face, weight, slant or anchor. A shape is a Circle, Oval,
 // Rectangle, Line, Text, Polygon or Curve step, placed by the Move, Turn
 // and Scale steps before it in its Save, so a shape grown after a move is
 // in another place than one moved after it grows. Its place is where its

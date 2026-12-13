@@ -106,7 +106,7 @@ func TestBrowser_EveryStepDraws(t *testing.T) {
 		{Op: OpCircle, Radius: 30, Fill: &red},
 		{Op: OpRectangle, Width: 40, Height: 10, Fill: &red, Outline: edge},
 		{Op: OpLine, X: 5, Y: 6, Color: blue, Thickness: 2},
-		{Op: OpText, Words: "🚀", Size: 24, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Align: Align{AlignCenter}, Fill: &red, Outline: edge},
+		{Op: OpText, Words: "🚀", Size: 24, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Anchor: Anchor{AnchorCenter}, Fill: &red, Outline: edge},
 		{Op: OpPolygon, Points: []Point{{0, 0}, {10, 0}, {0, -10}}, Fill: &blue, Outline: edge},
 		{Op: OpOval, Width: 40, Height: 10, Fill: &red},
 		// A square's four corners: each edge's controls are a sixth of the
@@ -196,9 +196,9 @@ func TestBrowser_TextTakesItsStyleAndItsLines(t *testing.T) {
 	red := Paint{Red: rt.SmallInt(255)}
 	edge := &Outline{Color: red, Thickness: 1}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
-		{Op: OpText, Words: "one\ntwo", Size: 30, Face: Face{FaceSerif}, Weight: Weight{WeightBold}, Italic: true, Align: Align{AlignLeft}, Fill: &red, Outline: edge},
-		{Op: OpText, Words: "a\nb\nc", Size: 10, Face: Face{FaceMonospace}, Weight: Weight{WeightRegular}, Align: Align{AlignRight}, Fill: &red},
-		{Op: OpText, Words: "none", Size: 0, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Align: Align{AlignCenter}, Fill: &red},
+		{Op: OpText, Words: "one\ntwo", Size: 30, Face: Face{FaceSerif}, Weight: Weight{WeightBold}, Italic: true, Anchor: Anchor{AnchorLeft}, Fill: &red, Outline: edge},
+		{Op: OpText, Words: "a\nb\nc", Size: 10, Face: Face{FaceMonospace}, Weight: Weight{WeightRegular}, Anchor: Anchor{AnchorRight}, Fill: &red},
+		{Op: OpText, Words: "none", Size: 0, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Anchor: Anchor{AnchorCenter}, Fill: &red},
 	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),
 		"save()",
@@ -237,7 +237,7 @@ func TestBrowser_AShapeWithNoFillDrawsOnlyItsOutline(t *testing.T) {
 	white := &Outline{Color: Paint{Red: rt.SmallInt(255), Green: rt.SmallInt(255), Blue: rt.SmallInt(255)}, Thickness: 2}
 	newBrowser(ctx.value, nil).Present(on400([]Step{
 		{Op: OpCircle, Radius: 30, Outline: white},
-		{Op: OpText, Words: "hi", Size: 24, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Align: Align{AlignCenter}, Outline: white},
+		{Op: OpText, Words: "hi", Size: 24, Face: Face{FaceSans}, Weight: Weight{WeightRegular}, Anchor: Anchor{AnchorCenter}, Outline: white},
 		{Op: OpOval, Width: 4, Height: 2},
 	}))
 	checkCalls(t, ctx.calls, append(append([]string{}, frameStart...),

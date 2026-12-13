@@ -91,7 +91,7 @@ var spec_d25 = &hostadapt.DescSpec{Name: "results.Result", Kind: rt.KindEnum, Va
 
 var spec_d26 = &hostadapt.DescSpec{Name: "option.Option", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Some", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}}, {Name: "None", Shape: rt.VariantBare}}}
 
-var spec_d27 = &hostadapt.DescSpec{Name: "picture.Step", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Save", Shape: rt.VariantBare}, {Name: "Restore", Shape: rt.VariantBare}, {Name: "Move", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "x", Type: rt.SlotFloat}, {Name: "y", Type: rt.SlotFloat}}}, {Name: "Turn", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "degrees", Type: rt.SlotFloat}}}, {Name: "Scale", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "wide", Type: rt.SlotFloat}, {Name: "tall", Type: rt.SlotFloat}}}, {Name: "Opacity", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "amount", Type: rt.SlotFloat}}}, {Name: "Circle", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "radius", Type: rt.SlotFloat}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Rectangle", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "width", Type: rt.SlotFloat}, {Name: "height", Type: rt.SlotFloat}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Oval", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "width", Type: rt.SlotFloat}, {Name: "height", Type: rt.SlotFloat}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Line", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "x", Type: rt.SlotFloat}, {Name: "y", Type: rt.SlotFloat}, {Name: "color", Type: rt.SlotRef}, {Name: "thickness", Type: rt.SlotFloat}}}, {Name: "Text", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "words", Type: rt.SlotString}, {Name: "size", Type: rt.SlotFloat}, {Name: "face", Type: rt.SlotRef}, {Name: "weight", Type: rt.SlotRef}, {Name: "italic?", Type: rt.SlotBool}, {Name: "align", Type: rt.SlotRef}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Polygon", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "points", Type: rt.SlotRef}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Curve", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "points", Type: rt.SlotRef}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}}}
+var spec_d27 = &hostadapt.DescSpec{Name: "picture.Step", Kind: rt.KindEnum, Variants: []rt.VariantSpec{{Name: "Save", Shape: rt.VariantBare}, {Name: "Restore", Shape: rt.VariantBare}, {Name: "Move", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "x", Type: rt.SlotFloat}, {Name: "y", Type: rt.SlotFloat}}}, {Name: "Turn", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "degrees", Type: rt.SlotFloat}}}, {Name: "Scale", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "wide", Type: rt.SlotFloat}, {Name: "tall", Type: rt.SlotFloat}}}, {Name: "Opacity", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "amount", Type: rt.SlotFloat}}}, {Name: "Circle", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "radius", Type: rt.SlotFloat}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Rectangle", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "width", Type: rt.SlotFloat}, {Name: "height", Type: rt.SlotFloat}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Oval", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "width", Type: rt.SlotFloat}, {Name: "height", Type: rt.SlotFloat}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Line", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "x", Type: rt.SlotFloat}, {Name: "y", Type: rt.SlotFloat}, {Name: "color", Type: rt.SlotRef}, {Name: "thickness", Type: rt.SlotFloat}}}, {Name: "Text", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "words", Type: rt.SlotString}, {Name: "size", Type: rt.SlotFloat}, {Name: "face", Type: rt.SlotRef}, {Name: "weight", Type: rt.SlotRef}, {Name: "italic?", Type: rt.SlotBool}, {Name: "anchor", Type: rt.SlotRef}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Polygon", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "points", Type: rt.SlotRef}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}, {Name: "Curve", Shape: rt.VariantFields, Fields: []rt.FieldSpec{{Name: "points", Type: rt.SlotRef}, {Name: "fill", Type: rt.SlotRef}, {Name: "outline", Type: rt.SlotRef}}}}}
 
 var spec_d28 = &hostadapt.DescSpec{Name: "picture.Paint", Kind: rt.KindStruct, Fields: []rt.FieldSpec{{Name: "red", Type: rt.SlotInt}, {Name: "green", Type: rt.SlotInt}, {Name: "blue", Type: rt.SlotInt}}}
 
@@ -5412,9 +5412,9 @@ func (b *bound) in297(fr *rt.Frame, v rt.Value) (out stdcanvas.Weight, err error
 	return out, nil
 }
 
-// in298 reads a Align as Go stdcanvas.Align.
-func (b *bound) in298(fr *rt.Frame, v rt.Value) (out stdcanvas.Align, err error) {
-	r, tag, err := hostadapt.Variant(v, "picture.Align")
+// in298 reads a Anchor as Go stdcanvas.Anchor.
+func (b *bound) in298(fr *rt.Frame, v rt.Value) (out stdcanvas.Anchor, err error) {
+	r, tag, err := hostadapt.Variant(v, "picture.Anchor")
 	if err != nil {
 		return out, err
 	}
@@ -5427,7 +5427,7 @@ func (b *bound) in298(fr *rt.Frame, v rt.Value) (out stdcanvas.Align, err error)
 	case "Right":
 		out.Tag = 3
 	default:
-		return out, fmt.Errorf("picture.Align has no variant %q", tag)
+		return out, fmt.Errorf("picture.Anchor has no variant %q", tag)
 	}
 	return out, nil
 }
@@ -5722,15 +5722,15 @@ func (b *bound) in291(fr *rt.Frame, v rt.Value) (out stdcanvas.Step, err error) 
 			out.Italic = bool(x)
 		}
 		{
-			x, err := hostadapt.RefField(r, b.d27, 5, 2, "align")
+			x, err := hostadapt.RefField(r, b.d27, 5, 2, "anchor")
 			if err != nil {
 				return out, err
 			}
 			y, err := b.in298(fr, x)
 			if err != nil {
-				return out, fmt.Errorf("field %q: %w", "align", err)
+				return out, fmt.Errorf("field %q: %w", "anchor", err)
 			}
-			out.Align = y
+			out.Anchor = y
 		}
 		{
 			x, err := hostadapt.RefField(r, b.d27, 6, 3, "fill")

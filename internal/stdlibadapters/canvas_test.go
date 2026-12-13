@@ -85,7 +85,7 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 // by 360. Each kind that is filled and outlined comes once with a fill and
 // no outline and once with an outline and no fill; a polygon and a curve
 // come with points and with none, and the texts between them take every
-// face, weight, slant and alignment, one with a line break. Every number is
+// face, weight, slant and anchor, one with a line break. Every number is
 // its own, so a field read from another's place fails.
 func everyStep() (*rt.List[any], string) {
 	n := 0.0
@@ -108,10 +108,10 @@ func everyStep() (*rt.List[any], string) {
 		return rtList(ps...)
 	}
 	step := func(kind string, kv ...any) any { return rb.FieldVariant("picture.Step", kind, kv...) }
-	text := func(words, face, weight string, italic bool, align string, fill, edge any) any {
+	text := func(words, face, weight string, italic bool, anchor string, fill, edge any) any {
 		return step("Text", "words", words, "size", num(), "face", rb.Variant("picture.Face", face),
 			"weight", rb.Variant("picture.Weight", weight), "italic?", italic,
-			"align", rb.Variant("picture.Align", align), "fill", fill, "outline", edge)
+			"anchor", rb.Variant("picture.Anchor", anchor), "fill", fill, "outline", edge)
 	}
 	var steps []any
 	for _, filled := range []bool{true, false} {
@@ -148,13 +148,13 @@ func everyStep() (*rt.List[any], string) {
 		"Circle{radius: 1.25, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
 		"Rectangle{width: 2.5, height: 3.75, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
 		"Oval{width: 5.0, height: 6.25, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
-		"Text{words: \"a \\\"rocket\\\" 🚀\", size: 7.5, face: Serif, weight: Bold, italic?: True, align: Right, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
+		"Text{words: \"a \\\"rocket\\\" 🚀\", size: 7.5, face: Serif, weight: Bold, italic?: True, anchor: Right, fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
 		"Polygon{points: [(8.75, -10.0), (11.25, -12.5), (13.75, -15.0)], fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
 		"Curve{points: [(16.25, -17.5), (18.75, -20.0), (21.25, -22.5)], fill: Some(Paint{red: 3, green: 4, blue: 5}), outline: None}\n" +
 		"Circle{radius: 25.0, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
 		"Rectangle{width: 26.25, height: 27.5, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
 		"Oval{width: 28.75, height: 30.0, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
-		"Text{words: \"a \\\"rocket\\\" 🚀\", size: 31.25, face: Monospace, weight: Regular, italic?: False, align: Left, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
+		"Text{words: \"a \\\"rocket\\\" 🚀\", size: 31.25, face: Monospace, weight: Regular, italic?: False, anchor: Left, fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
 		"Polygon{points: [], fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
 		"Curve{points: [], fill: None, outline: Some(Outline{color: Paint{red: 6, green: 7, blue: 8}, thickness: 23.75})}\n" +
 		"Save\n" +
@@ -163,7 +163,7 @@ func everyStep() (*rt.List[any], string) {
 		"Scale{wide: 36.25, tall: 37.5}\n" +
 		"Opacity{amount: 0.5}\n" +
 		"Line{x: 38.75, y: 40.0, color: Paint{red: 9, green: 10, blue: 11}, thickness: 41.25}\n" +
-		"Text{words: \"one\\ntwo\", size: 42.5, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 12, green: 13, blue: 14}), outline: None}\n" +
+		"Text{words: \"one\\ntwo\", size: 42.5, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 12, green: 13, blue: 14}), outline: None}\n" +
 		"Restore\n"
 	return rtList(steps...), want
 }

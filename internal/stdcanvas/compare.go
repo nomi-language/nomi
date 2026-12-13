@@ -18,7 +18,7 @@ const (
 	DifferentFace   = "Some words are in a different kind of font."
 	DifferentWeight = "Some words are a different weight."
 	DifferentSlant  = "Some words slant differently."
-	DifferentAlign  = "Some words are aligned differently."
+	DifferentAnchor  = "Some words are anchored at a different edge."
 )
 
 // Compare answers whether yours is the same stage and steps as goal,
@@ -58,8 +58,8 @@ func Compare(goal, yours Frame) (same bool, difference string) {
 			return false, DifferentWeight
 		case w.step.Italic != g.step.Italic:
 			return false, DifferentSlant
-		case w.step.Align != g.step.Align:
-			return false, DifferentAlign
+		case w.step.Anchor != g.step.Anchor:
+			return false, DifferentAnchor
 		case w.step.Text() != g.step.Text() || !sameNumbers(w.turn[:], g.turn[:]):
 			return false, ""
 		}

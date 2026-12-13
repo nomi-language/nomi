@@ -44,11 +44,11 @@ func textFont(s Step) string {
 
 // textAlign is a text step's alignment as a context's textAlign property
 // takes it.
-func textAlign(a Align) string {
-	if a.Tag == 0 || int(a.Tag) >= len(alignNames) {
+func textAlign(a Anchor) string {
+	if a.Tag == 0 || int(a.Tag) >= len(anchorNames) {
 		return "center"
 	}
-	return strings.ToLower(alignNames[a.Tag])
+	return strings.ToLower(anchorNames[a.Tag])
 }
 
 // Browser is a display over a JavaScript 2D drawing context (package doc,
@@ -773,7 +773,7 @@ func (b *Browser) step(s Step, depth int) int {
 		c.Call("save")
 		c.Call("scale", 1, -1)
 		c.Set("font", textFont(s))
-		c.Set("textAlign", textAlign(s.Align))
+		c.Set("textAlign", textAlign(s.Anchor))
 		c.Set("textBaseline", "middle")
 		if s.Fill != nil {
 			c.Set("fillStyle", css(*s.Fill))

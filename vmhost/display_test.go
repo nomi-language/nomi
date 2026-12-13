@@ -75,7 +75,7 @@ Save
 Move{x: 0.0, y: 80.0}
 Save
 Scale{wide: 3.0, tall: 3.0}
-Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
 Restore
 Restore
 `
@@ -108,7 +108,7 @@ fn main()
         picture.circle(4.5) |> picture.fill(.Transparent) |> picture.outline(.Rgb(1, 2, 3), thickness: 0.75),
         picture.oval(6, 2.5) |> edged(),
         picture.text("🚀") |> edged(),
-        picture.text("two\nlines", size: 12.5, face: .Serif, weight: .Bold, italic?: True, align: .Left)
+        picture.text("two\nlines", size: 12.5, face: .Serif, weight: .Bold, italic?: True, anchor: .Left)
         |> picture.fill(.Red),
         picture.polygon([(0, 0), (-10.5, 5), (3, -4)]) |> edged(),
         picture.curve([(0, 0), (-10.5, 5), (3, -4)]) |> picture.fill(.Transparent),
@@ -142,8 +142,8 @@ Rectangle{width: 2.0, height: 3.25, fill: Some(Paint{red: 255, green: 0, blue: 0
 Line{x: 1.0, y: -2.5, color: Paint{red: 255, green: 0, blue: 0}, thickness: 0.5}
 Circle{radius: 4.5, fill: None, outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 0.75})}
 Oval{width: 6.0, height: 2.5, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
-Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, align: Center, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
-Text{words: "two\nlines", size: 12.5, face: Serif, weight: Bold, italic?: True, align: Left, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
+Text{words: "🚀", size: 24.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
+Text{words: "two\nlines", size: 12.5, face: Serif, weight: Bold, italic?: True, anchor: Left, fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: None}
 Polygon{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: Some(Paint{red: 255, green: 0, blue: 0}), outline: Some(Outline{color: Paint{red: 1, green: 2, blue: 3}, thickness: 4.0})}
 Curve{points: [(0.0, 0.0), (-10.5, 5.0), (3.0, -4.0)], fill: None, outline: None}
 Restore

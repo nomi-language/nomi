@@ -115,7 +115,7 @@ pub opaque enum Picture
     Line {x: Float, y: Float}
     Polygon List<(Float, Float)>
     Curve List<(Float, Float)>
-    Text {words: String, size: Float, face: Face, weight: Weight, italic?: Bool, align: Align}
+    Text {words: String, size: Float, face: Face, weight: Weight, italic?: Bool, anchor: Anchor}
     Group List<Picture>
     Fill {picture: Picture, color: Color}
     Outline {picture: Picture, color: Color, thickness: Float}
@@ -211,7 +211,7 @@ pub enum Step
         face: Face,
         weight: Weight,
         italic?: Bool,
-        align: Align,
+        anchor: Anchor,
         fill: Option<Paint>,
         outline: Option<Outline>,
     }
@@ -288,12 +288,12 @@ end
 /// Words, or an emoji, with their center at 0, 0. `text("🚀")` is a
 /// rocket. `size` is how tall the letters are, in units. `face` is the kind
 /// of font they are drawn in, `weight` how heavy they are, and `italic?`
-/// whether they slant. `align` is which edge of the words is at 0 across:
+/// whether they slant. `anchor` is which edge of the words is at 0 across:
 /// `.Left` puts their left edge there, so words that grow, such as a score,
 /// grow to the right.
 ///
 /// A line break in `words` starts a new line, 1.2 times `size` below the
-/// one before, each line aligned by `align`, and the lines together are
+/// one before, each line set by `anchor`, and the lines together are
 /// centered on 0 up and down. A size of zero or less, or one that is not
 /// finite, draws nothing. `scale` grows the letters and an outline's edge
 /// together, and `size` grows the letters alone.
@@ -311,9 +311,9 @@ pub fn text(
     face:    Face = .Sans,
     weight:  Weight = .Regular,
     italic?: Bool = False,
-    align:   Align = .Center,
+    anchor:  Anchor = .Center,
 ) -> Picture
-    Picture.Text{words:, size:, face:, weight:, italic?:, align:}
+    Picture.Text{words:, size:, face:, weight:, italic?:, anchor:}
 end
 
 /// The kind of font `text` draws its words in: the host's own sans-serif,
@@ -345,17 +345,17 @@ derive Debug for Weight
 
 /// Which edge of each line of `text` is at its 0 across: the left edge,
 /// the center or the right edge.
-//! score = text("Score: 120", align: .Left) |> move(-180, 130)
-//! assert [.Save, .Move{..}, Step.Text{align: .Left, ..}, .Restore] = steps(score)
+//! score = text("Score: 120", anchor: .Left) |> move(-180, 130)
+//! assert [.Save, .Move{..}, Step.Text{anchor: .Left, ..}, .Restore] = steps(score)
 //
-pub enum Align
+pub enum Anchor
     Left
     Center
     Right
 end
 
-derive Equatable for Align
-derive Debug for Align
+derive Equatable for Anchor
+derive Debug for Anchor
 
 /// Several pictures in one. Each one is drawn on top of the ones before it.
 //! face = group([circle(50) |> fill(.Yellow), text("🙂")])
@@ -593,7 +593,7 @@ fn styled_steps(picture: Picture, style: Style, after: List<Step>) -> List<Step>
                 after
             end
 
-        .Text{words:, size:, face:, weight:, italic?:, align:} ->
+        .Text{words:, size:, face:, weight:, italic?:, anchor:} ->
             if drawn?(size) then
                 [
                     .Text{
@@ -602,7 +602,7 @@ fn styled_steps(picture: Picture, style: Style, after: List<Step>) -> List<Step>
                         face:,
                         weight:,
                         italic?:,
-                        align:,
+                        anchor:,
                         fill:    style.fill,
                         outline: style.outline,
                     },
@@ -823,7 +823,7 @@ test "each shape draws one step in black"
             face:    .Sans,
             weight:  .Regular,
             italic?: False,
-            align:   .Center,
+            anchor:  .Center,
             fill:    Some(black),
             outline: None,
         },
@@ -841,11 +841,11 @@ test "each shape draws one step in black"
     assert steps(empty) == []
 end
 
-test "text takes a size, a face, a weight, a slant and an alignment"
+test "text takes a size, a face, a weight, a slant and an anchor"
     assert text("hi")
-        == text("hi", size: 24, face: .Sans, weight: .Regular, italic?: False, align: .Center)
+        == text("hi", size: 24, face: .Sans, weight: .Regular, italic?: False, anchor: .Center)
 
-    styled = text("hi", size: 40, face: .Monospace, weight: .Bold, italic?: True, align: .Right)
+    styled = text("hi", size: 40, face: .Monospace, weight: .Bold, italic?: True, anchor: .Right)
 
     assert steps(styled) == [
         .Text{
@@ -854,7 +854,7 @@ test "text takes a size, a face, a weight, a slant and an alignment"
             face:    .Monospace,
             weight:  .Bold,
             italic?: True,
-            align:   .Right,
+            anchor:  .Right,
             fill:    Some(black),
             outline: None,
         },
@@ -865,11 +865,11 @@ test "text takes a size, a face, a weight, a slant and an alignment"
     refute text("hi", face: .Serif) == text("hi")
     refute text("hi", weight: .Bold) == text("hi")
     refute text("hi", italic?: True) == text("hi")
-    refute text("hi", align: .Left) == text("hi")
+    refute text("hi", anchor: .Left) == text("hi")
 end
 
 test "a text's lines stay in one step, as the words were written"
-    assert [.Text{words: "one\ntwo", align: .Left, ..}] = steps(text("one\ntwo", align: .Left))
+    assert [.Text{words: "one\ntwo", anchor: .Left, ..}] = steps(text("one\ntwo", anchor: .Left))
 end
 
 test "a text of no size draws nothing"
@@ -893,7 +893,7 @@ test "a later picture in a group draws on top"
             face:    .Sans,
             weight:  .Regular,
             italic?: False,
-            align:   .Center,
+            anchor:  .Center,
             fill:    Some(black),
             outline: None,
         },
@@ -1103,7 +1103,7 @@ test "a transparent fill leaves every shape with nothing inside"
             face:    .Sans,
             weight:  .Regular,
             italic?: False,
-            align:   .Center,
+            anchor:  .Center,
             fill:    None,
             outline: white,
         },

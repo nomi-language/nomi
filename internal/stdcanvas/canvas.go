@@ -138,17 +138,17 @@ type Outline struct {
 	Thickness float64
 }
 
-// Face, Weight and Align are std::picture's enums of those names, which a
+// Face, Weight and Anchor are std::picture's enums of those names, which a
 // Text step carries, in the form the generator reads an enum into: Tag is
 // the variant's place in the declaration, from 1 (FaceSans, WeightBold,
-// AlignLeft, ...).
+// AnchorLeft, ...).
 type (
 	Face   struct{ Tag uint8 }
 	Weight struct{ Tag uint8 }
-	Align  struct{ Tag uint8 }
+	Anchor  struct{ Tag uint8 }
 )
 
-// The tags of Face's, Weight's and Align's variants, in declaration order.
+// The tags of Face's, Weight's and Anchor's variants, in declaration order.
 const (
 	FaceSans uint8 = iota + 1
 	FaceSerif
@@ -161,16 +161,16 @@ const (
 )
 
 const (
-	AlignLeft uint8 = iota + 1
-	AlignCenter
-	AlignRight
+	AnchorLeft uint8 = iota + 1
+	AnchorCenter
+	AnchorRight
 )
 
-// faceNames, weightNames and alignNames are each variant's name, by tag.
+// faceNames, weightNames and anchorNames are each variant's name, by tag.
 var (
 	faceNames   = []string{FaceSans: "Sans", FaceSerif: "Serif", FaceMonospace: "Monospace"}
 	weightNames = []string{WeightRegular: "Regular", WeightBold: "Bold"}
-	alignNames  = []string{AlignLeft: "Left", AlignCenter: "Center", AlignRight: "Right"}
+	anchorNames  = []string{AnchorLeft: "Left", AnchorCenter: "Center", AnchorRight: "Right"}
 )
 
 // Op is which of std::picture's `Step` variants a Step is: its tag, the
@@ -234,7 +234,7 @@ type Step struct {
 	Outline *Outline
 	// Thickness is Line's.
 	Thickness float64
-	// Words, Size, Face, Weight, Italic and Align are Text's: the words,
+	// Words, Size, Face, Weight, Italic and Anchor are Text's: the words,
 	// with any line breaks, how tall the letters are, the kind of font,
 	// how heavy, whether they slant, and which edge of each line is at the
 	// step's point.
@@ -243,7 +243,7 @@ type Step struct {
 	Face   Face
 	Weight Weight
 	Italic bool
-	Align  Align
+	Anchor  Anchor
 	// Points is Polygon's and Curve's points, in order.
 	Points []Point
 }
@@ -265,7 +265,7 @@ type field struct {
 }
 
 // A choice is where a Step keeps a field of a bare enum (Face, Weight,
-// Align): its tag, and the enum's variant names by tag.
+// Anchor): its tag, and the enum's variant names by tag.
 type choice struct {
 	tag   *uint8
 	names []string
@@ -304,7 +304,7 @@ var fields = [...][]field{
 		{"face", func(s *Step) any { return choice{&s.Face.Tag, faceNames} }},
 		{"weight", func(s *Step) any { return choice{&s.Weight.Tag, weightNames} }},
 		{"italic?", func(s *Step) any { return &s.Italic }},
-		{"align", func(s *Step) any { return choice{&s.Align.Tag, alignNames} }},
+		{"anchor", func(s *Step) any { return choice{&s.Anchor.Tag, anchorNames} }},
 		{"fill", func(s *Step) any { return &s.Fill }},
 		{"outline", func(s *Step) any { return &s.Outline }},
 	},
