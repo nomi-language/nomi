@@ -9554,7 +9554,7 @@ of the pose it makes:
                 None        -> 0.0
             end
 
-        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15, 15)
+        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15 * quick, 15 * quick)
 ```
 
 - `off` is how far the target is from where the body faces, or 0 when
@@ -9562,6 +9562,11 @@ of the pose it makes:
 - The inner `between` keeps the head within 35 degrees of the body. The
   outer one turns it at most 15 degrees a tick, three times as fast as
   the body.
+- `quick` is a new input of `turned`: how many times faster than usual
+  the narwhal turns. Add it after `wanted`, as `quick: Float = 1`. The
+  `= 1` is what it is when a call leaves it out, so the calls in the
+  tests need no change. Change `Angle"5deg"` above to
+  `Angle.degrees(5 * quick)`, so the body turns faster too.
 
 Add `aim` to `Pose`, below `turned`:
 
@@ -9588,8 +9593,23 @@ and `carried` in `pose.nomi`.
 - `draw` stretches each part first and bends it after, so a turned head
   keeps its shape.
 
-Six new tests check how far and how fast the head turns, the bend, and
-that the head is what aims.
+The reset also puts a sixth item in the shop, the Pinwheel. Each one
+makes the narwhal turn a quarter faster, body and head. Read how it is
+made of things you already have:
+
+- In `items.nomi`, `Effect` has one more case, `Nimbler`, and `Item` has
+  `Pinwheel`, whose listing costs 11.00.
+- `Narwhal` has a field `turn`, which starts at 1. `Nimbler` multiplies
+  it, as `Faster` multiplies `speed`.
+- `Narwhal.turned` hands it over: `Pose.turned(narwhal.pose, wanted,
+  quick: narwhal.turn)`.
+- The curl divides by `quick`, so a quicker narwhal curls no harder.
+
+Hot sauce makes the narwhal fire sooner, but it still has to turn to
+each target. With a Pinwheel or two, it can use the hot sauce.
+
+Eight new tests check how far and how fast the head turns, the bend,
+that the head is what aims, and what a Pinwheel does.
 
 <!-- edit here -->
 
@@ -10817,6 +10837,7 @@ enum Effect
     Sooner Float
     Tougher Int
     Wider Float
+    Nimbler Float
 
     fn words(effect: Effect) -> String
         case effect
@@ -10825,6 +10846,7 @@ enum Effect
             .Sooner(share)   -> "fires ${percent(share)} sooner"
             .Tougher(hearts) -> "+${hearts} health"
             .Wider(share)    -> "+${percent(share)} pickup"
+            .Nimbler(share)  -> "turns ${percent(share)} faster"
         end
     end
 
@@ -10835,6 +10857,7 @@ enum Effect
             .Sooner(share)   -> {..narwhal, reload: narwhal.reload * (1 - share)}
             .Tougher(hearts) -> {..narwhal, health: narwhal.health + hearts}
             .Wider(share)    -> {..narwhal, pickup: narwhal.pickup * (1 + share)}
+            .Nimbler(share)  -> {..narwhal, turn: narwhal.turn * (1 + share)}
         end
     end
 end
@@ -10851,6 +10874,7 @@ enum Item
     HotSauce
     Shell
     Net
+    Pinwheel
 
     fn listing(item: Item) -> Listing
         case item
@@ -10859,6 +10883,7 @@ enum Item
             .HotSauce -> Listing{name: "Hot sauce", price: 12.00, effect: .Sooner(20%)}
             .Shell    -> Listing{name: "Shell", price: 6.00, effect: .Tougher(2)}
             .Net      -> Listing{name: "Net", price: 5.00, effect: .Wider(30%)}
+            .Pinwheel -> Listing{name: "Pinwheel", price: 11.00, effect: .Nimbler(25%)}
         end
     end
 end
@@ -10873,6 +10898,13 @@ test "each effect changes one thing about the narwhal"
     assert Effect.applied(.Tougher(2), narwhal).health == narwhal.health + 2
     assert Effect.applied(.Faster(20%), narwhal).speed == narwhal.speed * 1.2
     assert Effect.applied(.Sooner(20%), narwhal).reload == narwhal.reload * 0.8
+end
+
+test "a pinwheel makes the narwhal turn a quarter faster"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Effect.applied(.Nimbler(25%), narwhal).turn == narwhal.turn * 1.25
+    assert Effect.words(.Nimbler(25%)) == "turns 25% faster"
 end
 
 test "an effect says what it does"
@@ -10903,6 +10935,7 @@ struct Narwhal
     range:  Float
     reload: Float
     pickup: Float
+    turn:   Float
 
     fn new(settings: Settings) -> Narwhal
         Narwhal{
@@ -10914,6 +10947,7 @@ struct Narwhal
             range:  settings.range,
             reload: 30,
             pickup: 25,
+            turn:   1,
         }
     end
 
@@ -10964,7 +10998,7 @@ struct Narwhal
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
         end)
 
-        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted, quick: narwhal.turn)}
     end
 
     // How many degrees the tusk is from pointing at a place.
@@ -11204,10 +11238,11 @@ struct Pose
     // the short way around. The roll is 1 when the narwhal is upright and -1
     // when it is mirrored; facing left it rolls over, a quarter of the way
     // each tick, so it never swims on its back.
-    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+    // `quick` is how many times faster than usual the narwhal turns.
+    fn turned(pose: Pose, wanted: Option<Angle>, quick: Float = 1) -> Pose
         facing =
             case wanted
-                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle.degrees(5 * quick))
                 None        -> pose.facing
             end
 
@@ -11220,7 +11255,7 @@ struct Pose
                 None        -> 0.0
             end
 
-        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15, 15)
+        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15 * quick, 15 * quick)
 
         upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
 
@@ -11229,7 +11264,8 @@ struct Pose
         // the narwhal turned this tick. It curls quickly and straightens
         // slowly.
         turn = Angle.difference(pose.facing, facing) |> Angle.as_degrees()
-        bent = turn * 2.4
+        // A quicker narwhal turns more degrees a tick and curls no harder.
+        bent = turn * 2.4 / quick
         share: Float = if Float.abs(bent) > Float.abs(pose.lean) then 35% else 8%
 
         {
@@ -11522,6 +11558,15 @@ test "a point behind the bend stays where it was, however far the head turns"
     assert Iter.all_match?([-35.0, 10, 35], fn nod -> bent(-20, 3, nod, 1) == (-20, 3))
 end
 
+test "a quicker narwhal turns farther each tick and curls no harder"
+    usual = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    quick = Pose.turned(Pose.fresh(), Some(Angle"90deg"), quick: 2)
+
+    assert usual.facing == Angle"5deg"
+    assert quick.facing == Angle"10deg"
+    assert Float.equal_within?(quick.lean, usual.lean, 0.001)
+end
+
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
 //# it.
@@ -11737,8 +11782,8 @@ struct Shop
     notice: String
 
     fn open(number: Int) -> Shop
-        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net]
-        skip = NonNegativeInt.option_from(Int.remainder(number, 5)) |> Option.with_default(0)
+        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
@@ -13438,6 +13483,7 @@ enum Effect
     Sooner Float
     Tougher Int
     Wider Float
+    Nimbler Float
 
     fn words(effect: Effect) -> String
         case effect
@@ -13446,6 +13492,7 @@ enum Effect
             .Sooner(share)   -> "fires ${percent(share)} sooner"
             .Tougher(hearts) -> "+${hearts} health"
             .Wider(share)    -> "+${percent(share)} pickup"
+            .Nimbler(share)  -> "turns ${percent(share)} faster"
         end
     end
 
@@ -13456,6 +13503,7 @@ enum Effect
             .Sooner(share)   -> {..narwhal, reload: narwhal.reload * (1 - share)}
             .Tougher(hearts) -> {..narwhal, health: narwhal.health + hearts}
             .Wider(share)    -> {..narwhal, pickup: narwhal.pickup * (1 + share)}
+            .Nimbler(share)  -> {..narwhal, turn: narwhal.turn * (1 + share)}
         end
     end
 end
@@ -13472,6 +13520,7 @@ enum Item
     HotSauce
     Shell
     Net
+    Pinwheel
 
     fn listing(item: Item) -> Listing
         case item
@@ -13480,6 +13529,7 @@ enum Item
             .HotSauce -> Listing{name: "Hot sauce", price: 12.00, effect: .Sooner(20%)}
             .Shell    -> Listing{name: "Shell", price: 6.00, effect: .Tougher(2)}
             .Net      -> Listing{name: "Net", price: 5.00, effect: .Wider(30%)}
+            .Pinwheel -> Listing{name: "Pinwheel", price: 11.00, effect: .Nimbler(25%)}
         end
     end
 end
@@ -13494,6 +13544,13 @@ test "each effect changes one thing about the narwhal"
     assert Effect.applied(.Tougher(2), narwhal).health == narwhal.health + 2
     assert Effect.applied(.Faster(20%), narwhal).speed == narwhal.speed * 1.2
     assert Effect.applied(.Sooner(20%), narwhal).reload == narwhal.reload * 0.8
+end
+
+test "a pinwheel makes the narwhal turn a quarter faster"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Effect.applied(.Nimbler(25%), narwhal).turn == narwhal.turn * 1.25
+    assert Effect.words(.Nimbler(25%)) == "turns 25% faster"
 end
 
 test "an effect says what it does"
@@ -13524,6 +13581,7 @@ struct Narwhal
     range:  Float
     reload: Float
     pickup: Float
+    turn:   Float
 
     fn new(settings: Settings) -> Narwhal
         Narwhal{
@@ -13535,6 +13593,7 @@ struct Narwhal
             range:  settings.range,
             reload: 30,
             pickup: 25,
+            turn:   1,
         }
     end
 
@@ -13585,7 +13644,7 @@ struct Narwhal
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
         end)
 
-        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted, quick: narwhal.turn)}
     end
 
     // How many degrees the tusk is from pointing at a place.
@@ -13825,10 +13884,11 @@ struct Pose
     // the short way around. The roll is 1 when the narwhal is upright and -1
     // when it is mirrored; facing left it rolls over, a quarter of the way
     // each tick, so it never swims on its back.
-    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+    // `quick` is how many times faster than usual the narwhal turns.
+    fn turned(pose: Pose, wanted: Option<Angle>, quick: Float = 1) -> Pose
         facing =
             case wanted
-                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle.degrees(5 * quick))
                 None        -> pose.facing
             end
 
@@ -13841,7 +13901,7 @@ struct Pose
                 None        -> 0.0
             end
 
-        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15, 15)
+        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15 * quick, 15 * quick)
 
         upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
 
@@ -13850,7 +13910,8 @@ struct Pose
         // the narwhal turned this tick. It curls quickly and straightens
         // slowly.
         turn = Angle.difference(pose.facing, facing) |> Angle.as_degrees()
-        bent = turn * 2.4
+        // A quicker narwhal turns more degrees a tick and curls no harder.
+        bent = turn * 2.4 / quick
         share: Float = if Float.abs(bent) > Float.abs(pose.lean) then 35% else 8%
 
         {
@@ -14152,6 +14213,15 @@ end
 test "a point behind the bend stays where it was, however far the head turns"
     assert Iter.all_match?([-35.0, 10, 35], fn nod -> bent(-20, 3, nod, 1) == (-20, 3))
 end
+
+test "a quicker narwhal turns farther each tick and curls no harder"
+    usual = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    quick = Pose.turned(Pose.fresh(), Some(Angle"90deg"), quick: 2)
+
+    assert usual.facing == Angle"5deg"
+    assert quick.facing == Angle"10deg"
+    assert Float.equal_within?(quick.lean, usual.lean, 0.001)
+end
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
 //# it.
@@ -14367,8 +14437,8 @@ struct Shop
     notice: String
 
     fn open(number: Int) -> Shop
-        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net]
-        skip = NonNegativeInt.option_from(Int.remainder(number, 5)) |> Option.with_default(0)
+        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
@@ -16049,6 +16119,7 @@ enum Effect
     Sooner Float
     Tougher Int
     Wider Float
+    Nimbler Float
 
     fn words(effect: Effect) -> String
         case effect
@@ -16057,6 +16128,7 @@ enum Effect
             .Sooner(share)   -> "fires ${percent(share)} sooner"
             .Tougher(hearts) -> "+${hearts} health"
             .Wider(share)    -> "+${percent(share)} pickup"
+            .Nimbler(share)  -> "turns ${percent(share)} faster"
         end
     end
 
@@ -16067,6 +16139,7 @@ enum Effect
             .Sooner(share)   -> {..narwhal, reload: narwhal.reload * (1 - share)}
             .Tougher(hearts) -> {..narwhal, health: narwhal.health + hearts}
             .Wider(share)    -> {..narwhal, pickup: narwhal.pickup * (1 + share)}
+            .Nimbler(share)  -> {..narwhal, turn: narwhal.turn * (1 + share)}
         end
     end
 end
@@ -16083,6 +16156,7 @@ enum Item
     HotSauce
     Shell
     Net
+    Pinwheel
 
     fn listing(item: Item) -> Listing
         case item
@@ -16091,6 +16165,7 @@ enum Item
             .HotSauce -> Listing{name: "Hot sauce", price: 12.00, effect: .Sooner(20%)}
             .Shell    -> Listing{name: "Shell", price: 6.00, effect: .Tougher(2)}
             .Net      -> Listing{name: "Net", price: 5.00, effect: .Wider(30%)}
+            .Pinwheel -> Listing{name: "Pinwheel", price: 11.00, effect: .Nimbler(25%)}
         end
     end
 end
@@ -16105,6 +16180,13 @@ test "each effect changes one thing about the narwhal"
     assert Effect.applied(.Tougher(2), narwhal).health == narwhal.health + 2
     assert Effect.applied(.Faster(20%), narwhal).speed == narwhal.speed * 1.2
     assert Effect.applied(.Sooner(20%), narwhal).reload == narwhal.reload * 0.8
+end
+
+test "a pinwheel makes the narwhal turn a quarter faster"
+    narwhal = Narwhal.new(Settings.built_in())
+
+    assert Effect.applied(.Nimbler(25%), narwhal).turn == narwhal.turn * 1.25
+    assert Effect.words(.Nimbler(25%)) == "turns 25% faster"
 end
 
 test "an effect says what it does"
@@ -16135,6 +16217,7 @@ struct Narwhal
     range:  Float
     reload: Float
     pickup: Float
+    turn:   Float
 
     fn new(settings: Settings) -> Narwhal
         Narwhal{
@@ -16146,6 +16229,7 @@ struct Narwhal
             range:  settings.range,
             reload: 30,
             pickup: 25,
+            turn:   1,
         }
     end
 
@@ -16196,7 +16280,7 @@ struct Narwhal
             Angle.atan2(at.y - narwhal.place.y, at.x - narwhal.place.x)
         end)
 
-        {..narwhal, pose: Pose.turned(narwhal.pose, wanted)}
+        {..narwhal, pose: Pose.turned(narwhal.pose, wanted, quick: narwhal.turn)}
     end
 
     // How many degrees the tusk is from pointing at a place.
@@ -16436,10 +16520,11 @@ struct Pose
     // the short way around. The roll is 1 when the narwhal is upright and -1
     // when it is mirrored; facing left it rolls over, a quarter of the way
     // each tick, so it never swims on its back.
-    fn turned(pose: Pose, wanted: Option<Angle>) -> Pose
+    // `quick` is how many times faster than usual the narwhal turns.
+    fn turned(pose: Pose, wanted: Option<Angle>, quick: Float = 1) -> Pose
         facing =
             case wanted
-                Some(angle) -> Angle.toward(pose.facing, angle, Angle"5deg")
+                Some(angle) -> Angle.toward(pose.facing, angle, Angle.degrees(5 * quick))
                 None        -> pose.facing
             end
 
@@ -16452,7 +16537,7 @@ struct Pose
                 None        -> 0.0
             end
 
-        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15, 15)
+        neck = pose.neck + between(between(off, -35, 35) - pose.neck, -15 * quick, 15 * quick)
 
         upright = if Angle.cos(facing) < 0 then -1.0 else 1.0
 
@@ -16461,7 +16546,8 @@ struct Pose
         // the narwhal turned this tick. It curls quickly and straightens
         // slowly.
         turn = Angle.difference(pose.facing, facing) |> Angle.as_degrees()
-        bent = turn * 2.4
+        // A quicker narwhal turns more degrees a tick and curls no harder.
+        bent = turn * 2.4 / quick
         share: Float = if Float.abs(bent) > Float.abs(pose.lean) then 35% else 8%
 
         {
@@ -16763,6 +16849,15 @@ end
 test "a point behind the bend stays where it was, however far the head turns"
     assert Iter.all_match?([-35.0, 10, 35], fn nod -> bent(-20, 3, nod, 1) == (-20, 3))
 end
+
+test "a quicker narwhal turns farther each tick and curls no harder"
+    usual = Pose.turned(Pose.fresh(), Some(Angle"90deg"))
+    quick = Pose.turned(Pose.fresh(), Some(Angle"90deg"), quick: 2)
+
+    assert usual.facing == Angle"5deg"
+    assert quick.facing == Angle"10deg"
+    assert Float.equal_within?(quick.lean, usual.lean, 0.001)
+end
 // FILE: screen.nomi
 //# The screen's size, and the text, cards and sand dollar count drawn on
 //# it.
@@ -16978,8 +17073,8 @@ struct Shop
     notice: String
 
     fn open(number: Int) -> Shop
-        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net]
-        skip = NonNegativeInt.option_from(Int.remainder(number, 5)) |> Option.with_default(0)
+        shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
