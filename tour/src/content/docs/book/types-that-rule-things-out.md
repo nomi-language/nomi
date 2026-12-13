@@ -4099,7 +4099,8 @@ fn main()
 end
 ```
 <!-- expect
-pending
+main.nomi:8:23: 0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false
+main.nomi:8:23: help: a literal is checked when the program is compiled; a value known only when it runs goes through `PositiveInt.option_from(...)`, an `Option<PositiveInt>`
 -->
 
 The program does not run, not even its first line. `arrivals` divides by
