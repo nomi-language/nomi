@@ -74,9 +74,9 @@ type Program struct {
 	// directory.
 	fileNames func(string) string
 	// blockTests are the programs of a marked block's other test files,
-	// each entered at its file (LoadMarked); Cases runs theirs after the
-	// entry's.
-	blockTests []*Program
+	// each entered at its file (LoadMarked), some loaded on their first use
+	// (LoadTests); Cases runs theirs after the entry's.
+	blockTests *blockTests
 	// input is what `io.read_line` reads, shared by every machine this
 	// program opens, or nil for no input.
 	input *rt.Input
@@ -487,7 +487,9 @@ func (r *CaseResult) blockedBy(b *Blocked) {
 //
 // A program LoadMarked loads from a block with tests in more than one file
 // answers the entry's cases and then each other test file's, in block
-// order, as `nomi test` runs every test file of a project.
+// order, as `nomi test` runs every test file of a project. It loads the
+// files LoadMarked left (LoadTests) first, and a file that does not load
+// answers one failed case, named by the file, whose Err is the failure.
 //
 // The cases are held as Test holds them: when nomi.toml's [effects]
 // lists, with effects_in_tests, or the host's (WithEffects) do not allow
@@ -513,7 +515,13 @@ func (p *Program) Cases(out io.Writer, opts TestOptions) []CaseResult {
 // not run (entryCases).
 func (p *Program) heldCases(out io.Writer, opts TestOptions, passes *passStore) []CaseResult {
 	results := p.entryCases(out, opts, passes)
-	for _, t := range p.blockTests {
+	tests, failed, err := p.blockTests.loaded()
+	if err != nil {
+		failure := CaseResult{Name: failed, Err: err}
+		failure.counted(0)
+		return append(results, failure)
+	}
+	for _, t := range tests {
 		results = append(results, t.Cases(out, opts)...)
 	}
 	return results

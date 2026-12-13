@@ -87,7 +87,10 @@ func TestLessonNotesMatchTheirErrors(t *testing.T) {
 				}
 				t.Fatalf("tour-client.mjs writes no message the note's match finds")
 			}
-			_, _, err := vmhost.LoadMarked(n.Example, t.TempDir())
+			p, _, err := vmhost.LoadMarked(n.Example, t.TempDir())
+			if err == nil {
+				err = p.LoadTests()
+			}
 			if err == nil {
 				t.Fatalf("the example compiles:\n%s", n.Example)
 			}

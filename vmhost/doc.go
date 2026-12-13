@@ -109,7 +109,8 @@
 // with the error and runs none. LoadMarked and ToolMarked, which load a
 // block for the tour's runner, hold it at the load from what `nomi check`
 // holds, so a block over its lists fails as one that does not compile
-// (TestEffectLists_EveryEntryPointRefuses). Evaluate refuses every
+// (TestEffectLists_EveryEntryPointRefuses); a test file LoadMarked leaves
+// for its first use fails so at Program.LoadTests. Evaluate refuses every
 // effect already.
 //
 // A list names every effect but a pure call, a held one, which acts

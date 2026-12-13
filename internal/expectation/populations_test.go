@@ -381,6 +381,9 @@ func runTourBlock(b doctest.Block) (observed, bool) {
 	// A block that draws runs on the screen every recorded run of a block
 	// draws on (stdcanvas.TourScreen).
 	p, hasTests, err := vmhost.LoadMarked(src, dir, vmhost.WithDisplay(stdcanvas.TourScreen()))
+	if err == nil {
+		err = p.LoadTests()
+	}
 	if err != nil {
 		return observed{stdout: out.String(), stderr: err.Error() + "\n", exit: 1}, hasTests
 	}
