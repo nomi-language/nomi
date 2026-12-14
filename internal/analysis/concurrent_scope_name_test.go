@@ -88,13 +88,13 @@ end`
 // The scope passes to a function that takes an Owner, and a task started on
 // it may be discarded: neither is an escape.
 func TestScopeBinding_PassingTheScopeIsNoEscape(t *testing.T) {
-	src := scopeBindingImports + `fn start(owner: Owner) -> Task<Unit>
-    Owner.spawn(owner, fn -> Unit)
+	src := scopeBindingImports + `fn start(owner: Owner)
+    _ = Owner.spawn(owner, fn -> Unit)
 end
 
 fn f() -> Int
     concurrent scope
-        _ = start(scope)
+        start(scope)
         _ = Owner.spawn(scope, fn -> Unit)
         1
     end
