@@ -351,8 +351,8 @@
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
 // Sender's, Receiver's, Arm's and Closer's host functions, std/signals'
-// `Signal.subscribe`, `Supervisor.spawn`, std's internal
-// `Scope.start_serving?` and `Reader.from_chunks`; a std
+// `Signal.subscribe`, `Supervisor.spawn`, std's internal `Scope.start`
+// and `Scope.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a partial application over a

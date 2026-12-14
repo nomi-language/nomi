@@ -57,17 +57,19 @@
 // contained (TestSupervisorEnded_*). std::actors passes the actor's `shut`,
 // so the calls still queued answer `Stopped`.
 //
-// ScopeSpawn is `Task.spawn(scope, body)`, and `Owner.spawn` on a block's
-// Scope, the value a `concurrent scope` block hands its body (ScopeOf): the
-// task starts in the block the Scope names (spawnScopeTask), whatever frame
-// calls it, and TaskSpawnAll starts each of a batch the same way. No spawn
-// reads the calling frame's block. A block counts a task in
-// (blockScope.enroll) only while its context has not ended, under the lock
-// its end's wait takes, so a Scope kept past its block starts nothing and
-// answers a task already Canceled. ScopeServe is how std::tasks'
-// `Owner.serve` starts a server, such as an actor, on a block: a task whose
-// inbox, a Closer, the block's normal end closes, and which the end waits
-// for before it cancels the rest (ScopeFinish).
+// ScopeSpawn is `Task.spawn(scope, body)` on a block's Scope, the value a
+// `concurrent scope` block hands its body (ScopeOf): the task starts in the
+// block the Scope names (spawnScopeTask), whatever frame calls it, and
+// TaskSpawnAll starts each of a batch the same way. No spawn reads the
+// calling frame's block. A block counts a task in (blockScope.enroll) only
+// while its context has not ended, under the lock its end's wait takes, so
+// a Scope kept past its block starts nothing and answers a task already
+// Canceled. ScopeStart is `Owner.spawn` on a block: a task the block's
+// normal end waits for before it cancels the rest (ScopeFinish).
+// ScopeServe is how std::tasks' `Owner.serve` starts a server, such as an
+// actor, on a block: a task whose inbox, a Closer, the block's normal end
+// closes after the spawned tasks have ended, and which the end then waits
+// for.
 //
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's

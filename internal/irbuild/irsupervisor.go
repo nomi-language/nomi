@@ -12,6 +12,7 @@ package irbuild
 // block's spawns lower the same way, with the block's Scope as the owner:
 // `Task.spawn(scope, body)` to `rt.ScopeSpawn`, `Task.spawn_all(scope,
 // source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
+// `Scope.start(scope, body)` to `rt.ScopeStart` and
 // `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe` (ownerSpawn,
 // ownerSpawnAll, one lowering for both owners). The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
@@ -81,8 +82,9 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 
 // ownerSpawn lowers a spawn on a task owner, id the std function t calls
 // (intrinsicArm): `Task.spawn(scope, body)`, `Supervisor.spawn(sup, body)`,
-// std's internal `Supervisor.spawn_with_end(sup, body, ended)` and
-// `Scope.start_serving?(scope, inbox, body)`, the two owners' halves of
+// std's internal `Supervisor.spawn_with_end(sup, body, ended)`,
+// `Scope.start(scope, body)` and `Scope.start_serving?(scope, inbox,
+// body)`, the two owners' halves of
 // `Owner.spawn` and `Owner.serve`. The owner, a Scope or a Supervisor,
 // comes first, start_serving?'s inbox, a Closer, next, and each operand
 // after them is a zero-parameter function (a lambda literal or any other

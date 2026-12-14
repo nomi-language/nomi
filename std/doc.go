@@ -118,7 +118,8 @@
 // the function to run once the task will not run again. A Scope serves
 // with `Scope.start_serving?` (rt's ScopeServe), which asks the block's
 // normal end to close the inbox and wait for the task before it cancels
-// the rest; the task runs `ended` as it ends, on a trap or a cancel
+// the rest, once the tasks `Owner.spawn` started there (`Scope.start`,
+// rt's ScopeStart) have ended; the task runs `ended` as it ends, on a trap or a cancel
 // among other ways, and on a block that has ended nothing starts and
 // `ended` runs at once. A Supervisor serves with `Closer.close_on_drain`
 // and `Supervisor.spawn_with_end`, `host fn`s std declares without `pub`

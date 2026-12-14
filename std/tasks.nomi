@@ -357,7 +357,9 @@ end
 /// A `Scope` stays in its block: it cannot be the block's value, be
 /// returned from the block, be sent on a channel, or be stored in a value
 /// that leaves it. Passed as an `Owner`, it may be kept, and a task started
-/// on it after its block has ended runs nothing and is `Canceled`.
+/// on it after its block has ended runs nothing and is `Canceled`. A task
+/// `Owner.spawn` starts on it is one the block waits for when its body
+/// returns.
 //! answer =
 //!     concurrent scope
 //!         task = Owner.spawn(scope, fn -> Unit)
@@ -368,6 +370,12 @@ end
 //! assert answer == expected
 //
 pub host type Scope
+    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
+    // asks the block's normal end to wait for it before it cancels the
+    // rest: `Owner.spawn` for a `Scope`. On a block that has ended the task
+    // never runs, and the handle is already `Canceled`.
+    host fn start(scope: Scope, body: () -> Unit) -> Task<Unit>
+
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
     // asks the block's normal end to close `inbox` and wait for the task
     // before it cancels the rest: `Owner.serve` for a `Scope`. Answers
@@ -389,10 +397,11 @@ end
 //
 pub interface Owner
     /// Starts `body` as a task of `owner` and returns its handle at once.
-    /// A block's task is waited for or canceled when the block ends, and
-    /// a supervisor's is drained at shutdown, so the handle may be
-    /// discarded with `_ =`; a task of a block that fails, and that no
-    /// code awaits, fails the block at its end.
+    /// A block waits for the task when its body returns, and a supervisor
+    /// drains it at shutdown, so the handle may be discarded with `_ =`; a
+    /// task of a block that fails, and that no code awaits, fails the
+    /// block at its end. A task that never ends on its own keeps its block
+    /// open, so its starter cancels it or closes what it reads.
     fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
     /// Starts `body` as a task of `owner` that serves a channel, whose
     /// closing end is `inbox` (`Sender.closer`): the task reads the channel
@@ -409,7 +418,7 @@ end
 
 impl Owner for Scope
     fn spawn(owner: Scope, body: () -> Unit) -> Task<Unit>
-        Task.spawn(owner, body)
+        Scope.start(owner, body)
     end
 
     fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
