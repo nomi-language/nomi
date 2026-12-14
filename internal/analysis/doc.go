@@ -1588,8 +1588,11 @@
 // parts. A function that looks for something inside a type or replaces
 // part of one is a visit or a mapping over these, and names only the kinds
 // it treats specially: a kind it must stay out of is a visit that answers
-// false for it, with the reason beside it. A new kind of Type gets a case
-// in typeChildrenIn and withTypeChildren, which
+// false for it, with the reason beside it. A type's spelling
+// (type_spelling.go), the bytes a closed type is carried in apart from its
+// program, writes a type's parts as typeChildren answers them and reads
+// them back through withTypeChildren. A new kind of Type gets a case in
+// typeChildrenIn, withTypeChildren and appendTypeSpelling, which
 // TestTypeChildrenNamesEveryKind requires, and every walk covers it.
 //
 // A declared type's own structure is not among the parts: a struct's
