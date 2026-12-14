@@ -438,9 +438,9 @@ time: an `Agent` or an `Actor` from [`std::actors`](/reference/actors/).
 teaches both.
 
 Each is started with a supervisor, in `boot`, and that supervisor's rules
-are the ones this page describes. When a handler traps on a message, the
-caller gets `Err(CallError.Crashed)`, and the supervisor's restart rule
-decides whether the task starts again, with the state it was started with.
+are the ones this page describes. A handler that traps on a call answers
+`Err(CallError.Crashed)`. One that traps on a cast ends the task, and the
+restart rule decides whether it starts again, from its first state.
 At shutdown an agent or an actor ends with the rest of its supervisor's
 work.
 
