@@ -4181,6 +4181,13 @@ operators*, §3 *Spreads*). With
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
+In a call of a generic function or of an interface's function, a parameter
+whose function type returns `Unit` takes a function of any result, and each
+call drops that result: `Iter.each(xs, fn x -> x + 1)` and
+`Owner.spawn(scope, fn -> count())` run. In a call of any other function,
+such a parameter takes only a function that returns `Unit`:
+`argument 1: expected () -> Unit, got () -> Int`.
+
 ### Covariant conversion
 
 Values are immutable, so a list of `Int`s may stand where a list of

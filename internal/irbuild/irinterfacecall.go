@@ -482,6 +482,7 @@ func (bl *irScalarBuilder) shadowedIfacePlan(t *ast.Call, args irQualArgs, f *st
 	if f.irBody == nil {
 		return nil
 	}
+	bl.convertStdOperands(t, args, f.params)
 	if !bl.qualSignature(t, args, f.params, f.result) {
 		return nil
 	}

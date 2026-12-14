@@ -10,24 +10,6 @@ package vmhost
 // shapes, so it needs no avoidance for them.
 var inventoryLoweringGaps = []loweringGap{
 	{
-		name:   "gapUnitCallbackOfAnyResult",
-		fix:    "the checker or the builder, the owner's decision: a generic call's `() -> Unit` parameter admits a function of any result (argSatisfiesConcreteParam, the rule that lets `Iter.each(xs, fn x -> 5)` through), where a plain call refuses it (`expected () -> Unit, got () -> Int`, as `Supervisor.spawn` gives); a callee lowered from its body then declines, `Owner.spawn(scope, fn -> five())` among them. Either refuse it in generic calls too, or have the builder drop the result as Iter.each's arm does",
-		reason: "a generic direct callee: run3",
-		noSkip: true,
-		src: `fn five() -> Int
-    5
-end
-
-fn run3<T>(_x: T, body: () -> Unit) -> Unit
-    body()
-end
-
-fn main()
-    run3(1, fn -> five())
-end
-`,
-	},
-	{
 		name:   "gapOperatorInterfaceValue",
 		fix:    "the builder: an operator interface held as a value (`n: BitwiseNot<V>`) applied by `~~~n` or `BitwiseNot.bitwise_not(n)` has a record no arm reads, so interfaceCall and bitwiseNot decline (irScalarBuilder.interfaceCall | false | unguarded, irScalarBuilder.bitwiseNot | false | unguarded); dispatch through the value's impl as a Display or Debug value does",
 		reason: "a direct call's operand: f",

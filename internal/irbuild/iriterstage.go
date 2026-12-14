@@ -120,9 +120,12 @@ func (bl *irScalarBuilder) iterStage(t *ast.Call, args irQualArgs, method string
 	case "cycle":
 		return bl.iterAppend(t, ir.IterCycle, ir.IterOverSeq, seq, src), seq, true, true
 	case "each":
-		_, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
+		r, signaling, ok := bl.iterSignaledCallback(args, 1, elem)
 		if !ok {
 			return no()
+		}
+		if r != kindUnit && !bl.resultDropped(argExpr(t.Args[1]), args.kinds[1]) {
+			panic("irbuild: Iter.each's callback answers " + r.nomi() + " with no record that its result is dropped; the checker records one wherever it admits a callback of another result (analysis.Conversion.DropsResult)")
 		}
 		return bl.iterAppendSignaling(t, ir.IterEach, signaling, kindUnit, src, args.temps[1]), kindUnit, true, true
 	case "to_set":

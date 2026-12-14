@@ -2356,7 +2356,10 @@
 //   - an embedded type into its enum: a record around it.
 //   - a function that needs its argument or result converted another way:
 //     an adapter closure (`funcWiden`), which converts each argument and
-//     the result as `convertTo` does.
+//     the result as `convertTo` does. A result the checker's record says
+//     is dropped (analysis.Conversion.DropsResult, `resultDropped`) is
+//     dropped, and the adapter answers Unit; Iter.each's arm takes such
+//     a function as it is.
 //   - a collection into an `Iter`: a view.
 //
 // A value whose every element converts with no work is relabeled: the

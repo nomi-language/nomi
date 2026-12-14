@@ -57,6 +57,9 @@ func headHolds(n ast.Node, pos analysis.Pos) bool {
 
 // conversionLine is the hover line for a conversion that does work.
 func conversionLine(rec *analysis.Conversion) string {
+	if rec.DropsResult() {
+		return "*drops* the result of each call: `" + displayValueType(rec.To) + "` is expected"
+	}
 	from, to := displayValueType(rec.From), displayValueType(rec.To)
 	if rec.Cost == analysis.ConversionPerInstance {
 		// The enclosing body's own type parameters, by name.

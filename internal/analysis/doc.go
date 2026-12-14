@@ -1079,7 +1079,13 @@
 // builder relabels the value where Cost says it costs nothing and
 // otherwise rebuilds it, boxing each part by the record's impl
 // (internal/irbuild, irrelabel.go, irembedsrebuild.go, irboxed.go); the
-// hover reports the same Cost.
+// hover reports the same Cost. A function of another result where a
+// generic call's parameter expects one returning Unit
+// (argSatisfiesConcreteParam admits it, so `Iter.each(xs, fn x -> 5)`
+// checks) has a record too, whose DropsResult says the result is dropped
+// (dropsResult): the builder wraps the function in an adapter that
+// answers Unit, and Iter.each, which drops every result, calls it as it
+// is (internal/irbuild, irfuncwiden.go's resultDropped).
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on

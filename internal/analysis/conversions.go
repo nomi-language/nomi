@@ -6,10 +6,12 @@ import "github.com/nomi-language/nomi/internal/ast"
 // top (FileAnalysis.Conversions): an `Option<List<Int>>` where an
 // `Option<Display>` is expected, a `Box<Circle>` where a `Box<Shape>` is,
 // a `() -> Int` where a `() -> Display` is (spec §5 *Covariant
-// conversion*). The IR builder relabels the value where Cost says it
-// costs nothing, and otherwise rebuilds it with each part converted,
-// boxing a part by the impl Boxes names (internal/irbuild, irrelabel.go,
-// irembedsrebuild.go).
+// conversion*), and a `() -> Int` where a generic call expects a
+// `() -> Unit`, whose result the call drops (DropsResult). The IR builder
+// relabels the value where Cost says it costs nothing, and otherwise
+// rebuilds it with each part converted, boxing a part by the impl Boxes
+// names (internal/irbuild, irrelabel.go, irembedsrebuild.go,
+// irfuncwiden.go).
 type Conversion struct {
 	// From is the value's own type and To the expected one.
 	From, To Type
@@ -25,6 +27,31 @@ type Conversion struct {
 	// rebuilds it where it is ConversionRebuilds, and the hover says
 	// which (internal/hoverdoc, conversions.go).
 	Cost ConversionCost
+}
+
+// DropsResult reports whether the conversion is a function's whose result
+// the expected function type drops: one of another result where a function
+// returning `Unit` is expected (dropsResult).
+func (r *Conversion) DropsResult() bool {
+	to, toFunc := resolveTypeVar(r.To).(*FuncType)
+	from, fromFunc := resolveTypeVar(r.From).(*FuncType)
+	return toFunc && fromFunc && dropsResult(normalizeReturn(to.Return), normalizeReturn(from.Return), false)
+}
+
+// dropsResult reports whether a function's result have converts to want by
+// being dropped: want is Unit and have is not, outside a parameter's
+// position. A generic call admits a function of any result at a parameter
+// whose function type returns Unit (argSatisfiesConcreteParam), so the
+// result is dropped where the parameter's function is called.
+func dropsResult(want, have Type, flipped bool) bool {
+	return !flipped && isUnitLike(want) && !isUnitLike(have)
+}
+
+// isParamResult reports whether a function's result t is a type
+// parameter, which an instance may make Unit.
+func isParamResult(t Type) bool {
+	_, ok := resolveTypeVar(t).(*TypeParam_)
+	return ok
 }
 
 // ConversionCost is what a covariant conversion does at run time (spec §5
@@ -162,7 +189,16 @@ func conversionCost(want, have Type, flipped bool) ConversionCost {
 			for i := range w.Params {
 				add(conversionCost(h.Params[i], w.Params[i], !flipped))
 			}
-			add(conversionCost(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped))
+			wr, hr := normalizeReturn(w.Return), normalizeReturn(h.Return)
+			switch {
+			case !dropsResult(wr, hr, flipped):
+				add(conversionCost(wr, hr, flipped))
+			case isParamResult(hr):
+				// An instance whose result is Unit drops nothing.
+				add(ConversionPerInstance)
+			default:
+				add(ConversionRebuilds)
+			}
 		}
 	case *StructType:
 		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
@@ -342,7 +378,11 @@ func convParts(want, have Type, flipped bool, box func(Type, Type)) bool {
 			// type, to have's function.
 			changed = convParts(h.Params[i], w.Params[i], !flipped, box) || changed
 		}
-		return convParts(normalizeReturn(w.Return), normalizeReturn(h.Return), flipped, box) || changed
+		wr, hr := normalizeReturn(w.Return), normalizeReturn(h.Return)
+		if dropsResult(wr, hr, flipped) {
+			return true
+		}
+		return convParts(wr, hr, flipped, box) || changed
 	case *StructType:
 		if h, ok := have.(*StructType); ok && sameTypeShape(w, h) {
 			return argParts(w, w.TypeArgs, h.TypeArgs, flipped, box)
