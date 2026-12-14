@@ -29,10 +29,7 @@
 //# with its turn, for `close`.
 //#
 //# A transaction ends in its agent too: the commit or rollback runs there,
-//# and the same change gives the turn back and stops the agent. A
-//# transaction whose body fails or is stopped is rolled back by a cast,
-//# which a stopped task's deferred call still sends: a call made there is
-//# withdrawn at once, since its caller has stopped waiting.
+//# and the same change gives the turn back and stops the agent.
 
 import
     std::actors.{Actor, Agent, CallError, Reply}
@@ -396,8 +393,8 @@ fn ticket(db: Db) -> Result<Int, sql.Error>
     asked(Actor.call(db.pool, fn reply -> .Ticket{reply:}))
 end
 
-// Gives back what `ticket` holds. A cast: a stopped task's deferred call
-// sends it and waits for no answer.
+// Gives back what `ticket` holds: a cast, since nothing waits for the
+// answer.
 fn give_back(db: Db, ticket: Int)
     _ = Actor.cast(db.pool, .Return{ticket:})
 end
@@ -521,14 +518,13 @@ pub fn commit(db: Db, at: Level) -> Result<Unit, sql.Error>
     in_tx(db, at.tx, &ended_by(db, at, command, &1))
 end
 
-/// Rolls back the level `at` when its transaction's body leaves it
-/// without a commit, by an `Err`, a trap or a stop; after a commit it does
-/// nothing. The rollback is a cast the transaction's agent runs whole, so
-/// a stopped task's deferred call still sends it, and the wait after it,
-/// which a stop cuts short, lets a task that goes on find it done.
-pub fn abandon(db: Db, at: Level)
-    _ = Agent.cast(at.tx.state, fn state -> ended_by(db, at, rollback_of(at), state).second)
-    _ = Agent.get(at.tx.state, fn _ -> Unit)
+/// Rolls back the transaction `at` names, or to its savepoint. Rolling
+/// back one that has ended does nothing.
+pub fn rollback(db: Db, at: Level) -> Result<Unit, sql.Error>
+    case in_tx(db, at.tx, &ended_by(db, at, rollback_of(at), &1))
+        Err(sql.Error.Finished) -> Ok(Unit)
+        other                   -> other
+    end
 end
 
 fn rollback_of(at: Level) -> String
@@ -636,13 +632,12 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
 end
 
 // Rolls back a transaction the pool's close ends, and gives its turn
-// back, as `abandon` does. The pool is closed, so its link is closed.
+// back, as `rollback` does. The pool is closed, so its link is closed.
 fn end_closed(db: Db, tx: Tx)
     at = Level{tx:, depth: 1, token: 1}
 
-    _ = Agent.cast(tx.state, fn state ->
-        {..ended_by(db, at, "ROLLBACK", state).second, closed: True}
+    _ = in_tx(db, tx, fn state ->
+        (rolled, ended) = ended_by(db, at, "ROLLBACK", state)
+        (rolled, {..ended, closed: True})
     end)
-
-    _ = Agent.get(tx.state, fn _ -> Unit)
 end

@@ -678,10 +678,10 @@ pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
 end
 
 /// Cancels on the server, from a deferred call, an exchange the calling
-/// task stopped before the server answered it all: a cast, which the link's
-/// agent runs after the writes and reads the task sent before it, and in
-/// which it sends the cancel request on a connection of its own, which a
-/// stopped task cannot open.
+/// task stopped before the server answered it all: a cast, since nothing
+/// waits for the answer, which the link's agent runs after the writes and
+/// reads the task sent before it, sending the cancel request on a
+/// connection of its own.
 pub fn abandon(link: Link)
     _ = Agent.cast(link.io, fn held -> abandoned(link, held))
 end
