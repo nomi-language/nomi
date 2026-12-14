@@ -104,7 +104,7 @@ func TestStdBundle_DecodesToTheLowering(t *testing.T) {
 // modules this process lowers, linked by name as objects are
 // (relinkThroughObjects: two instance modules that define one instance keep
 // one body), each byte for byte as an object, with the same needs, literal
-// sites, refusals and refused impl blocks.
+// sites, refusals, refused impl blocks and asks for dispatch instances.
 func TestStdBundle_ListedDecodesToTheLowering(t *testing.T) {
 	if os.Getenv(stdBundleOutEnv) != "" {
 		t.Skip("the child writes the bundle")
@@ -128,9 +128,9 @@ func TestStdBundle_ListedDecodesToTheLowering(t *testing.T) {
 	if got, want := listedDump(t, decoded), listedDump(t, lowered); got != want {
 		t.Errorf("the decoded listed lowering differs from this process's:\n%s", dumpDifference(got, want))
 	}
-	if len(decoded.all.units) == 0 || len(decoded.all.mods) == len(decoded.all.units) {
-		t.Fatalf("the decoded lowering has %d units and %d modules, so the comparison compared little",
-			len(decoded.all.units), len(decoded.all.mods))
+	if len(decoded.all.units) == 0 || len(decoded.all.mods) == len(decoded.all.units) || len(decoded.all.asks) == 0 {
+		t.Fatalf("the decoded lowering has %d units, %d modules and %d asks, so the comparison compared little",
+			len(decoded.all.units), len(decoded.all.mods), len(decoded.all.asks))
 	}
 }
 
@@ -167,8 +167,8 @@ func relinkListedByName(t *testing.T, k *listedStd) {
 }
 
 // listedDump prints a listed lowering: each module as an object, its needs,
-// and the rest by reflection, a cell or function named by its module and
-// place.
+// the rest by reflection, a cell or function named by its module and place,
+// and its asks for dispatch instances.
 func listedDump(t *testing.T, k *listedStd) string {
 	t.Helper()
 	var b strings.Builder
@@ -193,6 +193,9 @@ func listedDump(t *testing.T, k *listedStd) string {
 	fmt.Fprintf(&b, "masked %s\n", val(reflect.ValueOf(k.all.masked)))
 	fmt.Fprintf(&b, "synthRefused %s\n", val(reflect.ValueOf(k.all.synthRefused)))
 	fmt.Fprintf(&b, "defined %d own %d\n", len(k.all.defined), len(k.all.own))
+	for _, a := range k.all.asks {
+		fmt.Fprintf(&b, "ask %s %s function %d %v\n", a.module, a.iface, a.method, a.args)
+	}
 	return strings.ReplaceAll(b.String(), "; ", ";\n  ")
 }
 
