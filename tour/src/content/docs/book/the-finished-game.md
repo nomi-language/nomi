@@ -4,8 +4,8 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 39](/book/a-different-game-each-time/) leaves
-it: the whole game, in the files you built.
+This is Tusk as [chapter 40](/book/a-controller/) leaves it: the whole
+game, in the files you built.
 
 Press **Play**, then press Enter or tap the picture at the start screen.
 Steer with the arrow keys or W, A, S and D, or hold the mouse button or a
@@ -14,7 +14,9 @@ toward a near enemy, the one it already points at unless another is much
 nearer, and fires on its own once the tusk points at one inside its range. Swim over the sand dollars to pick them up. When the clock at the top reaches zero
 the shop opens: press 1, 2 or 3 or tap a card to buy, and press Enter or
 tap Next wave to start the next wave. On a phone, one finger plays the
-whole game.
+whole game. With a game controller, steer with the left stick or the
+D-pad, press the bottom button to start, and buy with the left, top and
+right buttons.
 
 Each game is different from the last: where the enemies come in and
 which cards the shop offers are drawn from a new seed every time the
@@ -533,18 +535,18 @@ fn sold(name: Picture, discount: Option<Decimal>) -> Picture
 end
 
 // FILE: controls.nomi
-//# The keys and the pointer. `Controls.read` is the only function that
-//# names one.
+//# The keys, the pointer and a controller. `Controls.read` is the only
+//# function that names one.
 
 import
-    std::canvas.{self, Input, Key}
+    std::canvas.{self, Button, Controller, Input, Key, Stick}
     place.Place
 end
 
 // What the player is asking for this tick. `read` is the only function in
-// the game that names a key or the pointer. `tapped` is where the pointer
-// was pressed, on the tick it was pressed, and `toward` is where it is
-// while it is held.
+// the game that names a key, the pointer or a controller. `tapped` is where
+// the pointer was pressed, on the tick it was pressed, and `toward` is where
+// it is while it is held.
 struct Controls
     across:  Float
     up:      Float
@@ -555,19 +557,21 @@ struct Controls
 
     fn read(input: Input) -> Controls
         pointer = Place{x: input.pointer_x, y: input.pointer_y}
+        pad = first_controller(input)
+        stick = leaning(pad)
 
         Controls{
-            across:  axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]),
-            up:      axis(input, [.ArrowUp, .W], [.ArrowDown, .S]),
+            across:  stronger(axis(input, [.ArrowRight, .D], [.ArrowLeft, .A]), stick.x),
+            up:      stronger(axis(input, [.ArrowUp, .W], [.ArrowDown, .S]), stick.y),
             buy:     slot(input),
-            confirm: pressed?(input, [.Enter]),
+            confirm: pressed?(input, [.Enter]) or pad_pressed?(pad, [.South, .Start]),
             tapped:  if input.pointer_pressed then Some(pointer) else None,
             toward:  if input.pointer_down then Some(pointer) else None,
         }
     end
 
-    // Enter, or a tap anywhere. It starts a game, and at game over it goes
-    // back to the start screen.
+    // Enter, South or Start, or a tap anywhere. It starts a game, and at game
+    // over it goes back to the start screen.
     fn play?(controls: Controls) -> Bool
         controls.confirm or controls.tapped is Some(_)
     end
@@ -582,12 +586,44 @@ fn axis(input: Input, forward: List<Key>, back: List<Key>) -> Float
     ahead - behind
 end
 
+// The first controller connected, or one at rest when there is none.
+fn first_controller(input: Input) -> Controller
+    Iter.first(input.controllers) |> Option.with_default(Controller.idle)
+end
+
+// Where a controller asks to swim: its left stick, or its D-pad, whichever
+// leans further. A controller at rest leans nowhere.
+fn leaning(pad: Controller) -> Stick
+    Stick{
+        x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
+        y: stronger(pad.left.y, dpad(pad, .DpadUp, .DpadDown)),
+    }
+end
+
+// 1 while the D-pad's `forward` arrow is held, -1 for `back`, 0 for both or
+// neither, as `axis` does for keys.
+fn dpad(pad: Controller, forward: Button, back: Button) -> Float
+    ahead = if Set.contains?(pad.buttons, forward) then 1.0 else 0.0
+    behind = if Set.contains?(pad.buttons, back) then 1.0 else 0.0
+
+    ahead - behind
+end
+
+// Of two ways to go, the one further from 0.
+fn stronger(one: Float, other: Float) -> Float
+    if Float.abs(other) > Float.abs(one) then other else one
+end
+
+// The card a number key or a face button asks to buy: 1 or West the first,
+// 2 or North the second, and 3 or East the third.
 fn slot(input: Input) -> Option<Int>
-    if pressed?(input, [.Digit1]) then
+    pad = first_controller(input)
+
+    if pressed?(input, [.Digit1]) or pad_pressed?(pad, [.West]) then
         Some(0)
-    else if pressed?(input, [.Digit2]) then
+    else if pressed?(input, [.Digit2]) or pad_pressed?(pad, [.North]) then
         Some(1)
-    else if pressed?(input, [.Digit3]) then
+    else if pressed?(input, [.Digit3]) or pad_pressed?(pad, [.East]) then
         Some(2)
     else
         None
@@ -603,6 +639,19 @@ end
 // on that first tick.
 fn pressed?(input: Input, keys: List<Key>) -> Bool
     Iter.any_match?(keys, fn key -> Set.contains?(input.keys_pressed, key))
+end
+
+// True on the tick a button of `buttons` goes down, as `pressed?` is for
+// keys.
+fn pad_pressed?(pad: Controller, buttons: List<Button>) -> Bool
+    Iter.any_match?(buttons, fn button -> Set.contains?(pad.buttons_pressed, button))
+end
+
+// The first controller with `button` pressed on this tick, for the tests.
+fn pressing(button: Button) -> Input
+    pad = {..Controller.idle, buttons: [button], buttons_pressed: [button]}
+
+    {..canvas.idle, controllers: [pad]}
 end
 
 test "key 1 picks the first card, key 2 the second and key 3 the third"
@@ -625,6 +674,52 @@ test "a held pointer is a place to swim toward, and one let go is none"
     assert Controls.read(canvas.idle).toward == None
 end
 
+test "with no controller, the keys steer as before"
+    right = {..canvas.idle, keys: [.ArrowRight]}
+
+    assert Controls.read(right).across == 1
+    assert Controls.read(right).up == 0
+    assert Controls.read(canvas.idle).across == 0
+end
+
+test "the left stick steers, as far as it leans"
+    pad = {..Controller.idle, left: Stick{x: 0.5, y: -0.25}}
+    tilted = Controls.read({..canvas.idle, controllers: [pad]})
+
+    assert tilted.across == 0.5
+    assert tilted.up == -0.25
+end
+
+test "of a key and the stick, the one further from 0 wins"
+    pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
+    both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
+
+    assert both.across == -1
+    assert both.up == 0.5
+end
+
+test "the D-pad steers as the arrow keys do"
+    pad = {..Controller.idle, buttons: [.DpadLeft, .DpadUp]}
+    held = Controls.read({..canvas.idle, controllers: [pad]})
+
+    assert held.across == -1
+    assert held.up == 1
+end
+
+test "South or Start confirms, on its first tick only"
+    held = {..Controller.idle, buttons: [.South]}
+
+    assert Controls.read(pressing(.South)).confirm
+    assert Controls.read(pressing(.Start)).confirm
+    assert not Controls.read({..canvas.idle, controllers: [held]}).confirm
+end
+
+test "West, North and East pick the first, second and third card"
+    assert slot(pressing(.West)) == Some(0)
+    assert slot(pressing(.North)) == Some(1)
+    assert slot(pressing(.East)) == Some(2)
+    assert slot(pressing(.South)) == None
+end
 // FILE: cues.nomi
 //# Short marks that show something just happened: an enemy beaten, a sand
 //# dollar picked up, a bite.

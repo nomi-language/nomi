@@ -308,6 +308,7 @@ export default defineConfig({
 								{ label: '37. What it sounds like', link: '/book/what-it-sounds-like/' },
 								{ label: '38. A pointer, and a finger', link: '/book/a-pointer-and-a-finger/' },
 								{ label: '39. A different game each time', link: '/book/a-different-game-each-time/' },
+								{ label: '40. A controller', link: '/book/a-controller/' },
 								{ label: 'The finished game', link: '/book/the-finished-game/' },
 							],
 						},
