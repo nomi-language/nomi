@@ -316,13 +316,13 @@ fn answering(
     results: List<wasm.ValueType>,
     answer:  (Memory, List<Value>) -> List<Value>,
 ) -> Import
-    Import{
+    Import.plain(
         module: "vfs",
         name:,
         params:,
         results:,
         run: fn memory, args -> Ok(answer(memory, args)),
-    }
+    )
 end
 
 /// The `length` bytes of the module's memory at `at` as text: a name.

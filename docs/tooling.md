@@ -736,7 +736,7 @@ calls](#bold-calls)).
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |
 | `std::udp` | `udp.bind`, `udp.bind_unix`, `udp.dial`, `udp.dial_unix`, `udp.inherited_sockets`, `udp.serve` |
 | `std::uuid` | `Uuid.v4`, `Uuid.v7` |
-| `std::wasm` | `wasm.instantiate` |
+| `std::wasm` | `wasm.instantiate`, `wasm.instantiate_with` |
 | `std::websocket` | `websocket.connect` |
 
 `dbg` is an effect too, but no list needs an entry for it, since `nomi

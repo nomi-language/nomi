@@ -9,15 +9,21 @@ embed modules `wasm`
 fn main()
     module = must wasm.compile(must Files.read(modules, "wasm/imports.wasm"))
 
-    boom = Import{
+    boom: Import = Import.plain(
         module:  "env",
         name:    "twice",
         params:  [.I64],
         results: [.I64],
         run:     fn _, _ -> unreachable "the import gave up",
-    }
+    )
 
-    shout = Import{module: "env", name: "shout", params: [.I32, .I32], run: fn _, _ -> Ok([])}
+    shout: Import = Import.plain(
+        module: "env",
+        name:   "shout",
+        params: [.I32, .I32],
+        run:    fn _, _ -> Ok([]),
+    )
+
     instance = must wasm.instantiate(module, [boom, shout])
     defer Instance.drop(instance)
     io.inspect(Instance.call(instance, "twice", [.I64(1)]))
