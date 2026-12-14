@@ -144,7 +144,6 @@ func ProjectDiagnostics(entryNodes []ast.Node, root string, loader analysis.File
 	errs = append(errs, sibErrs...)
 	errs = append(errs, analysis.FinalizeCoherence(fa)...)
 	errs = append(errs, analysis.AnalyzeIterSensitivity(fa, entryNodes)...)
-	errs = append(errs, analysis.CheckConcurrentScope(fa, entryNodes)...)
 	errs = append(errs, analysis.CheckBootScope(fa, entryNodes)...)
 	errs = append(errs, analysis.CheckOnceCycles(fa, entryNodes)...)
 	errs = append(errs, analysis.CheckTaskLifetime(fa, entryNodes)...)

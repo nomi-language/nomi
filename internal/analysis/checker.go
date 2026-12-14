@@ -3786,8 +3786,9 @@ func exprStartLineCol(n ast.Node) (int, int) {
 //
 // Structural rules — Rule 1 (spawn only inside concurrent), Rule 2
 // (Task must be awaited), Rule 3 (Task cannot escape) — are enforced
-// by analysis/concurrent_scope.go and analysis/task_lifetime.go,
-// which run as separate passes after CheckTypes.
+// by the boot-only check's program graph (CheckBootScope) and
+// analysis/task_lifetime.go, which run as separate passes after
+// CheckTypes.
 func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	// `try` and `return` inside a concurrent block unwind to the block
 	// boundary, not the enclosing fn, the same rule lambdas follow (Nomi

@@ -207,11 +207,14 @@ func testBootCalls(nodes []ast.Node) map[Pos]bool {
 	return calls
 }
 
-// calleePos is where the analyzer records the reference a call's callee
-// makes: the name, or a qualified name's last segment.
+// calleePos is where the analyzer records the reference a call's callee,
+// or a name, makes: the name, a type's name, or a qualified name's last
+// segment.
 func calleePos(n ast.Node) (Pos, bool) {
 	switch v := n.(type) {
 	case *ast.Ident:
+		return Pos{Line: v.Line, Col: v.Col}, true
+	case *ast.TypeIdent:
 		return Pos{Line: v.Line, Col: v.Col}, true
 	case *ast.FieldAccess:
 		if v.Field == nil {

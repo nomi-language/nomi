@@ -4566,9 +4566,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		// for the symbol/reference walk it's a child scope wrapping
 		// the body, same as a lambda body. The structural rules
 		// (spawn-inside-concurrent, task-must-be-awaited,
-		// task-cannot-escape) live in analysis/concurrent_scope.go
-		// and analysis/task_lifetime.go, which run as separate passes
-		// after BuildTypes/CheckTypes.
+		// task-cannot-escape) live in analysis/boot_scope.go's program
+		// graph and analysis/task_lifetime.go, which run as separate
+		// passes after BuildTypes/CheckTypes.
 		if n.Body != nil {
 			child := NewScope(scope)
 			setScopeSpan(child, n.Body.Line, n.Body.Col, n.Body.EndLine, n.Body.EndCol)

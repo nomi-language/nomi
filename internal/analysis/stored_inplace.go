@@ -166,7 +166,6 @@ func (dm *DocumentManager) rebuildStoredBodies(sp *storedProgram, key, oldText s
 	if entry {
 		c.Check = CheckTypes(fa, nodes)
 		c.EntryChecks = AnalyzeIterSensitivity(fa, nodes)
-		c.EntryChecks = append(c.EntryChecks, CheckConcurrentScope(fa, nodes)...)
 		c.EntryChecks = append(c.EntryChecks, CheckTaskLifetime(fa, nodes)...)
 		c.FrontEnd = frontEnd
 	} else {

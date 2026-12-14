@@ -87,56 +87,73 @@ type BootFacts[K comparable] struct {
 	Visits []BootVisit[K]
 }
 
-// BootFnFact is one function's calls outside lambdas, and every project
-// function it calls, lambdas included. Entry says it is an entry boot (a
-// top-level `fn boot` of a file that defines `fn main`), which a test may
-// call.
+// BootFnFact is one function's calls outside lambdas, its calls outside
+// every block and task body (bootBody.outside), and every project function
+// it calls, lambdas included. Entry says it is an entry boot (a top-level
+// `fn boot` of a file that defines `fn main`), which a test may call.
 type BootFnFact[K comparable] struct {
-	Key    K
-	Entry  bool
-	Calls  []BootCallFact[K]
-	Called []K
+	Key     K
+	Entry   bool
+	Calls   []BootCallFact[K]
+	Outside []BootCallFact[K]
+	Called  []K
 }
 
 // BootTarget is a function a body calls or names: a project file's (Fn),
-// or std's, with its depth from Supervisor.new (0 when it is not boot-only)
-// and the steps of its chain, which are the same in every program
-// (stdBootFact).
+// or std's, with its depth from Supervisor.new (0 when it is not boot-only),
+// the steps of its chain, and whether it starts a task in its caller's
+// block, which are the same in every program (stdBootFact). A spawner has
+// neither Fn nor Std.
 type BootTarget[K comparable] struct {
 	Fn       K
 	Std      bool
 	StdDepth int
 	StdSteps []string
+	StdBlock bool
 	// Display is how a diagnostic names it (bootName).
 	Display string
 }
 
-// BootCallFact is one call, to Supervisor.new or to Target.
+// BootCallFact is one call, to Supervisor.new, to a spawner (Spawn), or
+// to Target.
 type BootCallFact[K comparable] struct {
 	Line, Col  int
 	Supervisor bool
+	Spawn      bool
 	Target     BootTarget[K]
 }
 
-// BootValueFact is a function named as a value.
+// BootValueFact is a function named as a value: a spawner (Spawn) or
+// Target. InSpawn says it is a spawner call's argument, which the task
+// calls.
 type BootValueFact[K comparable] struct {
-	Line, Col int
-	Target    BootTarget[K]
+	Line, Col      int
+	Spawn, InSpawn bool
+	Target         BootTarget[K]
 }
 
-// BootVisit is one function or test body the report visits, a function
-// keyed by Key. A test body is a root; a function is one unless Boot (it is
-// `boot`, a function a test group's boot calls, or an entry boot), and is
-// `main`, or private and called by no function of the program.
+// BootVisit is one function, test body or `once` value the report visits,
+// a function keyed by Key. For the boot-only check a test body is a root;
+// a function is one unless Boot (it is `boot`, a function a test group's
+// boot calls, or an entry boot), and is `main`, or private and called by
+// no function of the program; a `once` (Once) is none. For rule 1 a test
+// body, a `once` and a top-level function the runtime calls (Runtime:
+// `main`, `boot`, an `export fn`) are roots. Impl is the interface a
+// function of an interface impl is of, Receiver the impl's type, and Name,
+// Line and Col the function's name and place.
 type BootVisit[K comparable] struct {
-	Test               bool
+	Test, Once         bool
 	Key                K
 	Main, Public, Boot bool
-	// Fn, when above zero, says the function is Fns[Fn-1], whose Calls are
-	// its calls, and Calls is empty.
-	Fn                 int
-	Calls, LambdaCalls []BootCallFact[K]
-	Values             []BootValueFact[K]
+	Runtime            bool
+	Impl, Receiver     string
+	Name               string
+	Line, Col          int
+	// Fn, when above zero, says the function is Fns[Fn-1], whose Calls and
+	// Outside are its calls, and Calls and Outside are empty.
+	Fn                          int
+	Calls, LambdaCalls, Outside []BootCallFact[K]
+	Values                      []BootValueFact[K]
 }
 
 // OnceFacts is the once-cycle check's reading of one file, each
@@ -875,7 +892,7 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 	return missingInOrder(missing)
 }
 
-const factsMagic = "NOMIFACTS7"
+const factsMagic = "NOMIFACTS8"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {
