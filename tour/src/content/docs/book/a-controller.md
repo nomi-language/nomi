@@ -29,7 +29,8 @@ stick you let go of springs back to the middle and reads 0, 0.
 
 The buttons are named by where they sit, since each maker prints
 something different on them. The four on the right are `South`, `East`,
-`West` and `North`. `South` is the bottom one, A on an Xbox controller.
+`West` and `North`. `South` is the bottom one: A on an Xbox controller,
+the cross on a PlayStation one, and B on a Nintendo one.
 The four arrows of the D-pad, on the left, are `DpadUp`, `DpadDown`,
 `DpadLeft` and `DpadRight`, and there are `Start`, `LeftShoulder`,
 `RightShoulder` and a few more. `buttons` is a set of the buttons held
