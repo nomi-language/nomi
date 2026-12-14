@@ -547,10 +547,9 @@ locks are needed. [`std::actors`](/reference/actors/) has two ways to do it.
 
 An `Agent` holds a value. Callers send it functions on the value, and it
 runs them one at a time, in the order they were sent.
-[`Agent.within`](/reference/actors/#agentwithin) runs a function with an
-agent that lives only as long as that function does, and returns the
-function's result with the value the agent ended with. Here eight tasks
-fetch pages and share a budget of five fetches:
+[`Agent.new`](/reference/actors/#agentnew) starts one in a `concurrent`
+block, and the block owns it as it owns its tasks. Here eight tasks fetch
+pages and share a budget of five fetches:
 
 ```nomi-run
 import
@@ -559,13 +558,17 @@ import
 end
 
 fn main()
-    (pages, left) = Agent.within(5, fn budget ->
+    (pages, left) =
         concurrent
-            1..=8
-            |> Task.spawn_all(max_running: 4, fn page -> fetch(page, budget))
-            |> Task.await_all()
+            budget = Agent.new(5)
+
+            pages =
+                1..=8
+                |> Task.spawn_all(max_running: 4, fn page -> fetch(page, budget))
+                |> Task.await_all()
+
+            (pages, Agent.get(budget, fn left -> left))
         end
-    end)
 
     fetched = pages |> Iter.filter(&(&1 != "skipped")) |> Iter.count()
 
@@ -590,16 +593,23 @@ fn fetch(page: Int, budget: Agent<Int>) -> String
 end
 ```
 <!-- expect
-dbg line 17: fetched = 5
-dbg line 18: left = 0
+dbg line 21: fetched = 5
+dbg line 22: left = Ok(0)
 -->
 
 `Agent.get_and_update` asks and changes in one step, so no two tasks take
 the same one of the five. `Agent.update` changes the value and returns once
 the change has run, `Agent.cast` returns once it is queued, and `Agent.get`
-reads the value. Use an agent inside a batch when the tasks must see each
-other's changes while they run. For a total at the end, have each task
-return its part and add them up, which costs no messages.
+reads the value.
+
+When the block's body ends, the block lets the agent finish the changes
+already queued, then stops it. Read its last value before then, as the
+example does. After the block, a call to the agent answers
+`Err(CallError.Stopped)`.
+
+Use an agent in a block when the tasks must see each other's changes while
+they run. For a total at the end, have each task return its part and add
+them up, which costs no messages.
 
 An agent that should live as long as the program is started under a
 supervisor, in `boot`, and kept in an app field. This example makes the
@@ -733,8 +743,8 @@ test result: ok. 1 passed, 0 failed
 In a running service a job that
 [`timer.every`](/reference/timer/#timerevery) runs would send `Refill` each
 second, from a task under the same supervisor.
-[`Actor.within`](/reference/actors/#actorwithin) runs an actor for the
-length of one function, as `Agent.within` does an agent.
+[`Actor.new`](/reference/actors/#actornew) starts an actor in a
+`concurrent` block, as `Agent.new` does an agent.
 
 `Actor.cast` returns once its message is queued. `Actor.call` builds its
 message around a new `Reply`, which the handler answers with `Reply.send`,
