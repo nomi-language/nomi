@@ -672,8 +672,9 @@ func isBodyOpener(t token.TokenType) bool {
 
 // bodyOpenerAt reports whether the token at i opens a body closed by `end`,
 // by the tokens around it alone: `case`, `begin`, a `then`, a lambda's `->`
-// or a binding's `else` that ends its line, `concurrent` alone on its line,
-// and a declaration keyword starting a line. Resilient mode only.
+// or a binding's `else` that ends its line, a `concurrent` block's head
+// (lexer.ConcurrentHead), and a declaration keyword starting a line.
+// Resilient mode only.
 func (p *Parser) bodyOpenerAt(i int, open []token.TokenType) (token.TokenType, bool) {
 	t := p.tokens[i]
 	endsLine := i+1 >= len(p.tokens) || p.tokens[i+1].Type == token.NEWLINE ||
@@ -699,7 +700,7 @@ func (p *Parser) bodyOpenerAt(i int, open []token.TokenType) (token.TokenType, b
 			}
 		}
 	case token.IDENT:
-		if t.Lexeme == "concurrent" && endsLine {
+		if _, block := lexer.ConcurrentHead(p.tokens, i); block {
 			return openEndBody, true
 		}
 	case token.STRUCT, token.ENUM, token.INTERFACE, token.IMPL, token.TEST:
@@ -3417,18 +3418,13 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return &ast.DotVariant{Name: nameTok.Lexeme, Line: tok.Line, Col: tok.Col}, nil
 
 	case token.IDENT, token.PATH:
-		// Contextual keyword: `concurrent` ending its line opens the
-		// structured-concurrency scope from spec §16, closed by `end`. We can't reserve
-		// `concurrent` as a hard keyword in the lexer because the stdlib
-		// `import std::tasks.{Task, spawn, await}` line — and any
-		// user `import std::tasks.{...}` — relies on `concurrent`
-		// lexing as IDENT in module-path positions. So we keep the
-		// lexer producing IDENT and check the lexeme + lookahead here,
-		// mirroring how `open` is contextual inside
-		// interface bodies (and `embeds` after a struct/enum head).
-		if tok.Type == token.IDENT && tok.Lexeme == "concurrent" && p.pos+1 < len(p.tokens) &&
-			(p.tokens[p.pos+1].Type == token.NEWLINE || p.tokens[p.pos+1].Type == token.COMMENT && p.tokens[p.pos+1].Line == tok.Line) {
-			return p.parseConcurrentBlock()
+		// Contextual keyword: `concurrent` ending its line, or a name and
+		// the line's end after it (`concurrent scope`), opens the
+		// structured-concurrency scope from spec §16, closed by `end`
+		// (lexer.ConcurrentHead). Anywhere else it is an ordinary name, as
+		// `open` is outside interface bodies.
+		if named, block := lexer.ConcurrentHead(p.tokens, p.pos); block {
+			return p.parseConcurrentBlock(named)
 		}
 		// Contextual keyword: `todo` before a reason on its line is the
 		// placeholder (spec §2 *Keywords*). A bare `todo` is an identifier
@@ -4390,18 +4386,24 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 	return &ast.Defer{Call: call, OnError: onError, Line: tok.Line, Col: tok.Col, OnLine: onLine, OnCol: onCol}, nil
 }
 
-// parseConcurrentBlock parses `concurrent { body }` — the structured
-// concurrency scope from spec §16. Called from the IDENT
-// branch of parsePrimary after the caller has confirmed the current
-// token's lexeme is `concurrent` and that it ends its line; this
-// function consumes the contextual keyword and the body to its `end`. Body parsing
-// reuses the regular block machinery; semantics (last-expression-is-
-// value, lambda-scoped `return`/`try`, runtime task scoping) are
-// layered on by the analyzer (analysis/checker.go) and the IR builder
-// (internal/irbuild). Position info points at the `concurrent` lexeme.
-func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
+// parseConcurrentBlock parses a `concurrent` block, the structured
+// concurrency scope from spec §16: `concurrent`, the name it binds when
+// named says one follows on its line (`concurrent scope`), and the body to
+// its `end`. The caller has read the head with lexer.ConcurrentHead. Body
+// parsing reuses the regular block machinery; semantics (last-expression-
+// is-value, lambda-scoped `return`/`try`, runtime task scoping, the name's
+// `Scope`) are layered on by the analyzer (analysis/checker.go) and the IR
+// builder (internal/irbuild). Position info points at the `concurrent`
+// lexeme.
+func (p *Parser) parseConcurrentBlock(named bool) (ast.Node, error) {
 	tok := p.peek()
 	p.advance() // consume the contextual `concurrent` IDENT
+	var scope *ast.Ident
+	if named {
+		name := p.peek()
+		p.advance()
+		scope = &ast.Ident{Name: name.Lexeme, Line: name.Line, Col: name.Col}
+	}
 
 	body, err := p.parseEndBody(tok, "a `concurrent` block")
 	if err != nil {
@@ -4409,9 +4411,10 @@ func (p *Parser) parseConcurrentBlock() (ast.Node, error) {
 	}
 
 	return &ast.ConcurrentBlock{
-		Body: body,
-		Line: tok.Line,
-		Col:  tok.Col,
+		Scope: scope,
+		Body:  body,
+		Line:  tok.Line,
+		Col:   tok.Col,
 	}, nil
 }
 

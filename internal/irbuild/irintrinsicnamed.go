@@ -30,7 +30,7 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 	case armTask:
 		// Task.spawn_all places its own arguments (taskSpawnAll).
 		return id.Name != "spawn_all"
-	case armChannel, armSupervisor, armReader:
+	case armChannel, armOwner, armReader:
 		return true
 	}
 	ti, isType := fa.Object.(*ast.TypeIdent)

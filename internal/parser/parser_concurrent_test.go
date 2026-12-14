@@ -82,3 +82,54 @@ end`
 		t.Errorf("expected tail expr to be Call (Task.await(x)), got %T", tailStmt.Expr)
 	}
 }
+
+// A `concurrent` block may bind one name on its opening line, which the
+// node holds as its Scope; a bare block holds none.
+func TestParseConcurrentBlock_BindsAScopeName(t *testing.T) {
+	src := `fn main() -> Int
+  concurrent scope // the block's scope
+    42
+  end
+end
+
+fn bare() -> Int
+  concurrent
+    1
+  end
+end`
+	nodes := parse(t, src)
+	cb := nodes[0].(*ast.FuncDef).Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.ConcurrentBlock)
+	if cb.Scope == nil || cb.Scope.Name != "scope" || cb.Scope.Line != 2 || cb.Scope.Col != 14 {
+		t.Fatalf("Scope = %+v, want `scope` at 2:14", cb.Scope)
+	}
+	if len(cb.Body.Stmts) != 1 {
+		t.Fatalf("expected 1 stmt in the body, got %d", len(cb.Body.Stmts))
+	}
+	bare := nodes[1].(*ast.FuncDef).Body.Stmts[0].(*ast.ExprStmt).Expr.(*ast.ConcurrentBlock)
+	if bare.Scope != nil {
+		t.Fatalf("a bare block's Scope = %+v, want nil", bare.Scope)
+	}
+}
+
+// `concurrent` is a name wherever it does not end its line or stand before
+// one name that does: bound, read in an expression, passed, or a field's
+// owner.
+func TestParseConcurrent_IsANameElsewhere(t *testing.T) {
+	src := `fn main() -> Int
+  concurrent = 1
+  x = concurrent + 1
+  y = g(concurrent, x)
+  z = concurrent.count
+  y + z
+end`
+	nodes := parse(t, src)
+	ast.Inspect(nodes[0], func(n ast.Node) bool {
+		if _, ok := n.(*ast.ConcurrentBlock); ok {
+			t.Fatalf("parsed a concurrent block in %q", src)
+		}
+		return true
+	})
+	if got := len(nodes[0].(*ast.FuncDef).Body.Stmts); got != 5 {
+		t.Fatalf("expected 5 statements, got %d", got)
+	}
+}

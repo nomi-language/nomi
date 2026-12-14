@@ -1,0 +1,98 @@
+//# A `concurrent` block that binds a name, and `Owner.spawn` on that
+//# `Scope` and on a supervisor: a task started on a block's scope is that
+//# block's, wherever the call is written.
+
+import
+    std::actors.Agent
+    std::channels.{Channel, Receiver, Sender}
+    std::supervisors.Supervisor
+    std::tasks.{Outcome, Owner, Task}
+    std::testing.Clock
+    app.{self, Config, report}
+end
+
+test "a task spawned on the scope from the block's body"
+    answer =
+        concurrent scope
+            task = Owner.spawn(scope, fn -> Unit)
+            Task.outcome(task)
+        end
+
+    expected: Outcome<Unit> = .Completed(Unit)
+    assert answer == expected
+end
+
+test "a helper that takes an Owner starts its task in the caller's block"
+    received =
+        concurrent scope
+            numbers = Channel.buffered<Int>(1)
+            _ = report(scope, numbers.sender, 5)
+            Receiver.receive(numbers.receiver)
+        end
+
+    assert received == Some(5)
+end
+
+test "a task spawned on the outer scope outlives the inner block"
+    received =
+        concurrent outer
+            numbers = Channel.buffered<Int>(1)
+            gate = Channel.buffered<Unit>(1)
+
+            handle =
+                concurrent _inner
+                    Owner.spawn(outer, fn ->
+                        _ = Receiver.receive(gate.receiver)
+                        _ = Sender.send(numbers.sender, 8)
+                    end)
+                end
+
+            // The inner block has ended, and its task still waits.
+            _ = Sender.send(gate.sender, Unit)
+            _ = Task.await(handle)
+            Receiver.receive(numbers.receiver)
+        end
+
+    assert received == Some(8)
+end
+
+test "an Owner kept past its block starts nothing"
+    kept =
+        concurrent scope
+            keep(scope)
+        end
+
+    task = Owner.spawn(kept, fn -> Unit)
+    expected: Outcome<Unit> = .Canceled
+    assert Task.outcome(task) == expected
+end
+
+test "an agent in a named block works as in a bare one"
+    total =
+        concurrent scope
+            tally = Agent.new(0)
+            _ = Owner.spawn(scope, fn -> Unit)
+            _ = Agent.cast(tally, &(&1 + 4))
+            Agent.get(tally, fn n -> n)
+        end
+
+    assert total == Ok(4)
+end
+
+group "under a supervisor"
+    clock Clock.Virtual
+
+    boot app.boot()
+
+    test "the same helper starts its task under the app's supervisor"
+        numbers = Channel.buffered<Int>(1)
+        _ = report(Config.workers, numbers.sender, 6)
+        _ = Supervisor.flush(Config.workers)
+
+        assert Receiver.receive(numbers.receiver) == Some(6)
+    end
+end
+
+fn keep(owner: Owner) -> Owner
+    owner
+end

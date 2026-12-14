@@ -1,0 +1,35 @@
+//# The entry file owner_test.nomi boots: an app whose supervisor a helper
+//# that takes an `Owner` starts its work under.
+
+import
+    std::channels.{Channel, Receiver, Sender}
+    std::io
+    std::supervisors.Supervisor
+    std::tasks.{Owner, Task}
+end
+
+pub struct Config
+    context: Context
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<Config, String>
+    Ok(Config{context: Context.root(), workers: Supervisor.new(max_running: 2)})
+end
+
+// Starts one task under `owner`, which sends `n` on `out`. It takes an
+// `Owner`, so the caller says whether the task is a block's or a
+// supervisor's.
+pub fn report(owner: Owner, out: Sender<Int>, n: Int) -> Task<Unit>
+    Owner.spawn(owner, fn -> send(out, n))
+end
+
+fn send(out: Sender<Int>, n: Int) -> Unit
+    _ = Sender.send(out, n)
+end
+
+fn main()
+    numbers = Channel.buffered<Int>(1)
+    _ = report(Config.workers, numbers.sender, 3)
+    io.print("${Receiver.receive(numbers.receiver)}")
+end

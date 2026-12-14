@@ -200,6 +200,12 @@ var explanations = map[string]string{
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
 		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it.",
+	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
+		"(`concurrent scope`), leaves the block: as the block's value, as the value of a `return` inside it, as a value " +
+		"it sends on a channel, or inside a tuple, list or struct that does one of those. The block cancels or waits for " +
+		"its tasks at its end, so nothing outside it may hold them. Await the task inside the block and let its result " +
+		"leave instead, or start the work under a `Supervisor`, whose tasks outlive the block. Pass the scope to a " +
+		"function that takes an `Owner` rather than keeping it.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
 		"so the program never finishes. Limit it first with `Iter.take(n)` or `Iter.take_while`.",
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +

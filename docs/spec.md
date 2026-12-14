@@ -11013,6 +11013,8 @@ Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
 
 `concurrent` alone on its line, a body below it and `end`, is a block expression that opens a task scope. Its value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task started in it has finished or been canceled before the block's value is produced.
 
+The opening line may also name the block: `concurrent scope` binds `scope`, in the body only, to the block's `Scope` from `std::tasks`. `Owner`, from `std::tasks`, is the interface of what owns a task, and `Scope` and `Supervisor` (*Supervision* below) implement it. `Owner.spawn(owner, body)` starts `body`, a function of no parameters returning `Unit`, as a task of `owner` and returns its `Task<Unit>` at once. A task started on a scope belongs to that scope's block wherever the call is written, in a helper that takes an `owner: Owner` or in a block nested inside it. The block waits for it or cancels it at its end, and fails with its failure, as for any task of its own, so its handle may be discarded. A `Scope` is held to rule 3 of *Static guarantees* as a `Task<T>` is. A scope kept past its block as an `Owner` starts nothing: the task it returns is already `Canceled`.
+
 Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
 
 `Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(body)` starts `body`, a function of no parameters, as a task of the enclosing block, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.await_all_ok`, `Task.race`, `Task.within`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/).
@@ -11057,7 +11059,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the block makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A task a supervisor owns (*Supervision* below) is not held to this rule, and neither is a handle a function outside any block discards (`_ = Task.spawn(...)` in a helper): its block cancels the task at its end, and fails with its failure (*Errors and cancellation* below).
 
-3. **A `Task<T>` does not leave its block.** It cannot be returned from the block, sent on a channel, or stored where it outlives the block: `Task<T> cannot escape its enclosing concurrent block`.
+3. **A `Task<T>` does not leave its block.** It cannot be returned from the block, sent on a channel, or stored where it outlives the block: `Task<T> cannot escape its enclosing concurrent block`. The same holds for the block's `Scope`.
 
 Under rule 2, the first two blocks below settle each handle, and the other three are errors:
 

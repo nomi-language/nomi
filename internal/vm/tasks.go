@@ -178,17 +178,26 @@ func nullary(name string, args []any) (*functionValue, error) {
 // on every path: it cancels what is still running and waits for it. When
 // the body returns a value, and only then, the scope first lets the tasks
 // that asked with `Sender.close_at_block_end` finish (rt.ScopeFinish); a
-// body that failed, or a cancellation unwinding through it, skips that.
+// body that failed, or a cancellation unwinding through it, skips that. A
+// block that binds a name (`concurrent scope`) lowers to a body of one
+// parameter, which takes the block's rt.Scope.
 func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	f, err := nullary("concurrent", args)
-	if err != nil {
-		return nil, err
+	if len(args) != 1 {
+		return nil, fmt.Errorf("vm: concurrent: expected one operand, got %d", len(args))
+	}
+	f, ok := args[0].(*functionValue)
+	if !ok || f.arity > 1 {
+		return nil, fmt.Errorf("vm: concurrent: the operand must be a function of no parameter or of the block's Scope")
 	}
 	scope := rt.EnterScope(m.hostFrame)
 	site := siteOf(nil, pos)
+	var bodyArgs []any
+	if f.arity == 1 {
+		bodyArgs = []any{rt.ScopeOf(scope)}
+	}
 	v, err := func() (any, error) {
 		defer rt.ScopeExit(scope, site)
-		v, err := m.apply(f, nil, scope)
+		v, err := m.apply(f, bodyArgs, scope)
 		if err == nil {
 			err = rtFault(func() { rt.ScopeFinish(scope, site) })
 		}
@@ -205,6 +214,31 @@ func taskSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	var h rt.Task[any]
 	if err := rtFault(func() {
 		h = rt.TaskSpawn(m.hostFrame, siteOf(nil, pos), func(fr *rt.Frame) any { return m.runTask(f, fr, pos) })
+	}); err != nil {
+		return nil, err
+	}
+	return &taskValue{t: h}, nil
+}
+
+// scopeStartHost is std/tasks' `Scope.start(scope, body)`, `Owner.spawn` for
+// a block's Scope: body runs as a task of the block the scope names
+// (rt.ScopeSpawn), and on a block that has ended the task is already
+// canceled.
+func scopeStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	if len(args) != 2 {
+		return nil, fmt.Errorf("vm: Scope.start: expected two operands, got %d", len(args))
+	}
+	sc, ok := args[0].(rt.Scope)
+	if !ok {
+		return nil, fmt.Errorf("vm: Scope.start: the first operand is %T, not a Scope", args[0])
+	}
+	f, err := nullary("Scope.start", args[1:])
+	if err != nil {
+		return nil, err
+	}
+	var h rt.Task[any]
+	if err := rtFault(func() {
+		h = rt.ScopeSpawn(m.hostFrame, siteOf(nil, pos), sc, func(fr *rt.Frame) any { return m.runTask(f, fr, pos) })
 	}); err != nil {
 		return nil, err
 	}

@@ -12,7 +12,7 @@ import
     int.PositiveInt
     iter.Iter
     lists.List
-    tasks.Task
+    tasks.{Owner, Task}
     unit.Unit
 end
 
@@ -315,4 +315,11 @@ pub host type Supervisor
     // above: one owner for `bound: Wait = Wait.Forever`, and the only shape the
     // IR builder lowers.
     host fn flush_bounded(supervisor: Supervisor, bound: Wait) -> FlushOutcome
+end
+
+impl Owner for Supervisor
+    /// Starts `body` under `owner`, as `Supervisor.spawn` does.
+    fn spawn(owner: Supervisor, body: () -> Unit) -> Task<Unit>
+        Supervisor.spawn(owner, body)
+    end
 end

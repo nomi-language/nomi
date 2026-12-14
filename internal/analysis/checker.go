@@ -3811,6 +3811,9 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	c.returnTy = nil
 	defer func() { c.returnTy = prevReturnTy }()
 
+	if n.Scope != nil {
+		c.checkBlockScopeName(n.Scope)
+	}
 	if n.Body == nil {
 		return TypeUnit
 	}
@@ -3819,6 +3822,42 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 		return TypeUnit
 	}
 	return bodyTy
+}
+
+// checkBlockScopeName types the name a `concurrent` block binds
+// (`concurrent scope`): std::tasks' `Scope`, the value that names the
+// block's tasks. The builder defined it in the body's scope.
+func (c *checker) checkBlockScopeName(id *ast.Ident) {
+	c.requireSnakeCase(id.Name, id.Line, id.Col, "binding name")
+	ty := c.blockScopeType()
+	if ty == nil {
+		c.addError(id.Line, id.Col, "the name a `concurrent` block binds is a std::tasks `Scope`, and this program has no std::tasks")
+		return
+	}
+	if sym := c.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil && sym.Type == nil {
+		sym.Type = ty
+	}
+	c.fa.recordExprType(id, ty)
+}
+
+// blockScopeType is std::tasks' `Scope`, from the module's own scope when
+// this file is std/tasks and from the program's stdlib otherwise, or nil.
+// Discovery builds std/tasks for a file with a named block (discovery.go).
+func (c *checker) blockScopeType() Type {
+	var scope *Scope
+	if c.fa.Origin == stdTasksKey {
+		scope = c.fa.ModuleScope
+	} else if prog := c.fa.Program(); prog != nil {
+		scope = prog.StdlibModuleScopes[strings.TrimPrefix(stdTasksKey, "std/")]
+	}
+	if scope == nil {
+		return nil
+	}
+	sym := resolvedSymbol(scope.LookupLocal("Scope"))
+	if sym == nil {
+		return nil
+	}
+	return sym.Type
 }
 
 // tryUnwind is one early-exit site's contribution to an INFERRING
