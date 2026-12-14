@@ -56,14 +56,14 @@
 //# message and goes on to the next.
 //#
 //# A handler that traps on a call does not end the actor either: the
-//# caller gets `Err(Crashed)`, and the actor keeps its earlier state. A
-//# handler that traps on a cast, which has no caller to tell, ends the
-//# task, and the supervisor's restart rule decides whether it starts
-//# again, from the initial state; the messages still queued, calls among
-//# them, wait for it and go to the new start. When the supervisor will not
-//# start it again, under `Restart.Temporary` or once its `Backoff` gives
-//# up, the actor has stopped: a call still queued and a later cast or
-//# call answer `Err(Stopped)`.
+//# caller gets `Err(Crashed(message))`, with the trap's text, and the actor
+//# keeps its earlier state. A handler that traps on a cast, which has no
+//# caller to tell, ends the task, and the supervisor's restart rule decides
+//# whether it starts again, from the initial state; the messages still
+//# queued, calls among them, wait for it and go to the new start. When the
+//# supervisor will not start it again, under `Restart.Temporary` or once
+//# its `Backoff` gives up, the actor has stopped: a call still queued and a
+//# later cast or call answer `Err(Stopped)`.
 //#
 //# A handler answers each call it takes, or keeps the `Reply` in its state
 //# to answer later. A call nobody answers waits for good.
@@ -123,8 +123,8 @@
 //# `Actor` when its messages mean different things, or when the task does
 //# work between them. An agent starts, stops and crashes as an actor does:
 //# `update`, `get` and `get_and_update` are calls, so a change that traps
-//# answers its caller `Err(Crashed)` and leaves the value as it was, and
-//# `cast` is a cast, so a change that traps ends the agent.
+//# answers its caller `Err(Crashed(message))` and leaves the value as it
+//# was, and `cast` is a cast, so a change that traps ends the agent.
 
 import
     channels.{Channel, Receiver, Sender}
@@ -175,9 +175,9 @@ pub opaque struct Actor<M>
 
     /// Sends the message `message` builds around a fresh `Reply`, and waits
     /// until the handler answers it with `Reply.send`, however long that
-    /// takes: `Err(Crashed)` when the handler traps on the message, and
-    /// `Err(Stopped)` when the actor stopped before it handled it.
-    /// `Task.within` sets a limit.
+    /// takes: `Err(Crashed(message))` with the trap's text when the handler
+    /// traps on the message, and `Err(Stopped)` when the actor stopped
+    /// before it handled it. `Task.within` sets a limit.
     ///
     /// A caller that stops waiting withdraws the message: canceled, at the
     /// end of its block, when a `Task.within` or `Task.race` around it gives
@@ -232,8 +232,8 @@ pub opaque struct Actor<M>
     /// A handler that traps on a cast ends the actor for good: a call still
     /// queued and a later cast or call answer `Err(Stopped)`, and the block
     /// fails when its body finishes, as if it had awaited the actor's task.
-    /// A handler that traps on a call answers that call `Err(Crashed)`, and
-    /// the actor goes on.
+    /// A handler that traps on a call answers that call
+    /// `Err(Crashed(message))`, with the trap's text, and the actor goes on.
     pub fn new<S>(state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
         inbox = Channel.buffered<Letter<M>>(inbox)
         ready = Channel.buffered<Unit>(1)
@@ -286,21 +286,23 @@ end
 pub enum CallError
     /// The actor has stopped, so the message was not handled.
     Stopped
-    /// The handler trapped on the message. The actor keeps the state it had
-    /// before the message.
-    Crashed
+    /// The handler trapped on the message, with the trap's text, as
+    /// `Task.outcome`'s `Failed` gives it: ``line 5: `m` found nothing``.
+    /// The actor keeps the state it had before the message.
+    Crashed String
 end
 
 derive Equatable for CallError
 
 impl Display for CallError
     //! assert "${CallError.Stopped}" == "the actor has stopped"
-    //! assert "${CallError.Crashed}" == "the actor crashed handling the message"
+    //! crashed = CallError.Crashed("line 5: `m` found nothing")
+    //! assert "${crashed}" == "the actor crashed handling the message: line 5: `m` found nothing"
     //
     fn to_string(error: CallError) -> String
         case error
-            .Stopped -> "the actor has stopped"
-            .Crashed -> "the actor crashed handling the message"
+            .Stopped          -> "the actor has stopped"
+            .Crashed(message) -> "the actor crashed handling the message: ${message}"
         end
     end
 end
@@ -333,9 +335,9 @@ pub opaque struct Agent<T>
     /// Replaces the agent's state with `change` of it, and returns once
     /// `change` has run. `change` runs in the agent, one change at a time,
     /// each on the state the one before it left. A `change` that traps
-    /// answers `Err(Crashed)` and leaves the state as it was.
-    /// `Err(Stopped)` when the agent has stopped. It is a call, as
-    /// `Agent.get` is.
+    /// answers `Err(Crashed(message))` with the trap's text and leaves the
+    /// state as it was. `Err(Stopped)` when the agent has stopped. It is a
+    /// call, as `Agent.get` is.
     pub fn update(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
         exchange(agent, fn state -> (Unit, change(state)))
     end
@@ -457,8 +459,8 @@ fn answer<S>(caller: Caller, state: S, work: () -> S) -> S
         .Completed(next) ->
             next
 
-        .Failed(_) ->
-            refuse(CallError.Crashed)
+        .Failed(.Panicked(message) or .Errored(message)) ->
+            refuse(CallError.Crashed(message))
             state
 
         .Canceled ->
