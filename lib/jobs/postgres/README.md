@@ -23,12 +23,14 @@ import
     std::jobs.{self, Failure, Job, Queue, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Sql}
+    std::supervisors.Supervisor
     pgjobs
     postgres
 end
 
 pub struct App
     context: Context
+    workers: Supervisor
     db: Conn
     queue: Queue
     worker: Worker
@@ -45,10 +47,11 @@ once notify_job = Job.new("notify", notify)
 
 pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
-    db = postgres.pool(url)
+    workers = Supervisor.new(max_running: 16)
+    db = postgres.pool(workers, url)
     pgjobs.install(db) |> Result.map_err(fn e -> "${e}")?
     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
-    Ok(App{context: Context.root(), db:, queue:, worker: Worker.new(queue, max_running: 4)})
+    Ok(App{context: Context.root(), workers:, db:, queue:, worker: Worker.new(queue, max_running: 4)})
 end
 
 fn main()

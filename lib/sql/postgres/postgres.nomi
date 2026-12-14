@@ -1,8 +1,11 @@
 //# Postgres for `std::sql`, written in Nomi over std::net and std::tls:
-//# `postgres.pool(url)` returns a `Conn` over a pool of connections, and
-//# `postgres.connect(url)` one over a single connection. `postgres.scratch()`
-//# makes a fresh empty database on a throwaway server, for tests, and
-//# `postgres.listen(url, channel)` hears `NOTIFY`.
+//# `postgres.pool(owner, url)` returns a `Conn` over a pool of
+//# connections, and `postgres.connect(owner, url)` one over a single
+//# connection, each connection an agent under `owner`: a `concurrent`
+//# block's scope, where it ends with the block, or a supervisor, which an
+//# app's `boot` makes. `postgres.scratch()` makes a fresh empty database
+//# on a throwaway server, for tests, and `postgres.listen(owner, url,
+//# channel)` hears `NOTIFY`.
 //#
 //# Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL.
 //# Each `Value` is sent as the type the server inferred for its parameter,
@@ -43,29 +46,32 @@ pub opaque struct PgConn
 end
 
 /// A pool of connections to the database at `url`
-/// (`postgres://user:password@host:5432/name`, or `host=... dbname=...`).
-/// It connects lazily: an unreachable server, or a `url` that does not
-/// parse, is `Err(.Connection)` from the first statement, so a program that
-/// must fail early calls `Conn.ping` on it. Statements run on any
-/// connection of the pool, and a transaction on one it holds until it
-/// ends.
-pub fn pool(url: String) -> Conn
-    PgConn{db: pooled.pool(config.parse(url)), level: None}
+/// (`postgres://user:password@host:5432/name`, or `host=... dbname=...`),
+/// under `owner`. Under a `concurrent` block's scope the pool ends with
+/// the block, so close it there, with `defer sql.close_quietly(db)` on the
+/// next line; under an app's supervisor it lives until the app drains,
+/// kept in an app field. It connects lazily: an unreachable server, or a
+/// `url` that does not parse, is `Err(.Connection)` from the first
+/// statement, so a program that must fail early calls `Conn.ping` on it.
+/// Statements run on any connection of the pool, and a transaction on one
+/// it holds until it ends.
+pub fn pool(owner: Owner, url: String) -> Conn
+    PgConn{db: pooled.pool(owner, config.parse(url)), level: None}
 end
 
-/// One connection to the database at `url`, opened now: an unreachable
-/// server is `Err(.Connection)`. A transaction has the whole connection
-/// to itself until it ends, so a statement another task sends through the
-/// connection meanwhile waits for it; inside the transaction, use the
-/// `Conn` its body was handed. What a temporary table needs, since it
-/// lives on one connection.
-pub fn connect(url: String) -> Result<Conn, sql.Error>
+/// One connection to the database at `url` under `owner`, as for `pool`,
+/// opened now: an unreachable server is `Err(.Connection)`. A transaction
+/// has the whole connection to itself until it ends, so a statement
+/// another task sends through the connection meanwhile waits for it;
+/// inside the transaction, use the `Conn` its body was handed. What a
+/// temporary table needs, since it lives on one connection.
+pub fn connect(owner: Owner, url: String) -> Result<Conn, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
-    Ok(PgConn{db: try pooled.single(parsed), level: None})
+    Ok(PgConn{db: try pooled.single(owner, parsed), level: None})
 end
 
 /// The URL of a fresh empty database on a throwaway server, for tests:
-/// `postgres.connect(postgres.scratch()?)`. The first call in a process
+/// `postgres.connect(scope, postgres.scratch()?)`. The first call in a process
 /// starts the server, with the `initdb` and `postgres` on `PATH`, in a
 /// temporary directory and on a free local port; it stops and its directory
 /// is removed when the process ends. Each call makes another database on
@@ -179,12 +185,12 @@ end
 derive Equatable for Notification
 
 /// A `Listener` on `channel` of the database at `url`, over a connection
-/// of its own, opened now: an unreachable server is `Err(.Connection)`. A
-/// notification sent on the channel from then on waits for the listener's
-/// next `wait`, in the order they were sent.
-pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
+/// of its own under `owner`, opened now: an unreachable server is
+/// `Err(.Connection)`. A notification sent on the channel from then on
+/// waits for the listener's next `wait`, in the order they were sent.
+pub fn listen(owner: Owner, url: String, channel: String) -> Result<Listener, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
-    link = try wire.open(parsed)
+    link = try wire.open(owner, parsed)
 
     case session.simple(link, "LISTEN ${identifier(channel)}")
         Ok(_) ->

@@ -31,7 +31,7 @@ writes for a package in a directory: the page keeps its copy of the
 driver in `tour_packages/sqlite`.
 
 For Postgres, add `github.com/nomi-language/nomi/lib/sql/postgres` instead
-and open a pool of connections with `postgres.pool(url)`, a driver written
+and open a pool of connections with `postgres.pool(owner, url)`, a driver written
 in Nomi. Both give you a `Conn`, so the Nomi code here works with either.
 The SQL is the database's own: SQLite fills in an `INTEGER PRIMARY KEY` that
 an insert leaves out, and Postgres needs `GENERATED ALWAYS AS IDENTITY` for

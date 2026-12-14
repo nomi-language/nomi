@@ -6,10 +6,11 @@
 //# ```nomi
 //# fn boot() -> Result<App, String> {
 //#     url = "postgres://localhost/app"
-//#     db = postgres.pool(url)
+//#     workers = Supervisor.new(max_running: 16)
+//#     db = postgres.pool(workers, url)
 //#     defer on error sql.close_quietly(db)
 //#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
-//#     Ok(App{..., db:, queue:, worker: Worker.new(queue, max_running: 4)})
+//#     Ok(App{..., workers:, db:, queue:, worker: Worker.new(queue, max_running: 4)})
 //# }
 //# ```
 //#
@@ -510,9 +511,11 @@ end
 // lost meanwhile costs at most a poll.
 fn listen(t: Table, wake: Sender<Unit>, stop: Receiver<Unit>)
     stopped =
-        case postgres.listen(t.url, t.table)
-            Ok(listener) -> relay?(listener, wake, stop)
-            Err(_)       -> False
+        concurrent scope
+            case postgres.listen(scope, t.url, t.table)
+                Ok(listener) -> relay?(listener, wake, stop)
+                Err(_)       -> False
+            end
         end
 
     if stopped then return

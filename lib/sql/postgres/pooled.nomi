@@ -23,6 +23,7 @@ import
     std::duration.Duration
     std::instant.Instant
     std::sql
+    std::tasks.Owner
     postgres::cell.Cell
     postgres::config.Config
     postgres::session
@@ -36,6 +37,8 @@ once idle_check = Duration.seconds(1)
 /// The connections of one pool, or the one of a single connection.
 pub opaque struct Db
     config: Result<Config, String>
+    /// What the agent of each link the pool opens runs under.
+    owner: Owner
     /// Whether this is one connection, which keeps its link for good.
     single:  Bool
     permits: Channel<Unit>
@@ -82,32 +85,33 @@ pub struct Level
     token: Int
 end
 
-/// A pool of up to `config`'s `pool_max_conns` connections, which opens
-/// each when a statement first needs it.
-pub fn pool(config: Result<Config, String>) -> Db
+/// A pool of up to `config`'s `pool_max_conns` connections under `owner`,
+/// which opens each when a statement first needs it.
+pub fn pool(owner: Owner, config: Result<Config, String>) -> Db
     max =
         case config
             Ok(c)  -> c.max_conns
             Err(_) -> 1
         end
 
-    db(config, False, max)
+    db(owner, config, False, max)
 end
 
-/// One connection, opened now.
-pub fn single(config: Config) -> Result<Db, sql.Error>
-    link = try wire.open(config)
-    opened = db(Ok(config), True, 1)
+/// One connection under `owner`, opened now.
+pub fn single(owner: Owner, config: Config) -> Result<Db, sql.Error>
+    link = try wire.open(owner, config)
+    opened = db(owner, Ok(config), True, 1)
     Cell.update(opened.idle, fn _ -> ([link], Unit))
     Ok(opened)
 end
 
-fn db(config: Result<Config, String>, single: Bool, max: PositiveInt) -> Db
+fn db(owner: Owner, config: Result<Config, String>, single: Bool, max: PositiveInt) -> Db
     permits = Channel.buffered<Unit>(max)
     Iter.each(1..=max, fn _ -> give(permits.sender))
 
     Db{
         config:,
+        owner:,
         single:,
         permits:,
         idle:  Cell.new([]),
@@ -123,7 +127,6 @@ pub fn statement<T>(
     level: Option<Level>,
     work:  (Link) -> Result<T, sql.Error>,
 ) -> Result<T, sql.Error>
-    wire.flush_cancels()
     try open_db(db)
 
     case level
@@ -215,7 +218,7 @@ end
 
 fn opened(db: Db) -> Result<Link, sql.Error>
     case db.config
-        Ok(config)  -> wire.open(config)
+        Ok(config)  -> wire.open(db.owner, config)
         Err(reason) -> Err(sql.Error.Connection{message: reason})
     end
 end
@@ -284,7 +287,6 @@ end
 /// Begins a transaction on a link the pool gives it until the
 /// transaction ends.
 pub fn start(db: Db) -> Result<Level, sql.Error>
-    wire.flush_cancels()
     try open_db(db)
     _ = Receiver.receive(db.permits.receiver)
     defer on error give_permit(db)
@@ -316,7 +318,6 @@ end
 
 /// Begins a savepoint inside the level `at`, which must be the innermost.
 pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
-    wire.flush_cancels()
     try open_db(db)
 
     Cell.update(at.tx.cell, fn state ->
@@ -346,7 +347,6 @@ end
 /// Commits the transaction `at` names, or releases its savepoint. One that
 /// has ended is `Finished`.
 pub fn commit(db: Db, at: Level) -> Result<Unit, sql.Error>
-    wire.flush_cancels()
     if Cell.read(db.state).closed then return Err(sql.Error.Closed)
 
     if at.depth == 1 then
@@ -359,7 +359,6 @@ end
 /// Rolls back the transaction `at` names, or to its savepoint. Rolling
 /// back one that has ended does nothing.
 pub fn rollback(db: Db, at: Level) -> Result<Unit, sql.Error>
-    wire.flush_cancels()
     if Cell.read(db.state).closed then return Err(sql.Error.Closed)
 
     if at.depth == 1 then
@@ -462,7 +461,6 @@ end
 /// names when there is one. On a single connection whose transaction is
 /// open, it asks through the transaction.
 pub fn ping(db: Db, level: Option<Level>) -> Result<Unit, sql.Error>
-    wire.flush_cancels()
     try open_db(db)
 
     through =

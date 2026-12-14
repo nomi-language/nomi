@@ -296,7 +296,7 @@ fn against(ask: String, given: String, secure: Bool = False) -> Result<(String, 
         server = Task.spawn(scope, fn -> fake_server(listener, "pencil", ask, secure))
 
         client =
-            case wire.open(config)
+            case wire.open(scope, config)
                 Ok(link) ->
                     wire.close(link)
                     "opened"
@@ -335,23 +335,27 @@ test "a client answers an MD5 challenge and a request for its password in clear"
 end
 
 test "sslmode require refuses a server with no TLS, and prefer talks to it in plain"
-    url = try postgres.scratch()
+    concurrent scope
+        url = must postgres.scratch()
 
-    required =
-        case postgres.connect(String.replace(url, "sslmode=disable", "sslmode=require"))
-            Err(sql.Error.Connection{message:}) ->
-                message
+        required =
+            case postgres.connect(scope, String.replace(url, "sslmode=disable", "sslmode=require"))
+                Err(sql.Error.Connection{message:}) ->
+                    message
 
-            Err(e) ->
-                "${e}"
+                Err(e) ->
+                    "${e}"
 
-            Ok(opened) ->
-                defer sql.close_quietly(opened)
-                "opened"
-        end
+                Ok(opened) ->
+                    defer sql.close_quietly(opened)
+                    "opened"
+            end
 
-    assert String.contains?(required, "the server does not accept TLS connections")
-    db = try postgres.connect(String.replace(url, "sslmode=disable", "sslmode=prefer"))
-    defer sql.close_quietly(db)
-    assert Conn.ping(db) == Ok(Unit)
+        assert String.contains?(required, "the server does not accept TLS connections")
+        db = must postgres.connect(scope, String.replace(url, "sslmode=disable", "sslmode=prefer"))
+        defer sql.close_quietly(db)
+        assert Conn.ping(db) == Ok(Unit)
+
+        Ok(Unit)
+    end
 end
