@@ -83,8 +83,8 @@ app struct. See [Where mutable state lives](#where-mutable-state-lives).
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- Nobody has to await a supervised task, so its body's result is
-  dropped. Its handle may be discarded with `_ =`.
+- Nobody has to await a supervised task. Its body's result is dropped, and
+  a `Result` is refused. Its handle may be discarded with `_ =`.
 - A supervised task may open its own `concurrent` block. The block owns the
   tasks it starts, and the supervisor owns the task.
 - At shutdown, on `SIGINT` or `SIGTERM` or when `main` returns, every
@@ -250,7 +250,7 @@ signals that mean "do something and keep running", such as `SIGHUP` to reread
 configuration, arrive as values on a channel from
 [std::signals](/reference/signals/).
 
-## Failures in background work
+## Failures can't vanish quietly
 
 Here is a common bug with background work:
 
@@ -259,11 +259,11 @@ Here is a common bug with background work:
 _ = Owner.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
-Nobody has to await a supervisor's task, so the supervisor drops what its
-body returns. An `Err` here is lost without anyone seeing it.
+Nobody has to await a supervisor's task, so its `Err` would be lost. Nomi
+refuses it: ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
 
-Instead, the task does its work and, before it returns, decides what to do
-if that work failed:
+Instead, the task decides, before it returns, what to do if its work
+failed:
 
 ```nomi
 _ = Owner.spawn(Config.notify, fn -> send_welcome(user))
@@ -312,8 +312,8 @@ too. Only the deadline is dropped.
 
 ## Restarting work that breaks
 
-A supervised task fails when it traps. An `Err` it returns is dropped,
-not a failure. By default a supervisor restarts nothing. That
+A supervised task fails when it traps. An `Err` cannot leave it, since its
+body cannot return a `Result`. By default a supervisor restarts nothing. That
 default is `Restart.Temporary`, which only reports failures. Choose another
 restart rule in `boot` when a failed task should run again:
 

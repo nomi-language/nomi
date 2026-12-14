@@ -260,6 +260,10 @@ var explanations = map[string]string{
 	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +
 		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
 		"how when one conversion is right for the two types.",
+	"dropped-result": "A generic call, or a call of an interface's function, passes a function whose result is a `Result` " +
+		"where a function returning `Unit` is expected, such as `Iter.each(xs, save)` or `Owner.spawn(owner, fn -> send(mail))`. " +
+		"The call drops any other result, but dropping a `Result` would lose its `Err` without anyone seeing it. Handle the " +
+		"error in the function's body, or discard it there with `_ =`: `fn -> _ = send(mail)`.",
 	"unmet-bound": "A generic call's type argument does not implement an interface a `where` bound of the callee requires " +
 		"of it. The message names the type, the interface it lacks and the bound; a type that shares its name with another " +
 		"is named through its file (`lib.Error`). Write the impl for the type, or pass a value of a type that has one.",

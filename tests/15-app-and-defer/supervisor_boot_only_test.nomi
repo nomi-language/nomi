@@ -93,9 +93,10 @@ test "a struct field default may create a task group"
     assert Iter.count(diagnostics) == 0
 end
 
-// Nobody is obliged to await group-owned work, so the supervisor drops what
-// a body returns, an `Err` included.
-test "a group-owned body's result is dropped"
+// Nobody is obliged to await group-owned work, so a returned value has
+// nowhere to go, and for a Result that means a silently discarded Err,
+// the most common fire-and-forget bug in every language with the feature.
+test "a group-owned body may not return a Result"
     diagnostics = compiler.check(
         """
         import
@@ -130,7 +131,13 @@ test "a group-owned body's result is dropped"
         """
     )
 
-    assert Iter.count(diagnostics) == 0
+    assert diagnostics
+        |> Iter.any_match?(fn diagnostic ->
+            String.contains?(
+                diagnostic.message,
+                "this function returns Result<Unit, String>, but a function returning Unit is expected here",
+            )
+        end)
 end
 
 // The requirement is temporal — created *during* boot — so a constructor

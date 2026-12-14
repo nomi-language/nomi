@@ -1085,7 +1085,11 @@
 // checks) has a record too, whose DropsResult says the result is dropped
 // (dropsResult): the builder wraps the function in an adapter that
 // answers Unit, and Iter.each, which drops every result, calls it as it
-// is (internal/irbuild, irfuncwiden.go's resultDropped).
+// is (internal/irbuild, irfuncwiden.go's resultDropped). The same place
+// refuses a function whose result is a Result, through an alias or a
+// subtype, since the drop would lose an `Err` (droppedResultRefused,
+// DroppedResultCode): a lambda, a named function, a capture and a
+// function value alike, in every generic or interface-qualified call.
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on

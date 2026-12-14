@@ -2,11 +2,12 @@ package vmhost_test
 
 import "testing"
 
-// A function of any result passed where a generic call expects a function
-// returning Unit runs there with its result dropped: the checker records the
-// drop at the argument (analysis.Conversion.DropsResult), and the builder
-// wraps the function in an adapter that answers Unit, or, for Iter.each,
-// which drops every result, calls it as it is.
+// A function of any result but a Result, passed where a generic call expects
+// a function returning Unit, runs there with its result dropped: the checker
+// records the drop at the argument (analysis.Conversion.DropsResult), and the
+// builder wraps the function in an adapter that answers Unit, or, for
+// Iter.each, which drops every result, calls it as it is. A Result is
+// refused (internal/analysis, dropped_result_test.go).
 
 // A generic function's Unit callback takes a lambda and a named function of
 // another result.

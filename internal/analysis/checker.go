@@ -10941,8 +10941,9 @@ func isSolvedParam(substituted Type) bool {
 //   - a deep-partial patch against a `Partial<T>` parameter (Struct.update).
 //
 // Anything else — `g(1, "two")`, `Map.get(Map<Int, _>, "wrong")` — is rejected.
-// `line`/`col` position any diagnostic the `Partial<T>` opacity gate emits.
-func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, line, col int) bool {
+// `line`/`col` position any diagnostic the `Partial<T>` opacity gate emits;
+// arg is the argument, which a dropped `Result`'s error spans.
+func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, arg ast.Node, line, col int) bool {
 	if TypeAssignable(concreteParam, argTy) {
 		return true
 	}
@@ -10950,13 +10951,21 @@ func (c *checker) argSatisfiesConcreteParam(argTy, concreteParam Type, line, col
 		return c.partialPatchOK(argTy, pt.Inner, line, col)
 	}
 	// A callback parameter declared to return Unit — e.g. Iter.each's
-	// `(T) -> ()` — discards the callback's return value, so a lambda returning
-	// any type is acceptable (a side-effect callback). Match the parameters but
-	// ignore the return by unifying against a Unit-returning rewrite.
+	// `(T) -> ()` — discards the callback's return value, so a function
+	// returning any type but a Result is acceptable (a side-effect
+	// callback; dropsResult). Match the parameters but ignore the return
+	// by unifying against a Unit-returning rewrite. A Result's error would
+	// be lost, so that drop is the argument's error (droppedResultError).
 	if pf, ok := concreteParam.(*FuncType); ok && isUnitLike(pf.Return) {
 		if af, ok := argTy.(*FuncType); ok {
 			rewritten := &FuncType{Params: af.Params, Return: TypeUnit, DefaultCount: af.DefaultCount}
-			return c.unifyInto(concreteParam, rewritten, nil) == nil
+			if c.unifyInto(concreteParam, rewritten, nil) != nil {
+				return false
+			}
+			if droppedResultRefused(af.Return) {
+				c.report(c.droppedResultError(af.Return, arg, line, col))
+			}
+			return true
 		}
 	}
 	if _, _, down := embedsDowncast(concreteParam, argTy); down {
@@ -11031,7 +11040,7 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 	// interface impl, a patch for a Partial<T>, any function for a
 	// Unit-result callback (`Iter.each(xs, fn _x -> 5)` in a generic body).
 	if substituted != nil && !c.containsForeignTypeParam(substituted) && !containsTypeVar(substituted) {
-		if !c.argSatisfiesConcreteParam(argTy, substituted, line, col) {
+		if !c.argSatisfiesConcreteParam(argTy, substituted, arg, line, col) {
 			hint := c.defaultedFuncValueHint(substituted, argTy, arg)
 			if hint == "" {
 				hint = c.functionJoinHint(param, substituted, argTy)
@@ -11314,7 +11323,7 @@ func blockTailNeedsExpectedType(b *ast.Block) bool {
 // several entries among them.
 // A lambda takes its parameter types from the same seed. The caller does not
 // seed these from a Unit expectation (a Unit function's tail): a callback
-// slot whose result is Unit takes a function of any result, so `run(make)`
+// slot whose result is Unit takes a function of another result, so `run(make)`
 // seeded with `() -> Unit` would leave make's own parameter unsolved and
 // unreported.
 func (c *checker) argsTakeExpectedType(args []ast.Node) bool {
