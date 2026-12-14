@@ -214,6 +214,7 @@ var listedModuleStops = map[string]string{
 	"storage":          "imports std/http",
 	"storage/testing":  "imports std/storage",
 	"terminal":         "none",
+	"testing/dispatch": "none",
 	"tls":              "none",
 	"toml":             "none",
 	"udp":              "none",
