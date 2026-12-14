@@ -1,5 +1,5 @@
 // std/actors: a counter an agent holds, changed from many tasks at once,
-// handing out ids, crashing on a change that traps, and stopped.
+// handing out ids, a change that traps, and stopped.
 import
     std::actors.{Agent, CallError}
     std::duration.Duration
@@ -51,8 +51,8 @@ group "a counter agent"
         got = Agent.update(App.counter, fn n -> n + must String.to_int("none"))
         assert got == Err(CallError.Crashed)
         assert Monotonic.elapsed(start) == Duration.seconds(0)
-        // The supervisor restarts the agent with the state it started with.
-        assert count() == Ok(0)
+        // The agent keeps the value it had before the change.
+        assert count() == Ok(3)
     end
 
     test "a stopped agent answers Stopped"

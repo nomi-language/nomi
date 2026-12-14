@@ -34,6 +34,20 @@
 //
 // Functions that run Nomi code take `fr *Frame` first (see frame.go).
 // Runtime faults are panics carrying *Error, recovered at the VM's boundary.
+// A task's end, a supervised task's attempt and a body run with
+// TaskRunWhileOpen recover theirs, and a cancellation's, and classify them
+// with one function (endingOf in concurrent.go) into std's `Outcome`.
+//
+// TaskRunWhileOpen is how std::actors runs a call's handler: on the
+// actor's own goroutine, in a scope of its own, stopped when the caller's
+// `withdrawn` channel closes. The channel's close runs a one-shot hook
+// (channel.hookClose) that cancels the scope's context from the closing
+// goroutine, so no goroutine waits per call, and the hook is taken off
+// when the body returns. The scope's frame has a stop flag of its own,
+// which the scope's context sets, so the body stops at its next safe point
+// and its deferred calls run, as a canceled task's do. A cancellation of
+// the actor's own task while the body runs is not the body's answer: it
+// unwinds the actor (TestTaskRunWhileOpen_TheCallersOwnCancellationPassesThrough).
 //
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's
@@ -145,7 +159,8 @@
 // signal's drain runs. Each counts itself on its channel while it can send
 // or close (taskRegistry.feed). A `close_at_block_end` request
 // (SenderCloseAtBlockEnd) counts nothing: its block's own frame closes the
-// channel when the body returns, and a frame that waits cannot. Every other outside event reaches a program
+// channel when the body returns, and a frame that waits cannot. Nor does a
+// TaskRunWhileOpen close hook, which a task's close fires. Every other outside event reaches a program
 // through a task in a call into Go: std's servers hand a request to a task
 // waiting in `next`, its process waits, standard input and terminal reads,
 // sockets, WebAssembly calls and `timer.sleep` are host calls their task
