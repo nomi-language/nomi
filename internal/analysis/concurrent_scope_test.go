@@ -304,6 +304,30 @@ end`)
 	expectAccepted(t, errs)
 }
 
+// An attached test's body is a test body: a spawn in it outside every
+// block is an error there, and so is a call of a function that starts a
+// task in its caller's block; inside a block both are accepted.
+func TestConcurrentScope_AnAttachedTestIsChecked(t *testing.T) {
+	errs := analyzeConcurrent(`//! t = Task.spawn(fn -> 1)
+//! assert Task.await(t) == 1
+//! assert one() == 1
+fn one() -> Int
+    Task.await(Task.spawn(fn -> 1))
+end`)
+	expectErrors(t, errs, "3:19 spawn outside concurrent block", "5:15 "+startsTaskCall("one"))
+
+	errs = analyzeConcurrent(`//! n =
+//!     concurrent
+//!         t = Task.spawn(fn -> 1)
+//!         Task.await(t) + one()
+//!     end
+//! assert n == 2
+fn one() -> Int
+    Task.await(Task.spawn(fn -> 1))
+end`)
+	expectAccepted(t, errs)
+}
+
 // Every expression position is read: a named argument and a range.
 func TestConcurrentScope_EveryExpressionPositionIsRead(t *testing.T) {
 	errs := analyzeConcurrent(`fn id(x: Int) -> Int
@@ -359,17 +383,125 @@ end`)
 	expectErrors(t, errs, "8:21 "+startsTaskCall("helper"))
 }
 
-// A lambda written inside a block is covered there, even when it escapes
-// the block and is called later outside every block: a known gap, which the
-// runtime traps on (rt.TaskSpawn), since no escape analysis follows a
-// lambda out of its block.
-func TestConcurrentScope_ALambdaEscapingItsBlockIsAKnownGap(t *testing.T) {
+// A lambda written inside a block that starts a task there may not be the
+// block's value: called after the block ends, its spawn would have no block
+// to join. The error is at the lambda, or at the name that is the value.
+func escapeError(at string) string {
+	return at + " this function starts a task in the `concurrent` block it is written in, " +
+		"so it cannot leave the block; call it before the block ends"
+}
+
+func TestConcurrentScope_ALambdaThatIsTheBlocksValueIsRejected(t *testing.T) {
 	errs := analyzeConcurrent(`fn main()
     f =
         concurrent
             fn -> Task.await(Task.spawn(fn -> 1))
         end
     _ = f()
+end`)
+	expectErrors(t, errs, escapeError("6:13"))
+}
+
+func TestConcurrentScope_ANameBoundToALambdaThatIsTheBlocksValueIsRejected(t *testing.T) {
+	errs := analyzeConcurrent(`fn main()
+    f =
+        concurrent
+            start = fn -> Task.await(Task.spawn(fn -> 1))
+            start
+        end
+    _ = f()
+end`)
+	expectErrors(t, errs, escapeError("7:13"))
+}
+
+// The lambda may also be an item of a literal that is the block's value:
+// a tuple, a list, a struct or an enum variant, at any depth of literals.
+// The second lambda starts its task through a function that does.
+func TestConcurrentScope_ALambdaInALiteralThatIsTheBlocksValueIsRejected(t *testing.T) {
+	errs := analyzeConcurrent(`struct Starters
+    first: () -> Int
+end
+
+fn start() -> Int
+    Task.await(Task.spawn(fn -> 1))
+end
+
+fn main()
+    (n, fs, s, m) =
+        concurrent
+            go = fn -> start()
+            (1, [go, fn -> 2], Starters{first: fn -> start()}, Some((fn -> start(), 3)))
+        end
+    _ = n
+    _ = fs
+    _ = s
+    _ = m
+end`)
+	expectErrors(t, errs, escapeError("15:18"), escapeError("15:48"), escapeError("15:70"))
+}
+
+// The same lambda called before the block ends is accepted, and a lambda
+// that starts no task may be the block's value.
+func TestConcurrentScope_ALambdaCalledInItsBlockOrStartingNoTaskIsAccepted(t *testing.T) {
+	errs := analyzeConcurrent(`fn main()
+    n =
+        concurrent
+            start = fn -> Task.await(Task.spawn(fn -> 1))
+            start()
+        end
+    f =
+        concurrent
+            k = Task.await(Task.spawn(fn -> 1))
+            fn -> k + 1
+        end
+    g =
+        concurrent
+            fn ->
+                concurrent
+                    Task.await(Task.spawn(fn -> 2))
+                end
+        end
+    _ = n + f() + g()
+end`)
+	expectAccepted(t, errs)
+}
+
+// A lambda that leaves its block any other way is not followed: passed
+// through a function, or bound again under another name. Called after the
+// block, it traps at run time (rt.TaskSpawn). A known gap.
+func TestConcurrentScope_ALambdaEscapingItsBlockOtherwiseIsAKnownGap(t *testing.T) {
+	errs := analyzeConcurrent(`fn keep(f: () -> Int) -> () -> Int
+    f
+end
+
+fn main()
+    f =
+        concurrent
+            keep(fn -> Task.await(Task.spawn(fn -> 1)))
+        end
+    g =
+        concurrent
+            start = fn -> Task.await(Task.spawn(fn -> 1))
+            again = start
+            again
+        end
+    _ = f() + g()
+end`)
+	expectAccepted(t, errs)
+}
+
+// A lazy iterator built in a block whose function spawns, read after the
+// block, traps at run time (rt.TaskSpawn). A known gap: catching it needs
+// effects on function types, which would say the iterator's function
+// starts a task.
+func TestConcurrentScope_ALazyIteratorThatSpawnsReadAfterItsBlockIsAKnownGap(t *testing.T) {
+	errs := analyzeConcurrent(`fn main()
+    pages = [1, 2]
+    tasks =
+        concurrent
+            pages |> Iter.map(fn page -> Task.spawn(fn -> page))
+        end
+    _ = tasks |> Iter.to_list()
 end`)
 	expectAccepted(t, errs)
 }

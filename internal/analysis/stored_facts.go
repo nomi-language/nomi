@@ -82,8 +82,8 @@ type BootFacts[K comparable] struct {
 	// Fns is each function the file defines with a body: the program's
 	// graph is built from every file's.
 	Fns []BootFnFact[K]
-	// Visits is what the file's report visits, in order: each function and
-	// each test body.
+	// Visits is what the file's report visits, in order: each function,
+	// each test body and each attached test's body.
 	Visits []BootVisit[K]
 }
 
@@ -132,15 +132,16 @@ type BootValueFact[K comparable] struct {
 	Target         BootTarget[K]
 }
 
-// BootVisit is one function, test body or `once` value the report visits,
-// a function keyed by Key. For the boot-only check a test body is a root;
-// a function is one unless Boot (it is `boot`, a function a test group's
-// boot calls, or an entry boot), and is `main`, or private and called by
-// no function of the program; a `once` (Once) is none. For rule 1 a test
-// body, a `once` and a top-level function the runtime calls (Runtime:
-// `main`, `boot`, an `export fn`) are roots. Impl is the interface a
-// function of an interface impl is of, Receiver the impl's type, and Name,
-// Line and Col the function's name and place.
+// BootVisit is one function, test body (an attached test's included) or
+// `once` value the report visits, a function keyed by Key. For the
+// boot-only check a test body is a root; a function is one unless Boot (it
+// is `boot`, a function a test group's boot calls, or an entry boot), and
+// is `main`, or private and called by no function of the program; a `once`
+// (Once) is none. For rule 1 a test body, a `once` and a top-level function
+// the runtime calls (Runtime: `main`, `boot`, an `export fn`) are roots.
+// Impl is the interface a function of an interface impl is of, Receiver
+// the impl's type, and Name, Line and Col the function's name and place.
+// Escapes are the lambdas its blocks let out as their values.
 type BootVisit[K comparable] struct {
 	Test, Once         bool
 	Key                K
@@ -154,6 +155,15 @@ type BootVisit[K comparable] struct {
 	Fn                          int
 	Calls, LambdaCalls, Outside []BootCallFact[K]
 	Values                      []BootValueFact[K]
+	Escapes                     []BootEscapeFact[K]
+}
+
+// BootEscapeFact is a lambda or capture that leaves the `concurrent` block
+// it is written in as the block's value, at Line and Col, with its calls
+// outside its own blocks and task bodies (bootBody.escapes).
+type BootEscapeFact[K comparable] struct {
+	Line, Col int
+	Calls     []BootCallFact[K]
 }
 
 // OnceFacts is the once-cycle check's reading of one file, each
@@ -892,7 +902,7 @@ func reduceCoherence(files map[string]*FileFacts, keys []string, supply *Program
 	return missingInOrder(missing)
 }
 
-const factsMagic = "NOMIFACTS8"
+const factsMagic = "NOMIFACTS9"
 
 // Encode writes f.
 func (f *FileFacts) Encode() []byte {
