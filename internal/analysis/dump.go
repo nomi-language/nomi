@@ -171,6 +171,9 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	for n, why := range fa.HostJSONForms {
 		lines = append(lines, fmt.Sprintf("host json form %s = %q", at(n), why))
 	}
+	for fd, names := range fa.ImplFuncTypeParams {
+		lines = append(lines, fmt.Sprintf("impl fn type params %s = %v", at(fd), names))
+	}
 	for n, r := range fa.AppReads {
 		lines = append(lines, fmt.Sprintf("app read %s = %s.%s %s", at(n), typ(r.App), r.Field.Name, r.ContextField))
 	}

@@ -398,6 +398,18 @@ type FileBodies struct {
 	// (operator_impls.go). The editor's hover names it and go-to-definition
 	// opens its function. Nil until the first record.
 	OperatorImpls map[*ast.Binary]*OperatorImpl
+	// ImplFuncTypeParams maps each impl block's function that implements
+	// an interface function with type parameters of its own to its own type
+	// parameter that stands for each of the interface function's, by
+	// name: `T` to `U`
+	// for `fn within<U>` implementing `fn within<T>`. The impl may rename
+	// and reorder them, so they are matched by the signatures
+	// (implSigMatcher), and an interface function's type parameter the
+	// signature leaves unmatched has no entry. A call dispatched on an
+	// interface value at the interface function's type arguments reaches
+	// each implementor's function at its own through this record. Nil
+	// until the first record.
+	ImplFuncTypeParams map[*ast.FuncDef]map[string]string
 	// SubtypeLiterals maps each literal the checker typed as a subtype
 	// (`p: Port = 8080`, `Port(8080)`, a validated struct's literal with
 	// literal fields) to that subtype. The compiler evaluates its rules on

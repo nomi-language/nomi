@@ -6898,6 +6898,12 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 			mismatch(c.typef("impl function '%s': return type %s does not match interface '%s' return type %s, and %s may hold a variant other than %s", name, actualRet, iface.Name, expectedRet, et, emb))
 		}
 		match.consistent(true)
+		if fd, ok := item.(*ast.FuncDef); ok && ownTypeParams(iface, sig) {
+			if c.fa.ImplFuncTypeParams == nil {
+				c.fa.ImplFuncTypeParams = map[*ast.FuncDef]map[string]string{}
+			}
+			c.fa.ImplFuncTypeParams[fd] = match.counterparts()
+		}
 		for _, extra := range match.extraWhereBounds(sig, ft) {
 			msg := fmt.Sprintf("impl function '%s': `where %s: %s` is not required by interface '%s', and a call through the interface does not check it", name, extra.param, extra.iface, iface.Name)
 			if extra.implParam {
