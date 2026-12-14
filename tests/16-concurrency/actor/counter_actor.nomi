@@ -2,8 +2,10 @@
 
 import
     std::actors.{Actor, CallError, Reply}
+    std::duration.Duration
     std::io
-    std::supervisors.{Restart, Supervisor}
+    std::supervisors.{Backoff, Restart, Supervisor}
+    std::timer
 end
 
 pub enum Counter
@@ -12,6 +14,7 @@ pub enum Counter
     Stall {reply: Reply<Int>}
     Crash {reply: Reply<Int>}
     Boom
+    Nap Duration
 end
 
 pub struct App
@@ -19,6 +22,8 @@ pub struct App
     counter: Actor<Counter>
     // The same counter under a supervisor that never restarts it.
     unrestarted: Actor<Counter>
+    // The same counter under a supervisor that restarts it once.
+    once_restarted: Actor<Counter>
 end
 
 fn handle(count: Int, message: Counter) -> Int
@@ -40,6 +45,10 @@ fn handle(count: Int, message: Counter) -> Int
 
         .Boom ->
             must String.to_int("none")
+
+        .Nap(d) ->
+            timer.sleep(d)
+            count
     end
 end
 
@@ -47,15 +56,26 @@ pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
     temporary = Supervisor.new(max_running: 1, restart: Restart.Temporary)
 
+    restarts_once = Supervisor.new(
+        max_running: 1,
+        restart:     Restart.Transient,
+        backoff:     Backoff.Exponential{max_restarts: 1},
+    )
+
     Ok(App{
-        context:     Context.root(),
-        counter:     Actor.start(workers, 0, handle),
-        unrestarted: Actor.start(temporary, 0, handle),
+        context:        Context.root(),
+        counter:        Actor.start(workers, 0, handle),
+        unrestarted:    Actor.start(temporary, 0, handle),
+        once_restarted: Actor.start(restarts_once, 0, handle),
     })
 end
 
 pub fn get() -> Result<Int, CallError>
-    Actor.call(App.counter, fn reply -> .Get{reply:})
+    count_of(App.counter)
+end
+
+pub fn count_of(actor: Actor<Counter>) -> Result<Int, CallError>
+    Actor.call(actor, fn reply -> .Get{reply:})
 end
 
 fn main()

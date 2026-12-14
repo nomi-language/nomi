@@ -255,6 +255,18 @@ pub host type Supervisor
     /// handles the failure and reports it.
     pub host fn spawn(supervisor: Supervisor, body: () -> Unit) -> Task<Unit>
 
+    // Starts `body` as `spawn` does, and runs `ended` in the task once the
+    // supervisor will not run `body` again: after it returned and is not
+    // restarted, or after a failure the supervisor gave up on. Nothing runs
+    // between restarts, and a canceled task, as the drain cancels one, runs
+    // nothing. A trap in `ended` is reported as a task's failure is. std's
+    // own, for std::actors' `Actor.start`, which shuts its inbox with it.
+    host fn spawn_with_end(
+        supervisor: Supervisor,
+        body:       () -> Unit,
+        ended:      () -> Unit,
+    ) -> Task<Unit>
+
     /// Starts one task per item of `source` under `supervisor`, each
     /// running `f` on its item.
     ///

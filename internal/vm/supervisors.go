@@ -21,25 +21,45 @@ type unitTaskValue struct{ t rt.Task[rt.Unit] }
 
 func (*unitTaskValue) OpaqueText() string { return rt.TaskInspectText() }
 
-// supervisorSpawnHost is `Supervisor.spawn(sup, body)`.
+// supervisorSpawnHost is `Supervisor.spawn(sup, body)`, and with a third
+// operand std's internal `Supervisor.spawn_with_end(sup, body, ended)`,
+// whose ended function rt runs in the task once it has ended for good
+// (rt.SupervisorSpawnWithEnd).
 func supervisorSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	if len(args) != 2 {
-		return nil, fmt.Errorf("vm: Supervisor.spawn: expected two operands, got %d", len(args))
+	if len(args) != 2 && len(args) != 3 {
+		return nil, fmt.Errorf("vm: Supervisor.spawn: expected two or three operands, got %d", len(args))
 	}
 	sup, ok := args[0].(rt.Supervisor)
 	if !ok {
 		return nil, fmt.Errorf("vm: Supervisor.spawn: the supervisor is %T", args[0])
 	}
-	f, err := nullary("Supervisor.spawn", args[1:])
+	f, err := nullary("Supervisor.spawn", args[1:2])
 	if err != nil {
 		return nil, err
 	}
+	body := func(fr *rt.Frame) rt.Unit {
+		m.runTask(f.supervisedOn(fr), fr, pos)
+		return rt.Unit{}
+	}
+	var ended func(*rt.Frame) rt.Unit
+	if len(args) == 3 {
+		end, err := nullary("Supervisor.spawn_with_end", args[2:])
+		if err != nil {
+			return nil, err
+		}
+		ended = func(fr *rt.Frame) rt.Unit {
+			m.runTask(end.supervisedOn(fr), fr, pos)
+			return rt.Unit{}
+		}
+	}
 	var h rt.Task[rt.Unit]
 	if err := rtFault(func() {
-		h = rt.SupervisorSpawn(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, func(fr *rt.Frame) rt.Unit {
-			m.runTask(f.supervisedOn(fr), fr, pos)
-			return rt.Unit{}
-		})
+		fr := rt.WithKeptFields(m.hostFrame, f.kept)
+		if ended == nil {
+			h = rt.SupervisorSpawn(fr, siteOf(nil, pos), sup, body)
+		} else {
+			h = rt.SupervisorSpawnWithEnd(fr, siteOf(nil, pos), sup, body, ended)
+		}
 	}); err != nil {
 		return nil, err
 	}
