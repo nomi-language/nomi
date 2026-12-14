@@ -637,7 +637,10 @@
 // before it still run (unwindDefers). Its failure is joined after the
 // exit's, and a cancellation it unwinds by is held until the others have
 // run, then raised only when the exit was a normal return; an exit already
-// in progress stays the activation's outcome.
+// in progress stays the activation's outcome. A deferred call that runs
+// once the context it was registered under has ended runs on
+// rt.Unstoppable's frame, shielded from that stop until its final stop
+// (rt package doc, "Cleanups after a stop").
 //
 // # The fault edge
 //

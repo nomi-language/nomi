@@ -145,10 +145,11 @@ func (m *Machine) cleanUp(fr *frame, d pendingDefer) (err error, unwound any) {
 // invokeDeferred runs a registration under the runtime frame it was
 // registered in, and restores the activation's own afterward. Once the
 // task or deadline that frame answers to has ended (rt.Frame.Ended), the
-// call runs on it with no safe point (rt.Unstoppable), so a cleanup the stop
-// unwinds through runs to its end instead of stopping at its own first call.
-// The context is read rather than the stop flag, which a task woken from a
-// wait by its cancel can reach its cleanup before.
+// call runs on a frame shielded from that stop (rt.Unstoppable): with no
+// safe point, and with waits that only its final stop ends, so a cleanup the
+// stop unwinds through runs to its end instead of stopping at its own first
+// call or wait. The context is read rather than the stop flag, which a task
+// woken from a wait by its cancel can reach its cleanup before.
 func (m *Machine) invokeDeferred(fr *frame, d pendingDefer) (any, error) {
 	current := fr.runtime
 	fr.runtime = d.runtime

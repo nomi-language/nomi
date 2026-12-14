@@ -7191,9 +7191,11 @@ Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-c
   callback's `break` or `continue`, a `try` that propagates a failure, and a
   trap.
   A task stopped by cancellation runs its pending deferred calls as it unwinds
-  (§16). However a deferred call ends, by returning, by a trap or cut short
-  by a cancellation, the ones registered before it still run, and its
-  failure does not hide the failure that ended the block.
+  (§16), and that stop does not stop them: their waits run to their end
+  unless time runs out (§16 *Safe points*). However a deferred call ends, by
+  returning, by a trap or cut short by a cancellation, the ones registered
+  before it still run, and its failure does not hide the failure that ended
+  the block.
 - **It is a statement.** `x = defer f()` is a parse error (``unexpected
   `defer` ``). At file level it is the error `this statement cannot be written
   at file level: a file holds declarations, and code runs inside a function`.
@@ -11175,6 +11177,8 @@ A **safe point** is every function call, tail calls included; every loop iterati
 
 A task that was canceled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
+The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation, deadline or withdrawn call that is unwinding the task, so a cleanup that sends a reply, waits for an actor or sleeps finishes. Time running out still ends them: the end of the drain of the task's supervisor (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+
 ### Channels
 
 Taught in [Channels](/channels/).
@@ -11320,7 +11324,7 @@ A supervised task may open its own `concurrent` block; the block owns the tasks 
 
 #### Flushing and shutdown
 
-The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
+The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
 
 `SIGINT` and `SIGTERM` belong to the runtime: no program can catch, delay or ignore them, so a program always stops when asked, and one that needs longer to finish gives its supervisors a longer `shutdown_timeout`. `SIGHUP`, `SIGUSR1` and `SIGUSR2`, which ask a running program to do something and keep running, end the program until it subscribes to them; [std::signals](/reference/signals/)'s `signals.receiver` makes each arrival a value on a channel instead. `SIGWINCH`, a change in the terminal's size, is ignored until a program subscribes to it, and is then a value the same way. The drain closes those channels as it closes a listener, and a signal that arrives during it is dropped.
 
