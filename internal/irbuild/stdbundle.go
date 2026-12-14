@@ -89,7 +89,7 @@ const (
 	stdBundleMagic = "NOMISTDB"
 	// stdBundleVersion versions this file's own layout; ir.FormatVersion
 	// versions the images inside it.
-	stdBundleVersion = 7
+	stdBundleVersion = 8
 )
 
 // stdBundleState is the bundle this process's stdlib lowering came from,
