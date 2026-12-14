@@ -52,9 +52,9 @@ end`
 }
 
 func TestConcurrentScope_StdTaskSpawnBesideNoUserTask_Errors(t *testing.T) {
-	src := `fn demo() -> Int
+	src := `fn main()
   t = Task.spawn(fn -> 42)
-  Task.await(t)
+  _ = Task.await(t)
 end`
 	expectConcurrentError(t, analyzeConcurrent(src), "spawn outside concurrent block")
 }

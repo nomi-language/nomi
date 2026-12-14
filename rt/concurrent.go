@@ -489,10 +489,14 @@ type Task[T any] struct {
 func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
 	s := fr.scope
 	if s == nil {
-		// Not reachable from checked source: the analyzer rejects a
-		// `Task.spawn` with no `concurrent` ancestor (std/tasks.nomi documents
-		// the rule). A Trap rather than a nil dereference so that if the
-		// analyzer rule ever relaxes, the failure names itself.
+		// Spec §16 *Static guarantees* rule 1 rejects a spawn that can run
+		// outside every block, through any chain of calls. Checked source
+		// still reaches this in two ways: a lambda written inside a block
+		// that escapes it (returned or stored) and is called after the
+		// block ends, since the checker follows no lambda out of its
+		// block; and an attached test (`//!`), whose body the rule does
+		// not read. A Trap rather than a nil dereference, so the failure
+		// names itself.
 		Trap("Task.spawn: no enclosing concurrent block")
 	}
 	return spawnScopeTask(fr, site, s, nil, body)
@@ -752,9 +756,8 @@ func TaskCancel[T any](h Task[T]) Unit {
 func TaskSpawnAll[T, U any](fr *Frame, site Site, src Seq[T], f func(*Frame, T) U, maxRunning int64) *List[Task[U]] {
 	s := fr.scope
 	if s == nil {
-		// Rule 1 rejects this statically — the analyzer requires a `concurrent`
-		// ancestor — so this is TaskSpawn's guard for TaskSpawn's reason: if
-		// that rule ever relaxes, the failure names itself instead of
+		// TaskSpawn's guard, for the sources TaskSpawn names that rule 1
+		// does not catch: the failure names itself instead of
 		// dereferencing nil.
 		Trap("Task.spawn_all: no enclosing concurrent block")
 	}

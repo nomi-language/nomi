@@ -559,7 +559,6 @@ func documentErrors(p *CheckedProgram, key string) []TypeError {
 		errs = append(errs, errorsNamingFile(fa.FilePath, fa.Program().Errors)...)
 		errs = append(errs, c.check[key]...)
 		errs = append(errs, c.appRoots[key]...)
-		errs = append(errs, CheckConcurrentScope(fa, own)...)
 		errs = append(errs, CheckBootScope(fa, own)...)
 		errs = append(errs, CheckOnceCycles(fa, own)...)
 		errs = append(errs, CheckTaskLifetime(fa, own)...)

@@ -613,7 +613,6 @@ func checkSibling(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 func (c *programChecks) checkEntry(p *CheckedProgram) {
 	nodes := p.Nodes[p.Entry]
 	c.entryChecks = AnalyzeIterSensitivity(c.entry, nodes)
-	c.entryChecks = append(c.entryChecks, CheckConcurrentScope(c.entry, nodes)...)
 	c.entryChecks = append(c.entryChecks, CheckTaskLifetime(c.entry, nodes)...)
 }
 
