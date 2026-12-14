@@ -484,6 +484,13 @@ fn pipe_constructs(n: Int) -> (Option<Int>, Result<Int, String>)
     pair
 end
 
+// A capture with no `&N` is a capture all the same: its `&` is a keyword.
+fn no_parameter(url: String) -> () -> Option<String>
+    &Some(url)
+    // <- keyword
+    // ^ constructor
+end
+
 // A partial capture of a constructor is @type too: its call parses as the
 // pattern `Two.Both(_, "c")` does.
 fn partial_constructor() -> Two

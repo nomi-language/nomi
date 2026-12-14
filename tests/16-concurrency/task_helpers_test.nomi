@@ -111,7 +111,7 @@ group "Task.await_all_ok"
                     concurrent inner_scope
                         Task.spawn_all(
                             inner_scope,
-                            [fn -> trap_after(1), fn -> after(9, Ok(0))],
+                            [&trap_after(1), &after(9, Ok(0))],
                             fn run -> run(),
                             max_running: 2,
                         )
@@ -133,7 +133,7 @@ group "Task.race"
 
     test "the first body to finish answers"
         start = Monotonic.now()
-        winner = Task.race([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
+        winner = Task.race([&after(5, "five"), &after(2, "two"), &after(9, "nine")])
 
         assert winner == "two"
         assert elapsed_seconds(start) == 2
@@ -145,9 +145,9 @@ group "Task.race"
 
         winner = Task.race(
             [
-                fn -> job(10, stopped.sender),
-                fn -> job(1, stopped.sender),
-                fn -> job(30, stopped.sender),
+                &job(10, stopped.sender),
+                &job(1, stopped.sender),
+                &job(30, stopped.sender),
             ]
         )
 
@@ -163,7 +163,7 @@ group "Task.race"
         ended =
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))])
+                    Task.race([&trap_after(1), &after(5, Ok(5))])
                 end)
 
                 Task.outcome(racer)
@@ -175,7 +175,7 @@ group "Task.race"
     end
 
     test "a loser is canceled before it can trap"
-        winner = Task.race([fn -> trap_after(3), fn -> after(1, Ok(1))])
+        winner = Task.race([&trap_after(3), &after(1, Ok(1))])
 
         assert winner == Ok(1)
     end
@@ -187,7 +187,7 @@ group "Task.race"
         ended =
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([fn -> job(10, stopped.sender), fn -> job(20, stopped.sender)])
+                    Task.race([&job(10, stopped.sender), &job(20, stopped.sender)])
                 end)
 
                 timer.sleep(Duration.seconds(1))
@@ -208,7 +208,7 @@ group "Task.within"
     test "a body that finishes in time answers Ok"
         start = Monotonic.now()
 
-        assert Task.within(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
+        assert Task.within(Duration.seconds(5), &after(2, "done")) == Ok("done")
         assert elapsed_seconds(start) == 2
     end
 
@@ -216,7 +216,7 @@ group "Task.within"
         stopped = Channel.buffered<Int>(1)
         start = Monotonic.now()
 
-        assert Task.within(Duration.seconds(3), fn -> job(10, stopped.sender)) == Err(TimedOut)
+        assert Task.within(Duration.seconds(3), &job(10, stopped.sender)) == Err(TimedOut)
         assert elapsed_seconds(start) == 3
         Sender.close(stopped.sender)
         assert Receiver.iter(stopped.receiver) |> Iter.to_list() == [10]
@@ -226,7 +226,7 @@ group "Task.within"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    Task.within(Duration.seconds(5), fn -> trap_after(1))
+                    Task.within(Duration.seconds(5), &trap_after(1))
                 end)
 
                 Task.outcome(waiter)
@@ -248,7 +248,7 @@ end
 // then cancels it, and answers how it ended.
 fn every_until(interval: Int, stop_at: Int, job: () -> Unit) -> Outcome<Unit>
     concurrent scope
-        ticker = Task.spawn(scope, fn -> timer.every(Duration.seconds(interval), job))
+        ticker = Task.spawn(scope, &timer.every(Duration.seconds(interval), job))
         timer.sleep(Duration.seconds(stop_at))
         Task.cancel(ticker)
         Task.outcome(ticker)
@@ -262,7 +262,7 @@ group "timer.every"
         runs = Channel.buffered<Int>(8)
         start = Monotonic.now()
 
-        assert every_until(5, 12, fn -> tick(runs.sender, start, 0)) == Outcome.Canceled
+        assert every_until(5, 12, &tick(runs.sender, start, 0)) == Outcome.Canceled
         Sender.close(runs.sender)
         assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 5, 10]
     end
@@ -271,7 +271,7 @@ group "timer.every"
         runs = Channel.buffered<Int>(8)
         start = Monotonic.now()
 
-        assert every_until(5, 20, fn -> tick(runs.sender, start, 3)) == Outcome.Canceled
+        assert every_until(5, 20, &tick(runs.sender, start, 3)) == Outcome.Canceled
         Sender.close(runs.sender)
         assert Receiver.iter(runs.receiver) |> Iter.to_list() == [0, 8, 16]
     end
@@ -320,7 +320,7 @@ group "Receiver.iter"
 
         arrivals =
             concurrent scope
-                producer = Task.spawn(scope, fn -> count_out(numbers.sender))
+                producer = Task.spawn(scope, &count_out(numbers.sender))
 
                 read =
                     Receiver.iter(numbers.receiver)
@@ -339,7 +339,7 @@ group "Receiver.iter"
 
         first =
             concurrent scope
-                producer = Task.spawn(scope, fn -> count_out(numbers.sender))
+                producer = Task.spawn(scope, &count_out(numbers.sender))
                 found = Receiver.iter(numbers.receiver) |> Iter.first()
                 Task.await(producer)
                 found

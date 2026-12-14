@@ -186,6 +186,7 @@ func TestWriteAsLambda_RewritesACapture(t *testing.T) {
 		{"a field read", studentDecls, studentsLine + "by_grade = ss |> Iter.group_by(‸&grade(&1.score))\ndbg by_grade", "by_grade = ss |> Iter.group_by(fn x -> grade(x.score))"},
 		{"two field reads", studentDecls, "by: (Student, Student) -> Int = ‸&compare(&1.score, &2.score)\ndbg by", "by: (Student, Student) -> Int = fn x, y -> compare(x.score, y.score)"},
 		{"string", "", "ids = Iter.map([1, 2], ‸&\"id ${&1}\") |> Iter.to_list()\ndbg ids", "ids = Iter.map([1, 2], fn x -> \"id ${x}\") |> Iter.to_list()"},
+		{"no parameters", "fn scale(value: Int, by: Int) -> Int\n    value * by\nend\n\n", "later: () -> Int = ‸&scale(2, 3)\ndbg later()", "later: () -> Int = fn -> scale(2, 3)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			got := checkRefactor(t, captureMain(c.decls, c.body), "Write as a lambda", protocol.CodeActionKindRefactorRewrite)

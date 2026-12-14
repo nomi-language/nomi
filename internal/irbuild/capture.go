@@ -15,7 +15,8 @@ import (
 // whole body, as the equivalent `fn` does. A partial capture
 // (`&add(1, &1)`) calls the callee with its open slots filled by its
 // parameters, which are the ones the checker gave the capture
-// (partialApplication).
+// (partialApplication). A capture with no `&N` (`&apply(url)`) is a
+// lambda of no parameters, so its call evaluates the body then.
 //
 // The body is the capture's own expression, so it lowers as the same
 // expression written in a lambda would, with what the checker recorded for
@@ -35,7 +36,7 @@ func (bl *irScalarBuilder) captureFunc(t *ast.Capture) (ir.Temp, kind, bool, boo
 	}
 	ft, _ := analysis.ResolveClosed(bl.g.srcFA().ExprTypes[t]).(*analysis.FuncType)
 	holes := t.Holes()
-	if ft == nil || len(holes) == 0 {
+	if ft == nil {
 		return no("a capture the checker gave no function type")
 	}
 	for _, h := range holes {

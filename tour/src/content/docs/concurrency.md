@@ -76,8 +76,8 @@ owns the task, so a function that starts tasks takes the scope as a parameter:
 
 ```nomi
 fn double_both(scope: Scope, a: Int, b: Int) -> (Int, Int)
-    x = Task.spawn(scope, fn -> double(a))
-    y = Task.spawn(scope, fn -> double(b))
+    x = Task.spawn(scope, &double(a))
+    y = Task.spawn(scope, &double(b))
     (Task.await(x), Task.await(y))
 end
 ```
@@ -107,7 +107,7 @@ You could start one task per item:
 concurrent scope
     handles =
         ids
-        |> Iter.map(fn id -> Task.spawn(scope, fn -> fetch_user(id)))
+        |> Iter.map(fn id -> Task.spawn(scope, &fetch_user(id)))
         |> Iter.to_list()
 
     handles
@@ -367,17 +367,17 @@ group "the first to answer"
 
     test "race answers with the fastest and cancels the rest"
         winner = Task.race([
-            fn -> ask("eu", Duration.seconds(3)),
-            fn -> ask("us", Duration.seconds(1)),
+            &ask("eu", Duration.seconds(3)),
+            &ask("us", Duration.seconds(1)),
         ])
 
         assert winner == "us"
     end
 
     test "within gives up on an answer that takes too long"
-        assert Task.within(Duration.seconds(2), fn -> ask("us", Duration.seconds(1))) == Ok("us")
+        assert Task.within(Duration.seconds(2), &ask("us", Duration.seconds(1))) == Ok("us")
 
-        late = Task.within(Duration.seconds(2), fn -> ask("eu", Duration.seconds(3)))
+        late = Task.within(Duration.seconds(2), &ask("eu", Duration.seconds(3)))
         assert late == Err(TimedOut)
     end
 end
@@ -405,7 +405,7 @@ again:
 
 ```nomi
 fn outbox_worker()
-    timer.every(Duration.seconds(1), fn -> drain_pending(Config.outbox))
+    timer.every(Duration.seconds(1), &drain_pending(Config.outbox))
 end
 ```
 

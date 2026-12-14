@@ -562,7 +562,7 @@ impl Iter<T>
     //
     //! import std::io
     //!
-    //! printed = io.capture("", fn -> Iter.each(["pear", "fig"], io.print))
+    //! printed = io.capture("", &Iter.each(["pear", "fig"], io.print))
     //! assert printed.output == "pear\nfig\n"
     //!
     //! assert Iter.each([1, 2, 3], fn _n -> Unit) == Unit

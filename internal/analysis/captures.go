@@ -20,6 +20,11 @@ import (
 // (ast.Capture.PartialCall: `&add(1, &1)`) needs no expected type: it is
 // the call, which takes its parameters from the callee. Any other capture
 // with no function type expected is the error a lambda gives.
+//
+// A capture with no `&N` is a function of no parameters, as `fn -> body`
+// is: `&apply(url)` calls apply when the function is called. With no
+// function type expected it is a `() -> T`; where the position expects a
+// function that takes parameters, it is CaptureTakesNoParamsCode's error.
 
 // checkCapture types n against expected and answers the function's type.
 func (c *checker) checkCapture(n *ast.Capture, expected Type) Type {
@@ -42,10 +47,8 @@ func (c *checker) checkCapture(n *ast.Capture, expected Type) Type {
 	}
 	c.captures = append(c.captures, n)
 	defer func() { c.captures = c.captures[:len(c.captures)-1] }()
-	if len(holes) == 0 {
-		c.report(errAt(n, "a capture uses at least `&1`").
-			WithHint(fmt.Sprintf("`&` makes a function of the `&1`, `&2`, ... in its body; for a function of no arguments, write `fn -> %s`", format.RenderNode(ungroupExpr(n.Body)))))
-		c.checkNode(n.Body)
+	if ft, isFunc := resolveTypeVar(expected).(*FuncType); isFunc && len(holes) == 0 && len(ft.Params) > 0 {
+		c.reportCaptureTakesNoParams(n, ft)
 		return nil
 	}
 	c.seedCaptureElems(n, holes)
@@ -161,6 +164,14 @@ func (c *checker) checkCaptureBody(n *ast.Capture, holes []ast.Node, expected Ty
 		}
 	}
 	body := c.checkNodeExpecting(n.Body, lambdaTailExpected(ret))
+	if unknown && len(params) == 0 {
+		// A capture with no `&N` is a function of no parameters, whose
+		// type the body alone gives: `f = &g()` is a `() -> T`.
+		if body == nil {
+			return nil
+		}
+		return &FuncType{Return: body}
+	}
 	if unknown {
 		c.reportUninferredHoles(n, params, body)
 		// The parameters have no type, so neither has the function: a use
@@ -204,6 +215,98 @@ func (c *checker) reportBeyondArity(n *ast.Capture, h ast.Node, arity int) {
 	num := ast.HoleNumber(h)
 	c.report(errAt(h, fmt.Sprintf("%s; `&%d` names a %s", takes, num, ordinalWord(num))).
 		WithHint("`&N` is the capture's parameter N, and the function expected where the capture stands fixes how many it has"))
+}
+
+// CaptureTakesNoParamsCode tags the error for a capture with no `&N`, a
+// function of no parameters, where the function expected takes some.
+const CaptureTakesNoParamsCode = "capture-takes-no-parameters"
+
+// reportCaptureTakesNoParams is the error for the capture n, which has no
+// `&N` and so takes no parameters, where the function ft expected takes
+// some: "this capture takes no parameters, but `Iter.map` passes one
+// argument". Its help says to read the arguments as `&1`, `&2`, ..., and
+// writes the capture that does when its body is a call leaving exactly that
+// many parameters unfilled at its end (captureWithOpenTail). That call's
+// own argument count error is then this mistake again, and is dropped. The
+// body is checked as a lambda's is, for its own errors.
+func (c *checker) reportCaptureTakesNoParams(n *ast.Capture, ft *FuncType) {
+	mark := len(c.errors)
+	c.checkNodeExpecting(n.Body, lambdaTailExpected(ft.Return))
+	count := len(ft.Params)
+	takes := "the function expected here takes " + countWord(count, "argument")
+	if call, ok := c.argumentHolder(n).(*ast.Call); ok {
+		if callee := calleeText(call.Func); callee != "" {
+			takes = "`" + callee + "` passes " + countWord(count, "argument")
+		}
+	}
+	names := make([]string, count)
+	for i := range names {
+		names[i] = fmt.Sprintf("`&%d`", i+1)
+	}
+	noun := "arguments"
+	if count == 1 {
+		noun = "argument"
+	}
+	hint := fmt.Sprintf("a capture's parameters are the `&N`s in its body; read the %s as %s", noun, joinAnd(names))
+	if call, rewritten, ok := c.captureWithOpenTail(n, count); ok {
+		hint += fmt.Sprintf(": `%s`", rewritten)
+		at := errAt(call, "")
+		kept := c.errors[:mark]
+		for _, e := range c.errors[mark:] {
+			if e.Code == ArgumentCountCode && e.Line == at.Line && e.Col == at.Col {
+				continue
+			}
+			kept = append(kept, e)
+		}
+		c.errors = kept
+	}
+	e := errAt(n, "this capture takes no parameters, but "+takes)
+	e.Code = CaptureTakesNoParamsCode
+	c.report(e.WithHint(hint))
+}
+
+// captureWithOpenTail is the capture n written with `&1` to `&count` as the
+// last arguments of its body's call (perhaps under `try` or `must`), when
+// that call passes only positional arguments and the checker found its last
+// count parameters, and no other, unfilled (SlotUnfilled): `&add(1)` where a
+// function of one parameter is expected reads `&add(1, &1)`.
+func (c *checker) captureWithOpenTail(n *ast.Capture, count int) (*ast.Call, string, bool) {
+	var call *ast.Call
+	var rewrap func(ast.Node) ast.Node
+	switch v := n.Body.(type) {
+	case *ast.Call:
+		call, rewrap = v, func(m ast.Node) ast.Node { return m }
+	case *ast.Unwrap:
+		call, _ = v.Expr.(*ast.Call)
+		rewrap = func(m ast.Node) ast.Node { cp := *v; cp.Expr = m; return &cp }
+	case *ast.TryOp:
+		call, _ = v.Expr.(*ast.Call)
+		rewrap = func(m ast.Node) ast.Node { cp := *v; cp.Expr = m; return &cp }
+	}
+	if call == nil {
+		return nil, "", false
+	}
+	rc := c.fa.Calls[call]
+	if rc == nil || len(rc.Slots) < count {
+		return nil, "", false
+	}
+	for i, s := range rc.Slots {
+		if (s.Fill == SlotUnfilled) != (i >= len(rc.Slots)-count) {
+			return nil, "", false
+		}
+	}
+	args := append([]ast.Node{}, call.Args...)
+	for _, a := range call.Args {
+		if _, named := a.(*ast.NamedArg); named {
+			return nil, "", false
+		}
+	}
+	for i := 1; i <= count; i++ {
+		args = append(args, &ast.PlaceholderParam{N: i, Line: call.Line, Col: call.Col})
+	}
+	cp := *call
+	cp.Args = args
+	return call, format.RenderNode(&ast.Capture{Body: rewrap(&cp)}), true
 }
 
 // countWord is n things in words: "no argument", "one argument", "2

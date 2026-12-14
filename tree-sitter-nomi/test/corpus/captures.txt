@@ -156,3 +156,34 @@ end
                 (placeholder))))
           (string
             (string_content)))))))
+
+================================================================================
+A capture with no parameter
+================================================================================
+
+fn h()
+  a = &apply_at(url, slow)
+  b = &(x + 1)
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    (parameters)
+    (body
+      (binding
+        (identifier)
+        (capture
+          body: (call_expression
+            function: (identifier)
+            (identifier)
+            (identifier))))
+      (binding
+        (identifier)
+        (capture
+          body: (paren_expression
+            (binary_expression
+              (identifier)
+              (integer))))))))

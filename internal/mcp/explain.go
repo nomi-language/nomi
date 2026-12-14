@@ -296,6 +296,13 @@ var explanations = map[string]string{
 		"Add the entry to that locale's catalog, as the help spells out, or list the locale in `[i18n].partial_locales`.",
 	"named-collection-literal": "A list or map literal is written with std's type name in front (`List[1, 2]`, `Map{\"a\" => 1}`). " +
 		"A list literal is `[1, 2]` and a map literal is `{\"a\" => 1}`; remove the name.",
+	"argument-count": "A call passes more arguments than its callee takes, or fewer than it needs. A parameter with a default may " +
+		"be left out, and a call through a function value passes every argument. Pass one argument per parameter, or name the ones " +
+		"you pass.",
+	"capture-takes-no-parameters": "A capture's parameters are the `&1`, `&2`, ... in its body, so a capture with none, such as " +
+		"`&send(url)`, is a function of no parameters, as `fn -> send(url)` is. Here the function expected takes parameters: " +
+		"`Iter.map(xs, &label(prefix))` passes each element. Read each argument as `&1`, `&2`, ... in the body, as in " +
+		"`&label(prefix, &1)`, or write a lambda that names them, `fn x -> label(prefix, x)`.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +

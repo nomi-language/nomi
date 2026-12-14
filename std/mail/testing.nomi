@@ -255,7 +255,7 @@ pub fn with_smtp_server<T>(
     rules = Rules{tls: server_tls, credentials:, state:}
 
     concurrent scope
-        serving = Task.spawn(scope, fn -> accept_each(listener, rules))
+        serving = Task.spawn(scope, &accept_each(listener, rules))
         result = body(server)
         Listener.close(listener)
         Task.await(serving)
@@ -578,7 +578,7 @@ end
 //! memory =
 //!     fn ->
 //!         m = Memory.new()
-//!         Opened{mailer: m, received: fn -> Memory.received(m)}
+//!         Opened{mailer: m, received: &Memory.received(m)}
 //!     end
 //!
 //! assert conformance(memory) == []

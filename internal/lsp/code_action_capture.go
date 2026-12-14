@@ -475,9 +475,6 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 		line, col := completion.NodePos(h)
 		holes = append(holes, hole{n: n, line: line, col: col, width: len(fmt.Sprintf("&%d", n))})
 	}
-	if len(holes) == 0 {
-		return "", "", false
-	}
 	for _, h := range holes {
 		if h.n > len(ft.Params) {
 			return "", "", false
@@ -529,7 +526,11 @@ func (r *refactorRequest) writeAsLambda() (string, string, bool) {
 		at = off + h.width
 	}
 	b.WriteString(r.content[at:end])
-	text := "fn " + strings.Join(params, ", ") + " -> " + b.String()
+	head := "fn "
+	if len(params) > 0 {
+		head += strings.Join(params, ", ") + " "
+	}
+	text := head + "-> " + b.String()
 	return "Write as a lambda", r.replace(capStart, capEnd, text), true
 }
 

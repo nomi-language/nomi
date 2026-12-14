@@ -231,7 +231,7 @@ standard input:
 import std::io.{self, Reader}
 
 fn main()
-    run = io.capture("one\ntwo\nthree\n", fn -> count_lines(io.stdin))
+    run = io.capture("one\ntwo\nthree\n", &count_lines(io.stdin))
     io.print(run.value)
     io.print(count_lines(Reader.from_text("a\nb")))
 end
@@ -381,7 +381,7 @@ fn main()
 end
 
 fn page(name: String) -> Result<String, io.Error>
-    fs.within("site", fn -> fs.read_text(name)) |> Result.map(String.trim)
+    fs.within("site", &fs.read_text(name)) |> Result.map(String.trim)
 end
 
 // FILE: site/index.txt
@@ -475,7 +475,7 @@ test "a full disk leaves the old output in place"
         ],
     }
 
-    ran = testing.run(sandbox, fn -> sort_file("in.txt", "out.txt"))
+    ran = testing.run(sandbox, &sort_file("in.txt", "out.txt"))
 
     assert ran.value == Err(io.Error.NoSpace{path: "out.txt"})
     assert testing.text(ran, "/work/out.txt") == Some("old\n")

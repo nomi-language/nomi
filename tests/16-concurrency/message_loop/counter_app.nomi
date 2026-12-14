@@ -73,7 +73,7 @@ fn start() -> Counter
                 max_elapsed:  Duration.minutes(5),
             },
         )
-        |> Owner.spawn(fn -> serve(inbox))
+        |> Owner.spawn(&serve(inbox))
 
     Counter{inbox:}
 end

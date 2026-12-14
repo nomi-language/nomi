@@ -136,7 +136,7 @@ pub opaque struct Html
     /// Writes the markup to `writer`.
     //! import std::io
     //!
-    //! ran = io.capture("", fn -> Html.write_to(Html"<p>hi</p>", io.stdout))
+    //! ran = io.capture("", &Html.write_to(Html"<p>hi</p>", io.stdout))
     //! assert ran.value == Result.Ok(Unit)
     //! assert ran.output == "<p>hi</p>"
     //

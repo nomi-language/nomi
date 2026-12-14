@@ -191,7 +191,7 @@ end
 //!     })
 //
 pub fn dir(sandbox: Sandbox) -> Dir
-    case host.run_in(built(sandbox), fn -> fs.open_dir(sandbox.cwd))
+    case host.run_in(built(sandbox), &fs.open_dir(sandbox.cwd))
         Ok(d)  -> d
         Err(_) -> unreachable "a sandbox's working directory exists"
     end
@@ -237,7 +237,7 @@ end
 
 /// The text of the file at the absolute path `at` when `run` returned, or
 /// `None` when it is missing or not UTF-8.
-//! ran = run(Sandbox{}, fn -> fs.write_text("a.txt", "hi"))
+//! ran = run(Sandbox{}, &fs.write_text("a.txt", "hi"))
 //! assert text(ran, "/work/a.txt") == Some("hi")
 //! assert text(ran, "a.txt") == None
 //
@@ -274,7 +274,7 @@ end
 /// std's own tests run it twice, against the disk in a directory from
 /// `fs.make_temp_dir` and against a sandbox inside `run`, so a rule both
 /// pass is one the sandbox models as the disk behaves.
-//! assert run(Sandbox{}, fn -> conformance("/work")).value == []
+//! assert run(Sandbox{}, &conformance("/work")).value == []
 //!
 //! fn on_disk() -> Result<List<ConformanceFailure>, Error>
 //!     dir = try fs.make_temp_dir()

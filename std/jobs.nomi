@@ -1327,7 +1327,7 @@ end
 pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
     concurrent scope
         done = Channel.buffered<Outcome<Result<Unit, Failure>>>(1)
-        task = Task.spawn(scope, fn -> Handler.run(handler, args))
+        task = Task.spawn(scope, &Handler.run(handler, args))
 
         watcher = Task.spawn(scope, fn ->
             _ = Sender.send(done.sender, Task.outcome(task))
@@ -1630,7 +1630,7 @@ fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String
             case Queue.claim(worker.queue, worker.id, worker.queues, kinds, 1, worker.lease)
                 Ok([claimed, ..]) ->
                     log.debug(worker.logger, "jobs: claimed", fields(claimed))
-                    _ = Owner.spawn(worker.runs, fn -> run_claimed(worker, handlers, claimed))
+                    _ = Owner.spawn(worker.runs, &run_claimed(worker, handlers, claimed))
                     claim_loop(worker, handlers, kinds, charge(worker.rate, tat))
 
                 Ok([]) ->
@@ -1743,7 +1743,7 @@ fn run_claimed(worker: Worker, handlers: Map<String, Handler>, claimed: Claimed)
     answer =
         case Map.get(handlers, claimed.kind)
             Some(handler) ->
-                renewing(worker, claimed, fn -> run_one(handler, claimed.args))
+                renewing(worker, claimed, &run_one(handler, claimed.args))
 
             None ->
                 Err(
@@ -1783,7 +1783,7 @@ fn renewing(
 ) -> Result<Unit, Failure>
     concurrent scope
         stop: Channel<Unit> = Channel.buffered(1)
-        renewer = Task.spawn(scope, fn -> renew_until(worker, claimed, stop.receiver))
+        renewer = Task.spawn(scope, &renew_until(worker, claimed, stop.receiver))
         answer = body()
         Sender.close(stop.sender)
         _ = Task.outcome(renewer)

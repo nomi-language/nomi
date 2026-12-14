@@ -50,11 +50,11 @@ fn opened(name: String) -> Result<Draft, String>
 end
 
 test "the deferred discard runs however the function ends, after the publish"
-    saved = io.capture("", fn -> save("a", False))
+    saved = io.capture("", &save("a", False))
     assert saved.value == Ok(Unit)
     assert saved.output == "open a\npublish a\ndiscard a\n"
 
-    failed = io.capture("", fn -> save("b", True))
+    failed = io.capture("", &save("b", True))
     assert failed.value == Err("failed")
     assert failed.output == "open b\ndiscard b\n"
 end

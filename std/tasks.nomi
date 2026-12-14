@@ -146,7 +146,7 @@ pub host type Task<T>
     pub fn spawn_each<T>(owner: Owner, source: Iter<T>, f: (T) -> Unit) -> List<Task<Unit>>
         source
         |> Iter.to_list()
-        |> Iter.map(fn item -> Owner.spawn(owner, fn -> f(item)))
+        |> Iter.map(fn item -> Owner.spawn(owner, &f(item)))
         |> Iter.to_list()
     end
 
@@ -261,7 +261,7 @@ pub host type Task<T>
     /// It is a `Task.race` of `body` and a timer.
     //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
-    //! late = Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
+    //! late = Task.within(Duration.seconds(0), &timer.sleep(Duration.hours(1)))
     //! assert late == Err(TimedOut)
     //
     pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
@@ -511,7 +511,7 @@ impl Iter for Streamed<T, U>
                             if stream.ordered then
                                 stream.f(item)
                             else
-                                report(finished.sender, number, fn -> stream.f(item))
+                                report(finished.sender, number, &stream.f(item))
                             end
                         end
 
@@ -595,7 +595,7 @@ fn await_each_ok<U, E>(tasks: List<Task<Result<U, E>>>, size: PositiveInt) -> Re
         watchers = Task.spawn_all(
             scope,
             Iter.with_index(tasks),
-            fn (index, task) -> report(finished.sender, index, fn -> Task.await(task)),
+            fn (index, task) -> report(finished.sender, index, &Task.await(task)),
             max_running: size,
         )
 

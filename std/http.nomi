@@ -2670,7 +2670,7 @@ end
 fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
     case http_host.next(listener.handle)
         Some(incoming) ->
-            _ = Owner.spawn(supervisor, fn -> answer(listener, incoming, handler))
+            _ = Owner.spawn(supervisor, &answer(listener, incoming, handler))
             accept(listener, handler, supervisor)
 
         None ->
@@ -5549,7 +5549,7 @@ fn take_requests(
                 scope,
                 listener,
                 handler,
-                [Task.spawn(scope, fn -> answer(listener, incoming, handler)), ..taken],
+                [Task.spawn(scope, &answer(listener, incoming, handler)), ..taken],
             )
 
         None ->
