@@ -39,6 +39,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Owner
     unit.Unit
 end
 
@@ -157,7 +158,7 @@ fn handle_each(
 ) -> Unit
     case Receiver.receive(arrivals)
         Some(signal) ->
-            _ = Supervisor.spawn(supervisor, fn -> handler(signal))
+            _ = Owner.spawn(supervisor, fn -> handler(signal))
             handle_each(arrivals, handler, supervisor)
 
         None ->

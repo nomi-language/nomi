@@ -135,6 +135,9 @@ var infiniteIterCases = []infiniteIterCase{
 	{"Task.spawn_all", []string{"Task.spawn_all"}, func(src func(string) string) string {
 		return "concurrent scope\n        Task.spawn_all(scope, " + src("Iter.repeat(1)") + ", &(&1 * 2), max_running: 2) |> Task.await_all()\n    end"
 	}, true},
+	{"Task.spawn_each", []string{"Task.spawn_each"}, func(src func(string) string) string {
+		return "concurrent scope\n        Task.spawn_each(scope, " + src("Iter.repeat(1)") + ", fn _x -> Unit) |> Iter.count()\n    end"
+	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(&(&1 > 3))"), false},
 	{"reduce_ok", []string{"Iter.reduce_ok"}, pipe("Iter.from(0)", " |> Iter.reduce_ok(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))"), false},
@@ -168,9 +171,6 @@ var infiniteIterRuntimeSources = map[string]string{
 // infiniteIterUntested names the std functions the agreement test does not
 // run, with the reason.
 var infiniteIterUntested = map[string]string{
-	// It runs only during a boot, against an application's supervisor
-	// field; the checker's own tests cover it.
-	"Supervisor.spawn_all": "needs an application boot",
 	// `Iter.loop` takes no source.
 	"Iter.loop": "takes no iterator",
 }

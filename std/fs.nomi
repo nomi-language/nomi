@@ -103,6 +103,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Owner as TaskOwner
     unit.Unit
 end
 
@@ -2429,7 +2430,7 @@ pub opaque struct Dir
         stop = Channel.buffered<Unit>(1)
         Sender.close_on_drain(stop.sender)
 
-        _ = Supervisor.spawn(supervisor, fn ->
+        _ = TaskOwner.spawn(supervisor, fn ->
             defer Sender.close(events.sender)
             defer Sender.close(stop.sender)
             watch_loop(first, stop.receiver, fn found -> offer?(found, events))
@@ -2529,7 +2530,7 @@ end
 /// ```nomi
 /// watcher = try fs.watch("config", App.watchers)
 ///
-/// _ = Supervisor.spawn(App.watchers, fn ->
+/// _ = Owner.spawn(App.watchers, fn ->
 ///     Iter.loop(Unit, fn _ ->
 ///         case Receiver.receive(Watcher.events(watcher))
 ///             Some(.Modified{path:}) -> reload(path)
@@ -2555,7 +2556,7 @@ end
 /// `path` is `NotFound`, at once.
 ///
 /// ```nomi
-/// _ = Supervisor.spawn(App.watchers, fn ->
+/// _ = Owner.spawn(App.watchers, fn ->
 ///     _ = fs.watch_each("templates", options: {recursive: True}, fn _ -> reload_templates())
 /// end)
 /// ```

@@ -12,7 +12,7 @@ Three questions pick the tool:
 - Do you need the result here? Use a `concurrent scope` ... `end` block
   and `Task.spawn(scope, fn -> …)`. Most of this page is about that.
 - Should the work keep running after this call returns? Use
-  `Supervisor.spawn(supervisor, fn -> …)`, which
+  `Owner.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
 - Do several callers share state that changes? Give it to an agent or an
   actor, one task that takes messages one at a time.

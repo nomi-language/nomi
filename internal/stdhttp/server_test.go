@@ -12,6 +12,7 @@ import std::http.{Body, Client, ClientOptions, Cookie, CookieJar, Headers, Liste
 import std::duration.Duration
 import std::io.{self, Writer}
 import std::supervisors.Supervisor
+import std::tasks.Owner
 import std::url.Url
 
 struct App
@@ -66,7 +67,7 @@ end
 
 fn main()
     listener = must http.listen(Server{address: "127.0.0.1:0", request_timeout: Some(Duration.seconds(30))})
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, handle, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, handle, App.web))
     base = "http://${Listener.address(listener)}"
     io.print(get(base, "/hello"))
     posted = must http.post(must Url.parse("${base}/echo"), Body.Text("hi"))

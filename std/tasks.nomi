@@ -11,7 +11,8 @@
 //# number at once, in order or as they finish. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
 //# `Task.cancel` stops one. `Owner.spawn` starts a task nobody awaits,
-//# under a block's scope or a `Supervisor`, whichever the caller passes.
+//# under a block's scope or a `Supervisor`, whichever the caller passes,
+//# and `Task.spawn_each` starts one per item.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
@@ -125,6 +126,29 @@ pub host type Task<T>
         f:           (T) -> U,
         max_running: PositiveInt,
     ) -> List<Task<U>>
+
+    /// Starts one task per item of `source` on `owner`, each running `f` on
+    /// its item, and returns a handle for each, in the source's order.
+    ///
+    /// Nobody need await these tasks, as with `Owner.spawn`, so the handles
+    /// may be dropped. A supervisor's `max_running` applies to them as to
+    /// every other task under it.
+    ///
+    /// It reads the whole source before it starts a task, so a source that
+    /// is `Iter.infinite?` traps before any task is spawned.
+    //! started =
+    //!     concurrent scope
+    //!         Task.spawn_each(scope, [1, 2, 3], fn _n -> Unit) |> Iter.count()
+    //!     end
+    //!
+    //! assert started == 3
+    //
+    pub fn spawn_each<T>(owner: Owner, source: Iter<T>, f: (T) -> Unit) -> List<Task<Unit>>
+        source
+        |> Iter.to_list()
+        |> Iter.map(fn item -> Owner.spawn(owner, fn -> f(item)))
+        |> Iter.to_list()
+    end
 
     /// Waits for every task in `tasks` and returns their values, in the
     /// order of `tasks`.

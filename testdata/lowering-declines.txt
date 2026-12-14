@@ -210,32 +210,32 @@ b	-	irScalarBuilder.lowerNode | false | !(t.ResolvedEnum != "")#1	irfuncbody.go:
 b	-	irScalarBuilder.lowerNode | false | !modeled#1	irfuncbody.go:507	-	checker: "unary - operand must be numeric, got X" (Int, Float, Decimal all modeled)
 b	-	irScalarBuilder.binary | false | !arithmetic#1	irfuncbody.go:728	-	parser fence: every binary token other than and/or/comparisons/|> is in irArithOps (infixPrecedence)
 d	domain	irScalarBuilder.inValueDomain | note | "a value of a kind outside the value domain: " + k.nomi()#1	irfuncbody.go:877	-	the value domain's entry for lowered values; over tests/ and std/ nothing reaches it. The one out-of-domain kind known, a channel of an enum that carries that channel (`Channel<Request>` for `Ask{reply: Channel<Request>}`), declines at `Channel.buffered<Request>(1)` first, and a function taking one is refused at its signature
-a	-	irScalarBuilder.call | false | f != nil#1	irfuncbody.go:1189	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.call/lower | false | !(p != nil)#1	irfuncbody.go:1243	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.call | false | len(t.Args) > len(tpl.decl.Params)#1	irfuncbody.go:1268	-	checker rejects a call with more arguments than parameters
-a	-	irScalarBuilder.call | false | sig == nil ¦¦ !sig.lowerable ¦¦ sig.decl == nil ¦¦ sig.dict != nil ¦¦ sig.tps != nil#1	irfuncbody.go:1280	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.call | false | !planned#1	irfuncbody.go:1292	-	the record places every written argument of an accepted call (TestElaborationGate), over the parameters of the function the call names
-a	-	irScalarBuilder.call | false | !ok ¦¦ !irCallOperandKind(k)#1	irfuncbody.go:1302	irbuild	
-b	-	irScalarBuilder.hostOutputKey | false | len(t.Args) != 1#1	irfuncbody.go:1516	-	checker enforces print/write/inspect's single parameter
-a	-	irScalarBuilder.debugOver | computed | return rk == kindString#1	irfuncbody.go:1567	expect,irbuild,vmhost,grid	
-a	-	irScalarBuilder.debugOver | computed | return ok && rk == kindString#1	irfuncbody.go:1570	expect,irbuild,vmhost	
-d	invariant	irScalarBuilder.debugOver | false | plan == nil ¦¦ plan.result != kindString#1	irfuncbody.go:1574	-	io.inspect/dbg over generic structs, enums, block-local structs, hand-written Debug impls, functions, Iter and main's Err never entered debugOver's failing branch
-a	-	gen.irScalarBuild | note | "no function shell"#1	irfuncbody.go:1904	irbuild	
-b	-	irScalarBuilder.inSynthesized | false | unguarded#1	irfuncbody.go:2022	-	not a decline: the predicate's ordinary false answer
-a	-	irScalarBuilder.positionOK | computed | return bl.inSynthesized() && analysis.IsSynthesizedLine(line)#1	irfuncbody.go:2032	expect,irbuild,projectgen,vmhost,grid	
-b	-	irScalarBuilder.ifRegion | note | "a tail `if` without a condition or `else`"#1	irfuncbody.go:2126	-	checker types an else-less `if` as Unit or an Option, and an Option one lowers through enterElseless first, so its region is Unit or inferred whenever it has no else
-b	-	irScalarBuilder.ifRegion | note | "a tail `if` condition that is not Bool: " + ck.nomi()#1	irfuncbody.go:2132	-	checker requires a Bool condition
-a	-	irScalarBuilder.ifRegion | false | !ok ¦¦ ck != kindBool#1	irfuncbody.go:2134	expect,irbuild,projectgen,vmhost,grid	
-d	conversion	irScalarBuilder.ifRegion | note | "a tail `if` whose arms disagree: " + tk.nomi() + " vs " + ek.nomi()#1	irfuncbody.go:2156	-	if-arms over empty/nonempty lists in Option, tuple, generic struct, function values, Err/Ok all agree; found no disagreement
-d	conversion	irScalarBuilder.armInto | note | "an arm's kind is not the declared result: " + k.nomi() + " vs " + sig.result.nomi()#1	irfuncbody.go:2393	-	tried existential, empty-literal, generic and std Display arms; all lower
-a	-	irScalarBuilder.armInto | false | !ok ¦¦ k != sig.result#1	irfuncbody.go:2396	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.caseRegion | computed | return irJoinArms(kindDiverged, kindDiverged, sig)#1	irfuncbody.go:2443	expect,irbuild	
-d	conversion	irScalarBuilder.caseRegion | note | "two `case` arms disagree: " + k.nomi() + " vs " + result.nomi()#1	irfuncbody.go:2503	-	case arms over empty/nonempty collections and generic structs agree; found no disagreement
-a	-	irScalarBuilder.caseRegion | computed | return irJoinArms(kindDiverged, kindDiverged, sig)#2	irfuncbody.go:2519	irbuild,vmhost	
-b	-	irScalarBuilder.litFor | false | unguarded#1	irfuncbody.go:2542	-	patternTest sends only literal nodes to literalTest, and litFor answers an Int, String or codepoint literal at once; its tail is a Float, Decimal or percent literal over a kind other than Float, Decimal or Byte, which checkLiteralPattern (checker.go) rejects: the literal's type must be the subject's (a subtype's base counts). Rejected: `0.5` over an Equatable and over a T ("pattern 0.5 is a Float, but the value is an Equatable"), over `type Meters Float`, and `50%` over an Int
-c	-	irScalarBuilder.typedRegionValue | note | "an `if` or `case` whose every arm leaves the body, used as an operand"#1	irfuncbody.go:2777	-	gapLeavingRegionInCaseGuard: a `case` guard whose call takes an `if` whose arms all return (`k when yes?(if d then return 1 else return 2)`)
-a	-	irScalarBuilder.typedRegionValue | false | !ok#1	irfuncbody.go:2783	expect,irbuild,projectgen,vmhost,grid	
-a	-	irScalarBuilder.annotatedValue | note | "a binding annotation outside the retained value domain: " + want.nomi()#1	irfuncbody.go:2812	irbuild	
+a	-	irScalarBuilder.call | false | f != nil#1	irfuncbody.go:1190	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.call/lower | false | !(p != nil)#1	irfuncbody.go:1244	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.call | false | len(t.Args) > len(tpl.decl.Params)#1	irfuncbody.go:1269	-	checker rejects a call with more arguments than parameters
+a	-	irScalarBuilder.call | false | sig == nil ¦¦ !sig.lowerable ¦¦ sig.decl == nil ¦¦ sig.dict != nil ¦¦ sig.tps != nil#1	irfuncbody.go:1281	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.call | false | !planned#1	irfuncbody.go:1293	-	the record places every written argument of an accepted call (TestElaborationGate), over the parameters of the function the call names
+a	-	irScalarBuilder.call | false | !ok ¦¦ !irCallOperandKind(k)#1	irfuncbody.go:1303	irbuild	
+b	-	irScalarBuilder.hostOutputKey | false | len(t.Args) != 1#1	irfuncbody.go:1517	-	checker enforces print/write/inspect's single parameter
+a	-	irScalarBuilder.debugOver | computed | return rk == kindString#1	irfuncbody.go:1568	expect,irbuild,vmhost,grid	
+a	-	irScalarBuilder.debugOver | computed | return ok && rk == kindString#1	irfuncbody.go:1571	expect,irbuild,vmhost	
+d	invariant	irScalarBuilder.debugOver | false | plan == nil ¦¦ plan.result != kindString#1	irfuncbody.go:1575	-	io.inspect/dbg over generic structs, enums, block-local structs, hand-written Debug impls, functions, Iter and main's Err never entered debugOver's failing branch
+a	-	gen.irScalarBuild | note | "no function shell"#1	irfuncbody.go:1905	irbuild	
+b	-	irScalarBuilder.inSynthesized | false | unguarded#1	irfuncbody.go:2023	-	not a decline: the predicate's ordinary false answer
+a	-	irScalarBuilder.positionOK | computed | return bl.inSynthesized() && analysis.IsSynthesizedLine(line)#1	irfuncbody.go:2033	expect,irbuild,projectgen,vmhost,grid	
+b	-	irScalarBuilder.ifRegion | note | "a tail `if` without a condition or `else`"#1	irfuncbody.go:2127	-	checker types an else-less `if` as Unit or an Option, and an Option one lowers through enterElseless first, so its region is Unit or inferred whenever it has no else
+b	-	irScalarBuilder.ifRegion | note | "a tail `if` condition that is not Bool: " + ck.nomi()#1	irfuncbody.go:2133	-	checker requires a Bool condition
+a	-	irScalarBuilder.ifRegion | false | !ok ¦¦ ck != kindBool#1	irfuncbody.go:2135	expect,irbuild,projectgen,vmhost,grid	
+d	conversion	irScalarBuilder.ifRegion | note | "a tail `if` whose arms disagree: " + tk.nomi() + " vs " + ek.nomi()#1	irfuncbody.go:2157	-	if-arms over empty/nonempty lists in Option, tuple, generic struct, function values, Err/Ok all agree; found no disagreement
+d	conversion	irScalarBuilder.armInto | note | "an arm's kind is not the declared result: " + k.nomi() + " vs " + sig.result.nomi()#1	irfuncbody.go:2394	-	tried existential, empty-literal, generic and std Display arms; all lower
+a	-	irScalarBuilder.armInto | false | !ok ¦¦ k != sig.result#1	irfuncbody.go:2397	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.caseRegion | computed | return irJoinArms(kindDiverged, kindDiverged, sig)#1	irfuncbody.go:2444	expect,irbuild	
+d	conversion	irScalarBuilder.caseRegion | note | "two `case` arms disagree: " + k.nomi() + " vs " + result.nomi()#1	irfuncbody.go:2504	-	case arms over empty/nonempty collections and generic structs agree; found no disagreement
+a	-	irScalarBuilder.caseRegion | computed | return irJoinArms(kindDiverged, kindDiverged, sig)#2	irfuncbody.go:2520	irbuild,vmhost	
+b	-	irScalarBuilder.litFor | false | unguarded#1	irfuncbody.go:2543	-	patternTest sends only literal nodes to literalTest, and litFor answers an Int, String or codepoint literal at once; its tail is a Float, Decimal or percent literal over a kind other than Float, Decimal or Byte, which checkLiteralPattern (checker.go) rejects: the literal's type must be the subject's (a subtype's base counts). Rejected: `0.5` over an Equatable and over a T ("pattern 0.5 is a Float, but the value is an Equatable"), over `type Meters Float`, and `50%` over an Int
+c	-	irScalarBuilder.typedRegionValue | note | "an `if` or `case` whose every arm leaves the body, used as an operand"#1	irfuncbody.go:2778	-	gapLeavingRegionInCaseGuard: a `case` guard whose call takes an `if` whose arms all return (`k when yes?(if d then return 1 else return 2)`)
+a	-	irScalarBuilder.typedRegionValue | false | !ok#1	irfuncbody.go:2784	expect,irbuild,projectgen,vmhost,grid	
+a	-	irScalarBuilder.annotatedValue | note | "a binding annotation outside the retained value domain: " + want.nomi()#1	irfuncbody.go:2813	irbuild	
 b	-	gen.irHostFnRetain | note | "no function shell"#1	irhostfn.go:50	-	irFuncShellWithCallee returns nil only for a result with no IR type, which a lowerable host signature never has
 b	-	gen.irHostFnRetain | note | why#1	irhostfn.go:54	-	lint fence: builder invariant check
 c	-	irScalarBuilder.inferredRegionValue | note | "an `if` or `case` whose every arm leaves the body, used for its value"#1	irinferredbranch.go:42	-	gapLeavingRegionInCaseGuard: a `case` guard that is an `if` whose arms all return
@@ -484,17 +484,16 @@ b	-	irScalarBuilder.subtests | note | "a `subtests` statement whose row type the
 a	-	irScalarBuilder.subtests | note | "a `subtests` row type outside the domain"#1	irsubtests.go:53	irbuild	
 b	-	irScalarBuilder.subtestsNameFunc | note | "a `subtests` name that does not lower to a String: " + k.nomi()#1	irsubtests.go:109	-	checker rejects a name that is no String: "the name of a `subtests` row must be a String, got ..."
 b	-	irScalarBuilder.subtestsRowFunc | note | "a `subtests` statement with an empty body"#1	irsubtests.go:126	-	checker rejects a body without an assert/refute or verdict: "`subtests` body must contain an assert or refute ..."
-a	-	irScalarBuilder.ownerSpawn | false | !args.ok ¦¦ args.kinds[0] != stdHostOriginKind(id.Module, owner)#1	irsupervisor.go:109	irbuild	
-b	-	irScalarBuilder.ownerSpawn | false | fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0 ¦¦ host != "Task.spawn" &&…#1	irsupervisor.go:120	-	Task.spawn's body is `() -> T`, and Supervisor.spawn's, spawn_with_end's and Scope.start_serving?'s are `() -> Unit`; another callback type is the checker's argument type error
-b	-	irScalarBuilder.ownerSpawnAll | false | !args.ok ¦¦ args.kinds[0] != stdHostOriginKind(id.Module, owner)#1	irsupervisor.go:147	-	propagation/checker: operands are checker-typed and the first is the Scope or Supervisor the function names
-b	-	irScalarBuilder.ownerSpawnAll | false | fn.tag != tagFunc ¦¦ fn.comp == nil ¦¦ len(funcParams(fn)) != 1#1	irsupervisor.go:156	-	spawn_all's callback is `(T) -> R`; a callback of another arity is the checker's argument type error
-d	conversion	irScalarBuilder.ownerSpawnAll | false | p != elem && !(irHeldKind(p) && bl.g.irErases(p, elem, nil))#1	irsupervisor.go:161	-	a function whose parameter is wider than the element reached it (`count(xs: List<Display>)` over List<Int> rows) until the argument went through qualCheckedFuncWant and funcWiden (TestSpawnAll_AFunctionOverAWiderParameterRuns); what is left is a function the checker typed with no signature to widen to, not found
-b	-	irScalarBuilder.ownerSpawnAll | false | arity == 3 && payload != kindUnit#1	irsupervisor.go:165	-	Supervisor.spawn_all's callback is `(T) -> Unit`; another result is the checker's argument type error
-a	-	irScalarBuilder.stdShortCallPlanFor | false | !planned ¦¦ canon.irBody == nil#1	irsupervisor.go:203	expect,irbuild,vmhost	
-a	-	irScalarBuilder.stdShortCallPlanFor | false | !callDefaultFill(f, slot) ¦¦ canon.irSlot[slot] == nil#1	irsupervisor.go:207	expect,irbuild	
-d	shape	irScalarBuilder.stdShortCallPlanFor | false | namedArgNode(t.Args) != nil#1	irsupervisor.go:233	-	needs a short std call with a named argument whose own node is the record (qualRecord == t) inside a grouped assertion subject; `assert Time.new(1, 2, nanosecond: 5)`, a bare imported `new(...)` and piped forms lower, since stdShortCallRoute takes recordedQualCall only with no named argument
-d	invariant	irScalarBuilder.stdShortCallPlanFor | false | !irSlotSignature(args.kinds, f.params, f.result)#1	irsupervisor.go:246	-	could not find a defaulted std call whose operand kinds differ from the declared params
-d	instantiation	irScalarBuilder.stdUnretainedShortCall | note | why#1	irsupervisor.go:398	-	why names a std body that did not instantiate; its own declines are the sites
+a	-	irScalarBuilder.ownerSpawn | false | !args.ok ¦¦ args.kinds[0] != stdHostOriginKind(id.Module, owner)#1	irsupervisor.go:108	irbuild	
+b	-	irScalarBuilder.ownerSpawn | false | fk.tag != tagFunc ¦¦ fk.comp == nil ¦¦ len(funcParams(fk)) != 0 ¦¦ host != "Task.spawn" &&…#1	irsupervisor.go:119	-	Task.spawn's body is `() -> T`, and Supervisor.spawn's, spawn_with_end's and Scope.start_serving?'s are `() -> Unit`; another callback type is the checker's argument type error
+b	-	irScalarBuilder.ownerSpawnAll | false | !args.ok ¦¦ args.kinds[0] != stdHostOriginKind(id.Module, "Scope")#1	irsupervisor.go:140	-	propagation/checker: operands are checker-typed and the first is the Scope Task.spawn_all names
+b	-	irScalarBuilder.ownerSpawnAll | false | fn.tag != tagFunc ¦¦ fn.comp == nil ¦¦ len(funcParams(fn)) != 1#1	irsupervisor.go:149	-	spawn_all's callback is `(T) -> R`; a callback of another arity is the checker's argument type error
+d	conversion	irScalarBuilder.ownerSpawnAll | false | p != elem && !(irHeldKind(p) && bl.g.irErases(p, elem, nil))#1	irsupervisor.go:154	-	a function whose parameter is wider than the element reached it (`count(xs: List<Display>)` over List<Int> rows) until the argument went through qualCheckedFuncWant and funcWiden (TestSpawnAll_AFunctionOverAWiderParameterRuns); what is left is a function the checker typed with no signature to widen to, not found
+a	-	irScalarBuilder.stdShortCallPlanFor | false | !planned ¦¦ canon.irBody == nil#1	irsupervisor.go:193	expect,irbuild,vmhost	
+a	-	irScalarBuilder.stdShortCallPlanFor | false | !callDefaultFill(f, slot) ¦¦ canon.irSlot[slot] == nil#1	irsupervisor.go:197	expect,irbuild	
+d	shape	irScalarBuilder.stdShortCallPlanFor | false | namedArgNode(t.Args) != nil#1	irsupervisor.go:223	-	needs a short std call with a named argument whose own node is the record (qualRecord == t) inside a grouped assertion subject; `assert Time.new(1, 2, nanosecond: 5)`, a bare imported `new(...)` and piped forms lower, since stdShortCallRoute takes recordedQualCall only with no named argument
+d	invariant	irScalarBuilder.stdShortCallPlanFor | false | !irSlotSignature(args.kinds, f.params, f.result)#1	irsupervisor.go:236	-	could not find a defaulted std call whose operand kinds differ from the declared params
+d	instantiation	irScalarBuilder.stdUnretainedShortCall | note | why#1	irsupervisor.go:388	-	why names a std body that did not instantiate; its own declines are the sites
 b	-	gen.irTestBodyBuild | note | "a case the builder refused: " + c.refusedBy#1	irtestbody.go:134	-	refusals come from an unreadable clock clause (checker.checkTestClock rejects first), a non-test statement in a group body (parser rejects), or prompt cases of an imported module, which no check or run builds (tried prompt_import/)
 b	-	gen.irTestBodyBuild | note | "an empty test body"#1	irtestbody.go:137	-	checker rejects: "test block must contain at least one assert or refute"
 b	-	gen.irTestBodyBuild | note | "a test on a synthesized line"#1	irtestbody.go:140	-	defensive fence: only synthesized test cases have a non-emittable line; source tests always have one

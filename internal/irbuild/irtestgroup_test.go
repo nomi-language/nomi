@@ -193,6 +193,7 @@ const irTestGroupVirtualSource = `import
   std::duration.Duration
   std::io
   std::supervisors.Supervisor
+  std::tasks.Owner
   std::testing.Clock
   std::timer
 end
@@ -224,7 +225,7 @@ group "virtual"
   end
 
   test "a group's work is flushed in virtual time"
-    _ = Supervisor.spawn(App.work, fn -> slow())
+    _ = Owner.spawn(App.work, fn -> slow())
     _ = Supervisor.flush(App.work)
     assert 2 == 2
   end

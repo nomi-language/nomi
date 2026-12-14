@@ -251,6 +251,7 @@ func TestSignals_SIGTERMDrainsATaskBlockedOnAReceiver(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -270,7 +271,7 @@ fn wait() -> Unit
 end
 
 fn main()
-    _ = Supervisor.spawn(App.work, wait)
+    _ = Owner.spawn(App.work, wait)
     timer.sleep(Duration.seconds(60))
     io.print("slept")
 end
@@ -294,6 +295,7 @@ func TestSignals_ASIGHUPDuringTheDrainIsDropped(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -307,7 +309,7 @@ end
 
 fn main()
     _hups = must signals.receiver([Signal.Hangup])
-    _ = Supervisor.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
+    _ = Owner.spawn(App.work, fn -> timer.sleep(Duration.seconds(60)))
     io.print("ready")
     timer.sleep(Duration.seconds(60))
 end

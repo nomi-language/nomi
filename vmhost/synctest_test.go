@@ -220,13 +220,22 @@ end
 }
 
 // supervisorProgram is a program whose boot creates one Supervisor named
-// notify with the given arguments.
+// notify with the given arguments. It imports what rest names of
+// std::tasks: `Owner.spawn`, `Task.spawn_each`, or both.
 func supervisorProgram(groupArgs, rest string) string {
+	var tasks []string
+	if strings.Contains(rest, "Owner.spawn") {
+		tasks = append(tasks, "Owner")
+	}
+	if strings.Contains(rest, "Task.") {
+		tasks = append(tasks, "Task")
+	}
 	return `
 import
   std::supervisors.Supervisor
   std::duration.Duration
   std::io
+  std::tasks.{` + strings.Join(tasks, ", ") + `}
   std::timer
 end
 
@@ -251,7 +260,7 @@ fn note() -> Unit
 end
 
 fn main() -> Unit
-  _ = Supervisor.spawn(Config.notify, fn -> note())
+  _ = Owner.spawn(Config.notify, fn -> note())
   io.print("main returned")
 end
 `)
@@ -272,7 +281,7 @@ fn forever() -> Unit
 end
 
 fn main() -> Unit
-  _ = Supervisor.spawn(Config.notify, fn -> forever())
+  _ = Owner.spawn(Config.notify, fn -> forever())
   io.print("main returned")
 end
 `)
@@ -294,7 +303,7 @@ fn work(n: Int) -> Unit
 end
 
 fn main() -> Unit
-  _ = Supervisor.spawn_all(Config.notify, [1, 2, 3, 4, 5, 6], work)
+  _ = Task.spawn_each(Config.notify, [1, 2, 3, 4, 5, 6], work)
   io.print("spawned")
 end
 `)
@@ -316,7 +325,7 @@ fn breaks(zero: Int) -> Unit
 end
 
 fn main() -> Unit
-  _ = Supervisor.spawn(Config.notify, fn -> breaks(0))
+  _ = Owner.spawn(Config.notify, fn -> breaks(0))
 end
 `)
 	src = strings.Replace(src, "  std::supervisors.Supervisor\n", "  std::supervisors.{Backoff, Restart, Supervisor}\n", 1)
@@ -338,8 +347,8 @@ fn note(n: Int) -> Unit
 end
 
 fn main() -> Unit
-  _ = Supervisor.spawn(Config.notify, fn -> note(1))
-  _ = Supervisor.spawn(Config.notify, fn -> note(2))
+  _ = Owner.spawn(Config.notify, fn -> note(1))
+  _ = Owner.spawn(Config.notify, fn -> note(2))
   _ = Supervisor.flush(Config.notify)
   io.print("flushed")
 end

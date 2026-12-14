@@ -56,7 +56,7 @@ process.exit(0);
 const program = `
 import
   std::supervisors.Supervisor
-  std::tasks.Task
+  std::tasks.{Owner, Task}
   std::duration.Duration
   std::timer
 end
@@ -91,7 +91,7 @@ fn main()
     _ = Task.outcome(doomed)
     Task.await(a) + Task.await(b)
   end
-  _ = Supervisor.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
+  _ = Owner.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
   _ = Supervisor.flush(Config.work)
   dbg total
 end

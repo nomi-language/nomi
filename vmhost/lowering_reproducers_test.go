@@ -1086,10 +1086,11 @@ end
 `,
 	},
 	{
-		name: "gapSupervisorSpawnAllNamedArg",
+		name: "gapTaskSpawnEachNamedArg",
 		src: `import
     std::io
     std::supervisors.Supervisor
+    std::tasks.Task
 end
 
 struct App
@@ -1102,15 +1103,16 @@ fn boot(_startup: Startup) -> Result<App, String>
 end
 
 fn main()
-    _ = Supervisor.spawn_all(App.work, [1, 2], f: fn n: Int -> io.inspect(n))
+    _ = Task.spawn_each(App.work, [1, 2], f: fn n: Int -> io.inspect(n))
 end
 `,
 	},
 	{
-		name: "gapSupervisorSpawnNamedArg",
+		name: "gapOwnerSpawnNamedArg",
 		src: `import
     std::io
     std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 struct App
@@ -1123,7 +1125,7 @@ fn boot(_startup: Startup) -> Result<App, String>
 end
 
 fn main()
-    _ = Supervisor.spawn(App.work, body: fn -> io.print("job"))
+    _ = Owner.spawn(App.work, body: fn -> io.print("job"))
 end
 `,
 	},

@@ -73,7 +73,7 @@ import
     secret.Secret
     strings.String
     supervisors.Supervisor
-    tasks.{Scope, Task}
+    tasks.{Owner, Scope, Task}
     tls
     unit.Unit
     url.{self, Query, Url}
@@ -2670,7 +2670,7 @@ end
 fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
     case http_host.next(listener.handle)
         Some(incoming) ->
-            _ = Supervisor.spawn(supervisor, fn -> answer(listener, incoming, handler))
+            _ = Owner.spawn(supervisor, fn -> answer(listener, incoming, handler))
             accept(listener, handler, supervisor)
 
         None ->

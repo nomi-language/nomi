@@ -3,7 +3,7 @@ import
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
-    std::tasks.{Scope, Task}
+    std::tasks.{Owner, Scope, Task}
     std::timer
 end
 
@@ -35,7 +35,7 @@ fn boot() -> Result<Cfg, String>
     })
 end
 
-// PRODUCER 1: `Supervisor.spawn`. The supervisor owns the task, not the call
+// PRODUCER 1: `Owner.spawn`. The supervisor owns the task, not the call
 // that spawned it, so the task runs after `handler` has returned.
 fn supervised_body() -> Unit
     timer.sleep(Duration.milliseconds(60))
@@ -45,11 +45,11 @@ end
 
 fn supervisor_spawn() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Supervisor.spawn(Cfg.audit, fn -> supervised_body())
+    _ = Owner.spawn(Cfg.audit, fn -> supervised_body())
     Unit
 end
 
-// PRODUCER 2: `Supervisor.spawn_all`, which is the same enrollment per item.
+// PRODUCER 2: `Task.spawn_each`, which is the same enrollment per item.
 fn supervised_each(_n: Int) -> Unit
     timer.sleep(Duration.milliseconds(60))
     _ = Sender.send(Cfg.done.sender, Cfg.tag)
@@ -58,7 +58,7 @@ end
 
 fn supervisor_spawn_all() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Supervisor.spawn_all(Cfg.audit, [1], supervised_each)
+    _ = Task.spawn_each(Cfg.audit, [1], supervised_each)
     Unit
 end
 
@@ -138,7 +138,7 @@ fn context_spawn() -> Unit
         Duration.seconds(30),
     )
 
-    _ = Supervisor.spawn(Cfg.audit, fn -> context_body())
+    _ = Owner.spawn(Cfg.audit, fn -> context_body())
     Unit
 end
 
@@ -171,18 +171,18 @@ end
 fn main() -> Unit
     supervisor_spawn()
     _ = Supervisor.flush(Cfg.audit)
-    drain("Supervisor.spawn")
+    drain("Owner.spawn")
 
     supervisor_spawn_all()
     _ = Supervisor.flush(Cfg.audit)
-    drain("Supervisor.spawn_all")
+    drain("Task.spawn_each")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
     io.print("Task.spawn_all out of scope = ${task_all_outlives_scope()}")
 
     context_spawn()
     _ = Supervisor.flush(Cfg.audit)
-    drain("Supervisor.spawn context")
+    drain("Owner.spawn context")
 
     io.print("joined inside scope = ${joined_inside_scope()}")
     io.print("after the scope = ${after_the_scope()}")

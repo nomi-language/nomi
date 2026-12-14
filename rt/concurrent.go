@@ -988,7 +988,7 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		// That is `Task.await_all`'s stated rule and the reason it watches every
 		// task rather than awaiting in order.
 		//
-		// A group-owned batch — handles from `Supervisor.spawn_all` — has no
+		// A group-owned batch — handles from `Task.spawn_each` on a supervisor — has no
 		// scope, and none is required. std permits awaiting these outside any
 		// block because nothing cancels them at block exit: the supervisor owns
 		// them (16-concurrency/supervisors_test.nomi: "Safe for group-owned work

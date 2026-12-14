@@ -44,7 +44,7 @@ import
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
     std::supervisors.Supervisor
-    std::tasks.Task
+    std::tasks.{Owner, Task}
     postgres.{self, Listener, Notification}
 end
 
@@ -414,7 +414,7 @@ impl Queue for Table
     fn watch(t: Table, supervisor: Supervisor, wake: Sender<Unit>) -> Unit
         stop: Channel<Unit> = Channel.buffered(1)
         Sender.close_on_drain(stop.sender)
-        _ = Supervisor.spawn(supervisor, fn -> listen(t, wake, stop.receiver))
+        _ = Owner.spawn(supervisor, fn -> listen(t, wake, stop.receiver))
     end
 
     fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>

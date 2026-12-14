@@ -166,7 +166,7 @@ func TestIRNestedPattern_ChannelFieldsInStructsAndVariants(t *testing.T) {
 // The corpus's message_loop runs its four grouped cases through the VM: a
 // struct holding a Channel of an enum whose struct-shaped variant holds a
 // Channel, nested variant patterns in an `Iter.loop` case, and
-// `Supervisor.new(..., restart:, backoff:)` piped into `Supervisor.spawn`.
+// `Supervisor.new(..., restart:, backoff:)` piped into `Owner.spawn`.
 func TestIRNestedPattern_MessageLoopCorpusProgram(t *testing.T) {
 	dir := filepath.Join("..", "..", "tests", "16-concurrency", "message_loop")
 	src, err := os.ReadFile(filepath.Join(dir, "message_loop_test.nomi"))
@@ -202,6 +202,7 @@ const irSpawnCallSupervisorSource = `import
   std::channels.{Channel, Receiver, Sender}
   std::duration.Duration
   std::supervisors.{Restart, Supervisor}
+  std::tasks.Owner
   std::testing.Clock
 end
 
@@ -215,8 +216,8 @@ fn group(timeout: Duration) -> Supervisor
 end
 
 fn start(done: Channel<Int>) -> Unit
-  _ = Supervisor.spawn(group(Duration.seconds(1)), fn -> report(done, 1))
-  _ = group(Duration.seconds(2)) |> Supervisor.spawn(fn -> report(done, 2))
+  _ = Owner.spawn(group(Duration.seconds(1)), fn -> report(done, 1))
+  _ = group(Duration.seconds(2)) |> Owner.spawn(fn -> report(done, 2))
   Unit
 end
 
@@ -365,6 +366,7 @@ func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
 	src := `import
   std::io
   std::supervisors.{Supervisor}
+  std::tasks.Owner
 end
 pub struct App
   context: Context
@@ -377,7 +379,7 @@ fn pick() -> Supervisor
   App.s
 end
 fn spawn_into() -> Unit
-  _ = Supervisor.spawn(pick(), fn -> io.print("ran"))
+  _ = Owner.spawn(pick(), fn -> io.print("ran"))
   Unit
 end
 fn main()
@@ -401,6 +403,7 @@ func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
   std::duration.Duration
   std::io
   std::supervisors.{Backoff, Restart, Supervisor}
+  std::tasks.Owner
 end
 pub struct App
   context: Context
@@ -424,8 +427,8 @@ fn start() -> Unit
         max_elapsed: Duration.minutes(5),
       },
     )
-    |> Supervisor.spawn(fn -> idle(1))
-  _ = Supervisor.spawn(
+    |> Owner.spawn(fn -> idle(1))
+  _ = Owner.spawn(
     group(Duration.seconds(1)),
     fn -> idle(2),
   )

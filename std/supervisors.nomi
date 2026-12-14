@@ -1,6 +1,6 @@
 //# Supervisors: long-lived tasks that outlive the code that started them,
 //# restarted by policy when they stop. `Supervisor.new` makes one, and
-//# only during `boot`; `Supervisor.spawn` and `Supervisor.spawn_all` start
+//# only during `boot`; `Owner.spawn` and `Task.spawn_each` start
 //# work under it with a `Restart` disposition and a `Backoff` schedule,
 //# and `GiveUp` says what happens when the schedule runs out.
 //# `Supervisor.flush` waits for its tasks to finish. Where supervisors fit
@@ -11,8 +11,6 @@ import
     channels.Closer
     duration.Duration
     int.PositiveInt
-    iter.Iter
-    lists.List
     tasks.{Owner, Task}
     unit.Unit
 end
@@ -240,23 +238,11 @@ pub host type Supervisor
         on_give_up:       GiveUp,
     ) -> Supervisor
 
-    /// Starts `body` as a task under `supervisor` and returns at once.
-    ///
-    /// The call never blocks. When `max_running` tasks are already
-    /// running, the new task waits for a slot on its own.
-    ///
-    /// It returns a `Task`, as `Task.spawn` does, and this one need not be
-    /// awaited, because the supervisor drains it at shutdown. Use the
-    /// handle to cancel the task or to read its `Task.outcome`, or discard
-    /// it with `_ =`.
-    ///
-    /// The body must return `Unit`. Nobody has to await supervised work,
-    /// so a returned value would have nowhere to go, and a returned `Err`
-    /// would be dropped without a report. Wrap the call in a function that
-    /// handles the failure and reports it.
-    pub host fn spawn(supervisor: Supervisor, body: () -> Unit) -> Task<Unit>
+    // Starts `body` as a task under `supervisor` and returns at once, for
+    // `Owner.spawn`.
+    host fn start(supervisor: Supervisor, body: () -> Unit) -> Task<Unit>
 
-    // Starts `body` as `spawn` does, and runs `ended` in the task once the
+    // Starts `body` as `start` does, and runs `ended` in the task once the
     // supervisor will not run `body` again: after it returned and is not
     // restarted, or after a failure the supervisor gave up on. Nothing runs
     // between restarts, and a canceled task, as the drain cancels one, runs
@@ -268,23 +254,6 @@ pub host type Supervisor
         ended:      () -> Unit,
     ) -> Task<Unit>
 
-    /// Starts one task per item of `source` under `supervisor`, each
-    /// running `f` on its item.
-    ///
-    /// It takes no `max_running`: the supervisor's limit applies to these
-    /// tasks and to every other task spawned under it.
-    ///
-    /// `f` returns `Unit`, as all supervised work does, so there are no
-    /// values to collect. Use the handles to cancel tasks, or pass them to
-    /// `Task.await_all` to wait for this batch and not for everything
-    /// under the supervisor. It consumes the whole source, so a source that
-    /// is `Iter.infinite?` traps before any task is spawned.
-    pub host fn spawn_all<T>(
-        supervisor: Supervisor,
-        source:     Iter<T>,
-        f:          (T) -> Unit,
-    ) -> List<Task<Unit>>
-
     /// Blocks until every task outstanding under `supervisor` has finished.
     ///
     /// It cancels nothing. Shutdown cancels what is left when
@@ -293,7 +262,7 @@ pub host type Supervisor
     /// success, or in a test, so the background work a call started
     /// finishes before the test asserts on it.
     ///
-    /// A task is outstanding if it was spawned before the call: `spawn`
+    /// A task is outstanding if it was spawned before the call: `Owner.spawn`
     /// adds its task before it returns, so work started on an earlier line
     /// is always included, and work a flushed task spawns is waited for
     /// too. Work spawned after the call is not waited for.
@@ -319,9 +288,14 @@ pub host type Supervisor
 end
 
 impl Owner for Supervisor
-    /// Starts `body` under `owner`, as `Supervisor.spawn` does.
+    /// Starts `body` as a task under `owner` and returns at once.
+    ///
+    /// The call never blocks. When `max_running` tasks are already
+    /// running, the new task waits for a slot on its own. The supervisor
+    /// drains the task, so its handle need not be awaited: use it to cancel
+    /// the task or to read its `Task.outcome`, or discard it with `_ =`.
     fn spawn(owner: Supervisor, body: () -> Unit) -> Task<Unit>
-        Supervisor.spawn(owner, body)
+        Supervisor.start(owner, body)
     end
 
     /// Starts `body` under `owner`, which closes `inbox` when the program

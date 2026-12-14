@@ -216,14 +216,18 @@ end
 		{"a supervised task drops the deadline its body kept", `
 fn main()
     with App.context = bounded()
-    task = Supervisor.spawn(App.workers, fn -> io.print("supervised ${has_deadline?()} ${label()}"))
+    task = Owner.spawn(App.workers, fn -> io.print("supervised ${has_deadline?()} ${label()}"))
     Task.await(task)
     io.print("main ${has_deadline?()}")
 end
 `, "supervised False base\nmain True\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := runOutput(t, closureAppFieldsHeader+tc.body); got != tc.want {
+			src := closureAppFieldsHeader + tc.body
+			if strings.Contains(tc.body, "Owner.spawn") {
+				src = strings.Replace(src, "std::tasks.Task\n", "std::tasks.{Owner, Task}\n", 1)
+			}
+			if got := runOutput(t, src); got != tc.want {
 				t.Errorf("got:\n%s\nwant:\n%s", got, tc.want)
 			}
 		})

@@ -78,7 +78,7 @@ const irGroupGapsTaskSource = `import
   std::channels.{Channel, Receiver, Sender}
   std::duration.Duration
   std::supervisors.Supervisor
-  std::tasks.{Outcome, Task}
+  std::tasks.{Outcome, Owner, Task}
   std::testing.Clock
   std::timer
 end
@@ -128,21 +128,21 @@ group "tasks"
   boot boot()
 
   test "a canceled task reports Canceled"
-    doomed = Supervisor.spawn(App.work, fn -> slow())
+    doomed = Owner.spawn(App.work, fn -> slow())
     Task.cancel(doomed)
     canceled: Outcome<Unit> = .Canceled
     assert Task.outcome(doomed) == canceled
   end
 
   test "a failing outcome comparison shows its rows"
-    done = Supervisor.spawn(App.work, fn -> report("quick"))
+    done = Owner.spawn(App.work, fn -> report("quick"))
     _ = Supervisor.flush(App.work)
     canceled: Outcome<Unit> = .Canceled
     assert Task.outcome(done) == canceled
   end
 
   test "any and all over a drained list"
-    _ = Supervisor.spawn(App.work, fn -> report("audited 7"))
+    _ = Owner.spawn(App.work, fn -> report("audited 7"))
     _ = Supervisor.flush(App.work)
     seen = drain()
     assert Iter.any_match?(seen, fn m -> m == "audited 7")
@@ -151,7 +151,7 @@ group "tasks"
   end
 
   test "a failing any shows its operand"
-    _ = Supervisor.spawn(App.work, fn -> report("x"))
+    _ = Owner.spawn(App.work, fn -> report("x"))
     _ = Supervisor.flush(App.work)
     assert drain() |> Iter.all_match?(fn m -> m == "y")
   end

@@ -306,8 +306,9 @@ func SupervisorNewExact(
 	return Supervisor{s: g}
 }
 
-// SupervisorSpawn is `Supervisor.spawn(supervisor, body)`: put work under a
-// supervisor and return immediately.
+// SupervisorSpawn is std's internal `Supervisor.start(supervisor, body)`,
+// `Owner.spawn` for a supervisor: put work under a supervisor and return
+// immediately.
 //
 // The task is enrolled when this returns, not finished, so a spawn past
 // `max_running` never blocks the caller — it parks its own worker goroutine on
@@ -350,31 +351,8 @@ func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended fu
 	return supervisorEnroll(fr, site, sup, body, ended)
 }
 
-// SupervisorSpawnAll is `Supervisor.spawn_all(supervisor, source, f)`: one task
-// per item, under the same supervisor.
-//
-// No `max_running` of its own, which is std's decision and not an omission: a
-// limit on this call would protect only the traffic that happened to arrive as
-// a batch, leaving every ordinary `Supervisor.spawn` unbounded — which is not
-// what anyone means by bounding a supervisor.
-//
-// Any Iter in, as std declares it, each item enrolled as the source pushes
-// it, and a `List` of handles out, in source order. Bodies return Unit, as all
-// supervised work does, so the handles come back for cancellation or for
-// `Task.await_all` on this batch rather than the supervisor's whole workload.
-func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[T], f func(*Frame, T) Unit) *List[Task[Unit]] {
-	var handles []Task[Unit]
-	source.Run(fr, func(_ *Frame, item T) bool {
-		handles = append(handles, supervisorEnroll(fr, site, sup, func(taskFr *Frame) Unit {
-			return f(taskFr, item)
-		}, nil))
-		return true
-	})
-	return listFromSlice(handles)
-}
-
-// supervisorEnroll is the shared half of `spawn` and `spawn_all`: one task,
-// enrolled and running under the supervisor's policy.
+// supervisorEnroll is the shared half of `start` and `spawn_with_end`: one
+// task, enrolled and running under the supervisor's policy.
 //
 // ended, when not nil, runs once the task has ended for good: its body
 // returned and the policy does not restart it, or it failed and the
@@ -393,7 +371,7 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		// Not reachable from lowered Nomi: a Supervisor value exists only
 		// because SupervisorNewExact made one. A Trap rather than a nil
 		// dereference so a producer defect names itself.
-		Trap("Supervisor.spawn: supervisor has no runtime state")
+		Trap("Supervisor.start: supervisor has no runtime state")
 	}
 	// Per-task cancellable context whose lifetime is the supervisor's, so
 	// `Task.cancel` stops this task alone while a drain (or a signal reaching

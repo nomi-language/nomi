@@ -210,6 +210,7 @@ func TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales(t *testing.T) {
     std::calendar.{DateTime, DateTimeFields, NaiveDateTime}
     std::io
     std::supervisors.Supervisor
+    std::tasks.Owner
 end
 
 pub struct App
@@ -235,7 +236,7 @@ fn handle() -> Unit
 end
 
 fn main()
-    _ = Supervisor.spawn(App.web, fn -> handle())
+    _ = Owner.spawn(App.web, fn -> handle())
     _ = Supervisor.flush(App.web)
 end
 `

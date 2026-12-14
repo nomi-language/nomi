@@ -80,7 +80,7 @@ fn main()
     _ = channels.Sender.send(ch.sender, "hi")
     io.print(channels.Receiver.receive(ch.receiver))
 
-    audited: tasks.Task<Unit> = supervisors.Supervisor.spawn(App.audit, fn ->
+    audited: tasks.Task<Unit> = tasks.Owner.spawn(App.audit, fn ->
         io.print("supervised")
     end)
 

@@ -49,9 +49,9 @@ const EscapesBlockCode = "escapes-block"
 //
 // Both rules are local to one region: a handle bound in a function is
 // settled there, or returned, and a caller that binds the returned handle
-// settles it in turn. A handle from `Owner.spawn` or a supervisor's spawn
-// is not tracked, by its callee (isUnawaitedSpawnSymbol): nobody need
-// await it.
+// settles it in turn. A handle from `Owner.spawn` or `Task.spawn_each` is
+// not tracked, by its callee (isUnawaitedSpawnSymbol): nobody need await
+// it.
 func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	tl := &taskLifetime{fa: fa}
 	for _, node := range nodes {
@@ -270,7 +270,7 @@ func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 // a `Task<T>` or a `List<Task<T>>` (handleType), and each name or `_` a
 // tuple pattern binds to one of those in such a call's result. Another
 // pattern (`Id(n) = ...`, `{task:} = ...`) is not tracked. A call of
-// `Owner.spawn` or of a supervisor's spawn binds no handle
+// `Owner.spawn` or `Task.spawn_each` binds no handle
 // (isUnawaitedSpawnSymbol).
 //
 // A nested ConcurrentBlock's, Lambda's or FuncDef's bindings are their own
@@ -373,22 +373,24 @@ func handleType(t Type) (handle, many bool) {
 
 // isUnawaitedSpawnSymbol reports whether sym is one of std's functions that
 // start a task nobody need await: `Owner.spawn`, the interface's function
-// or an impl's, and the supervisor's `Supervisor.spawn`, `spawn_all` and
-// `spawn_with_end`. A block cancels or waits for such a task at its end,
-// and a supervisor drains it, so its handle may be dropped.
+// or an impl's, `Task.spawn_each`, and std's internal
+// `Supervisor.spawn_with_end`, which the supervisor's `Owner.serve`
+// calls. A block waits for or cancels such a task at its end, and a
+// supervisor drains it, so its handle may be dropped.
 func isUnawaitedSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
 	if sym == nil || sym.Kind != SymbolFunction && sym.Kind != SymbolInterfaceMethod {
 		return false
 	}
-	id := fa.StdFuncOf(sym.Node)
-	switch {
+	switch id := fa.StdFuncOf(sym.Node); {
 	case id.Module != "std/tasks" && id.Module != "std/supervisors":
 		return false
 	case id.Name == "spawn" && (id.Owner == "Owner" || id.Impl == "Owner"):
 		return true
+	case id == StdFunc{Module: "std/tasks", Owner: "Task", Name: "spawn_each"}:
+		return true
+	default:
+		return id == StdFunc{Module: "std/supervisors", Owner: "Supervisor", Name: "spawn_with_end"}
 	}
-	return id.Module == "std/supervisors" && id.Owner == "Supervisor" && id.Impl == "" &&
-		(id.Name == "spawn" || id.Name == "spawn_all" || id.Name == "spawn_with_end")
 }
 
 // settleWalk is Rule 2's one pass over a region. Each

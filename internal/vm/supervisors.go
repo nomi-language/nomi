@@ -21,19 +21,20 @@ type unitTaskValue struct{ t rt.Task[rt.Unit] }
 
 func (*unitTaskValue) OpaqueText() string { return rt.TaskInspectText() }
 
-// supervisorSpawnHost is `Supervisor.spawn(sup, body)`, and with a third
-// operand std's internal `Supervisor.spawn_with_end(sup, body, ended)`,
+// supervisorSpawnHost is std's internal `Supervisor.start(sup, body)`,
+// `Owner.spawn` for a supervisor, and with a third operand
+// `Supervisor.spawn_with_end(sup, body, ended)`,
 // whose ended function rt runs in the task once it has ended for good
 // (rt.SupervisorSpawnWithEnd).
 func supervisorSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if len(args) != 2 && len(args) != 3 {
-		return nil, fmt.Errorf("vm: Supervisor.spawn: expected two or three operands, got %d", len(args))
+		return nil, fmt.Errorf("vm: Supervisor.start: expected two or three operands, got %d", len(args))
 	}
 	sup, ok := args[0].(rt.Supervisor)
 	if !ok {
-		return nil, fmt.Errorf("vm: Supervisor.spawn: the supervisor is %T", args[0])
+		return nil, fmt.Errorf("vm: Supervisor.start: the supervisor is %T", args[0])
 	}
-	f, err := nullary("Supervisor.spawn", args[1:2])
+	f, err := nullary("Supervisor.start", args[1:2])
 	if err != nil {
 		return nil, err
 	}
@@ -155,41 +156,4 @@ func IdleSupervisor() any {
 	s := rt.SupervisorNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},
 		rt.Backoff{Tag: 1, MaxRestarts: rt.SmallInt(rt.BackoffDefaultMaxRestarts), MaxElapsed: rt.BackoffDefaultMaxElapsed}, rt.GiveUp{Tag: 1})
 	return s
-}
-
-// supervisorSpawnAllHost is `Supervisor.spawn_all(sup, source, f)`: one
-// supervised task per item of the source, through rt, which enrolls each under
-// the supervisor's own limit.
-func supervisorSpawnAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "Supervisor.spawn_all"
-	if len(args) != 3 {
-		return nil, fmt.Errorf("vm: %s: expected three operands, got %d", name, len(args))
-	}
-	sup, ok := args[0].(rt.Supervisor)
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the supervisor is %T", name, args[0])
-	}
-	source, ok := args[1].(rt.Seq[any])
-	if !ok {
-		return nil, fmt.Errorf("vm: %s: the source is %T, not a sequence", name, args[1])
-	}
-	f, ok := args[2].(*functionValue)
-	if !ok || f.arity != 1 {
-		return nil, fmt.Errorf("vm: %s: the body must be a unary function", name)
-	}
-	var handles *rt.List[rt.Task[rt.Unit]]
-	if err := rtFault(func() {
-		rt.SeqMustEnd(m.hostFrame, source, name)
-		handles = rt.SupervisorSpawnAll(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, source, func(fr *rt.Frame, item any) rt.Unit {
-			m.runTask(f.supervisedOn(fr), fr, pos, item)
-			return rt.Unit{}
-		})
-	}); err != nil {
-		return nil, err
-	}
-	var out []any
-	for c := handles; c != nil; c = c.Tail {
-		out = append(out, &unitTaskValue{t: c.Head})
-	}
-	return listOf(out), nil
 }

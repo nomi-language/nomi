@@ -8,7 +8,7 @@
 
 import
     std::supervisors.Supervisor
-    std::tasks.{Outcome, Task}
+    std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
     app.{self, Config, drain_alerts, record_audit, send_welcome, slow_work}
 end
@@ -25,7 +25,7 @@ group "named task groups"
     test "work outlives the call that started it"
         // Nothing is awaited here — the group owns the task, so this
         // returns immediately.
-        _ = Supervisor.spawn(Config.audit, fn -> record_audit(7))
+        _ = Owner.spawn(Config.audit, fn -> record_audit(7))
 
         // The flush is what makes background work testable. Without it the
         // alternative is sleeping and hoping.
@@ -35,7 +35,7 @@ group "named task groups"
     end
 
     test "a failure nobody awaits still goes somewhere"
-        _ = Supervisor.spawn(Config.notify, fn -> send_welcome(""))
+        _ = Owner.spawn(Config.notify, fn -> send_welcome(""))
         _ = Supervisor.flush(Config.notify)
 
         assert drain_alerts()
@@ -45,7 +45,7 @@ group "named task groups"
     test "a batch is bounded by the group's own limit"
         // No max_running on this call: the group's limit is the only one,
         // because work reaches a group from call sites all over the program.
-        _ = Supervisor.spawn_all(Config.notify, ["a@example.com", "b@example.com"], send_welcome)
+        _ = Task.spawn_each(Config.notify, ["a@example.com", "b@example.com"], send_welcome)
         _ = Supervisor.flush(Config.notify)
 
         // Both succeeded, so nothing was reported.
@@ -56,15 +56,15 @@ group "named task groups"
         // Safe for group-owned work in a way it is not for block-owned
         // tasks: nothing cancels these at block exit, because the group
         // owns them rather than a block.
-        batch = Supervisor.spawn_all(Config.audit, [1, 2], record_audit)
+        batch = Task.spawn_each(Config.audit, [1, 2], record_audit)
         _ = Task.await_all(batch)
 
         assert Iter.count(drain_alerts()) == 2
     end
 
     test "canceling one grouped task leaves the rest alone"
-        doomed = Supervisor.spawn(Config.notify, fn -> slow_work())
-        _ = Supervisor.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
+        doomed = Owner.spawn(Config.notify, fn -> slow_work())
+        _ = Owner.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
 
         Task.cancel(doomed)
         _ = Supervisor.flush(Config.notify)
@@ -75,7 +75,7 @@ group "named task groups"
     end
 
     test "a canceled task reports Canceled rather than Completed"
-        doomed = Supervisor.spawn(Config.notify, fn -> slow_work())
+        doomed = Owner.spawn(Config.notify, fn -> slow_work())
         Task.cancel(doomed)
 
         // `Task.outcome`, not `Task.await`: awaiting a task you canceled
@@ -87,8 +87,8 @@ group "named task groups"
     end
 
     test "a spawn in an assertion's subject"
-        assert Task.await(Supervisor.spawn(Config.audit, fn -> record_audit(3))) == Unit
-        assert Iter.count(Supervisor.spawn_all(Config.audit, [4, 5], record_audit)) == 2
+        assert Task.await(Owner.spawn(Config.audit, fn -> record_audit(3))) == Unit
+        assert Iter.count(Task.spawn_each(Config.audit, [4, 5], record_audit)) == 2
         _ = Supervisor.flush(Config.audit)
 
         assert Iter.count(drain_alerts()) == 3
