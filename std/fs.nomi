@@ -817,10 +817,7 @@ end
 ///
 /// ```nomi
 /// fn extract(dest: String, entries: List<(String, Bytes)>) -> Result<Unit, io.Error>
-///     fs.within(dest, fn ->
-///         Iter.each(entries, fn (name, data) -> _ = fs.write(name, data))
-///         Ok(Unit)
-///     end)
+///     fs.within(dest, fn -> Iter.reduce_ok(entries, Unit, fn _, (name, data) -> fs.write(name, data)))
 /// end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
