@@ -364,13 +364,20 @@ test "sslmode require refuses a server with no TLS, and prefer talks to it in pl
 end
 
 // A server that trusts every client and answers each simple query with
-// `SELECT 1`, noting its text in `seen`, a task under `owner` for each
-// connection, until `listener` closes.
-fn trusting_server(owner: Owner, listener: net.Listener, seen: Agent<List<String>>)
+// `SELECT 1`, noting its text in `seen`, a task for each connection, until
+// `listener` closes or the server's task is canceled, which cancels the
+// connections' tasks too.
+fn trusting_server(listener: net.Listener, seen: Agent<List<String>>)
+    concurrent connections
+        accepting(connections, listener, seen)
+    end
+end
+
+fn accepting(owner: Owner, listener: net.Listener, seen: Agent<List<String>>)
     case net.Listener.accept(listener)
         Ok(conn) ->
             _ = Owner.spawn(owner, fn -> answer_queries(conn, seen))
-            trusting_server(owner, listener, seen)
+            accepting(owner, listener, seen)
 
         Err(_) ->
             Unit
@@ -409,11 +416,15 @@ fn answered(conn: Connection, seen: Agent<List<String>>, buffer: Bytes) -> Resul
     end
 end
 
-// A pool of one connection to the trusting server at `listener`, under
-// `owner`.
-fn pool_of_one(owner: Owner, listener: net.Listener) -> Conn
+// A pool of `size` connections to the trusting server at `listener`,
+// under `owner`.
+fn pool_of(owner: Owner, listener: net.Listener, size: Int) -> Conn
     (_, port) = must net.split_host_port(net.Listener.address(listener))
-    postgres.pool(owner, "postgres://ann@127.0.0.1:${port}/db?sslmode=disable&pool_max_conns=1")
+
+    postgres.pool(
+        owner,
+        "postgres://ann@127.0.0.1:${port}/db?sslmode=disable&pool_max_conns=${size}",
+    )
 end
 
 // Holds the pool's only connection in a transaction for `held`.
@@ -429,10 +440,10 @@ test "a statement waiting for a pool's only connection gives its place up when i
 
     concurrent scope
         seen: Agent<List<String>> = Agent.new(scope, [])
-        server = Task.spawn(scope, fn -> trusting_server(scope, listener, seen))
+        server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
-        db = pool_of_one(scope, listener)
+        db = pool_of(scope, listener, 1)
         defer sql.close_quietly(db)
 
         holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(300)))
@@ -452,10 +463,10 @@ test "callers waiting for a pool's only connection get it in the order they aske
 
     concurrent scope
         seen: Agent<List<String>> = Agent.new(scope, [])
-        server = Task.spawn(scope, fn -> trusting_server(scope, listener, seen))
+        server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
-        db = pool_of_one(scope, listener)
+        db = pool_of(scope, listener, 1)
         defer sql.close_quietly(db)
         order: Agent<List<Int>> = Agent.new(scope, [])
 
@@ -492,10 +503,10 @@ test "a task canceled while its transaction holds a pool's only connection gives
 
     concurrent scope
         seen: Agent<List<String>> = Agent.new(scope, [])
-        server = Task.spawn(scope, fn -> trusting_server(scope, listener, seen))
+        server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
-        db = pool_of_one(scope, listener)
+        db = pool_of(scope, listener, 1)
         defer sql.close_quietly(db)
 
         holder = Task.spawn(scope, fn -> holding(db, Duration.hours(1)))
@@ -512,7 +523,7 @@ test "a listener's wait cut short leaves it working, and closing it ends a wait 
 
     concurrent scope
         seen: Agent<List<String>> = Agent.new(scope, [])
-        server = Task.spawn(scope, fn -> trusting_server(scope, listener, seen))
+        server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
         url = "postgres://ann@127.0.0.1:${port}/db?sslmode=disable"
@@ -537,10 +548,10 @@ test "a transaction canceled in its body is rolled back on the server by its def
 
     concurrent scope
         seen: Agent<List<String>> = Agent.new(scope, [])
-        server = Task.spawn(scope, fn -> trusting_server(scope, listener, seen))
+        server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
-        db = pool_of_one(scope, listener)
+        db = pool_of(scope, listener, 1)
         defer sql.close_quietly(db)
 
         holder = Task.spawn(scope, fn -> holding(db, Duration.hours(1)))
@@ -552,4 +563,47 @@ test "a transaction canceled in its body is rolled back on the server by its def
         assert Agent.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
         Ok(Unit)
     end
+end
+
+test "callers canceled at any moment around their turn leave every turn in the pool"
+    listener = must net.listen("127.0.0.1:0")
+
+    concurrent scope
+        seen: Agent<List<String>> = Agent.new(scope, [])
+        server = Task.spawn(scope, fn -> trusting_server(listener, seen))
+        defer Task.cancel(server)
+        defer net.Listener.close(listener)
+        db = pool_of(scope, listener, 2)
+        defer sql.close_quietly(db)
+
+        // Three callers at a time, canceled a few microseconds apart, at a
+        // moment that moves by 37 microseconds each round: some while they
+        // wait for a turn, some as it is answered, some in a statement.
+        Iter.each(0..40, fn round ->
+            first = Task.spawn(scope, fn -> statements(db, 20))
+            second = Task.spawn(scope, fn -> statements(db, 20))
+            third = Task.spawn(scope, fn -> statements(db, 20))
+            timer.sleep(Duration.microseconds(round * 37))
+            Task.cancel(first)
+            timer.sleep(Duration.microseconds(13))
+            Task.cancel(second)
+            Task.cancel(third)
+        end)
+
+        // Both turns are back: one held by a transaction, the other answers
+        // at once.
+        holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(400)))
+        timer.sleep(Duration.milliseconds(100))
+
+        assert Task.within(Duration.milliseconds(200), fn -> Conn.exec(db, Sql"SELECT 1"))
+            == Ok(Ok(1))
+
+        assert Task.await(holder) == Ok(Unit)
+        Ok(Unit)
+    end
+end
+
+// Runs `n` statements on `db`, one after another.
+fn statements(db: Conn, n: Int) -> Result<Unit, sql.Error>
+    Iter.reduce_ok(1..=n, Unit, fn _, _ -> Conn.exec(db, Sql"SELECT 1") |> Result.map(fn _ -> Unit))
 end
