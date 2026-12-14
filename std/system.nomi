@@ -291,8 +291,8 @@ end
 //! before = system.runtime()
 //!
 //! sum =
-//!     concurrent
-//!         Task.spawn(fn -> 1 + 1) |> Task.await()
+//!     concurrent scope
+//!         Task.spawn(scope, fn -> 1 + 1) |> Task.await()
 //!     end
 //!
 //! assert sum == 2

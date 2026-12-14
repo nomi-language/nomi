@@ -124,8 +124,8 @@ group "watching under the virtual clock"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
             seen: Channel<Event> = Channel.buffered(8)
 
-            concurrent
-                task = Task.spawn(fn ->
+            concurrent scope
+                task = Task.spawn(scope, fn ->
                     fs.watch_each("d", options: {interval: Duration.seconds(1)}, fn e ->
                         _ = Sender.send(seen.sender, e)
                     end)

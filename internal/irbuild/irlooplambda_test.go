@@ -102,15 +102,15 @@ fn main()
     end)
     io.print(f())
     // A concurrent block's task lambda, and a loop in the block itself.
-    got = concurrent
-        task = Task.spawn(fn -> Iter.loop(1, fn n ->
+    got = concurrent scope
+        task = Task.spawn(scope, fn -> Iter.loop(1, fn n ->
             if n > 50 then break n
             n * 3
         end))
         Task.await(task)
     end
     io.print(got)
-    direct = concurrent
+    direct = concurrent _scope
         Iter.loop(1, fn n ->
             if n > 10 then break n
             n * 2

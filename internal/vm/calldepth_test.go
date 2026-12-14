@@ -146,8 +146,8 @@ fn down(n: Int) -> Int
 end
 
 fn main()
-  concurrent
-    worker = Task.spawn(fn -> down(0))
+  concurrent scope
+    worker = Task.spawn(scope, fn -> down(0))
     case Task.outcome(worker)
       .Completed(v) -> io.print("done: ${v}")
       .Canceled -> io.print("canceled")

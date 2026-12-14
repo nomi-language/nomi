@@ -69,8 +69,8 @@ end)
 
 fn main()
     io.print("before")
-    got = concurrent
-        tasks = Iter.map([1, 2, 3, 4], fn i -> Task.spawn(fn -> total + i)) |> Iter.to_list()
+    got = concurrent scope
+        tasks = Iter.map([1, 2, 3, 4], fn i -> Task.spawn(scope, fn -> total + i)) |> Iter.to_list()
         Iter.map(tasks, fn t -> Task.await(t)) |> Iter.to_list()
     end
     io.inspect(got)

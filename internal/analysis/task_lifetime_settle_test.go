@@ -23,9 +23,9 @@ fn wait_for(task: Task<Int>) -> Int
   Task.await(task)
 end
 test "settle"
-  concurrent
-    t = Task.spawn(fn -> 42)
-    hs = Task.spawn_all([1, 2], job, max_running: 2)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
+    hs = Task.spawn_all(scope, [1, 2], job, max_running: 2)
     USE
   end
   assert True
@@ -128,10 +128,10 @@ func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
 end
 
 fn start(sup: Supervisor) -> Int
-  concurrent
+  concurrent scope
     s = Supervisor.spawn(sup, fn -> Unit)
     _ = Task.inspect(s)
-    t = Task.spawn(fn -> 42)
+    t = Task.spawn(scope, fn -> 42)
     0
   end
 end`

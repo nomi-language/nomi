@@ -34,10 +34,10 @@ end
 
 fn main()
     ended =
-        concurrent
-            first = Task.spawn(fn -> pair(1))
+        concurrent scope
+            first = Task.spawn(scope, fn -> pair(1))
             _ = Task.await(first)
-            second = Task.spawn(fn -> guarded())
+            second = Task.spawn(scope, fn -> guarded())
             Task.outcome(second)
         end
 

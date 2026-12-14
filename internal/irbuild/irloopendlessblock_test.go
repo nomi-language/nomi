@@ -134,7 +134,7 @@ fn main()
         i + 1
     end)
     io.inspect(total)
-    concurrent
+    concurrent _scope
         io.print("concurrent")
         begin
             f("lambda")

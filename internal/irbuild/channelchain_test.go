@@ -114,8 +114,8 @@ fn main()
             _ = Sender.send(r.sender, [4])
             io.print("msg ${Receiver.receive(rows.receiver) == Some([4])}")
     end
-    total = concurrent
-        j = Job{task: Task.spawn(fn -> [1, 2, 3])}
+    total = concurrent scope
+        j = Job{task: Task.spawn(scope, fn -> [1, 2, 3])}
         Task.await(j.task) == [1, 2, 3]
     end
     io.print("job ${total}")

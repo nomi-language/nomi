@@ -75,18 +75,18 @@
 //#
 //# ## In one block
 //#
-//# `Actor.new(state, handle)` and `Agent.new(state)`, called inside a
-//# `concurrent` block, start an actor or an agent that lives until the
-//# block ends, under no supervisor. Use one for state the tasks of the
-//# block share while they run, such as a budget they draw from:
+//# `Actor.new(scope, state, handle)` and `Agent.new(scope, state)` start
+//# an actor or an agent in the `concurrent` block whose scope they are
+//# passed, which lives until the block ends, under no supervisor. Use one
+//# for state the tasks of the block share while they run, such as a budget
+//# they draw from:
 //#
 //# ```nomi
-//# concurrent
-//#     budget = Agent.new(5)
+//# concurrent scope
+//#     budget = Agent.new(scope, 5)
 //#
 //#     pages =
-//#         1..=8
-//#         |> Task.spawn_all(max_running: 4, fn page -> fetch(page, budget))
+//#         Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
 //#         |> Task.await_all()
 //#
 //#     (pages, Agent.get(budget, fn left -> left))
@@ -136,7 +136,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
-    tasks.Task
+    tasks.{Scope, Task}
     unit.Unit
 end
 
@@ -220,35 +220,36 @@ pub opaque struct Actor<M>
         Sender.close(actor.inbox.sender)
     end
 
-    /// Starts an actor in the enclosing `concurrent` block that holds
-    /// `state` and folds each message into it with `handle`, as `start`
-    /// does, under no supervisor. The inbox holds `inbox` messages, 64
+    /// Starts an actor in the `concurrent` block whose scope is `scope` that
+    /// holds `state` and folds each message into it with `handle`, as
+    /// `start` does, under no supervisor. The inbox holds `inbox` messages, 64
     /// unless the call says otherwise. The actor lives until the block
     /// ends: when the block's body finishes, the block lets it handle the
     /// messages already queued, and then it ends. Read its final state with
     /// a call before the body finishes. For an actor that lives as long as
-    /// the program, use `start` under a supervisor.
+    /// the program, use `start` under a supervisor. On a block that has
+    /// ended the actor never starts, and every cast or call answers
+    /// `Err(Stopped)`.
     ///
     /// A handler that traps on a cast ends the actor for good: a call still
     /// queued and a later cast or call answer `Err(Stopped)`, and the block
     /// fails when its body finishes, as if it had awaited the actor's task.
     /// A handler that traps on a call answers that call
     /// `Err(Crashed(message))`, with the trap's text, and the actor goes on.
-    pub fn new<S>(state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
+    pub fn new<S>(scope: Scope, state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
         inbox = Channel.buffered<Letter<M>>(inbox)
-        ready = Channel.buffered<Unit>(1)
 
-        _ = Task.spawn(fn ->
-            Sender.close_at_block_end(inbox.sender)
-            _ = Sender.send(ready.sender, Unit)
-            // No supervisor starts this actor again, so nothing more will
-            // read its inbox.
-            defer on error shut(inbox)
-            serve(inbox.receiver, state, handle)
-        end)
+        // The block's normal end closes the inbox and waits for the task to
+        // handle what is queued. No supervisor starts this actor again, so
+        // after a trap, or on a block that has ended, nothing more will read
+        // its inbox.
+        work =
+            fn ->
+                defer on error shut(inbox)
+                serve(inbox.receiver, state, handle)
+            end
 
-        // Once the task has asked, the block's end waits for it.
-        _ = Receiver.receive(ready.receiver)
+        if not Scope.start_serving?(scope, inbox.sender, work) then shut(inbox)
         Actor{inbox:}
     end
 end
@@ -365,8 +366,8 @@ pub opaque struct Agent<T>
         Actor.stop(agent.actor)
     end
 
-    /// Starts an agent in the enclosing `concurrent` block that holds
-    /// `state`, under no supervisor. The inbox holds `inbox` messages, 64
+    /// Starts an agent in the `concurrent` block whose scope is `scope` that
+    /// holds `state`, under no supervisor. The inbox holds `inbox` messages, 64
     /// unless the call says otherwise. The agent lives until the block
     /// ends: when the block's body finishes, the block lets it run the
     /// changes already queued, and then it ends. Read its final value with
@@ -376,12 +377,11 @@ pub opaque struct Agent<T>
     /// long as the program, use `start` under a supervisor.
     ///
     /// ```nomi
-    /// concurrent
-    ///     count = Agent.new(0)
+    /// concurrent scope
+    ///     count = Agent.new(scope, 0)
     ///
     ///     pages =
-    ///         urls
-    ///         |> Task.spawn_all(max_running: 8, fn url ->
+    ///         Task.spawn_all(scope, urls, max_running: 8, fn url ->
     ///             _ = Agent.cast(count, fn n -> n + 1)
     ///             fetch(url)
     ///         end)
@@ -390,8 +390,8 @@ pub opaque struct Agent<T>
     ///     (pages, Agent.get(count, fn n -> n))
     /// end
     /// ```
-    pub fn new(state: T, inbox: PositiveInt = 64) -> Agent<T>
-        Agent{actor: Actor.new(state, inbox, apply)}
+    pub fn new(scope: Scope, state: T, inbox: PositiveInt = 64) -> Agent<T>
+        Agent{actor: Actor.new(scope, state, inbox, apply)}
     end
 end
 

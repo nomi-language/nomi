@@ -628,7 +628,7 @@ const (
 )
 
 // runSupervisedBody runs one attempt and classifies how it ended, with
-// TaskSpawn's classifier (endingOf).
+// a block task's classifier (endingOf).
 func runSupervisedBody(body func(*Frame) Unit, fr *Frame) (outcome supervisedOutcome, failure Failure) {
 	defer func() {
 		if r := recover(); r != nil {

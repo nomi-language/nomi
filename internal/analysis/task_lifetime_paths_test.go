@@ -12,8 +12,8 @@ const pathsFixture = `fn job(n: Int) -> Result<Int, String>
   Ok(n)
 end
 fn demo(cached: Bool, n: Int) -> Result<Int, String>
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     BODY
   end
 end`
@@ -125,8 +125,8 @@ func TestTaskLifetime_UnsettledOnSomePath_Errors(t *testing.T) {
 func TestTaskLifetime_LambdaReturnedFromTheBlock_Errors(t *testing.T) {
 	src := `fn demo() -> Int
   f =
-    concurrent
-      t = Task.spawn(fn -> 42)
+    concurrent scope
+      t = Task.spawn(scope, fn -> 42)
       fn -> Task.await(t)
     end
   f()

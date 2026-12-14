@@ -3,7 +3,7 @@ import
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
-    std::tasks.Task
+    std::tasks.{Scope, Task}
     std::timer
 end
 
@@ -72,14 +72,14 @@ fn task_body() -> String
     Cfg.tag
 end
 
-fn spawn_and_return() -> Task<String>
+fn spawn_and_return(scope: Scope) -> Task<String>
     with Cfg.tag = "handler-override"
-    Task.spawn(fn -> task_body())
+    Task.spawn(scope, fn -> task_body())
 end
 
 fn task_outlives_scope() -> String
-    concurrent
-        t = spawn_and_return()
+    concurrent scope
+        t = spawn_and_return(scope)
         Task.await(t)
     end
 end
@@ -90,15 +90,15 @@ fn task_each(_n: Int) -> String
     Cfg.tag
 end
 
-fn spawn_all_and_return() -> List<Task<String>>
+fn spawn_all_and_return(scope: Scope) -> List<Task<String>>
     with Cfg.tag = "handler-override"
-    Task.spawn_all([1], task_each, max_running: 2)
+    Task.spawn_all(scope, [1], task_each, max_running: 2)
 end
 
 fn task_all_outlives_scope() -> String
     results =
-        concurrent
-            ts = spawn_all_and_return()
+        concurrent scope
+            ts = spawn_all_and_return(scope)
             Task.await_all(ts)
         end
 
@@ -148,8 +148,8 @@ end
 fn joined_inside_scope() -> String
     with Cfg.tag = "handler-override"
 
-    concurrent
-        t = Task.spawn(fn -> Cfg.tag)
+    concurrent scope
+        t = Task.spawn(scope, fn -> Cfg.tag)
         Task.await(t)
     end
 end

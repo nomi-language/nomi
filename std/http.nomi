@@ -3683,10 +3683,10 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        concurrent
+        concurrent scope
             answers: Channel<Response> = Channel.buffered(1)
 
-            task = Task.spawn(fn ->
+            task = Task.spawn(scope, fn ->
                 _ = Sender.send(answers.sender, ToResponse.to_response(handler(request)))
             end)
 
@@ -5530,16 +5530,27 @@ end
 /// supervisor, as in a test; a program's server uses `serve` and a
 /// supervisor, whose `max_running` bounds the requests in flight.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit
-    concurrent
-        _ = Task.await_all(take_requests(listener, handler, []))
+    concurrent scope
+        _ = Task.await_all(take_requests(fn body -> Task.spawn(scope, body), listener, handler, []))
     end
 end
 
-fn take_requests(listener: Listener, handler: Handler, taken: List<Task<Unit>>) -> List<Task<Unit>>
+// Starts a task with spawn for each request listener takes, until it
+// shuts down, and answers their handles, for serve_here to await.
+fn take_requests(
+    spawn:    (() -> Unit) -> Task<Unit>,
+    listener: Listener,
+    handler:  Handler,
+    taken:    List<Task<Unit>>,
+) -> List<Task<Unit>>
     case http_host.next(listener.handle)
         Some(incoming) ->
-            task = Task.spawn(fn -> answer(listener, incoming, handler))
-            take_requests(listener, handler, [task, ..taken])
+            take_requests(
+                spawn,
+                listener,
+                handler,
+                [spawn(fn -> answer(listener, incoming, handler)), ..taken],
+            )
 
         None ->
             taken

@@ -235,11 +235,11 @@ pub fn stopped(limit_ms: Int) -> String
 end
 
 pub fn cancel_waiting() -> (String, String)
-    concurrent
-        returns = Task.spawn(fn -> wait_for_cancel(60000))
+    concurrent scope
+        returns = Task.spawn(scope, fn -> wait_for_cancel(60000))
         await_waiting()
         Task.cancel(returns)
-        stops = Task.spawn(fn -> wait_or_stop(60000))
+        stops = Task.spawn(scope, fn -> wait_or_stop(60000))
         await_waiting()
         Task.cancel(stops)
         (ending(Task.outcome(returns)), ending(Task.outcome(stops)))

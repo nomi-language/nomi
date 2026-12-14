@@ -40,8 +40,8 @@ fn slow_bounded() -> Int
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> slow_bounded())
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> slow_bounded())
     Task.outcome(t)
   end
 
@@ -80,8 +80,8 @@ fn outer() -> Int
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> outer())
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> outer())
     Task.outcome(t)
   end
   dbg outcome
@@ -151,9 +151,9 @@ fn tight() -> Int
 end
 
 fn main()
-  outcomes = concurrent
-    a = Task.spawn(fn -> roomy())
-    b = Task.spawn(fn -> tight())
+  outcomes = concurrent scope
+    a = Task.spawn(scope, fn -> roomy())
+    b = Task.spawn(scope, fn -> tight())
     (Task.outcome(a), Task.outcome(b))
   end
   dbg outcomes
@@ -227,9 +227,9 @@ fn main()
   begin
     with Config.context = Context.with_timeout(Config.context, Duration.milliseconds(50))
     io.print("entered")
-    concurrent
-      r1 = Task.spawn(fn -> Receiver.receive(ch.receiver))
-      r2 = Task.spawn(fn -> Receiver.receive(ch.receiver))
+    concurrent scope
+      r1 = Task.spawn(scope, fn -> Receiver.receive(ch.receiver))
+      r2 = Task.spawn(scope, fn -> Receiver.receive(ch.receiver))
       _v1 = Task.await(r1)
       _v2 = Task.await(r2)
     end
@@ -253,8 +253,8 @@ end
 fn bounded() -> Int
   with Run.context = Context.with_timeout(Run.context, Duration.milliseconds(50))
   io.print("entered")
-  n = concurrent
-    t = Task.spawn(fn -> slow())
+  n = concurrent scope
+    t = Task.spawn(scope, fn -> slow())
     Task.await(t)
   end
   io.print("unreachable")

@@ -1325,11 +1325,11 @@ end
 //! assert run_one(ok, Json.String("x")) is Err(.Discard(_))
 //
 pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
-    concurrent
+    concurrent scope
         done = Channel.buffered<Outcome<Result<Unit, Failure>>>(1)
-        task = Task.spawn(fn -> Handler.run(handler, args))
+        task = Task.spawn(scope, fn -> Handler.run(handler, args))
 
-        watcher = Task.spawn(fn ->
+        watcher = Task.spawn(scope, fn ->
             _ = Sender.send(done.sender, Task.outcome(task))
         end)
 
@@ -1781,9 +1781,9 @@ fn renewing(
     claimed: Claimed,
     body:    () -> Result<Unit, Failure>,
 ) -> Result<Unit, Failure>
-    concurrent
+    concurrent scope
         stop: Channel<Unit> = Channel.buffered(1)
-        renewer = Task.spawn(fn -> renew_until(worker, claimed, stop.receiver))
+        renewer = Task.spawn(scope, fn -> renew_until(worker, claimed, stop.receiver))
         answer = body()
         Sender.close(stop.sender)
         _ = Task.outcome(renewer)

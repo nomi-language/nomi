@@ -49,7 +49,7 @@
 // the actor's own task while the body runs is not the body's answer: it
 // unwinds the actor (TestTaskRunWhileOpen_TheCallersOwnCancellationPassesThrough).
 //
-// SupervisorSpawnWithEnd is how an actor from `Actor.start` learns that it
+// SupervisorSpawnWithEnd is how an actor a supervisor owns learns that it
 // will not run again. Its ended function runs in the task's own goroutine
 // once runWithRestarts has returned without canceling it: the body
 // completed, or it failed and the policy gave up. It never runs between
@@ -57,13 +57,17 @@
 // contained (TestSupervisorEnded_*). std::actors passes the actor's `shut`,
 // so the calls still queued answer `Stopped`.
 //
-// ScopeSpawn is `Owner.spawn` on a block's Scope, the value a `concurrent
-// scope` block hands its body (ScopeOf): the task starts in the block the
-// Scope names, by the start Task.spawn uses (spawnScopeTask), whatever
-// frame calls it. A block counts a task in (blockScope.enroll) only while
-// its context has not ended, under the lock its end's wait takes, so a
-// Scope kept past its block starts nothing and answers a task already
-// Canceled.
+// ScopeSpawn is `Task.spawn(scope, body)`, and `Owner.spawn` on a block's
+// Scope, the value a `concurrent scope` block hands its body (ScopeOf): the
+// task starts in the block the Scope names (spawnScopeTask), whatever frame
+// calls it, and TaskSpawnAll starts each of a batch the same way. No spawn
+// reads the calling frame's block. A block counts a task in
+// (blockScope.enroll) only while its context has not ended, under the lock
+// its end's wait takes, so a Scope kept past its block starts nothing and
+// answers a task already Canceled. ScopeServe is how std::actors' `Actor.new`
+// starts an actor on a block: a task whose inbox the block's normal end
+// closes, and which the end waits for before it cancels the rest
+// (ScopeFinish).
 //
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's
@@ -173,8 +177,8 @@
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,
 // and a `close_on_drain` hook (SenderCloseOnDrain), which a shutdown
 // signal's drain runs. Each counts itself on its channel while it can send
-// or close (taskRegistry.feed). A `close_at_block_end` request
-// (SenderCloseAtBlockEnd) counts nothing: its block's own frame closes the
+// or close (taskRegistry.feed). A block's request to close an inbox at
+// its end (ScopeServe) counts nothing: its block's own frame closes the
 // channel when the body returns, and a frame that waits cannot. Nor does a
 // TaskRunWhileOpen close hook, which a task's close fires. Every other outside event reaches a program
 // through a task in a call into Go: std's servers hand a request to a task

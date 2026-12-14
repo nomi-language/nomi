@@ -33,15 +33,12 @@ type taskFn struct {
 // append-only rule the spec tables carry does not apply here.
 //
 // `spawn`, `spawn_all` and std's internal `run_while_open` take a CALLBACK
-// and therefore set `callback`, which routes them to their own arms. What
-// `spawn` and `spawn_all` do NOT share is which callback shapes they
-// accept, and the reason is which thing carries the frame: `spawn`'s
-// callback BECOMES the task body, so it must be one this builder lowered;
-// `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a module
-// function's own name works. See taskSpawnAll.
+// and therefore set `callback`: the spawns lower on the owner arm
+// (ownerSpawn, ownerSpawnAll), and run_while_open on its own
+// (taskRunWhileOpen). taskCall lowers the rest.
 var taskFuncs = map[string]taskFn{
-	"spawn":          {args: 1, callback: true},
-	"spawn_all":      {args: 3, callback: true},
+	"spawn":          {args: 2, callback: true},
+	"spawn_all":      {args: 4, callback: true},
 	"run_while_open": {args: 2, callback: true},
 	"await":          {args: 1},
 	"outcome":        {args: 1},

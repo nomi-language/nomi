@@ -97,8 +97,8 @@ func TestTaskLifetime_AwaitIsFoundInEveryPosition(t *testing.T) {
   n
 end
 test "await"
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     USE
   end
   assert True

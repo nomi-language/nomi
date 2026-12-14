@@ -45,20 +45,20 @@ end
 
 fn main()
     f = fn -> 8
-    n = concurrent
-        a = Task.spawn(seven)
-        b = Task.spawn(f)
+    n = concurrent scope
+        a = Task.spawn(scope, seven)
+        b = Task.spawn(scope, f)
         Task.await(a) + Task.await(b)
     end
     io.inspect(n)
     h = Holder{sup: App.work}
     _ = Task.await_all([Supervisor.spawn(h.sup, job)])
     _ = Task.await_all([Supervisor.spawn(if n > 0 then App.work else h.sup, job)])
-    xs = concurrent
-        from_vector = Task.spawn_all(Vector[1, 2], double, max_running: 2)
-        from_set = Task.spawn_all(Set[3], double, max_running: 1)
-        from_range = Task.spawn_all(1..=2, double, max_running: 1)
-        from_iter = Task.spawn_all([4] |> Iter.map(fn x: Int -> x + 1), double, max_running: 1)
+    xs = concurrent scope
+        from_vector = Task.spawn_all(scope, Vector[1, 2], double, max_running: 2)
+        from_set = Task.spawn_all(scope, Set[3], double, max_running: 1)
+        from_range = Task.spawn_all(scope, 1..=2, double, max_running: 1)
+        from_iter = Task.spawn_all(scope, [4] |> Iter.map(fn x: Int -> x + 1), double, max_running: 1)
         [from_vector, from_set, from_range, from_iter] |> Iter.map(Task.await_all) |> Iter.to_list()
     end
     io.inspect(xs)

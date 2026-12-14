@@ -78,11 +78,9 @@
 // once-cycle check's summaries) keep each file's part with its analysis, so
 // a body edit reads only the edited files again. The boot-only and
 // once-cycle checks each rebuild their program graph once from the kept
-// summaries. The boot-only graph carries two facts about each function:
-// that it creates a supervisor, and that it starts a task in its caller's
-// block (structured concurrency's rule 1), so an edit that gives a
-// function either one, or takes it away, reports at its callers in every
-// file (CheckBootScope).
+// summaries. The boot-only graph carries whether each function creates a
+// supervisor, so an edit that gives a function that, or takes it away,
+// reports at its callers in every file (CheckBootScope).
 //
 // # Anonymous struct fields
 //
@@ -1201,8 +1199,8 @@
 // every other file's interface; opening a leaf reads its own closure.
 //
 // A process-wide cache of an answer computed from one analysis object (a
-// std file's declarations, a std function's file, boot depth or need of
-// its caller's block, a declaration's variances, the std function each declaration a program
+// std file's declarations, a std function's file or boot depth, a
+// declaration's variances, the std function each declaration a program
 // asks of is) is an ownedCache (owned_cache.go): it holds its
 // key weakly and drops the entry once the key is collected, and a value
 // that would reach its key holds it weakly too. So a process that checks

@@ -66,8 +66,8 @@ fn through_callback() -> List<Int>
 end
 
 fn through_task() -> String
-    outcome = concurrent
-        t = Task.spawn(fn -> planted_compile_panic_target(1))
+    outcome = concurrent scope
+        t = Task.spawn(scope, fn -> planted_compile_panic_target(1))
         Task.outcome(t)
     end
     case outcome

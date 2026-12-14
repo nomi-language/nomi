@@ -306,7 +306,7 @@ func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{`fn main()
     _ = Iter.map([1, 2], fn x ->
-        concurrent
+        concurrent scope
             if x > 1 then continue
         end
         x
@@ -314,7 +314,7 @@ func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
 end
 `, "'continue' cannot leave a `concurrent` block: the block runs as an activation of its own, so no iteration around it sees the signal"},
 		{`fn stop(x: Int) -> Int
-    concurrent
+    concurrent scope
         if x > 1 then break
     end
     x

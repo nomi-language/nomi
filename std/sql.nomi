@@ -1016,8 +1016,8 @@ end
 ///
 /// ```nomi
 /// fn purge(path: String) -> Result<Int, sql.Error>
-///     concurrent
-///         conn = try sqlite.open(path)
+///     concurrent scope
+///         conn = try sqlite.open(scope, path)
 ///         defer sql.close_quietly(conn)
 ///
 ///         count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")

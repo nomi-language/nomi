@@ -158,8 +158,9 @@ end
 
 test "Task.spawn_all"
     tasks =
-        concurrent
-            hide(Iter.repeat(1)) |> Task.spawn_all(&(&1 * 2), max_running: 2) |> Task.await_all()
+        concurrent scope
+            Task.spawn_all(scope, hide(Iter.repeat(1)), &(&1 * 2), max_running: 2)
+            |> Task.await_all()
         end
 
     assert tasks == []

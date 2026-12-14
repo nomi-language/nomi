@@ -174,9 +174,9 @@ test "a std marker value"
 end
 
 test "Task.spawn_all over a List"
-  results = concurrent
+  results = concurrent scope
     [1, 2, 3]
-    |> Task.spawn_all(fn n: Int -> n * 2, max_running: 2)
+    |> then &Task.spawn_all(scope, &1, fn n: Int -> n * 2, max_running: 2)
     |> Task.await_all()
   end
   assert results == [2, 4, 6]

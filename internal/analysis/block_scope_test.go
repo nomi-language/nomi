@@ -19,7 +19,7 @@ var blockForms = []struct {
 	{"case arm", "case flag\nTrue ->\nBODY\nFalse -> Unit\nend"},
 	{"bare block", "begin\nBODY\nend"},
 	{"nested block", "begin\nbegin\nBODY\nend\nend"},
-	{"concurrent", "concurrent\nBODY\nend"},
+	{"concurrent", "concurrent _scope\nBODY\nend"},
 	{"lambda body", "f = fn ->\nBODY\nend\nf()"},
 	{"block value", "v = begin\nBODY\nend\n_ = v"},
 }

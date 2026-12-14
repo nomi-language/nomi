@@ -21,11 +21,10 @@ import (
 //   - the conformance demands each module's bodies add to its declarations'
 //     (its ImplManifest), which a program's missing-impl and whole-file
 //     import checks fold (StdBase);
-//   - each boot-only std function's first boot-only call, and each std
-//     function that starts a task in its caller's block, which the
+//   - each boot-only std function's first boot-only call, which the
 //     boot-only check follows into std (CheckBootScope). std's functions
-//     call only std's, so which of them are boot-only, and why, and which
-//     start a task in their caller's block, is the same in every program.
+//     call only std's, so which of them are boot-only, and why, is the
+//     same in every program.
 //
 // Positions name a module by its name; the files a module's positions name
 // are mapped to and from a portable name by the caller (std.ImageName).
@@ -36,15 +35,6 @@ type StdFacts struct {
 	manifests map[string][]factRecording
 	// boot holds the boot-only functions' first boot-only calls.
 	boot []stdBootWhy
-	// block holds the functions that start a task in their caller's
-	// block.
-	block []stdFn
-}
-
-// stdFn is the std function declared at fn in module.
-type stdFn struct {
-	module string
-	fn     Pos
 }
 
 // factRecording is one recording a module's bodies add to its manifest.
@@ -131,9 +121,6 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 		}
 		f.boot = append(f.boot, w)
 	}
-	for fd := range g.block {
-		f.block = append(f.block, stdFn{module: moduleOf[fileOf[fd]], fn: Pos{Line: fd.Line, Col: fd.Col}})
-	}
 	before := func(am, bm string, a, b Pos) bool {
 		if am != bm {
 			return am < bm
@@ -145,9 +132,6 @@ func ComputeStdFacts(full, decls map[string]*FileAnalysis, errs map[string][]Typ
 	}
 	sort.Slice(f.boot, func(i, j int) bool {
 		return before(f.boot[i].module, f.boot[j].module, f.boot[i].fn, f.boot[j].fn)
-	})
-	sort.Slice(f.block, func(i, j int) bool {
-		return before(f.block[i].module, f.block[j].module, f.block[i].fn, f.block[j].fn)
 	})
 	return f, nil
 }
@@ -202,17 +186,6 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 		}
 		whys[fd] = why
 	}
-	var blocks []*ast.FuncDef
-	for _, b := range f.block {
-		if !installing[b.module] {
-			continue
-		}
-		_, fd, _ := defOf(b.module, b.fn)
-		if fd == nil {
-			return fmt.Errorf("std/%s has no function at %d:%d", b.module, b.fn.Line, b.fn.Col)
-		}
-		blocks = append(blocks, fd)
-	}
 	for name := range f.manifests {
 		if installing[name] && (files[name] == nil || files[name].keptDecls() == nil) {
 			return fmt.Errorf("std/%s was not built from its interface", name)
@@ -245,9 +218,6 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 	for fd, why := range whys {
 		stdBootWhys.Store(fd, why)
 	}
-	for _, fd := range blocks {
-		stdBlockFns.Store(fd, true)
-	}
 	return nil
 }
 
@@ -255,25 +225,17 @@ func (f *StdFacts) InstallModules(files map[string]*FileAnalysis, modules []stri
 // its declaration, from the facts of the modules installed.
 var stdBootWhys sync.Map // *ast.FuncDef -> BootCallFact[*ast.FuncDef]
 
-// stdBlockFns holds each std function that starts a task in its caller's
-// block, by its declaration, from the facts of the modules installed.
-var stdBlockFns sync.Map // *ast.FuncDef -> bool
-
 // stdFactsBootCalls is fd's calls in std's boot graph when f, its file,
 // takes its boot facts from the stdlib's facts (InstallModules): its first
-// boot-only call, or none, and a spawn standing for its calls outside its
-// blocks when it starts a task in its caller's block, or none.
-func stdFactsBootCalls(f *FileAnalysis, fd *ast.FuncDef) (calls, outside []BootCallFact[*ast.FuncDef], ok bool) {
+// boot-only call, or none.
+func stdFactsBootCalls(f *FileAnalysis, fd *ast.FuncDef) (calls []BootCallFact[*ast.FuncDef], ok bool) {
 	if !f.bootFromFacts {
-		return nil, nil, false
+		return nil, false
 	}
 	if why, ok := stdBootWhys.Load(fd); ok {
 		calls = []BootCallFact[*ast.FuncDef]{why.(BootCallFact[*ast.FuncDef])}
 	}
-	if _, ok := stdBlockFns.Load(fd); ok {
-		outside = []BootCallFact[*ast.FuncDef]{{Spawn: true, Target: BootTarget[*ast.FuncDef]{Display: "Task.spawn"}}}
-	}
-	return calls, outside, true
+	return calls, true
 }
 
 // sameRecordings reports whether a and b hold the same recordings, a
@@ -307,7 +269,7 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // stdFactsVersion versions Encode's layout.
-const stdFactsVersion = 7
+const stdFactsVersion = 8
 
 // Encode writes f, naming each file a position names by fileName.
 func (f *StdFacts) Encode(fileName func(string) string) []byte {
@@ -385,11 +347,6 @@ func (f *StdFacts) Encode(fileName func(string) string) []byte {
 		e.String(w.owning)
 		e.String(w.calleeName)
 	}
-	e.Uint(uint64(len(f.block)))
-	for _, b := range f.block {
-		e.String(b.module)
-		pos(b.fn)
-	}
 	return e.Bytes()
 }
 
@@ -452,9 +409,6 @@ func DecodeStdFacts(data []byte, filePath func(string) string) (*StdFacts, error
 			w := stdBootWhy{module: d.String(), fn: pos(), call: pos(), calleeModule: d.String(), callee: pos()}
 			w.owning, w.calleeName = d.String(), d.String()
 			f.boot = append(f.boot, w)
-		}
-		for n := d.Uint(); n > 0; n-- {
-			f.block = append(f.block, stdFn{module: d.String(), fn: pos()})
 		}
 		ok = d.Done()
 	})

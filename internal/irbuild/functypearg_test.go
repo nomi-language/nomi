@@ -115,8 +115,8 @@ end
     std::tasks.Task
 end
 fn main()
-    g = concurrent
-        t = Task.spawn(fn -> fn n: Int -> n + 9)
+    g = concurrent scope
+        t = Task.spawn(scope, fn -> fn n: Int -> n + 9)
         Task.await(t)
     end
     io.print("${g(1)}")

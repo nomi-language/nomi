@@ -63,8 +63,8 @@ end
 		{"a task forces it", "\n  std::tasks.Task", plainBoot, `once seen: String = App.label
 
 fn main()
-  got = concurrent
-    t = Task.spawn(fn ->
+  got = concurrent scope
+    t = Task.spawn(scope, fn ->
       with App.label = "task"
       seen
     end)

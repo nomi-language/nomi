@@ -254,8 +254,8 @@ pub fn with_smtp_server<T>(
     server = SmtpServer{config:, state:}
     rules = Rules{tls: server_tls, credentials:, state:}
 
-    concurrent
-        serving = Task.spawn(fn -> accept_each(listener, rules))
+    concurrent scope
+        serving = Task.spawn(scope, fn -> accept_each(listener, rules))
         result = body(server)
         Listener.close(listener)
         Task.await(serving)

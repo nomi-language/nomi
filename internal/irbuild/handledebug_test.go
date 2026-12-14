@@ -38,8 +38,8 @@ fn main()
     io.print(show(arm))
     io.print(Debug.inspect([ch.sender]))
     io.print(Debug.inspect(Some(ch)))
-    texts = concurrent
-        task = Task.spawn(fn -> 1)
+    texts = concurrent scope
+        task = Task.spawn(scope, fn -> 1)
         shown = [Task.inspect(task), Debug.inspect(task), show(task), Debug.inspect([task])]
         _ = Task.await(task)
         shown

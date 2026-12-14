@@ -26,11 +26,8 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 	if fa.Field == nil || namedArgNode(t.Args) == nil {
 		return false
 	}
-	switch arm, id := bl.g.intrinsicArm(t); arm {
-	case armTask:
-		// Task.spawn_all places its own arguments (taskSpawnAll).
-		return id.Name != "spawn_all"
-	case armChannel, armOwner, armReader:
+	switch arm, _ := bl.g.intrinsicArm(t); arm {
+	case armTask, armChannel, armOwner, armReader:
 		return true
 	}
 	ti, isType := fa.Object.(*ast.TypeIdent)

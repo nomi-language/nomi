@@ -198,7 +198,7 @@ func TestEnterScope_ACanceledTaskUnderALiveDeadlineIsNotTheDeadline(t *testing.T
 	block := EnterScope(fr)
 	err := recoverFault(func() {
 		defer ScopeExit(block, Site{})
-		h := TaskSpawn[Unit](block, Site{}, func(tf *Frame) Unit {
+		h := taskSpawn[Unit](block, Site{}, func(tf *Frame) Unit {
 			<-tf.Context().Done()
 			CancelIfDone(tf)
 			return Unit{}

@@ -44,8 +44,8 @@ fn bounded() -> Context
 end
 
 fn in_task(body: () -> String) -> String
-    concurrent
-        Task.await(Task.spawn(body))
+    concurrent scope
+        Task.await(Task.spawn(scope, body))
     end
 end
 `

@@ -128,7 +128,7 @@ func TestTaskRunWhileOpen_TheCallersOwnCancellationPassesThrough(t *testing.T) {
 	ch := ChannelUnbuffered[Unit]()
 	started := make(chan struct{})
 	var cleaned, answered atomic.Bool
-	h := TaskSpawn(block, Site{}, func(task *Frame) Unit {
+	h := taskSpawn(block, Site{}, func(task *Frame) Unit {
 		TaskRunWhileOpen(task, Site{}, ch.Receiver, func(body *Frame) Unit {
 			defer cleaned.Store(true)
 			close(started)

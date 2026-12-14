@@ -53,7 +53,7 @@ func TestConcurrent_SpawnAndAwaitCarryTheValue(t *testing.T) {
 	fr, exit := scopeFixture(t)
 	defer exit()
 
-	h := TaskSpawn(fr, Site{}, func(*Frame) int64 { return 42 })
+	h := taskSpawn(fr, Site{}, func(*Frame) int64 { return 42 })
 	if got := TaskAwait(fr, Site{}, h); got != 42 {
 		t.Fatalf("await returned %d, want 42", got)
 	}
@@ -73,8 +73,8 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 	fr, exit := scopeFixture(t)
 	defer exit()
 
-	bad := TaskSpawn(fr, Site{}, func(*Frame) int64 { panic("deliberate") })
-	good := TaskSpawn(fr, Site{}, func(*Frame) int64 { return 7 })
+	bad := taskSpawn(fr, Site{}, func(*Frame) int64 { panic("deliberate") })
+	good := taskSpawn(fr, Site{}, func(*Frame) int64 { return 7 })
 
 	o := TaskOutcomeOf(fr, Site{}, bad)
 	if o.Tag != TagFailed {
@@ -109,7 +109,7 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	t.Run("outcome reports it as a value", func(t *testing.T) {
 		fr, exit := scopeFixture(t)
 		defer exit()
-		h := TaskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
+		h := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
 		o := TaskOutcomeOf(fr, Site{}, h)
 		if o.Tag != TagFailed || o.Failed.Tag != TagErrored {
 			t.Fatalf("outcome is %+v, want Failed(Errored(...))", o)
@@ -124,7 +124,7 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 	t.Run("await inherits it out of band", func(t *testing.T) {
 		fr, exit := scopeFixture(t)
 		defer exit()
-		h := TaskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
+		h := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
 		err := recoverFault(func() { TaskAwait(fr, Site{}, h) })
 		if err == nil {
 			t.Fatal("awaiting a failed task returned normally; the failure channel is out of band and must fail the awaiter")
@@ -149,7 +149,7 @@ func TestConcurrent_CanceledSleepUnwindsAndReportsCanceled(t *testing.T) {
 
 	var ran bool
 	var mu sync.Mutex
-	h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+	h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 		TimerSleep(inner, Duration(time.Hour))
 		mu.Lock()
 		ran = true
@@ -180,7 +180,7 @@ func TestConcurrent_CanceledSleepUnwindsAndReportsCanceled(t *testing.T) {
 //   - It took no real time. A wait with no cancel would sit out the hour.
 func TestConcurrent_ScopeExitCancelsAndWaitsForUnawaitedTasks(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+	h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 		TimerSleep(inner, Duration(time.Hour))
 		return 1
 	})
@@ -216,11 +216,11 @@ func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
 	t.Run("a failure short-circuits", func(t *testing.T) {
 		fr := EnterScope(NewFrame(context.Background()))
 		defer ScopeExit(fr, Site{})
-		slow := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+		slow := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 			TimerSleep(inner, Duration(time.Hour))
 			return 1
 		})
-		quick := TaskSpawn(fr, Site{}, func(*Frame) int64 { Trap("boom"); return 0 })
+		quick := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap("boom"); return 0 })
 		batch := listFromSlice([]Task[int64]{slow, quick})
 
 		start := time.Now()
@@ -245,7 +245,7 @@ func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
 		var hs []Task[int64]
 		for i := int64(0); i < 3; i++ {
 			n := i
-			hs = append(hs, TaskSpawn(fr, Site{}, func(*Frame) int64 { return n * 10 }))
+			hs = append(hs, taskSpawn(fr, Site{}, func(*Frame) int64 { return n * 10 }))
 		}
 		got := listToSlice(TaskAwaitAll(fr, Site{}, listFromSlice(hs)))
 		if len(got) != 3 {
@@ -294,7 +294,7 @@ func TestConcurrent_ATaskOutlivesNeitherItsScopeNorItsSiblings(t *testing.T) {
 	var mu sync.Mutex
 	done := 0
 	for range n {
-		TaskSpawn(fr, Site{}, func(*Frame) Unit {
+		taskSpawn(fr, Site{}, func(*Frame) Unit {
 			mu.Lock()
 			done++
 			mu.Unlock()
@@ -350,7 +350,7 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 		ch := ChannelUnbuffered[int64]()
 		var reached bool
 		var mu sync.Mutex
-		h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+		h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 			v := ReceiverReceive(inner, Site{}, ch.Receiver)
 			mu.Lock()
 			reached = true
@@ -381,7 +381,7 @@ func TestConcurrent_ABlockedChannelOperationObservesCancellation(t *testing.T) {
 		}
 		var reached bool
 		var mu sync.Mutex
-		h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+		h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 			SenderSend(inner, Site{}, ch.Sender, 2)
 			mu.Lock()
 			reached = true

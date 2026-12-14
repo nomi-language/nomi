@@ -39,8 +39,8 @@ end
 
 fn main()
     started = Channel.buffered<Int>(1)
-    outcome = concurrent
-        t = Task.spawn(fn ->
+    outcome = concurrent scope
+        t = Task.spawn(scope, fn ->
             defer note("cleanup ran")
             _ = Sender.send(started.sender, 1)
             n = ` + body + `
@@ -207,8 +207,8 @@ fn bounded() -> Int
 end
 
 fn main()
-    outcome = concurrent
-        t = Task.spawn(fn -> bounded())
+    outcome = concurrent scope
+        t = Task.spawn(scope, fn -> bounded())
         Task.outcome(t)
     end
     dbg outcome

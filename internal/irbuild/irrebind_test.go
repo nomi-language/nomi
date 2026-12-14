@@ -77,10 +77,10 @@ func TestIRRebind_ASpawnedTaskReadsTheValueAtItsCreation(t *testing.T) {
 end
 
 fn main()
-  r = concurrent
+  r = concurrent scope
     ch: Channel<Int> = Channel.unbuffered()
     x = 1
-    t = Task.spawn(fn ->
+    t = Task.spawn(scope, fn ->
       _ = Receiver.receive(ch.receiver)
       x
     end)

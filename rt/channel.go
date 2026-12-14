@@ -414,28 +414,6 @@ func (c *channel) shutLocked() {
 	c.closeHooks = nil
 }
 
-// SenderCloseAtBlockEnd is `Sender.close_at_block_end(sender)`, called from
-// a task: when the body of the `concurrent` block the task belongs to
-// returns, the block closes the channel and waits for the task before it
-// cancels the rest (ScopeFinish). A task that reads the channel until it
-// closes, std's actor started with `Actor.new`, then handles what is queued
-// and ends. A block that unwinds closes nothing and cancels the task.
-//
-// No feed is counted on the channel, as SenderCloseOnDrain counts one: the
-// close comes from the block's own frame, a task of the program, so a
-// program whose every task waits, that frame among them, is deadlocked.
-func SenderCloseAtBlockEnd[T any](fr *Frame, s Sender[T]) Unit {
-	t := fr.concurrentTask
-	if t == nil || t.scope == nil {
-		// Not reachable from std: only the task `Actor.new` spawns calls
-		// it. A Trap rather than a nil dereference, so a caller defect names
-		// itself.
-		Trap("Sender.close_at_block_end: not called from a concurrent block's task")
-	}
-	t.scope.registerAtEnd(atBlockEnd{task: t, ch: s.c})
-	return Unit{}
-}
-
 // SenderCloseOnDrain is `Sender.close_on_drain(sender)`: the channel closes
 // when the program starts draining its supervisors (OnDrain), so a task that
 // reads it until it closes finishes what is queued and ends, and the drain

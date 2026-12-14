@@ -39,9 +39,9 @@ test "loops inside the standard library"
 end
 
 test "tasks spin"
-    total = concurrent
-        a = Task.spawn(fn -> spin(0))
-        b = Task.spawn(fn -> spin(1))
+    total = concurrent scope
+        a = Task.spawn(scope, fn -> spin(0))
+        b = Task.spawn(scope, fn -> spin(1))
         Task.await(a) + Task.await(b)
     end
     assert total == 0

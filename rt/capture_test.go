@@ -66,7 +66,7 @@ func TestCapture_TaskFramesInheritIt(t *testing.T) {
 	root := NewFrame(context.Background())
 	inner, c := EnterCapture(root, "")
 	scope := EnterScope(inner)
-	h := TaskSpawn(scope, Site{}, func(fr *Frame) Unit {
+	h := taskSpawn(scope, Site{}, func(fr *Frame) Unit {
 		CaptureWrite(fr, "task")
 		return Unit{}
 	})

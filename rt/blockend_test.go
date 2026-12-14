@@ -6,29 +6,28 @@ import (
 	"time"
 )
 
-// A block's normal end (ScopeFinish) lets a task that asked with
-// SenderCloseAtBlockEnd finish, as std's `Actor.new` relies on, and fails
-// with the first task failure no code observed. A block that unwinds
-// (ScopeExit alone) does neither.
+// A block's normal end (ScopeFinish) lets a task ScopeServe started
+// finish, as std::actors' `Actor.new` relies on, and fails with the
+// first task failure no code observed. A block that unwinds (ScopeExit
+// alone) does neither.
 
-// reader spawns a task in fr's block that asks the block's end to close
-// ch, then counts what it receives on ch until ch closes. It returns once
-// the task has asked, as `Actor.new` does, and the task's handle and its
-// count, which the task writes before it settles.
-func reader(fr *Frame, ch Channel[int64], after func()) (Task[Unit], *int) {
-	ready := ChannelBuffered[Unit](1)
+// reader starts a task in fr's block with ScopeServe, whose inbox is ch,
+// that counts what it receives on ch until ch closes. It returns the
+// task's handle, found through the block's request, and its count, which
+// the task writes before it settles.
+func reader(fr *Frame, ch Channel[int64], after func()) (*taskEnd, *int) {
 	got := new(int)
-	h := TaskSpawn(fr, Site{}, func(task *Frame) Unit {
-		SenderCloseAtBlockEnd(task, ch.Sender)
-		SenderSend(task, Site{}, ready.Sender, Unit{})
+	if !ScopeServe(fr, Site{}, ScopeOf(fr), ch.Sender, func(task *Frame) Unit {
 		for ReceiverReceive(task, Site{}, ch.Receiver).Tag == TagSome {
 			*got++
 		}
 		after()
 		return Unit{}
-	})
-	ReceiverReceive(fr, Site{}, ready.Receiver)
-	return h, got
+	}) {
+		panic("ScopeServe refused a block that has not ended")
+	}
+	ends := fr.scope.atEndFrom(0)
+	return ends[len(ends)-1].task, got
 }
 
 // TestScopeFinish_DrainsARegisteredTaskBeforeTheCancel: three messages
@@ -46,8 +45,8 @@ func TestScopeFinish_DrainsARegisteredTaskBeforeTheCancel(t *testing.T) {
 	if *got != 3 {
 		t.Errorf("the task handled %d of 3 queued messages", *got)
 	}
-	if h.t.tag != TagCompleted {
-		t.Errorf("the task settled as tag %d, want TagCompleted (%d)", h.t.tag, TagCompleted)
+	if h.tag != TagCompleted {
+		t.Errorf("the task settled as tag %d, want TagCompleted (%d)", h.tag, TagCompleted)
 	}
 }
 
@@ -58,8 +57,8 @@ func TestScopeExit_DoesNotDrainWhileUnwinding(t *testing.T) {
 	ch := ChannelBuffered[int64](8)
 	h, _ := reader(fr, ch, func() {})
 	ScopeExit(fr, Site{})
-	if h.t.tag != TagCanceled {
-		t.Errorf("the task settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
+	if h.tag != TagCanceled {
+		t.Errorf("the task settled as tag %d, want TagCanceled (%d)", h.tag, TagCanceled)
 	}
 	if SenderSend(fr, Site{}, ch.Sender, 1).Tag != TagOk {
 		t.Error("the unwinding block closed the task's channel")
@@ -102,8 +101,8 @@ func settle[T any](h Task[T]) {
 // not the later one.
 func TestScopeFinish_RaisesTheFirstUnobservedTrap(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	settle(TaskSpawn(fr, Site{}, func(*Frame) Unit { Trap("first"); return Unit{} }))
-	settle(TaskSpawn(fr, Site{}, func(*Frame) Unit { Trap("second"); return Unit{} }))
+	settle(taskSpawn(fr, Site{}, func(*Frame) Unit { Trap("first"); return Unit{} }))
+	settle(taskSpawn(fr, Site{}, func(*Frame) Unit { Trap("second"); return Unit{} }))
 	err := recoverFault(func() { ScopeFinish(fr, Site{}) })
 	ScopeExit(fr, Site{})
 	if err == nil || err.Msg != "first" || !err.Awaited {
@@ -116,7 +115,7 @@ func TestScopeFinish_RaisesTheFirstUnobservedTrap(t *testing.T) {
 // alone meets on an unwind.
 func TestScopeFinish_ATrapReadByOutcomeIsObserved(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	h := TaskSpawn(fr, Site{}, func(*Frame) Unit { Trap("read"); return Unit{} })
+	h := taskSpawn(fr, Site{}, func(*Frame) Unit { Trap("read"); return Unit{} })
 	if o := TaskOutcomeOf(fr, Site{}, h); o.Tag != TagFailed {
 		t.Fatalf("the trapping task's outcome is tag %d, want TagFailed", o.Tag)
 	}
@@ -126,7 +125,7 @@ func TestScopeFinish_ATrapReadByOutcomeIsObserved(t *testing.T) {
 	ScopeExit(fr, Site{})
 
 	unwound := EnterScope(NewFrame(context.Background()))
-	settle(TaskSpawn(unwound, Site{}, func(*Frame) Unit { Trap("unwound"); return Unit{} }))
+	settle(taskSpawn(unwound, Site{}, func(*Frame) Unit { Trap("unwound"); return Unit{} }))
 	if err := recoverFault(func() { ScopeExit(unwound, Site{}) }); err != nil {
 		t.Errorf("ScopeExit alone raised %q", err.Msg)
 	}
@@ -136,13 +135,13 @@ func TestScopeFinish_ATrapReadByOutcomeIsObserved(t *testing.T) {
 // and one its body canceled, fail nothing.
 func TestScopeFinish_ACanceledTaskIsSilent(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	canceled := TaskSpawn(fr, Site{}, func(inner *Frame) Unit {
+	canceled := taskSpawn(fr, Site{}, func(inner *Frame) Unit {
 		TimerSleep(inner, Duration(time.Hour))
 		return Unit{}
 	})
 	TaskCancel(canceled)
 	settle(canceled)
-	running := TaskSpawn(fr, Site{}, func(inner *Frame) Unit {
+	running := taskSpawn(fr, Site{}, func(inner *Frame) Unit {
 		TimerSleep(inner, Duration(time.Hour))
 		return Unit{}
 	})
@@ -155,14 +154,22 @@ func TestScopeFinish_ACanceledTaskIsSilent(t *testing.T) {
 	}
 }
 
-// TestSenderCloseAtBlockEnd_OutsideABlockTaskIsAFault: a call from a frame
-// that is no block's task names the defect.
-func TestSenderCloseAtBlockEnd_OutsideABlockTaskIsAFault(t *testing.T) {
-	fr := EnterScope(NewFrame(context.Background()))
-	defer ScopeExit(fr, Site{})
+// TestScopeServe_OnAnEndedBlockStartsNothing: a block whose context has
+// ended starts no task and registers no request.
+func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
+	main := NewFrame(context.Background())
+	block := EnterScope(main)
+	kept := ScopeOf(block)
+	ScopeExit(block, Site{})
 	ch := ChannelBuffered[int64](1)
-	err := recoverFault(func() { SenderCloseAtBlockEnd(fr, ch.Sender) })
-	if err == nil || err.Msg != "Sender.close_at_block_end: not called from a concurrent block's task" {
-		t.Errorf("the call from a block's own body answered %v", err)
+	ran := false
+	if ScopeServe(main, Site{}, kept, ch.Sender, func(*Frame) Unit {
+		ran = true
+		return Unit{}
+	}) {
+		t.Error("ScopeServe started a task on a block that had ended")
+	}
+	if ran || len(kept.s.atEndFrom(0)) != 0 {
+		t.Errorf("ran %v, %d requests registered", ran, len(kept.s.atEndFrom(0)))
 	}
 }

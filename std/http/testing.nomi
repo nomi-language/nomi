@@ -160,8 +160,8 @@ pub fn chunks(response: Response) -> List<Bytes>
         .Produce(produce) ->
             sink: Channel<Bytes> = Channel.buffered(1)
 
-            concurrent
-                writing = Task.spawn(fn ->
+            concurrent scope
+                writing = Task.spawn(scope, fn ->
                     w = Writer.from_fn(close: fn ->
                         Sender.close(sink.sender)
                         Ok(Unit)
@@ -307,8 +307,8 @@ pub fn with_server<T>(
     scheme = if tls then "https" else "http"
     url = must Url.parse("${scheme}://${Listener.address(listener)}")
 
-    concurrent
-        serving = Task.spawn(fn -> http.serve_here(listener, handler))
+    concurrent scope
+        serving = Task.spawn(scope, fn -> http.serve_here(listener, handler))
         result = body(TestServer{url:, client:, certificate: info, listener:})
         Listener.shutdown(listener)
         Task.await(serving)
@@ -385,8 +385,8 @@ pub fn open_websocket<T>(
 
     protocol = Headers.get(response.headers, "Sec-WebSocket-Protocol")
 
-    concurrent
-        serving = Task.spawn(fn ->
+    concurrent scope
+        serving = Task.spawn(scope, fn ->
             on_connection(server)
             Connection.close(server)
         end)

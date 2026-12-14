@@ -658,7 +658,7 @@ func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			// The block path.
 			blockFr := EnterScope(NewFrame(context.Background()))
-			h := TaskSpawn(blockFr, Site{}, c.body)
+			h := taskSpawn(blockFr, Site{}, c.body)
 			ScopeExit(blockFr, Site{})
 			blockOutcome := h.t.tag
 			blockFail := h.t.fail

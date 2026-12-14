@@ -31,8 +31,8 @@ func TestAwaitCanceledTask_PropagatesTheCancellation(t *testing.T) {
 end
 
 fn main()
-  concurrent
-    t = Task.spawn(fn ->
+  concurrent scope
+    t = Task.spawn(scope, fn ->
       timer.sleep(Duration.seconds(5))
       1
     end)
@@ -52,8 +52,8 @@ end
 
 fn main()
   with Run.context = Context.with_timeout(Run.context, Duration.seconds(30))
-  xs = concurrent
-    a = Task.spawn(fn ->
+  xs = concurrent scope
+    a = Task.spawn(scope, fn ->
       timer.sleep(Duration.seconds(5))
       1
     end)
@@ -77,8 +77,8 @@ end
 end
 
 fn inner() -> Int
-  concurrent
-    t = Task.spawn(fn ->
+  concurrent scope
+    t = Task.spawn(scope, fn ->
       timer.sleep(Duration.seconds(5))
       1
     end)
@@ -88,8 +88,8 @@ fn inner() -> Int
 end
 
 fn main()
-  outcome = concurrent
-    o = Task.spawn(fn -> inner())
+  outcome = concurrent scope
+    o = Task.spawn(scope, fn -> inner())
     Task.outcome(o)
   end
   dbg outcome

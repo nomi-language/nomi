@@ -49,14 +49,14 @@ end`, "Int"},
   _ = result
 end`, "Int"},
 		{"concurrent value", `fn main()
-    result = concurrent
+    result = concurrent _scope
         return 7
     end
     _ = result
 end`, "Int"},
 		{"nested concurrent", `fn main()
   f = fn ->
-      _ = concurrent
+      _ = concurrent _scope
           return "inner"
       end
       return 9
@@ -160,7 +160,7 @@ end`,
     _ = f(False)
 end`,
 		`fn main()
-    _ = concurrent
+    _ = concurrent scope
         (if True then return "bad")
         7
     end

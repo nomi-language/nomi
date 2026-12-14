@@ -177,7 +177,7 @@ func nullary(name string, args []any) (*functionValue, error) {
 // concurrentHost runs a block's body inside a new scope and exits the scope
 // on every path: it cancels what is still running and waits for it. When
 // the body returns a value, and only then, the scope first lets the tasks
-// that asked with `Sender.close_at_block_end` finish (rt.ScopeFinish); a
+// `Scope.start_serving?` started finish (rt.ScopeFinish); a
 // body that failed, or a cancellation unwinding through it, skips that. A
 // block that binds a name (`concurrent scope`) lowers to a body of one
 // parameter, which takes the block's rt.Scope.
@@ -206,33 +206,18 @@ func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	return m.settled(v, err)
 }
 
+// taskSpawnHost is `Task.spawn(scope, body)`: body runs as a task of the
+// block the scope names (rt.ScopeSpawn), and on a block that has ended the
+// task is already canceled. `Owner.spawn` for a Scope is this call.
 func taskSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	f, err := nullary("Task.spawn", args)
-	if err != nil {
-		return nil, err
-	}
-	var h rt.Task[any]
-	if err := rtFault(func() {
-		h = rt.TaskSpawn(m.hostFrame, siteOf(nil, pos), func(fr *rt.Frame) any { return m.runTask(f, fr, pos) })
-	}); err != nil {
-		return nil, err
-	}
-	return &taskValue{t: h}, nil
-}
-
-// scopeStartHost is std/tasks' `Scope.start(scope, body)`, `Owner.spawn` for
-// a block's Scope: body runs as a task of the block the scope names
-// (rt.ScopeSpawn), and on a block that has ended the task is already
-// canceled.
-func scopeStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if len(args) != 2 {
-		return nil, fmt.Errorf("vm: Scope.start: expected two operands, got %d", len(args))
+		return nil, fmt.Errorf("vm: Task.spawn: expected two operands, got %d", len(args))
 	}
 	sc, ok := args[0].(rt.Scope)
 	if !ok {
-		return nil, fmt.Errorf("vm: Scope.start: the first operand is %T, not a Scope", args[0])
+		return nil, fmt.Errorf("vm: Task.spawn: the first operand is %T, not a Scope", args[0])
 	}
-	f, err := nullary("Scope.start", args[1:])
+	f, err := nullary("Task.spawn", args[1:])
 	if err != nil {
 		return nil, err
 	}
@@ -243,6 +228,39 @@ func scopeStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		return nil, err
 	}
 	return &taskValue{t: h}, nil
+}
+
+// scopeStartServingHost is std's internal `Scope.start_serving?(scope,
+// inbox, body)`, under std::actors' `Actor.new`: body runs as a task of
+// the block the scope names, and the block's normal end closes inbox and
+// waits for it (rt.ScopeServe). It answers False, starting nothing, on a
+// block that has ended.
+func scopeStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	if len(args) != 3 {
+		return nil, fmt.Errorf("vm: Scope.start_serving?: expected three operands, got %d", len(args))
+	}
+	sc, ok := args[0].(rt.Scope)
+	if !ok {
+		return nil, fmt.Errorf("vm: Scope.start_serving?: the first operand is %T, not a Scope", args[0])
+	}
+	inbox, ok := args[1].(*senderValue)
+	if !ok {
+		return nil, fmt.Errorf("vm: Scope.start_serving?: the second operand is %T, not a Sender", args[1])
+	}
+	f, err := nullary("Scope.start_serving?", args[2:])
+	if err != nil {
+		return nil, err
+	}
+	var started bool
+	if err := rtFault(func() {
+		started = rt.ScopeServe(m.hostFrame, siteOf(nil, pos), sc, inbox.s, func(fr *rt.Frame) rt.Unit {
+			m.runTask(f, fr, pos)
+			return rt.Unit{}
+		})
+	}); err != nil {
+		return nil, err
+	}
+	return started, nil
 }
 
 // taskHost adapts the task operations that take one handle.
@@ -297,27 +315,32 @@ func outcomeValue(o rt.Outcome[any]) any {
 }
 
 // taskSpawnAllHost drains the source on the caller's frame and spawns one task
-// per item through rt, which bounds how many run at once.
+// per item in the block the scope names through rt, which bounds how many
+// run at once.
 func taskSpawnAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	if len(args) != 3 {
-		return nil, fmt.Errorf("vm: Task.spawn_all: expected three operands, got %d", len(args))
+	if len(args) != 4 {
+		return nil, fmt.Errorf("vm: Task.spawn_all: expected four operands, got %d", len(args))
 	}
-	src, ok := args[0].(rt.Seq[any])
+	sc, ok := args[0].(rt.Scope)
 	if !ok {
-		return nil, fmt.Errorf("vm: Task.spawn_all: the source is %T, not a sequence", args[0])
+		return nil, fmt.Errorf("vm: Task.spawn_all: the first operand is %T, not a Scope", args[0])
 	}
-	f, ok := args[1].(*functionValue)
+	src, ok := args[1].(rt.Seq[any])
+	if !ok {
+		return nil, fmt.Errorf("vm: Task.spawn_all: the source is %T, not a sequence", args[1])
+	}
+	f, ok := args[2].(*functionValue)
 	if !ok || f.arity != 1 {
 		return nil, fmt.Errorf("vm: Task.spawn_all: the body must be a unary function")
 	}
-	if !rt.IsInt(args[2]) {
-		return nil, fmt.Errorf("vm: Task.spawn_all: max_running is %T, not an Int", args[2])
+	if !rt.IsInt(args[3]) {
+		return nil, fmt.Errorf("vm: Task.spawn_all: max_running is %T, not an Int", args[3])
 	}
-	limit := rt.IntSaturated(args[2])
+	limit := rt.IntSaturated(args[3])
 	var handles *rt.List[rt.Task[any]]
 	if err := rtFault(func() {
 		rt.SeqMustEnd(m.hostFrame, src, "Task.spawn_all")
-		handles = rt.TaskSpawnAll(m.hostFrame, siteOf(nil, pos), src, func(fr *rt.Frame, item any) any {
+		handles = rt.TaskSpawnAll(m.hostFrame, siteOf(nil, pos), sc, src, func(fr *rt.Frame, item any) any {
 			return m.runTask(f, fr, pos, item)
 		}, limit)
 	}); err != nil {

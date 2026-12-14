@@ -213,7 +213,7 @@ func TestInfiniteIter_OtherSpellings(t *testing.T) {
 		},
 		{
 			"Task.spawn_all",
-			"import std::tasks.Task\n\nfn main()\n    _ = concurrent\n        Iter.repeat(1) |> Task.spawn_all(&(&1 * 2), max_running: 2) |> Task.await_all()\n    end\nend\n",
+			"import std::tasks.Task\n\nfn main()\n    _ = concurrent scope\n        Task.spawn_all(scope, Iter.repeat(1), &(&1 * 2), max_running: 2) |> Task.await_all()\n    end\nend\n",
 			infiniteMessage("Task.spawn_all", "Iter.repeat"),
 		},
 		{

@@ -213,7 +213,7 @@ end`},
     end
     h(Some(4))
 end`},
-		{"try in a concurrent block in a once", `once c: Result<Int, String> = concurrent
+		{"try in a concurrent block in a once", `once c: Result<Int, String> = concurrent scope
     v = try Ok(3)
     Ok(v)
 end`},

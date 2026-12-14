@@ -102,10 +102,10 @@ import std::io
 import std::timer
 
 fn main() -> Unit
-  concurrent
-    a = Task.spawn(fn -> timer.sleep(Duration.seconds(10)))
-    b = Task.spawn(fn -> timer.sleep(Duration.seconds(10)))
-    c = Task.spawn(fn -> timer.sleep(Duration.seconds(10)))
+  concurrent scope
+    a = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(10)))
+    b = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(10)))
+    c = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(10)))
     Task.await(a)
     Task.await(b)
     Task.await(c)
@@ -167,10 +167,10 @@ end
 
 fn main() -> Unit
   ch = Channel.buffered<Int>(1)
-  total = concurrent
-    p1 = Task.spawn(fn -> produce(ch, 10))
-    p2 = Task.spawn(fn -> produce(ch, 20))
-    cons = Task.spawn(fn -> consume(ch))
+  total = concurrent scope
+    p1 = Task.spawn(scope, fn -> produce(ch, 10))
+    p2 = Task.spawn(scope, fn -> produce(ch, 20))
+    cons = Task.spawn(scope, fn -> consume(ch))
     Task.await(p1)
     Task.await(p2)
     _ = Sender.close(ch.sender)
@@ -201,10 +201,10 @@ fn fast_fail() -> Result<Int, String>
 end
 
 fn main() -> Unit
-  outcome: Result<Int, String> = concurrent
-    fast = Task.spawn(fn -> fast_fail())
-    slow1 = Task.spawn(fn -> slow_task())
-    slow2 = Task.spawn(fn -> slow_task())
+  outcome: Result<Int, String> = concurrent scope
+    fast = Task.spawn(scope, fn -> fast_fail())
+    slow1 = Task.spawn(scope, fn -> slow_task())
+    slow2 = Task.spawn(scope, fn -> slow_task())
     first = try Task.await(fast)
     rest = try Task.await(slow1) + try Task.await(slow2)
     Ok(first + rest)

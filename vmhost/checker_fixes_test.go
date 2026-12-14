@@ -121,7 +121,7 @@ end
 		src: `import std::io
 
 fn main()
-    c = concurrent
+    c = concurrent _scope
         v = try Ok(3)
         Ok(v)
     end

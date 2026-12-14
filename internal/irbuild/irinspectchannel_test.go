@@ -50,8 +50,8 @@ fn main()
     io.inspect(Slot.Full(c))
     io.inspect([Counter{inbox: c}])
     io.inspect([c.sender])
-    concurrent
-        t = Task.spawn(fn -> 1)
+    concurrent scope
+        t = Task.spawn(scope, fn -> 1)
         io.print(Debug.inspect(t))
         _ = Task.await(t)
     end

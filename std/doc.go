@@ -73,8 +73,8 @@
 // # Logging and actors
 //
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
-// std/actors but for the std-internal `Task.run_while_open` and
-// `Supervisor.spawn_with_end`. A
+// std/actors but for the std-internal `Task.run_while_open`,
+// `Scope.start_serving?` and `Supervisor.spawn_with_end`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -84,8 +84,8 @@
 // no prelude, so it imports `debug.Debug` for the synthesized `impl Debug`
 // headers, which the unused-import check counts as a use.
 //
-// An actor is a task under the caller's supervisor, or in the caller's
-// block (`Actor.new`), looping over `Receiver.receive` on its inbox (64
+// An actor is a task under a supervisor (`Actor.start`), or in the block
+// whose scope `Actor.new` is passed, looping over `Receiver.receive` on its inbox (64
 // messages unless the call says otherwise), folding each message into its
 // state, ending when the inbox closes. The inbox size is a default before
 // the trailing handler, so an omitted one is filled as in any cross-file
@@ -109,8 +109,12 @@
 //
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or
-// call answers `Stopped` too. One from `Actor.new` shuts it when it ends
-// on a trap or a cancel (`defer on error shut`). One from `Actor.start`
+// call answers `Stopped` too. One from `Actor.new` is started with
+// `Scope.start_serving?` (rt's ScopeServe), which asks the block's normal
+// end to close the inbox and wait for the task before it cancels the
+// rest; the actor shuts its inbox when it ends on a trap or a cancel
+// (`defer on error shut`), and at once on a block that has ended, where
+// nothing starts. One from `Actor.start`
 // is spawned with `Supervisor.spawn_with_end`, a `host fn` std declares
 // without `pub` (rt's SupervisorSpawnWithEnd), and the supervisor runs
 // `shut` once the task has ended for good: it completed, or it failed and
