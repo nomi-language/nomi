@@ -1,12 +1,15 @@
 import
+    std::actors.Agent
     std::base64
     std::bytes.Builder
+    std::duration.Duration
     std::hash
     std::io.{Reader, Writer}
     std::net.{self, Connection}
     std::secret.Secret
-    std::sql.{self, Conn}
-    std::tasks.Task
+    std::sql.{self, Conn, Sql}
+    std::tasks.{Owner, Task}
+    std::timer
     std::tls.{self, Certificate, ChannelBinding, ServerConfig}
     postgres
     postgres::config.{Config, SslMode}
@@ -356,6 +359,145 @@ test "sslmode require refuses a server with no TLS, and prefer talks to it in pl
         defer sql.close_quietly(db)
         assert Conn.ping(db) == Ok(Unit)
 
+        Ok(Unit)
+    end
+end
+
+// A server that trusts every client and answers each simple query with
+// `SELECT 1`, a task under `owner` for each connection, until `listener`
+// closes.
+fn trusting_server(owner: Owner, listener: net.Listener)
+    case net.Listener.accept(listener)
+        Ok(conn) ->
+            _ = Owner.spawn(owner, fn -> answer_queries(conn))
+            trusting_server(owner, listener)
+
+        Err(_) ->
+            Unit
+    end
+end
+
+fn answer_queries(conn: Connection)
+    defer Connection.close(conn)
+    _ = queries(conn)
+end
+
+fn queries(conn: Connection) -> Result<Unit, String>
+    (_, rest) = try read_startup(conn, Bytes.from_list([]))
+    _ = try accept(conn)
+    answered(conn, rest)
+end
+
+// Answers each simple query in `buffer` and after it, until the client
+// says it is done (`Terminate`, 88).
+fn answered(conn: Connection, buffer: Bytes) -> Result<Unit, String>
+    case messages.frame_at(buffer, 0)
+        Some((88, _, _)) ->
+            Ok(Unit)
+
+        Some((kind, _, next)) ->
+            if kind == 81 then
+                try send(conn, "C", String.to_bytes("SELECT 1") + Bytes.from_list([0]))
+                try send(conn, "Z", String.to_bytes("I"))
+            end
+
+            answered(conn, Bytes.slice(buffer, next, Bytes.length(buffer)))
+
+        None ->
+            answered(conn, try read_more(conn, buffer))
+    end
+end
+
+// A pool of one connection to the trusting server at `listener`, under
+// `owner`.
+fn pool_of_one(owner: Owner, listener: net.Listener) -> Conn
+    (_, port) = must net.split_host_port(net.Listener.address(listener))
+    postgres.pool(owner, "postgres://ann@127.0.0.1:${port}/db?sslmode=disable&pool_max_conns=1")
+end
+
+// Holds the pool's only connection in a transaction for `held`.
+fn holding(db: Conn, held: Duration) -> Result<Unit, sql.Error>
+    Conn.transaction(db, fn _ ->
+        timer.sleep(held)
+        Ok(Unit)
+    end)
+end
+
+test "a statement waiting for a pool's only connection gives its place up when its time runs out"
+    listener = must net.listen("127.0.0.1:0")
+
+    concurrent scope
+        server = Task.spawn(scope, fn -> trusting_server(scope, listener))
+        defer Task.cancel(server)
+        defer net.Listener.close(listener)
+        db = pool_of_one(scope, listener)
+        defer sql.close_quietly(db)
+
+        holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(300)))
+        timer.sleep(Duration.milliseconds(50))
+        waited = Task.within(Duration.milliseconds(100), fn -> Conn.exec(db, Sql"SELECT 1"))
+        assert Result.err?(waited)
+        assert Task.await(holder) == Ok(Unit)
+
+        // The turn the transaction gave back went to no one.
+        assert Task.within(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1")) == Ok(Ok(1))
+        Ok(Unit)
+    end
+end
+
+test "callers waiting for a pool's only connection get it in the order they asked"
+    listener = must net.listen("127.0.0.1:0")
+
+    concurrent scope
+        server = Task.spawn(scope, fn -> trusting_server(scope, listener))
+        defer Task.cancel(server)
+        defer net.Listener.close(listener)
+        db = pool_of_one(scope, listener)
+        defer sql.close_quietly(db)
+        order: Agent<List<Int>> = Agent.new(scope, [])
+
+        holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(300)))
+        timer.sleep(Duration.milliseconds(50))
+        first = Task.spawn(scope, fn -> recorded(db, order, 1))
+        timer.sleep(Duration.milliseconds(50))
+        second = Task.spawn(scope, fn -> recorded(db, order, 2))
+        timer.sleep(Duration.milliseconds(50))
+        third = Task.spawn(scope, fn -> recorded(db, order, 3))
+
+        assert Task.await_all([holder, first, second, third]) == [
+            Ok(Unit),
+            Ok(Unit),
+            Ok(Unit),
+            Ok(Unit),
+        ]
+
+        assert Agent.get(order, fn so_far -> so_far) == Ok([1, 2, 3])
+        Ok(Unit)
+    end
+end
+
+// Notes `n` in `order` in a transaction, which holds the pool's turn.
+fn recorded(db: Conn, order: Agent<List<Int>>, n: Int) -> Result<Unit, sql.Error>
+    Conn.transaction(db, fn _ ->
+        _ = Agent.update(order, fn so_far -> so_far + [n])
+        Ok(Unit)
+    end)
+end
+
+test "a task canceled while its transaction holds a pool's only connection gives it back"
+    listener = must net.listen("127.0.0.1:0")
+
+    concurrent scope
+        server = Task.spawn(scope, fn -> trusting_server(scope, listener))
+        defer Task.cancel(server)
+        defer net.Listener.close(listener)
+        db = pool_of_one(scope, listener)
+        defer sql.close_quietly(db)
+
+        holder = Task.spawn(scope, fn -> holding(db, Duration.hours(1)))
+        timer.sleep(Duration.milliseconds(100))
+        Task.cancel(holder)
+        assert Task.within(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1")) == Ok(Ok(1))
         Ok(Unit)
     end
 end

@@ -503,8 +503,9 @@ fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
     end
 end
 
-// A trap with the text `trap`, of code the agent ran for this task.
-fn retrapped<T>(trap: String) -> T
+/// A trap with the text `trap`: code an agent ran for this task trapped
+/// there, and traps the task whose code it was.
+pub fn retrapped<T>(trap: String) -> T
     trapped: Result<T, String> = Err(trap)
     must trapped
 end
@@ -753,11 +754,6 @@ fn closed(link: Link, held: Io) -> Io
     _ = Writer.write(link.writer, messages.terminate())
     Connection.close(link.conn)
     {..held, broken: Some(gone)}
-end
-
-/// Marks the link unusable, so the pool drops it.
-pub fn break_link(link: Link, reason: String)
-    _ = Agent.cast(link.io, fn held -> {..held, broken: Some(reason)})
 end
 
 /// The statement prepared for `sql` on the link, if it is.
