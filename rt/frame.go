@@ -53,7 +53,7 @@ type Frame struct {
 	// `Task.spawn` in a helper function called from inside a block has no
 	// lexical route to the block. See concurrent.go, which records the three
 	// alternatives to this field and why each is worse.
-	scope *Scope
+	scope *blockScope
 	// inTask marks a frame running inside a spawned task body, which is the
 	// one place a cooperative cancellation may be raised as a panic — because
 	// the task's own goroutine wrapper is the only thing that recovers one.
@@ -86,7 +86,7 @@ type Frame struct {
 	// in scope and it carried a deadline".
 	//
 	// It exists because `raiseCanceled`'s `!inTask` arm has two causes. A
-	// frame's ctx is closed by a Scope's `cancel`, a Task's, or EnterDeadline,
+	// frame's ctx is closed by a blockScope's `cancel`, a Task's, or EnterDeadline,
 	// and the last closes it on the main goroutine, while the body runs.
 	// Without the flag an ordinary program (`with MyApp.context =
 	// Context.with_timeout(…)`, then a `timer.sleep` past it) would reach a fault

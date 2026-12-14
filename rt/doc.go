@@ -57,6 +57,14 @@
 // contained (TestSupervisorEnded_*). std::actors passes the actor's `shut`,
 // so the calls still queued answer `Stopped`.
 //
+// ScopeSpawn is `Owner.spawn` on a block's Scope, the value a `concurrent
+// scope` block hands its body (ScopeOf): the task starts in the block the
+// Scope names, by the start Task.spawn uses (spawnScopeTask), whatever
+// frame calls it. A block counts a task in (blockScope.enroll) only while
+// its context has not ended, under the lock its end's wait takes, so a
+// Scope kept past its block starts nothing and answers a task already
+// Canceled.
+//
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's
 // frame takes those values from the frame that spawned it and its

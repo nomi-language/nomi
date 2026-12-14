@@ -108,6 +108,9 @@
 (binding
   . (identifier) @comment
   (#match? @comment "^\\s*_($|[^_])"))
+(concurrent_block
+  scope: (identifier) @comment
+  (#match? @comment "^\\s*_($|[^_])"))
 (parameter
   name: (identifier) @comment
   (#match? @comment "^\\s*_($|[^_])"))

@@ -1895,12 +1895,15 @@ func emitTodo(v *ast.Todo) Doc {
 	return Concat(Text("todo "), emit(v.Reason))
 }
 
-// emitConcurrentBlock renders `concurrent { body }` — spec §16's
-// structured-concurrency scope. An atomic body (one statement that fits on a
-// line, like `concurrent { 42 }`) stays inline; anything multi-statement breaks
-// the body onto its own lines.
+// emitConcurrentBlock renders a `concurrent` block, spec §16's
+// structured-concurrency scope: `concurrent` and the name it binds, if any,
+// on one line, then the body on its own lines and `end`.
 func emitConcurrentBlock(v *ast.ConcurrentBlock) Doc {
-	return Concat(Text("concurrent"), emitBlockForceBroken(v.Body))
+	head := Text("concurrent")
+	if v.Scope != nil {
+		head = Text("concurrent " + v.Scope.Name)
+	}
+	return Concat(head, emitBlockForceBroken(v.Body))
 }
 
 // hasElseIf reports whether the chain rooted at v contains at least one

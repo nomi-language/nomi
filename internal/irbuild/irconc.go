@@ -2,13 +2,14 @@ package irbuild
 
 // `concurrent { body }` and the `std/tasks` calls inside it.
 //
-// The block lowers as a zero-parameter function value whose body is the
-// block's statements, passed to the `concurrent` host crossing. The body is a
-// separate `ir.Func`, so a `try` or `return` in it ends the block, as the
-// checker's boundary says. The VM's adapter opens an `rt` scope on the caller's
-// runtime frame, runs the body on it, and exits the scope on every path. Go
-// reads the pair back as an immediately invoked func literal whose scope exit
-// is `defer rt.ScopeExit(fr)`.
+// The block lowers as a function value whose body is the block's statements,
+// passed to the `concurrent` host crossing. The body is a separate `ir.Func`,
+// so a `try` or `return` in it ends the block, as the checker's boundary says.
+// A block that binds a name (`concurrent scope`) gives the function one
+// parameter, the name's local at the kind of the `Scope` the checker
+// recorded for it; a bare block's function has none. The VM's adapter opens
+// an `rt` scope on the caller's runtime frame, runs the body on it, handing a
+// parameter the scope's rt.Scope, and exits the scope on every path.
 //
 // `Task.spawn(body)` takes a zero-parameter function value;
 // `Task.spawn_all` takes a sequence, a one-parameter function and its bound;
@@ -45,6 +46,19 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	child := &irScalarBuilder{g: bl.g, sh: sh, f: f, b: sh.entry, parent: bl,
 		returnKind: result, concTries: &tries, tryBoundary: "concurrent"}
 	child.root = t
+	var params []kind
+	if id := t.Scope; id != nil {
+		sk, recorded := bl.valueKind("a `concurrent` block's scope", id)
+		if !recorded {
+			return no()
+		}
+		param := bl.g.irAddParam(f, ir.NewSymbol(id.Name), sk)
+		if !ast.IsDiscardName(id.Name) {
+			child.declareLocal(id.Line, id.Col, param, sk)
+			child.declareVar(id.Name, param, sk, id.Line, id.Col)
+		}
+		params = append(params, sk)
+	}
 	// A `defer` in the body runs when the body's activation ends, at each of
 	// its exits, as one in a lambda's body does. The checker holds every task
 	// the body spawns to an await in the body, so the body ends after them.
@@ -102,7 +116,7 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 	bl.g.irRequireLint(f, "a `concurrent` body graph")
 	fv := ir.NewFuncValue(at, bl.f.NewTemp(), f, child.captures...)
 	bl.b.Append(fv)
-	bl.side(fv.Dst(), irScalarSide{k: funcKindIn(bl.g, nil, k)})
+	bl.side(fv.Dst(), irScalarSide{k: funcKindIn(bl.g, params, k)})
 	call := ir.NewHostCall(at, bl.f.NewTemp(), ir.OrdinaryCall, bl.g.irCalleeSym("concurrent", "concurrent"), fv.Dst())
 	bl.b.Append(call)
 	bl.side(call.Dst(), irScalarSide{k: k, deferrable: true})

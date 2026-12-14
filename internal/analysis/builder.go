@@ -4569,9 +4569,19 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		// task-cannot-escape) live in analysis/boot_scope.go's program
 		// graph and analysis/task_lifetime.go, which run as separate
 		// passes after BuildTypes/CheckTypes.
+		// The name a block binds (`concurrent scope`) is defined in that
+		// child scope, so only the body sees it; the checker gives it the
+		// block's `Scope` type (checkConcurrentBlock).
 		if n.Body != nil {
 			child := NewScope(scope)
 			setScopeSpan(child, n.Body.Line, n.Body.Col, n.Body.EndLine, n.Body.EndCol)
+			if id := n.Scope; id != nil {
+				sym := &Symbol{Name: id.Name, Kind: SymbolBinding, Pos: Pos{Line: id.Line, Col: id.Col}, Node: n}
+				if !ast.IsDiscardName(id.Name) {
+					child.Define(sym)
+				}
+				b.define(sym.Pos, sym)
+			}
 			b.walkBlock(n.Body, child)
 		}
 

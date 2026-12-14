@@ -755,8 +755,12 @@
 // the file is built. The checks that recognize a std function by the
 // symbol a later pass resolved read StdFuncOf of its declaration too:
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
-// `Supervisor.new` (boot scope) and the std functions an endless
-// iterator reaches (infinite_iter.go). stdFuncNamed answers for an
+// `Sender.send` and `Arm.send` (a value a `concurrent` block owns sent out
+// of it, task_lifetime.go), `Supervisor.new` (boot scope) and the std
+// functions an endless iterator reaches (infinite_iter.go). The name a
+// `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
+// type (checkBlockScopeName), and discovery builds std/tasks for a file
+// that writes such a block, as it builds a module imported in a block. stdFuncNamed answers for an
 // interface's function as for a `fn`: a `Struct.update` patch's update
 // positions are `Struct.update`'s by its declaration, and the release
 // rules' `Release.release` and `Commit.commit` are theirs. StdRuleFuncs

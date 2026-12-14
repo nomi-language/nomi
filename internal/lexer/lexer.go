@@ -90,8 +90,9 @@ func IsComplete(source string) bool {
 // the tokens alone: a declaration keyword (`fn name(`, `struct`, `enum`,
 // `interface`, `impl`, `test`) starting a line or after a modifier
 // (IsVisibilityModifier, `opaque`), `case`, `begin`, and a
-// `then`, a lambda's `->`, a binding's `else`, `import` or `concurrent` that
-// ends its line. A REPL reads on until each has its `end`.
+// `then`, a lambda's `->`, a binding's `else` or `import` that ends its
+// line, and a `concurrent` block's head starting a line (ConcurrentHead). A
+// REPL reads on until each has its `end`.
 func openBodies(tokens []token.Token) int {
 	type opener struct{ then, iface bool }
 	var open []opener
@@ -146,7 +147,7 @@ func openBodies(tokens []token.Token) int {
 				open = append(open, opener{})
 			}
 		case token.IDENT:
-			if (t.Lexeme == "concurrent" || t.Lexeme == "group") && endsLine(i) && startsLine(i) {
+			if _, block := ConcurrentHead(tokens, i); block && startsLine(i) || t.Lexeme == "group" && endsLine(i) && startsLine(i) {
 				open = append(open, opener{})
 			}
 			if t.Lexeme == "group" && startsLine(i) && i+1 < len(tokens) && tokens[i+1].Line == t.Line &&
@@ -1267,6 +1268,34 @@ func KeywordPurpose(word string) (purpose, instead string, ok bool) {
 var contextualWords = []string{
 	"boot", "clock", "concurrent", "derive", "embed", "embeds", "error", "group",
 	"host", "noun", "on", "open", "phrase", "private", "setup", "subtests", "todo",
+}
+
+// ConcurrentHead reports whether tokens[i] opens a `concurrent` block
+// (spec §16): the contextual word `concurrent` followed by the end of its
+// line, or by one name and the end of its line (`concurrent scope`).
+// named says the name is there, at tokens[i+1]. A line ends at a newline,
+// at a comment on the same line or at the end of the input. Anywhere else
+// `concurrent` is an ordinary name. The parser reads a block by it, and
+// IsComplete and the language server's body spans count one.
+func ConcurrentHead(tokens []token.Token, i int) (named, ok bool) {
+	t := tokens[i]
+	if t.Type != token.IDENT || t.Lexeme != "concurrent" {
+		return false, false
+	}
+	lineEnds := func(j int) bool {
+		if j >= len(tokens) {
+			return true
+		}
+		n := tokens[j]
+		return n.Type == token.NEWLINE || n.Type == token.EOF || n.Type == token.COMMENT && n.Line == t.Line
+	}
+	if lineEnds(i + 1) {
+		return false, true
+	}
+	if n := tokens[i+1]; n.Type == token.IDENT && n.Line == t.Line && lineEnds(i+2) {
+		return true, true
+	}
+	return false, false
 }
 
 // IsVisibilityModifier reports whether t, followed by next, is a visibility

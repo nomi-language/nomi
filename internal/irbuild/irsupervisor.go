@@ -8,7 +8,9 @@ package irbuild
 // to `rt.SupervisorSpawn`, std's internal `Supervisor.spawn_with_end(sup,
 // body, ended)` one to `rt.SupervisorSpawnWithEnd`, and
 // `Supervisor.spawn_all(sup, source, f)` one to
-// `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. The two module-private externs
+// `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. A
+// Scope's `start`, under `Owner.spawn`, lowers as `Supervisor.spawn` does
+// (ownerSpawn), a host crossing to `rt.ScopeSpawn`. The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
 // runtime.
@@ -23,6 +25,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -39,7 +42,8 @@ func irSupervisorKind(k kind) bool {
 // Child and Fake, the rt.ChildProcess and rt.ProcessFake std/process and
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
-// (rt/network.go), or std/csv/host's Records and std/xml/host's Tokens,
+// (rt/network.go), or std/tasks's Scope, the rt.Scope a `concurrent` block
+// binds (rt/concurrent.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go).
@@ -67,24 +71,26 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
+		stdHostOriginKind("std/tasks", "Scope"),
 	}
 })
 
-// supervisorSpawn lowers `Supervisor.spawn(sup, body)`, and std's internal
-// `Supervisor.spawn_with_end(sup, body, ended)`: a supervisor, then each
-// operand a zero-parameter function whose result is Unit (a lambda literal
-// or any other function value), and a `Task<Unit>` handle. Its owner
-// resolved to std's `Supervisor`'s function (intrinsicArm), named name.
-func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call, name string) (ir.Temp, kind, bool, bool) {
+// ownerSpawn lowers a task owner's spawn, id the std function t calls
+// (intrinsicArm): `Supervisor.spawn(sup, body)`, std's internal
+// `Supervisor.spawn_with_end(sup, body, ended)` and `Scope.start(scope,
+// body)`, under `Owner.spawn`. The owner, then each operand a
+// zero-parameter function whose result is Unit (a lambda literal or any
+// other function value), and a `Task<Unit>` handle.
+func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	host := "Supervisor." + name
+	host := id.Owner + "." + id.Name
 	arity := 2
-	if name == "spawn_with_end" {
+	if id.Name == "spawn_with_end" {
 		arity = 3
 	}
 	bl.mustBePlacedIntrinsic(t, arity, host)
 	args := bl.irQualLowerArgs(t)
-	if !args.ok || !irSupervisorKind(args.kinds[0]) {
+	if !args.ok || args.kinds[0] != stdHostOriginKind(id.Module, id.Owner) {
 		return no()
 	}
 	for _, fk := range args.kinds[1:] {

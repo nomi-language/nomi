@@ -1334,13 +1334,17 @@ func (n *Unreachable) ReasonText() string {
 // `Task.spawn(fn -> ...)` calls inside this block spawn goroutines that
 // must all be awaited (or explicitly discarded via `_ = Task.await(t)`)
 // before the block exits; the runtime cancels any in-flight
-// siblings on non-normal exit.
+// siblings on non-normal exit. Scope is the name written after
+// `concurrent` on the opening line (`concurrent scope`), which the body
+// reads as the block's std::tasks `Scope`, or nil for a bare `concurrent`.
+// It declares that name and reads nothing.
 type ConcurrentBlock struct {
 	TriviaCarrier
 	SpanCarrier
-	Body *Block
-	Line int
-	Col  int
+	Scope *Ident
+	Body  *Block
+	Line  int
+	Col   int
 }
 
 func (*ConcurrentBlock) NodeType() string { return "ConcurrentBlock" }

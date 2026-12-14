@@ -280,6 +280,9 @@ var stdHostSpecs = []stdHostSpec{
 	// `new_exact`, an rt symbol for each function, and a drain wired into both
 	// the program and the test harness.
 	{origin: "std/supervisors", nomi: "Supervisor", goType: reflect.TypeFor[rt.Supervisor]()},
+	// `Scope`, std/tasks' name for a `concurrent` block, the value a block
+	// that binds a name hands its body, for the reason `Supervisor` is.
+	{origin: "std/tasks", nomi: "Scope", goType: reflect.TypeFor[rt.Scope]()},
 	// `Regex`, std/regex's compiled pattern, origin-identified, and a type that
 	// belongs to a CO-LOCATED ADAPTER rather than to the toolchain.
 	//
