@@ -7191,8 +7191,9 @@ Taught in [App Fields, Defer and Context](/app-fields/#defer-runs-block-scoped-c
   callback's `break` or `continue`, a `try` that propagates a failure, and a
   trap.
   A task stopped by cancellation runs its pending deferred calls as it unwinds
-  (§16). A deferred call that traps does not stop the ones registered before
-  it, and does not hide the failure that ended the block.
+  (§16). However a deferred call ends, by returning, by a trap or cut short
+  by a cancellation, the ones registered before it still run, and its
+  failure does not hide the failure that ended the block.
 - **It is a statement.** `x = defer f()` is a parse error (``unexpected
   `defer` ``). At file level it is the error `this statement cannot be written
   at file level: a file holds declarations, and code runs inside a function`.

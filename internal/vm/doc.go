@@ -628,6 +628,17 @@
 // rt.EnterGo), which is where a case that cannot be stopped waits
 // (caselimit.go).
 //
+// # Deferred calls
+//
+// An activation keeps its pending deferred calls (defer.go) and runs them,
+// most recent first, on every way out: a return, a failure it returns
+// (finish), a tail transfer, and a panic unwinding through it, a canceled
+// task's (execGuarded). However one of them ends, the ones registered
+// before it still run (unwindDefers). Its failure is joined after the
+// exit's, and a cancellation it unwinds by is held until the others have
+// run, then raised only when the exit was a normal return; an exit already
+// in progress stays the activation's outcome.
+//
 // # The fault edge
 //
 // The fault edge is part of the representation (`internal/ir/fault.go`):

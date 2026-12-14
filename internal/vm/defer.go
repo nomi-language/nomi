@@ -83,14 +83,30 @@ func (m *Machine) runDeferInstr(fr *frame, n *ir.RunDefer) error {
 }
 
 // unwindDefers runs every deferred call an exit left behind, most recent
-// first, as each enclosing scope's cleanup does. The activation's own outcome
-// stands unless a cleanup fails; cleanup failures are joined into one error.
-func (m *Machine) unwindDefers(fr *frame, v any, err error) (any, error) {
+// first, as each enclosing scope's cleanup does. However a deferred call
+// ends, by returning, failing or unwinding by a cancellation, the ones
+// registered before it still run. The exit in progress stays the
+// activation's outcome: unwinding, the panic an activation unwinds with
+// (execGuarded), which is raised again once every call has run; else err,
+// the failure it was leaving with, which a cleanup's failure is joined
+// after. Only a normal exit (both nil) takes a cleanup's outcome: its
+// failure, the cleanup failures joined into one error, or its unwind,
+// raised once every call has run.
+func (m *Machine) unwindDefers(fr *frame, v any, err error, unwinding any) (any, error) {
+	normal := err == nil && unwinding == nil
+	var stopped any
 	for len(fr.deferred) != 0 {
 		last := len(fr.deferred) - 1
 		d := fr.deferred[last]
 		fr.deferred = fr.deferred[:last]
-		if _, cleanupErr := m.invokeDeferred(fr, d); cleanupErr != nil {
+		cleanupErr, unwound := m.cleanUp(fr, d)
+		if unwound != nil {
+			if stopped == nil {
+				stopped = unwound
+			}
+			continue
+		}
+		if cleanupErr != nil {
 			wrapped := rt.DeferredCleanupError(d.call.Pos().Line(), cleanupErr)
 			if err != nil {
 				// Both wrapped: the first failure keeps its kind (a fault, an
@@ -101,7 +117,29 @@ func (m *Machine) unwindDefers(fr *frame, v any, err error) (any, error) {
 			}
 		}
 	}
+	if unwinding != nil {
+		panic(unwinding)
+	}
+	if stopped != nil && normal {
+		panic(stopped)
+	}
 	return v, err
+}
+
+// cleanUp runs one deferred call for unwindDefers, and answers its failure,
+// or the cancellation it unwound by (rt.Unwound), which unwindDefers holds
+// while the calls registered before it run. Any other panic goes on.
+func (m *Machine) cleanUp(fr *frame, d pendingDefer) (err error, unwound any) {
+	defer func() {
+		if r := recover(); r != nil {
+			if !rt.Unwound(r) {
+				panic(r)
+			}
+			unwound = r
+		}
+	}()
+	_, err = m.invokeDeferred(fr, d)
+	return err, nil
 }
 
 // invokeDeferred runs a registration under the runtime frame it was
