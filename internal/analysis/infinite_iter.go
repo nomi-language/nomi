@@ -89,7 +89,7 @@ var infiniteIterTerminals = map[string]iterDrain{
 	"Iter.map_reduce":      {source: iterSourceArg, callback: foldCallbackArg},
 	"String.join":          {source: iterArg{0, "parts"}},
 	"Result.partition":     {source: iterArg{0, "results"}},
-	"Task.spawn_all":       {source: iterSourceArg},
+	"Task.spawn_all":       {source: iterArg{1, "source"}},
 	"Supervisor.spawn_all": {source: iterArg{1, "source"}},
 }
 
@@ -223,7 +223,7 @@ func (c *infiniteIterCheck) terminal(call *ast.Call, piped ast.Node) {
 		Code:    InfiniteIterCode,
 	}
 	// A nested call has no pipe to put a stage in, and a terminal whose
-	// source is not the piped value (`Supervisor.spawn_all`) is not
+	// source is not the piped value (`Task.spawn_all`, `Supervisor.spawn_all`) is not
 	// limited by one.
 	if piped != nil && args.at(drain.source) == piped {
 		e.Fix = parser.Replace("Limit with `Iter.take`", line, col, line, col, "Iter.take(todo) |> ")

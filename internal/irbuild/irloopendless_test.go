@@ -196,7 +196,7 @@ fn nested()
 end
 
 fn conc() -> Int
-    concurrent
+    concurrent _scope
         io.print("conc")
         Iter.loop(2, fn n ->
             io.print(10 / must NonZeroInt.option_from(n))

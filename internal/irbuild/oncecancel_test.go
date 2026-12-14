@@ -36,8 +36,8 @@ once slow: Int = begin
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> slow)
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> slow)
     timer.sleep(Duration.milliseconds(20))
     Task.cancel(t)
     Task.outcome(t)
@@ -89,8 +89,8 @@ once slow: Int = begin
 end
 
 fn main()
-  outcome = concurrent
-    t = Task.spawn(fn -> slow)
+  outcome = concurrent scope
+    t = Task.spawn(scope, fn -> slow)
     _ = Receiver.receive(started.receiver)
     Task.cancel(t)
     Task.outcome(t)

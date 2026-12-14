@@ -76,8 +76,8 @@ end`, 12, 9},
 // rule 3 says.
 func TestScopeBinding_TaskSentOnAChannelLeaves(t *testing.T) {
 	src := scopeBindingImports + `fn f(out: Sender<Task<Int>>) -> Unit
-    concurrent
-        t = Task.spawn(fn -> 1)
+    concurrent scope
+        t = Task.spawn(scope, fn -> 1)
         _ = Sender.send(out, t)
         _ = Task.await(t)
     end

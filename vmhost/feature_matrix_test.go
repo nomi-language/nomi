@@ -873,8 +873,8 @@ var mxWraps = append([]*mxContext{
 			fmt.Sprintf("case %s\n    Some(p%d) -> p%d\n    None -> todo\nend", m, n, n))
 	}),
 	wrapCtx("concurrent task", false, mxFlows, func(b *mxBuild, n int) {
-		t := fmt.Sprintf("task%d", n)
-		b.expr = fmt.Sprintf("concurrent\n    %s = Task.spawn(fn -> %s)\n    Task.await(%s)\nend", t, mxIndentTail(mxBraced(b.expr)), t)
+		t, s := fmt.Sprintf("task%d", n), fmt.Sprintf("scope%d", n)
+		b.expr = fmt.Sprintf("concurrent %s\n    %s = Task.spawn(%s, fn -> %s)\n    Task.await(%s)\nend", s, t, s, mxIndentTail(mxBraced(b.expr)), t)
 	}),
 	wrapCtx("generic function of another file", true, mxFlows, func(b *mxBuild, n int) {
 		b.lib = append(b.lib, fmt.Sprintf("fn carry%d<A>(a: A) -> A\n    a\nend", n))

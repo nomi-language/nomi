@@ -150,7 +150,7 @@ func TestIterSensitiveCall_RejectsEveryCall(t *testing.T) {
 		{"a capture passed to another function", "_ = Iter.map([1], fn x -> apply(&skip(&1), x)) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"a capture with a value argument", "_ = Iter.map([1], &keep(1, &1)) |> Iter.to_list()", "keep", cont, reduceKeep, true},
 		{"a defer", "_ = Iter.map([1], fn x ->\n        defer io.print(skip(x))\n        x\n    end) |> Iter.to_list()", "skip", both, mapSkip, true},
-		{"a concurrent block", "_ = Iter.map([1], fn x ->\n        concurrent\n            _ = skip(x)\n        end\n        x\n    end) |> Iter.to_list()", "skip", both, mapSkip, true},
+		{"a concurrent block", "_ = Iter.map([1], fn x ->\n        concurrent _scope\n            _ = skip(x)\n        end\n        x\n    end) |> Iter.to_list()", "skip", both, mapSkip, true},
 		{"outside every callback", "_ = skip(1)", "skip", both, mapSkip, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -306,7 +306,7 @@ func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
 	for _, c := range []struct{ src, want string }{
 		{`fn main()
     _ = Iter.map([1, 2], fn x ->
-        concurrent
+        concurrent scope
             if x > 1 then continue
         end
         x
@@ -314,7 +314,7 @@ func TestIterSensitiveCall_RejectsASignalInAConcurrentBlock(t *testing.T) {
 end
 `, "'continue' cannot leave a `concurrent` block: the block runs as an activation of its own, so no iteration around it sees the signal"},
 		{`fn stop(x: Int) -> Int
-    concurrent
+    concurrent scope
         if x > 1 then break
     end
     x

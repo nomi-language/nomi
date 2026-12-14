@@ -117,8 +117,8 @@ func TestToolCommand_AToolReadsAndWritesTheNameTheProjectGivesIt(t *testing.T) {
 end
 
 fn main() -> Result<Unit, Error>
-    concurrent
-        conn = try sqlite.memory()
+    concurrent scope
+        conn = try sqlite.memory(scope)
         defer sql.close_quietly(conn)
 
         try sqlkit.migrate(conn, tables.migrations)

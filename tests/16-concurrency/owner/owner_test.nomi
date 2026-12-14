@@ -70,7 +70,7 @@ end
 test "an agent in a named block works as in a bare one"
     total =
         concurrent scope
-            tally = Agent.new(0)
+            tally = Agent.new(scope, 0)
             _ = Owner.spawn(scope, fn -> Unit)
             _ = Agent.cast(tally, &(&1 + 4))
             Agent.get(tally, fn n -> n)

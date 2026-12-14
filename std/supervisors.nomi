@@ -8,6 +8,7 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
+    channels.Closer
     duration.Duration
     int.PositiveInt
     iter.Iter
@@ -260,7 +261,7 @@ pub host type Supervisor
     // restarted, or after a failure the supervisor gave up on. Nothing runs
     // between restarts, and a canceled task, as the drain cancels one, runs
     // nothing. A trap in `ended` is reported as a task's failure is. std's
-    // own, for std::actors' `Actor.start`, which shuts its inbox with it.
+    // own, for `Owner.serve`, with which an actor shuts its inbox.
     host fn spawn_with_end(
         supervisor: Supervisor,
         body:       () -> Unit,
@@ -321,5 +322,14 @@ impl Owner for Supervisor
     /// Starts `body` under `owner`, as `Supervisor.spawn` does.
     fn spawn(owner: Supervisor, body: () -> Unit) -> Task<Unit>
         Supervisor.spawn(owner, body)
+    end
+
+    /// Starts `body` under `owner`, which closes `inbox` when the program
+    /// starts draining its supervisors, so the drain need not wait out its
+    /// grace period for a task parked on an empty inbox. `ended` runs once
+    /// the supervisor will not start `body` again.
+    fn serve(owner: Supervisor, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+        Closer.close_on_drain(inbox)
+        _ = Supervisor.spawn_with_end(owner, body, ended)
     end
 end

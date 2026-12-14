@@ -11,12 +11,13 @@ package irbuild
 // an `rt` scope on the caller's runtime frame, runs the body on it, handing a
 // parameter the scope's rt.Scope, and exits the scope on every path.
 //
-// `Task.spawn(body)` takes a zero-parameter function value;
-// `Task.spawn_all` takes a sequence, a one-parameter function and its bound;
-// `Task.await`, `Task.outcome` and `Task.cancel` take one task handle and
-// `Task.await_all` a list of them. Each is a host crossing named
-// `Task.<method>`, spelled with an `rt` target, and the VM calls the
-// `rt` task runtime.
+// `Task.spawn(scope, body)` takes the block's Scope and a zero-parameter
+// function value, and `Task.spawn_all` the Scope, a sequence, a
+// one-parameter function and its bound; both lower as a supervisor's spawns
+// do (ownerSpawn, ownerSpawnAll). `Task.await`, `Task.outcome` and
+// `Task.cancel` take one task handle and `Task.await_all` a list of them.
+// Each is a host crossing named `Task.<method>`, and the VM calls the `rt`
+// task runtime.
 
 import (
 	"github.com/nomi-language/nomi/internal/ast"
@@ -128,34 +129,19 @@ func (bl *irScalarBuilder) concurrent(t *ast.ConcurrentBlock) (ir.Temp, kind, bo
 // reaches here.
 func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	if method == "spawn_all" {
-		return bl.taskSpawnAll(t)
-	}
 	if method == "run_while_open" {
 		return bl.taskRunWhileOpen(t)
 	}
 	if namedArgNode(t.Args) != nil || len(t.Args) != 1 {
 		// call sends a call with a named argument to namedIntrinsicCall,
 		// which comes back with the positional form, and every std/tasks
-		// function but spawn_all takes one parameter, which the checker
+		// function this arm lowers takes one parameter, which the checker
 		// holds a call to.
 		panic("irbuild: taskCall reached with a named argument or another arity: Task." + method)
 	}
-	if method == "spawn" {
-		// A lambda literal or any other zero-parameter function value.
-		args := bl.irQualLowerArgs(t)
-		fk := args.kinds[0]
-		if !args.ok || fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 {
-			return no()
-		}
-		fn := args.temps[0]
-		payload := funcResult(fk)
-		handle := bl.g.taskHandleKind(payload)
-		return bl.concHostEmit(t, "Task.spawn", handle, fn)
-	}
 	fn, known := taskFuncs[method]
 	if !known || fn.callback {
-		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and spawn, spawn_all and run_while_open are dispatched before this point")
+		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, the spawns take the owner arm (ownerSpawn), and run_while_open is dispatched before this point")
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok {
@@ -193,71 +179,6 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 		}
 	}
 	return bl.concHostEmit(t, "Task."+method, result, args.temps[0])
-}
-
-// taskSpawnAll lowers `Task.spawn_all(source, f, max_running: n)` over a
-// sequence source. Arguments are placed by the call's record and evaluated in
-// its order, forcing every one but the last evaluated.
-func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	plan, planned := bl.g.callPlan(t, taskFuncs["spawn_all"].args)
-	if !planned || len(t.Args) != 3 {
-		return no()
-	}
-	if _, contiguous := contiguousSlots(plan); !contiguous {
-		panic("irbuild: taskSpawnAll: all three spawn_all parameters are required, so the slots are always contiguous (reordered named args lowered)")
-	}
-	temps := make([]ir.Temp, len(t.Args))
-	kinds := make([]kind, len(t.Args))
-	for _, i := range plan.order {
-		a := argExpr(t.Args[i])
-		v, k, _, ok := bl.lower(a)
-		if !ok {
-			return no()
-		}
-		if want, wider := bl.qualCheckedFuncWant(t, plan.slots[i], k); wider {
-			// `count(xs: List<Display>)` over a source of `List<Int>`: the
-			// function enters through an adapter of the type the checker
-			// instantiated `f` at, as a qualified call's argument does
-			// (irQualLowerArgs).
-			if adapted, widened := bl.funcWiden(a, v, k, want); widened {
-				v, k = adapted, want
-			}
-		}
-		temps[plan.slots[i]], kinds[plan.slots[i]] = v, k
-	}
-	src, fn := kinds[0], kinds[1]
-	if src.tag != tagSeq {
-		// A List, Vector, Set, Map, Range or user source is viewed as the
-		// sequence rt takes, as Iter's adapters view one.
-		view, elem, ok := bl.iterPlainView(argExpr(t.Args[0]), temps[0], src)
-		if !ok {
-			return no()
-		}
-		temps[0], src = view, seqKindIn(bl.g, elem)
-	}
-	if src.tag != tagSeq || src.comp == nil || kinds[2] != kindInt {
-		// The source is a lowered Iter or the view just built, and the
-		// checker types max_running a PositiveInt, an Int.
-		panic("irbuild: Task.spawn_all over " + src.nomi() + " with max_running of kind " + kinds[2].nomi())
-	}
-	elem := seqElem(src)
-	if fn.tag != tagFunc || fn.comp == nil || len(funcParams(fn)) != 1 {
-		return no()
-	}
-	// `Task.spawn_all([1, 2], show)` for `fn show(x: Display)`: an
-	// element entering the parameter's existential is the value itself.
-	if p := funcParams(fn)[0]; p != elem && !(irHeldKind(p) && bl.g.irErases(p, elem, nil)) {
-		return no()
-	}
-	payload := funcResult(fn)
-	handle := bl.g.taskHandleKind(payload)
-	result := bl.g.listKind(handle)
-	// kindInvalid: lookup — a List over a handle with no interned kind declines.
-	if result == kindInvalid {
-		panic("irbuild: taskSpawnAll: listKind of a built task handle is always interned")
-	}
-	return bl.concHostEmit(t, "Task.spawn_all", result, temps...)
 }
 
 // taskRunWhileOpen lowers std's internal `Task.run_while_open(closed,

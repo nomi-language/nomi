@@ -58,8 +58,8 @@ test "an enqueue notifies the table's channel at commit, not before"
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
     outcome =
-        concurrent
-            forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
+        concurrent scope
+            forwarding = Task.spawn(scope, fn -> Listener.forward(listener, heard.sender))
 
             result = Conn.transaction(db, fn tx ->
                 _ = try jobs.enqueue(queue, tx, noop, 1)
@@ -278,9 +278,9 @@ test "two schedulers on their own connections enqueue each tick once"
     _ = try jobs.enqueue_due(queue, hourly(), nine())
 
     answers =
-        concurrent
-            first = Task.spawn(fn -> step_hours(queue, 5))
-            second = Task.spawn(fn -> step_hours(queue, 5))
+        concurrent scope
+            first = Task.spawn(scope, fn -> step_hours(queue, 5))
+            second = Task.spawn(scope, fn -> step_hours(queue, 5))
             Task.await(first) + Task.await(second)
         end
 

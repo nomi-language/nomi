@@ -75,8 +75,8 @@ test "a Context in an Option and a task's outcome"
     assert Some(Context.root()) is Some(_)
 
     n =
-        concurrent
-            t = Task.spawn(fn -> Context.root())
+        concurrent scope
+            t = Task.spawn(scope, fn -> Context.root())
             Iter.count([Task.outcome(t)])
         end
 
@@ -100,8 +100,8 @@ end
 
 test "interface values in tasks and channels"
     d =
-        concurrent
-            t = Task.spawn(fn -> (7 as Display))
+        concurrent scope
+            t = Task.spawn(scope, fn -> (7 as Display))
             Task.await(t)
         end
 

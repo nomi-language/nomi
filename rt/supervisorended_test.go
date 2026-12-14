@@ -12,7 +12,7 @@ import (
 )
 
 // A supervised task's ended function (SupervisorSpawnWithEnd), which
-// std::actors' `Actor.start` shuts its inbox with. Each case runs in a
+// std::tasks' `Owner.serve` for a Supervisor runs. Each case runs in a
 // virtual-time case, so a backoff between restarts costs no real time.
 
 // endedEvents records, in order, what a case's bodies and ended functions

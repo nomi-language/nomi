@@ -341,10 +341,11 @@ func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Uni
 
 // SupervisorSpawnWithEnd is std's internal `Supervisor.spawn_with_end(
 // supervisor, body, ended)`: SupervisorSpawn, and ended run once in the
-// task when it has ended for good (supervisorEnroll). std::actors'
-// `Actor.start` shuts its inbox with it, so the calls queued for an actor
-// its supervisor gave up on answer `Stopped`. The restart policy stays
-// here; ended learns only that the task will not run again.
+// task when it has ended for good (supervisorEnroll). std::tasks'
+// `Owner.serve` for a Supervisor starts a server with it, and an actor
+// shuts its inbox in ended, so the calls queued for an actor its
+// supervisor gave up on answer `Stopped`. The restart policy stays here;
+// ended learns only that the task will not run again.
 func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended func(*Frame) Unit) Task[Unit] {
 	return supervisorEnroll(fr, site, sup, body, ended)
 }
@@ -628,7 +629,7 @@ const (
 )
 
 // runSupervisedBody runs one attempt and classifies how it ended, with
-// TaskSpawn's classifier (endingOf).
+// a block task's classifier (endingOf).
 func runSupervisedBody(body func(*Frame) Unit, fr *Frame) (outcome supervisedOutcome, failure Failure) {
 	defer func() {
 		if r := recover(); r != nil {

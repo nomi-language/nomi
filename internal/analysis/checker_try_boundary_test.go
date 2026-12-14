@@ -229,8 +229,8 @@ func TestTryBoundary_ConcurrentBlockKeepsItsOwnRegime(t *testing.T) {
   Err(7)
 end
 fn demo() -> String
-  outcome = concurrent
-    x = Task.spawn(fn -> short_fail())
+  outcome = concurrent scope
+    x = Task.spawn(scope, fn -> short_fail())
     Ok(try Task.await(x))
   end
   case outcome
@@ -320,8 +320,8 @@ func TestTryBoundary_ConcurrentBlockResultCannotHoldIt(t *testing.T) {
   Err("boom")
 end
 fn demo() -> Int
-  outcome = concurrent
-    x = Task.spawn(fn -> short_fail())
+  outcome = concurrent scope
+    x = Task.spawn(scope, fn -> short_fail())
     try Task.await(x)
   end
   outcome
@@ -403,7 +403,7 @@ end`
 // The diagnostic names the assertion, not a `?` the user did not write.
 func TestTryBoundary_AssertionInAConcurrentBlockNeedsAResult(t *testing.T) {
 	src := `fn demo() -> Int
-  v = concurrent
+  v = concurrent scope
     assert 1 == 1
     2
   end
@@ -421,7 +421,7 @@ func TestTryBoundary_AssertionInAResultConcurrentBlock(t *testing.T) {
 	ok := `import std::assertions.{AssertionFailure}
 
 fn demo() -> Result<Int, AssertionFailure>
-  concurrent
+  concurrent scope
     assert 1 == 1
     Ok(2)
   end
@@ -430,7 +430,7 @@ end`
 	expectNoConcurrentError(t, errs, "assertion")
 	expectNoConcurrentError(t, errs, "inconsistent")
 	bad := `fn demo() -> Result<Int, String>
-  concurrent
+  concurrent scope
     assert 1 == 1
     Ok(2)
   end

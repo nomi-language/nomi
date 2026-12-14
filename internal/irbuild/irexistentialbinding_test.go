@@ -48,8 +48,8 @@ fn main()
     h = Holder{ds: [1, "a"]}
     io.print(all(h.ds))
     io.print(all([True, 2.5, "b"]))
-    xs = concurrent
-        ts = Task.spawn_all([1, 2, 3], show, max_running: 2)
+    xs = concurrent scope
+        ts = Task.spawn_all(scope, [1, 2, 3], show, max_running: 2)
         Task.await_all(ts)
     end
     io.inspect(xs)

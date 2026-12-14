@@ -6,7 +6,7 @@ import (
 )
 
 // escapingBlock is a concurrent block whose tail carries its task out.
-const escapingBlock = "concurrent\n    Task.spawn(fn -> 42)\nend"
+const escapingBlock = "concurrent scope\n    Task.spawn(scope, fn -> 42)\nend"
 
 // The task-lifetime rules apply to a concurrent block wherever it sits:
 // every expression position, every kind of body. Each fixture puts
@@ -97,8 +97,8 @@ func TestTaskLifetime_AwaitIsFoundInEveryPosition(t *testing.T) {
   n
 end
 test "await"
-  concurrent
-    t = Task.spawn(fn -> 42)
+  concurrent scope
+    t = Task.spawn(scope, fn -> 42)
     USE
   end
   assert True

@@ -1,5 +1,7 @@
-//# Tasks: work running in parallel inside a `concurrent` block.
-//# `Task.spawn` starts one and `Task.await` waits for its value;
+//# Tasks: work running in parallel inside a `concurrent` block. A block
+//# names its `Scope` on its opening line (`concurrent scope`), and
+//# `Task.spawn(scope, body)` starts a task of that block, wherever the call
+//# is written, while `Task.await` waits for its value;
 //# `Task.spawn_all` and `Task.await_all` do the same for many at once,
 //# with a bound on how many run together, and `Task.await_all_ok` stops
 //# at the first task that answers `Err`. `Task.race` answers with the
@@ -8,16 +10,14 @@
 //# stage that runs a function over a source's elements as tasks, a bounded
 //# number at once, in order or as they finish. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
-//# `Task.cancel` stops one. A block that names itself (`concurrent
-//# scope`) hands its body its `Scope`, and `Owner.spawn` starts a task
+//# `Task.cancel` stops one. `Owner.spawn` starts a task nobody awaits,
 //# under a block's scope or a `Supervisor`, whichever the caller passes.
-//# Where a task may be spawned, what may not escape its block, and how
-//# errors and cancellation travel are language rules
-//# ([Concurrency](/spec/concurrency/)).
+//# What may not escape a block, and how errors and cancellation travel,
+//# are language rules ([Concurrency](/spec/concurrency/)).
 
 import
     bool.Bool.{self, False, True}
-    channels.{Channel, Receiver, Sender, TimedOut}
+    channels.{Channel, Closer, Receiver, Sender, TimedOut}
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -57,27 +57,28 @@ end
 /// returns. A body that can fail returns a `Result`, and
 /// `Task.await(task)?` propagates its `Err` as any call's.
 ///
-/// A task belongs to the `concurrent` block it was spawned in, and the
-/// compiler holds it there. A `Task.spawn` that can run outside every
-/// block is an error. So is a task that is never awaited or canceled,
-/// by `Task.await`, `Task.await_all`, `Task.outcome` or `Task.cancel`,
-/// and one that leaves its block by being returned or sent on a channel.
-/// `_ = Task.await(t)` waits for a task and discards its value.
+/// A task belongs to the `concurrent` block whose `Scope` started it, and
+/// the compiler holds it there. A handle that is bound and never awaited or
+/// canceled, by `Task.await`, `Task.await_all`, `Task.outcome` or
+/// `Task.cancel`, in the function that binds it, is an error, and so is one
+/// that leaves its block by being returned or sent on a channel. For a task
+/// nobody awaits, use `Owner.spawn`. `_ = Task.await(t)` waits for a task
+/// and discards its value.
 pub host type Task<T>
-    /// Starts `body` as a task of the enclosing `concurrent` block and
-    /// returns its handle at once. The body runs alongside the code that
-    /// spawned it. A function that calls `Task.spawn` may be called from
-    /// inside a block; a spawn that can run outside every block is a
-    /// compile error.
+    /// Starts `body` as a task of the block `scope` names and returns its
+    /// handle at once. The body runs alongside the code that spawned it. A
+    /// function that takes the scope may spawn on it: the task is still the
+    /// block's, which waits for it or cancels it at its end. On a block that
+    /// has ended the task never runs, and the handle is already `Canceled`.
     //! value =
-    //!     concurrent
-    //!         task = Task.spawn(fn -> 42)
+    //!     concurrent scope
+    //!         task = Task.spawn(scope, fn -> 42)
     //!         Task.await(task)
     //!     end
     //!
     //! assert value == 42
     //
-    pub host fn spawn<T>(body: () -> T) -> Task<T>
+    pub host fn spawn<T>(scope: Scope, body: () -> T) -> Task<T>
 
     /// Waits for `task` and returns its value.
     ///
@@ -89,8 +90,8 @@ pub host type Task<T>
     /// caller had the body run inline. Awaiting a canceled task propagates
     /// the cancellation. `Task.outcome` returns either one as a value.
     //! value =
-    //!     concurrent
-    //!         task = Task.spawn(fn -> "done")
+    //!     concurrent scope
+    //!         task = Task.spawn(scope, fn -> "done")
     //!         Task.await(task)
     //!     end
     //!
@@ -98,9 +99,10 @@ pub host type Task<T>
     //
     pub host fn await<T>(task: Task<T>) -> T
 
-    /// Starts one task per item of `source`, each running `f` on its item,
-    /// with at most `max_running` of them running at once. It returns a
-    /// handle for each, in the source's order.
+    /// Starts one task of the block `scope` names per item of `source`,
+    /// each running `f` on its item, with at most `max_running` of them
+    /// running at once. It returns a handle for each, in the source's
+    /// order.
     ///
     /// `max_running` has no default. The limit protects what the tasks
     /// call: ten thousand items should not become ten thousand database
@@ -110,15 +112,15 @@ pub host type Task<T>
     /// `Iter.to_list`, a source that is `Iter.infinite?` traps before any
     /// task is spawned, and one that never ends without saying so hangs.
     //! results =
-    //!     concurrent
-    //!         [1, 2, 3]
-    //!         |> Task.spawn_all(&(&1 * 2), max_running: 2)
+    //!     concurrent scope
+    //!         Task.spawn_all(scope, [1, 2, 3], &(&1 * 2), max_running: 2)
     //!         |> Task.await_all()
     //!     end
     //!
     //! assert results == [2, 4, 6]
     //
     pub host fn spawn_all<T, U>(
+        scope:       Scope,
         source:      Iter<T>,
         f:           (T) -> U,
         max_running: PositiveInt,
@@ -136,9 +138,8 @@ pub host type Task<T>
     /// before it in the list. When two tasks fail, the fault is the one
     /// that happened first.
     //! results =
-    //!     concurrent
-    //!         ["a", "b"]
-    //!         |> Task.spawn_all(&(&1 + "!"), max_running: 2)
+    //!     concurrent scope
+    //!         Task.spawn_all(scope, ["a", "b"], &(&1 + "!"), max_running: 2)
     //!         |> Task.await_all()
     //!     end
     //!
@@ -157,18 +158,21 @@ pub host type Task<T>
     /// that fails stops the wait as it does in `Task.await_all`: the call
     /// traps with that task's fault as soon as it fails.
     //! answers =
-    //!     concurrent
-    //!         [1, 2, 3]
-    //!         |> Task.spawn_all(fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
+    //!     concurrent scope
+    //!         Task.spawn_all(
+    //!             scope,
+    //!             [1, 2, 3],
+    //!             fn n -> if n == 2 then Err(n) else Ok(n * 10),
+    //!             max_running: 3,
+    //!         )
     //!         |> Task.await_all_ok()
     //!     end
     //!
     //! assert answers == Err(2)
     //!
     //! all_ok =
-    //!     concurrent
-    //!         [1, 3]
-    //!         |> Task.spawn_all(fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
+    //!     concurrent scope
+    //!         Task.spawn_all(scope, [1, 3], fn n -> if n == 2 then Err(n) else Ok(n * 10), max_running: 3)
     //!         |> Task.await_all_ok()
     //!     end
     //!
@@ -204,14 +208,13 @@ pub host type Task<T>
         size = NonEmptyList.length(bodies)
         finished = Channel.buffered<NonNegativeInt>(size)
 
-        concurrent
-            runners =
-                bodies
-                |> Iter.with_index()
-                |> Task.spawn_all(
-                    fn (index, body) -> report(finished.sender, index, body),
-                    max_running: size,
-                )
+        concurrent scope
+            runners = Task.spawn_all(
+                scope,
+                Iter.with_index(bodies),
+                fn (index, body) -> report(finished.sender, index, body),
+                max_running: size,
+            )
 
             first = must Receiver.receive(finished.receiver)
 
@@ -298,8 +301,8 @@ pub host type Task<T>
     /// Use it to read a task you canceled, and to report a task's failure
     /// where `Task.await` would trap with it.
     //! outcome =
-    //!     concurrent
-    //!         task = Task.spawn(fn -> 42)
+    //!     concurrent scope
+    //!         task = Task.spawn(scope, fn -> 42)
     //!         Task.outcome(task)
     //!     end
     //!
@@ -308,8 +311,8 @@ pub host type Task<T>
     //!
     //! // A body that traps is `Failed`, and the program carries on.
     //! failed =
-    //!     concurrent
-    //!         task = Task.spawn(fn -> must Iter.find([1, 2], &(&1 > 5)))
+    //!     concurrent scope
+    //!         task = Task.spawn(scope, fn -> must Iter.find([1, 2], &(&1 > 5)))
     //!         Task.outcome(task)
     //!     end
     //!
@@ -345,11 +348,11 @@ pub host type Task<T>
     host fn run_while_open<T>(closed: Receiver<Unit>, body: () -> T) -> Outcome<T>
 end
 
-/// The value a `concurrent` block binds when its opening line names one:
-/// `concurrent scope`. It owns the block's tasks, so `Owner.spawn(scope,
-/// body)` starts a task of that block wherever the call is written, in a
-/// helper or in a block nested inside it. The block waits for the task
-/// or cancels it at its end, as it does every task of its own.
+/// The value a `concurrent` block binds on its opening line: `concurrent
+/// scope`. It owns the block's tasks, so `Task.spawn(scope, body)` starts
+/// a task of that block wherever the call is written, in a helper or in a
+/// block nested inside it. The block waits for the task or cancels it at
+/// its end, as it does every task of its own.
 ///
 /// A `Scope` stays in its block: it cannot be the block's value, be
 /// returned from the block, be sent on a channel, or be stored in a value
@@ -365,10 +368,11 @@ end
 //! assert answer == expected
 //
 pub host type Scope
-    // Starts `body` as a task of `scope`'s block: `Owner.spawn` for a
-    // `Scope`. On a block that has ended it runs nothing, and the task it
-    // returns is already canceled.
-    host fn start(scope: Scope, body: () -> Unit) -> Task<Unit>
+    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
+    // asks the block's normal end to close `inbox` and wait for the task
+    // before it cancels the rest: `Owner.serve` for a `Scope`. Answers
+    // `False`, starting nothing, on a block that has ended.
+    host fn start_serving?(scope: Scope, inbox: Closer, body: () -> Unit) -> Bool
 end
 
 /// What owns a task: a `concurrent` block's `Scope`, or a `Supervisor`.
@@ -390,11 +394,32 @@ pub interface Owner
     /// discarded with `_ =`; a task of a block that fails, and that no
     /// code awaits, fails the block at its end.
     fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
+    /// Starts `body` as a task of `owner` that serves a channel, whose
+    /// closing end is `inbox` (`Sender.closer`): the task reads the channel
+    /// until it closes. It is for code that builds an actor-like type, as
+    /// std::actors builds `Actor` and `Agent`. The owner closes `inbox`
+    /// when it begins to end, a block when its body finishes and a
+    /// supervisor when the program drains it, and the task handles what is
+    /// queued before it ends. `ended` runs once the task will not run
+    /// again: after its body returns, or a trap the owner does not restart
+    /// it after. A block also runs it when it cancels the task, and at once
+    /// when the block has ended and the task never starts.
+    fn serve(owner: self, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
 end
 
 impl Owner for Scope
     fn spawn(owner: Scope, body: () -> Unit) -> Task<Unit>
-        Scope.start(owner, body)
+        Task.spawn(owner, body)
+    end
+
+    fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+        work =
+            fn ->
+                defer ended()
+                body()
+            end
+
+        if not Scope.start_serving?(owner, inbox, work) then ended()
     end
 end
 
@@ -402,8 +427,8 @@ impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
     /// task to finish.
     //! (text, _) =
-    //!     concurrent
-    //!         task = Task.spawn(fn -> 42)
+    //!     concurrent scope
+    //!         task = Task.spawn(scope, fn -> 42)
     //!         (Task.inspect(task), Task.await(task))
     //!     end
     //!
@@ -431,7 +456,7 @@ impl Iter for Streamed<T, U>
         // report waits for room.
         finished = Channel.buffered<NonNegativeInt>(stream.max_running)
 
-        concurrent
+        concurrent scope
             start: (List<(Int, Task<U>)>, Bool) = ([], True)
             numbered = Iter.with_index(stream.source)
 
@@ -457,7 +482,7 @@ impl Iter for Streamed<T, U>
                             end
                         end
 
-                    (List.concat(window, [(number, Task.spawn(run))]), reading)
+                    (List.concat(window, [(number, Task.spawn(scope, run))]), reading)
                 else
                     break (window, reading)
                 end
@@ -533,14 +558,13 @@ end
 fn await_each_ok<U, E>(tasks: List<Task<Result<U, E>>>, size: PositiveInt) -> Result<List<U>, E>
     finished = Channel.buffered<NonNegativeInt>(size)
 
-    concurrent
-        watchers =
-            tasks
-            |> Iter.with_index()
-            |> Task.spawn_all(
-                fn (index, task) -> report(finished.sender, index, fn -> Task.await(task)),
-                max_running: size,
-            )
+    concurrent scope
+        watchers = Task.spawn_all(
+            scope,
+            Iter.with_index(tasks),
+            fn (index, task) -> report(finished.sender, index, fn -> Task.await(task)),
+            max_running: size,
+        )
 
         case read_reports(finished.receiver, Iter.to_vector(watchers), size)
             Ok(_) ->

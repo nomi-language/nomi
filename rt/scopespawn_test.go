@@ -61,3 +61,36 @@ func TestScopeSpawn_TheTaskIsTheNamedBlocks(t *testing.T) {
 		t.Error("the outer block ended before its task did")
 	}
 }
+
+// taskSpawn is `Task.spawn(scope, body)` for the block fr runs in, fr a
+// block's frame or one of its tasks', as these tests write a spawn.
+func taskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
+	return ScopeSpawn(fr, site, ScopeOf(fr), body)
+}
+
+// taskSpawnAll is `Task.spawn_all(scope, ...)` for the block fr runs in.
+func taskSpawnAll[T, U any](fr *Frame, site Site, src Seq[T], f func(*Frame, T) U, maxRunning int64) *List[Task[U]] {
+	return TaskSpawnAll(fr, site, ScopeOf(fr), src, f, maxRunning)
+}
+
+// A batch on a block that has ended starts nothing: every handle is a task
+// already settled Canceled.
+func TestTaskSpawnAll_OnAnEndedBlockAnswersCanceledTasks(t *testing.T) {
+	main := NewFrame(context.Background())
+	block := EnterScope(main)
+	kept := ScopeOf(block)
+	ScopeExit(block, Site{})
+	ran := false
+	hs := TaskSpawnAll(main, Site{}, kept, ListSeq(listFromSlice([]int64{1, 2})), func(*Frame, int64) Unit {
+		ran = true
+		return Unit{}
+	}, 2)
+	if hs.Len != 2 || ran {
+		t.Fatalf("%d handles, ran %v", hs.Len, ran)
+	}
+	for c := hs; c != nil; c = c.Tail {
+		if c.Head.t.tag != TagCanceled {
+			t.Errorf("a handle settled %v, want Canceled", c.Head.t.tag)
+		}
+	}
+}

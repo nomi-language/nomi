@@ -199,9 +199,9 @@ group "virtual clock"
   test "a short-circuit cancels its siblings"
     before = Instant.now()
 
-    outcome = concurrent
-      short = Task.spawn(fn -> short_fail())
-      long = Task.spawn(fn -> long_sleep())
+    outcome = concurrent scope
+      short = Task.spawn(scope, fn -> short_fail())
+      long = Task.spawn(scope, fn -> long_sleep())
       first = try Task.await(short)
       Task.await(long)
       Ok(first)

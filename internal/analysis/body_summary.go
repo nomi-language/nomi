@@ -10,11 +10,8 @@ import (
 )
 
 // BodySummary fingerprints what the program's reductions over bodies read
-// of one file's bodies: the boot-only check's calls, lambda calls, calls
-// outside every block, lambdas its blocks let out and function values of
-// each function, and the calls outside every block and the lambdas its
-// blocks let out of each test body, attached test and `once` value
-// (bootSummaryOf), each declaration's
+// of one file's bodies: the boot-only check's calls, lambda calls and
+// function values of each function (bootSummaryOf), each declaration's
 // references to declarations and members, in order, with the impl a
 // dispatched call resolved to (whole-file imports, application-field
 // roots), and the impls the file's checks demand (coherence's missing
@@ -86,35 +83,9 @@ func BodySummary(fa *FileAnalysis, nodes []ast.Node) [32]byte {
 		io.WriteString(h, "\n")
 	}
 
-	// The boot-only check's reading of each function, and of each test
-	// body, attached test and `once` value.
+	// The boot-only check's reading of each function.
 	bootMu.Lock()
 	s := fa.bootSummaryOf()
-	var roots []string
-	var rootBodies []*bootBody
-	var walk func(items []ast.Node)
-	walk = func(items []ast.Node) {
-		for _, n := range items {
-			for _, at := range ast.AttachedTestsOf(n) {
-				if at.Body != nil {
-					roots, rootBodies = append(roots, "attached test "+node(n)), append(rootBodies, s.bodyOf(fa, at.Body, at.Body))
-				}
-			}
-			switch x := n.(type) {
-			case *ast.TestDecl:
-				if x.Body != nil {
-					roots, rootBodies = append(roots, "test "+node(x)), append(rootBodies, s.bodyOf(fa, x, x.Body))
-				}
-			case *ast.OnceBinding:
-				if x.Value != nil {
-					roots, rootBodies = append(roots, "once "+node(x)), append(rootBodies, s.bodyOf(fa, x, x.Value))
-				}
-			case *ast.ImplBlock:
-				walk(x.Items)
-			}
-		}
-	}
-	walk(nodes)
 	bootMu.Unlock()
 	fns := make([]string, 0, len(s.fns))
 	byName := map[string]*bootFnSummary{}
@@ -129,13 +100,7 @@ func BodySummary(fa *FileAnalysis, nodes []ast.Node) [32]byte {
 	sort.Strings(fns)
 	refs := func(kind string, list []bootRef) {
 		for _, r := range list {
-			fmt.Fprintf(h, "%s %s %t %t\n", kind, target(r.sym), r.supervisor, r.spawn)
-		}
-	}
-	escapes := func(list []bootEscape) {
-		for _, e := range list {
-			io.WriteString(h, "escape\n")
-			refs("escaping", e.calls)
+			fmt.Fprintf(h, "%s %s %t\n", kind, target(r.sym), r.supervisor)
 		}
 	}
 	for _, name := range fns {
@@ -143,21 +108,13 @@ func BodySummary(fa *FileAnalysis, nodes []ast.Node) [32]byte {
 		fmt.Fprintf(h, "boot %s\n", name)
 		refs("call", fn.body.calls)
 		refs("lambda call", fn.body.lambdaCalls)
-		refs("outside", fn.body.outside)
-		escapes(fn.body.escapes)
 		for _, v := range fn.body.values {
-			fmt.Fprintf(h, "value %s %t\n", target(v.sym), v.inSpawn)
+			fmt.Fprintf(h, "value %s\n", target(v.sym))
 		}
 		for _, c := range fn.called {
 			fmt.Fprintf(h, "called %s\n", target(c))
 		}
 	}
-	for i, root := range roots {
-		fmt.Fprintf(h, "%s\n", root)
-		refs("outside", rootBodies[i].outside)
-		escapes(rootBodies[i].escapes)
-	}
-
 	// The impls the file's checks demand.
 	ifaces := make([]string, 0, len(fa.ImplManifest))
 	for iface := range fa.ImplManifest {

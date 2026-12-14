@@ -88,8 +88,8 @@ end
 		t.Fatalf("output = %q, want only %q", got, "before\n")
 	}
 	got, err = runCaptureProgram(t, "import std::io\nimport std::tasks.Task\n\n"+boom+`fn main()
-    outcome = concurrent
-        t = Task.spawn(fn -> io.capture("", boom).value)
+    outcome = concurrent scope
+        t = Task.spawn(scope, fn -> io.capture("", boom).value)
         Task.outcome(t)
     end
     io.print("after")

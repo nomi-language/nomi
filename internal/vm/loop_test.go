@@ -287,8 +287,8 @@ end
 
 fn main()
     started = Channel.buffered<Int>(1)
-    outcome = concurrent
-        t = Task.spawn(fn ->
+    outcome = concurrent scope
+        t = Task.spawn(scope, fn ->
             defer io.print("cleanup ran")
             _ = Sender.send(started.sender, 1)
             n = spin(0, 1000000000000)

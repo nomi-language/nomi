@@ -168,7 +168,7 @@ func TestOnceCellACanceledForceUnwindsTheTaskAndLeavesTheCellUnforced(t *testing
 	var got Outcome[int64]
 	func() {
 		defer ScopeExit(block, Site{})
-		h := TaskSpawn[int64](block, Site{}, func(tf *Frame) int64 { return cell.Get(tf, Site{}, blocking) })
+		h := taskSpawn[int64](block, Site{}, func(tf *Frame) int64 { return cell.Get(tf, Site{}, blocking) })
 		<-started
 		TaskCancel(h)
 		got = TaskOutcomeOf(block, Site{}, h)
@@ -245,7 +245,7 @@ func TestOnceCellRHSReadsBootsPublicationNotTheForcersRebinds(t *testing.T) {
 		if got := read(block); got != "booted" {
 			t.Errorf("forced inside a concurrent block: %q, want booted", got)
 		}
-		fromTask = TaskAwait(block, Site{}, TaskSpawn[string](block, Site{}, read))
+		fromTask = TaskAwait(block, Site{}, taskSpawn[string](block, Site{}, read))
 	}()
 	if fromTask != "booted" {
 		t.Errorf("forced from a block task: %q, want booted", fromTask)

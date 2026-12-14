@@ -10,8 +10,8 @@ import (
 )
 
 // A user file may declare a type named after a stdlib type it does not
-// import. Its identity is (declaring file, name), so std/tasks' concurrent
-// block rule and std/supervisors' boot rule, which are about the stdlib's
+// import. Its identity is (declaring file, name), so std/tasks' rule that
+// a spawned task is awaited and std/supervisors' boot rule, which are about the stdlib's
 // `Task.spawn` and `Supervisor.new`, do not apply to its functions. Each case
 // is paired with the stdlib type spelled the same way, which must still be
 // rejected.
@@ -52,11 +52,13 @@ end`
 }
 
 func TestConcurrentScope_StdTaskSpawnBesideNoUserTask_Errors(t *testing.T) {
-	src := `fn main()
-  t = Task.spawn(fn -> 42)
-  _ = Task.await(t)
+	src := `import std::tasks.{Scope, Task}
+
+fn start(scope: Scope) -> Unit
+  t = Task.spawn(scope, fn -> 42)
+  _ = Task.inspect(t)
 end`
-	expectConcurrentError(t, analyzeConcurrent(src), "spawn outside concurrent block")
+	expectConcurrentError(t, analyzeConcurrentRaw(src), "Task bound to 't' is never awaited or canceled")
 }
 
 func TestBootScope_UserSupervisorNewIsNotSupervisorNew_OK(t *testing.T) {

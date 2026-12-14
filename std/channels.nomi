@@ -15,11 +15,11 @@
 //# of an enum, and the consumer takes each message as it arrives:
 //#
 //# ```nomi
-//# concurrent
+//# concurrent scope
 //#     events: Channel<Event> = Channel.buffered(2)
 //#
-//#     p1 = Task.spawn(fn -> Sender.send(events.sender, Event.UserMsg("hello")))
-//#     p2 = Task.spawn(fn -> Sender.send(events.sender, Event.Tick(1)))
+//#     p1 = Task.spawn(scope, fn -> Sender.send(events.sender, Event.UserMsg("hello")))
+//#     p2 = Task.spawn(scope, fn -> Sender.send(events.sender, Event.Tick(1)))
 //#
 //#     Receiver.iter(events.receiver)
 //#     |> Iter.take(2)
@@ -113,8 +113,8 @@ pub struct Channel<T>
     //! ch = Channel.unbuffered<Int>()
     //!
     //! sent =
-    //!     concurrent
-    //!         w = Task.spawn(fn -> Sender.send(ch.sender, 7))
+    //!     concurrent scope
+    //!         w = Task.spawn(scope, fn -> Sender.send(ch.sender, 7))
     //!         got = Receiver.receive(ch.receiver)
     //!         _ = Task.await(w)
     //!         got
@@ -204,13 +204,19 @@ pub host type Sender<T>
     //
     pub host fn close_on_drain<T>(sender: Sender<T>) -> Unit
 
-    // Called from a task of a `concurrent` block: when the block's body
-    // returns, the block closes the channel and waits for this task to end
-    // before it cancels the rest, and fails when the task failed. A task
-    // that reads the channel until it closes then handles what is queued.
-    // A block that ends by a trap or a cancellation closes nothing and
-    // cancels the task. The building block of std::actors' `Actor.new`.
-    host fn close_at_block_end<T>(sender: Sender<T>) -> Unit
+    /// The `Closer` of the sender's channel: what `Owner.serve` takes, to
+    /// close an inbox without naming its element type.
+    pub host fn closer<T>(sender: Sender<T>) -> Closer
+end
+
+/// A channel's closing end with its element type left out, made from the
+/// channel's `Sender` with `Sender.closer`. It is for code that builds an
+/// actor-like type: `Owner.serve` takes one, and its owner closes the
+/// channel when the owner begins to end. Nothing else can be done with it.
+pub host type Closer
+    // `Sender.close_on_drain` on the Closer's channel: `Owner.serve` for a
+    // Supervisor closes a server's inbox with it.
+    host fn close_on_drain(closer: Closer) -> Unit
 end
 
 /// The reading half of a `Channel<T>`. A consumer holding one can receive

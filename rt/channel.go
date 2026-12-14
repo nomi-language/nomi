@@ -133,6 +133,19 @@ type Sender[T any] struct {
 	c *channel
 }
 
+// Closer is Nomi's `std/channels.Closer`: a channel's closing end with its
+// element type left out, so code that only closes a channel, an owner
+// ending an inbox it serves, needs no type parameter for it. One is made
+// from a Sender (SenderCloser) and closes the same channel.
+type Closer struct {
+	c *channel
+}
+
+// SenderCloser is `Sender.closer(sender)`: the Closer of s's channel.
+func SenderCloser[T any](s Sender[T]) Closer {
+	return Closer{c: s.c}
+}
+
 // Receiver is Nomi's `std/channels.Receiver<T>`: the reading half. Receiving is
 // all it does — it cannot write and it cannot close, which is the type system
 // carrying std's rule rather than a comment asking for it.
@@ -414,28 +427,6 @@ func (c *channel) shutLocked() {
 	c.closeHooks = nil
 }
 
-// SenderCloseAtBlockEnd is `Sender.close_at_block_end(sender)`, called from
-// a task: when the body of the `concurrent` block the task belongs to
-// returns, the block closes the channel and waits for the task before it
-// cancels the rest (ScopeFinish). A task that reads the channel until it
-// closes, std's actor started with `Actor.new`, then handles what is queued
-// and ends. A block that unwinds closes nothing and cancels the task.
-//
-// No feed is counted on the channel, as SenderCloseOnDrain counts one: the
-// close comes from the block's own frame, a task of the program, so a
-// program whose every task waits, that frame among them, is deadlocked.
-func SenderCloseAtBlockEnd[T any](fr *Frame, s Sender[T]) Unit {
-	t := fr.concurrentTask
-	if t == nil || t.scope == nil {
-		// Not reachable from std: only the task `Actor.new` spawns calls
-		// it. A Trap rather than a nil dereference, so a caller defect names
-		// itself.
-		Trap("Sender.close_at_block_end: not called from a concurrent block's task")
-	}
-	t.scope.registerAtEnd(atBlockEnd{task: t, ch: s.c})
-	return Unit{}
-}
-
 // SenderCloseOnDrain is `Sender.close_on_drain(sender)`: the channel closes
 // when the program starts draining its supervisors (OnDrain), so a task that
 // reads it until it closes finishes what is queued and ends, and the drain
@@ -445,7 +436,17 @@ func SenderCloseAtBlockEnd[T any](fr *Frame, s Sender[T]) Unit {
 // channel is fed: a shutdown signal may close it, so a wait on it is not a
 // deadlock.
 func SenderCloseOnDrain[T any](s Sender[T]) Unit {
-	c := s.c
+	return closeOnDrain(s.c)
+}
+
+// CloserCloseOnDrain is std's internal `Closer.close_on_drain(closer)`:
+// SenderCloseOnDrain on the Closer's channel.
+func CloserCloseOnDrain(cl Closer) Unit {
+	return closeOnDrain(cl.c)
+}
+
+// closeOnDrain is SenderCloseOnDrain on the channel c.
+func closeOnDrain(c *channel) Unit {
 	c.mu.Lock()
 	if c.closed || c.drainHook {
 		c.mu.Unlock()

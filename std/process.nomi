@@ -473,10 +473,10 @@ end
 // Waits up to grace for child to end, and kills it, with its group, when
 // it has not.
 fn wait_up_to(child: Child, grace: Duration)
-    concurrent
+    concurrent scope
         ended: Channel<Unit> = Channel.buffered(1)
 
-        waiter = Task.spawn(fn ->
+        waiter = Task.spawn(scope, fn ->
             _ = Child.wait(child)
             _ = Sender.send(ended.sender, Unit)
         end)

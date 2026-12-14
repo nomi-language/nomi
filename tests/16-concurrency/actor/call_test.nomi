@@ -82,17 +82,17 @@ group "a call and its caller"
         gate = Channel.buffered<Unit>(1)
 
         handled =
-            concurrent
-                probe = Actor.new(0, handle)
+            concurrent scope
+                probe = Actor.new(scope, 0, handle)
 
-                first = Task.spawn(fn ->
+                first = Task.spawn(scope, fn ->
                     Actor.call(probe, fn reply -> .Wait{gate: gate.receiver, reply:})
                 end)
 
                 timer.sleep(Duration.milliseconds(10))
 
                 // Queued behind the first, which waits for the gate.
-                second = Task.spawn(fn -> Actor.call(probe, fn reply -> .Bump{reply:}))
+                second = Task.spawn(scope, fn -> Actor.call(probe, fn reply -> .Bump{reply:}))
                 timer.sleep(Duration.milliseconds(10))
 
                 Task.cancel(second)
@@ -109,11 +109,11 @@ group "a call and its caller"
         log = Channel.buffered<String>(8)
 
         handled =
-            concurrent
-                probe = Actor.new(0, handle)
+            concurrent scope
+                probe = Actor.new(scope, 0, handle)
                 _ = Actor.call(probe, fn reply -> .Bump{reply:})
 
-                caller = Task.spawn(fn ->
+                caller = Task.spawn(scope, fn ->
                     Actor.call(probe, fn reply -> .Stuck{log: log.sender, reply:})
                 end)
 
@@ -132,8 +132,8 @@ group "a call and its caller"
 
     test "a call Task.within gives up on leaves the actor's state as it was"
         (late, handled) =
-            concurrent
-                probe = Actor.new(0, handle)
+            concurrent scope
+                probe = Actor.new(scope, 0, handle)
                 _ = Actor.call(probe, fn reply -> .Bump{reply:})
 
                 late = Task.within(Duration.seconds(1), fn ->
@@ -149,8 +149,8 @@ group "a call and its caller"
 
     test "a handler that traps on a call answers Crashed with the trap's text and the actor goes on"
         (crashed, handled) =
-            concurrent
-                probe = Actor.new(0, handle)
+            concurrent scope
+                probe = Actor.new(scope, 0, handle)
                 _ = Actor.call(probe, fn reply -> .Bump{reply:})
                 crashed = Actor.call(probe, fn reply -> .Crash{reply:})
                 (crashed, Actor.call(probe, fn reply -> .Handled{reply:}))
@@ -165,10 +165,10 @@ group "a call and its caller"
         seen = Channel.buffered<Result<Int, CallError>>(1)
 
         outcome =
-            concurrent
-                work = Task.spawn(fn ->
-                    concurrent
-                        probe = Actor.new(0, handle)
+            concurrent scope
+                work = Task.spawn(scope, fn ->
+                    concurrent inner_scope
+                        probe = Actor.new(inner_scope, 0, handle)
                         _ = Actor.cast(probe, .Explode)
                         Sender.send(seen.sender, Actor.call(probe, fn reply -> .Handled{reply:}))
                     end
@@ -183,8 +183,8 @@ group "a call and its caller"
 
     test "an agent's change that traps answers Crashed with the trap's text and leaves the value"
         (crashed, value) =
-            concurrent
-                tally = Agent.new(1)
+            concurrent scope
+                tally = Agent.new(scope, 1)
                 // An `Err` under `must` traps the change.
                 crashed = Agent.update(tally, fn n -> n + must closed())
                 (crashed, Agent.get(tally, fn n -> n))
@@ -198,8 +198,8 @@ group "a call and its caller"
 
     test "a call waits as long as its handler takes"
         answered =
-            concurrent
-                probe = Actor.new(0, handle)
+            concurrent scope
+                probe = Actor.new(scope, 0, handle)
                 // Longer than any default limit would be.
                 Actor.call(probe, fn reply -> .Sleep{wait: Duration.minutes(10), reply:})
             end

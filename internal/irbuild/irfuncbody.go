@@ -910,10 +910,11 @@ const (
 	// armChannel is channelCall: every function of Channel, Sender,
 	// Receiver and Arm, and std/signals' Signal.subscribe.
 	armChannel
-	// armTask is taskCall: every function of Task.
+	// armTask is taskCall: every function of Task but the spawns.
 	armTask
-	// armOwner is ownerSpawn (a Supervisor's spawn and spawn_with_end, and
-	// a Scope's start) and supervisorSpawnAll.
+	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on a task owner,
+	// Task.spawn and Task.spawn_all on a block's Scope, a Supervisor's
+	// spawn, spawn_with_end and spawn_all, and a Scope's start_serving?.
 	armOwner
 	// armReader is readerFromChunks.
 	armReader
@@ -928,16 +929,19 @@ var stdIntrinsicOwners = []struct {
 	arm     intrinsicArm
 	members []string
 }{
+	// A block's spawns, on the Scope they take first.
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Closer"}, armChannel, nil},
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
 	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"spawn", "spawn_with_end", "spawn_all"}},
-	// `Owner.spawn` for a block's Scope.
-	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start"}},
+	// `Owner.serve` for a block's Scope.
+	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 	// The feed from the process's signals, over a Sender (channelFuncs).
@@ -1076,7 +1080,7 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		case arm == armOwner:
 			spawn := func() (ir.Temp, kind, bool, bool) {
 				if id.Name == "spawn_all" {
-					return bl.supervisorSpawnAll(t)
+					return bl.ownerSpawnAll(t, id)
 				}
 				return bl.ownerSpawn(t, id)
 			}

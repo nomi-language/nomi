@@ -32,9 +32,9 @@ group "virtual"
     test "a task's sleep counts on the same clock"
         start = Monotonic.now()
 
-        concurrent
-            a = Task.spawn(fn -> timer.sleep(Duration.seconds(30)))
-            b = Task.spawn(fn -> timer.sleep(Duration.seconds(10)))
+        concurrent scope
+            a = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(30)))
+            b = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(10)))
             Task.await(a)
             Task.await(b)
         end

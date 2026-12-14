@@ -3784,11 +3784,11 @@ func exprStartLineCol(n ast.Node) (int, int) {
 // is layered on by the VM and rt; layer 1 only needs the type-check
 // path to reach end-to-end.
 //
-// Structural rules — Rule 1 (spawn only inside concurrent), Rule 2
-// (Task must be awaited), Rule 3 (Task cannot escape) — are enforced
-// by the boot-only check's program graph (CheckBootScope) and
-// analysis/task_lifetime.go, which run as separate passes after
-// CheckTypes.
+// A block names its scope (`concurrent scope`): one written without a name
+// is the ConcurrentNeedsScopeCode error, with a fix that names it `scope`.
+// The rules on tasks, that a bound handle is awaited and that a block's
+// tasks and scope stay in it, are analysis/task_lifetime.go's, a separate
+// pass after CheckTypes.
 func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	// `try` and `return` inside a concurrent block unwind to the block
 	// boundary, not the enclosing fn, the same rule lambdas follow (Nomi
@@ -3813,6 +3813,17 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 
 	if n.Scope != nil {
 		c.checkBlockScopeName(n.Scope)
+	} else {
+		at := n.Col + len("concurrent")
+		c.report(TypeError{
+			Line:    n.Line,
+			Col:     n.Col,
+			EndLine: n.Line,
+			EndCol:  at,
+			Message: "a concurrent block names its scope: `concurrent scope`",
+			Code:    ConcurrentNeedsScopeCode,
+			Fix:     parser.Replace("Name the block's scope `scope`", n.Line, at, n.Line, at, " scope"),
+		})
 	}
 	if n.Body == nil {
 		return TypeUnit
@@ -3823,6 +3834,10 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	}
 	return bodyTy
 }
+
+// ConcurrentNeedsScopeCode tags the error at a `concurrent` block that
+// binds no name on its opening line. Its Fix inserts ` scope`.
+const ConcurrentNeedsScopeCode = "concurrent-needs-scope"
 
 // checkBlockScopeName types the name a `concurrent` block binds
 // (`concurrent scope`): std::tasks' `Scope`, the value that names the
@@ -9796,7 +9811,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 
 // solveCalledTypeVar makes a callee whose type is still an open inference
 // variable a function: a callback's parameter typed by a callee type
-// parameter nothing has solved yet (`M` in `Actor.start(w, 0, fn s, f ->
+// parameter nothing has solved yet (`M` in `Actor.new(w, 0, fn s, f ->
 // f(s))`) is called, so the variable is a function of one fresh variable per
 // argument, which the arguments solve, returning a fresh variable, which the
 // call's context solves. A pipe stage's (piped) piped value is its first

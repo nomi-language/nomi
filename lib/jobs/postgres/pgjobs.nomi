@@ -531,8 +531,8 @@ end
 fn relay?(listener: Listener, wake: Sender<Unit>, stop: Receiver<Unit>) -> Bool
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
-    concurrent
-        forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
+    concurrent scope
+        forwarding = Task.spawn(scope, fn -> Listener.forward(listener, heard.sender))
         stopped = relay_until?(heard.receiver, wake, stop)
         _ = Listener.close(listener)
         _ = Task.outcome(forwarding)

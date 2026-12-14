@@ -41,8 +41,8 @@ pub host fn sleep(d: Duration) -> Unit
 //! runs = Channel.buffered<Int>(1)
 //!
 //! first =
-//!     concurrent
-//!         ticker = Task.spawn(fn ->
+//!     concurrent scope
+//!         ticker = Task.spawn(scope, fn ->
 //!             timer.every(Duration.hours(1), fn ->
 //!                 _ = Sender.send(runs.sender, 1)
 //!             end)

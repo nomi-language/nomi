@@ -13,7 +13,7 @@ end
 
 pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(App{context: Context.root(), counter: Agent.start(workers, 0)})
+    Ok(App{context: Context.root(), counter: Agent.new(workers, 0)})
 end
 
 pub fn count() -> Result<Int, CallError>

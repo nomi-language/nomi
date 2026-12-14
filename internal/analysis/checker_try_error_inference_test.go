@@ -27,8 +27,8 @@ func TestTryErrInference_ConcurrentBlockInfersResultErr(t *testing.T) {
   Err("boom")
 end
 fn demo() -> String
-  outcome = concurrent
-    x = Task.spawn(fn -> short_fail())
+  outcome = concurrent scope
+    x = Task.spawn(scope, fn -> short_fail())
     Ok(try Task.await(x))
   end
   case outcome
@@ -66,9 +66,9 @@ fn b() -> Result<Int, Int>
   Ok(2)
 end
 fn demo() -> Int
-  outcome = concurrent
-    x = Task.spawn(fn -> a())
-    y = Task.spawn(fn -> b())
+  outcome = concurrent scope
+    x = Task.spawn(scope, fn -> a())
+    y = Task.spawn(scope, fn -> b())
     r1 = try Task.await(x)
     r2 = try Task.await(y)
     Ok(r1 + r2)
@@ -88,8 +88,8 @@ func TestTryErrInference_OptionBoundaryUnaffected(t *testing.T) {
   Some(1)
 end
 fn demo() -> Int
-  outcome = concurrent
-    x = Task.spawn(fn -> find())
+  outcome = concurrent scope
+    x = Task.spawn(scope, fn -> find())
     Some(try Task.await(x))
   end
   case outcome

@@ -32,12 +32,11 @@ group "for the length of one block"
 
     test "an agent's changes from many tasks all count"
         (doubled, total) =
-            concurrent
-                tally = Agent.new(0)
+            concurrent scope
+                tally = Agent.new(scope, 0)
 
                 results =
-                    1..=100
-                    |> Task.spawn_all(max_running: 16, fn n ->
+                    Task.spawn_all(scope, 1..=100, max_running: 16, fn n ->
                         _ = Agent.cast(tally, &(&1 + n))
                         n * 2
                     end)
@@ -52,12 +51,11 @@ group "for the length of one block"
 
     test "tasks share what is left of a budget while they run"
         (granted, spent) =
-            concurrent
-                budget = Actor.new((10, 0), handle)
+            concurrent scope
+                budget = Actor.new(scope, (10, 0), handle)
 
                 answers =
-                    1..=25
-                    |> Task.spawn_all(max_running: 8, fn _ ->
+                    Task.spawn_all(scope, 1..=25, max_running: 8, fn _ ->
                         Actor.call(budget, fn reply -> .Take{reply:})
                     end)
                     |> Task.await_all()
@@ -72,8 +70,8 @@ group "for the length of one block"
 
     test "a call is answered inside the block"
         seen =
-            concurrent
-                budget = Actor.new((3, 0), handle)
+            concurrent scope
+                budget = Actor.new(scope, (3, 0), handle)
                 _ = Actor.call(budget, fn reply -> .Take{reply:})
                 Actor.call(budget, fn reply -> .Spent{reply:})
             end
@@ -85,10 +83,10 @@ group "for the length of one block"
         gate = Channel.buffered<Unit>(1)
         seen = Channel.buffered<Int>(40)
 
-        concurrent
+        concurrent scope
             // Each message waits for the gate, which opens only as the body
             // finishes, so the messages are still queued then.
-            echo = Actor.new(Unit, fn _, n: Int ->
+            echo = Actor.new(scope, Unit, fn _, n: Int ->
                 _ = Receiver.receive(gate.receiver)
                 _ = Sender.send(seen.sender, n)
             end)
@@ -109,10 +107,10 @@ group "for the length of one block"
         seen = Channel.buffered<Result<Unit, CallError>>(1)
 
         outcome =
-            concurrent
-                work = Task.spawn(fn ->
-                    concurrent
-                        tally = Agent.new(0)
+            concurrent scope
+                work = Task.spawn(scope, fn ->
+                    concurrent inner_scope
+                        tally = Agent.new(inner_scope, 0)
                         // A text that is no number traps the change.
                         _ = Agent.cast(tally, fn n -> n + must String.to_int("none"))
                         Sender.send(seen.sender, Agent.update(tally, &(&1 + 1)))
@@ -128,8 +126,8 @@ group "for the length of one block"
 
     test "an agent used after its block has ended answers Stopped"
         tally =
-            concurrent
-                Agent.new(0)
+            concurrent scope
+                Agent.new(scope, 0)
             end
 
         assert Agent.cast(tally, &(&1 + 1)) == Err(CallError.Stopped)

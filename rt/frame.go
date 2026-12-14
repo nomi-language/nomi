@@ -49,10 +49,9 @@ type Frame struct {
 	// ordinary function call visible at the re-entry. See once.go.
 	forcing *forcing
 	// scope is the innermost `concurrent { }` block this lineage is inside, or
-	// nil. Dynamic context for `forcing`'s reason and more sharply: a
-	// `Task.spawn` in a helper function called from inside a block has no
-	// lexical route to the block. See concurrent.go, which records the three
-	// alternatives to this field and why each is worse.
+	// nil: the block a body EnterScope opened hands its Scope (ScopeOf) and
+	// ends (ScopeFinish), and the block whose first failure `Task.await_all`
+	// stops at. A spawn never reads it: it names its block by a Scope value.
 	scope *blockScope
 	// inTask marks a frame running inside a spawned task body, which is the
 	// one place a cooperative cancellation may be raised as a panic — because
@@ -116,12 +115,6 @@ type Frame struct {
 	// line, a `concurrent` task or a supervised task, or nil on a lineage
 	// recorded nowhere (deadlock.go). Every wait on the frame blocks it.
 	task *taskRec
-	// concurrentTask is how the `concurrent` task this lineage runs as ends,
-	// with the block it belongs to, or nil on a lineage that is no block's
-	// task (a main line, a supervised task). A block opened inside the task
-	// carries it, since its code still runs as that task.
-	// SenderCloseAtBlockEnd reads it.
-	concurrentTask *taskEnd
 	// app is the application fields and Context in force, an immutable
 	// value inherited by child frames and tasks (scoped.go). nil before boot
 	// publishes.

@@ -1135,8 +1135,8 @@ end
 end
 
 fn main()
-    n = concurrent
-        t = Task.spawn(fn -> 3)
+    n = concurrent scope
+        t = Task.spawn(scope, fn -> 3)
         Task.await(task: t)
     end
 
@@ -1156,8 +1156,9 @@ fn double(n: Int) -> Int
 end
 
 fn main()
-    xs = concurrent
+    xs = concurrent scope
         ts = Task.spawn_all(
+            scope,
             [1, 2, 3]
             |> Iter.to_vector(),
             double,

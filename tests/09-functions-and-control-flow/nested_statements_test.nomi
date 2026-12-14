@@ -193,8 +193,8 @@ test "regions and blocks inside an assertion subject"
         False
     end
 
-    assert concurrent
-        t = Task.spawn(fn -> 1)
+    assert concurrent scope
+        t = Task.spawn(scope, fn -> 1)
         Task.await(t)
     end == 1
 

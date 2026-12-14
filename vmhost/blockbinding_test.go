@@ -161,7 +161,7 @@ fn main()
             _r = 1
         _ -> Unit
     end
-    concurrent
+    concurrent _scope
         _c = 1
     end
     io.print("${total}")

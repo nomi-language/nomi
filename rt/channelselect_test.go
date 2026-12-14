@@ -103,7 +103,7 @@ func TestSelect_AParkedSelectObservesCancellation(t *testing.T) {
 	ch := ChannelUnbuffered[int64]()
 	var reached bool
 	var mu sync.Mutex
-	h := TaskSpawn(fr, Site{}, func(inner *Frame) int64 {
+	h := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
 		Select(inner, Site{}, []SelectCase{SelectReceive(ch.Receiver)})
 		mu.Lock()
 		reached = true

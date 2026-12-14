@@ -136,13 +136,13 @@ func TestDeadlock_AConsumerOfAChannelNobodyClosesIsReported(t *testing.T) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(20))
 		cooked := ChannelBuffered[int64](4)
-		producer := TaskSpawn(scope, at(21), func(tf *Frame) Unit {
+		producer := taskSpawn(scope, at(21), func(tf *Frame) Unit {
 			for i := range int64(3) {
 				SenderSend(tf, at(11), cooked.Sender, i)
 			}
 			return Unit{}
 		})
-		consumer := TaskSpawn(scope, at(22), func(tf *Frame) int64 {
+		consumer := taskSpawn(scope, at(22), func(tf *Frame) int64 {
 			sum := int64(0)
 			for {
 				got := ReceiverReceive(tf, at(15), cooked.Receiver)
@@ -166,7 +166,7 @@ func TestDeadlock_ACollectorOfATrappedTaskIsReported(t *testing.T) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(30))
 		done := ChannelBuffered[int64](4)
-		_ = TaskSpawnAll(scope, at(31), ListSeq(listFromSlice([]int64{1, 2, 3})), func(tf *Frame, n int64) Unit {
+		_ = taskSpawnAll(scope, at(31), ListSeq(listFromSlice([]int64{1, 2, 3})), func(tf *Frame, n int64) Unit {
 			if n == 2 {
 				Trap("line 12: found nothing")
 			}
@@ -186,7 +186,7 @@ func TestDeadlock_ATaskWaitingForASlotIsReported(t *testing.T) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(50))
 		never := ChannelUnbuffered[int64]()
-		batch := TaskSpawnAll(scope, at(51), ListSeq(listFromSlice([]int64{1, 2})), func(tf *Frame, n int64) Unit {
+		batch := taskSpawnAll(scope, at(51), ListSeq(listFromSlice([]int64{1, 2})), func(tf *Frame, n int64) Unit {
 			ReceiverReceive(tf, at(60), never.Receiver)
 			return Unit{}
 		}, 1)
@@ -217,9 +217,9 @@ func TestDeadlock_ATaskWaitingForAOnceIsReported(t *testing.T) {
 			close(forcing)
 			return ReceiverReceive(rf, at(80), never.Receiver).Some
 		}
-		first := TaskSpawn(scope, at(71), func(tf *Frame) int64 { return cell.Get(tf, at(81), rhs) })
+		first := taskSpawn(scope, at(71), func(tf *Frame) int64 { return cell.Get(tf, at(81), rhs) })
 		<-forcing
-		second := TaskSpawn(scope, at(72), func(tf *Frame) int64 { return cell.Get(tf, at(82), rhs) })
+		second := taskSpawn(scope, at(72), func(tf *Frame) int64 { return cell.Get(tf, at(82), rhs) })
 		TaskAwait(scope, at(73), first)
 		TaskAwait(scope, at(74), second)
 	})
@@ -296,7 +296,7 @@ func TestDeadlock_AWaitUnderADeadlineIsNotReported(t *testing.T) {
 			scope := EnterScope(fr)
 			defer ScopeExit(scope, at(4))
 			ch := ChannelUnbuffered[int64]()
-			h := TaskSpawn(scope, at(5), func(tf *Frame) Option[int64] { return ReceiverReceive(tf, at(6), ch.Receiver) })
+			h := taskSpawn(scope, at(5), func(tf *Frame) Option[int64] { return ReceiverReceive(tf, at(6), ch.Receiver) })
 			TaskOutcomeOf(scope, at(7), h)
 		})
 		if err == nil || strings.HasPrefix(err.Msg, DeadlockText) {
@@ -337,7 +337,7 @@ func TestDeadlock_ATaskInACallIntoGoIsNotReported(t *testing.T) {
 		scope := EnterScope(fr)
 		defer ScopeExit(scope, at(2))
 		ch := ChannelUnbuffered[int64]()
-		h := TaskSpawn(scope, at(3), func(tf *Frame) Unit {
+		h := taskSpawn(scope, at(3), func(tf *Frame) Unit {
 			<-gate // a host function waiting on the outside world
 			SenderSend(tf, at(5), ch.Sender, 7)
 			return Unit{}
@@ -403,7 +403,7 @@ func TestDeadlock_HandOffsAtSpeedAreNeverReported(t *testing.T) {
 		buffered := ChannelBuffered[int64](2)
 		var senders, receivers []Task[Unit]
 		for range pairs {
-			senders = append(senders, TaskSpawn(scope, at(2), func(tf *Frame) Unit {
+			senders = append(senders, taskSpawn(scope, at(2), func(tf *Frame) Unit {
 				for i := range int64(each) {
 					if i%2 == 0 {
 						SenderSend(tf, at(3), rendezvous.Sender, 1)
@@ -413,7 +413,7 @@ func TestDeadlock_HandOffsAtSpeedAreNeverReported(t *testing.T) {
 				}
 				return Unit{}
 			}))
-			receivers = append(receivers, TaskSpawn(scope, at(5), func(tf *Frame) Unit {
+			receivers = append(receivers, taskSpawn(scope, at(5), func(tf *Frame) Unit {
 				for range each {
 					got := Select(tf, at(6), []SelectCase{SelectReceive(rendezvous.Receiver), SelectReceive(buffered.Receiver)})
 					mu.Lock()

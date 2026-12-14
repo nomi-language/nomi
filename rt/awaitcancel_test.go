@@ -26,7 +26,7 @@ func TestTaskAwait_ACanceledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 			block := EnterScope(NewFrame(context.Background()))
 			err := recoverFault(func() {
 				defer ScopeExit(block, Site{})
-				h := TaskSpawn[Unit](block, Site{}, sleeper)
+				h := taskSpawn[Unit](block, Site{}, sleeper)
 				TaskCancel(h)
 				tc.await(block, h)
 			})
@@ -42,10 +42,10 @@ func TestTaskAwait_ACanceledTaskOnTheMainLineReportsTheCancel(t *testing.T) {
 			var got Outcome[Unit]
 			func() {
 				defer ScopeExit(outer, Site{})
-				awaiter := TaskSpawn[Unit](outer, Site{}, func(tf *Frame) Unit {
+				awaiter := taskSpawn[Unit](outer, Site{}, func(tf *Frame) Unit {
 					inner := EnterScope(tf)
 					defer ScopeExit(inner, Site{})
-					h := TaskSpawn[Unit](inner, Site{}, sleeper)
+					h := taskSpawn[Unit](inner, Site{}, sleeper)
 					TaskCancel(h)
 					tc.await(inner, h)
 					return Unit{}
@@ -83,7 +83,7 @@ func TestTaskOutcome_UnderADeadlineThatPassedAnswersTheDeadline(t *testing.T) {
 			err := recoverFault(func() {
 				block := EnterScope(fr)
 				defer ScopeExit(block, Site{})
-				h := TaskSpawn[Unit](block, Site{}, sleeper)
+				h := taskSpawn[Unit](block, Site{}, sleeper)
 				// The main line is in no wait while the deadline passes, so
 				// the task, woken from its own, settles before the read.
 				time.Sleep(2 * time.Hour)
@@ -112,7 +112,7 @@ func TestTaskOutcome_UnderADeadlineThatPassedAnswersTheDeadline(t *testing.T) {
 				defer ScopeExit(block, Site{})
 				// A task in a call into Go that no cancel reaches: it settles
 				// only once the main line has unwound.
-				h := TaskSpawn[Unit](block, Site{}, func(*Frame) Unit {
+				h := taskSpawn[Unit](block, Site{}, func(*Frame) Unit {
 					<-gate
 					return Unit{}
 				})
@@ -142,7 +142,7 @@ func TestTaskOutcome_UnderADeadlineThatPassedAnswersTheDeadline(t *testing.T) {
 func TestTaskOutcome_ACanceledTaskIsAValueOnlyToALiveAwaiter(t *testing.T) {
 	block := EnterScope(NewFrame(context.Background()))
 	defer ScopeExit(block, Site{})
-	h := TaskSpawn[Unit](block, Site{}, sleeper)
+	h := taskSpawn[Unit](block, Site{}, sleeper)
 	TaskCancel(h)
 	if got := TaskOutcomeOf(block, Site{}, h); got.Tag != TagCanceled {
 		t.Fatalf("a task its awaiter canceled read as tag %d, want Canceled", got.Tag)
@@ -150,7 +150,7 @@ func TestTaskOutcome_ACanceledTaskIsAValueOnlyToALiveAwaiter(t *testing.T) {
 
 	reading := make(chan struct{})
 	read := false
-	awaiter := TaskSpawn[Unit](block, Site{}, func(tf *Frame) Unit {
+	awaiter := taskSpawn[Unit](block, Site{}, func(tf *Frame) Unit {
 		<-reading
 		TaskOutcomeOf(tf, Site{}, h)
 		read = true
