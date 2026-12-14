@@ -7,10 +7,10 @@ import (
 	"github.com/nomi-language/nomi/internal/ast"
 )
 
-// TaskNotSettledCode tags Rule 2's error: a handle bound from `Task.spawn`
-// or `Task.spawn_all` that nothing in the block or function that binds it
-// awaits or cancels on every path to its end. Args holds the binding's
-// name.
+// TaskNotSettledCode tags Rule 2's error: a handle, a name bound from a
+// call whose result is a `Task<T>` or a `List<Task<T>>`, that nothing in
+// the block or function that binds it awaits, cancels or returns on every
+// path to its end. Args holds the binding's name.
 const TaskNotSettledCode = "task-not-settled"
 
 // EscapesBlockCode tags Rule 3's error: a `Task<T>` or a `Scope` that a
@@ -21,16 +21,18 @@ const EscapesBlockCode = "escapes-block"
 // CheckTaskLifetime enforces Rules 2 and 3 of the task lifetime rules
 // (spec §16 *Static guarantees*):
 //
-//	Rule 2: a handle bound from `Task.spawn`, or a list of handles bound
-//	from `Task.spawn_all`, is settled in the region that binds it, a
-//	`concurrent` block's body, a function's or a lambda's, or a test's:
-//	awaited or canceled on every path that reaches the region's end. A
-//	reference settles it only in a settling position (settleWalk); any
-//	other use, `Task.inspect(t)`, `u = [t]`, `_ = t`, a call of a
-//	function the program declares, does not, and neither does a settle
-//	in one branch only or inside a lambda that captures the handle. An
-//	unsettled binding is the TaskNotSettledCode error at the binding;
-//	`_ = Task.spawn(scope, body)` is one, whose message points to
+//	Rule 2: a handle, a name bound from a call whose result is a
+//	`Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one
+//	from such a call's result (collectTaskBindings), is settled in the
+//	region that binds it, a `concurrent` block's body, a function's or a
+//	lambda's, or a test's: awaited or canceled on every path that reaches
+//	the region's end, or, in a function or a lambda, returned as its
+//	result. A reference settles it only in a settling position
+//	(settleWalk); any other use, `Task.inspect(t)`, `u = [t]`, `_ = t`, a
+//	call of a function the program declares, does not, and neither does a
+//	settle in one branch only or inside a lambda that captures the
+//	handle. An unsettled binding is the TaskNotSettledCode error at the
+//	binding; `_ = Task.spawn(scope, body)` is one, whose message points to
 //	`Owner.spawn`, the spawn of a task nobody awaits.
 //
 //	Rule 3: a value the block owns, a `Task<T>` it spawned or the `Scope`
@@ -45,11 +47,10 @@ const EscapesBlockCode = "escapes-block"
 //	a struct's field (heldByType), is the EscapesBlockCode error `"Task<T> cannot escape its
 //	enclosing concurrent block"`, or `Scope`'s.
 //
-// Both rules are local to one region: the only producers of handles a
-// caller settles are `Task.spawn` and `Task.spawn_all`, which take the
-// owning block's Scope, and a handle bound in a function is settled there,
-// before the function returns to the block that owns the task. A handle
-// from `Supervisor.spawn` or `Owner.spawn` is not tracked: nobody need
+// Both rules are local to one region: a handle bound in a function is
+// settled there, or returned, and a caller that binds the returned handle
+// settles it in turn. A handle from `Owner.spawn` or a supervisor's spawn
+// is not tracked, by its callee (isUnawaitedSpawnSymbol): nobody need
 // await it.
 func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	tl := &taskLifetime{fa: fa}
@@ -70,21 +71,21 @@ type taskLifetime struct {
 // is checked on its own, and each block's Rule 3 with it.
 func (tl *taskLifetime) walkSubtree(n ast.Node) {
 	if _, isFunc := n.(*ast.FuncDef); !isFunc {
-		tl.checkRegion(n)
+		tl.checkRegion(n, false)
 	}
 	ast.Inspect(n, func(m ast.Node) bool {
 		switch x := m.(type) {
 		case *ast.FuncDef:
 			if x.Body != nil {
-				tl.checkRegion(x.Body)
+				tl.checkRegion(x.Body, true)
 			}
 		case *ast.Lambda:
 			if x.Body != nil {
-				tl.checkRegion(x.Body)
+				tl.checkRegion(x.Body, true)
 			}
 		case *ast.ConcurrentBlock:
 			if x.Body != nil && len(x.Body.Stmts) > 0 {
-				tl.checkBlock(x, tl.checkRegion(x.Body))
+				tl.checkBlock(x, tl.checkRegion(x.Body, false))
 			}
 		}
 		return true
@@ -93,15 +94,16 @@ func (tl *taskLifetime) walkSubtree(n ast.Node) {
 
 // checkRegion applies Rule 2 to the bindings region declares outside the
 // regions inside it, reporting each one the settle walk does not settle,
-// and answers them.
-func (tl *taskLifetime) checkRegion(region ast.Node) []taskBinding {
+// and answers them. result says region is a function's or a lambda's
+// body, whose value is the result.
+func (tl *taskLifetime) checkRegion(region ast.Node, result bool) []taskBinding {
 	taskBindings := tl.collectTaskBindings(region)
 	if len(taskBindings) == 0 {
 		return nil
 	}
-	w := tl.settle(region, taskBindings)
+	w := tl.settle(region, taskBindings, result)
 	for _, tb := range taskBindings {
-		if w.settled[tb.node] {
+		if w.settled[tb.at] {
 			continue
 		}
 		tl.errors = append(tl.errors, TypeError{
@@ -197,15 +199,18 @@ func (tl *taskLifetime) isChannelSend(call *ast.Call) bool {
 	return id.Module == "std/channels" && id.Name == "send" && (id.Owner == "Sender" || id.Owner == "Arm")
 }
 
-// taskBinding records one binding declared inside a ConcurrentBlock whose
-// value is a `Task.spawn` or `Task.spawn_all` call: the binding, its name,
-// the symbol the checker defined for it, and whether it holds a list of
-// handles.
+// taskBinding records one handle a region binds: the statement that binds
+// it (a Binding, or a PatternBinding of a tuple), the node that names it
+// (the Binding, or the IdentPattern or WildcardPattern in the tuple), its
+// name, the symbol the checker defined for it, whether it holds a list of
+// handles, and the callee of the call it is bound from, for the message.
 type taskBinding struct {
-	node *ast.Binding
+	stmt ast.Node
+	at   ast.Node
 	name string
 	sym  *Symbol
 	many bool
+	from string
 	line int
 	col  int
 }
@@ -217,8 +222,15 @@ type taskBinding struct {
 // `Owner.spawn`.
 func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 	if tb.name == "_" {
-		return "a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle; " +
-			"to start a task nobody awaits, use `Owner.spawn(scope, body)`"
+		discard := "`_ =`"
+		if _, inTuple := tb.at.(*ast.WildcardPattern); inTuple {
+			discard = "`_`"
+		}
+		what := fmt.Sprintf("a task from `%s` is awaited or canceled, and %s discards its handle", tb.from, discard)
+		if tb.many {
+			what = fmt.Sprintf("tasks from `%s` are awaited or canceled, and %s discards their handles", tb.from, discard)
+		}
+		return what + "; to start a task nobody awaits, use `Owner.spawn(scope, body)`"
 	}
 	noun, verb, it := "Task", "is", "it"
 	if tb.many {
@@ -251,18 +263,50 @@ func (tb taskBinding) notSettled(gap settleGap, use handleUse) string {
 	return msg + fix
 }
 
-// collectTaskBindings collects the `name = Task.spawn(...)` and
-// `name = Task.spawn_all(...)` bindings, the call written plain or as a
-// pipe's last stage, anywhere in a region: in nested blocks, if and case
-// branches, and a block on a binding's right-hand side. A pattern binding
-// (`(a, b) = ...`, `Id(n) = ...`) is not tracked; it does not produce a
-// meaningful "is this binding settled?" question without per-element type
-// tracking.
+// collectTaskBindings collects the handles a region binds, anywhere in it:
+// in nested blocks, if and case branches, and a block on a binding's
+// right-hand side. A handle is a name bound from a call, written plain, as
+// a pipe's last stage or under `try` (handleCall), whose recorded result is
+// a `Task<T>` or a `List<Task<T>>` (handleType), and each name or `_` a
+// tuple pattern binds to one of those in such a call's result. Another
+// pattern (`Id(n) = ...`, `{task:} = ...`) is not tracked. A call of
+// `Owner.spawn` or of a supervisor's spawn binds no handle
+// (isUnawaitedSpawnSymbol).
 //
 // A nested ConcurrentBlock's, Lambda's or FuncDef's bindings are their own
 // region's (walkSubtree), so the walk does not enter them.
 func (tl *taskLifetime) collectTaskBindings(region ast.Node) []taskBinding {
 	var bindings []taskBinding
+	// bind adds the handles pattern binds from a value of type t, which
+	// stmt binds from call.
+	var bind func(stmt, pattern ast.Node, t Type, call *ast.Call)
+	bind = func(stmt, pattern ast.Node, t Type, call *ast.Call) {
+		tb := taskBinding{stmt: stmt, at: pattern, from: calleeText(call.Func)}
+		switch p := pattern.(type) {
+		case *ast.Binding:
+			tb.name, tb.line, tb.col = p.Name, p.Line, p.Col
+		case *ast.IdentPattern:
+			tb.name, tb.line, tb.col = p.Name, p.Line, p.Col
+		case *ast.WildcardPattern:
+			tb.name, tb.line, tb.col = "_", p.Line, p.Col
+		case *ast.TuplePattern:
+			if tuple, ok := resolveTypeVar(t).(*TupleType); ok && len(tuple.Elems) == len(p.Patterns) {
+				for i, elem := range p.Patterns {
+					bind(stmt, elem, tuple.Elems[i], call)
+				}
+			}
+			return
+		default:
+			return
+		}
+		handle, many := handleType(t)
+		if !handle {
+			return
+		}
+		tb.many = many
+		tb.sym = tl.fa.Definitions[Pos{Line: tb.line, Col: tb.col}]
+		bindings = append(bindings, tb)
+	}
 	ast.Inspect(region, func(n ast.Node) bool {
 		if n == region {
 			return true
@@ -271,24 +315,80 @@ func (tl *taskLifetime) collectTaskBindings(region ast.Node) []taskBinding {
 		case *ast.ConcurrentBlock, *ast.Lambda, *ast.FuncDef:
 			return false
 		case *ast.Binding:
-			value := node.Value
-			if pipe, ok := value.(*ast.Binary); ok && pipe.Op == "|>" {
-				value = pipe.Right
+			if call := tl.handleCall(node.Value); call != nil {
+				bind(node, node, tl.fa.ExprTypes[node.Value], call)
 			}
-			if tl.isSpawnCall(value) {
-				bindings = append(bindings, taskBinding{
-					node: node,
-					name: node.Name,
-					sym:  tl.fa.Definitions[Pos{Line: node.Line, Col: node.Col}],
-					many: isTaskFunctionSymbol(tl.fa, tl.calleeSymbol(value.(*ast.Call).Func), "spawn_all"),
-					line: node.Line,
-					col:  node.Col,
-				})
+		case *ast.PatternBinding:
+			if call := tl.handleCall(node.Value); call != nil {
+				bind(node, node.Pattern, tl.fa.ExprTypes[node.Value], call)
 			}
 		}
 		return true
 	})
 	return bindings
+}
+
+// handleCall is the call a binding's value is, written plain, as a pipe's
+// last stage, or under a `try` in either form, when its callee may give a
+// handle its caller settles: any but `Owner.spawn` and a supervisor's
+// spawn (isUnawaitedSpawnSymbol). It is nil for any other value.
+func (tl *taskLifetime) handleCall(value ast.Node) *ast.Call {
+	for {
+		switch v := value.(type) {
+		case *ast.TryOp:
+			if v.Expr == nil {
+				return nil
+			}
+			value = v.Expr
+			continue
+		case *ast.Binary:
+			if v.Op != "|>" {
+				return nil
+			}
+			if try, ok := v.Right.(*ast.TryOp); ok && try.Expr == nil {
+				value = v.Left
+			} else {
+				value = v.Right
+			}
+			continue
+		case *ast.Call:
+			if isUnawaitedSpawnSymbol(tl.fa, tl.calleeSymbol(v.Func)) {
+				return nil
+			}
+			return v
+		}
+		return nil
+	}
+}
+
+// handleType reports whether t, a binding's recorded type, is a handle,
+// `Task<T>`, and whether it is a list of them, `List<Task<T>>`.
+func handleType(t Type) (handle, many bool) {
+	t = resolveTypeVar(t)
+	if list, ok := t.(*ListType); ok {
+		return isStdType(resolveTypeVar(list.Elem), stdTaskType), true
+	}
+	return isStdType(t, stdTaskType), false
+}
+
+// isUnawaitedSpawnSymbol reports whether sym is one of std's functions that
+// start a task nobody need await: `Owner.spawn`, the interface's function
+// or an impl's, and the supervisor's `Supervisor.spawn`, `spawn_all` and
+// `spawn_with_end`. A block cancels or waits for such a task at its end,
+// and a supervisor drains it, so its handle may be dropped.
+func isUnawaitedSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
+	if sym == nil || sym.Kind != SymbolFunction && sym.Kind != SymbolInterfaceMethod {
+		return false
+	}
+	id := fa.StdFuncOf(sym.Node)
+	switch {
+	case id.Module != "std/tasks" && id.Module != "std/supervisors":
+		return false
+	case id.Name == "spawn" && (id.Owner == "Owner" || id.Impl == "Owner"):
+		return true
+	}
+	return id.Module == "std/supervisors" && id.Owner == "Supervisor" && id.Impl == "" &&
+		(id.Name == "spawn" || id.Name == "spawn_all" || id.Name == "spawn_with_end")
 }
 
 // settleWalk is Rule 2's one pass over a region. Each
@@ -307,7 +407,12 @@ func (tl *taskLifetime) collectTaskBindings(region ast.Node) []taskBinding {
 //     `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
 //   - the left of a `|>` whose stage is either of those calls, names a
 //     settling function, or is a lambda that settles its own parameter:
-//     `handles |> Iter.map(Task.outcome)`.
+//     `handles |> Iter.map(Task.outcome)`;
+//   - in a function's or a lambda's body, the body's value, or a part of it
+//     (eachPart, through no struct): `t`, `(a, b)`, `[a, b]`, each branch of
+//     an `if` at the tail. It hands the handle to the caller, which settles
+//     what it binds from the call in turn. A `return` needs no such
+//     position, since every path through one leaves the body.
 //
 // Paths are the ones the operand table gives (ast.EvaluatedOperands): what
 // a node always evaluates settles what it settles, in order; an `if`
@@ -329,12 +434,16 @@ func (tl *taskLifetime) collectTaskBindings(region ast.Node) []taskBinding {
 type settleWalk struct {
 	fa *FileAnalysis
 	// handles holds the tracked handles' symbols, and declared maps each
-	// tracked binding to its symbol, for the block that declares it.
+	// statement that binds tracked handles to them, for the block that
+	// declares them.
 	handles  map[*Symbol]bool
-	declared map[*ast.Binding]*Symbol
-	// settled holds each binding the block that declares it settles on
-	// every path.
-	settled map[*ast.Binding]bool
+	declared map[ast.Node][]taskBinding
+	// settled holds each tracked handle, by its taskBinding's at, that the
+	// block that declares it settles on every path.
+	settled map[ast.Node]bool
+	// result holds each reference that is a part of a function's or a
+	// lambda's result, which settles what it names.
+	result map[*ast.Ident]bool
 	// settlesParam holds each Lambda or Capture that settles its own
 	// parameter.
 	settlesParam map[ast.Node]bool
@@ -383,22 +492,32 @@ type handleUse struct {
 	binding   string
 }
 
-// settle runs the settle walk over a region.
-func (tl *taskLifetime) settle(region ast.Node, bindings []taskBinding) *settleWalk {
+// settle runs the settle walk over a region, whose value is a function's
+// or a lambda's result when result is set.
+func (tl *taskLifetime) settle(region ast.Node, bindings []taskBinding, result bool) *settleWalk {
 	w := &settleWalk{
 		fa:           tl.fa,
 		handles:      make(map[*Symbol]bool),
-		declared:     make(map[*ast.Binding]*Symbol),
-		settled:      make(map[*ast.Binding]bool),
+		declared:     make(map[ast.Node][]taskBinding),
+		settled:      make(map[ast.Node]bool),
+		result:       make(map[*ast.Ident]bool),
 		settlesParam: make(map[ast.Node]bool),
 		uses:         make(map[*Symbol]handleUse),
 		gaps:         make(map[*Symbol]settleGap),
 	}
 	for _, tb := range bindings {
-		w.declared[tb.node] = tb.sym
+		w.declared[tb.stmt] = append(w.declared[tb.stmt], tb)
 		if tb.sym != nil {
 			w.handles[tb.sym] = true
 		}
+	}
+	if result {
+		eachPart(region, false, func(part ast.Node) bool {
+			if id, ok := part.(*ast.Ident); ok {
+				w.result[id] = true
+			}
+			return true
+		})
 	}
 	w.walk(region, false, handleUse{}, nil)
 	return w
@@ -419,7 +538,7 @@ func (w *settleWalk) walk(n ast.Node, settling bool, use handleUse, capture *ast
 		if sym == nil {
 			return nil
 		}
-		if settling {
+		if settling || w.result[node] {
 			s := settledSet{sym: true}
 			if lam, ok := paramOwner(sym).(*ast.Lambda); ok {
 				s[lam] = true
@@ -639,25 +758,19 @@ func (w *settleWalk) leaves(n ast.Node) bool {
 func (w *settleWalk) closeScope(block *ast.Block, s settledSet) {
 	leaves := -1
 	for _, stmt := range block.Stmts {
-		b, ok := stmt.(*ast.Binding)
-		if !ok {
-			continue
-		}
-		sym, tracked := w.declared[b]
-		if !tracked {
-			continue
-		}
-		if sym != nil && s[sym] {
-			w.settled[b] = true
-			continue
-		}
-		if leaves < 0 {
-			leaves = 0
-			if w.leaves(block) {
-				leaves = 1
+		for _, tb := range w.declared[stmt] {
+			if tb.sym != nil && s[tb.sym] {
+				w.settled[tb.at] = true
+				continue
 			}
+			if leaves < 0 {
+				leaves = 0
+				if w.leaves(block) {
+					leaves = 1
+				}
+			}
+			w.settled[tb.at] = leaves == 1
 		}
-		w.settled[b] = leaves == 1
 	}
 }
 
@@ -752,53 +865,75 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 // scope; the dominant escape shape (the task_escape_return demo) is
 // shape 1.
 func (tl *taskLifetime) escapee(expr ast.Node, owned map[*Symbol]string) string {
+	what := ""
+	eachPart(expr, true, func(part ast.Node) bool {
+		switch node := part.(type) {
+		case *ast.Call:
+			if tl.isSpawnCall(node) {
+				what = "Task<T>"
+			}
+		case *ast.Ident:
+			what = owned[resolvedSymbol(tl.fa.References[Pos{Line: node.Line, Col: node.Col}])]
+		}
+		return what == ""
+	})
+	return what
+}
+
+// eachPart calls f with each part a value expr is made of, in order, until
+// f answers false, and reports whether f never did. A grouping's part is
+// its expression's; a tuple's or a list literal's, each item's, and with
+// structs a struct literal's, its spread's and each field's; an `if`'s and a
+// `case`'s, each branch's; a block's, its tail's. Any other expression is a
+// part of its own.
+func eachPart(expr ast.Node, structs bool, f func(ast.Node) bool) bool {
 	if ast.IsNilNode(expr) {
-		return ""
+		return true
 	}
-	first := func(nodes ...ast.Node) string {
+	all := func(nodes ...ast.Node) bool {
 		for _, n := range nodes {
-			if what := tl.escapee(n, owned); what != "" {
-				return what
+			if !eachPart(n, structs, f) {
+				return false
 			}
 		}
-		return ""
+		return true
 	}
 	switch node := expr.(type) {
-	case *ast.Call:
-		if tl.isSpawnCall(node) {
-			return "Task<T>"
-		}
-	case *ast.Ident:
-		return owned[resolvedSymbol(tl.fa.References[Pos{Line: node.Line, Col: node.Col}])]
+	case *ast.ExprStmt:
+		return all(node.Expr)
 	case *ast.GroupedExpr:
-		return tl.escapee(node.Expr, owned)
+		return all(node.Expr)
 	case *ast.TupleLit:
-		return first(node.Items...)
+		return all(node.Items...)
 	case *ast.ListLit:
-		return first(node.Operands()...)
+		return all(node.Operands()...)
 	case *ast.StructLit:
+		if !structs {
+			return f(node)
+		}
 		parts := []ast.Node{node.Spread}
 		for _, fields := range [][]ast.StructFieldVal{node.Fields, node.Positional} {
-			for _, f := range fields {
-				parts = append(parts, f.Value)
+			for _, field := range fields {
+				parts = append(parts, field.Value)
 			}
 		}
-		return first(parts...)
+		return all(parts...)
 	case *ast.If:
-		return first(node.Then, node.Else)
+		return all(node.Then, node.Else)
 	case *ast.Block:
 		if len(node.Stmts) == 0 {
-			return ""
+			return true
 		}
-		return tl.escapee(unwrapExprStmt(node.Stmts[len(node.Stmts)-1]), owned)
+		return all(node.Stmts[len(node.Stmts)-1])
 	case *ast.Case:
 		for _, br := range node.Branches {
-			if what := tl.escapee(br.Body, owned); what != "" {
-				return what
+			if !all(br.Body) {
+				return false
 			}
 		}
+		return true
 	}
-	return ""
+	return f(expr)
 }
 
 // heldByType is what a value leaving a block holds of what a block owns

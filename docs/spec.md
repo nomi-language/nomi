@@ -11054,22 +11054,28 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 The compiler enforces three rules, which together rule out leaked tasks.
 
 1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Supervisor.spawn`, `Actor.new` and `Agent.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
-2. **Every task is awaited or canceled.** A handle bound from `Task.spawn`, or a list of handles bound from `Task.spawn_all`, is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A helper that binds a handle on the scope it is passed settles it before it returns. A reference settles it in these positions:
+2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `handles = Task.spawn_all(...)`, `t = start(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.await_all_ok`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
-    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`.
+    - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`;
+    - in a function's or a lambda's body, the body's value, an item of a tuple or list literal that is the value, or a branch of an `if` or `case` that is: the function returns the handle, and its caller settles what it binds from the call.
 
     An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels the tasks still running in it, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is spawned, `_ = Task.spawn(scope, body)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which points to `Owner.spawn`. A task started by `Owner.spawn`, `Supervisor.spawn` or `Supervisor.spawn_all` is not held to this rule.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn`, `Supervisor.spawn` or `Supervisor.spawn_all` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
 3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be sent on a channel, alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A scope passed where an `Owner` is expected may be kept, and so may a function that captures the scope; a task started on either after the block has ended runs nothing (*`concurrent` and tasks* above).
 
-Under rule 2, the first two functions below settle each handle, and the other three are errors:
+Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
 ```nomi
+fn start(scope: Scope) -> Task<Int>
+    t = Task.spawn(scope, fn -> fetch(1))
+    t // returned: its caller settles the handle it binds
+end
+
 fn head(scope: Scope) -> Int
-    first = Task.spawn(scope, fn -> fetch(1))
+    first = start(scope)
     rest = Task.spawn_all(scope, [2, 3], fetch, max_running: 2)
     Iter.each(rest, Task.cancel) // settles every handle in `rest`
     Task.await(first)

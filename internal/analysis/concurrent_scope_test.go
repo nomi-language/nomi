@@ -194,16 +194,107 @@ end`
 	expectAccepted(t, analyzeConcurrentRaw(src))
 }
 
-// A handle a function binds is settled in that function: one it returns,
-// or one only a later caller could await, is rule 2's error at the binding.
-func TestConcurrentScope_AHandleBoundInAFunctionIsSettledThere(t *testing.T) {
+// handedOn is a program whose helpers return handles, plain, bound and in
+// a tuple, and one that puts a handle in a struct; main binds their
+// results and does USE.
+const handedOn = `import std::tasks.{Scope, Task}
+
+struct Held
+  task: Task<Int>
+end
+
+fn start(scope: Scope) -> Task<Int>
+  Task.spawn(scope, fn -> 1)
+end
+
+fn handed(scope: Scope, first: Bool) -> Task<Int>
+  t = Task.spawn(scope, fn -> 2)
+  if first then t else t
+end
+
+fn pair(scope: Scope) -> (Task<Int>, List<Task<Int>>)
+  a = Task.spawn(scope, fn -> 3)
+  hs = Task.spawn_all(scope, [1, 2], fn n -> n, max_running: 2)
+  (a, hs)
+end
+
+fn held(scope: Scope) -> Held
+  h = Task.spawn(scope, fn -> 4)
+  Held{task: h}
+end
+
+fn main()
+  concurrent scope
+    t = start(scope)
+    u = handed(scope, True)
+    (a, hs) = pair(scope)
+    kept = held(scope)
+    USE
+  end
+end`
+
+// A function's result hands the handles it is made of to the caller, and a
+// name bound from a call whose result is a handle, or a tuple pattern's
+// name bound to one, is the caller's to settle by rule 2. A handle held in
+// a struct is not handed on.
+func TestConcurrentScope_AHandleFromAHelperIsTheCallersToSettle(t *testing.T) {
+	settled := "_ = Task.await(t)\n    _ = Task.await(u)\n    _ = Task.await(a)\n" +
+		"    _ = Task.await_all(hs)\n    _ = Task.await(kept.task)"
+	got := notSettled(analyzeConcurrentRaw(strings.ReplaceAll(handedOn, "USE", settled)))
+	if len(got) != 1 || got["h"].Line != 23 {
+		t.Fatalf("want only the handle held in a struct reported, at line 23; got %v", got)
+	}
+
+	errs := analyzeConcurrentRaw(strings.ReplaceAll(handedOn, "USE", "_ = Task.inspect(t)"))
+	got = notSettled(errs)
+	want := map[string]string{
+		"t":  "Task bound to 't' is never awaited or canceled: line 33 passes it to `Task.inspect`",
+		"u":  "Task bound to 'u' is never awaited or canceled; pass it to",
+		"a":  "Task bound to 'a' is never awaited or canceled; pass it to",
+		"hs": "Tasks bound to 'hs' are never awaited or canceled; pass them to",
+		"h":  "Task bound to 'h' is never awaited or canceled",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("want %d handles reported, got %v", len(want), got)
+	}
+	for name, says := range want {
+		if e, ok := got[name]; !ok || !strings.Contains(e.Message, says) {
+			t.Errorf("%s: want a message containing %q, got %v", name, says, got[name])
+		}
+	}
+}
+
+// A handle from a helper discarded with `_` is rule 2's error, which names
+// the helper.
+func TestConcurrentScope_ADiscardedHandleFromAHelperIsRejected(t *testing.T) {
 	src := `import std::tasks.{Scope, Task}
 
 fn start(scope: Scope) -> Task<Int>
-  t = Task.spawn(scope, fn -> 1)
-  t
+  Task.spawn(scope, fn -> 1)
+end
+
+fn both(scope: Scope) -> (Task<Int>, Task<Int>)
+  (start(scope), start(scope))
+end
+
+fn main()
+  concurrent scope
+    _ = start(scope)
+    (a, _) = both(scope)
+    Task.cancel(a)
+  end
 end`
-	expectConcurrentError(t, analyzeConcurrentRaw(src), "Task bound to 't' is never awaited or canceled")
+	errs := analyzeConcurrentRaw(src)
+	expectErrors(t, errs,
+		"13:5 a task from `start` is awaited or canceled, and `_ =` discards its handle; "+
+			"to start a task nobody awaits, use `Owner.spawn(scope, body)`",
+		"14:9 a task from `both` is awaited or canceled, and `_` discards its handle; "+
+			"to start a task nobody awaits, use `Owner.spawn(scope, body)`")
+	for _, e := range errs {
+		if e.Code != analysis.TaskNotSettledCode {
+			t.Fatalf("code %q", e.Code)
+		}
+	}
 }
 
 // A handle discarded where it is spawned is rule 2's error, whose message

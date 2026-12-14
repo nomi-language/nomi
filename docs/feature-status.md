@@ -43,8 +43,9 @@ Parts of a shipped feature that are not built. Each line is open work.
 - **Tasks.** Rule 3 (spec §16 *Static guarantees*) finds a `Scope` or a
   `Task` that leaves its block in a value whose type holds one. A lambda
   that captures the block's scope may leave it; a spawn through it
-  afterward runs nothing. A helper that returns `Task.spawn(scope, body)`
-  without binding it hands its caller a handle that rule 2 does not hold.
+  afterward runs nothing. Rule 2 holds a handle a caller binds alone, in
+  a list or through a tuple pattern. One a call returns inside a struct,
+  or in a tuple bound to one name, it does not hold.
 - **Subtypes and validated types.** A validated struct's literal is checked when the
   program is compiled only when it writes every field as a literal; one
   that leaves a field to its default is an error naming `option_from`. `option_from` of a subtype
