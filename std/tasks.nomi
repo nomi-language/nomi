@@ -8,9 +8,12 @@
 //# stage that runs a function over a source's elements as tasks, a bounded
 //# number at once, in order or as they finish. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
-//# `Task.cancel` stops one. Where a task may be spawned, what may not
-//# escape its block, and how errors and cancellation travel are language
-//# rules ([Concurrency](/spec/concurrency/)).
+//# `Task.cancel` stops one. A block that names itself (`concurrent
+//# scope`) hands its body its `Scope`, and `Owner.spawn` starts a task
+//# under a block's scope or a `Supervisor`, whichever the caller passes.
+//# Where a task may be spawned, what may not escape its block, and how
+//# errors and cancellation travel are language rules
+//# ([Concurrency](/spec/concurrency/)).
 
 import
     bool.Bool.{self, False, True}
@@ -340,6 +343,59 @@ pub host type Task<T>
     // A cancellation of the caller's task is not an answer: it stops the
     // caller. std::actors runs a call's handler with it.
     host fn run_while_open<T>(closed: Receiver<Unit>, body: () -> T) -> Outcome<T>
+end
+
+/// The value a `concurrent` block binds when its opening line names one:
+/// `concurrent scope`. It owns the block's tasks, so `Owner.spawn(scope,
+/// body)` starts a task of that block wherever the call is written, in a
+/// helper or in a block nested inside it. The block waits for the task
+/// or cancels it at its end, as it does every task of its own.
+///
+/// A `Scope` stays in its block: it cannot be the block's value, be
+/// returned from the block, be sent on a channel, or be stored in a value
+/// that leaves it. Passed as an `Owner`, it may be kept, and a task started
+/// on it after its block has ended runs nothing and is `Canceled`.
+//! answer =
+//!     concurrent scope
+//!         task = Owner.spawn(scope, fn -> Unit)
+//!         Task.outcome(task)
+//!     end
+//!
+//! expected: Outcome<Unit> = .Completed(Unit)
+//! assert answer == expected
+//
+pub host type Scope
+    // Starts `body` as a task of `scope`'s block: `Owner.spawn` for a
+    // `Scope`. On a block that has ended it runs nothing, and the task it
+    // returns is already canceled.
+    host fn start(scope: Scope, body: () -> Unit) -> Task<Unit>
+end
+
+/// What owns a task: a `concurrent` block's `Scope`, or a `Supervisor`.
+/// A function that takes an `owner: Owner` starts its tasks under the
+/// owner its caller passes, a block's scope in a script or a test and a
+/// supervisor in an application.
+//! awaited =
+//!     concurrent scope
+//!         task = Owner.spawn(scope, fn -> Unit)
+//!         Task.await(task)
+//!     end
+//!
+//! assert awaited == Unit
+//
+pub interface Owner
+    /// Starts `body` as a task of `owner` and returns its handle at once.
+    /// A block's task is waited for or canceled when the block ends, and
+    /// a supervisor's is drained at shutdown, so the handle may be
+    /// discarded with `_ =`; a task of a block that fails, and that no
+    /// code awaits, fails the block at its end.
+    fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
+end
+
+impl Owner for Scope
+    fn spawn(owner: Scope, body: () -> Unit) -> Task<Unit>
+        Scope.start(owner, body)
+    end
 end
 
 impl Debug for Task<T>

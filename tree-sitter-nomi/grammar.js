@@ -81,9 +81,9 @@ module.exports = grammar({
     // resolution can tell apart.
     $._todo_keyword,
     // The contextual keyword `concurrent`: the word that opens a concurrent
-    // block when it ends its line, as the Go parser reads it. Anywhere else
-    // it is an identifier, so `(concurrent)`, which `nomi fmt` writes for
-    // the name, reads the name.
+    // block when it ends its line or stands before one name that does, as
+    // the Go parser reads it. Anywhere else it is an identifier, so
+    // `(concurrent)`, which `nomi fmt` writes for the name, reads the name.
     $._concurrent_keyword,
     // Zero-width, before an inline `if`'s `else` when it stands on the line
     // its branch ends on. The Go parser takes an `else` on a later line as
@@ -1981,12 +1981,14 @@ module.exports = grammar({
     // value.
     pipe_if_expression: $ => ifForms($, 'if'),
 
-    // Concurrent block: `concurrent` ending its line, its body below and
-    // `end` — structured concurrency scope. `Task.spawn(fn -> ...)` calls
-    // inside the block spawn tasks tied to this scope; tasks must be awaited
-    // before the block exits.
+    // Concurrent block: `concurrent` ending its line, or before the one
+    // name it binds to the block's Scope (`concurrent scope`), its body
+    // below and `end` — structured concurrency scope. `Task.spawn(fn -> ...)`
+    // calls inside the block spawn tasks tied to this scope; tasks must be
+    // awaited before the block exits.
     concurrent_block: $ => seq(
       alias($._concurrent_keyword, 'concurrent'),
+      optional(field('scope', $.identifier)),
       field('body', $.body),
     ),
 

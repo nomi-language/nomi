@@ -2678,6 +2678,11 @@ func (d *Decoder) StructCodepointLit(x *ast.CodepointLit) { d.structCodepointLit
 func (e *Encoder) structConcurrentBlock(x *ast.ConcurrentBlock) {
 	e.structTriviaCarrier(&x.TriviaCarrier)
 	e.structSpanCarrier(&x.SpanCarrier)
+	if x.Scope == nil {
+		e.uint(0)
+	} else if e.ptr(x.Scope) {
+		e.structIdent(x.Scope)
+	}
 	if x.Body == nil {
 		e.uint(0)
 	} else if e.ptr(x.Body) {
@@ -2691,12 +2696,20 @@ func (d *Decoder) structConcurrentBlock(x *ast.ConcurrentBlock) {
 	d.structTriviaCarrier(&x.TriviaCarrier)
 	d.structSpanCarrier(&x.SpanCarrier)
 	if p1, fresh2 := d.ptr(); p1 != nil {
-		x.Body = p1.(*ast.Block)
+		x.Scope = p1.(*ast.Ident)
 	} else if fresh2 {
-		x3 := new(ast.Block)
+		x3 := new(ast.Ident)
 		d.refs = append(d.refs, x3)
-		d.structBlock(x3)
-		x.Body = x3
+		d.structIdent(x3)
+		x.Scope = x3
+	}
+	if p4, fresh5 := d.ptr(); p4 != nil {
+		x.Body = p4.(*ast.Block)
+	} else if fresh5 {
+		x6 := new(ast.Block)
+		d.refs = append(d.refs, x6)
+		d.structBlock(x6)
+		x.Body = x6
 	}
 	x.Line = int(d.int())
 	x.Col = int(d.int())
@@ -8833,4 +8846,4 @@ var forms = []any{
 
 // CodecDigest is a digest of the code above it: a reader keys bytes this
 // codec wrote by it when the writer may be another binary.
-const CodecDigest = "6741e88b169e23f3"
+const CodecDigest = "6f334c3782df3a61"

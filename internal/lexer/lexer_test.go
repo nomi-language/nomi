@@ -1366,6 +1366,23 @@ func TestIsCompleteUnclosedBrace(t *testing.T) {
 	}
 }
 
+// A `concurrent` block that starts its line, bare or naming its scope, is
+// open until its `end`; `concurrent` before anything else is a name.
+func TestIsCompleteConcurrentBlock(t *testing.T) {
+	for src, want := range map[string]bool{
+		"concurrent":                   false,
+		"concurrent scope":             false,
+		"concurrent scope // tasks":    false,
+		"concurrent scope\n    1\nend": true,
+		"concurrent + 1":               true,
+		"concurrent = 1":               true,
+	} {
+		if got := IsComplete(src); got != want {
+			t.Errorf("IsComplete(%q) = %v, want %v", src, got, want)
+		}
+	}
+}
+
 func TestIsCompleteUnclosedBracket(t *testing.T) {
 	if IsComplete("[1, 2,") {
 		t.Error("expected incomplete for unclosed bracket")

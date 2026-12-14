@@ -798,6 +798,9 @@ func childrenOfCaseBranchValue(x CaseBranch, fn func(Node)) {
 }
 
 func childrenOfConcurrentBlock(x *ConcurrentBlock, fn func(Node)) {
+	if x.Scope != nil {
+		fn(x.Scope)
+	}
 	if x.Body != nil {
 		fn(x.Body)
 	}

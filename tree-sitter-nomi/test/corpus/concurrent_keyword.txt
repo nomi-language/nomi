@@ -87,3 +87,42 @@ end
     (body
       (paren_expression
         (identifier)))))
+
+================================================================================
+The word concurrent before one name ending its line binds the block's scope
+================================================================================
+
+fn f()
+  concurrent scope
+    g(scope)
+  end
+  x = concurrent outer // tasks
+    g()
+  end
+  concurrent + 1
+end
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    name: (identifier)
+    (parameters)
+    (body
+      (concurrent_block
+        scope: (identifier)
+        body: (body
+          (call_expression
+            function: (identifier)
+            (identifier))))
+      (binding
+        (identifier)
+        (concurrent_block
+          scope: (identifier)
+          (line_comment)
+          body: (body
+            (call_expression
+              function: (identifier)))))
+      (binary_expression
+        (identifier)
+        (integer)))))

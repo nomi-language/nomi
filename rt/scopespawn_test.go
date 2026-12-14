@@ -1,0 +1,63 @@
+package rt
+
+import (
+	"context"
+	"testing"
+)
+
+// A Scope kept past its block starts nothing: Owner.spawn on it answers a
+// task already settled Canceled, without running the body and without a
+// trap, read from a frame outside any block.
+func TestScopeSpawn_OnAnEndedBlockAnswersACanceledTask(t *testing.T) {
+	main := NewFrame(context.Background())
+	block := EnterScope(main)
+	kept := ScopeOf(block)
+	ScopeExit(block, Site{})
+
+	ran := false
+	var got Outcome[Unit]
+	if err := recoverFault(func() {
+		h := ScopeSpawn(main, Site{}, kept, func(*Frame) Unit {
+			ran = true
+			return Unit{}
+		})
+		got = TaskOutcomeOf(main, Site{}, h)
+	}); err != nil {
+		t.Fatalf("spawn on an ended block trapped: %s", err.Msg)
+	}
+	if ran {
+		t.Error("the body ran on a block that had ended")
+	}
+	if got.Tag != TagCanceled {
+		t.Errorf("the task settled %v, want Canceled", got.Tag)
+	}
+}
+
+// A task started through a Scope from inside a task of another block
+// belongs to the Scope's block: it runs after the inner block has ended,
+// and the outer block waits for it.
+func TestScopeSpawn_TheTaskIsTheNamedBlocks(t *testing.T) {
+	outer := EnterScope(NewFrame(context.Background()))
+	sc := ScopeOf(outer)
+	gate := make(chan struct{})
+	done := false
+	var h Task[Unit]
+	func() {
+		defer ScopeExit(outer, Site{})
+		inner := EnterScope(outer)
+		h = ScopeSpawn(inner, Site{}, sc, func(*Frame) Unit {
+			<-gate
+			done = true
+			return Unit{}
+		})
+		ScopeFinish(inner, Site{})
+		ScopeExit(inner, Site{})
+		close(gate)
+		if got := TaskOutcomeOf(outer, Site{}, h); got.Tag != TagCompleted {
+			t.Errorf("the task settled %v after the inner block ended, want Completed", got.Tag)
+		}
+	}()
+	if !done {
+		t.Error("the outer block ended before its task did")
+	}
+}

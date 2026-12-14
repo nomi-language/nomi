@@ -13,6 +13,11 @@ import (
 // binding's name.
 const TaskNotSettledCode = "task-not-settled"
 
+// EscapesBlockCode tags Rule 3's error: a `Task<T>` or a `Scope` that a
+// `concurrent` block owns leaves it. Args holds what leaves, `Task<T>` or
+// `Scope`.
+const EscapesBlockCode = "escapes-block"
+
 // CheckTaskLifetime enforces Rules 2 and 3 of the task lifetime rules
 // (spec §16 *Static guarantees*):
 //
@@ -25,19 +30,24 @@ const TaskNotSettledCode = "task-not-settled"
 //	in one branch only or inside a lambda that captures the handle. An
 //	unsettled binding is the TaskNotSettledCode error at the binding.
 //
-//	Rule 3: a `Task<T>` value (or any composite containing one) cannot
-//	escape its enclosing `concurrent` block. The block's tail expression
-//	is the escape vector: if its syntactic shape produces a Task value (a
-//	direct `Task.spawn(...)` call, a reference to a Task binding declared
-//	inside the block, or a tuple / list / struct literal containing any of
-//	the above), it is the error
-//	`"Task<T> cannot escape its enclosing concurrent block"`.
+//	Rule 3: a value the block owns, a `Task<T>` it spawned or the `Scope`
+//	it binds (`concurrent scope`), or any composite containing one, cannot
+//	escape the block. It escapes as the block's tail, as the value of a
+//	`return` that leaves the block, and as a value a channel send anywhere
+//	in the block sends (blockEscapes). Each of these whose syntactic shape
+//	produces such a value (a direct `Task.spawn(...)` call, a reference to
+//	a Task binding declared inside the block or to the block's scope, or a
+//	tuple / list / struct literal containing any of the above) is the
+//	EscapesBlockCode error `"Task<T> cannot escape its enclosing concurrent
+//	block"`, or `Scope`'s.
 //
 // Both rules are local to a single `ConcurrentBlock`: the only producers
 // of block-owned Task values are `Task.spawn` and `Task.spawn_all` (Rule 1
-// already holds every such call inside some block), so a trace within the
-// block from the spawn to its uses is sufficient. A handle from
-// `Supervisor.spawn` is owned by its supervisor and is not tracked.
+// already holds every such call inside some block), and the only producer
+// of a block's Scope is the block itself, so a trace within the block from
+// the spawn or the binding to its uses is sufficient. A handle from
+// `Supervisor.spawn` or `Owner.spawn` is not tracked: a supervisor owns the
+// first, and a task started on a scope may belong to an outer block.
 func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 	tl := &taskLifetime{fa: fa}
 	for _, node := range nodes {
@@ -89,20 +99,79 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock) {
 		}
 	}
 
-	// Rule 3: examine the block's tail expression. The tail is the last
-	// statement of the block's Body — if it's an ExprStmt or a value-
-	// producing expression, check for a Task-producing syntactic shape
-	// rooted at the binding scope of the block itself.
-	tail := cb.Body.Stmts[len(cb.Body.Stmts)-1]
-	tailExpr := unwrapExprStmt(tail)
-	if tl.tailEscapes(tailExpr, taskBindings) {
-		line, col := positionOf(tailExpr)
+	// Rule 3: each value that leaves the block, checked for a shape that
+	// carries a value the block owns.
+	owned := map[*Symbol]string{}
+	for _, tb := range taskBindings {
+		if tb.sym != nil {
+			owned[tb.sym] = "Task<T>"
+		}
+	}
+	if id := cb.Scope; id != nil {
+		if sym := tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil {
+			owned[sym] = "Scope"
+		}
+	}
+	tl.blockEscapes(cb.Body, func(leaving ast.Node) {
+		what := tl.escapee(leaving, owned)
+		if what == "" {
+			return
+		}
+		line, col := positionOf(leaving)
 		tl.errors = append(tl.errors, TypeError{
 			Line:    line,
 			Col:     col,
-			Message: "Task<T> cannot escape its enclosing concurrent block",
+			Message: what + " cannot escape its enclosing concurrent block",
+			Code:    EscapesBlockCode,
+			Args:    []string{what},
 		})
+	})
+}
+
+// blockEscapes calls leave with each value that leaves the block whose body
+// is body: its tail, the value of each `return` in it that leaves it (one
+// in a nested block, lambda or capture leaves that one), and each argument
+// of each channel send in it (isChannelSend), nested blocks and lambdas
+// included, since what they send leaves too. Nested FuncDefs are scopes of
+// their own and are skipped.
+func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
+	leave(unwrapExprStmt(body.Stmts[len(body.Stmts)-1]))
+	var walk func(n ast.Node, own bool)
+	walk = func(n ast.Node, own bool) {
+		switch v := n.(type) {
+		case *ast.FuncDef:
+			return
+		case *ast.Lambda, *ast.Capture, *ast.ConcurrentBlock:
+			own = false
+		case *ast.Return:
+			if own && v.Value != nil {
+				leave(v.Value)
+			}
+		case *ast.Call:
+			if tl.isChannelSend(v) {
+				for _, arg := range v.Args {
+					if named, ok := arg.(*ast.NamedArg); ok {
+						arg = named.Value
+					}
+					leave(arg)
+				}
+			}
+		}
+		ast.Children(n, func(c ast.Node) { walk(c, own) })
 	}
+	walk(body, true)
+}
+
+// isChannelSend reports whether call sends a value on a channel: std's
+// `Sender.send`, or `Arm.send` in a `Channel.select`, by the symbol the
+// checker resolved its callee to.
+func (tl *taskLifetime) isChannelSend(call *ast.Call) bool {
+	sym := tl.calleeSymbol(call.Func)
+	if sym == nil || sym.Kind != SymbolFunction {
+		return false
+	}
+	id := tl.fa.StdFuncOf(sym.Node)
+	return id.Module == "std/channels" && id.Name == "send" && (id.Owner == "Sender" || id.Owner == "Arm")
 }
 
 // taskBinding records one binding declared inside a ConcurrentBlock whose
@@ -622,21 +691,23 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 	return resolvedSymbol(tl.fa.References[pos])
 }
 
-// tailEscapes reports whether the block's tail expression carries a
-// Task value out of the block. Three escape shapes are detected:
+// escapee is what a value leaving the block carries out of it of what the
+// block owns, `Task<T>` or `Scope`, or "" for nothing. owned maps the
+// block's task bindings and its scope to theirs. Three escape shapes are
+// detected:
 //
-//  1. The tail is a Call to `Task.spawn(...)` directly.
-//  2. The tail is an Ident referencing a binding `t = Task.spawn(...)`
-//     declared inside the block.
-//  3. The tail is a Tuple/Struct/List literal whose elements include
-//     any of the above (recursively).
+//  1. A Call to `Task.spawn(...)` directly.
+//  2. An Ident referencing a binding `t = Task.spawn(...)` declared inside
+//     the block, or the block's scope.
+//  3. A Tuple/Struct/List literal whose elements include any of the above
+//     (recursively), and an `if`, `case` or block whose value does.
 //
-// Cases NOT detected in v1:
+// Cases NOT detected:
 //
-//   - A tail that's a Call to a function whose declared return type
-//     contains Task (requires the function's declared type, beyond
-//     this local check).
+//   - A Call to a function whose declared return type contains Task
+//     (requires the function's declared type, beyond this local check).
 //   - A FieldAccess on a struct whose field type is Task.
+//   - A name bound in the block to one of the shapes above (`u = [t]`).
 //   - A `|>` pipe expression whose post-pipe value is a Task — e.g.
 //     `concurrent { Task.spawn(fn -> 42) |> some_transform }`. The pipe is a
 //     Binary node at the AST level; structurally it desugars to
@@ -644,65 +715,59 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //     `some_transform`'s result is a Task requires the function's
 //     declared return type. Same principled gap as the Call case
 //     above.
+//   - A lambda that captures one.
 //
 // Rule 3's "no interprocedural analysis" principle keeps these out of
 // scope; the dominant escape shape (the task_escape_return demo) is
-// shape 1. A type-system-aware follow-on can close all three at once.
-func (tl *taskLifetime) tailEscapes(expr ast.Node, taskBindings []taskBinding) bool {
-	if expr == nil {
-		return false
+// shape 1.
+func (tl *taskLifetime) escapee(expr ast.Node, owned map[*Symbol]string) string {
+	if ast.IsNilNode(expr) {
+		return ""
+	}
+	first := func(nodes ...ast.Node) string {
+		for _, n := range nodes {
+			if what := tl.escapee(n, owned); what != "" {
+				return what
+			}
+		}
+		return ""
 	}
 	switch node := expr.(type) {
 	case *ast.Call:
-		return tl.isSpawnCall(node)
+		if tl.isSpawnCall(node) {
+			return "Task<T>"
+		}
 	case *ast.Ident:
-		for _, tb := range taskBindings {
-			if tb.name == node.Name {
-				return true
-			}
-		}
-		return false
+		return owned[resolvedSymbol(tl.fa.References[Pos{Line: node.Line, Col: node.Col}])]
+	case *ast.GroupedExpr:
+		return tl.escapee(node.Expr, owned)
 	case *ast.TupleLit:
-		for _, item := range node.Items {
-			if tl.tailEscapes(item, taskBindings) {
-				return true
-			}
-		}
-		return false
+		return first(node.Items...)
 	case *ast.ListLit:
-		for _, item := range node.Operands() {
-			if tl.tailEscapes(item, taskBindings) {
-				return true
-			}
-		}
-		return false
+		return first(node.Operands()...)
 	case *ast.StructLit:
-		if node.Spread != nil && tl.tailEscapes(node.Spread, taskBindings) {
-			return true
-		}
-		for _, f := range node.Fields {
-			if tl.tailEscapes(f.Value, taskBindings) {
-				return true
+		parts := []ast.Node{node.Spread}
+		for _, fields := range [][]ast.StructFieldVal{node.Fields, node.Positional} {
+			for _, f := range fields {
+				parts = append(parts, f.Value)
 			}
 		}
-		return false
+		return first(parts...)
 	case *ast.If:
-		return tl.tailEscapes(node.Then, taskBindings) ||
-			tl.tailEscapes(node.Else, taskBindings)
+		return first(node.Then, node.Else)
 	case *ast.Block:
 		if len(node.Stmts) == 0 {
-			return false
+			return ""
 		}
-		return tl.tailEscapes(unwrapExprStmt(node.Stmts[len(node.Stmts)-1]), taskBindings)
+		return tl.escapee(unwrapExprStmt(node.Stmts[len(node.Stmts)-1]), owned)
 	case *ast.Case:
 		for _, br := range node.Branches {
-			if tl.tailEscapes(br.Body, taskBindings) {
-				return true
+			if what := tl.escapee(br.Body, owned); what != "" {
+				return what
 			}
 		}
-		return false
 	}
-	return false
+	return ""
 }
 
 // unwrapExprStmt returns the underlying expression if `n` is an
