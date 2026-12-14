@@ -14,9 +14,11 @@
 //     `String.join_list` (internal/stdformat), which read the program's CLDR
 //     data, and std/canvas/host's `present`, which takes a frame's steps
 //     as internal/stdcanvas's Step, the Go form of std::picture's `Step`
-//     enum (internal/stdcanvas package doc, "How a frame and a sound cross"), and its
+//     enum (internal/stdcanvas package doc, "How a frame and a sound cross"), its
 //     `sounding` and `play`, which take its own `Playing` and `Voice`
-//     structs as internal/stdcanvas's Playing and Voice. The VM calls them
+//     structs as internal/stdcanvas's Playing and Voice, and its
+//     `next_input`, which answers its own `Controller` structs as
+//     internal/stdcanvas's Controller. The VM calls them
 //     through generated adapters (internal/stdlibadapters).
 //   - RtFuncs: the functions over rt values the VM reaches for std's scalar,
 //     text, byte, checksum, JSON, Decimal and concurrency primitives, most

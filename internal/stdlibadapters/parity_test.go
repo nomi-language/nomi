@@ -434,12 +434,12 @@ func compressCases() map[string][]argSet {
 	}
 }
 
-// canvasCases covers std/canvas/host's `present`, `sounding` and `play`, which a
-// plain frame has no display for: a frame of every kind of step, or sounds
-// with every part of a voice, reads and then stops with
-// stdcanvas.NoDisplay, and a list of something else is refused as it is
-// read. TestRtFuncs_CanvasRowsReachTheFramesDisplay hands them to a
-// display.
+// canvasCases covers std/canvas/host's `present`, `sounding`, `play` and
+// `next_input`, which a plain frame has no display for: a frame of every
+// kind of step, or sounds with every part of a voice, reads and then stops
+// with stdcanvas.NoDisplay, a list of something else is refused as it is
+// read, and `next_input` stops at once.
+// TestRtFuncs_CanvasRowsReachTheFramesDisplay hands them to a display.
 func canvasCases() map[string][]argSet {
 	frame, _ := everyStep()
 	playing, _ := somePlaying()
@@ -447,8 +447,9 @@ func canvasCases() map[string][]argSet {
 	return map[string][]argSet{
 		"canvas/host.present": sets(a(i(640), i(360), frame), a(i(1), i(1), rtList()),
 			a(i(1), i(1), rtList(rb.Variant("option.Option", "None")))),
-		"canvas/host.sounding": sets(a(playing), a(rtList()), a(rtList(rb.Variant("option.Option", "None")))),
-		"canvas/host.play":     sets(a(2.75, voices), a(0.0, rtList()), a(0.0, rtList(rb.Variant("option.Option", "None")))),
+		"canvas/host.sounding":   sets(a(playing), a(rtList()), a(rtList(rb.Variant("option.Option", "None")))),
+		"canvas/host.play":       sets(a(2.75, voices), a(0.0, rtList()), a(0.0, rtList(rb.Variant("option.Option", "None")))),
+		"canvas/host.next_input": sets(a()),
 	}
 }
 

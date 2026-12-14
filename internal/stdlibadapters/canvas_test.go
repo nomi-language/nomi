@@ -16,7 +16,8 @@ import (
 // frame of steps it is given to the display the frame's context carries,
 // `sounding` hands it what sounds, each part read from its field, `play`
 // hands it one sound's length and voices, read the same way,
-// `next_input` answers the display's input, open and field by field, and
+// `next_input` answers the display's input, open and field by field, each
+// controller as std/canvas/host's `Controller`, and
 // then closed, and over a frame with no display each traps with
 // stdcanvas.NoDisplay. vmhost's TestDisplay_* run them from Nomi.
 func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
@@ -24,7 +25,8 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec := stdcanvas.NewRecording(stdcanvas.Input{Keys: []string{"ArrowLeft", "KeyQ"}, KeysPressed: []string{"KeyQ", "Space"}, PointerX: -5, PointerY: 7.5, PointerPressed: true})
+	rec := stdcanvas.NewRecording(stdcanvas.Input{Keys: []string{"ArrowLeft", "KeyQ"}, KeysPressed: []string{"KeyQ", "Space"}, PointerX: -5, PointerY: 7.5, PointerPressed: true,
+		Controllers: []stdcanvas.Controller{{Slot: 2, LeftX: 0.5, LeftY: -0.25, RightX: 1, RightY: -1, LeftTrigger: 0.125, RightTrigger: 0.75, Buttons: []int{0, 16}, ButtonsPressed: []int{16}}}})
 	fr := rt.NewFrame(stdcanvas.WithDisplay(context.Background(), rec))
 
 	frame, want := everyStep()
@@ -57,8 +59,8 @@ func TestRtFuncs_CanvasRowsReachTheFramesDisplay(t *testing.T) {
 		t.Errorf("the display holds\n%#v, %v\nwant the sound of 2.75 seconds of\n%#v", got, ok, played)
 	}
 	for _, want := range []string{
-		`{0=Bool(true), 1=[String("ArrowLeft"), String("KeyQ")], 2=[String("KeyQ"), String("Space")], 3=Float(0xc014000000000000), 4=Float(0x401e000000000000), 5=Bool(false), 6=Bool(true)}`,
-		"{0=Bool(false), 1=[], 2=[], 3=Float(0x0), 4=Float(0x0), 5=Bool(false), 6=Bool(false)}",
+		`{0=Bool(true), 1=[String("ArrowLeft"), String("KeyQ")], 2=[String("KeyQ"), String("Space")], 3=Float(0xc014000000000000), 4=Float(0x401e000000000000), 5=Bool(false), 6=Bool(true), 7=[canvas/host.Controller/1{buttons=[Int(0), Int(16)], buttons_pressed=[Int(16)], left_trigger=Float(0x3fc0000000000000), left_x=Float(0x3fe0000000000000), left_y=Float(0xbfd0000000000000), right_trigger=Float(0x3fe8000000000000), right_x=Float(0x3ff0000000000000), right_y=Float(0xbff0000000000000), slot=Int(2)}]}`,
+		"{0=Bool(false), 1=[], 2=[], 3=Float(0x0), 4=Float(0x0), 5=Bool(false), 6=Bool(false), 7=[]}",
 	} {
 		v, err := table["canvas/host.next_input"](fr, nil)
 		if err != nil {

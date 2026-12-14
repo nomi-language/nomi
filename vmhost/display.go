@@ -33,9 +33,14 @@ type (
 	DisplayGain    = stdcanvas.Gain
 )
 
-// DisplayInput is std::canvas's `Input`: the keys held and pressed and the
-// pointer at one tick.
-type DisplayInput = stdcanvas.Input
+// DisplayInput is std::canvas's `Input`: the keys held and pressed, the
+// pointer and the controllers at one tick, and DisplayController one
+// controller, its buttons by their places in the browser's standard
+// mapping.
+type (
+	DisplayInput      = stdcanvas.Input
+	DisplayController = stdcanvas.Controller
+)
 
 // RecordingDisplay is a Display for tests: it answers a script of inputs,
 // one per tick, then reports closed, and keeps every frame presented, what

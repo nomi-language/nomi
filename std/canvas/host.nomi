@@ -2,7 +2,9 @@
 //# handed to the display the machine has, what sounds now, the input of
 //# the display's next tick, and one sound handed to the display alone
 //# (internal/stdcanvas). A frame crosses as its stage's width and height
-//# and its steps, std::picture's, as they are. A sound crosses as its
+//# and its steps, std::picture's, as they are. A controller crosses as
+//# plain parts, its buttons by their places in the browser's standard
+//# mapping, which std::canvas names. A sound crosses as its
 //# voices, each std::sound's `Voice` in plain parts, with the tick it began
 //# at when it sounds in a program that draws, and with its length when it
 //# is handed over alone. It is internal; a program imports std::canvas or
@@ -33,9 +35,26 @@ host fn play(seconds: Float, voices: List<Voice>) -> Unit
 /// Waits for the display's next tick and answers whether it is still open,
 /// then its input: the names of the keys held, the names of the keys that
 /// went down since the tick before, the pointer's x and y in stage units,
-/// whether its main button is held, and whether it went down since the
-/// tick before. A display that has closed answers False and nothing held.
-host fn next_input() -> (Bool, List<String>, List<String>, Float, Float, Bool, Bool)
+/// whether its main button is held, whether it went down since the tick
+/// before, and each controller connected, in order of slot. A display that
+/// has closed answers False and nothing held.
+host fn next_input() -> (Bool, List<String>, List<String>, Float, Float, Bool, Bool, List<Controller>)
+
+/// A controller as it crosses: its slot, each stick's x and y with up
+/// positive and the dead zone applied, each trigger from 0 to 1, the
+/// buttons held but the triggers, and the buttons that went down since the
+/// tick before, each button by its place in the browser's standard mapping.
+struct Controller
+    slot:            Int
+    left_x:          Float
+    left_y:          Float
+    right_x:         Float
+    right_y:         Float
+    left_trigger:    Float
+    right_trigger:   Float
+    buttons:         List<Int>
+    buttons_pressed: List<Int>
+end
 
 /// A sound that sounds: the display's tick it began at, and its voices.
 struct Playing
