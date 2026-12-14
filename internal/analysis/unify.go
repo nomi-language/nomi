@@ -953,7 +953,7 @@ func typeSatisfiesInterfaceForImplMatch(concrete Type, iface *InterfaceType, imp
 	seen[key] = true
 	defer delete(seen, key)
 
-	info := lookupImplTypeArgs(concreteName, iface.Name, implTypeArgs)
+	info := implOfReceiver(concrete, iface.Name, impls, implTypeArgs)
 	if info != nil && !implReceiverMatchesSeen(info, concrete, impls, implTypeArgs, seen) {
 		return false
 	}
@@ -1034,26 +1034,43 @@ func interfaceImplementedByName(concreteName, ifaceName, ifaceOrigin string, imp
 	return false
 }
 
-// lookupImplTypeArgs consults the ImplTypeArgSets tables in the order supplied
-// by the caller (checker.implTypeArgsContext threads FileAnalysis.ImplTypeArgSets
-// first, then the project-level union) and answers the first impl of the
-// first table that has one, so file-local user impls shadow a same-named
-// project-wide entry, matching how `interfaceImplemented` ranges its `impls`
-// slice. A caller that may face several impls asks lookupImplTypeArgSets.
-func lookupImplTypeArgs(typeName, ifaceName string, tables []map[string]map[string][]*ImplTypeArgs) *ImplTypeArgs {
-	for _, table := range tables {
-		if table == nil {
+// implOfReceiver is the impl of the interface named ifaceName that
+// concrete's own declaration has. The tables key impls by the receiver's
+// name (lookupImplTypeArgSets, the file's table first, then the project's
+// union), and two files may each declare a type of one name with an impl
+// of the interface, so the answer is the first impl whose receiver concrete
+// unifies with: lib's `impl From<Error> for Error` for lib's Error beside a
+// program's `impl From<lib.Error> for Error`. Where none does, the first of
+// the name answers, whose receiver the caller finds concrete does not
+// match. Nil where the tables record no impl of the interface for
+// concrete's name. A caller that may face several impls of one receiver
+// asks lookupImplTypeArgSets.
+func implOfReceiver(concrete Type, ifaceName string, impls []ImplTables, tables []map[string]map[string][]*ImplTypeArgs) *ImplTypeArgs {
+	var first *ImplTypeArgs
+	for _, info := range lookupImplTypeArgSets(interfaceImplName(concrete), ifaceName, tables) {
+		if info == nil {
 			continue
 		}
-		if byIface, ok := table[typeName]; ok {
-			for _, info := range byIface[ifaceName] {
-				if info != nil {
-					return info
-				}
-			}
+		if first == nil {
+			first = info
+		}
+		if isReceiverOf(info, concrete, impls, tables) {
+			return info
 		}
 	}
-	return nil
+	return first
+}
+
+// isReceiverOf reports whether concrete is of info's receiver, the
+// receiver alone, its impl's bounds aside. The inference variables concrete
+// holds are left as they were.
+func isReceiverOf(info *ImplTypeArgs, concrete Type, impls []ImplTables, tables []map[string]map[string][]*ImplTypeArgs) bool {
+	if info.Receiver == nil {
+		return true
+	}
+	saved := saveTypeVars(concrete)
+	defer saved.restore()
+	return unifyFull(info.Receiver, concrete, map[*TypeParam_]Type{}, impls, tables) == nil
 }
 
 func lookupImplTypeArgSets(typeName, ifaceName string, tables []map[string]map[string][]*ImplTypeArgs) []*ImplTypeArgs {

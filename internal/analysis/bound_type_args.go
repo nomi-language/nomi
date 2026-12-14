@@ -17,11 +17,6 @@ func (c *checker) implArgLists(concrete Type, iface string) [][]Type {
 		return nil
 	}
 	candidates := lookupImplTypeArgSets(name, iface, c.implTypeArgSetsContext())
-	if len(candidates) == 0 {
-		if info := lookupImplTypeArgs(name, iface, c.implTypeArgsContext()); info != nil {
-			candidates = []*ImplTypeArgs{info}
-		}
-	}
 	cargs := concreteTypeArgs(concrete)
 	var out [][]Type
 	for _, info := range candidates {
@@ -142,8 +137,7 @@ func (c *checker) boundArgsError(line, col int, concrete Type, bound *InterfaceT
 			break
 		}
 	}
-	e, _ := c.withConstructionReason(TypeError{Line: line, Col: col, Message: fmt.Sprintf(
-		"%s does not implement %s (required by `where %s: %s`)",
-		concrete, c.shownInterfaceAs(concrete, wanted, texts[0]), param, c.shownInterfaceAs(concrete, bound, texts[1]))}.WithHint(hint), concrete, wanted)
+	e, _ := c.withConstructionReason(unmetBoundError(line, col,
+		concrete.String(), c.shownInterfaceAs(concrete, wanted, texts[0]), param, c.shownInterfaceAs(concrete, bound, texts[1])).WithHint(hint), concrete, wanted)
 	c.report(e)
 }

@@ -826,7 +826,11 @@
 // and OperatorPerInstance through a type parameter or the `self` of an
 // interface default, which is the implementor and no interface value
 // (defaultSelfParam). A block is a type's when
-// its receiver is the type's declaration (implBlocksOf). Whether a type
+// its receiver is the type's declaration (implBlocksOf). The tables of impl
+// templates key an impl by its receiver's name, so a check of one type's
+// impl reads the impl whose receiver the type is (implOfReceiver,
+// isReceiverOf): a program's `impl From<lib.Error> for Error` is not
+// lib.Error's impl. Whether a type
 // supplies an interface is the impl identity index's answer
 // (missing_impl_identity.go), which keys every impl by its receiver's
 // declaring origin and name and by its interface's declaring origin and
@@ -852,7 +856,12 @@
 // `b.Show`) where the type implements another interface of the name, else
 // by its name. The missing-impl, bound and conversion messages and the
 // checker's typef all use it, and a derive is offered only for the std
-// interface derive writes (derivableInterface). Every help that offers an
+// interface derive writes (derivableInterface). A bound's message and help
+// write their types beside the bound's arguments and the other receivers
+// of the interface of the type's name (boundTypeText), so a name two
+// declarations among them share is named by its file wherever it shows:
+// `main.Error does not implement From<lib.Error>` (UnmetBoundCode, whose
+// Args are those texts). Every help that offers an
 // impl block writes it through implBlockHelp: a bound's with the bound's
 // arguments (`impl Scale<Int> for Other`), and a missing-impl report's
 // with the type parameters the interface's declaration lists, which the

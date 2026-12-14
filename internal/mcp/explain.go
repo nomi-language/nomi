@@ -246,6 +246,9 @@ var explanations = map[string]string{
 	"argument-type-mismatch": "A call passes an argument whose type its parameter does not take. The message names the argument, " +
 		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
 		"how when one conversion is right for the two types.",
+	"unmet-bound": "A generic call's type argument does not implement an interface a `where` bound of the callee requires " +
+		"of it. The message names the type, the interface it lacks and the bound; a type that shares its name with another " +
+		"is named through its file (`lib.Error`). Write the impl for the type, or pass a value of a type that has one.",
 	"missing-field": "A struct or variant literal leaves out a field that has no default. Write the field in the literal, " +
 		"or give it a default in the declaration.",
 	"missing-impl-function": "An `impl Iface for T` block lacks a function the interface requires and gives no default for. " +

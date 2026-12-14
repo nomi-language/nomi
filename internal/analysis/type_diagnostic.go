@@ -27,9 +27,10 @@ import (
 // This is Go's and Rust's convention: `cannot use p (variable of struct type
 // a.Point) as b.Point value`, and rustc's "expected `b::Point`, found
 // `a::Point`". Only the colliding names are qualified, so `List<Point>`
-// qualifies `Point` and leaves `List` alone. Arguments whose renders already
-// differ are left as they are, so every other message is byte-identical to
-// fmt.Sprintf's. A message read beside types it does not print
+// qualifies `Point` and leaves `List` alone. Once two arguments collide, the
+// colliding name is qualified in every argument that holds it; arguments of
+// a message with no collision are left as they are, so every other message
+// is byte-identical to fmt.Sprintf's. A message read beside types it does not print
 // (typefBeside: the `From` impls a `try` could not use) qualifies an argument
 // that prints as one of them the same way. distinctTypeTexts is the one
 // rendering; a message that builds its text without typef, such as a list
@@ -113,7 +114,10 @@ func sprintTypes(entry, format string, args []any, beside []Type) string {
 // qualified by its declaring file (`a.Error`, `From<b.Error>`). beside are
 // types the diagnostic is read against without naming them, such as the
 // impls a type has beside the one a message says it lacks: one of ts that
-// prints as one of them, with such a name, is qualified too. Every message
+// prints as one of them, with such a name, is qualified too. A name found
+// so is qualified in every one of ts that holds it, so `main.Error does not
+// implement From<lib.Error>` names the library's Error in the bound too.
+// Every message
 // that names types which may print alike renders them here: typef's, a
 // collision's instantiations (instantiationLabel), the impls a call or a
 // bound chooses among (candidateList, boundArgsError).
@@ -151,12 +155,24 @@ func distinctTypeTexts(entry string, ts, beside []Type) []string {
 			}
 		}
 	}
-	for i := range collide {
+	for i := range ts {
+		if !collide[i] && !holdsNominalNamed(ts[i], amb) {
+			continue
+		}
 		var sb strings.Builder
 		writeQualifiedType(&sb, ts[i], func(name, _ string) bool { return amb[name] }, entry)
 		texts[i] = sb.String()
 	}
 	return texts
+}
+
+// holdsNominalNamed reports whether t holds a nominal type of one of names.
+func holdsNominalNamed(t Type, names map[string]bool) bool {
+	held := false
+	if len(names) > 0 && !isNilType(t) {
+		walkNominals(t, func(name, _ string) { held = held || names[name] })
+	}
+	return held
 }
 
 // renderType is t as a diagnostic shows it: its String, except that a type
