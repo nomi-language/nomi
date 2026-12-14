@@ -252,7 +252,7 @@ end
 struct Enemy
     place: Place
 
-    // The `n`th enemy to arrive, just outside one of the four edges.
+    // The `n`th enemy to arrive, right outside one of the four edges.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
         up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
@@ -1324,7 +1324,7 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -2163,7 +2163,7 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -2969,7 +2969,7 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -3745,7 +3745,7 @@ struct Enemy
     place: Place
     kind:  Kind
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2

@@ -3490,7 +3490,7 @@ reads input
 ### Steer with the stick
 
 A key gives `across` or `up` as 1, 0 or -1. A stick gives any number
-from -1 to 1. When a key and the stick both ask to move, the one further
+from -1 to 1. When a key and the stick both ask to move, the one farther
 from 0 wins.
 
 In `controls.nomi`, change the first lines, the comment above `Controls`
@@ -3542,7 +3542,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -3559,7 +3559,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -3570,8 +3570,8 @@ end
   steer as before.
 - `dpad` reads two arrows of the D-pad as `axis` reads two keys.
 - `leaning` puts the stick and the D-pad together into one `Stick`.
-- `stronger` keeps whichever of two numbers is further from 0.
-  `Float.abs` drops the sign, so -1 is further from 0 than 0.5.
+- `stronger` keeps whichever of two numbers is farther from 0.
+  `Float.abs` drops the sign, so -1 is farther from 0 than 0.5.
 
 `narwhal.nomi` needs no change. `Narwhal.wanted` multiplies `across` and
 `up` by the narwhal's speed, so a stick pushed half way swims at half
@@ -3597,7 +3597,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -4128,7 +4128,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -4145,7 +4145,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -4209,7 +4209,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -7274,7 +7274,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -7291,7 +7291,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -7368,7 +7368,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -10426,7 +10426,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -10443,7 +10443,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -10524,7 +10524,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -13571,7 +13571,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -13588,7 +13588,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -13669,7 +13669,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
