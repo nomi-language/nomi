@@ -292,8 +292,8 @@ fn against(ask: String, given: String, secure: Bool = False) -> Result<(String, 
         ssl_mode: if secure then SslMode.Require else SslMode.Disable,
     }
 
-    concurrent
-        server = Task.spawn(fn -> fake_server(listener, "pencil", ask, secure))
+    concurrent scope
+        server = Task.spawn(scope, fn -> fake_server(listener, "pencil", ask, secure))
 
         client =
             case wire.open(config)

@@ -292,8 +292,8 @@ test "a forwarded listener is one arm of a select"
     notes = Channel.buffered<Result<Notification, sql.Error>>(4)
 
     got =
-        concurrent
-            forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
+        concurrent scope
+            forwarder = Task.spawn(scope, fn -> Listener.forward(listener, notes.sender))
             _ = try Conn.query(db, Sql"SELECT pg_notify('orders', ${"order 8"})")
 
             first = Channel.select([
@@ -316,8 +316,8 @@ test "closing a listener ends forward and closes its channel"
     notes = Channel.buffered<Result<Notification, sql.Error>>(4)
 
     after =
-        concurrent
-            forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
+        concurrent scope
+            forwarder = Task.spawn(scope, fn -> Listener.forward(listener, notes.sender))
             waited = until_waiting?(listener)
             close_quietly(listener)
             // Returns only once forward has: nothing is left running.
@@ -336,8 +336,8 @@ test "closing a listener ends forward while its channel is full"
     notes = Channel.buffered<Result<Notification, sql.Error>>(1)
 
     ended =
-        concurrent
-            forwarder = Task.spawn(fn -> Listener.forward(listener, notes.sender))
+        concurrent scope
+            forwarder = Task.spawn(scope, fn -> Listener.forward(listener, notes.sender))
 
             _ = try Conn.query(
                 db,
@@ -361,8 +361,8 @@ test "canceling a task ends its wait on a listener, which still works"
     defer close_quietly(listener)
 
     (outcome, waited) =
-        concurrent
-            waiter = Task.spawn(fn -> Listener.wait(listener))
+        concurrent scope
+            waiter = Task.spawn(scope, fn -> Listener.wait(listener))
             waited = until_waiting?(listener)
             Task.cancel(waiter)
             (Task.outcome(waiter), waited)
@@ -412,8 +412,8 @@ test "canceling a task stops its query on the server, and the connection still w
     defer sql.close_quietly(watcher)
 
     (outcome, started) =
-        concurrent
-            sleeper = Task.spawn(fn -> Conn.query(db, Sql"SELECT pg_sleep(30)"))
+        concurrent scope
+            sleeper = Task.spawn(scope, fn -> Conn.query(db, Sql"SELECT pg_sleep(30)"))
             started = until_sleeping(watcher, 1)
             Task.cancel(sleeper)
             (Task.outcome(sleeper), started)

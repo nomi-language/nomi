@@ -22,7 +22,7 @@ pub fn boot() -> Result<App, String>
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.start_memory(App.workers)
+    db = try sqlite.memory(App.workers)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)

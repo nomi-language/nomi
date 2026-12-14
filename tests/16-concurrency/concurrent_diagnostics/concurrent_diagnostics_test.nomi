@@ -3,19 +3,18 @@ import
     test_helpers
 end
 
-test "spawn is only allowed inside concurrent blocks"
+test "a concurrent block names its scope"
     diagnostics = compiler.check(
         """
-        import std::tasks.Task
-
         fn main()
-          t = Task.spawn(fn -> 42)
-          _ = Task.await(t)
+          _ = concurrent
+            42
+          end
         end
         """
     )
 
-    assert test_helpers.has_diagnostic?(diagnostics, "spawn outside concurrent block")
+    assert test_helpers.has_diagnostic?(diagnostics, "a concurrent block names its scope")
 end
 
 test "task values cannot escape their concurrent block"
@@ -24,8 +23,8 @@ test "task values cannot escape their concurrent block"
         import std::tasks.Task
 
         fn spawn_one() -> Task<Int>
-          concurrent
-            Task.spawn(fn -> 42)
+          concurrent scope
+            Task.spawn(scope, fn -> 42)
           end
         end
 
@@ -47,8 +46,8 @@ test "task bindings must be awaited"
         import std::tasks.Task
 
         fn main()
-          _ = concurrent
-            t = Task.spawn(fn -> 42)
+          _ = concurrent scope
+            t = Task.spawn(scope, fn -> 42)
             0
           end
         end

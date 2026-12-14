@@ -1118,8 +1118,8 @@ end
 // --- migrations ----------------------------------------------------------
 // Opens the database file at path, migrates it, and closes it.
 fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.Error>
-    concurrent
-        db = try sqlite.open(path)
+    concurrent scope
+        db = try sqlite.open(scope, path)
         defer sql.close_quietly(db)
 
         try sqlkit.migrate(db, migrations)
@@ -1128,8 +1128,8 @@ fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.E
 end
 
 fn applied(path: String) -> Result<List<String>, sql.Error>
-    concurrent
-        db = try sqlite.open(path)
+    concurrent scope
+        db = try sqlite.open(scope, path)
         defer sql.close_quietly(db)
 
         rows = try Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")

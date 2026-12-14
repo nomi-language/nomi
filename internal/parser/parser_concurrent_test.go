@@ -5,13 +5,13 @@ import (
 	"testing"
 )
 
-// TestParseConcurrentBlock_LiteralBody — `concurrent { 42 }` produces a
+// TestParseConcurrentBlock_LiteralBody — `concurrent scope` with 42 as its body produces a
 // ConcurrentBlock node with a Block body containing the integer literal.
 // Asserts position info, body wiring, and node type — not just absence
 // of error.
 func TestParseConcurrentBlock_LiteralBody(t *testing.T) {
 	src := `fn main() -> Int
-  concurrent
+  concurrent scope
     42
   end
 end`
@@ -47,14 +47,14 @@ end`
 }
 
 // TestParseConcurrentBlock_SpawnAwait — the canonical layer-1 smoke
-// shape: a binding wrapping `Task.spawn(fn -> ...)`, then `Task.await(x)` as the
+// shape: a binding wrapping `Task.spawn(scope, fn -> ...)`, then `Task.await(x)` as the
 // tail expression. Asserts body has two statements (binding + call) so
 // the parser produces a well-formed AST the analyzer and checker can
 // walk.
 func TestParseConcurrentBlock_SpawnAwait(t *testing.T) {
 	src := `fn main() -> Int
-  concurrent
-    x = Task.spawn(fn -> 42)
+  concurrent scope
+    x = Task.spawn(scope, fn -> 42)
     Task.await(x)
   end
 end`

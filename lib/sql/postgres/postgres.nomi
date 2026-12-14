@@ -25,7 +25,7 @@ import
     std::channels.{Arm, Channel, Receiver, Sender}
     std::duration.Duration
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     postgres::cell.Cell
     postgres::config
     postgres::pooled.{self, Db, Level}
@@ -106,16 +106,16 @@ pub opaque struct Listener
 
     /// The listener's notifications as a channel, so one can be an arm of
     /// `Channel.select` beside a timer or another channel: `forward` runs
-    /// in a task under `supervisor`, which an app creates in `boot`, and the
-    /// channel holds up to `capacity` notifications the reader has not
-    /// taken yet. Call it once per listener.
+    /// in a task under `owner`, an app's supervisor or a `concurrent`
+    /// block's scope, and the channel holds up to `capacity` notifications
+    /// the reader has not taken yet. Call it once per listener.
     pub fn receiver(
-        listener:   Listener,
-        supervisor: Supervisor,
-        capacity:   PositiveInt = 16,
+        owner:    Owner,
+        listener: Listener,
+        capacity: PositiveInt = 16,
     ) -> Receiver<Result<Notification, sql.Error>>
         channel = Channel.buffered<Result<Notification, sql.Error>>(capacity)
-        _ = Supervisor.spawn(supervisor, fn -> Listener.forward(listener, channel.sender))
+        _ = Owner.spawn(owner, fn -> Listener.forward(listener, channel.sender))
         channel.receiver
     end
 

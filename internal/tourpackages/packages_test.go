@@ -18,8 +18,8 @@ const firstQuery = `import
 end
 
 fn main() -> Result<Unit, Error>
-    concurrent
-        db = try sqlite.memory()
+    concurrent scope
+        db = try sqlite.memory(scope)
         defer sql.close_quietly(db)
 
         _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")

@@ -18,8 +18,8 @@ end
 // and `postgres` on PATH). Returns each engine's name and result.
 fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error>)>
     on_sqlite =
-        concurrent
-            ran(sqlite.memory(), body)
+        concurrent scope
+            ran(sqlite.memory(scope), body)
         end
 
     [("sqlite", on_sqlite), ("postgres", ran(scratch(), body))]
@@ -350,9 +350,9 @@ test "two processes that migrate one Postgres database at once run each migratio
     ]
 
     runs =
-        concurrent
-            a = Task.spawn(fn -> apply_at(url, slow))
-            b = Task.spawn(fn -> apply_at(url, slow))
+        concurrent scope
+            a = Task.spawn(scope, fn -> apply_at(url, slow))
+            b = Task.spawn(scope, fn -> apply_at(url, slow))
             [Task.await(a), Task.await(b)]
         end
 

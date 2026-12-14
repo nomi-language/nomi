@@ -50,7 +50,7 @@ func TestTaskLifetime_SettledOnEveryPath_OK(t *testing.T) {
 		{"an else-if chain settling in every branch",
 			"if cached then\n      _ = Task.await(t)\n    else if n > 0 then\n      Task.cancel(t)\n    else\n      _ = Task.outcome(t)\n    end\n    Ok(0)"},
 		{"a handle bound and settled in one branch",
-			"_ = Task.await(t)\n    if cached then\n      u = Task.spawn(fn -> 1)\n      _ = Task.await(u)\n    end\n    Ok(0)"},
+			"_ = Task.await(t)\n    if cached then\n      u = Task.spawn(scope, fn -> 1)\n      _ = Task.await(u)\n    end\n    Ok(0)"},
 		{"every path leaves",
 			"if cached then\n      return Err(\"a\")\n    else\n      return Err(\"b\")\n    end"},
 		{"a lambda passed directly settles its parameter on every path",

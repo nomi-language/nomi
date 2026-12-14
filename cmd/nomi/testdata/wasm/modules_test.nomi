@@ -235,8 +235,8 @@ test "an import answers a stopping task without running"
     waiting: Channel<Unit> = Channel.buffered(1)
     answered: Channel<Result<List<Value>, Error>> = Channel.buffered(1)
 
-    concurrent
-        task = Task.spawn(fn ->
+    concurrent scope
+        task = Task.spawn(scope, fn ->
             defer report(answered.sender, instance)
             _ = Sender.send(started.sender, Unit)
             _ = Receiver.receive(waiting.receiver)

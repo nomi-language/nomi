@@ -1,8 +1,8 @@
-//# SQLite for `std::sql`: `sqlite.open(path)`, `sqlite.open_in(dir, name)`
-//# and `sqlite.memory()` return a `Conn` to one SQLite database that
-//# belongs to the enclosing `concurrent` block, and `sqlite.start`,
-//# `sqlite.start_in` and `sqlite.start_memory` one that runs under a
-//# supervisor, for an app's `boot`. SQLite runs inside the program,
+//# SQLite for `std::sql`: `sqlite.open(owner, path)`,
+//# `sqlite.open_in(owner, dir, name)` and `sqlite.memory(owner)` return a
+//# `Conn` to one SQLite database that runs under `owner`: a `concurrent`
+//# block's scope, where it ends with the block, or a supervisor, which an
+//# app's `boot` makes. SQLite runs inside the program,
 //# compiled to WebAssembly and run by std::wasm; its file layer is Nomi
 //# over a std::fs `Dir` (README.md, "How it runs").
 //#
@@ -53,7 +53,7 @@ import
     std::io
     std::path as file_path
     std::sql.{self, Conn, Dialect, Row, Statement}
-    std::supervisors.Supervisor
+    std::tasks.Owner
     sqlite::internal::constraints
     sqlite::internal::engine.{self, Cell, Engine, Failure}
     sqlite::internal::values
@@ -97,18 +97,12 @@ struct Levels
     last:  Int
 end
 
-/// The connection `c`, with its agents started in the enclosing
-/// `concurrent` block.
-fn here(c: Connection) -> Conn
-    SqliteConn{connection: c, turns: Agent.new(Unit), closer: Agent.new(False), level: None}
-end
-
-/// The connection `c`, with its agents started under `supervisor`.
-fn under(supervisor: Supervisor, c: Connection) -> Conn
+/// The connection `c`, with its agents started under `owner`.
+fn started(owner: Owner, c: Connection) -> Conn
     SqliteConn{
         connection: c,
-        turns:      Agent.start(supervisor, Unit),
-        closer:     Agent.start(supervisor, False),
+        turns:      Agent.new(owner, Unit),
+        closer:     Agent.new(owner, False),
         level:      None,
     }
 end
@@ -117,21 +111,16 @@ end
 once batch = 64
 
 /// Open the SQLite database at `path`, creating it when it does not
-/// exist, in the enclosing `concurrent` block: the connection ends with
-/// the block, so close it there, with `defer sql.close_quietly(db)` on the
-/// next line. `":memory:"` is a fresh in-memory database, as `memory()`
-/// is. A path that cannot be opened is `Err(.Connection)`. The connection
+/// exist, with the connection under `owner`. Under a `concurrent` block's
+/// scope the connection ends with the block, so close it there, with
+/// `defer sql.close_quietly(db)` on the next line; under an app's
+/// supervisor it lives until the app drains, kept in an app field.
+/// `":memory:"` is a fresh in-memory database, as `memory` is. A path that cannot be opened is `Err(.Connection)`. The connection
 /// opens the directory the file is in as a `Dir` of its own, as `open_in`
 /// takes one, and keeps its temporary files in `fs.temp_dir()`, or beside
 /// the database when that cannot be opened.
-pub fn open(path: String) -> Result<Conn, sql.Error>
-    Ok(here(try opened_at(path)))
-end
-
-/// `open`, with the connection under `supervisor` instead of a block: what
-/// an app's `boot` opens and keeps in an app field.
-pub fn start(supervisor: Supervisor, path: String) -> Result<Conn, sql.Error>
-    Ok(under(supervisor, try opened_at(path)))
+pub fn open(owner: Owner, path: String) -> Result<Conn, sql.Error>
+    Ok(started(owner, try opened_at(path)))
 end
 
 fn opened_at(path: String) -> Result<Connection, sql.Error>
@@ -150,7 +139,7 @@ fn opened_at(path: String) -> Result<Connection, sql.Error>
 end
 
 /// Open the SQLite database `name` under `dir`, creating it when it does
-/// not exist, in the enclosing `concurrent` block: what a program hands a
+/// not exist, with the connection under `owner`: what a program hands a
 /// library that should reach no file but the database's. Its journal is
 /// beside it under `dir`, and its temporary files are made in `temp`, or in
 /// `dir` when `temp` is `None`. The connection reaches no other file, so a
@@ -163,36 +152,26 @@ end
 /// data = fs.open_dir("data")?
 /// defer Dir.close(data)
 ///
-/// concurrent
-///     db = sqlite.open_in(data, "todos.db")?
+/// concurrent scope
+///     db = sqlite.open_in(scope, data, "todos.db")?
 ///     defer sql.close_quietly(db)
 ///     ...
 /// end
 /// ```
-pub fn open_in(dir: Dir, name: String, temp: Option<Dir> = None) -> Result<Conn, sql.Error>
-    Ok(here(try connected(vfs.Place{dir: Some(dir), temp:}, name)))
-end
-
-/// `open_in`, with the connection under `supervisor` instead of a block.
-pub fn start_in(
-    supervisor: Supervisor,
-    dir:        Dir,
-    name:       String,
-    temp:       Option<Dir> = None,
+pub fn open_in(
+    owner: Owner,
+    dir:   Dir,
+    name:  String,
+    temp:  Option<Dir> = None,
 ) -> Result<Conn, sql.Error>
-    Ok(under(supervisor, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
+    Ok(started(owner, try connected(vfs.Place{dir: Some(dir), temp:}, name)))
 end
 
-/// A fresh in-memory database in the enclosing `concurrent` block, which
+/// A fresh in-memory database with the connection under `owner`, which
 /// lives as long as its connection: what a test opens for each case. Its
 /// temporary files are in `fs.temp_dir()`.
-pub fn memory() -> Result<Conn, sql.Error>
-    Ok(here(try in_memory()))
-end
-
-/// `memory`, with the connection under `supervisor` instead of a block.
-pub fn start_memory(supervisor: Supervisor) -> Result<Conn, sql.Error>
-    Ok(under(supervisor, try in_memory()))
+pub fn memory(owner: Owner) -> Result<Conn, sql.Error>
+    Ok(started(owner, try in_memory()))
 end
 
 fn in_memory() -> Result<Connection, sql.Error>
@@ -340,8 +319,8 @@ fn transact<T>(conn: SqliteConn, body: (Conn) -> Result<T, sql.Error>) -> Result
     defer on error abandon(c)
 
     answer =
-        concurrent
-            levels = Agent.new(Levels{stack: [1], last: 1})
+        concurrent scope
+            levels = Agent.new(scope, Levels{stack: [1], last: 1})
             body({..conn, level: Some(Level{levels:, depth: 1, token: 1})})
         end
 

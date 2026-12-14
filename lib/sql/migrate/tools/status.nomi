@@ -17,9 +17,9 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn main() -> Result<Unit, String>
-    concurrent
+    concurrent scope
         migrations = migrate.read(App.options.dir) |> try Result.map_err(fn e -> "${e}")
-        db = cli.open(App.options.url) |> try Result.map_err(fn e -> "${e}")
+        db = cli.open(scope, App.options.url) |> try Result.map_err(fn e -> "${e}")
         defer sql.close_quietly(db)
         status = migrate.status(db, migrations) |> try Result.map_err(fn e -> "${e}")
 

@@ -83,10 +83,10 @@ fn quick(n: Int) -> Int
 end
 
 fn main()
-  total = concurrent
-    a = Task.spawn(fn -> quick(10))
-    b = Task.spawn(fn -> quick(20))
-    doomed = Task.spawn(fn -> slow())
+  total = concurrent scope
+    a = Task.spawn(scope, fn -> quick(10))
+    b = Task.spawn(scope, fn -> quick(20))
+    doomed = Task.spawn(scope, fn -> slow())
     Task.cancel(doomed)
     _ = Task.outcome(doomed)
     Task.await(a) + Task.await(b)

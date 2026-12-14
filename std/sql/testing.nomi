@@ -446,17 +446,17 @@ end
 /// connection.
 ///
 /// A driver's test calls it with a function that opens a connection to a
-/// scratch database. The function is a value, so a driver whose
-/// connection is a task opens it under a supervisor, here the one of the
-/// app the group boots:
+/// scratch database. A driver whose connection is a task opens it under
+/// an owner, here the scope of the test's block:
 ///
 /// ```nomi
-/// group "the driver"
-///     boot main.boot()
+/// test "conforms"
+///     failures =
+///         concurrent scope
+///             testing.conformance(fn -> sqlite.memory(scope))
+///         end
 ///
-///     test "conforms"
-///         assert testing.conformance(fn -> sqlite.start_memory(App.workers)) == []
-///     end
+///     assert failures == []
 /// end
 /// ```
 //! assert conformance(fn -> Ok(Fake.new(answer: conformance_answer))) == []

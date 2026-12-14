@@ -74,8 +74,8 @@ end
 
 test "tasks started inside the capture are captured"
     run = io.capture("", fn ->
-        concurrent
-            t = Task.spawn(fn ->
+        concurrent scope
+            t = Task.spawn(scope, fn ->
                 io.print("from task")
                 2
             end)
@@ -90,9 +90,9 @@ end
 
 test "two tasks capturing at once do not see each other's output"
     both =
-        concurrent
-            a = Task.spawn(fn -> io.capture("", fn -> write_n("a", 20)))
-            b = Task.spawn(fn -> io.capture("", fn -> write_n("b", 20)))
+        concurrent scope
+            a = Task.spawn(scope, fn -> io.capture("", fn -> write_n("a", 20)))
+            b = Task.spawn(scope, fn -> io.capture("", fn -> write_n("b", 20)))
             (Task.await(a).output, Task.await(b).output)
         end
 
@@ -160,8 +160,8 @@ test "a stream read before a capture writes into the capture"
     run = io.capture("typed\n", fn ->
         _ = Writer.print(out, "before")
 
-        concurrent
-            t = Task.spawn(fn ->
+        concurrent scope
+            t = Task.spawn(scope, fn ->
                 _ = Writer.print(out, "from a task")
                 Reader.read_line(input)
             end)

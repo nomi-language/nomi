@@ -73,12 +73,12 @@ import std::timer
 import std::duration.Duration
 
 fn main()
-    total = concurrent
-        a = Task.spawn(fn ->
+    total = concurrent scope
+        a = Task.spawn(scope, fn ->
             timer.sleep(Duration.milliseconds(50))
             1
         end)
-        b = Task.spawn(fn ->
+        b = Task.spawn(scope, fn ->
             timer.sleep(Duration.milliseconds(20))
             2
         end)

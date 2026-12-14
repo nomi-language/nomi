@@ -13,8 +13,8 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    concurrent
-        db = try sqlite.open("notes.db")
+    concurrent scope
+        db = try sqlite.open(scope, "notes.db")
         defer sql.close_quietly(db)
 
         _ = try Conn.exec(
@@ -39,14 +39,13 @@ end
 
 ## What it does
 
-- `sqlite.open(path)` opens (or creates) a database file; `sqlite.memory()`
-  is a fresh in-memory database that lives as long as its connection, what a
-  test opens for each case. A connection is an agent (std::actors), and
-  these start it in the enclosing `concurrent` block, where it ends:
-  close it there, with `defer sql.close_quietly(db)`. `sqlite.start`,
-  `sqlite.start_in` and `sqlite.start_memory` take a `Supervisor` first
-  and start it under that instead, for an app's `boot` to keep in an app
-  field. `sqlite.open_in(dir, name)` opens the database
+- `sqlite.open(owner, path)` opens (or creates) a database file;
+  `sqlite.memory(owner)` is a fresh in-memory database that lives as long
+  as its connection, what a test opens for each case. A connection is an
+  agent (std::actors), started under `owner`: a `concurrent` block's
+  scope, where it ends with the block, so close it there with
+  `defer sql.close_quietly(db)`, or a `Supervisor` an app's `boot` makes,
+  to keep in an app field. `sqlite.open_in(owner, dir, name)` opens the database
   `name` in a `Dir` the program opened (`fs.open_dir`), and reaches no file
   outside it: its journal is beside it, and its temporary files are in the
   `Dir` passed as `temp:`, or in `dir`. The `Dir`s stay the caller's to
@@ -228,19 +227,19 @@ open on a machine compiles it, about half a second.
   page the cache misses is a call out of the engine.
 - **Effects.** A program that opens its databases with `open_in` reaches
   `std::actors`, `std::calendar` (the machine's zone), `std::instant`,
-  `std::random`, `std::timer` and `std::wasm` in the driver's code, and no
-  `std::fs`: the files are reached through the `Dir`, which the program's
-  own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
+  `std::random`, `std::supervisors` and `std::tasks` (the owners a
+  connection's agents start under), `std::timer` and `std::wasm` in the
+  driver's code, and no `std::fs`: the files are reached through the
+  `Dir`, which the program's own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
 
   ```toml
   [dependencies]
-  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::actors", "std::calendar", "std::instant", "std::random", "std::timer", "std::wasm"] }
+  sqlite = { repo = "github.com/nomi-language/nomi", subdir = "lib/sql/sqlite", version = "v0.0.1", effects = ["std::actors", "std::calendar", "std::instant", "std::random", "std::supervisors", "std::tasks", "std::timer", "std::wasm"] }
   ```
 
   `sqlite.open` and `sqlite.memory` open their directories themselves, so
   a program that calls either has `std::fs` in the driver too. The
-  package's own `nomi.toml` lists all seven, and `std::supervisors` for
-  the app its tests boot.
+  package's own `nomi.toml` lists all nine.
 - **Targets.** On amd64 and arm64 the engine runs as machine code;
   other architectures interpret it, 20 to 50 times slower. A `js/wasm`
   build runs it on the browser's or Node's own engine. `wasip1/wasm` has no std::wasm, so `nomi build --target

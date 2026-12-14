@@ -79,9 +79,10 @@ test "Can handle concurrent transactions"
         opened = Account.open(account)
 
         transactions =
-            concurrent
-                1..=1000
-                |> Task.spawn_all(
+            concurrent scope
+                Task.spawn_all(
+                    scope,
+                    1..=1000,
                     fn _ ->
                         try Account.deposit(account, 1)
                         Account.withdraw(account, 1)

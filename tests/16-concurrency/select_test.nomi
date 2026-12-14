@@ -140,8 +140,8 @@ group "timers on the virtual clock"
         start = Instant.now()
 
         got =
-            concurrent
-                sender = Task.spawn(fn -> send_later(ch.sender, Duration.seconds(1), 9))
+            concurrent scope
+                sender = Task.spawn(scope, fn -> send_later(ch.sender, Duration.seconds(1), 9))
 
                 received = Channel.select([
                     Arm.receive(ch.receiver, fn n -> n),
@@ -181,8 +181,11 @@ group "timers on the virtual clock"
         start = Instant.now()
 
         outcome =
-            concurrent
-                waiter = Task.spawn(fn -> Channel.select([Arm.receive(ch.receiver, fn n -> n)]))
+            concurrent scope
+                waiter = Task.spawn(scope, fn ->
+                    Channel.select([Arm.receive(ch.receiver, fn n -> n)])
+                end)
+
                 timer.sleep(Duration.seconds(1))
                 Task.cancel(waiter)
                 Task.outcome(waiter)

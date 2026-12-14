@@ -20,7 +20,7 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 			"`!=` cannot compare `Receiver<Int>`: a handle to running state has no equality"},
 		{"context", "c = Context.root()\n    _ = c == c",
 			"`==` cannot compare `Context`: a handle to running state has no equality"},
-		{"task", "_ = concurrent\n        t = Task.spawn(fn -> 1)\n        t == t\n    end",
+		{"task", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t == t\n    end",
 			"`==` cannot compare `Task<Int>`: a handle to running state has no equality"},
 		{"held in an Option", "c = Some(Context.root())\n    _ = c == c",
 			"`==` cannot compare `Option<Context>`: it holds `Context`, and a handle to running state has no equality"},

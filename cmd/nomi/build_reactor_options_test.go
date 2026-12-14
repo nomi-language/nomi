@@ -46,9 +46,9 @@ export fn sleepy() -> Int
 end
 
 export fn busy() -> Int
-    concurrent
-        a = Task.spawn(fn -> spin(0))
-        b = Task.spawn(fn -> spin(0))
+    concurrent scope
+        a = Task.spawn(scope, fn -> spin(0))
+        b = Task.spawn(scope, fn -> spin(0))
         Task.await(a) + Task.await(b)
     end
 end

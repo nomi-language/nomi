@@ -84,8 +84,8 @@ end
 pub fn with_account<T>(body: (Account) -> T) -> T
     inbox = Channel.buffered<Request>(16)
 
-    concurrent
-        teller = Task.spawn(fn -> serve(inbox.receiver))
+    concurrent scope
+        teller = Task.spawn(scope, fn -> serve(inbox.receiver))
         result = body(Account(inbox.sender))
         Sender.close(inbox.sender)
         Task.await(teller)
@@ -265,9 +265,10 @@ test "Can handle concurrent transactions"
         opened = Account.open(account)
 
         transactions =
-            concurrent
-                1..=1000
-                |> Task.spawn_all(
+            concurrent scope
+                Task.spawn_all(
+                    scope,
+                    1..=1000,
                     fn _ ->
                         try Account.deposit(account, 1)
                         Account.withdraw(account, 1)

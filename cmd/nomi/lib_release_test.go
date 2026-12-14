@@ -193,8 +193,8 @@ fn main() -> Result<Unit, Error>
     small = Image.fit(photo, 60, 60)
     io.print("logo ${Image.width(small)} by ${Image.height(small)}")
 
-    concurrent
-        db = try sqlite.memory()
+    concurrent scope
+        db = try sqlite.memory(scope)
         defer sql.close_quietly(db)
 
         try sqlkit.migrate(db, schema.migrations)
