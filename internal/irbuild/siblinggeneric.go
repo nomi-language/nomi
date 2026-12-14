@@ -232,9 +232,7 @@ func (bl *irScalarBuilder) siblingMethodPlan(t *ast.Call, args irQualArgs, owner
 		if namedArgNode(t.Args) != nil {
 			return nil
 		}
-		f := &fileFunc{name: method, params0: w.params, defaults: true}
-		site := &implMemberSite{fn: f, instAccessors: func() *ir.Symbol { return owner.methodInstAccessors(it) }}
-		full, ok := bl.filledOperands(t, args, params, site.fn.params0, site.defaultHome(owner))
+		full, ok := bl.filledOperands(t, args, params, w.params, owner.methodInstHome(it))
 		if !ok {
 			return nil
 		}
@@ -253,4 +251,13 @@ func (bl *irScalarBuilder) siblingMethodPlan(t *ast.Call, args irQualArgs, owner
 	}
 	name := d.recv.nomi() + "." + it.name
 	return &irQualPlan{token: it, name: name, result: res, args: filled, sym: owner.irImplSym(it)}
+}
+
+// methodInstHome is where a call in another file of it, an instance g
+// builds of a withheld member (siblingMethodInstance), fills the
+// parameters it leaves out: the accessors g builds for that instance
+// (methodInstAccessors), under the instance's frame.
+func (g *gen) methodInstHome(it *implItem) defaultHome {
+	site := &implMemberSite{instAccessors: func() *ir.Symbol { return g.methodInstAccessors(it) }}
+	return site.defaultHome(g)
 }
