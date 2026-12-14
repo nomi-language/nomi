@@ -16740,31 +16740,5 @@ end
 - A game asks the computer for one seed with `Seed.from_os` when it
   starts, and passes the seed along from there.
 
-## What you learned in Part 5
-
-- Cues and easing make every event show, and change no rule
-  ([chapter 36](/book/making-it-feel-alive/)).
-- A sound is a value, and each tick the game lists what is sounding
-  ([chapter 37](/book/what-it-sounds-like/)).
-- The pointer is input too, and a tap is a place tested against a
-  rectangle ([chapter 38](/book/a-pointer-and-a-finger/)).
-- A draw is worked out from a seed, so a game can be different each time
-  and its tests still exact (this chapter).
-
-With them Tusk plays like a real game: every hit, pop and turn shows and
-sounds, a tune plays under it all, it plays with keys, a mouse or one
-finger, and no two games are the same.
-
-## Where to go from here
-
-This is the end of the book. You started with one circle and finished
-with a game of eighteen Nomi files and a file of settings, which you
-wrote, tested and fixed. One short chapter is left,
-[A controller](/book/a-controller/), where Tusk learns to be played with
-a game controller.
-
-The Language Tour covers every idea in this book in full, and many the
-book left out. Start with
-[Pattern Matching, Option & Result](/pattern-matching/),
-[Validated Types & Subtypes](/validated-types-and-subtypes/) and
-[Testing](/testing/).
+Next: [A controller](/book/a-controller/), where Tusk learns to be played
+with a game controller.

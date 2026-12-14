@@ -3303,6 +3303,12 @@ ok the waiting narwhal floats up and back
 ok key 1 picks the first card, key 2 the second and key 3 the third
 ok a press is a tap where the pointer is, on its first tick only
 ok a held pointer is a place to swim toward, and one let go is none
+ok with no controller, the keys steer as before
+ok the left stick steers, as far as it leans
+ok of a key and the stick, the one further from 0 wins
+ok the D-pad steers as the arrow keys do
+ok South or Start confirms, on its first tick only
+ok West, North and East pick the first, second and third card
 ok a shark takes three hits to beat
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
@@ -3389,7 +3395,7 @@ ok two seeds give different places
 ok every newcomer of a wave has a place, and none is left over
 ok the seed changes where newcomers come in, and not when or which kind
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 105 passed, 0 failed
+test result: ok. 111 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

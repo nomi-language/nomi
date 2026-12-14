@@ -78,6 +78,21 @@ fn scene(puffer: Puffer) -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: 0.0}
+Circle{radius: 14.0, fill: Some(Paint{red: 255, green: 255, blue: 0}), outline: None}
+Restore
+reads input
 -->
 
 - `Iter.first` hands back the first controller as an `Option`, `None`
@@ -3262,6 +3277,353 @@ speed 1.5
 range 110
 ```
 <!-- expect
+ok a new game waits at the start screen
+ok Enter at the start screen begins wave 1 with every heart
+ok wave 1 drawn again, from the seed the game kept, comes in at new places
+ok without Enter the start screen stays
+ok an Enter held down from before does not start the game
+ok Enter at game over goes back to the start screen
+ok an Enter still held after game over leaves the start screen waiting
+ok holding a number key buys once
+ok a tap anywhere starts the game, and at game over goes back to the start screen
+ok a tap on a card buys that card, as its key does
+ok a tap between the cards buys nothing and stays in the shop
+ok a tap on the Next wave button starts the next wave
+ok a new game comes in at new places, from where the last game's seed ended
+ok the start screen counts the ticks it waits
+ok a bubble rises a third of a unit a tick and comes back in at the bottom
+ok the waiting narwhal floats up and back
+ok key 1 picks the first card, key 2 the second and key 3 the third
+ok a press is a tap where the pointer is, on its first tick only
+ok a held pointer is a place to swim toward, and one let go is none
+ok a shark takes three hits to beat
+ok a crab touches the narwhal closer than 19, and not at 19
+ok an enemy leaves a sand dollar where it was, worth what its kind is worth
+ok an enemy grows a tick older each step
+ok a shark right of the narwhal rolls over, a quarter of the way each step
+ok an enemy near the narwhal opens up a quarter of the way each step
+ok with no shots and no enemies nothing lands
+ok a shot hits the enemy it touches and no other
+ok two shots on one enemy are two hits
+ok a shot that lands is gone and one that misses flies on
+ok a new shot joins those in flight, and a shot at the end of its life is gone
+ok nothing fires while reloading, and one fires when the reload ends
+ok nothing fires with no enemy in range
+ok a narwhal pointing at its target fires
+ok a narwhal pointing away does not fire, and turns toward its target
+ok a bubble starts at the tip of the tusk
+ok a bubble for an enemy nearer than the tip starts at the enemy's distance
+ok a sand dollar in reach is gathered and one out of reach is not
+ok every crab takes its step each tick
+ok a crab that touches the narwhal bites and is gone
+ok a cue ages each tick, and one at the end of its life is gone
+ok a beaten enemy leaves a pop where it was
+ok the board keeps the three runs that got farthest
+ok the hearts are as many as the health
+ok each effect changes one thing about the narwhal
+ok a pinwheel makes the narwhal turn a quarter faster
+ok an effect says what it does
+ok the narwhal glides: it speeds up over several ticks
+ok the narwhal stays in the arena
+ok bites take hearts, and none left is the end
+ok of two enemies as near, the narwhal goes for the one its tusk points toward
+ok an enemy 10 nearer but a quarter turn to the side does not take over
+ok an enemy 80 nearer takes over, a quarter turn to the side
+ok the tusk is 0 degrees off straight ahead and 180 off behind
+ok the narwhal aims with its head, not its body
+ok a held pointer pulls the narwhal toward it
+ok the narwhal comes to rest at the pointer
+ok a held key beats the pointer
+ok between keeps a number inside its limits
+ok a place is inside a rectangle, on its edge too, and not outside it
+ok toward moves no farther than the pace, and stops on arrival
+ok an eased drift goes a share of the way
+ok the swing starts at -10, reaches 10 halfway round and comes back
+ok the narwhal blinks for 6 ticks of every 60
+ok the nose does not curl and the tail end curls the whole pull
+ok a turn goes 5 degrees a tick and stops at the angle wanted
+ok with nothing to aim at, the narwhal keeps facing where it was
+ok the tail beats only while the narwhal moves
+ok the lean eases toward a turn and back to 0
+ok the head never turns more than 35 degrees from the body
+ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
+ok with nothing wanted, the head turns back to the body
+ok with no nod, the bend leaves a point where it was
+ok a point behind the bend stays where it was, however far the head turns
+ok a quicker narwhal turns farther each tick and curls no harder
+ok the file's lines change the built-in settings
+ok an empty file gives the built-in settings
+ok each kind of bad line is named
+ok reading stops at the first bad line
+ok the shop of wave 1 offers three things, the first at 25% off
+ok prices rise by a quarter each wave
+ok buying takes the price, marks the offer sold and changes the narwhal
+ok the shop says how much more is needed
+ok there is no fourth offer
+ok a place on a card is that card's slot, and one between cards is none
+ok the shop offers three different items
+ok the same seed gives the same shop
+ok two seeds can give different shops
+ok a shot touches an enemy closer than its size and 8, and not at it
+ok a fight's fanfare began when the fight did
+ok after its first 30 ticks, a fight with nothing happening is silent
+ok a cue three ticks old began three ticks ago
+ok the theme is four seconds long
+ok the theme starts again every 240 ticks
+ok the knell began when the game ended, and is over after 60 ticks
+ok enemies arrive sooner each wave, and never sooner than every 8 ticks
+ok the first wave has no sharks
+ok an enemy arrives when the gap says so
+ok every sixth newcomer of wave 2 is a shark
+ok newcomers come in at the top, right, bottom and left edges
+ok every arriving enemy starts on an edge, just outside the arena
+ok the same seed gives the same wave
+ok two seeds give different places
+ok every newcomer of a wave has a place, and none is left over
+ok the seed changes where newcomers come in, and not when or which kind
+ok every wave's gap is at least 1, over the first 50 waves
+test result: ok. 105 passed, 0 failed
+first frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
+Restore
+Save
+Move{x: -130.0, y: 70.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 150.0, y: 30.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -52.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: -22.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 22.0, y: 0.0}
+Save
+Move{x: -22.0, y: 0.6159169550173011}
+Save
+Turn{degrees: -17.67766952966369}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(-3.0, 1.7), (25.0, 0.0), (-3.0, -1.7)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (10.2, 3.5988927335640137), (8.0, 6.484429065743945), (4.800000000000001, 8.53349480968858), (1.0, 9.326989619377162), (-3.5, 9.036245674740485), (-8.0, 7.875432525951557), (-12.0, 6.18477508650519), (-16.0, 4.2387543252595155), (-23.0, 1.5), (-23.5, -1.0592560553633215), (-17.0, -3.856401384083045), (-12.5, -5.85544982698962), (-8.0, -7.624567474048443), (-3.5, -8.763754325259516), (1.0, -9.173010380622838), (4.800000000000001, -8.36650519031142), (8.0, -6.515570934256055), (10.2, -3.6011072664359864)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 2.0, y: 6.0}
+Save
+Move{x: -2.0, y: -6.2923875432525955}
+Save
+Turn{degrees: 5.0}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 0.6, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Text{words: "Press Enter or tap to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+later frame:
+Stage{width: 400, height: 300}
+Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
+Save
+Move{x: 0.0, y: -115.0}
+Rectangle{width: 400.0, height: 70.0, fill: Some(Paint{red: 214, green: 190, blue: 140}), outline: None}
+Restore
+Save
+Move{x: -130.0, y: 80.0}
+Circle{radius: 10.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 150.0, y: 40.0}
+Circle{radius: 6.0, fill: Some(Paint{red: 90, green: 140, blue: 180}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: 50.0}
+Text{words: "Tusk", size: 84.0, face: Sans, weight: Bold, italic?: False, anchor: Center, fill: Some(Paint{red: 240, green: 225, blue: 190}), outline: None}
+Restore
+Save
+Move{x: 0.0, y: -49.0}
+Save
+Scale{wide: 2.2, tall: 2.2}
+Save
+Turn{degrees: 0.0}
+Save
+Move{x: -22.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 22.0, y: 0.0}
+Save
+Move{x: -22.0, y: 3.8322478974258654}
+Save
+Turn{degrees: -1.5308084989341894e-15}
+Curve{points: [(1.0, 0.0), (-5.0, 5.5), (-10.0, 7.0), (-7.0, 1.5), (-9.0, -4.5), (-5.0, -6.0)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 8.0, y: 1.0}
+Polygon{points: [(-3.0, 1.7), (25.0, 0.0), (-3.0, -1.7)], fill: Some(Paint{red: 240, green: 232, blue: 208}), outline: None}
+Save
+Move{x: 3.3, y: -1.2}
+Line{x: 1.4, y: 2.4, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 7.3, y: -1.0}
+Line{x: 1.4, y: 2.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 11.3, y: -0.75}
+Line{x: 1.4, y: 1.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 15.3, y: -0.5}
+Line{x: 1.4, y: 1.0, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Save
+Move{x: 19.3, y: -0.25}
+Line{x: 1.4, y: 0.5, color: Paint{red: 190, green: 175, blue: 140}, thickness: 0.35}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Curve{points: [(11.0, 0.0), (10.2, 3.600782955605466), (8.0, 6.511010313201867), (4.800000000000001, 8.647026271053306), (1.0, 9.622336813354075), (-3.5, 9.657213150076942), (-8.0, 8.941635896208208), (-12.0, 7.747161742643051), (-16.0, 6.391835369351199), (-23.0, 4.914213562373095), (-23.5, 2.456113920946865), (-17.0, -1.5408793833040604), (-12.5, -4.224394948252127), (-8.0, -6.558364103791793), (-3.5, -8.14278684992306), (1.0, -8.877663186645925), (4.800000000000001, -8.252973728946694), (8.0, -6.488989686798133), (10.2, -3.599217044394534)], fill: Some(Paint{red: 125, green: 170, blue: 230}), outline: None}
+Save
+Move{x: -2.0, y: -6.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: 2.0, y: 6.0}
+Save
+Move{x: -2.0, y: -5.793250785431615}
+Save
+Turn{degrees: -3.5355339059327373}
+Curve{points: [(1.0, 0.0), (-3.0, -5.0), (-7.0, -7.5), (-2.0, -6.5), (4.0, -2.5)], fill: Some(Paint{red: 95, green: 140, blue: 205}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Save
+Move{x: 4.0, y: 0.0}
+Save
+Turn{degrees: 0.0}
+Save
+Scale{wide: 1.0, tall: 1.0}
+Save
+Move{x: -4.0, y: 0.0}
+Save
+Move{x: 5.0, y: 3.0}
+Oval{width: 2.6, height: 3.2, fill: Some(Paint{red: 20, green: 30, blue: 48}), outline: None}
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Restore
+Text{words: "Press Enter or tap to play", size: 18.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 255, green: 255, blue: 255}), outline: None}
+reads input
 -->
 
 ### Steer with the stick
