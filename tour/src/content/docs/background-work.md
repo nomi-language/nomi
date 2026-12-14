@@ -439,8 +439,9 @@ teaches both.
 
 Each is started with a supervisor, in `boot`, and that supervisor's rules
 are the ones this page describes. A handler that traps on a call answers
-`Err(CallError.Crashed)`. One that traps on a cast ends the task, and the
-restart rule decides whether it starts again, from its first state.
+`Err(CallError.Crashed(message))`, with the trap's text. One that traps on a
+cast ends the task, and the restart rule decides whether it starts again,
+from its first state.
 At shutdown an agent or an actor ends with the rest of its supervisor's
 work.
 

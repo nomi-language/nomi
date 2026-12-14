@@ -35,7 +35,7 @@ group "a counter actor"
         _ = Actor.cast(App.counter, .Add(3))
         start = Monotonic.now()
         got = Actor.call(App.counter, fn reply -> .Crash{reply:})
-        assert got == Err(CallError.Crashed)
+        assert Err(CallError.Crashed(_)) = got
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The actor keeps the state it had before the message.
         assert get() == Ok(3)

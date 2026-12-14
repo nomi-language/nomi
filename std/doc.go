@@ -102,10 +102,10 @@
 // in a `concurrent` block of its own, stopped as a canceled task is when
 // the channel closes, and not run at all when it closed first. Its
 // `Outcome` gives the next state, or keeps the old one when the handler
-// trapped (the caller gets `Crashed`, and the trap fails no block) or was
-// stopped. The reply channel carries a `Result`, with room for the
-// handler's answer and the actor's `Crashed` or `Stopped`, so the actor
-// never waits on it.
+// trapped (the caller gets `Crashed` with the trap's text from the
+// `Failed` outcome, and the trap fails no block) or was stopped. The
+// reply channel carries a `Result`, with room for the handler's answer and
+// the actor's `Crashed` or `Stopped`, so the actor never waits on it.
 //
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or
