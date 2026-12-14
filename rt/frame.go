@@ -304,18 +304,70 @@ func SafePoint(fr *Frame) {
 	}
 }
 
-// Unstoppable is fr with no safe point that stops it: the frame a deferred
-// call runs on while the work it cleans up after is being stopped, so the
-// cleanup runs to its end rather than unwinding at its first call. A wait in
-// it still answers to the context.
+// Unstoppable is fr shielded from the stop that ended its context: the frame
+// a deferred call runs on while the work it cleans up after is being
+// stopped (its task canceled, its deadline passed, a call's caller
+// withdrawn), so the cleanup runs to its end rather than unwinding at its
+// first call or its first wait. It has no safe point, and its context keeps
+// fr's values and ends only with the final stop fr's context carries
+// (withFinalStop): its host's context, a test case's time limit, or the end
+// of its supervisor's drain. Every wait reads that context, so a wait in
+// the cleanup ignores the cancellation already unwinding the task and still
+// ends when time is up. A lineage with no final stop, a program's main line
+// run with no context that ends, has cleanups only a deadlock report or the
+// process's end stops.
 func Unstoppable(fr *Frame) *Frame {
-	if fr == nil || fr.stop == nil {
+	if fr == nil {
 		return fr
 	}
 	child := *fr
 	child.stop = nil
+	if fr.ctx != nil {
+		child.ctx = context.WithoutCancel(fr.ctx)
+		if end := finalStopOf(fr.ctx); end != nil {
+			child.ctx = shielded{Context: child.ctx, end: end}
+		}
+	}
 	return &child
 }
+
+// finalKey is the context key of a lineage's final stop (withFinalStop).
+type finalKey struct{}
+
+// withFinalStop is ctx carrying end as its final stop: what ends the work of
+// a frame of ctx, or of a context derived from it, even while it cleans up
+// after a stop (Unstoppable). ctx must end whenever end does, so a wait
+// that is not a cleanup's ends then too.
+//
+// The stop rides on the context rather than the Frame because it belongs to
+// the context: every context derived from one that carries it (a block's, a
+// task's, a deadline's) ends when it does, and carries the value without
+// each place that makes a frame naming it.
+func withFinalStop(ctx, end context.Context) context.Context {
+	return context.WithValue(ctx, finalKey{}, end)
+}
+
+// finalStopOf is the final stop ctx carries, or nil.
+func finalStopOf(ctx context.Context) context.Context {
+	end, _ := ctx.Value(finalKey{}).(context.Context)
+	return end
+}
+
+// shielded is the context of a frame Unstoppable made: the values of the
+// context it shields (context.WithoutCancel's, which drops its
+// cancellation), and the end of its final stop.
+type shielded struct {
+	context.Context
+	end context.Context
+}
+
+func (s shielded) Done() <-chan struct{}       { return s.end.Done() }
+func (s shielded) Err() error                  { return s.end.Err() }
+func (s shielded) Deadline() (time.Time, bool) { return s.end.Deadline() }
+
+// AfterFunc lets a context derived from s (a block a cleanup opens) end
+// with it without a goroutine per context, as Go's own contexts do.
+func (s shielded) AfterFunc(f func()) func() bool { return context.AfterFunc(s.end, f) }
 
 // NewFrame returns the root frame for a program or a task.
 func NewFrame(ctx context.Context) *Frame {
@@ -328,13 +380,16 @@ func NewFrame(ctx context.Context) *Frame {
 // task answers its cancellation: a wait wakes and a computing step stops at
 // its next safe point, and both unwind (raiseCanceled) to the recover that
 // started the activation, which reads the unwind with Unwound and answers
-// ctx's error. A ctx that never ends makes the frame NewFrame's.
+// ctx's error. ctx is the final stop of everything the activation runs, a
+// cleanup's waits included (Unstoppable). A ctx that never ends makes the
+// frame NewFrame's.
 func NewHostFrame(ctx context.Context) *Frame {
-	fr := NewFrame(ctx)
-	if ctx.Done() != nil {
-		fr.host = ctx
-		fr.stop = stopFlag(ctx)
+	if ctx.Done() == nil {
+		return NewFrame(ctx)
 	}
+	fr := NewFrame(withFinalStop(ctx, ctx))
+	fr.host = ctx
+	fr.stop = stopFlag(ctx)
 	return fr
 }
 
@@ -355,10 +410,21 @@ func (fr *Frame) Context() context.Context { return fr.ctx }
 // WithCancel is fr over a context that also ends when the answered function
 // is called, so a wait on the frame (a timer, a channel, a task) wakes then.
 // A test case's time limit (internal/vm's caselimit.go) ends a case blocked
-// in a wait this way.
+// in a wait this way, and so does a host's end of a started program's call.
+// Either is time running out, not a cancellation a cleanup is shielded
+// from, so the call is also the final stop of everything on the frame
+// (Unstoppable), beside fr's own.
 func WithCancel(fr *Frame) (*Frame, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(fr.ctx)
+	final := finalStopOf(fr.ctx)
+	if final == nil {
+		final = context.Background()
+	}
+	end, endCancel := context.WithCancel(final)
 	child := *fr
-	child.ctx = ctx
-	return &child, cancel
+	child.ctx = withFinalStop(ctx, end)
+	return &child, func() {
+		cancel()
+		endCancel()
+	}
 }

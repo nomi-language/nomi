@@ -80,6 +80,23 @@
 // (TestSupervisorTaskReadsTheSpawnersContextValues, and vmhost's
 // TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales).
 //
+// # Cleanups after a stop
+//
+// A deferred call that runs while its task is being stopped (canceled,
+// past its deadline, a TaskRunWhileOpen body whose caller withdrew) runs on
+// Unstoppable's frame. It has no safe point, and its context keeps the
+// stopped one's values and drops its cancellation, so every wait in the
+// cleanup runs to its end: a timer, a channel, a task, an actor's reply, an
+// adapter that reads the frame's context. Only the final stop the context
+// carries ends those waits (withFinalStop), and only time running out sets
+// one: the host's context of an activation (NewHostFrame), a test case's
+// limit or a host's end of a started program's call (WithCancel), and for
+// a supervised task the registry's root, which the drain ends after every
+// supervisor's shutdown_timeout and unwind budget. A main line under a
+// context that never ends has none, so only a deadlock report or the
+// process's exit stops its cleanups; a shutdown signal's drain ends with
+// os.Exit.
+//
 // # Int: exact at any size
 //
 // An `Int` holds a whole number of any size, and its arithmetic is exact. A
@@ -166,7 +183,8 @@
 // one exists, when it has a timer of its own (`Arm.after`,
 // `Receiver.receive_within`, a flush's bound); when its context has a
 // deadline or has ended already (a `with` deadline, an embedder's deadline,
-// a task whose cancel will wake it); when it is on a channel something
+// a task whose cancel will wake it, a cleanup's final stop; a cleanup's
+// wait does not answer its task's cancel); when it is on a channel something
 // outside the tasks feeds; or when it is a `Supervisor.flush`, whose
 // supervisor's tasks may wait in ways no wait object records. Nothing is
 // reported while a drain runs (it closes channels and cancels supervised
