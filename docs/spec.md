@@ -4019,6 +4019,12 @@ end
 The error is
 `` `grow` instantiates `grow` at `T = Box<T>`, a type that grows on every recursive call, so it needs infinitely many instances (polymorphic recursion); each generic function is instantiated per type, so this is rejected: recurse at the same type parameters, or through a non-generic helper or an interface-typed parameter ``.
 
+The rule holds through a call on an interface value: such a call of an
+interface function with type parameters of its own may reach every
+implementation of it, so an implementation that calls it that way at a
+type that grows (`Deep.go(held, [value], n - 1)` in `fn go<T>`, with
+`held: Deep`) is the same error.
+
 Recursion at the same type parameters, at a concrete type, or with the
 parameters permuted is allowed.
 

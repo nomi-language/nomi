@@ -1756,13 +1756,15 @@
 // argument by the type parameter of its own the checker recorded as
 // standing for the interface function's (analysis.FileBodies.
 // ImplFuncTypeParams), so `fn within<U>` serves a call of `within<T>`. A
-// call whose type arguments nest more than `dispatchInstNesting` deep
-// declines, since a function that dispatches itself at a larger argument
-// asks without end. In an abstract body the call is a call through the
-// bound. A listed std module's bodies ask in the kept lowering of the
-// listed modules, which a program links and does not lower again, so that
-// lowering keeps each module's asks (`keptDispatchAsk`, by the interface's
-// and the arguments' checker types), the std bundle carries them, and a
+// function that dispatches itself at a larger argument would ask without
+// end; the checker rejects it as polymorphic recursion, and a call whose
+// type arguments nest more than `dispatchInstNesting` deep declines as a
+// guard for what that check does not see. In an abstract body the call
+// is a call through the bound. A listed std module's bodies ask in the
+// kept lowering of the listed modules, which a program links and does
+// not lower again, so that lowering keeps each module's asks
+// (`keptDispatchAsk`, by the interface's and the arguments' checker
+// types), the std bundle carries them, and a
 // program that links the module asks them again in the module's gen
 // (`seedKeptDispatchAsks`) before the instances are flushed: its own
 // blocks, and every package's, serve them as they serve its own asks, and
