@@ -248,9 +248,10 @@ type checker struct {
 	fileEnumDecls     map[string][]*Symbol // every enum this file declares, block-local ones included, by name; built on first use by enumDeclSymbol
 	fileStructDecls   map[string][]*Symbol // every struct this file declares, block-local ones included, by name; built on first use by structDeclSymbol
 	attachedTestScope *Scope               // declaration-associated fallback scope while checking an attached test body
-	// tryBoundary describes the innermost enclosing fn or lambda for
-	// purposes of `try` (and `return`) unwinding. Push/pop in checkFunc
-	// and checkLambda(Expecting); read in checkTryOp when registering
+	// tryBoundary describes the innermost enclosing fn, lambda or capture
+	// for purposes of `try` (and `return`) unwinding. Push/pop in checkFunc,
+	// and in enterFunctionBoundary for a lambda or a capture, which is
+	// "lambda"; read in checkTryOp when registering
 	// the SymbolTryOp hover marker. Empty when not inside any function
 	// body (top-level expressions don't legally contain `try`).
 	tryBoundary string
@@ -276,8 +277,8 @@ type checker struct {
 	// path while presenting a declaration-oriented boundary in assertion hovers.
 	testBoundaryOverride string
 	// tryUnwinds accumulates one entry per `try` site within the innermost
-	// `try` boundary that INFERS its own result type — a `concurrent` block or
-	// a lambda. Pushed/restored by checkBoundaryBody, appended by
+	// `try` boundary that INFERS its own result type — a `concurrent` block, a
+	// lambda or a capture. Pushed/restored by checkBoundaryBody, appended by
 	// unwrapTryResult (and by the two assertion sites, whose failure is a
 	// propagating Err of its own), consumed by resolveBoundaryErr to check the
 	// boundary's result and bind its error side.
@@ -3828,7 +3829,7 @@ func (c *checker) checkConcurrentBlock(n *ast.ConcurrentBlock) Type {
 	if n.Body == nil {
 		return TypeUnit
 	}
-	bodyTy := c.checkBoundaryBody(n.Body, nil, n.Line, n.Col)
+	bodyTy := c.checkBoundaryBody(func() Type { return c.checkBlockExpecting(n.Body, nil) }, n.Line, n.Col)
 	if bodyTy == nil {
 		return TypeUnit
 	}
@@ -3902,18 +3903,19 @@ type tryUnwind struct {
 	Line, Col int
 }
 
-// checkBoundaryBody checks a concurrent block or lambda with fresh return and
-// try accumulators. Explicit returns and fallthrough determine its result;
+// checkBoundaryBody checks the body of a concurrent block, a lambda or a
+// capture, by check, with fresh return and try accumulators. check answers
+// the body's type. Explicit returns and fallthrough determine its result;
 // try propagation must fit that result. Nested boundaries isolate both kinds
 // of exit. line/col anchor the conflict diagnostic.
-func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col int) Type {
+func (c *checker) checkBoundaryBody(check func() Type, line, col int) Type {
 	prev := c.tryUnwinds
 	prevReturns := c.returnUnwinds
 	acc := []tryUnwind{}
 	returns := []boundaryReturn{}
 	c.tryUnwinds = &acc
 	c.returnUnwinds = &returns
-	bodyTy := c.checkBlockExpecting(body, expected)
+	bodyTy := check()
 	c.tryUnwinds = prev
 	c.returnUnwinds = prevReturns
 	bodyTy = c.resolveBoundaryReturns(bodyTy, returns, line, col)
@@ -3929,18 +3931,45 @@ func (c *checker) checkBoundaryBody(body *ast.Block, expected Type, line, col in
 	return c.resolveBoundaryErr(bodyTy, acc, line, col)
 }
 
-// checkLambdaBody checks a lambda's body as a boundary, its tail against
-// expected (lambdaTailExpected). The type staged for the LAMBDA's own
-// position, a function type, is not the body's: a `.Variant` in the body
-// resolves against expected or reports that nothing names its enum, never
-// against the callback type around it.
-func (c *checker) checkLambdaBody(n *ast.Lambda, expected Type) Type {
+// enterFunctionBoundary makes the function written in place whose body is
+// checked next, a lambda or a capture, the boundary of each `try` and
+// `return` in it (spec §11 *Propagating with `try`*), and answers the
+// undo. A `try` there leaves that function, never the one around it, and
+// the body is no exitless site's (enterBoundaryExits).
+func (c *checker) enterFunctionBoundary() func() {
+	prev := c.tryBoundary
+	c.tryBoundary = "lambda"
+	restoreExits := c.enterBoundaryExits()
+	return func() {
+		restoreExits()
+		c.tryBoundary = prev
+	}
+}
+
+// checkFunctionBody checks the body of a function written in place, a
+// lambda or a capture, by check, inside its enterFunctionBoundary: result is
+// the function's result where the position expecting it gives one, nil
+// where nothing does, and each `try` and `return` in the body fits the
+// result the body produces (checkBoundaryBody). line/col are the function's.
+func (c *checker) checkFunctionBody(result Type, line, col int, check func() Type) Type {
+	prev := c.returnTy
+	c.returnTy = result
+	defer func() { c.returnTy = prev }()
+	return c.checkBoundaryBody(check, line, col)
+}
+
+// checkLambdaBody checks a lambda's body as a boundary (checkFunctionBody),
+// its tail against expected (lambdaTailExpected). The type staged for the
+// LAMBDA's own position, a function type, is not the body's: a `.Variant` in
+// the body resolves against expected or reports that nothing names its enum,
+// never against the callback type around it.
+func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
 	prevAt, prevEnum, prevCaptures := c.expectedAt, c.expectedEnum, c.captures
 	// A capture in the body is no capture's inside: the lambda is the
 	// function around it (captures.go).
 	c.expectedAt, c.expectedEnum, c.captures = nil, nil, nil
 	defer func() { c.expectedAt, c.expectedEnum, c.captures = prevAt, prevEnum, prevCaptures }()
-	return c.checkBoundaryBody(n.Body, expected, n.Line, n.Col)
+	return c.checkFunctionBody(result, n.Line, n.Col, func() Type { return c.checkBlockExpecting(n.Body, expected) })
 }
 
 // lambdaTailExpected is the type a callback's body tail is checked against:
@@ -19808,10 +19837,7 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 	undetermined := false
 	// `try` and `return` inside a lambda unwind to the lambda boundary,
 	// not the enclosing fn. Nomi has no non-local returns.
-	prevBoundary := c.tryBoundary
-	c.tryBoundary = "lambda"
-	defer func() { c.tryBoundary = prevBoundary }()
-	defer c.enterBoundaryExits()()
+	defer c.enterFunctionBoundary()()
 
 	params := make([]Type, len(n.Params))
 	for i, p := range n.Params {
@@ -19880,11 +19906,8 @@ func (c *checker) checkLambda(n *ast.Lambda, undeterminedErr bool) Type {
 		}
 	}
 
-	prevReturnTy := c.returnTy
-	c.returnTy = nil
 	errsBefore := len(c.errors)
-	bodyTy := c.checkLambdaBody(n, nil)
-	c.returnTy = prevReturnTy
+	bodyTy := c.checkLambdaBody(n, nil, nil)
 	if bodyTy == nil {
 		if len(c.errors) > errsBefore {
 			// The body has no type because it has an error: the lambda's
@@ -20021,10 +20044,7 @@ func (c *checker) lambdaTakesNoParamsError(n *ast.Lambda, expected *FuncType) Ty
 func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 	// Same boundary push as checkLambda — `try` inside the body unwinds
 	// to this lambda, not the enclosing fn.
-	prevBoundary := c.tryBoundary
-	c.tryBoundary = "lambda"
-	defer func() { c.tryBoundary = prevBoundary }()
-	defer c.enterBoundaryExits()()
+	defer c.enterFunctionBoundary()()
 	if expected.Return != nil && isUnitLike(resolveTypeVar(expected.Return)) {
 		if c.unitCallbacks == nil {
 			c.unitCallbacks = map[*ast.Lambda]bool{}
@@ -20066,11 +20086,8 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 			c.iterBreakTy, c.iterStateless = expectedReturn, stateless
 			defer func() { c.iterBreakTy, c.iterStateless = prev, prevStateless }()
 		}
-		prevReturnTy := c.returnTy
-		c.returnTy = expectedReturn
 		errsBefore := len(c.errors)
-		bodyTy := c.checkLambdaBody(n, lambdaTailExpected(expectedReturn))
-		c.returnTy = prevReturnTy
+		bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn))
 		if bodyTy == nil {
 			if len(c.errors) > errsBefore {
 				return nil // unknown, as checkLambda answers
@@ -20239,11 +20256,8 @@ func (c *checker) checkLambdaExpecting(n *ast.Lambda, expected *FuncType) Type {
 		defer func() { c.iterBreakTy, c.iterStateless = prev, prevStateless }()
 	}
 
-	prevReturnTy := c.returnTy
-	c.returnTy = expectedReturn
 	errsBefore := len(c.errors)
-	bodyTy := c.checkLambdaBody(n, lambdaTailExpected(expectedReturn))
-	c.returnTy = prevReturnTy
+	bodyTy := c.checkLambdaBody(n, expectedReturn, lambdaTailExpected(expectedReturn))
 	if bodyTy == nil {
 		if len(c.errors) > errsBefore {
 			return nil // unknown, as checkLambda answers

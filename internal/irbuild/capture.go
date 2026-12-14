@@ -22,7 +22,9 @@ import (
 // expression written in a lambda would, with what the checker recorded for
 // it. While it lowers, holeSubst reads each `&N` as the lambda's parameter
 // N, and the lambda captures the body's other names as it captures any
-// local.
+// local. A `try` in the body leaves that lambda, the boundary the checker
+// recorded for it (recordedTryBoundary), as a `try` in a written lambda
+// does.
 func (bl *irScalarBuilder) captureFunc(t *ast.Capture) (ir.Temp, kind, bool, bool) {
 	no := func(why string) (ir.Temp, kind, bool, bool) {
 		bl.g.dc.note(why)

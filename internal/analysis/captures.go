@@ -47,6 +47,29 @@ func (c *checker) checkCapture(n *ast.Capture, expected Type) Type {
 	}
 	c.captures = append(c.captures, n)
 	defer func() { c.captures = c.captures[:len(c.captures)-1] }()
+	// The capture is the function its body is written in, so each `try`
+	// and `return` in the body leaves the capture, as in a lambda's
+	// (checkFunctionBody), and fits the result the function produces.
+	defer c.enterFunctionBoundary()()
+	ft, isFunc := resolveTypeVar(expected).(*FuncType)
+	var result Type
+	if isFunc && !ContainsTypeParam(ft.Return) {
+		result = ft.Return
+	}
+	var fnTy Type
+	c.checkFunctionBody(result, n.Line, n.Col, func() Type {
+		fnTy = c.checkCaptureFunc(n, holes, expected)
+		if got, ok := resolveTypeVar(fnTy).(*FuncType); ok {
+			return got.Return
+		}
+		return nil
+	})
+	return fnTy
+}
+
+// checkCaptureFunc types the capture n, whose `&N`s are holes, against
+// expected, inside the capture's own boundary (checkCapture).
+func (c *checker) checkCaptureFunc(n *ast.Capture, holes []ast.Node, expected Type) Type {
 	if ft, isFunc := resolveTypeVar(expected).(*FuncType); isFunc && len(holes) == 0 && len(ft.Params) > 0 {
 		c.reportCaptureTakesNoParams(n, ft)
 		return nil

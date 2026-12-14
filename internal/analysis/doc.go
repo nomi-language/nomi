@@ -1429,6 +1429,13 @@
 // parameters. An `&N` outside every capture is reported with a help that
 // writes the capture from the nodes around it.
 //
+// Every capture, a partial among them, is the boundary of each `try` and
+// `return` in its body, as a lambda is: both enter it through
+// enterFunctionBoundary and check the body through checkFunctionBody, so a
+// `try` there is recorded as leaving a lambda (TryOpInfo.Boundary), its
+// failure must fit the result the capture produces, and the errors are the
+// lambda's.
+//
 // The builder lowers a capture as the lambda it stands for (internal/irbuild,
 // capture.go), so nothing runs when the capture is made. A partial
 // capture's lambda takes the callee's parameters at the open slots, with
