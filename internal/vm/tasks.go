@@ -144,16 +144,24 @@ func nullary(name string, args []any) (*functionValue, error) {
 }
 
 // concurrentHost runs a block's body inside a new scope and exits the scope
-// on every path: it cancels what is still running and waits for it.
+// on every path: it cancels what is still running and waits for it. When
+// the body returns a value, and only then, the scope first lets the tasks
+// that asked with `Sender.close_at_block_end` finish (rt.ScopeFinish); a
+// body that failed, or a cancellation unwinding through it, skips that.
 func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	f, err := nullary("concurrent", args)
 	if err != nil {
 		return nil, err
 	}
 	scope := rt.EnterScope(m.hostFrame)
+	site := siteOf(nil, pos)
 	v, err := func() (any, error) {
-		defer rt.ScopeExit(scope, siteOf(nil, pos))
-		return m.apply(f, nil, scope)
+		defer rt.ScopeExit(scope, site)
+		v, err := m.apply(f, nil, scope)
+		if err == nil {
+			err = rtFault(func() { rt.ScopeFinish(scope, site) })
+		}
+		return v, err
 	}()
 	return m.settled(v, err)
 }

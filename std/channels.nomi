@@ -203,6 +203,14 @@ pub host type Sender<T>
     //! assert Receiver.receive(ch.receiver) == Option.Some(1)
     //
     pub host fn close_on_drain<T>(sender: Sender<T>) -> Unit
+
+    // Called from a task of a `concurrent` block: when the block's body
+    // returns, the block closes the channel and waits for this task to end
+    // before it cancels the rest, and fails when the task failed. A task
+    // that reads the channel until it closes then handles what is queued.
+    // A block that ends by a trap or a cancellation closes nothing and
+    // cancels the task. The building block of std::actors' `Actor.new`.
+    host fn close_at_block_end<T>(sender: Sender<T>) -> Unit
 end
 
 /// The reading half of a `Channel<T>`. A consumer holding one can receive
