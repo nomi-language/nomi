@@ -981,7 +981,7 @@ dbg line 21: start.x = -30.0
 -->
 
 The answers are `False`, `True`, 20.0 and -30.0. `start` is left of the
-middle. `Place.moved(start, 50)` hands back a copy 50 further right, so
+middle. `Place.moved(start, 50)` hands back a copy 50 farther right, so
 `later` is at 20, right of the middle. `start` is still at -30: a changed
 copy leaves the first value as it was.
 

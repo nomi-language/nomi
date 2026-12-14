@@ -4,19 +4,20 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 40](/book/a-different-game-each-time/) leaves it: the whole
-game, in the files you built.
+This is Tusk as [chapter 40](/book/a-different-game-each-time/) leaves
+it: the whole game, in the files you built.
 
 Press **Play**, then press Enter or tap the picture at the start screen.
 Steer with the arrow keys or W, A, S and D, or hold the mouse button or a
 finger down where the narwhal should swim. The narwhal turns its tusk
 toward a near enemy, the one it already points at unless another is much
-nearer, and fires on its own once the tusk points at one inside its range. Swim over the sand dollars to pick them up. When the clock at the top reaches zero
-the shop opens: press 1, 2 or 3 or tap a card to buy, and press Enter or
-tap Next wave to start the next wave. On a phone, one finger plays the
-whole game. With a game controller, steer with the left stick or the
-D-pad, press the bottom button to start, and buy with the left, top and
-right buttons.
+nearer, and fires on its own once the tusk points at one inside its
+range. Swim over the sand dollars to pick them up. When the clock at the
+top reaches zero the shop opens: press 1, 2 or 3 or tap a card to buy,
+and press Enter or tap Next wave to start the next wave. On a phone, one
+finger plays the whole game. With a game controller, steer with the left
+stick or the D-pad, press the bottom button to start, and buy with the
+left, top and right buttons.
 
 Each game is different from the last: where the enemies come in and
 which cards the shop offers are drawn from a new seed every time the
@@ -592,7 +593,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -609,7 +610,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -690,7 +691,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -3137,7 +3138,7 @@ struct Wave
     end
 
     // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
+    // one of the four edges, right outside the arena.
     fn entry() -> Generator<Place>
         Generator.float(0.0..1.0)
         |> Generator.flat_map(fn share ->
@@ -3243,7 +3244,7 @@ test "newcomers come in at the top, right, bottom and left edges"
     assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
+test "every arriving enemy starts on an edge, right outside the arena"
     side = screen.wide / 2 + 15
     top = screen.high / 2 + 15
 
@@ -3305,7 +3306,7 @@ ok a press is a tap where the pointer is, on its first tick only
 ok a held pointer is a place to swim toward, and one let go is none
 ok with no controller, the keys steer as before
 ok the left stick steers, as far as it leans
-ok of a key and the stick, the one further from 0 wins
+ok of a key and the stick, the one farther from 0 wins
 ok the D-pad steers as the arrow keys do
 ok South or Start confirms, on its first tick only
 ok West, North and East pick the first, second and third card
@@ -3389,7 +3390,7 @@ ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok newcomers come in at the top, right, bottom and left edges
-ok every arriving enemy starts on an edge, just outside the arena
+ok every arriving enemy starts on an edge, right outside the arena
 ok the same seed gives the same wave
 ok two seeds give different places
 ok every newcomer of a wave has a place, and none is left over

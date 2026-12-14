@@ -23,61 +23,63 @@ small draws together into one.
 
 ## A seed, and a draw
 
-A computer does not roll dice. It works out numbers that look random
-from a starting number, the **seed**, with a calculation that jumbles
-it. From the same seed it works out the same numbers, every time.
+A computer cannot pick a number out of the air. It works out numbers
+that look random from a starting number, the **seed**, with a
+calculation that jumbles it. From the same seed it works out the same
+numbers, every time.
 
 Nomi's file `std::random` holds this. A `Generator` describes how to
-make a value. `Generator.int(1..=6)` describes a die: a whole number
-from 1 to 6. It makes nothing by itself. `Generator.step` runs it with a
-seed and hands back a tuple of two things: the value, and the next seed.
+make a value. `Generator.int(1..=6)` describes a clam that holds from 1
+to 6 pearls: a whole number from 1 to 6. It makes nothing by itself.
+`Generator.step` runs it with a seed and hands back a tuple of two
+things: the value, and the next seed.
 
-This program rolls the die three times. Decide which of the three lines
+This program opens a clam three times. Decide which of the three lines
 print the same number, then press **Show me**.
 
 ```nomi-run predict
 import std::random.{Generator, Seed}
 
 fn main()
-    die = Generator.int(1..=6)
+    clam = Generator.int(1..=6)
     seed = Seed.from_int(7)
 
-    (roll, next) = Generator.step(die, seed)
-    (again, _) = Generator.step(die, seed)
-    (later, _) = Generator.step(die, next)
+    (pearls, next) = Generator.step(clam, seed)
+    (again, _) = Generator.step(clam, seed)
+    (later, _) = Generator.step(clam, next)
 
-    dbg roll
+    dbg pearls
     dbg again
     dbg later
 end
 ```
 <!-- expect
-dbg line 11: roll = 4
+dbg line 11: pearls = 4
 dbg line 12: again = 4
 dbg line 13: later = 1
 -->
 
-`roll` and `again` are the same number. They come from the same die and
-the same seed, so they are the same roll. `later` comes from `next`, the
-seed the first roll handed back, so it is a new roll.
+`pearls` and `again` are the same number. They come from the same clam
+and the same seed, so they are the same draw. `later` comes from `next`,
+the seed the first draw handed back, so it is a new draw.
 
 - `Seed.from_int(7)` makes a seed from a number. Any number will do, and
-  each gives its own rolls.
-- `(roll, next) = ...` takes the tuple apart, as in
+  each gives its own draws.
+- `(pearls, next) = ...` takes the tuple apart, as in
   [chapter 25](/book/a-table/). `_` drops the seed that `again` hands
   back, since nothing uses it.
 - Nothing is hidden, and nothing changes behind your back.
   `Generator.step` is a function like `Place.distance`: the same inputs
-  give the same answer. To get a new roll, you pass on the new seed.
+  give the same answer. To get a new draw, you pass on the new seed.
 
 That is why a draw can be tested. A test makes its seed with
 `Seed.from_int`, and gets the same draw on every run. A game wants a
 different draw each time it starts. It asks the computer for a seed once,
 when it starts, and from there passes seeds along as this program does.
 
-Change 7 to 8. The rolls change, and the first two are still the same.
-Change `1..=6` to `1..=20`, a die with twenty sides. Then put back 7 and
-`1..=6`.
+Change 7 to 8. The draws change, and the first two are still the same.
+Change `1..=6` to `1..=20`, a clam that holds up to twenty pearls. Then
+put back 7 and `1..=6`.
 
 ## A different game for Tusk
 
@@ -598,7 +600,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -615,7 +617,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -696,7 +698,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -3228,7 +3230,7 @@ ok a press is a tap where the pointer is, on its first tick only
 ok a held pointer is a place to swim toward, and one let go is none
 ok with no controller, the keys steer as before
 ok the left stick steers, as far as it leans
-ok of a key and the stick, the one further from 0 wins
+ok of a key and the stick, the one farther from 0 wins
 ok the D-pad steers as the arrow keys do
 ok South or Start confirms, on its first tick only
 ok West, North and East pick the first, second and third card
@@ -3559,10 +3561,10 @@ reads input
 
 `Wave.newcomer` places the `n`th newcomer of a wave from `n` alone: the
 edge from the remainder of `n` divided by 4, and the place along it from
-`n` times 137. In this step a wave draws a place for each of its
-newcomers instead, all at once, when its fight begins. How many come,
-how often and which of them are sharks stay as they are, so a wave is
-as hard as it was. Only the places change.
+`n` times 137, or times 89 on the sides. In this step a wave draws a
+place for each of its newcomers instead, all at once, when its fight
+begins. How many come, how often and which of them are sharks stay as
+they are, so a wave is as hard as it was. Only the places change.
 
 The draw is one generator, built from three small ones, each from the
 one before.
@@ -3623,11 +3625,12 @@ struct Wave
 ```
 
 `Generator.list` needs a count that is never below zero, a
-`NonNegativeInt`. `gap` is a `PositiveInt` already, from chapter 32.
-`length` was a plain `Int`, which could be below zero, so Nomi would
-refuse `length / gap` as a count. A wave's length is never below zero,
-and now its type says so. A `PositiveInt` divided by a `PositiveInt` is
-never below zero, and Nomi knows it.
+`NonNegativeInt`. `gap` is a `PositiveInt` already, from
+[chapter 32](/book/types-that-rule-things-out/). `length` was a plain
+`Int`, which could be below zero, so Nomi would refuse `length / gap` as
+a count. A wave always lasts a while, so now `length` is a `PositiveInt`
+too. A `PositiveInt` divided by a `PositiveInt` is never below zero, and
+Nomi knows it.
 
 In `Wave.at`, add `places: [],` below the line for `sharks`. Then add
 `drawn` and `entry` below `at`:
@@ -3644,7 +3647,7 @@ In `Wave.at`, add `places: [],` below the line for `sharks`. Then add
     end
 
     // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
+    // one of the four edges, right outside the arena.
     fn entry() -> Generator<Place>
         Generator.float(0.0..1.0)
         |> Generator.flat_map(fn share ->
@@ -3817,7 +3820,7 @@ test "newcomers come in at the top, right, bottom and left edges"
     assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
+test "every arriving enemy starts on an edge, right outside the arena"
     side = screen.wide / 2 + 15
     top = screen.high / 2 + 15
 
@@ -4411,7 +4414,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -4428,7 +4431,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -4509,7 +4512,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -6936,7 +6939,7 @@ struct Wave
     end
 
     // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
+    // one of the four edges, right outside the arena.
     fn entry() -> Generator<Place>
         Generator.float(0.0..1.0)
         |> Generator.flat_map(fn share ->
@@ -7042,7 +7045,7 @@ test "newcomers come in at the top, right, bottom and left edges"
     assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
+test "every arriving enemy starts on an edge, right outside the arena"
     side = screen.wide / 2 + 15
     top = screen.high / 2 + 15
 
@@ -7084,7 +7087,7 @@ range 110
 ```
 
 Press **Play** and play two waves. The crabs come from new places in
-each, and never in turns. In the output, all 100 tests pass. Lose and
+each, and never in turns. In the output, all 107 tests pass. Lose and
 play again, though, and the first wave is the one you saw before: every
 game still starts from seed 1.
 
@@ -7782,7 +7785,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -7799,7 +7802,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -7880,7 +7883,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -10327,7 +10330,7 @@ struct Wave
     end
 
     // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
+    // one of the four edges, right outside the arena.
     fn entry() -> Generator<Place>
         Generator.float(0.0..1.0)
         |> Generator.flat_map(fn share ->
@@ -10433,7 +10436,7 @@ test "newcomers come in at the top, right, bottom and left edges"
     assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
+test "every arriving enemy starts on an edge, right outside the arena"
     side = screen.wide / 2 + 15
     top = screen.high / 2 + 15
 
@@ -10475,13 +10478,13 @@ range 110
 ```
 
 Press **Play** and play three waves. Each shop offers its own three
-cards. In the output, all 103 tests pass.
+cards. In the output, all 110 tests pass.
 
 ### A new seed each game
 
 Every game still starts from seed 1, so every game is the same as the
-one before it, wave for wave and shop for shop. The game needs a seed that is new
-each time it starts.
+one before it, wave for wave and shop for shop. The game needs a seed
+that is new each time it starts.
 
 `Seed.from_os()` asks the computer for one. It is the one function in
 `std::random` that does not give the same answer every time, so the game
@@ -10542,15 +10545,15 @@ end
 ```
 
 The tests make games with `fresh`, which needs a third input. They give
-it seed 1, so they draw the same on every run. There are nine calls,
-one in `shopping` and eight in tests. In each, change
+it seed 1, so they draw the same on every run. There are ten calls, one
+in `shopping` and nine in tests. In each, change
 `fresh(Settings.built_in(), [])` to:
 
 ```nomi
 fresh(Settings.built_in(), [], Seed.from_int(1))
 ```
 
-Add a test at the end of `main.nomi`:
+Add a test to `main.nomi`, below the test of the Next wave button:
 
 ```nomi
 test "a new game comes in at new places, from where the last game's seed ended"
@@ -11133,7 +11136,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -11150,7 +11153,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -11231,7 +11234,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -13678,7 +13681,7 @@ struct Wave
     end
 
     // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
+    // one of the four edges, right outside the arena.
     fn entry() -> Generator<Place>
         Generator.float(0.0..1.0)
         |> Generator.flat_map(fn share ->
@@ -13784,7 +13787,7 @@ test "newcomers come in at the top, right, bottom and left edges"
     assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
+test "every arriving enemy starts on an edge, right outside the arena"
     side = screen.wide / 2 + 15
     top = screen.high / 2 + 15
 
@@ -13827,8 +13830,8 @@ range 110
 
 ### Play two games
 
-The game is finished, and this step has no code. In the output, all 104
-tests pass. Of the 95 the game had at the start of the chapter, 17
+The game is finished, and this step has no code. In the output, all 111
+tests pass. Of the 102 the game had at the start of the chapter, 17
 changed: four in `waves.nomi`, four in `shop.nomi`, and nine in
 `main.nomi` whose games now need a seed or the sample's cards. The two
 about the edges were replaced, since newcomers no longer take turns. The
@@ -13843,8 +13846,9 @@ Make these changes, and press **Play** after each.
 
 1. In `main`, change `Seed.from_os()` to `Ok(Seed.from_int(3))`, the
    `Result` that `from_os` hands back when it works, with seed 3 in it.
-   Every game is the same again: the one seed 3 gives. This is how you
-   would play one game over and over, to find a bug. Put back
+   Each press of **Play** starts the same game again, the one seed 3
+   gives. This is how you would play one game over and over, to find a
+   bug. Put back
    `Seed.from_os()`.
 2. In `entry`, change `0.0..1.0` to `0.0..0.25`. Every newcomer comes
    in near one end of its edge, the left end of the top and bottom, and
@@ -14420,7 +14424,7 @@ fn first_controller(input: Input) -> Controller
 end
 
 // Where a controller asks to swim: its left stick, or its D-pad, whichever
-// leans further. A controller at rest leans nowhere.
+// leans farther. A controller at rest leans nowhere.
 fn leaning(pad: Controller) -> Stick
     Stick{
         x: stronger(pad.left.x, dpad(pad, .DpadRight, .DpadLeft)),
@@ -14437,7 +14441,7 @@ fn dpad(pad: Controller, forward: Button, back: Button) -> Float
     ahead - behind
 end
 
-// Of two ways to go, the one further from 0.
+// Of two ways to go, the one farther from 0.
 fn stronger(one: Float, other: Float) -> Float
     if Float.abs(other) > Float.abs(one) then other else one
 end
@@ -14518,7 +14522,7 @@ test "the left stick steers, as far as it leans"
     assert tilted.up == -0.25
 end
 
-test "of a key and the stick, the one further from 0 wins"
+test "of a key and the stick, the one farther from 0 wins"
     pad = {..Controller.idle, left: Stick{x: 0.5, y: 0.5}}
     both = Controls.read({..canvas.idle, keys: [.ArrowLeft], controllers: [pad]})
 
@@ -16965,7 +16969,7 @@ struct Wave
     end
 
     // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
+    // one of the four edges, right outside the arena.
     fn entry() -> Generator<Place>
         Generator.float(0.0..1.0)
         |> Generator.flat_map(fn share ->
@@ -17071,7 +17075,7 @@ test "newcomers come in at the top, right, bottom and left edges"
     assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
+test "every arriving enemy starts on an edge, right outside the arena"
     side = screen.wide / 2 + 15
     top = screen.high / 2 + 15
 
@@ -17114,34 +17118,35 @@ range 110
 
 ## Your turn
 
-### Two dice
+### Two clams
 
-`two_dice` should throw two dice and add them. It gives totals from 2 to
-12, but a 2 comes up as often as a 7, and with two real dice it does
-not: a 7 comes from six throws, 1 and 6, 2 and 5 and so on, and a 2
-only from 1 and 1. Fix `two_dice` until both tests pass.
+`two_clams` should open two clams and add their pearls. Each clam holds
+from 1 to 6. It gives totals from 2 to 12, but a 2 comes up as often as
+a 7, and with two real clams it would not: a 7 comes six ways, 1 and 6,
+2 and 5 and so on, and a 2 only from 1 and 1. Fix `two_clams` until both
+tests pass.
 
 ```nomi-run lesson
 import std::random.{Generator, Seed}
 
-// The total of two dice, each from 1 to 6.
-fn two_dice() -> Generator<Int>
+// The pearls in two clams, each holding from 1 to 6.
+fn two_clams() -> Generator<Int>
     Generator.int(2..=12)
 end
 
-// The total of two dice thrown from `Seed.from_int(n)`.
-fn thrown(n: Int) -> Int
-    (total, _) = Generator.step(two_dice(), Seed.from_int(n))
+// The pearls in two clams opened from `Seed.from_int(n)`.
+fn opened(n: Int) -> Int
+    (total, _) = Generator.step(two_clams(), Seed.from_int(n))
     total
 end
 
-// The totals of two dice thrown from 600 seeds.
+// The totals of two clams opened from 600 seeds.
 fn totals() -> List<Int>
-    [..Iter.map(0..600, thrown)]
+    [..Iter.map(0..600, opened)]
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "two dice make 2 to 12"
+test "two clams hold 2 to 12"
     assert Iter.all_match?(totals(), fn total -> total >= 2 and total <= 12)
 end
 
@@ -17154,37 +17159,37 @@ end
 ```
 
 ```nomi-hint
-Generator.int(2..=12) makes every total as likely as the others. Draw each die on its own, from 1 to 6, and add them.
+Generator.int(2..=12) makes every total as likely as the others. Draw each clam on its own, from 1 to 6, and add them.
 ```
 
 ```nomi-hint
-Draw the first die, then use Generator.flat_map to draw the second. Inside, Generator.map adds the first die's number to the second's.
+Draw the first clam, then use Generator.flat_map to draw the second. Inside, Generator.map adds the first clam's pearls to the second's.
 ```
 
 ```nomi-solution
 import std::random.{Generator, Seed}
 
-// The total of two dice, each from 1 to 6.
-fn two_dice() -> Generator<Int>
+// The pearls in two clams, each holding from 1 to 6.
+fn two_clams() -> Generator<Int>
     Generator.int(1..=6)
     |> Generator.flat_map(fn first ->
         Generator.int(1..=6) |> Generator.map(fn second -> first + second)
     end)
 end
 
-// The total of two dice thrown from `Seed.from_int(n)`.
-fn thrown(n: Int) -> Int
-    (total, _) = Generator.step(two_dice(), Seed.from_int(n))
+// The pearls in two clams opened from `Seed.from_int(n)`.
+fn opened(n: Int) -> Int
+    (total, _) = Generator.step(two_clams(), Seed.from_int(n))
     total
 end
 
-// The totals of two dice thrown from 600 seeds.
+// The totals of two clams opened from 600 seeds.
 fn totals() -> List<Int>
-    [..Iter.map(0..600, thrown)]
+    [..Iter.map(0..600, opened)]
 end
 
 // The checks below run when you press Check. You don't need to change them.
-test "two dice make 2 to 12"
+test "two clams hold 2 to 12"
     assert Iter.all_match?(totals(), fn total -> total >= 2 and total <= 12)
 end
 

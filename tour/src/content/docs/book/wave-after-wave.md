@@ -366,7 +366,7 @@ struct Enemy
         Enemy{place:, kind:, health: Kind.traits(kind).health, stung: 0}
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn arriving(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -2920,7 +2920,7 @@ struct Wave
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -4450,7 +4450,7 @@ struct Wave
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -6178,7 +6178,7 @@ struct Wave
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
@@ -7729,7 +7729,7 @@ struct Wave
         if gap != 0 and Int.remainder(age, gap) == 0 then Some(Wave.newcomer(age / gap)) else None
     end
 
-    // The `n`th enemy to arrive, just outside one of the four edges. Every
+    // The `n`th enemy to arrive, right outside one of the four edges. Every
     // sixth is a shark.
     fn newcomer(n: Int) -> Enemy
         across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
