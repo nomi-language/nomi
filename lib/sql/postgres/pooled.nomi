@@ -11,13 +11,12 @@
 //# outlived the pool's lifetime or idle time, is replaced, and one idle
 //# for over a second answers an empty query before it is used.
 //#
-//# A caller asks the actor for a ticket, defers the cast that gives back
-//# whatever the ticket holds, and only then asks for a turn under it. So a
-//# caller stopped at any point after that gives its turn back: while it
-//# waits, it gives up its place in the queue; after the actor lent it a
-//# turn whose answer it never read, it gives the turn back. A ticket whose
-//# answer a stopped caller never read holds nothing, so losing it loses
-//# nothing.
+//# A caller asks the actor for a turn with a call whose `unclaimed` sends
+//# the answer back. Once the actor has answered, either the caller reads
+//# the turn and defers the cast that gives it back, with no safe point
+//# between, or the actor receives the answer back as `Unread` and takes the
+//# turn back itself. A caller stopped while it waits in the queue keeps its
+//# place until a turn comes to it, and that turn comes straight back.
 //#
 //# A transaction holds its turn and its link until it ends. Its state is
 //# an agent every `Conn` of the transaction and its savepoints shares: a
@@ -64,11 +63,18 @@ struct Pool
     free: Int
     idle: List<Link>
     /// The callers waiting for a turn, first come first.
-    waiting: List<Waiter>
-    /// What each ticket lent a turn holds.
+    waiting: List<Reply<Result<Grant, sql.Error>>>
+    /// What each lent turn holds, by its number.
     lent: Map<Int, Lent>
-    /// The next ticket.
+    /// The number of the next turn lent.
     next: Int
+end
+
+// A lent turn as its caller gets it: its number and its link, or `None`
+// for the caller to open one.
+struct Grant
+    turn: Int
+    link: Option<Link>
 end
 
 // A lent turn: its link, once it has one, and its transaction, while one
@@ -78,29 +84,21 @@ struct Lent
     tx:   Option<Tx>
 end
 
-// A caller waiting for a turn, and the way back to it.
-struct Waiter
-    ticket: Int
-    reply:  Reply<Result<Option<Link>, sql.Error>>
-end
-
 // What a caller asks of the pool's actor.
 enum Ask
-    /// A ticket, under which a turn is lent and given back.
-    Ticket {reply: Reply<Int>}
-    /// A turn for `ticket`, now or once one is given back, with an idle
-    /// link or `None` for the caller to open one; `Closed` once the pool is
+    /// A turn, now or once one is given back; `Closed` once the pool is
     /// closed.
-    Lend {ticket: Int, reply: Reply<Result<Option<Link>, sql.Error>>}
-    /// The turn `ticket` holds has `link` now, and the link it had is
-    /// closed.
-    Swap {ticket: Int, link: Option<Link>}
-    /// The turn `ticket` holds has the transaction `tx` open on it; `False`
-    /// once the pool is closed.
-    Begin {ticket: Int, tx: Tx, reply: Reply<Bool>}
-    /// Gives back the turn `ticket` holds, or the caller's place in the
-    /// queue; nothing, for a ticket that holds neither.
-    Return {ticket: Int}
+    Lend {reply: Reply<Result<Grant, sql.Error>>}
+    /// The turn `turn` has `link` now, and the link it had is closed.
+    Swap {turn: Int, link: Option<Link>}
+    /// The turn `turn` has the transaction `tx` open on it; `False` once
+    /// the pool is closed.
+    Begin {turn: Int, tx: Tx, reply: Reply<Bool>}
+    /// Gives back the turn `turn`; nothing, for a turn already given back.
+    Return {turn: Int}
+    /// An answer to `Lend` its caller stopped before it read, which gives
+    /// back the turn it lent.
+    Unread {answer: Result<Grant, sql.Error>}
     /// An open transaction, if there is one; `Closed` once the pool is
     /// closed.
     Open {reply: Reply<Result<Option<Tx>, sql.Error>>}
@@ -110,12 +108,12 @@ enum Ask
     Close {reply: Reply<Option<List<Tx>>>}
 end
 
-/// A transaction, shared by its `Conn` and every savepoint's: the ticket
+/// A transaction, shared by its `Conn` and every savepoint's: the number
 /// of its turn, the agent holding its state, and its link.
 pub opaque struct Tx
-    ticket: Int
-    state:  Agent<TxState>
-    link:   Link
+    turn:  Int
+    state: Agent<TxState>
+    link:  Link
 end
 
 // Whether the transaction is open, whether the pool's close ended it, and
@@ -168,46 +166,46 @@ end
 // The pool's actor: each message folded into the pool.
 fn handle(pool: Pool, ask: Ask) -> Pool
     case ask
-        .Ticket{reply:} ->
-            Reply.send(reply, pool.next)
-            {..pool, next: pool.next + 1}
-
-        .Lend{ticket:, reply:} ->
-            waiter = Waiter{ticket:, reply:}
-
+        .Lend{reply:} ->
             if pool.closed then
                 Reply.send(reply, Err(sql.Error.Closed))
                 pool
             else if pool.free > 0 then
-                lend(pool, waiter)
+                lend(pool, reply)
             else
-                {..pool, waiting: .. + [waiter]}
+                {..pool, waiting: .. + [reply]}
             end
 
-        .Swap{ticket:, link:} ->
-            case Map.get(pool.lent, ticket)
+        .Swap{turn:, link:} ->
+            case Map.get(pool.lent, turn)
                 Some(lent) ->
                     close_some(lent.link)
-                    {..pool, lent: Map.put(pool.lent, ticket, {..lent, link:})}
+                    {..pool, lent: Map.put(pool.lent, turn, {..lent, link:})}
 
                 None ->
                     close_some(link)
                     pool
             end
 
-        .Begin{ticket:, tx:, reply:} ->
-            case Map.get(pool.lent, ticket)
+        .Begin{turn:, tx:, reply:} ->
+            case Map.get(pool.lent, turn)
                 Some(lent) when not pool.closed ->
                     Reply.send(reply, True)
-                    {..pool, lent: Map.put(pool.lent, ticket, {..lent, tx: Some(tx)})}
+                    {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})}
 
                 _ ->
                     Reply.send(reply, False)
                     pool
             end
 
-        .Return{ticket:} ->
-            returned(pool, ticket)
+        .Return{turn:} ->
+            returned(pool, turn)
+
+        .Unread{answer:} ->
+            case answer
+                Ok(grant) -> returned(pool, grant.turn)
+                Err(_)    -> pool
+            end
 
         .Open{reply:} ->
             if pool.closed then
@@ -224,7 +222,7 @@ fn handle(pool: Pool, ask: Ask) -> Pool
                 pool
             else
                 Iter.each(pool.idle, wire.close)
-                Iter.each(pool.waiting, fn w -> Reply.send(w.reply, Err(sql.Error.Closed)))
+                Iter.each(pool.waiting, fn reply -> Reply.send(reply, Err(sql.Error.Closed)))
 
                 open =
                     Map.values(pool.lent)
@@ -245,29 +243,31 @@ fn close_some(link: Option<Link>)
     end
 end
 
-// Lends `waiter` a turn, with an idle link when there is one.
-fn lend(pool: Pool, waiter: Waiter) -> Pool
+// Lends the caller `reply` answers a turn, with an idle link when there
+// is one.
+fn lend(pool: Pool, reply: Reply<Result<Grant, sql.Error>>) -> Pool
     (link, idle) =
         case pool.idle
             [first, ..rest] -> (Some(first), rest)
             []              -> (None, [])
         end
 
-    Reply.send(waiter.reply, Ok(link))
+    turn = pool.next
+    Reply.send(reply, Ok(Grant{turn:, link:}))
 
     {
         ..pool,
         free: pool.free - 1,
         idle:,
-        lent: Map.put(pool.lent, waiter.ticket, Lent{link:, tx: None}),
+        lent: Map.put(pool.lent, turn, Lent{link:, tx: None}),
+        next: turn + 1,
     }
 end
 
-// The pool with the turn `ticket` holds given back, its link idle (or
-// closed, once the pool is), and the turn lent to the first caller
-// waiting; or with that caller's place in the queue given up.
-fn returned(pool: Pool, ticket: Int) -> Pool
-    case Map.get(pool.lent, ticket)
+// The pool with the turn `turn` given back, its link idle (or closed,
+// once the pool is), and the turn lent to the first caller waiting.
+fn returned(pool: Pool, turn: Int) -> Pool
+    case Map.get(pool.lent, turn)
         Some(lent) ->
             idle =
                 case lent.link
@@ -282,7 +282,7 @@ fn returned(pool: Pool, ticket: Int) -> Pool
                         pool.idle
                 end
 
-            freed = {..pool, free: pool.free + 1, idle:, lent: Map.remove(pool.lent, ticket)}
+            freed = {..pool, free: pool.free + 1, idle:, lent: Map.remove(pool.lent, turn)}
 
             case freed.waiting
                 [first, ..rest] -> lend({..freed, waiting: rest}, first)
@@ -290,10 +290,7 @@ fn returned(pool: Pool, ticket: Int) -> Pool
             end
 
         None ->
-            {
-                ..pool,
-                waiting: pool.waiting |> Iter.reject(fn w -> w.ticket == ticket) |> Iter.to_list(),
-            }
+            pool
     end
 end
 
@@ -382,47 +379,67 @@ end
 
 // Runs `work` on a link of the pool, giving its turn back however it ends.
 fn with_link<T>(db: Db, work: (Link) -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    ticket = try ticket(db)
-    defer give_back(db, ticket)
-    link = try lent(db, ticket)
+    asked_for = ask_turn(db)
+    defer give_back(db, asked_for)
+    (_, link) = try lent(db, asked_for)
     work(link)
 end
 
-// A ticket of the pool's actor.
-fn ticket(db: Db) -> Result<Int, sql.Error>
-    asked(Actor.call(db.pool, fn reply -> .Ticket{reply:}))
+// Asks the pool's actor for a turn, waiting while none is free. Once the
+// actor has answered, either this returns the answer or the actor receives
+// it back as `Unread`. A caller defers `give_back` on the next line, with
+// no call between, so no stop can land after the answer and before it.
+fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, CallError>
+    Actor.call(db.pool, unclaimed: Some(unread), fn reply -> .Lend{reply:})
 end
 
-// Gives back what `ticket` holds: a cast, since nothing waits for the
-// answer.
-fn give_back(db: Db, ticket: Int)
-    _ = Actor.cast(db.pool, .Return{ticket:})
+fn unread(answer: Result<Grant, sql.Error>) -> Ask
+    .Unread{answer:}
 end
 
-// A link fit for a statement, for the turn `ticket` holds, waiting for a
-// turn while none is free: an idle one that passes the checks, or a new
-// one.
-fn lent(db: Db, ticket: Int) -> Result<Link, sql.Error>
-    granted = try asked(Actor.call(db.pool, fn reply -> .Lend{ticket:, reply:}))
-
-    case try granted
-        Some(link) -> checked(db, ticket, link)
-        None       -> opened(db, ticket)
+// Gives back the turn `asked_for` lent, if it lent one.
+fn give_back(db: Db, asked_for: Result<Result<Grant, sql.Error>, CallError>)
+    case asked_for
+        Ok(Ok(grant)) -> return_turn(db, grant.turn)
+        _             -> Unit
     end
 end
 
-// A new link for the turn `ticket` holds.
-fn opened(db: Db, ticket: Int) -> Result<Link, sql.Error>
+// Gives back the turn `turn`: a cast, since nothing waits for the answer.
+fn return_turn(db: Db, turn: Int)
+    _ = Actor.cast(db.pool, .Return{turn:})
+end
+
+// The number of the turn `asked_for` lent, and a link fit for a
+// statement: the turn's idle link once it passes the checks, or a new one.
+fn lent(
+    db:        Db,
+    asked_for: Result<Result<Grant, sql.Error>, CallError>,
+) -> Result<(Int, Link), sql.Error>
+    answer = try asked(asked_for)
+    grant = try answer
+
+    link =
+        case grant.link
+            Some(link) -> try checked(db, grant.turn, link)
+            None       -> try opened(db, grant.turn)
+        end
+
+    Ok((grant.turn, link))
+end
+
+// A new link for the turn `turn`.
+fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
     link = try wire.open(db.owner, config)
-    _ = Actor.cast(db.pool, .Swap{ticket:, link: Some(link)})
+    _ = Actor.cast(db.pool, .Swap{turn:, link: Some(link)})
     Ok(link)
 end
 
 // `link` once it is fit for a statement, or a new link in its place, the
 // old one closed. A single connection's link is never replaced: a broken
 // one is its error.
-fn checked(db: Db, ticket: Int, link: Link) -> Result<Link, sql.Error>
+fn checked(db: Db, turn: Int, link: Link) -> Result<Link, sql.Error>
     case fit(db, link)
         Ok(_) ->
             Ok(link)
@@ -431,8 +448,8 @@ fn checked(db: Db, ticket: Int, link: Link) -> Result<Link, sql.Error>
             Err(e)
 
         Err(_) ->
-            _ = Actor.cast(db.pool, .Swap{ticket:, link: None})
-            opened(db, ticket)
+            _ = Actor.cast(db.pool, .Swap{turn:, link: None})
+            opened(db, turn)
     end
 end
 
@@ -463,15 +480,15 @@ end
 /// ends. Its state is an agent under the pool's owner, which its end
 /// stops.
 pub fn start(db: Db) -> Result<Level, sql.Error>
-    ticket = try ticket(db)
-    defer on error give_back(db, ticket)
-    link = try lent(db, ticket)
+    asked_for = ask_turn(db)
+    defer on error give_back(db, asked_for)
+    (turn, link) = try lent(db, asked_for)
     _ = try session.simple(link, "BEGIN")
     state = Agent.new(db.owner, TxState{open: True, closed: False, tokens: [1], next_token: 2})
     defer on error Agent.stop(state)
-    tx = Tx{ticket:, state:, link:}
+    tx = Tx{turn:, state:, link:}
 
-    if not try asked(Actor.call(db.pool, fn reply -> .Begin{ticket:, tx:, reply:})) then
+    if not try asked(Actor.call(db.pool, fn reply -> .Begin{turn:, tx:, reply:})) then
         _ = session.simple(link, "ROLLBACK")
         return Err(sql.Error.Closed)
     end
@@ -559,7 +576,7 @@ fn ended_by(
                 end
 
             Agent.stop(at.tx.state)
-            give_back(db, at.tx.ticket)
+            return_turn(db, at.tx.turn)
             (done, {..state, open: False, tokens: []})
 
         Ok(link) ->
