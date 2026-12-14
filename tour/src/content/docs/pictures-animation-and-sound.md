@@ -277,6 +277,19 @@ fn scene(ship: Ship) -> Picture
 end
 ```
 <!-- expect
+first frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 0.0}
+Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+later frame:
+Stage{width: 400, height: 300}
+Save
+Move{x: 0.0, y: 0.0}
+Text{words: "🚀", size: 40.0, face: Sans, weight: Regular, italic?: False, anchor: Center, fill: Some(Paint{red: 0, green: 0, blue: 0}), outline: None}
+Restore
+reads input
 -->
 
 `step` and `scene` are pure: each computes its answer from its arguments
