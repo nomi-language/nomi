@@ -1118,19 +1118,23 @@ end
 // --- migrations ----------------------------------------------------------
 // Opens the database file at path, migrates it, and closes it.
 fn migrate_file(path: String, migrations: List<Migration>) -> Result<Unit, sql.Error>
-    db = try sqlite.open(path)
-    defer sql.close_quietly(db)
+    concurrent
+        db = try sqlite.open(path)
+        defer sql.close_quietly(db)
 
-    try sqlkit.migrate(db, migrations)
-    Conn.close(db)
+        try sqlkit.migrate(db, migrations)
+        Conn.close(db)
+    end
 end
 
 fn applied(path: String) -> Result<List<String>, sql.Error>
-    db = try sqlite.open(path)
-    defer sql.close_quietly(db)
+    concurrent
+        db = try sqlite.open(path)
+        defer sql.close_quietly(db)
 
-    rows = try Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")
-    rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
+        rows = try Conn.query(db, Sql"SELECT version FROM nomi_migrations ORDER BY version")
+        rows |> Iter.map(fn row -> Row.get<String>(row, "version")) |> Result.collect()
+    end
 end
 
 test "migrate runs only the migrations a database file has not run, and refuses a changed one"

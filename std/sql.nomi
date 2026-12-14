@@ -1016,12 +1016,14 @@ end
 ///
 /// ```nomi
 /// fn purge(path: String) -> Result<Int, sql.Error>
-///     conn = try sqlite.open(path)
-///     defer sql.close_quietly(conn)
+///     concurrent
+///         conn = try sqlite.open(path)
+///         defer sql.close_quietly(conn)
 ///
-///     count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
-///     try Conn.close(conn)
-///     Ok(count)
+///         count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
+///         try Conn.close(conn)
+///         Ok(count)
+///     end
 /// end
 /// ```
 ///
@@ -1030,8 +1032,10 @@ end
 ///
 /// ```nomi
 /// group "sessions"
+///     boot main.boot()
+///
 ///     setup begin
-///         conn = try sqlite.open("app.db")
+///         conn = try sqlite.start(App.workers, "app.db")
 ///         defer sql.close_quietly(conn)
 ///         conn
 ///     end

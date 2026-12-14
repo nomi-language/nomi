@@ -53,17 +53,19 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent
+        db = try sqlite.memory()
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
-    _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
-    _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")
+        _ = try Conn.exec(db, Sql"CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"buy milk"})")
+        _ = try Conn.exec(db, Sql"INSERT INTO notes (body) VALUES (${"call Ada"})")
 
-    rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
-    lines = rows |> Iter.map(note_line) |> try Result.collect()
-    Iter.each(lines, io.print)
-    Ok(Unit)
+        rows = try Conn.query(db, Sql"SELECT id, body FROM notes ORDER BY id")
+        lines = rows |> Iter.map(note_line) |> try Result.collect()
+        Iter.each(lines, io.print)
+        Ok(Unit)
+    end
 end
 
 // One note as a line of text.
@@ -87,9 +89,13 @@ sqlite = { dir = "tour_packages/sqlite" }
 -->
 
 - `sqlite.memory` opens a new, empty database in memory, and
-  `sqlite.open("notes.db")` opens a file. `defer sql.close_quietly(db)` on
-  the next line closes it however `main` ends. For a file, end the success
-  path with `try Conn.close(db)` to hear about a close that fails.
+  `sqlite.open("notes.db")` opens a file. The connection is a task of its
+  own, which runs each statement, so it is opened inside a
+  [`concurrent` block](/concurrency/) and ends with it. A `try` that fails
+  leaves the block with its `Err`, which `main` returns.
+  `defer sql.close_quietly(db)` on the next line closes it however the
+  block ends. For a file, end the success path with `try Conn.close(db)`
+  to hear about a close that fails.
 - A `Conn` is a connection. It comes from [`std::sql`](/reference/sql/),
   which holds the types every database library shares. `Conn.exec` runs a
   statement that changes data and returns how many rows it changed.
@@ -212,28 +218,30 @@ import
 end
 
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
-    defer sql.close_quietly(db)
+    concurrent
+        db = try sqlite.memory()
+        defer sql.close_quietly(db)
 
-    _ = try Conn.exec(
-        db,
-        Sql"""
-        CREATE TABLE accounts (
-            name TEXT PRIMARY KEY,
-            balance INTEGER NOT NULL CHECK (balance >= 0)
+        _ = try Conn.exec(
+            db,
+            Sql"""
+            CREATE TABLE accounts (
+                name TEXT PRIMARY KEY,
+                balance INTEGER NOT NULL CHECK (balance >= 0)
+            )
+            """,
         )
-        """,
-    )
 
-    _ = try Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")
+        _ = try Conn.exec(db, Sql"INSERT INTO accounts VALUES ('ada', 50), ('bob', 0)")
 
-    dbg transfer(db, "ada", "bob", 30)
-    dbg transfer(db, "ada", "bob", 30)
+        dbg transfer(db, "ada", "bob", 30)
+        dbg transfer(db, "ada", "bob", 30)
 
-    rows = try Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")
-    lines = rows |> Iter.map(balance_line) |> try Result.collect()
-    Iter.each(lines, io.print)
-    Ok(Unit)
+        rows = try Conn.query(db, Sql"SELECT name, balance FROM accounts ORDER BY name")
+        lines = rows |> Iter.map(balance_line) |> try Result.collect()
+        Iter.each(lines, io.print)
+        Ok(Unit)
+    end
 end
 
 /// Move `amount` from one account to another: both changes or neither.
@@ -287,18 +295,22 @@ A transaction is a `Conn` too, so anything that takes a connection runs
 inside one. `Conn.transaction` on a transaction starts a savepoint inside
 it, so a failure there undoes only the inner part.
 
-One `Conn` can serve a whole program: a server keeps it in an app field and
-every request uses it. While one task has a transaction open, a statement
+One `Conn` can serve a whole program: a server opens it in `boot` with
+`sqlite.start`, under a supervisor, keeps it in an app field, and every
+request uses it. While one task has a transaction open, a statement
 another task sends through the shared `Conn` runs outside it: on another
 connection of a Postgres pool, or after the transaction ends on SQLite's
-single connection. Inside the transaction, use `tx`, never the shared
-`Conn`: a statement there may wait for its own transaction.
+single connection, which runs one statement or transaction at a time.
+Inside the transaction, use `tx`, never the shared `Conn`: a statement
+there waits for its own transaction.
 
 <div class="tour-details">
 <p class="tour-details-label">Testing direct SQL</p>
 
 - Open a database with `sqlite.memory()` in each test, so no test sees
-  another's rows.
+  another's rows. A group's `setup` that hands one to each test opens it
+  with `sqlite.start_memory` under the supervisor of the app the group
+  boots, as the [shop's tests](#running-the-shop) do.
 - To test code with no database at all, [`Fake`](/reference/sql/testing/)
   from `std::sql::testing` is a `Conn` that runs no SQL. It records each
   statement, responds to it with a function you give it, and tells you which
@@ -456,18 +468,28 @@ show the change.
 // FILE: main.nomi
 // The shop on a fresh in-memory database: build the schema from the
 // migrations, add a user, place an order, mark it paid, read the user back
-// and count each user's orders with the checked queries.
+// and count each user's orders with the checked queries. The app's
+// supervisor runs the connection, and the tests boot it for theirs.
 import
     std::io
     std::sql.{self, Error}
+    std::supervisors.Supervisor
     queries
     schema
     sqlite
     sqlkit
 end
 
+pub struct App
+    workers: Supervisor
+end
+
+pub fn boot() -> Result<App, String>
+    Ok(App{workers: Supervisor.new(max_running: 16)})
+end
+
 fn main() -> Result<Unit, Error>
-    db = try sqlite.memory()
+    db = try sqlite.start_memory(App.workers)
     defer sql.close_quietly(db)
 
     try sqlkit.migrate(db, schema.migrations)
@@ -500,6 +522,7 @@ end
 // FILE: shop_test.nomi
 import
     std::sql.{self, ConstraintKind}
+    main.{self, App}
     queries
     schema.{self, User}
     sqlite
@@ -507,9 +530,12 @@ import
 end
 
 group "the shop"
-    // Each test gets a fresh in-memory database with the shop's schema.
+    boot main.boot()
+
+    // Each test gets a fresh in-memory database with the shop's schema,
+    // under the app's supervisor.
     setup begin
-        db = try sqlite.memory()
+        db = try sqlite.start_memory(App.workers)
         defer sql.close_quietly(db)
         try sqlkit.migrate(db, schema.migrations)
         db
@@ -825,19 +851,22 @@ test result: ok. 4 passed, 0 failed
   an `Option<Int>`, and `AS "orders!: Int"` never is. Grace placed no orders,
   so her `last_order` is `None`.
 - The test group's [`setup`](/testing/#groups-and-setup) gives each test a
-  fresh in-memory database with the shop's schema. The second test breaks
+  fresh in-memory database with the shop's schema. A setup has no
+  `concurrent` block for the connection, so the group boots the app and
+  the connection runs under its supervisor, `App.workers`. The second test breaks
   the `UNIQUE` on `email`, and the constraint gets its Postgres name,
   `users_email_key`.
 
 A query function takes any `Conn`, so it runs inside a
 [transaction](#transactions) as a direct statement does.
 
-A program that [boots](/app-fields/) opens the connection in `boot`,
-migrates, and keeps it in an app field, so code reads it as `App.db`:
+A program that [boots](/app-fields/) opens the connection in `boot`, under
+a supervisor, migrates, and keeps it in an app field, so code reads it as
+`App.db`:
 
 ```nomi
 fn boot(Startup) -> Result<App, Error>
-    db = try sqlite.open("shop.db")
+    db = try sqlite.start(Supervisor.new(max_running: 8), "shop.db")
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

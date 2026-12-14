@@ -836,20 +836,23 @@ lists the check passes:
 
 ```console
 self: github.com/nomi-language/nomi/lib/sql/examples/shop
-  effects            std::io
+  effects            std::io, std::supervisors
   effects_in_tests   std::instant
 
 dependencies
-  effects            std::channels, std::fs, std::instant, std::random, std::timer,
-                     std::wasm
-  effects_in_tests   (none)
+  effects            std::actors, std::calendar, std::channels, std::fs,
+                     std::instant, std::random, std::timer, std::wasm
+  effects_in_tests   std::system
   entries
     migrate
-      no effects
+      std::actors, std::calendar, std::channels, std::fs, std::instant,
+      std::random, std::timer, std::wasm
     sqlite
-      std::channels, std::fs, std::instant, std::random, std::timer, std::wasm
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::timer, std::wasm
     sqlkit
-      std::channels, std::fs (tests only)
+      std::actors, std::calendar, std::channels, std::fs, std::instant,
+      std::random, std::system (tests only), std::timer, std::wasm
 
 nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```

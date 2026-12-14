@@ -6,7 +6,7 @@ the `Sql"..."` literal, `Value`, `Row`, `sql.Error`, `Conn.transaction`).
 
 | Package | Added as | What it is |
 |---|---|---|
-| [`sqlite`](sqlite) | `github.com/nomi-language/nomi/lib/sql/sqlite` | The SQLite driver: `sqlite.open(path)` and `sqlite.memory()` answer a `Conn`, over SQLite compiled to WebAssembly and run by `std::wasm`. |
+| [`sqlite`](sqlite) | `github.com/nomi-language/nomi/lib/sql/sqlite` | The SQLite driver: `sqlite.open(path)` and `sqlite.memory()` answer a `Conn` in the enclosing `concurrent` block, and `sqlite.start(supervisor, path)` one under a supervisor, over SQLite compiled to WebAssembly and run by `std::wasm`. |
 | [`postgres`](postgres) | `github.com/nomi-language/nomi/lib/sql/postgres` | The Postgres driver: `postgres.pool(url)` and `postgres.connect(url)` answer a `Conn`, written in Nomi over `std::net` and `std::tls`; `postgres.listen` waits for notifications, and `postgres.scratch()` makes a throwaway database for tests. |
 | [`migrate`](migrate) | `github.com/nomi-language/nomi/lib/sql/migrate` | Migrations: `migrate.up(conn, dir)` applies the `.sql` files in a directory that the database has not run, once each, in name order, under a lock, recording them in `nomi_migrations`; `nomi tool migrate up`, `status` and `adopt` (a one-time move from golang-migrate). |
 | [`sqlkit`](sqlkit) | `github.com/nomi-language/nomi/lib/sql/sqlkit` | Checked SQL: `nomi tool sqlkit generate`, which checks the queries of `.sql` files against the migrations and writes a row struct per table and a typed function per query, and `Rows<T>`, `migrate` (over the migrate module) and the SQL type families the generated code uses. |

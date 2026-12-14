@@ -11394,8 +11394,8 @@ A test binds the setup's value with a pattern after its name: a name (`test "loa
 ```nomi
 group "store"
     setup begin
-        db = try sqlite.open("tasks.tsv")
-        defer sqlite.close(db)
+        db = try Store.open("tasks.tsv")
+        defer Store.close(db)
         db
     end
 

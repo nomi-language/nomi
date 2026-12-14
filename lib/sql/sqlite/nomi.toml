@@ -1,22 +1,26 @@
 [package]
 name = "sqlite"
+entry_points = ["testapp"]
 
 # The driver's public functions have these effects: its engine is a
-# WebAssembly instance (std::wasm), a connection's turns are channels, and
-# its file layer reads the clock and the machine's time zone
-# (std::calendar, for SQLite's localtime), draws entropy and sleeps.
-# sqlite.open and sqlite.memory open their directories themselves
-# (std::fs); sqlite.open_in reaches files only through the Dir it is
-# handed, so a program that opens its databases that way leaves std::fs
-# out of the driver's entry. Its tests also start processes and tasks and
-# use std's fakes.
+# WebAssembly instance (std::wasm), a connection is an agent
+# (std::actors), and its file layer reads the clock and the machine's
+# time zone (std::calendar, for SQLite's localtime), draws entropy and
+# sleeps. sqlite.open and sqlite.memory open their directories
+# themselves (std::fs); sqlite.open_in reaches files only through the Dir
+# it is handed, so a program that opens its databases that way leaves
+# std::fs out of the driver's entry. Its tests also start processes and
+# tasks and use std's fakes. The entry testapp, which only the tests
+# boot, makes the supervisor their shared connections run under
+# (std::supervisors).
 [effects.self]
 effects = [
+    "std::actors",
     "std::calendar",
-    "std::channels",
     "std::fs",
     "std::instant",
     "std::random",
+    "std::supervisors",
     "std::timer",
     "std::wasm",
 ]

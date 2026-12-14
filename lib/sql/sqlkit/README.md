@@ -406,14 +406,18 @@ describes the schema its `.up.sql` files build.
 ### Testing with the schema
 
 A test group's `setup` can hand each test a fresh in-memory database with
-the schema, so no test sees another's rows:
+the schema, so no test sees another's rows. The connection runs under the
+supervisor of the app the group boots, since a `setup` has no
+`concurrent` block for it:
 
 ```nomi
 group "the shop"
+    boot main.boot()
+
     setup begin
-        db = sqlite.memory()?
+        db = try sqlite.start_memory(App.workers)
         defer sql.close_quietly(db)
-        sqlkit.migrate(db, schema.migrations)?
+        try sqlkit.migrate(db, schema.migrations)
         db
     end
 
@@ -433,9 +437,9 @@ scale, transactions over queries and a `-> Changed` count.
 
 ### In an application
 
-A program that serves requests opens the database once, in its `boot`, and
-keeps the connection in an app field, so every function reads it as
-`App.db`:
+A program that serves requests opens the database once, in its `boot`,
+under a supervisor it makes there, and keeps the connection in an app
+field, so every function reads it as `App.db`:
 
 ```nomi
 pub struct App
@@ -445,9 +449,9 @@ end
 
 pub fn boot(startup: Startup) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = sqlite.open(path)?
+    db = try sqlite.start(Supervisor.new(max_running: 8), path)
     defer sql.close_quietly(db)
-    sqlkit.migrate(db, schema.migrations)?
+    try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:, context: Context.root()})
 end
 
@@ -459,7 +463,8 @@ end
 Every request shares that one `Conn`. While one request's
 `Conn.transaction` is open, a statement another request sends through
 `App.db` waits for the transaction to end and then runs outside it, on
-either driver: SQLite's connection takes turns, and Postgres's pool gives
+either driver: SQLite's connection is an agent that runs one call at a
+time, and Postgres's pool gives
 the transaction a connection of its own. Inside the transaction, use the
 `tx` it passes, not `App.db`.
 
