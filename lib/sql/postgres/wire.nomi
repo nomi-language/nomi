@@ -11,11 +11,13 @@
 //# is a cast the agent runs whole in its own task, which no caller's stop
 //# interrupts: a task stopped while it waits for what a read took withdraws
 //# only its wait, and the bytes stay in the `Io` for the next task. Frames
-//# are taken out of it by a call. A link whose exchange was stopped owes
+//# are taken out of it by a call, so a statement whose answer comes in one
+//# read costs one round trip to the agent: the write and the read are casts
+//# queued ahead of it. A link whose exchange was stopped owes
 //# `ReadyForQuery` messages: the stopped task's deferred `abandon` casts
 //# the cancel request to the agent, which sends it on a connection of its
-//# own, since the stopped task cannot open one, and the next task to take
-//# the link reads up to them (`ready`). `close` stops the agent.
+//# own, and the next task to take the link reads up to them (`ready`).
+//# `close` stops the agent.
 //#
 //# A read waits on the server for at most `poll` before it is tried
 //# again, so a task waiting on a slow statement or a quiet listener reaches
@@ -454,18 +456,17 @@ end
 
 /// Sends `bytes`, one or more messages, which owe `owed` `ReadyForQuery`
 /// messages in answer. The write is a cast, so it is counted however the
-/// sending task ends, and the call after it waits for it.
+/// sending task ends, and the sender waits for no answer: a write that
+/// fails breaks the link, which the `receive` after it answers.
 pub fn send(link: Link, bytes: Bytes, owed: Int) -> Result<Unit, sql.Error>
-    _ = Agent.cast(link.io, fn held -> delivered(link, held, bytes, owed))
-
-    case snapshot(link).broken
-        Some(reason) -> Err(sql.Error.Connection{message: reason})
-        None         -> Ok(Unit)
-    end
+    Agent.cast(link.io, fn held -> delivered(link, held, bytes, owed))
+    |> Result.map_err(fn _ -> sql.Error.Connection{message: gone})
 end
 
-// In the link's agent: writes `bytes` and counts what they owe.
+// In the link's agent: writes `bytes` and counts what they owe, unless the
+// link has broken.
 fn delivered(link: Link, held: Io, bytes: Bytes, owed: Int) -> Io
+    if held.broken != None then return held
     Connection.set_write_deadline(link.conn, None)
     at = Instant.now()
 
@@ -513,14 +514,18 @@ end
 /// The next messages the server sent, up to and including a
 /// `ReadyForQuery`, waiting for one; a notification goes to the link's
 /// heard ones instead. `deadline` bounds the wait, for opening a link.
+/// Each try is a read cast to the link's agent and a call that takes what
+/// it holds, behind the write and the read before it: one round trip when
+/// the answer comes in one read.
 pub fn receive(link: Link, deadline: Option<Instant>) -> Result<List<Message>, sql.Error>
+    pull(link)
+
     case changed(link, Err(sql.Error.Connection{message: gone}), take_frames)
         Ok([]) ->
             if Option.map(deadline, fn at -> Instant.before?(at, Instant.now())) == Some(True) then
                 return Err(sql.Error.Connection{message: "the server did not answer in time"})
             end
 
-            pull(link)
             receive(link, deadline)
 
         other ->
@@ -532,6 +537,8 @@ end
 /// `stopping` answers `True` at one of the waits between reads, which
 /// answers `None`.
 pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error>
+    pull(link)
+
     found = changed(link, Err(sql.Error.Connection{message: gone}), fn held ->
         (frames, taken) = take_frames(held)
 
@@ -548,19 +555,22 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
 
         None ->
             if stopping() then return Ok(None)
-            pull(link)
             hear(link, stopping)
     end
 end
 
-// Reads once into the link's Io, waiting up to `poll`: a cast, so what the
-// read takes from the connection is kept however this task ends.
+// Reads once into the link's Io, waiting up to `poll`, unless it already
+// holds a whole message: a cast, so what the read takes from the
+// connection is kept however this task ends.
 fn pull(link: Link)
     _ = Agent.cast(link.io, fn held -> absorbed(link, held))
 end
 
-// In the link's agent: one read, with what it took added to the Io.
+// In the link's agent: one read, with what it took added to the Io, when
+// the Io holds no whole message and the link has not broken.
 fn absorbed(link: Link, held: Io) -> Io
+    joined = joined_bytes(held)
+    if held.broken != None or messages.frame_at(joined.pending, 0) != None then return joined
     Connection.set_read_deadline(link.conn, Some(Instant.now() + poll))
 
     case Reader.read(link.reader, max: 65_536)
