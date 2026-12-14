@@ -352,10 +352,10 @@ pub struct Import<S = Unit>
     pub fn plain<S>(
         module:   String,
         name:     String,
-        run:      (Memory, List<Value>) -> Result<List<Value>, String>,
         params:   List<ValueType> = [],
         results:  List<ValueType> = [],
         stopping: Option<List<Value>> = None,
+        run:      (Memory, List<Value>) -> Result<List<Value>, String>,
     ) -> Import<S>
         Import{
             module:,

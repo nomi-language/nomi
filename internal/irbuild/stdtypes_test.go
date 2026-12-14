@@ -219,7 +219,7 @@ var listedModuleStops = map[string]string{
 	"udp":              "none",
 	"url":              "none",
 	"uuid":             "imports std/parse",
-	"wasm":             "none",
+	"wasm":             "position: generic std type instance",
 	"websocket":        "imports std/http",
 	"xml":              "none",
 }

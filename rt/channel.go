@@ -425,7 +425,7 @@ func (c *channel) shutLocked() {
 // close comes from the block's own frame, a task of the program, so a
 // program whose every task waits, that frame among them, is deadlocked.
 func SenderCloseAtBlockEnd[T any](fr *Frame, s Sender[T]) Unit {
-	t := fr.blockTask
+	t := fr.concurrentTask
 	if t == nil || t.scope == nil {
 		// Not reachable from std: only the task `Actor.new` spawns calls
 		// it. A Trap rather than a nil dereference, so a caller defect names
