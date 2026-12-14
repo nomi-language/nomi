@@ -818,7 +818,7 @@ end
 /// ```nomi
 /// fn extract(dest: String, entries: List<(String, Bytes)>) -> Result<Unit, io.Error>
 ///     fs.within(dest, fn ->
-///         Iter.each(entries, fn (name, data) -> fs.write(name, data))
+///         Iter.each(entries, fn (name, data) -> _ = fs.write(name, data))
 ///         Ok(Unit)
 ///     end)
 /// end

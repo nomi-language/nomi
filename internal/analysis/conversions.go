@@ -1,6 +1,11 @@
 package analysis
 
-import "github.com/nomi-language/nomi/internal/ast"
+import (
+	"fmt"
+
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/parser"
+)
 
 // Conversion is a value whose type converts to the expected one below its
 // top (FileAnalysis.Conversions): an `Option<List<Int>>` where an
@@ -40,11 +45,45 @@ func (r *Conversion) DropsResult() bool {
 
 // dropsResult reports whether a function's result have converts to want by
 // being dropped: want is Unit and have is not, outside a parameter's
-// position. A generic call admits a function of any result at a parameter
-// whose function type returns Unit (argSatisfiesConcreteParam), so the
-// result is dropped where the parameter's function is called.
+// position. A generic call admits a function of any result but a Result at
+// a parameter whose function type returns Unit (argSatisfiesConcreteParam),
+// so the result is dropped where the parameter's function is called.
 func dropsResult(want, have Type, flipped bool) bool {
 	return !flipped && isUnitLike(want) && !isUnitLike(have)
+}
+
+// DroppedResultCode tags the error for a function whose result is a Result
+// where a function returning Unit is expected: the drop would lose an
+// `Err`. Its argument is the function's result type, as the message writes
+// it.
+const DroppedResultCode = "dropped-result"
+
+// droppedResultRefused reports whether a function's result t may not be
+// dropped: a Result, named through an alias or as a subtype of one.
+func droppedResultRefused(t Type) bool {
+	et, ok := resolveTypeVar(SubtypeBase(resolveTypeVar(t))).(*EnumType)
+	return ok && isStdType(et, stdResultType)
+}
+
+// droppedResultError is the error on arg, a function whose result type
+// result is a Result, where a function returning Unit is expected. On a
+// lambda it carries the fix that discards the result in the body: `_ = `
+// before the body's last expression.
+func (c *checker) droppedResultError(result Type, arg ast.Node, line, col int) TypeError {
+	shown := c.typef("%s", result)
+	e := TypeError{Line: line, Col: col, Message: fmt.Sprintf(
+		"this function returns %s, but a function returning Unit is expected here, so an `Err` would be lost", shown)}.
+		Spanning(arg).
+		WithHint("handle the error in the function's body, or discard it there with `_ = ...`").
+		coded(DroppedResultCode, shown)
+	if lam, ok := arg.(*ast.Lambda); ok && lam.Body != nil && len(lam.Body.Stmts) > 0 {
+		if es, ok := lam.Body.Stmts[len(lam.Body.Stmts)-1].(*ast.ExprStmt); ok {
+			if sp, ok := spanOf(es.Expr); ok {
+				e = e.withFix(parser.Replace("Discard the result with `_ =`", sp.StartLine, sp.StartCol, sp.StartLine, sp.StartCol, "_ = "))
+			}
+		}
+	}
+	return e
 }
 
 // isParamResult reports whether a function's result t is a type

@@ -31,8 +31,8 @@ fn send_email(to: String) -> Result<Unit, String>
     end
 end
 
-// The group-owned body must return Unit, so the `Result` has to be
-// handled *here* — which is the point of the rule. This wrapper is where
+// A group-owned body may not return a `Result`, so the error has to be
+// handled *here*, which is the point of the rule. This wrapper is where
 // the "what does failure mean?" decision belongs.
 pub fn send_welcome(to: String) -> Unit
     case send_email(to)

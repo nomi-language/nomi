@@ -4182,10 +4182,14 @@ operators*, §3 *Spreads*). With
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
 In a call of a generic function or of an interface's function, a parameter
-whose function type returns `Unit` takes a function of any result, and each
-call drops that result: `Iter.each(xs, fn x -> x + 1)` and
-`Owner.spawn(scope, fn -> count())` run. In a call of any other function,
-such a parameter takes only a function that returns `Unit`:
+whose function type returns `Unit` takes a function of any result but a
+`Result`, and each call drops that result: `Iter.each(xs, fn x -> x + 1)`
+and `Owner.spawn(scope, fn -> count())` run. A function that returns a
+`Result` is refused there, since dropping it would lose an `Err`:
+``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
+Handle the error in the function's body, or discard it there:
+`fn -> _ = save(row)`. In a call of any other function, such a parameter
+takes only a function that returns `Unit`:
 `argument 1: expected () -> Unit, got () -> Int`.
 
 ### Covariant conversion
@@ -11301,7 +11305,7 @@ end
 
 #### Spawning under a supervisor
 
-A `Supervisor` is an `Owner`. `Owner.spawn(supervisor, body)` starts a task under it and returns a `Task<Unit>` at once, and `Task.spawn_each(supervisor, source, f)` starts one per item. A body's result is dropped, since nobody is required to await it. A handle may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited. An actor or agent that lives as long as the program is made on a supervisor in `boot` and kept in an application field.
+A `Supervisor` is an `Owner`. `Owner.spawn(supervisor, body)` starts a task under it and returns a `Task<Unit>` at once, and `Task.spawn_each(supervisor, source, f)` starts one per item. Nobody is required to await the task, so its body's result is dropped, and a body that returns a `Result` is refused, since its `Err` would be lost (§5 *Assignability*). A handle may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited. An actor or agent that lives as long as the program is made on a supervisor in `boot` and kept in an application field.
 
 ```nomi
 fn handle_order(id: Int) -> Response
