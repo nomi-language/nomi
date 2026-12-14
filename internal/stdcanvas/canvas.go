@@ -59,13 +59,13 @@ func Present(fr *rt.Frame, width, height rt.Int, steps []Step) rt.Unit {
 // NextInput is std/canvas/host's `next_input`: whether the display is still
 // open, and its next input field by field, as std::canvas's `Input`
 // declares them.
-func NextInput(fr *rt.Frame) (open bool, keys, keysPressed *rt.List[string], pointerX, pointerY float64, pointerDown, pointerPressed bool) {
+func NextInput(fr *rt.Frame) (open bool, keys, keysPressed *rt.List[string], pointerX, pointerY float64, pointerDown, pointerPressed bool, controllers []Controller) {
 	in, ok := displayOf(fr).NextInput()
 	if !ok {
-		return false, nil, nil, 0, 0, false, false
+		return false, nil, nil, 0, 0, false, false, nil
 	}
 	codes := func(k string) string { return k }
-	return true, rt.ListFromGo(in.Keys, codes), rt.ListFromGo(in.KeysPressed, codes), in.PointerX, in.PointerY, in.PointerDown, in.PointerPressed
+	return true, rt.ListFromGo(in.Keys, codes), rt.ListFromGo(in.KeysPressed, codes), in.PointerX, in.PointerY, in.PointerDown, in.PointerPressed, in.Controllers
 }
 
 // Sounding is std/canvas/host's `sounding`: what sounds now, handed to the
@@ -124,8 +124,8 @@ type Voice struct {
 // Float)`, the level at a time in seconds.
 type Gain struct{ At, Level float64 }
 
-// Input is std::canvas's `Input`: the keys held and pressed and where the
-// pointer is at one tick.
+// Input is std::canvas's `Input`: the keys held and pressed, where the
+// pointer is, and the controllers at one tick.
 type Input struct {
 	// Keys is each key held, by its KeyboardEvent.code, and KeysPressed
 	// each key that went down since the tick before, held now or not.
@@ -136,6 +136,8 @@ type Input struct {
 	// PointerDown is whether its main button is held, and PointerPressed
 	// whether it went down since the tick before.
 	PointerDown, PointerPressed bool
+	// Controllers is each controller connected, in order of slot.
+	Controllers []Controller
 }
 
 // Stage is std::canvas's `Stage`: how many units wide and high a frame's

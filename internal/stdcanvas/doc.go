@@ -29,7 +29,8 @@
 // many units wide and high it is, and the display fits that stage into its
 // screen. An input holds every key held and every key pressed since the
 // tick before, by the browser's KeyboardEvent.code, which std::canvas
-// reads as its Key enum (Key.from_code), and the pointer in stage units. A library over
+// reads as its Key enum (Key.from_code), the pointer in stage units, and
+// each game controller connected ("Controllers"). A library over
 // std::canvas, such as lib/play, decides its stage and what its keys mean.
 //
 // # How a frame and a sound cross
@@ -53,7 +54,9 @@
 // input crosses the other way as a tuple of std::canvas's `Input` fields
 // in order, after whether the display is still open, with the keys held
 // and the keys pressed each as a list of names, which std::canvas collects
-// into a Set, and the pointer's place as two Floats, unrounded.
+// into a Set, the pointer's place as two Floats, unrounded, and the
+// controllers as a list of std/canvas/host's `Controller` structs, which
+// the generated adapter writes from Controller by field name.
 //
 // std::canvas's `sounding` flattens each std::sound `Playing` with
 // `sound.voices` and hands the list to `sounding` as std/canvas/host's own
@@ -77,6 +80,38 @@
 // that text, shapes the block's picture to its stage, and before the block
 // runs draws it as a Browser does (cmd/nomi-draw's still), from a list of
 // that display's calls the site's build records.
+//
+// # Controllers
+//
+// A controller crosses as what it is at one tick (Controller): its slot,
+// each stick as an x and a y, each trigger as how far it is pressed, and
+// the buttons held and pressed each as a list of their places in the
+// browser's standard mapping. std::canvas holds one as its own
+// `Controller`, and its one table of places, `standard_place`, names each
+// button by its place (0 South, 1 East, 2 West, 3 North, 4 and 5 the
+// shoulders, 8 Select, 9 Start, 10 and 11 the stick presses, 12 to 15 the
+// D-pad up, down, left and right, 16 Home), so a face button is named by
+// where it sits and not by what it is labeled. The places this package
+// reads by value are the standard mapping's axes, 0 and 1 the left stick
+// and 2 and 3 the right, and its triggers, buttons 6 and 7, which are not
+// among the buttons.
+//
+// A stick is read in one place, stick: its y flipped, since the browser's
+// is down and a picture's is up; a radial dead zone of 0.15 read as the
+// center; and the rest rescaled so the dead zone's edge is 0 and full tilt
+// is 1, its length never over 1. A Pad, a controller as the page reads it
+// from the browser (its index, mapping, axes, and each button's value and
+// whether it is pressed), becomes a Controller there (Pad.controller).
+//
+// A display keeps the controllers the page read last (pads): only those
+// whose mapping is "standard", since another mapping's places name
+// nothing, in order of the browser's index, which stays while a controller
+// is connected, so a controller keeps its slot when one before it goes
+// away. A button is pressed as a key is: one that goes down is pressed at
+// the next tick, held or let go by then, and at no tick after it until it
+// goes down again. A browser lists a controller only once a button on it
+// has been pressed, and with no controller, or no Gamepad API, a display
+// answers none.
 //
 // # In a browser
 //
@@ -125,9 +160,12 @@
 // through Key (a KeyboardEvent.code down or up, any key but Escape, which
 // the page keeps), Pointer (in the canvas's pixels, kept in the units of
 // the stage presented last, unrounded), Button (the main button or a touch, down or
-// up), LetGo (the canvas lost the keys, so nothing held is held any more)
-// and Stop; Events wraps them, Resize, Pause, Resume and Seek as
-// JavaScript functions. NextInput waits for a tick of the display's Clock,
+// up), Pads (the controllers, which a worker cannot read, so the page
+// reads them each animation frame while its picture runs and reports them
+// when they change; "Controllers"), LetGo (the canvas lost the keys, so
+// nothing held is held any more) and Stop; Events wraps them, Resize,
+// Pause, Resume and Seek as JavaScript functions. LetGo leaves the
+// controllers, which the page still reads. NextInput waits for a tick of the display's Clock,
 // 60 a second, and answers the state then: the keys held, sorted, and the
 // presses since the last tick. A key and the button are pressed alike: one
 // that goes down is pressed at the next tick, held or let go by then, and
@@ -166,7 +204,9 @@
 // presses Pause. Pause holds the program in its next NextInput, or the one
 // it waits in, stops the clock, and lets go of every key and the button,
 // as LetGo does, though a press not yet answered is answered after it; a
-// key or the button that changes during the pause is ignored. Resume starts the clock again, and the held call answers at the
+// key or the button that changes during the pause is ignored. A controller
+// that changes during the pause is kept as it is, and a button that went
+// down then is pressed at no tick. Resume starts the clock again, and the held call answers at the
 // first tick after it, so the program sees one tick for the whole pause
 // and goes on from where it was: animate's count of ticks carries on, and
 // run's state is kept. The page silences the program's sound when it
@@ -192,8 +232,9 @@
 // NextInput answers each tick before the one sought at once, with no wait,
 // while Present draws none of their frames. Each such tick's input is the
 // one the display answered at that tick in this run, its keys held and
-// pressed among it, which it keeps when asked (Record): a run program that
-// read keys reaches the same state. A
+// pressed and its controllers among it, which it keeps when asked
+// (Record): a run program that read keys or controllers reaches the same
+// state. A
 // tick past the record is answered with nothing held, and joins the
 // record. A live tick after a seek replaces the record from there, since
 // the ticks after it are another course of the run. For a tick past the
@@ -228,8 +269,8 @@
 // it.
 //
 // A display may follow another on its clock (Follow): at each tick it
-// answers the input its lead answers at that tick, and never its own keys
-// or pointer, so the two programs see the same input. One record holds it,
+// answers the input its lead answers at that tick, and never its own keys,
+// pointer or controllers, so the two programs see the same input. One record holds it,
 // the lead's record of the input at each tick, the one a seek replays: the
 // follower reads it live and in a replay. Both get a tick at once, and
 // either may read it first, so the first to read a live tick decides the

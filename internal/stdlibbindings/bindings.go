@@ -41,8 +41,8 @@ type Binding struct {
 	// keep unwinding the task. Set too on the Funcs rows that trap: on a
 	// value past a range (std/random's range checks, a TLS cipher suite
 	// past 16 bits), std/calendar's zoned civil shifts on a broken
-	// invariant (a DateTime's zone loads), and std/canvas/host's `present`
-	// and `sounding` with no display; unset on the other Funcs rows, whose adapters
+	// invariant (a DateTime's zone loads), and std/canvas/host's crossings
+	// with no display; unset on the other Funcs rows, whose adapters
 	// recover.
 	PanicsPropagate bool
 	// Class is the effect the function needs from the target it runs on
@@ -402,10 +402,12 @@ func Funcs() []Binding {
 		{Name: "String.uppercase_in", Fn: stdstrings.HostUppercaseIn, Pure: true},
 		{Name: "strings.join_list_raw", Fn: stdformat.HostJoinList, Pure: true},
 		// A frame drawn on the display the machine's host gave it, what
-		// sounds on it, and a sound handed to it alone.
+		// sounds on it, a sound handed to it alone, and its input at its
+		// next tick, whose controllers are stdcanvas.Controller values.
 		{Name: "canvas/host.present", Fn: stdcanvas.Present, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 		{Name: "canvas/host.sounding", Fn: stdcanvas.Sounding, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 		{Name: stdcanvas.PlayCrossing, Fn: stdcanvas.Play, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
+		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, PanicsPropagate: true, Class: ClassDisplay, World: Outside},
 	}
 }
 
@@ -928,10 +930,6 @@ func RtFuncs() []Binding {
 		{Name: "terminal/host.enter_raw", Fn: stdterminal.EnterRaw, World: Outside},
 		{Name: "terminal/host.leave_raw", Fn: stdterminal.LeaveRaw, World: Outside},
 		{Name: "terminal/host.read_byte", Fn: stdterminal.ReadByte, World: Outside},
-		// std/canvas's crossings draw on the display the machine's host
-		// gave it, and wait for its ticks. `present` takes std::picture's
-		// steps as stdcanvas.Step values, so it is a Funcs row.
-		{Name: "canvas/host.next_input", Fn: stdcanvas.NextInput, Class: ClassDisplay, World: Outside},
 		{Name: "process/host.start", Fn: stdprocess.Start, Class: ClassProcesses, World: Outside},
 		{Name: "process/host.child_stdin", Fn: stdprocess.Stdin, World: Inside, Held: true},
 		{Name: "process/host.child_stdout", Fn: stdprocess.Stdout, World: Inside, Held: true},
