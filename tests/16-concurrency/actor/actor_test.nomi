@@ -1,9 +1,11 @@
-// std/actors: a counter folded in one task, cast and call, a call that
-// times out, a handler that traps, and a stopped actor.
+// std/actors: a counter folded in one task, cast and call, a call with a
+// limit, a handler that traps, and a stopped actor.
 import
     std::actors.{Actor, CallError}
+    std::channels.TimedOut
     std::duration.Duration
     std::instant.Monotonic
+    std::tasks.Task
     std::testing.Clock
     counter_actor.{self, App, get}
 end
@@ -19,20 +21,23 @@ group "a counter actor"
         assert get() == Ok(12)
     end
 
-    test "a call nobody answers times out"
-        got = Actor.call(App.counter, Duration.seconds(2), fn reply -> .Stall{reply:})
-        assert got == Err(CallError.TimedOut)
+    test "a call nobody answers waits until its limit"
+        got = Task.within(Duration.seconds(2), fn ->
+            Actor.call(App.counter, fn reply -> .Stall{reply:})
+        end)
+
+        assert got == Err(TimedOut)
         assert get() == Ok(0)
     end
 
     test "a call whose handler traps answers Crashed at once"
         _ = Actor.cast(App.counter, .Add(3))
         start = Monotonic.now()
-        got = Actor.call(App.counter, Duration.seconds(2), fn reply -> .Crash{reply:})
+        got = Actor.call(App.counter, fn reply -> .Crash{reply:})
         assert got == Err(CallError.Crashed)
         assert Monotonic.elapsed(start) == Duration.seconds(0)
-        // The supervisor restarts the actor from its initial state.
-        assert get() == Ok(0)
+        // The actor keeps the state it had before the message.
+        assert get() == Ok(3)
     end
 
     test "a stopped actor answers Stopped"

@@ -82,15 +82,27 @@
 // no prelude, so it imports `debug.Debug` for the synthesized `impl Debug`
 // headers, which the unused-import check counts as a use.
 //
-// An actor is a task under the caller's supervisor looping over
-// `Receiver.receive` on its inbox (64 messages unless `Actor.start` says
-// otherwise), folding each message into its state, ending when the inbox
-// closes. `Actor.call` sends a message around a one-slot reply channel and
-// waits with `Receiver.receive_within` (five seconds by default). Both
-// defaults sit before the trailing function, so an omitted one is filled as
-// in any cross-file call: the callback goes to the last slot and the
-// instance's accessor fills the default (`slottedOperands`,
-// `methodInstAccessors` in internal/irbuild).
+// An actor is a task under the caller's supervisor, or in the caller's
+// block (`Actor.new`), looping over `Receiver.receive` on its inbox (64
+// messages unless the call says otherwise), folding each message into its
+// state, ending when the inbox closes. The inbox size is a default before
+// the trailing handler, so an omitted one is filled as in any cross-file
+// call: the callback goes to the last slot and the instance's accessor
+// fills the default (`slottedOperands`, `methodInstAccessors` in
+// internal/irbuild).
+//
+// A cast's handler runs in the actor's task, so its trap ends the actor.
+// `Actor.call` ties its message to the caller with a second channel that
+// only closes, from the caller's `defer on error`, which runs when the
+// caller traps or is canceled and does not wait. The actor skips a letter
+// whose channel has closed, and runs any other call's handler as a task of
+// a `concurrent` block of its own, waiting with `Channel.select` for the
+// task's end or the close, which cancels it. `Task.outcome` then gives the
+// next state, or keeps the old one when the task trapped (the caller gets
+// `Crashed`, and the read counts as observing the failure) or was
+// canceled. The reply channel carries a `Result`, with room for the
+// handler's answer and the actor's `Crashed` or `Stopped`, so the actor
+// never waits on it.
 //
 // # Background jobs
 //

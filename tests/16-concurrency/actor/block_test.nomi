@@ -105,8 +105,8 @@ group "for the length of one block"
         assert Receiver.iter(seen.receiver) |> Iter.sum() == 820
     end
 
-    test "a change that traps answers Crashed, then Stopped, and fails the block"
-        seen = Channel.buffered<(Result<Unit, CallError>, Result<Unit, CallError>)>(1)
+    test "a cast that traps ends the agent, answers Stopped, and fails the block"
+        seen = Channel.buffered<Result<Unit, CallError>>(1)
 
         outcome =
             concurrent
@@ -114,17 +114,15 @@ group "for the length of one block"
                     concurrent
                         tally = Agent.new(0)
                         // A text that is no number traps the change.
-                        first = Agent.update(tally, fn n -> n + must String.to_int("none"))
-                        Sender.send(seen.sender, (first, Agent.cast(tally, &(&1 + 1))))
+                        _ = Agent.cast(tally, fn n -> n + must String.to_int("none"))
+                        Sender.send(seen.sender, Agent.update(tally, &(&1 + 1)))
                     end
                 end)
 
                 Task.outcome(work)
             end
 
-        assert Receiver.receive(seen.receiver)
-            == Some((Err(CallError.Crashed), Err(CallError.Stopped)))
-
+        assert Receiver.receive(seen.receiver) == Some(Err(CallError.Stopped))
         assert Outcome.Failed(_) = outcome
     end
 

@@ -6,12 +6,11 @@
 //# (`inbox: 256`).
 //#
 //# `Actor.cast` sends a message and returns at once. `Actor.call` sends a
-//# message that carries a `Reply`, which the handler replies to with
-//# `Reply.send`, and waits for the reply up to a timeout, five seconds
-//# unless the call gives another (`timeout: Duration.seconds(1)`). A
-//# message type is an enum, and a variant that expects a reply holds the
-//# `Reply` for it, so each kind of call has its own reply type. An account
-//# takes a deposit, a withdrawal it may refuse, and a question:
+//# message that carries a `Reply`, which the handler answers with
+//# `Reply.send`, and waits until it is answered. A message type is an enum,
+//# and a variant that expects a reply holds the `Reply` for it, so each
+//# kind of call has its own reply type. An account takes a deposit, a
+//# withdrawal it may refuse, and a question:
 //#
 //# ```nomi
 //# enum Account
@@ -42,13 +41,28 @@
 //# left = try Actor.call(account, fn reply -> .Balance{reply:})
 //# ```
 //#
-//# Messages are handled in the order they are sent. A handler that traps
-//# stops the task, and the supervisor's restart rule decides whether it
-//# starts again, from the initial state. A caller waiting on the message
-//# the handler trapped on gets `Err(Crashed)` at once, and the messages
-//# still queued wait for the task to start again. A handler that returns
-//# without calling `Reply.send` leaves its caller waiting until the
-//# timeout, and the caller gets `Err(TimedOut)`.
+//# Messages are handled in the order they are sent. A call waits as long
+//# as its handler takes; `Task.within` sets a limit:
+//#
+//# ```nomi
+//# left = Task.within(Duration.seconds(1), fn -> Actor.call(account, fn reply -> .Balance{reply:}))
+//# ```
+//#
+//# A call belongs to its caller. A caller that stops waiting, because it
+//# is canceled, its block ends, a `Task.within` or `Task.race` around it
+//# gives up, or it traps, withdraws its message. A message still queued is
+//# never handled. A handler running it is stopped as a canceled task is,
+//# its deferred calls run, and the actor keeps the state it had before the
+//# message and goes on to the next.
+//#
+//# A handler that traps on a call does not end the actor either: the
+//# caller gets `Err(Crashed)`, and the actor keeps its earlier state. A
+//# handler that traps on a cast, which has no caller to tell, ends the
+//# task, and the supervisor's restart rule decides whether it starts
+//# again, from the initial state; the messages still queued wait for it.
+//#
+//# A handler answers each call it takes, or keeps the `Reply` in its state
+//# to answer later. A call nobody answers waits for good.
 //#
 //# `Actor.stop` closes the inbox: the task handles what is already queued
 //# and ends. Start an actor you stop under a `Restart.Transient`
@@ -77,12 +91,11 @@
 //#
 //# When the block's body finishes, the block lets the actor handle the
 //# messages already queued, then the actor ends. Read its final state with
-//# a call before the body finishes. A handler that traps ends it: the
-//# caller waiting on that message gets `Err(Crashed)`, a later cast or
-//# call `Err(Stopped)`, and the block fails when its body finishes. For an
-//# actor that lives as long as the program, use `start` under a
-//# supervisor. For a total at the end, have each task return its part and
-//# add them up.
+//# a call before the body finishes. A handler that traps on a cast ends
+//# it: a call still queued and a later cast or call answer `Err(Stopped)`,
+//# and the block fails when its body finishes. For an actor that lives as
+//# long as the program, use `start` under a supervisor. For a total at the
+//# end, have each task return its part and add them up.
 //#
 //# ## Agents
 //#
@@ -105,21 +118,22 @@
 //# Use an `Agent` when every message is a change to one value. Use an
 //# `Actor` when its messages mean different things, or when the task does
 //# work between them. An agent starts, stops and crashes as an actor does:
-//# a change that traps answers its caller `Err(Crashed)`, and the agent
-//# starts again with the state it was started with, not the last one.
+//# `update`, `get` and `get_and_update` are calls, so a change that traps
+//# answers its caller `Err(Crashed)` and leaves the value as it was, and
+//# `cast` is a cast, so a change that traps ends the agent.
 
 import
-    channels.{Channel, Receiver, Sender}
+    channels.{Arm, Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
     int.PositiveInt
     iter.Iter
-    option.Option.{None, Some}
+    option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
-    tasks.Task
+    tasks.{Outcome, Task}
     unit.Unit
 end
 
@@ -147,40 +161,49 @@ pub opaque struct Actor<M>
     end
 
     /// Sends `message` and returns once it is queued; `Err(Stopped)` when
-    /// the actor has stopped.
+    /// the actor has stopped. A handler that traps on it ends the actor.
     pub fn cast(actor: Actor<M>, message: M) -> Result<Unit, CallError>
-        Sender.send(actor.inbox.sender, Letter{message:, abandon: fn -> Unit})
+        Sender.send(actor.inbox.sender, Letter{message:, caller: None})
         |> Result.map_err(fn _ -> CallError.Stopped)
     end
 
     /// Sends the message `message` builds around a fresh `Reply`, and waits
-    /// up to `timeout`, five seconds unless the call says otherwise, for the
-    /// handler's `Reply.send`: `Err(Crashed)` as soon as the handler traps
-    /// on the message, `Err(TimedOut)` when no reply comes in time, and
-    /// `Err(Stopped)` when the actor has stopped. A handler that returns
-    /// without replying leaves the call waiting out its timeout.
-    pub fn call<R>(
-        actor:   Actor<M>,
-        timeout: Duration = Duration.seconds(5),
-        message: (Reply<R>) -> M,
-    ) -> Result<R, CallError>
-        answer = Channel.buffered<R>(1)
+    /// until the handler answers it with `Reply.send`, however long that
+    /// takes: `Err(Crashed)` when the handler traps on the message, and
+    /// `Err(Stopped)` when the actor stopped before it handled it.
+    /// `Task.within` sets a limit.
+    ///
+    /// A caller that stops waiting withdraws the message: canceled, at the
+    /// end of its block, when a `Task.within` or `Task.race` around it gives
+    /// up, or by a trap. A message still queued is never handled, and a
+    /// handler running it is stopped as a canceled task is. The actor keeps
+    /// the state it had before the message, as it does when the handler
+    /// traps, and goes on to the next.
+    pub fn call<R>(actor: Actor<M>, message: (Reply<R>) -> M) -> Result<R, CallError>
+        // Room for the handler's answer and the actor's word that none will
+        // come, so neither waits.
+        answer = Channel.buffered<Result<R, CallError>>(2)
+        // Closed when this caller stops waiting. A deferred close does not
+        // wait, so it runs to its end however the caller is stopped.
+        withdrawn = Channel.unbuffered<Unit>()
+        defer on error Sender.close(withdrawn.sender)
 
-        letter = Letter{
-            message: message(Reply{sender: answer.sender}),
-            abandon: fn -> Sender.close(answer.sender),
+        caller = Caller{
+            withdrawn: withdrawn.receiver,
+            refuse:    fn error -> deliver(answer.sender, Err(error)),
         }
+
+        letter = Letter{message: message(Reply{sender: answer.sender}), caller: Some(caller)}
 
         case Sender.send(actor.inbox.sender, letter)
             Err(_) ->
                 Err(CallError.Stopped)
 
             Ok(_) ->
-                // Only the handler's trap closes the reply channel.
-                case Receiver.receive_within(answer.receiver, timeout)
-                    Ok(Some(value)) -> Ok(value)
-                    Ok(None)        -> Err(CallError.Crashed)
-                    Err(_)          -> Err(CallError.TimedOut)
+                // Nothing closes the answer channel.
+                case Receiver.receive(answer.receiver)
+                    Some(answered) -> answered
+                    None           -> Err(CallError.Stopped)
                 end
         end
     end
@@ -200,10 +223,11 @@ pub opaque struct Actor<M>
     /// a call before the body finishes. For an actor that lives as long as
     /// the program, use `start` under a supervisor.
     ///
-    /// A handler that traps ends the actor for good: the caller waiting on
-    /// that message gets `Err(Crashed)`, a later cast or call
-    /// `Err(Stopped)`, and the block fails when its body finishes, as if it
-    /// had awaited the actor's task.
+    /// A handler that traps on a cast ends the actor for good: a call still
+    /// queued and a later cast or call answer `Err(Stopped)`, and the block
+    /// fails when its body finishes, as if it had awaited the actor's task.
+    /// A handler that traps on a call answers that call `Err(Crashed)`, and
+    /// the actor goes on.
     pub fn new<S>(state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
         inbox = Channel.buffered<Letter<M>>(inbox)
         ready = Channel.buffered<Unit>(1)
@@ -213,7 +237,7 @@ pub opaque struct Actor<M>
             _ = Sender.send(ready.sender, Unit)
             // No supervisor starts this actor again, so nothing more will
             // read its inbox.
-            defer on error Sender.close(inbox.sender)
+            defer on error shut(inbox)
             serve(inbox.receiver, state, handle)
         end)
 
@@ -223,46 +247,54 @@ pub opaque struct Actor<M>
     end
 end
 
-// A message on an actor's inbox, with what tells its caller that the
-// handler trapped on it: a call's closes the reply, a cast's does nothing.
+// A message on an actor's inbox, and for a call, its caller.
 struct Letter<M>
     message: M
-    abandon: () -> Unit
+    caller:  Option<Caller>
+end
+
+// The caller of a call: `withdrawn` closes when it stops waiting, and
+// `refuse` tells it why no answer will come.
+struct Caller
+    withdrawn: Receiver<Unit>
+    refuse:    (CallError) -> Unit
 end
 
 /// The way back to a caller waiting in `Actor.call`: the handler answers
 /// it with `Reply.send`.
+///
+/// A handler answers each call it takes, or keeps the `Reply` in its state
+/// to answer later. A call that nobody answers waits for good, unless its
+/// caller set a limit with `Task.within`.
 pub opaque struct Reply<R>
-    sender: Sender<R>
+    sender: Sender<Result<R, CallError>>
 
     /// Replies to the caller waiting on `reply`. A reply to a caller that
     /// has stopped waiting is dropped.
     pub fn send(reply: Reply<R>, value: R) -> Unit
-        _ = Sender.send(reply.sender, value)
+        deliver(reply.sender, Ok(value))
     end
 end
 
-/// Why a call or cast got no reply.
+/// Why a call or cast got no answer.
 pub enum CallError
-    /// The reply did not come within the call's timeout.
-    TimedOut
-    /// The actor has stopped, so the message was not delivered.
+    /// The actor has stopped, so the message was not handled.
     Stopped
-    /// The handler trapped on the message, so no reply will come.
+    /// The handler trapped on the message. The actor keeps the state it had
+    /// before the message.
     Crashed
 end
 
 derive Equatable for CallError
 
 impl Display for CallError
-    //! assert "${CallError.TimedOut}" == "the actor did not answer in time"
+    //! assert "${CallError.Stopped}" == "the actor has stopped"
     //! assert "${CallError.Crashed}" == "the actor crashed handling the message"
     //
     fn to_string(error: CallError) -> String
         case error
-            .TimedOut -> "the actor did not answer in time"
-            .Stopped  -> "the actor has stopped"
-            .Crashed  -> "the actor crashed handling the message"
+            .Stopped -> "the actor has stopped"
+            .Crashed -> "the actor crashed handling the message"
         end
     end
 end
@@ -285,49 +317,36 @@ pub opaque struct Agent<T>
     /// state is the one the agent holds when it takes the call, after every
     /// change sent before it. `read` runs in the caller on the value the
     /// agent answered with, since a value never changes, so a slow `read`
-    /// holds up no other caller. `Err(TimedOut)` when no answer comes
-    /// within `timeout`, five seconds unless the call says otherwise, and
-    /// `Err(Stopped)` when the agent has stopped.
-    pub fn get<R>(
-        agent:   Agent<T>,
-        timeout: Duration = Duration.seconds(5),
-        read:    (T) -> R,
-    ) -> Result<R, CallError>
-        exchange(agent, timeout, fn state -> (state, state)) |> Result.map(read)
+    /// holds up no other caller. `Err(Stopped)` when the agent has stopped.
+    /// It is a call, so it waits until it is answered and a caller that
+    /// stops waiting withdraws it, as `Actor.call` says.
+    pub fn get<R>(agent: Agent<T>, read: (T) -> R) -> Result<R, CallError>
+        exchange(agent, fn state -> (state, state)) |> Result.map(read)
     end
 
     /// Replaces the agent's state with `change` of it, and returns once
     /// `change` has run. `change` runs in the agent, one change at a time,
     /// each on the state the one before it left. A `change` that traps
-    /// crashes the agent: the call returns `Err(Crashed)` at once, and the
-    /// agent starts again, by its supervisor's restart rule, with the state
-    /// it was started with. `Err(TimedOut)` when `change` has not run within
-    /// `timeout`, five seconds unless the call says otherwise, and
-    /// `Err(Stopped)` when the agent has stopped.
-    pub fn update(
-        agent:   Agent<T>,
-        timeout: Duration = Duration.seconds(5),
-        change:  (T) -> T,
-    ) -> Result<Unit, CallError>
-        exchange(agent, timeout, fn state -> (Unit, change(state)))
+    /// answers `Err(Crashed)` and leaves the state as it was.
+    /// `Err(Stopped)` when the agent has stopped. It is a call, as
+    /// `Agent.get` is.
+    pub fn update(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
+        exchange(agent, fn state -> (Unit, change(state)))
     end
 
     /// Runs `change` on the agent's state in one step: the first part of its
     /// result goes back to the caller and the second is the next state. For
     /// taking the next id, or a value and its removal together. It runs in
     /// the agent and fails as `Agent.update` does.
-    pub fn get_and_update<R>(
-        agent:   Agent<T>,
-        timeout: Duration = Duration.seconds(5),
-        change:  (T) -> (R, T),
-    ) -> Result<R, CallError>
-        exchange(agent, timeout, change)
+    pub fn get_and_update<R>(agent: Agent<T>, change: (T) -> (R, T)) -> Result<R, CallError>
+        exchange(agent, change)
     end
 
     /// Sends `change` and returns once it is queued, without waiting for it
     /// to run; `Err(Stopped)` when the agent has stopped. It runs in the
-    /// agent after the changes sent before it. A `change` that traps crashes
-    /// the agent, which starts again with the state it was started with.
+    /// agent after the changes sent before it. A `change` that traps ends
+    /// the agent, which its supervisor's restart rule may start again with
+    /// the state it was started with.
     pub fn cast(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
         Actor.cast(agent.actor, change)
     end
@@ -343,10 +362,10 @@ pub opaque struct Agent<T>
     /// unless the call says otherwise. The agent lives until the block
     /// ends: when the block's body finishes, the block lets it run the
     /// changes already queued, and then it ends. Read its final value with
-    /// `Agent.get` before the body finishes. A change that traps ends it as
-    /// a handler's trap ends an actor from `Actor.new`, and the block fails
-    /// when its body finishes. For an agent that lives as long as the
-    /// program, use `start` under a supervisor.
+    /// `Agent.get` before the body finishes. A change sent with `cast` that
+    /// traps ends it as a cast's trap ends an actor from `Actor.new`, and
+    /// the block fails when its body finishes. For an agent that lives as
+    /// long as the program, use `start` under a supervisor.
     ///
     /// ```nomi
     /// concurrent
@@ -375,8 +394,8 @@ end
 
 // Sends `change` to run in the agent, and waits for the part of its result
 // that goes back to the caller.
-fn exchange<T, R>(agent: Agent<T>, timeout: Duration, change: (T) -> (R, T)) -> Result<R, CallError>
-    Actor.call(agent.actor, timeout, fn reply -> answering(reply, change))
+fn exchange<T, R>(agent: Agent<T>, change: (T) -> (R, T)) -> Result<R, CallError>
+    Actor.call(agent.actor, fn reply -> answering(reply, change))
 end
 
 // The message a call sends: it runs `change`, replies with the first part
@@ -390,22 +409,95 @@ fn answering<T, R>(reply: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
     end
 end
 
+// Hands `answered` to the caller. The channel has room for it.
+fn deliver<R>(answer: Sender<Result<R, CallError>>, answered: Result<R, CallError>) -> Unit
+    _ = Sender.send(answer, answered)
+end
+
 fn serve<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> Unit
     _final = hold(inbox, state, handle)
 end
 
 // Folds each message on `inbox` into `state` until the inbox is closed and
-// empty, and answers the state it ended with.
+// empty, and answers the state it ended with. A cast's handler runs in the
+// actor's own task, so a trap in it ends the actor.
 fn hold<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> S
     Iter.loop(state, fn current ->
         case Receiver.receive(inbox)
-            Some(Letter{message:, abandon:}) ->
-                // A trap in the handler ends the task; its caller hears now.
-                defer on error abandon()
+            Some(Letter{message:, caller: None}) ->
                 handle(current, message)
+
+            Some(Letter{message:, caller: Some(caller)}) ->
+                answer(caller, current, fn -> handle(current, message))
 
             None ->
                 break current
+        end
+    end)
+end
+
+// Runs a call's handler on behalf of its caller and answers the next
+// state: the handler's, or `state` when the caller withdrew the message or
+// the handler trapped.
+fn answer<S>(caller: Caller, state: S, work: () -> S) -> S
+    Caller{withdrawn:, refuse:} = caller
+
+    if waiting?(withdrawn) then
+        // The actor stopping while the handler runs ends the call.
+        defer on error refuse(CallError.Stopped)
+
+        case on_behalf(withdrawn, work)
+            .Completed(next) ->
+                next
+
+            .Failed(_) ->
+                refuse(CallError.Crashed)
+                state
+
+            .Canceled ->
+                state
+        end
+    else
+        state
+    end
+end
+
+// Whether the caller still waits: its `withdrawn` channel is open.
+fn waiting?(withdrawn: Receiver<Unit>) -> Bool
+    Receiver.receive_within(withdrawn, Duration.seconds(0)) |> Result.err?()
+end
+
+// Runs `work` as a task of its own, which the caller withdrawing cancels,
+// and answers how it ended. Reading the outcome takes the task's failure,
+// so a trap in it does not fail the block.
+fn on_behalf<S>(withdrawn: Receiver<Unit>, work: () -> S) -> Outcome<S>
+    done = Channel.unbuffered<Unit>()
+
+    concurrent
+        task = Task.spawn(fn ->
+            defer Sender.close(done.sender)
+            work()
+        end)
+
+        Channel.select([
+            Arm.receive(done.receiver, fn _ -> Unit),
+            Arm.receive(withdrawn, fn _ -> Task.cancel(task)),
+        ])
+
+        Task.outcome(task)
+    end
+end
+
+// Closes an inbox that nothing will read again, and tells the caller of
+// each call still queued that the actor stopped.
+fn shut<M>(inbox: Channel<Letter<M>>) -> Unit
+    Sender.close(inbox.sender)
+
+    Receiver.iter(inbox.receiver)
+    |> Iter.each(fn letter ->
+        case letter.caller
+            Some(Caller{withdrawn: _, refuse:}) -> refuse(CallError.Stopped)
+            None                                -> Unit
         end
     end)
 end
