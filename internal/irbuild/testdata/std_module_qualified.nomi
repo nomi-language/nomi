@@ -70,8 +70,8 @@ fn main()
     io.print(mine(Error.Mine))
 
     n =
-        concurrent _scope
-            t: tasks.Task<Int> = tasks.Task.spawn(fn -> 20 + 1)
+        concurrent scope
+            t: tasks.Task<Int> = tasks.Task.spawn(scope, fn -> 20 + 1)
             twice(tasks.Task.await(t))
         end
 
