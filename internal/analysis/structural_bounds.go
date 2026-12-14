@@ -206,25 +206,19 @@ func partMeetsInterfaceValue(p Type, iface *InterfaceType, impls []ImplTables, i
 }
 
 // ownEqualityIn is structuralEqualityConformance's own over impls and the
-// impl blocks implTypeArgs records, by type name.
+// impl blocks implTypeArgs records: the block of t's own impl
+// (implOfReceiver).
 func ownEqualityIn(impls []ImplTables, implTypeArgs []map[string]map[string][]*ImplTypeArgs) func(Type, string) ownEquality {
 	return func(t Type, iface string) ownEquality {
-		name := interfaceImplName(t)
-		return ownEqualityNamed(name != "" && interfaceImplemented(t, iface, "", impls), name, iface, implTypeArgs)
+		if interfaceImplName(t) == "" || !interfaceImplemented(t, iface, "", impls) {
+			return noOwnEquality
+		}
+		var b *ast.ImplBlock
+		if info := implOfReceiver(t, iface, impls, implTypeArgs); info != nil {
+			b = info.Block
+		}
+		return ownEqualityOf(true, b)
 	}
-}
-
-// ownEqualityNamed is ownEqualityOf for the type name, which has an impl
-// of iface when has is set, its block found by name in implTypeArgs.
-func ownEqualityNamed(has bool, name, iface string, implTypeArgs []map[string]map[string][]*ImplTypeArgs) ownEquality {
-	if !has {
-		return noOwnEquality
-	}
-	var b *ast.ImplBlock
-	if info := lookupImplTypeArgs(name, iface, implTypeArgs); info != nil {
-		b = info.Block
-	}
-	return ownEqualityOf(true, b)
 }
 
 // hasOwnImpl reports whether t has an impl of the interface iface declared
