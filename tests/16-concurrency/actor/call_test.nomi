@@ -1,6 +1,7 @@
 // std/actors: a call belongs to its caller. A caller that stops waiting
 // withdraws its message, or stops the handler running it, and a handler
-// that traps on a call answers Crashed and leaves the actor running.
+// that traps on a call answers Crashed with the trap's text and leaves the
+// actor running.
 import
     std::actors.{Actor, Agent, CallError, Reply}
     std::channels.{Channel, Receiver, Sender, TimedOut}
@@ -45,8 +46,8 @@ fn handle(count: Int, message: Probe) -> Int
             stuck(count, log, reply)
 
         .Crash{reply:} ->
-            // A text that is no number traps the handler.
-            Reply.send(reply, must String.to_int("none"))
+            // An `Err` under `must` traps the handler.
+            Reply.send(reply, must closed())
             count + 1
 
         .Explode ->
@@ -67,6 +68,10 @@ end
 
 fn note(log: Sender<String>, line: String) -> Unit
     _ = Sender.send(log, line)
+end
+
+fn closed() -> Result<Int, String>
+    Err("the ledger is closed")
 end
 
 group "a call and its caller"
@@ -142,7 +147,7 @@ group "a call and its caller"
         assert handled == Ok(1)
     end
 
-    test "a handler that traps on a call answers Crashed and the actor goes on"
+    test "a handler that traps on a call answers Crashed with the trap's text and the actor goes on"
         (crashed, handled) =
             concurrent
                 probe = Actor.new(0, handle)
@@ -152,7 +157,7 @@ group "a call and its caller"
             end
 
         // The block did not fail at its end, or the test would have.
-        assert crashed == Err(CallError.Crashed)
+        assert crashed == Err(CallError.Crashed("line 50: `closed()` failed: the ledger is closed"))
         assert handled == Ok(1)
     end
 
@@ -176,16 +181,18 @@ group "a call and its caller"
         assert Outcome.Failed(_) = outcome
     end
 
-    test "an agent's change that traps answers Crashed and leaves the value"
+    test "an agent's change that traps answers Crashed with the trap's text and leaves the value"
         (crashed, value) =
             concurrent
                 tally = Agent.new(1)
-                // A text that is no number traps the change.
-                crashed = Agent.update(tally, fn n -> n + must String.to_int("none"))
+                // An `Err` under `must` traps the change.
+                crashed = Agent.update(tally, fn n -> n + must closed())
                 (crashed, Agent.get(tally, fn n -> n))
             end
 
-        assert crashed == Err(CallError.Crashed)
+        assert crashed
+            == Err(CallError.Crashed("line 189: `closed()` failed: the ledger is closed"))
+
         assert value == Ok(1)
     end
 

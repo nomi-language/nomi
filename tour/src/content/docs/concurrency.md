@@ -760,8 +760,8 @@ stopped. The actor keeps the state it had before that message.
 A call to an agent or an actor fails with a
 [`CallError`](/reference/actors/#enum-callerror):
 
-- `Crashed`, at once, when the handler or the change traps on the message.
-  The actor keeps its state and goes on. A trap on a cast ends the task
+- `Crashed(message)`, at once, when the handler or the change traps on the
+  message, with the trap's text. The actor keeps its state and goes on. A trap on a cast ends the task
   instead, and the supervisor's restart rule decides whether it starts
   again, with the state it was started with.
 - `Stopped`, when the agent or actor has been stopped.

@@ -49,7 +49,7 @@ group "a counter agent"
         start = Monotonic.now()
         // A text that is no number traps the change.
         got = Agent.update(App.counter, fn n -> n + must String.to_int("none"))
-        assert got == Err(CallError.Crashed)
+        assert Err(CallError.Crashed(_)) = got
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The agent keeps the value it had before the change.
         assert count() == Ok(3)
