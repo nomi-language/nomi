@@ -116,8 +116,8 @@ test "a transaction rolls back when its body traps"
     fake = Fake.new()
 
     outcome =
-        concurrent
-            task = Task.spawn(fn ->
+        concurrent scope
+            task = Task.spawn(scope, fn ->
                 Conn.transaction(fake, fn tx ->
                     try insert(tx, "Ada")
                     // `!` on None traps.
@@ -489,8 +489,8 @@ test "a deferred close_quietly closes the connection when the body traps"
     fake = Fake.new()
 
     outcome =
-        concurrent
-            task = Task.spawn(fn -> add_then_trap(fake))
+        concurrent scope
+            task = Task.spawn(scope, fn -> add_then_trap(fake))
             Task.outcome(task)
         end
 

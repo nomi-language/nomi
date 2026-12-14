@@ -1819,7 +1819,7 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "io.inspect(%s(keep: True, (%d, \"x\")))\n", name("csw"), n)
 		fmt.Fprintf(&out, "io.inspect(%s((%d, %s), fallback: 9, keep: %s))\n", name("csw"), n, g.boolLitFrom(r), g.boolLitFrom(r))
 	case 0:
-		fmt.Fprintf(&out, "%s = concurrent\n%s = Task.spawn(body: fn -> %d)\nTask.await(task: %s)\nend\n", name("ct"), name("tk"), n, name("tk"))
+		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Task.spawn(body: fn -> %d, scope: %s)\nTask.await(task: %s)\nend\n", name("ct"), name("cs"), name("tk"), n, name("cs"), name("tk"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 1:
 		fmt.Fprintf(&out, "%s = Channel.buffered<Int>(1)\n", name("ch"))
@@ -1834,14 +1834,14 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "io.inspect(Context.value(value_type: Int, c: %s))\n", name("cx"))
 	case 3:
 		fmt.Fprintf(&out, "fn %s() -> Int\n%d\nend\n", name("cw"), n)
-		fmt.Fprintf(&out, "%s = concurrent\nTask.await(Task.spawn(%s))\nend\n", name("ct"), name("cw"))
+		fmt.Fprintf(&out, "%s = concurrent %s\nTask.await(Task.spawn(%s, %s))\nend\n", name("ct"), name("cs"), name("cs"), name("cw"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	default:
 		sources := []string{fmt.Sprintf("Vector[%d, 2]", n), fmt.Sprintf("Set[%d]", n), fmt.Sprintf("1..=%d", n+1),
 			fmt.Sprintf("[%d] |> Iter.map(fn x: Int -> x + 1)", n), fmt.Sprintf("[%d]", n)}
 		fmt.Fprintf(&out, "fn %s(x: Int) -> Int\nx * 2\nend\n", name("cd"))
-		fmt.Fprintf(&out, "%s = concurrent\nTask.await_all(Task.spawn_all(%s, %s, max_running: %d))\nend\n",
-			name("ct"), sources[r.Intn(len(sources))], name("cd"), n+1)
+		fmt.Fprintf(&out, "%s = concurrent %s\nTask.await_all(Task.spawn_all(%s, %s, %s, max_running: %d))\nend\n",
+			name("ct"), name("cs"), name("cs"), sources[r.Intn(len(sources))], name("cd"), n+1)
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	}
 	out.WriteString("end\n")

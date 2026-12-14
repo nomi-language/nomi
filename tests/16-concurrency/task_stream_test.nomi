@@ -145,8 +145,8 @@ group "Task.stream"
 
     test "a task that traps ends the walk with its fault"
         ended =
-            concurrent
-                walker = Task.spawn(fn ->
+            concurrent scope
+                walker = Task.spawn(scope, fn ->
                     [1, 2]
                     |> Task.stream(
                         fn n -> if n == 1 then trap_after(1) else after(5, n),

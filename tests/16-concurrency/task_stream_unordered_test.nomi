@@ -150,8 +150,8 @@ group "Task.stream with ordered: False"
         start = Monotonic.now()
 
         ended =
-            concurrent
-                walker = Task.spawn(fn ->
+            concurrent scope
+                walker = Task.spawn(scope, fn ->
                     [1, 2]
                     |> Task.stream(
                         fn n -> if n == 2 then trap_after(1) else after(5, n),

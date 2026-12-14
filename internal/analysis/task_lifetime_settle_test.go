@@ -57,7 +57,7 @@ func TestTaskLifetime_SettlingPositions_OK(t *testing.T) {
 		{"a pipe into a settling call", "_ = t |> Task.await()\n    _ = hs |> Task.await_all()"},
 		{"a pipe into a call with a settling argument", "Task.cancel(t)\n    hs |> Iter.each(Task.cancel)"},
 		{"a pipe chain", "Task.cancel(t)\n    hs |> Iter.filter(fn _ -> True) |> Iter.each(Task.cancel)"},
-		{"a nested concurrent block", "concurrent\n      _ = Task.await(t)\n      _ = Task.await_all(hs)\n    end"},
+		{"a nested concurrent block", "concurrent _inner\n      _ = Task.await(t)\n      _ = Task.await_all(hs)\n    end"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			errs := analyzeConcurrent(strings.ReplaceAll(settleFixture, "USE", tc.use))

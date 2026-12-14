@@ -55,8 +55,8 @@ test "a message brings its reply channel to a task"
     reply = Channel.buffered<Msg>(1)
 
     got =
-        concurrent
-            t = Task.spawn(fn ->
+        concurrent scope
+            t = Task.spawn(scope, fn ->
                 case Receiver.receive(inbox.receiver)
                     Some(.Ask(back)) -> Sender.send(back.sender, Msg.Stop)
                     _                -> Ok(Unit)

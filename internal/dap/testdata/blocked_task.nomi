@@ -7,8 +7,8 @@ fn main()
     io.print("waiting")
 
     line =
-        concurrent
-            t = Task.spawn(fn -> io.read_line())
+        concurrent scope
+            t = Task.spawn(scope, fn -> io.read_line())
             Task.await(t)
         end
 

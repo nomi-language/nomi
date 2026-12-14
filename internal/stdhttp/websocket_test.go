@@ -31,9 +31,9 @@ fn chat(request: Request) -> Response
 
     websocket.accept(request, options, fn ws ->
         _ = WebSocket.each(ws, fn message ->
-            concurrent
-                a = Task.spawn(fn -> WebSocket.send(ws, message))
-                b = Task.spawn(fn -> WebSocket.send(ws, message))
+            concurrent scope
+                a = Task.spawn(scope, fn -> WebSocket.send(ws, message))
+                b = Task.spawn(scope, fn -> WebSocket.send(ws, message))
                 _ = Task.await(a)
                 _ = Task.await(b)
             end

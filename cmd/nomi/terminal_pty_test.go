@@ -94,8 +94,8 @@ end
 
 fn main()
     outcome =
-        concurrent
-            task = Task.spawn(fn -> enter())
+        concurrent scope
+            task = Task.spawn(scope, fn -> enter())
             Task.outcome(task)
         end
 
@@ -125,11 +125,11 @@ end
 
 fn main()
     outcome =
-        concurrent
+        concurrent scope
             read: Channel<Unit> = Channel.unbuffered()
             never: Channel<Unit> = Channel.unbuffered()
 
-            task = Task.spawn(fn ->
+            task = Task.spawn(scope, fn ->
                 raw = must terminal.raw_mode()
                 defer RawMode.restore(raw)
                 io.write("raw\r\n")

@@ -95,7 +95,7 @@ end
 		{
 			"concurrent",
 			`fn f() -> Int
-    r = concurrent
+    r = concurrent scope
         1
     end
     r
@@ -103,7 +103,7 @@ end
 `,
 			`fn f() -> Int
     r =
-        concurrent
+        concurrent scope
             1
         end
 

@@ -64,9 +64,9 @@ pub fn boot() -> Result<App, String>
 
     Ok(App{
         context:        Context.root(),
-        counter:        Actor.start(workers, 0, handle),
-        unrestarted:    Actor.start(temporary, 0, handle),
-        once_restarted: Actor.start(restarts_once, 0, handle),
+        counter:        Actor.new(workers, 0, handle),
+        unrestarted:    Actor.new(temporary, 0, handle),
+        once_restarted: Actor.new(restarts_once, 0, handle),
     })
 end
 

@@ -15,8 +15,8 @@ end
 fn main()
   ch = Channel.unbuffered<Int>()
   got =
-    concurrent
-      t = Task.spawn(fn -> Receiver.receive(ch.receiver))
+    concurrent scope
+      t = Task.spawn(scope, fn -> Receiver.receive(ch.receiver))
       Task.await(t)
     end
   io.print("${got}")

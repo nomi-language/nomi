@@ -448,8 +448,8 @@ var toOps = []toOp{
 	{name: "Iter.reduce", body: "out = Iter.reduce([$E, $E], $E, fn _, x -> x)"},
 	{name: "channel", imports: strings.Fields(toChans), body: "ch = Channel.buffered<$T>(1)\nassert Ok(_) = Sender.send(ch.sender, $E)\nout = must Receiver.receive(ch.receiver)", core: true},
 	{name: "channel across tasks", imports: append(strings.Fields(toChans), "std::tasks.Task"),
-		body: "ch = Channel.buffered<$T>(1)\nout = concurrent\n    t = Task.spawn(fn -> Sender.send(ch.sender, $E))\n    got = must Receiver.receive(ch.receiver)\n    _ = Task.await(t)\n    got\nend"},
-	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    t = Task.spawn(fn -> $E)\n    Task.await(t)\nend", core: true},
+		body: "ch = Channel.buffered<$T>(1)\nout = concurrent scope\n    t = Task.spawn(scope, fn -> Sender.send(ch.sender, $E))\n    got = must Receiver.receive(ch.receiver)\n    _ = Task.await(t)\n    got\nend"},
+	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> $E)\n    Task.await(t)\nend", core: true},
 	// A value whose type holds $T converts where the same type holding
 	// Display is expected, through each covariant position, and a function
 	// taking Display where one taking $T is (spec §5 *Covariant
@@ -510,7 +510,7 @@ var toOps = []toOp{
 	{name: "lambda nested pattern", body: "f = fn ((a, _), _): (($T, Int), Int) -> a\nout = f((($E, 1), 2))"},
 	{name: "destructuring parameter before default pattern", decls: "fn pick_first$P((a, _): ($T, Int), n: Int = 1) -> $T\n    if n > 0 then a else a\nend", body: "out = pick_first(($E, 1))"},
 	{name: "Iter.loop nested pattern", body: "((out, _), _) = Iter.loop((($E, 1), 0), fn ((w, k), i) -> if i > 2 then break ((w, k), i) else ((w, k), i + 1))"},
-	{name: "concurrent tail", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    t = Task.spawn(fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
+	{name: "concurrent tail", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
 	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = must List.first(must List.first(ll))"},
 	{name: "list of option", body: "out = must (must List.first([Some($E), None]))"},
 	{name: "capture", body: "f: ($T) -> ($T, Int) = &(&1, 1)\n(out, _) = f($E)"},
@@ -550,7 +550,7 @@ var toOps = []toOp{
 	{name: "inspect in tuple", body: "assert Debug.inspect(($E, 1)) == \"($I, 1)\"\nout = $E", core: true},
 	{name: "inspect bound in tuple", body: "v: $T = $E\nassert Debug.inspect((v, 1)) == \"($I, 1)\"\nout = v"},
 	{name: "inspect in record", body: "assert Debug.inspect({a: $E}) == \"{a: $I}\"\nout = $E"},
-	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent\n    ts = Task.spawn_all([1], fn _ -> $E, 1)\n    must List.first(Task.await_all(ts))\nend"},
+	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    ts = Task.spawn_all(scope, [1], fn _ -> $E, 1)\n    must List.first(Task.await_all(ts))\nend"},
 }
 
 // toCell is one type under one operation.

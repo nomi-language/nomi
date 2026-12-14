@@ -85,7 +85,7 @@ var sweepConstructs = []sweepConstruct{
 	{"debug", sweepAll, "s = Debug.inspect($A)\n  assert String.length(s) > 0"},
 	{"io inspect", sweepAll, "io.inspect($A)\n  assert True"},
 	{"once", sweepAll, "assert shared == $A"},
-	{"concurrent", sweepAll, "v = concurrent\n    t = Task.spawn(fn -> $A)\n    Task.await(t)\n  end\n  assert v == $A"},
+	{"concurrent", sweepAll, "v = concurrent scope\n    t = Task.spawn(scope, fn -> $A)\n    Task.await(t)\n  end\n  assert v == $A"},
 	{"map value", sweepAll, "m = {\"k\" => $A}\n  assert Map.get(m, \"k\") == Some($A)"},
 	{"vector", sweepAll, "v = Vector[$A, $B]\n  assert Vector.get(v, 1) == Some($B)"},
 	{"struct holding", sweepAll, "h = Holder{item: $A}\n  assert h.item == $A"},

@@ -175,10 +175,10 @@ func TestSignals_TwoReceiversAndClosingThem(t *testing.T) {
 end
 
 fn main()
-    concurrent
+    concurrent _scope
         outer = must signals.receiver([Signal.Hangup])
 
-        concurrent
+        concurrent _inner_scope
             inner = must signals.receiver([Signal.Hangup])
             io.print("two")
             io.print("outer ${show(Receiver.receive(outer))}")
