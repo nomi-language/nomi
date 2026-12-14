@@ -48,8 +48,11 @@ import (
 //     was meant to protect, and shutdown would be racy on whether a
 //     just-spawned goroutine had reached a safe point. Bounding the wait
 //     after the cancel is what keeps the budget a ceiling: a CPU-bound task
-//     never reaches a safe point, so waiting for it could hang shutdown
-//     forever.
+//     never reaches a safe point, and a deferred call's wait does not answer
+//     the cancel (Unstoppable), so waiting for either could hang shutdown
+//     forever. The drain's end, the registry root's cancel, is every
+//     supervised task's final stop, so a cleanup still waiting then wakes
+//     and its task ends.
 //
 //  3. **Restart is a disposition and the schedule is a separate `Backoff`.**
 //     Whether to restart and how patiently are different questions; folding
@@ -109,8 +112,9 @@ const settleCheckInterval = 2 * time.Millisecond
 // unwindBudget is how long a drain waits, after canceling a supervisor's
 // remaining work, for that work to unwind: to reach a safe point and run its
 // deferred calls. A task asleep or waiting on a channel unwinds at once; the
-// budget bounds only a task that never reaches a safe point, which is
-// abandoned when it runs out.
+// budget bounds a task that never reaches a safe point and a deferred call
+// that waits, which is abandoned when it runs out, its wait ended by the
+// drain's end.
 const unwindBudget = time.Second
 
 // DefaultShutdownTimeout mirrors the declared default on `Supervisor.new` in
@@ -389,6 +393,10 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		values = context.WithoutCancel(fr.ctx)
 	}
 	taskCtx, taskCancel := context.WithCancel(values)
+	// The task's cleanup, shielded from the task's own stop, runs until
+	// the drain ends: the spawner's final stop, which values carries, is
+	// not the task's, since the task outlives the spawner.
+	taskCtx = withFinalStop(taskCtx, g.reg.root)
 	stopWithSupervisor := context.AfterFunc(g.ctx, taskCancel)
 	t := newTaskState[Unit](taskCancel)
 	// Recorded by the spawner, which runs, as a block's task is
