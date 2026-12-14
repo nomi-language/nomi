@@ -2452,20 +2452,19 @@ with a message enum:
 _ = Agent.update(App.hits, &(&1 + 1))
 ```
 
-### 58. Await in the block where you spawn
+### 58. Await in the function that spawns
 
-Settle each task in the `concurrent` block that starts it, so one place
-shows the whole life of every task (spec §16 *Static guarantees*). A helper
-that spawns into its caller's block and leaves the waiting to the caller
-splits that life across two functions:
+A function that starts tasks takes the caller's `scope` and awaits them
+before it returns, so one function shows the whole life of each task (spec
+§16 *Static guarantees*). One that returns a `Task` leaves the waiting to
+its caller and splits that life across two functions:
 
 ```nomi
-priced =
-    concurrent
-        validation = Task.spawn(fn -> validate(id))
-        pricing = Task.spawn(fn -> price(id))
-        Ok((try Task.await(validation), try Task.await(pricing)))
-    end
+fn priced(scope: Scope, id: Int) -> Result<(Valid, Price), Error>
+    validation = Task.spawn(scope, fn -> validate(id))
+    pricing = Task.spawn(scope, fn -> price(id))
+    Ok((try Task.await(validation), try Task.await(pricing)))
+end
 ```
 
 ### 59. Give every batch a `max_running`
@@ -2475,7 +2474,7 @@ tasks talk to, never with a `Task.spawn` per item, which runs them all at
 once (tour: [Running a batch](/concurrency/#running-a-batch)):
 
 ```nomi
-ids |> Task.spawn_all(fetch_user, max_running: 8) |> Task.await_all()
+Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
 ```
 
 ### 60. Use a channel for a stream of events or for `select`

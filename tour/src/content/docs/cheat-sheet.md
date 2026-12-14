@@ -526,17 +526,16 @@ entry_points = ["main"]
   the setup value with a pattern: `test "loads rows", db`. Each test runs
   clock, boot, setup and body afresh. `clock Clock.Virtual` makes waits
   instant.
-- Tasks start only in a `concurrent` block (on its own line, to `end`),
-  which waits for them: `Task.spawn(fn -> ...)` and `Task.await(task)`, from
-  `std::tasks`, and so do calls that spawn, like `Agent.new`. Await or
-  cancel each task; `Task.await_all_ok`, `Task.race` and `Task.within`
-  cancel the rest. `std::channels` splits a channel into a `Sender` and
-  `Receiver`. Only `boot` makes a `Supervisor`.
+- `concurrent scope` binds a block's `Scope`; the block waits for its
+  tasks: `Task.spawn(scope, fn -> ...)`. A function that spawns takes
+  `scope: Scope`, or `owner: Owner` (a scope, or a `Supervisor` from
+  `boot`) for `Agent.new`, `Actor.new` and `Owner.spawn`. Await or cancel
+  each spawned task; it and the scope stay in the block.
 
 ```nomi-run
 import
     std::io
-    std::tasks.Task
+    std::tasks.{Scope, Task}
 end
 
 struct App
@@ -565,15 +564,19 @@ group "greetings"
     end
 
     test "tasks"
-        total =
-            concurrent
-                a = Task.spawn(fn -> 20)
-                b = Task.spawn(fn -> 22)
-                Task.await(a) + Task.await(b)
+        n =
+            concurrent scope
+                sum(scope, 20, 22)
             end
 
-        assert total == 42
+        assert n == 42
     end
+end
+
+fn sum(scope: Scope, a: Int, b: Int) -> Int
+    x = Task.spawn(scope, fn -> a)
+    y = Task.spawn(scope, fn -> b)
+    Task.await(x) + Task.await(y)
 end
 ```
 <!-- expect

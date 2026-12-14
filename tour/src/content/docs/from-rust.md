@@ -51,7 +51,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `dec!(1.50)` from the `rust_decimal` crate | `1.50d`, a `Decimal` literal, in the language: `0.1d + 0.2d == 0.3d`. See [Exact arithmetic with `Decimal`](/scalars-and-strings/#exact-arithmetic-with-decimal). |
 | `todo!("parse")` | `todo "parse"` |
 | `xs.is_empty()`, `fn is_valid(&self) -> bool` | `Iter.empty?(xs)`, `fn valid?(form: Form) -> Bool`: a function that returns `Bool` must end in `?`, a `Bool` value may, and no other name may. |
-| `tokio::spawn` | `Task.spawn` inside a `concurrent` ... `end` block |
+| `tokio::spawn` | `Task.spawn(scope, f)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
 | `tokio::time::timeout(d, f)`, `tokio::select!` over futures | `Task.within(d, f)`, `Task.race([..])`: both cancel what did not finish |
 | `#[test] fn t()` | `test "name"` ... `end` |
 | `pub`, `pub(crate)`, private by default | `pub`, unmarked, `private`. Nomi's default is `pub(crate)`'s level: every file of the package sees an unmarked declaration, and `private` keeps one to its file |
