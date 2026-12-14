@@ -7,7 +7,7 @@ import (
 )
 
 // A block's normal end (ScopeFinish) lets a task ScopeServe started
-// finish, as std::actors' `Actor.new` relies on, and fails with the
+// finish, as std::tasks' `Owner.serve` for a Scope relies on, and fails with the
 // first task failure no code observed. A block that unwinds (ScopeExit
 // alone) does neither.
 
@@ -17,7 +17,7 @@ import (
 // the task writes before it settles.
 func reader(fr *Frame, ch Channel[int64], after func()) (*taskEnd, *int) {
 	got := new(int)
-	if !ScopeServe(fr, Site{}, ScopeOf(fr), ch.Sender, func(task *Frame) Unit {
+	if !ScopeServe(fr, Site{}, ScopeOf(fr), SenderCloser(ch.Sender), func(task *Frame) Unit {
 		for ReceiverReceive(task, Site{}, ch.Receiver).Tag == TagSome {
 			*got++
 		}
@@ -163,7 +163,7 @@ func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 	ScopeExit(block, Site{})
 	ch := ChannelBuffered[int64](1)
 	ran := false
-	if ScopeServe(main, Site{}, kept, ch.Sender, func(*Frame) Unit {
+	if ScopeServe(main, Site{}, kept, SenderCloser(ch.Sender), func(*Frame) Unit {
 		ran = true
 		return Unit{}
 	}) {

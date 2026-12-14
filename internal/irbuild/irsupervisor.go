@@ -46,7 +46,8 @@ func irSupervisorKind(k kind) bool {
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
 // (rt/network.go), or std/tasks's Scope, the rt.Scope a `concurrent` block
-// binds (rt/concurrent.go), or std/csv/host's Records and std/xml/host's Tokens,
+// binds (rt/concurrent.go), or std/channels's Closer, the rt.Closer a
+// Sender gives `Owner.serve` (rt/channel.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go).
@@ -74,16 +75,16 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
-		stdHostOriginKind("std/tasks", "Scope"),
+		stdHostOriginKind("std/tasks", "Scope"), stdHostOriginKind("std/channels", "Closer"),
 	}
 })
 
 // ownerSpawn lowers a spawn on a task owner, id the std function t calls
 // (intrinsicArm): `Task.spawn(scope, body)`, `Supervisor.spawn(sup, body)`,
 // std's internal `Supervisor.spawn_with_end(sup, body, ended)` and
-// `Scope.start_serving?(scope, inbox, body)`, which std::actors starts its
-// actors with. The owner, a Scope or a Supervisor,
-// comes first, start_serving?'s inbox, a Sender, next, and each operand
+// `Scope.start_serving?(scope, inbox, body)`, the two owners' halves of
+// `Owner.spawn` and `Owner.serve`. The owner, a Scope or a Supervisor,
+// comes first, start_serving?'s inbox, a Closer, next, and each operand
 // after them is a zero-parameter function (a lambda literal or any other
 // function value). Task.spawn's body answers any value, and the call a
 // `Task` of it; every other body answers Unit, start_serving? whether it
@@ -107,8 +108,8 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	}
 	bodies := args.kinds[1:]
 	if inbox {
-		if spec, _, isHost := genHostOf(bodies[0]); !isHost || spec != senderSpec {
-			panic("irbuild: Scope.start_serving?'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Sender")
+		if bodies[0] != stdHostOriginKind("std/channels", "Closer") {
+			panic("irbuild: Scope.start_serving?'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
 		}
 		bodies = bodies[1:]
 	}

@@ -64,10 +64,10 @@
 // reads the calling frame's block. A block counts a task in
 // (blockScope.enroll) only while its context has not ended, under the lock
 // its end's wait takes, so a Scope kept past its block starts nothing and
-// answers a task already Canceled. ScopeServe is how std::actors' `Actor.new`
-// starts an actor on a block: a task whose inbox the block's normal end
-// closes, and which the end waits for before it cancels the rest
-// (ScopeFinish).
+// answers a task already Canceled. ScopeServe is how std::tasks'
+// `Owner.serve` starts a server, such as an actor, on a block: a task whose
+// inbox, a Closer, the block's normal end closes, and which the end waits
+// for before it cancels the rest (ScopeFinish).
 //
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's
@@ -175,7 +175,7 @@
 //
 // What feeds a Nomi channel from outside the tasks, found in the code: a
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,
-// and a `close_on_drain` hook (SenderCloseOnDrain), which a shutdown
+// and a `close_on_drain` hook (SenderCloseOnDrain, CloserCloseOnDrain), which a shutdown
 // signal's drain runs. Each counts itself on its channel while it can send
 // or close (taskRegistry.feed). A block's request to close an inbox at
 // its end (ScopeServe) counts nothing: its block's own frame closes the

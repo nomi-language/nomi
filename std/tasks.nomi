@@ -17,7 +17,7 @@
 
 import
     bool.Bool.{self, False, True}
-    channels.{Channel, Receiver, Sender, TimedOut}
+    channels.{Channel, Closer, Receiver, Sender, TimedOut}
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -370,9 +370,9 @@ end
 pub host type Scope
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
     // asks the block's normal end to close `inbox` and wait for the task
-    // before it cancels the rest. Answers `False`, starting nothing, on a
-    // block that has ended. std's own, for std::actors' `Actor.new`.
-    host fn start_serving?<T>(scope: Scope, inbox: Sender<T>, body: () -> Unit) -> Bool
+    // before it cancels the rest: `Owner.serve` for a `Scope`. Answers
+    // `False`, starting nothing, on a block that has ended.
+    host fn start_serving?(scope: Scope, inbox: Closer, body: () -> Unit) -> Bool
 end
 
 /// What owns a task: a `concurrent` block's `Scope`, or a `Supervisor`.
@@ -394,11 +394,32 @@ pub interface Owner
     /// discarded with `_ =`; a task of a block that fails, and that no
     /// code awaits, fails the block at its end.
     fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
+    /// Starts `body` as a task of `owner` that serves a channel, whose
+    /// closing end is `inbox` (`Sender.closer`): the task reads the channel
+    /// until it closes. It is for code that builds an actor-like type, as
+    /// std::actors builds `Actor` and `Agent`. The owner closes `inbox`
+    /// when it begins to end, a block when its body finishes and a
+    /// supervisor when the program drains it, and the task handles what is
+    /// queued before it ends. `ended` runs once the task will not run
+    /// again: after its body returns, or a trap the owner does not restart
+    /// it after. A block also runs it when it cancels the task, and at once
+    /// when the block has ended and the task never starts.
+    fn serve(owner: self, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
 end
 
 impl Owner for Scope
     fn spawn(owner: Scope, body: () -> Unit) -> Task<Unit>
         Task.spawn(owner, body)
+    end
+
+    fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+        work =
+            fn ->
+                defer ended()
+                body()
+            end
+
+        if not Scope.start_serving?(owner, inbox, work) then ended()
     end
 end
 

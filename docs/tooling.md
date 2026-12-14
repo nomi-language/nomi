@@ -693,7 +693,7 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.call`, `Actor.new`, `Actor.start`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.start`, `Agent.update` |
+| `std::actors` | `Actor.call`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
@@ -728,9 +728,9 @@ calls](#bold-calls)).
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.new`, `Memory.put` |
-| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.spawn`, `Supervisor.spawn_all` |
+| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn`, `Supervisor.spawn_all` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Scope.spawn`, `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.within` |
+| `std::tasks` | `Scope.serve`, `Scope.spawn`, `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.within` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |

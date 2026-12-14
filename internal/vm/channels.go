@@ -104,6 +104,21 @@ func channelHost(name string) hostFn {
 				}
 				rt.SenderCloseOnDrain(s.s)
 				out = rt.Unit{}
+			case "Sender.closer":
+				s, ok := oneArg[*senderValue](args)
+				if !ok {
+					bad = fmt.Errorf("vm: %s: expected one Sender", name)
+					return
+				}
+				out = rt.SenderCloser(s.s)
+			case "Closer.close_on_drain":
+				c, ok := oneArg[rt.Closer](args)
+				if !ok {
+					bad = fmt.Errorf("vm: %s: expected one Closer", name)
+					return
+				}
+				rt.CloserCloseOnDrain(c)
+				out = rt.Unit{}
 			case "Receiver.receive":
 				r, ok := oneArg[*receiverValue](args)
 				if !ok {

@@ -9811,7 +9811,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 
 // solveCalledTypeVar makes a callee whose type is still an open inference
 // variable a function: a callback's parameter typed by a callee type
-// parameter nothing has solved yet (`M` in `Actor.start(w, 0, fn s, f ->
+// parameter nothing has solved yet (`M` in `Actor.new(w, 0, fn s, f ->
 // f(s))`) is called, so the variable is a function of one fresh variable per
 // argument, which the arguments solve, returning a fresh variable, which the
 // call's context solves. A pipe stage's (piped) piped value is its first

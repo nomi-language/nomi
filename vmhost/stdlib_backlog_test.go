@@ -175,8 +175,7 @@ end
 
 test "Task.spawn_all over a List"
   results = concurrent scope
-    [1, 2, 3]
-    |> then &Task.spawn_all(scope, &1, fn n: Int -> n * 2, max_running: 2)
+    Task.spawn_all(scope, [1, 2, 3], fn n: Int -> n * 2, max_running: 2)
     |> Task.await_all()
   end
   assert results == [2, 4, 6]

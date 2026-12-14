@@ -113,14 +113,13 @@ end
 
 fn main()
   results = concurrent scope
-    [3, 2, 1]
-    |> Iter.filter(active?)
-    |> then &Task.spawn_all(scope, &1, fetch_user, max_running: 8)
+    ids = [3, 2, 1] |> Iter.filter(active?)
+    Task.spawn_all(scope, ids, fetch_user, max_running: 8)
     |> Task.await_all()
   end
   dbg results
 end
-`, "dbg line 20: results = [\"user-3\", \"user-1\"]\n"},
+`, "dbg line 19: results = [\"user-3\", \"user-1\"]\n"},
 		{"concurrency.md:L650", `import
   std::tasks.Task
   std::duration.Duration
@@ -228,15 +227,14 @@ end
 fn main()
   offset = 100
   results = concurrent scope
-    [1, 2, 3, 4]
-    |> Iter.map(fn n -> n * 10)
-    |> then &Task.spawn_all(scope, &1, fn n -> n + offset, max_running: 2)
+    tens = [1, 2, 3, 4] |> Iter.map(fn n -> n * 10)
+    Task.spawn_all(scope, tens, fn n -> n + offset, max_running: 2)
     |> Task.await_all()
   end
   dbg results
   Unit
 end
-`, "dbg line 11: results = [110, 120, 130, 140]\n"},
+`, "dbg line 10: results = [110, 120, 130, 140]\n"},
 		{"an unbuffered channel, a send after close and a drained receive", `import
   std::channels.{Channel, ChannelClosed, Receiver, Sender}
   std::io

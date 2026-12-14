@@ -1003,7 +1003,7 @@ func (g *gen) siblingSiteKinds(site *implMemberSite) (params []kind, result kind
 // in written order (irQualLowerArgs), at the parameter slots a direct call
 // gives them (callPlan): positionally, except that a trailing callback
 // goes to the last slot past defaulted parameters, as in
-// `Actor.start(workers, 0, fn s, m -> s)` skipping `inbox`. A slot no
+// `Actor.new(workers, 0, fn s, m -> s)` skipping `inbox`. A slot no
 // operand fills is ir.NoTemp, for fillCallDefaults. ok is false when an
 // operand's kind is not its slot's.
 func (g *gen) slottedOperands(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (temps []ir.Temp, mobile []bool, ok bool) {

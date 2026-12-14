@@ -231,7 +231,7 @@ func taskSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 }
 
 // scopeStartServingHost is std's internal `Scope.start_serving?(scope,
-// inbox, body)`, under std::actors' `Actor.new`: body runs as a task of
+// inbox, body)`, under `Owner.serve` for a Scope: body runs as a task of
 // the block the scope names, and the block's normal end closes inbox and
 // waits for it (rt.ScopeServe). It answers False, starting nothing, on a
 // block that has ended.
@@ -243,9 +243,9 @@ func scopeStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if !ok {
 		return nil, fmt.Errorf("vm: Scope.start_serving?: the first operand is %T, not a Scope", args[0])
 	}
-	inbox, ok := args[1].(*senderValue)
+	inbox, ok := args[1].(rt.Closer)
 	if !ok {
-		return nil, fmt.Errorf("vm: Scope.start_serving?: the second operand is %T, not a Sender", args[1])
+		return nil, fmt.Errorf("vm: Scope.start_serving?: the second operand is %T, not a Closer", args[1])
 	}
 	f, err := nullary("Scope.start_serving?", args[2:])
 	if err != nil {
@@ -253,7 +253,7 @@ func scopeStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	}
 	var started bool
 	if err := rtFault(func() {
-		started = rt.ScopeServe(m.hostFrame, siteOf(nil, pos), sc, inbox.s, func(fr *rt.Frame) rt.Unit {
+		started = rt.ScopeServe(m.hostFrame, siteOf(nil, pos), sc, inbox, func(fr *rt.Frame) rt.Unit {
 			m.runTask(f, fr, pos)
 			return rt.Unit{}
 		})

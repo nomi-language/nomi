@@ -73,7 +73,7 @@ import
     secret.Secret
     strings.String
     supervisors.Supervisor
-    tasks.Task
+    tasks.{Scope, Task}
     tls
     unit.Unit
     url.{self, Query, Url}
@@ -5531,14 +5531,14 @@ end
 /// supervisor, whose `max_running` bounds the requests in flight.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit
     concurrent scope
-        _ = Task.await_all(take_requests(fn body -> Task.spawn(scope, body), listener, handler, []))
+        _ = Task.await_all(take_requests(scope, listener, handler, []))
     end
 end
 
-// Starts a task with spawn for each request listener takes, until it
+// Starts a task of scope's block for each request listener takes, until it
 // shuts down, and answers their handles, for serve_here to await.
 fn take_requests(
-    spawn:    (() -> Unit) -> Task<Unit>,
+    scope:    Scope,
     listener: Listener,
     handler:  Handler,
     taken:    List<Task<Unit>>,
@@ -5546,10 +5546,10 @@ fn take_requests(
     case http_host.next(listener.handle)
         Some(incoming) ->
             take_requests(
-                spawn,
+                scope,
                 listener,
                 handler,
-                [spawn(fn -> answer(listener, incoming, handler)), ..taken],
+                [Task.spawn(scope, fn -> answer(listener, incoming, handler)), ..taken],
             )
 
         None ->

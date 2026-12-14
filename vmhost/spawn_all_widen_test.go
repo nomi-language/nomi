@@ -23,12 +23,12 @@ end
 fn main()
     counts =
         concurrent scope
-            [[1], [2, 3]] |> then &Task.spawn_all(scope, &1, count, max_running: 2) |> Task.await_all()
+            Task.spawn_all(scope, [[1], [2, 3]], count, max_running: 2) |> Task.await_all()
         end
     io.inspect(counts)
     shown =
         concurrent scope
-            [4, 5] |> then &Task.spawn_all(scope, &1, show, max_running: 1) |> Task.await_all()
+            Task.spawn_all(scope, [4, 5], show, max_running: 1) |> Task.await_all()
         end
     io.inspect(shown)
 end

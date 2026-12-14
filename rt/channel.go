@@ -133,6 +133,19 @@ type Sender[T any] struct {
 	c *channel
 }
 
+// Closer is Nomi's `std/channels.Closer`: a channel's closing end with its
+// element type left out, so code that only closes a channel, an owner
+// ending an inbox it serves, needs no type parameter for it. One is made
+// from a Sender (SenderCloser) and closes the same channel.
+type Closer struct {
+	c *channel
+}
+
+// SenderCloser is `Sender.closer(sender)`: the Closer of s's channel.
+func SenderCloser[T any](s Sender[T]) Closer {
+	return Closer{c: s.c}
+}
+
 // Receiver is Nomi's `std/channels.Receiver<T>`: the reading half. Receiving is
 // all it does — it cannot write and it cannot close, which is the type system
 // carrying std's rule rather than a comment asking for it.
@@ -423,7 +436,17 @@ func (c *channel) shutLocked() {
 // channel is fed: a shutdown signal may close it, so a wait on it is not a
 // deadlock.
 func SenderCloseOnDrain[T any](s Sender[T]) Unit {
-	c := s.c
+	return closeOnDrain(s.c)
+}
+
+// CloserCloseOnDrain is std's internal `Closer.close_on_drain(closer)`:
+// SenderCloseOnDrain on the Closer's channel.
+func CloserCloseOnDrain(cl Closer) Unit {
+	return closeOnDrain(cl.c)
+}
+
+// closeOnDrain is SenderCloseOnDrain on the channel c.
+func closeOnDrain(c *channel) Unit {
 	c.mu.Lock()
 	if c.closed || c.drainHook {
 		c.mu.Unlock()

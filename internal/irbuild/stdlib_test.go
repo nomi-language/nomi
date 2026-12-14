@@ -128,6 +128,10 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"supervisors.Supervisor.spawn":          "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
 		"supervisors.Supervisor.spawn_with_end": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
 		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.spawn's does",
+		// A channel function the builder lowers by name (channelFuncs), as it
+		// lowers every Sender's; Closer is the one owner there whose
+		// function has no type parameter.
+		"channels.Closer.close_on_drain": "a VM intrinsic lowered by name (channelFuncs), as Sender.close_on_drain is",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as

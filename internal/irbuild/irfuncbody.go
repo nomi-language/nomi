@@ -936,10 +936,11 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
+	{analysis.StdType{Module: "std/channels", Name: "Closer"}, armChannel, nil},
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
 	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"spawn", "spawn_with_end", "spawn_all"}},
-	// What std::actors' `Actor.new` starts a block's actor with.
+	// `Owner.serve` for a block's Scope.
 	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},

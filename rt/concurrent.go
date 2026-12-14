@@ -520,7 +520,7 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 }
 
 // ScopeServe is std's internal `Scope.start_serving?(scope, inbox, body)`,
-// under std::actors' `Actor.new`: body runs as a task
+// under std::tasks' `Owner.serve` for a Scope: body runs as a task
 // of the block sc names, as ScopeSpawn runs one, and the block's normal end
 // first closes inbox and waits for the task (ScopeFinish), so a task that
 // reads inbox until it closes handles what is queued and ends. The request
@@ -531,7 +531,7 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 // No feed is counted on inbox, as SenderCloseOnDrain counts one: the close
 // comes from the block's own frame, a task of the program, so a program
 // whose every task waits, that frame among them, is deadlocked.
-func ScopeServe[T any](fr *Frame, site Site, sc Scope, inbox Sender[T], body func(*Frame) Unit) bool {
+func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) Unit) bool {
 	if !sc.s.enroll() {
 		return false
 	}

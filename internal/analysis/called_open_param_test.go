@@ -11,7 +11,7 @@ import (
 // A callback's parameter typed by a callee type parameter nothing has solved
 // yet, and then called, is a function: the call solves the parameter's
 // type to a function of its arguments' types, returning what the call's
-// context needs. `Actor.start(workers, 0, fn s, f -> f(s))` makes M
+// context needs. `Actor.new(workers, 0, fn s, f -> f(s))` makes M
 // `(Int) -> Int`; the call used to be typed Unit, and the handler was
 // refused as `(Int, _) -> Unit`.
 
@@ -22,7 +22,7 @@ end
 
 fn main()
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    counter = Actor.start(workers, 0, fn s, f -> f(s))
+    counter = Actor.new(workers, 0, fn s, f -> f(s))
     _ = Actor.cast(counter, fn n -> n + 1)
 end
 `

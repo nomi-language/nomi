@@ -50,7 +50,7 @@ end
 
 pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
-    counter: Actor<(Int) -> Int> = Actor.start(workers, 0, fn s, f -> f(s))
+    counter: Actor<(Int) -> Int> = Actor.new(workers, 0, fn s, f -> f(s))
     _ = Actor.cast(counter, fn n -> n + 1)
     Ok(App{context: Context.root(), workers:, counter:})
 end
@@ -66,7 +66,7 @@ end
 `, "Some(3)\n"},
 		{"actor started in main", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    local: Actor<(Int) -> Int> = Actor.start(App.workers, 10, fn s, f -> f(s))
+    local: Actor<(Int) -> Int> = Actor.new(App.workers, 10, fn s, f -> f(s))
     _ = Actor.cast(local, fn n -> n * 3)
     io.print("${read(local)}")
 end
@@ -149,7 +149,7 @@ func TestIRFuncTypeArg_ACalledParameterSolvesTheType(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"an actor started without an annotation", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    local = Actor.start(App.workers, 10, fn s, f -> f(s))
+    local = Actor.new(App.workers, 10, fn s, f -> f(s))
     _ = Actor.cast(local, fn n -> n * 3)
     io.print("${read(local)}")
 end
