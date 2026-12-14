@@ -12,6 +12,7 @@ import
     std::jobs.{self, Failure, Job, Queue, Rate, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Row, Sql}
+    std::supervisors.Supervisor
     std::uuid.Uuid
     pgjobs
     postgres
@@ -46,6 +47,7 @@ derive FromJson for BatchArgs
 
 pub struct App
     context: Context
+    workers: Supervisor
     db:      Conn
     queue:   Queue
     worker:  Worker
@@ -54,13 +56,15 @@ end
 
 pub fn boot() -> Result<App, String>
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
-    db = postgres.pool(url)
+    workers = Supervisor.new(max_running: 16)
+    db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")
     queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
         context: Context.root(),
+        workers:,
         db:,
         queue:,
         worker: Worker.new(

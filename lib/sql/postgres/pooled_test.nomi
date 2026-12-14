@@ -14,154 +14,178 @@ fn n_of(db: Conn, statement: sql.Statement) -> Result<Int, sql.Error>
 end
 
 test "a pool runs a statement beside an open transaction on another connection"
-    db = postgres.pool(try postgres.scratch())
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-    seen: Channel<(Result<Int, sql.Error>, Result<Int, sql.Error>)> = Channel.buffered(1)
-    handles: Channel<Conn> = Channel.buffered(1)
+    concurrent scope
+        db = postgres.pool(scope, must postgres.scratch())
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+        seen: Channel<(Result<Int, sql.Error>, Result<Int, sql.Error>)> = Channel.buffered(1)
+        handles: Channel<Conn> = Channel.buffered(1)
 
-    rolled_back: Result<Unit, sql.Error> = Conn.transaction(db, fn tx ->
-        _ = Sender.send(handles.sender, tx)
-        _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+        rolled_back: Result<Unit, sql.Error> = Conn.transaction(db, fn tx ->
+            _ = Sender.send(handles.sender, tx)
+            _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
 
-        beside =
-            concurrent scope
-                read = Task.spawn(scope, fn -> n_of(db, Sql"SELECT count(*) AS n FROM t"))
-                wrote = Task.spawn(scope, fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
-                (Task.await(read), Task.await(wrote))
-            end
+            beside =
+                concurrent scope
+                    read = Task.spawn(scope, fn -> n_of(db, Sql"SELECT count(*) AS n FROM t"))
+                    wrote = Task.spawn(scope, fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+                    (Task.await(read), Task.await(wrote))
+                end
 
-        _ = Sender.send(seen.sender, beside)
-        Err(sql.Error.Timeout)
-    end)
+            _ = Sender.send(seen.sender, beside)
+            Err(sql.Error.Timeout)
+        end)
 
-    assert rolled_back == Err(sql.Error.Timeout)
-    assert Some(beside) = Receiver.receive(seen.receiver)
-    assert beside == (Ok(0), Ok(1)) or beside == (Ok(1), Ok(1))
-    assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 2") == Ok(1)
-    assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 1") == Ok(0)
-    assert Some(tx) = Receiver.receive(handles.receiver)
-    assert Conn.exec(tx, Sql"SELECT 1") == Err(sql.Error.Finished)
+        assert rolled_back == Err(sql.Error.Timeout)
+        assert Some(beside) = Receiver.receive(seen.receiver)
+        assert beside == (Ok(0), Ok(1)) or beside == (Ok(1), Ok(1))
+        assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 2") == Ok(1)
+        assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 1") == Ok(0)
+        assert Some(tx) = Receiver.receive(handles.receiver)
+        assert Conn.exec(tx, Sql"SELECT 1") == Err(sql.Error.Finished)
+
+        Ok(Unit)
+    end
 end
 
 test "on one connection a statement beside an open transaction waits for it to end"
-    db = try postgres.connect(try postgres.scratch())
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-    began: Channel<Unit> = Channel.buffered(1)
+    concurrent scope
+        db = must postgres.connect(scope, must postgres.scratch())
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+        began: Channel<Unit> = Channel.buffered(1)
 
-    (early, after) =
-        concurrent scope
-            wrote = Task.spawn(scope, fn ->
-                _ = Receiver.receive(began.receiver)
-                Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
-            end)
+        (early, after) =
+            concurrent scope
+                wrote = Task.spawn(scope, fn ->
+                    _ = Receiver.receive(began.receiver)
+                    Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
+                end)
 
-            early = Conn.transaction(db, fn tx ->
-                _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-                _ = Sender.send(began.sender, Unit)
+                early = Conn.transaction(db, fn tx ->
+                    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+                    _ = Sender.send(began.sender, Unit)
 
-                // The write cannot run while the transaction holds the
-                // connection.
-                counted = Channel.select(
-                    [
-                        Arm.after(Duration.milliseconds(200), fn ->
-                            n_of(tx, Sql"SELECT count(*) AS n FROM t")
-                        end),
-                    ]
-                )
+                    // The write cannot run while the transaction holds the
+                    // connection.
+                    counted = Channel.select(
+                        [
+                            Arm.after(Duration.milliseconds(200), fn ->
+                                n_of(tx, Sql"SELECT count(*) AS n FROM t")
+                            end),
+                        ]
+                    )
 
-                Ok(counted)
-            end)
+                    Ok(counted)
+                end)
 
-            (early, Task.await(wrote))
-        end
+                (early, Task.await(wrote))
+            end
 
-    assert early == Ok(Ok(1))
-    assert after == Ok(1)
-    assert n_of(db, Sql"SELECT count(*) AS n FROM t") == Ok(2)
+        assert early == Ok(Ok(1))
+        assert after == Ok(1)
+        assert n_of(db, Sql"SELECT count(*) AS n FROM t") == Ok(2)
+
+        Ok(Unit)
+    end
 end
 
 test "a statement sent through an outer level while a savepoint is open is refused"
-    db = try postgres.connect(try postgres.scratch())
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = must postgres.connect(scope, must postgres.scratch())
+        defer sql.close_quietly(db)
 
-    answer = Conn.transaction(db, fn tx ->
-        (refused, savepoint) = try Conn.transaction(tx, fn savepoint ->
-            Ok((Conn.exec(tx, Sql"SELECT 1"), savepoint))
+        answer = Conn.transaction(db, fn tx ->
+            (refused, savepoint) = try Conn.transaction(tx, fn savepoint ->
+                Ok((Conn.exec(tx, Sql"SELECT 1"), savepoint))
+            end)
+
+            Ok((refused, Conn.exec(tx, Sql"SELECT ${1}"), Conn.exec(savepoint, Sql"SELECT 1")))
         end)
 
-        Ok((refused, Conn.exec(tx, Sql"SELECT ${1}"), Conn.exec(savepoint, Sql"SELECT 1")))
-    end)
+        assert Ok((refused, after, finished)) = answer
 
-    assert Ok((refused, after, finished)) = answer
+        assert refused == Err(
+            sql.Error.Database{
+                code:    "25001",
+                message: "a savepoint is open inside this transaction; run the statement on the Conn the savepoint's body was handed",
+            }
+        )
 
-    assert refused == Err(
-        sql.Error.Database{
-            code:    "25001",
-            message: "a savepoint is open inside this transaction; run the statement on the Conn the savepoint's body was handed",
-        }
-    )
+        assert after == Ok(1)
+        assert finished == Err(sql.Error.Finished)
 
-    assert after == Ok(1)
-    assert finished == Err(sql.Error.Finished)
+        Ok(Unit)
+    end
 end
 
 test "a pool whose URL does not parse fails its first statement"
-    db = postgres.pool("postgres://h/db?sslmode=sometimes")
-    defer sql.close_quietly(db)
+    concurrent scope
+        db = postgres.pool(scope, "postgres://h/db?sslmode=sometimes")
+        defer sql.close_quietly(db)
 
-    assert Conn.ping(db) == Err(
-        sql.Error.Connection{
-            message: "sslmode `sometimes` is not one of disable, allow, prefer, require, verify-ca, verify-full",
-        }
-    )
+        assert Conn.ping(db) == Err(
+            sql.Error.Connection{
+                message: "sslmode `sometimes` is not one of disable, allow, prefer, require, verify-ca, verify-full",
+            }
+        )
+
+        Ok(Unit)
+    end
 end
 
 test "a pool opens no more connections than it may, and a statement waits for one"
-    url = try postgres.scratch()
-    db = postgres.pool(url + "&pool_max_conns=2")
-    defer sql.close_quietly(db)
-    watcher = try postgres.connect(url)
-    defer sql.close_quietly(watcher)
+    concurrent scope
+        url = must postgres.scratch()
+        db = postgres.pool(scope, url + "&pool_max_conns=2")
+        defer sql.close_quietly(db)
+        watcher = must postgres.connect(scope, url)
+        defer sql.close_quietly(watcher)
 
-    counted =
-        concurrent scope
-            sleepers = Task.spawn_all(
-                scope,
-                1..=4,
-                fn _ -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"),
-                max_running: 4,
-            )
+        counted =
+            concurrent scope
+                sleepers = Task.spawn_all(
+                    scope,
+                    1..=4,
+                    fn _ -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"),
+                    max_running: 4,
+                )
 
-            _ = Channel.select([Arm.after(Duration.milliseconds(150), fn -> Unit)])
+                _ = Channel.select([Arm.after(Duration.milliseconds(150), fn -> Unit)])
 
-            busy = n_of(
-                watcher,
-                Sql"SELECT count(*) AS n FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%' AND state = 'active'",
-            )
+                busy = n_of(
+                    watcher,
+                    Sql"SELECT count(*) AS n FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%' AND state = 'active'",
+                )
 
-            _ = Task.await_all(sleepers)
-            busy
-        end
+                _ = Task.await_all(sleepers)
+                busy
+            end
 
-    assert counted == Ok(2)
+        assert counted == Ok(2)
+
+        Ok(Unit)
+    end
 end
 
 test "closing a connection rolls back its open transaction"
-    url = try postgres.scratch()
-    db = try postgres.connect(url)
-    defer sql.close_quietly(db)
-    _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
+    concurrent scope
+        url = must postgres.scratch()
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
 
-    answer = Conn.transaction(db, fn tx ->
-        _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-        try Conn.close(db)
-        Conn.exec(tx, Sql"INSERT INTO t VALUES (2)")
-    end)
+        answer = Conn.transaction(db, fn tx ->
+            _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+            try Conn.close(db)
+            Conn.exec(tx, Sql"INSERT INTO t VALUES (2)")
+        end)
 
-    assert answer == Err(sql.Error.Closed)
-    again = try postgres.connect(url)
-    defer sql.close_quietly(again)
-    assert n_of(again, Sql"SELECT count(*) AS n FROM t") == Ok(0)
+        assert answer == Err(sql.Error.Closed)
+        again = must postgres.connect(scope, url)
+        defer sql.close_quietly(again)
+        assert n_of(again, Sql"SELECT count(*) AS n FROM t") == Ok(0)
+
+        Ok(Unit)
+    end
 end

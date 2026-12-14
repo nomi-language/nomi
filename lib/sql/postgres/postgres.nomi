@@ -1,8 +1,11 @@
 //# Postgres for `std::sql`, written in Nomi over std::net and std::tls:
-//# `postgres.pool(url)` returns a `Conn` over a pool of connections, and
-//# `postgres.connect(url)` one over a single connection. `postgres.scratch()`
-//# makes a fresh empty database on a throwaway server, for tests, and
-//# `postgres.listen(url, channel)` hears `NOTIFY`.
+//# `postgres.pool(owner, url)` returns a `Conn` over a pool of
+//# connections, and `postgres.connect(owner, url)` one over a single
+//# connection, each connection an agent under `owner`: a `concurrent`
+//# block's scope, where it ends with the block, or a supervisor, which an
+//# app's `boot` makes. `postgres.scratch()` makes a fresh empty database
+//# on a throwaway server, for tests, and `postgres.listen(owner, url,
+//# channel)` hears `NOTIFY`.
 //#
 //# Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL.
 //# Each `Value` is sent as the type the server inferred for its parameter,
@@ -19,14 +22,14 @@
 //# until it ends; a transaction inside one is a savepoint. A constraint
 //# error names the constraint as Postgres does, and a not-null violation as
 //# Postgres 18 names it (`users_email_not_null`). How the protocol is
-//# spoken is in `wire.nomi`, `session.nomi` and `pool.nomi`.
+//# spoken is in `wire.nomi`, `session.nomi` and `pooled.nomi`.
 
 import
+    std::actors.{Agent, CallError}
     std::channels.{Arm, Channel, Receiver, Sender}
     std::duration.Duration
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::tasks.Owner
-    postgres::cell.Cell
     postgres::config
     postgres::pooled.{self, Db, Level}
     postgres::scratch as scratch_server
@@ -43,29 +46,32 @@ pub opaque struct PgConn
 end
 
 /// A pool of connections to the database at `url`
-/// (`postgres://user:password@host:5432/name`, or `host=... dbname=...`).
-/// It connects lazily: an unreachable server, or a `url` that does not
-/// parse, is `Err(.Connection)` from the first statement, so a program that
-/// must fail early calls `Conn.ping` on it. Statements run on any
-/// connection of the pool, and a transaction on one it holds until it
-/// ends.
-pub fn pool(url: String) -> Conn
-    PgConn{db: pooled.pool(config.parse(url)), level: None}
+/// (`postgres://user:password@host:5432/name`, or `host=... dbname=...`),
+/// under `owner`. Under a `concurrent` block's scope the pool ends with
+/// the block, so close it there, with `defer sql.close_quietly(db)` on the
+/// next line; under an app's supervisor it lives until the app drains,
+/// kept in an app field. It connects lazily: an unreachable server, or a
+/// `url` that does not parse, is `Err(.Connection)` from the first
+/// statement, so a program that must fail early calls `Conn.ping` on it.
+/// Statements run on any connection of the pool, and a transaction on one
+/// it holds until it ends.
+pub fn pool(owner: Owner, url: String) -> Conn
+    PgConn{db: pooled.pool(owner, config.parse(url)), level: None}
 end
 
-/// One connection to the database at `url`, opened now: an unreachable
-/// server is `Err(.Connection)`. A transaction has the whole connection
-/// to itself until it ends, so a statement another task sends through the
-/// connection meanwhile waits for it; inside the transaction, use the
-/// `Conn` its body was handed. What a temporary table needs, since it
-/// lives on one connection.
-pub fn connect(url: String) -> Result<Conn, sql.Error>
+/// One connection to the database at `url` under `owner`, as for `pool`,
+/// opened now: an unreachable server is `Err(.Connection)`. A transaction
+/// has the whole connection to itself until it ends, so a statement
+/// another task sends through the connection meanwhile waits for it;
+/// inside the transaction, use the `Conn` its body was handed. What a
+/// temporary table needs, since it lives on one connection.
+pub fn connect(owner: Owner, url: String) -> Result<Conn, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
-    Ok(PgConn{db: try pooled.single(parsed), level: None})
+    Ok(PgConn{db: try pooled.single(owner, parsed), level: None})
 end
 
 /// The URL of a fresh empty database on a throwaway server, for tests:
-/// `postgres.connect(postgres.scratch()?)`. The first call in a process
+/// `postgres.connect(scope, postgres.scratch()?)`. The first call in a process
 /// starts the server, with the `initdb` and `postgres` on `PATH`, in a
 /// temporary directory and on a free local port; it stops and its directory
 /// is removed when the process ends. Each call makes another database on
@@ -84,23 +90,25 @@ pub opaque struct Listener
     /// and the listener still works. After `close` it is `Err(.Closed)`.
     pub fn wait(listener: Listener) -> Result<Notification, sql.Error>
         h = listener.handle
-        if Cell.read(h.state).closing then return Err(sql.Error.Closed)
-        Cell.update(h.turn, fn _ -> (Unit, heard(h)))
+        if closing?(h) then return Err(sql.Error.Closed)
+
+        case Agent.get_and_update(h.turn, fn _ -> (heard(h), Unit))
+            Ok(answer)                   -> answer
+            Err(CallError.Stopped)       -> Err(sql.Error.Closed)
+            Err(CallError.Crashed(trap)) -> wire.retrapped(trap)
+        end
     end
 
     /// Closes the listener's connection. A `wait` running on another task
     /// ends with `Err(.Closed)`. Closing it again does nothing.
     pub fn close(listener: Listener) -> Result<Unit, sql.Error>
         h = listener.handle
-        first = Cell.update(h.state, fn state -> ({..state, closing: True}, not state.closing))
+        _ = Agent.update(h.state, fn state -> {..state, closing: True})
 
         // Once the running wait, if any, has seen the listener closing.
-        Cell.update(h.turn, fn _ ->
-            if first then wire.close(h.link)
-
-            (Unit, Unit)
-        end)
-
+        _ = Agent.update(h.turn, fn _ -> wire.close(h.link))
+        Agent.stop(h.state)
+        Agent.stop(h.turn)
         Ok(Unit)
     end
 
@@ -155,12 +163,13 @@ pub opaque struct Listener
     end
 end
 
-// The listener's link, the turn a `wait` holds while it reads, and what
-// `close` and the tests read.
+// The listener's link, the agent a `wait` reads in, one at a time, and
+// the agent holding what `close` and the tests read. Both run under the
+// listener's owner, and `close` stops them.
 struct ListenHandle
     link:  Link
-    turn:  Cell<Unit>
-    state: Cell<ListenState>
+    turn:  Agent<Unit>
+    state: Agent<ListenState>
 end
 
 struct ListenState
@@ -179,12 +188,12 @@ end
 derive Equatable for Notification
 
 /// A `Listener` on `channel` of the database at `url`, over a connection
-/// of its own, opened now: an unreachable server is `Err(.Connection)`. A
-/// notification sent on the channel from then on waits for the listener's
-/// next `wait`, in the order they were sent.
-pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
+/// of its own under `owner`, opened now: an unreachable server is
+/// `Err(.Connection)`. A notification sent on the channel from then on
+/// waits for the listener's next `wait`, in the order they were sent.
+pub fn listen(owner: Owner, url: String, channel: String) -> Result<Listener, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
-    link = try wire.open(parsed)
+    link = try wire.open(owner, parsed)
 
     case session.simple(link, "LISTEN ${identifier(channel)}")
         Ok(_) ->
@@ -192,8 +201,11 @@ pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
                 Listener{
                     handle: ListenHandle{
                         link:,
-                        turn:  Cell.new(Unit),
-                        state: Cell.new(ListenState{closing: False, waiting: False, received: 0}),
+                        turn: Agent.new(owner, Unit),
+                        state: Agent.new(
+                            owner,
+                            ListenState{closing: False, waiting: False, received: 0},
+                        ),
                     },
                 }
             )
@@ -204,21 +216,29 @@ pub fn listen(url: String, channel: String) -> Result<Listener, sql.Error>
     end
 end
 
+// Rolls the level `at` back when `transaction` leaves it, by a return, an
+// `Err`, a trap or a stop. After a commit the rollback does nothing, and a
+// `defer` cannot return anything, so its result is dropped.
+fn abandon(db: Db, at: Level)
+    _ = pooled.rollback(db, at)
+end
+
 // `name` quoted as an SQL identifier.
 fn identifier(name: String) -> String
     "\"${String.replace(name, "\"", "\"\"")}\""
 end
 
-// One wait, holding the listener's turn: the next notification its link
-// hears, or `Closed` once the listener is closing.
+// One wait, in the listener's turn agent: the next notification its link
+// hears, or `Closed` once the listener is closing. A caller that stops
+// waiting stops it, and the bytes its reads took stay in the link.
 fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
-    if Cell.read(h.state).closing then return Err(sql.Error.Closed)
+    if closing?(h) then return Err(sql.Error.Closed)
     mark_waiting(h, True)
     defer mark_waiting(h, False)
 
-    case try wire.hear(h.link, fn -> Cell.read(h.state).closing)
+    case try wire.hear(h.link, fn -> closing?(h))
         Some(note) ->
-            Cell.update(h.state, fn state -> ({..state, received: state.received + 1}, Unit))
+            _ = Agent.cast(h.state, fn state -> {..state, received: state.received + 1})
             Ok(Notification{channel: note.channel, payload: note.payload})
 
         None ->
@@ -227,22 +247,23 @@ fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
 end
 
 fn mark_waiting(h: ListenHandle, waiting: Bool)
-    Cell.update(h.state, fn state -> ({..state, waiting:}, Unit))
+    _ = Agent.cast(h.state, fn state -> {..state, waiting:})
 end
 
-// Whether `close` has been called on the listener.
-fn listener_closed_raw?(h: ListenHandle) -> Bool
-    Cell.read(h.state).closing
+// Whether `close` has been called on the listener: its state says so, or
+// `close` has stopped it.
+fn closing?(h: ListenHandle) -> Bool
+    Agent.get(h.state, fn state -> state.closing) != Ok(False)
 end
 
 // Whether a `wait` is waiting on the server now; for this module's tests.
 fn listener_waiting?(listener: Listener) -> Bool
-    Cell.read(listener.handle.state).waiting
+    Agent.get(listener.handle.state, fn state -> state.waiting) == Ok(True)
 end
 
 // How many notifications `wait` has returned; for this module's tests.
 fn listener_received(listener: Listener) -> Int
-    Cell.read(listener.handle.state).received
+    Agent.get(listener.handle.state, fn state -> state.received) |> Result.with_default(0)
 end
 
 // How often a send blocked on a full channel looks again at whether its
@@ -267,7 +288,7 @@ fn deliver?(
             True
 
         None ->
-            if listener_closed_raw?(listener.handle) then
+            if closing?(listener.handle) then
                 False
             else
                 deliver?(listener, sender, value)
@@ -338,13 +359,6 @@ impl Conn for PgConn
     fn close(conn: PgConn) -> Result<Unit, sql.Error>
         pooled.close(conn.db)
     end
-end
-
-// Rolls the level `at` back when `transaction` leaves it, by a return, an
-// `Err` or a trap. After a commit the rollback does nothing, and a `defer`
-// cannot return anything, so its result is dropped.
-fn abandon(db: Db, at: Level)
-    _ = pooled.rollback(db, at)
 end
 
 // The statement's SQL with `$1`, `$2`, ... between its parts.
