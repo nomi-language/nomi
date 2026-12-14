@@ -73,7 +73,8 @@
 // # Logging and actors
 //
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
-// std/actors but for the std-internal `Task.run_while_open`. A
+// std/actors but for the std-internal `Task.run_while_open` and
+// `Supervisor.spawn_with_end`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -106,12 +107,18 @@
 // handler's answer and the actor's `Crashed` or `Stopped`, so the actor
 // never waits on it.
 //
-// An actor from `Actor.new` that ends on a trap or a cancel shuts its
-// inbox (`defer on error shut`), answering each queued call `Stopped`. One
-// from `Actor.start` does not: nothing tells it whether its supervisor
-// will start it again, so after a supervisor gives up its inbox stays open
-// and its callers wait (docs/feature-status.md, "Gaps in shipped
-// features").
+// An actor that will not run again shuts its inbox (`shut`): it closes
+// the inbox and answers each queued call `Stopped`, so a later cast or
+// call answers `Stopped` too. One from `Actor.new` shuts it when it ends
+// on a trap or a cancel (`defer on error shut`). One from `Actor.start`
+// is spawned with `Supervisor.spawn_with_end`, a `host fn` std declares
+// without `pub` (rt's SupervisorSpawnWithEnd), and the supervisor runs
+// `shut` once the task has ended for good: it completed, or it failed and
+// the restart rule gave up. It never runs between restarts, so a
+// restarted actor keeps its queue. A completed actor's inbox is already
+// closed and empty, so `shut` does nothing there; a task the drain
+// cancels runs nothing, since `Sender.close_on_drain` closed its inbox
+// when the drain began.
 //
 // # Background jobs
 //

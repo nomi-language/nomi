@@ -336,7 +336,17 @@ func SupervisorNewExact(
 //
 // site is the spawn, which names the task in a deadlock's report.
 func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
-	return supervisorEnroll(fr, site, sup, body)
+	return supervisorEnroll(fr, site, sup, body, nil)
+}
+
+// SupervisorSpawnWithEnd is std's internal `Supervisor.spawn_with_end(
+// supervisor, body, ended)`: SupervisorSpawn, and ended run once in the
+// task when it has ended for good (supervisorEnroll). std::actors'
+// `Actor.start` shuts its inbox with it, so the calls queued for an actor
+// its supervisor gave up on answer `Stopped`. The restart policy stays
+// here; ended learns only that the task will not run again.
+func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended func(*Frame) Unit) Task[Unit] {
+	return supervisorEnroll(fr, site, sup, body, ended)
 }
 
 // SupervisorSpawnAll is `Supervisor.spawn_all(supervisor, source, f)`: one task
@@ -356,7 +366,7 @@ func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[
 	source.Run(fr, func(_ *Frame, item T) bool {
 		handles = append(handles, supervisorEnroll(fr, site, sup, func(taskFr *Frame) Unit {
 			return f(taskFr, item)
-		}))
+		}, nil))
 		return true
 	})
 	return listFromSlice(handles)
@@ -364,7 +374,19 @@ func SupervisorSpawnAll[T any](fr *Frame, site Site, sup Supervisor, source Seq[
 
 // supervisorEnroll is the shared half of `spawn` and `spawn_all`: one task,
 // enrolled and running under the supervisor's policy.
-func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
+//
+// ended, when not nil, runs once the task has ended for good: its body
+// returned and the policy does not restart it, or it failed and the
+// supervisor gave up on it. A task canceled, by a drain or `Task.cancel`,
+// whether while it ran, while it waited out a backoff or before it had a
+// slot, does not run it: a drain stops what the task served by other means
+// (an actor's inbox closes on drain). It runs in the task, after the last
+// attempt's body has unwound and its `max_running` slot is let go, and
+// before the task counts as ended, so a flush and a drain wait for it and a
+// task awaiting the handle sees what it did. Between restarts nothing runs:
+// a restarted task keeps what its body served. A trap in ended is reported
+// on the supervisor's diagnostic output and goes no further.
+func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Frame) Unit) Task[Unit] {
 	g := sup.s
 	if g == nil {
 		// Not reachable from lowered Nomi: a Supervisor value exists only
@@ -428,23 +450,42 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body func(*Frame) Un
 		defer stopWithSupervisor()
 		defer taskCancel()
 
-		// Wait for a slot. A task queued behind `max_running` that is still
-		// waiting when the supervisor drains never runs at all, which is the
-		// right answer: the alternative is starting work during shutdown that
-		// shutdown is about to abandon.
-		if !g.sem.acquire(base, wait{kind: waitSlot, site: site, ctx: taskCtx}) {
-			t.tag = TagCanceled
-			return
+		g.runInSlot(t, body, base, site, rec)
+		if ended != nil && t.tag != TagCanceled && taskCtx.Err() == nil {
+			g.runEnded(ended, base)
 		}
-		defer g.sem.release()
-
-		tasks.inBody(rec, true)
-		defer tasks.inBody(rec, false)
-
-		g.runWithRestarts(t, body, base)
 	}()
 
 	return Task[Unit]{t: t}
+}
+
+// runInSlot runs a task's body under the restart policy while it holds one
+// of the supervisor's `max_running` slots, and lets the slot go.
+func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Frame, site Site, rec *taskRec) {
+	// Wait for a slot. A task queued behind `max_running` that is still
+	// waiting when the supervisor drains never runs at all, which is the
+	// right answer: the alternative is starting work during shutdown that
+	// shutdown is about to abandon.
+	if !g.sem.acquire(base, wait{kind: waitSlot, site: site, ctx: base.ctx}) {
+		t.tag = TagCanceled
+		return
+	}
+	defer g.sem.release()
+
+	tasks.inBody(rec, true)
+	defer tasks.inBody(rec, false)
+
+	g.runWithRestarts(t, body, base)
+}
+
+// runEnded runs a task's ended function (supervisorEnroll) on a copy of
+// base, as an attempt runs, and reports a trap in it as a failure of the
+// task is reported, with no restart.
+func (g *supervisor) runEnded(ended func(*Frame) Unit, base *Frame) {
+	endFrame := *base
+	if outcome, failure := runSupervisedBody(ended, &endFrame); outcome == supervisedFailed {
+		fmt.Fprintf(g.diag, "nomi: background task %s after it ended: %s\n", failureKindName(failure), failure.Msg)
+	}
 }
 
 // runWithRestarts runs a task body and, when it fails, applies the supervisor's
@@ -462,6 +503,11 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body func(*Frame) Un
 // Every restart runs on a copy of base, with the spawn site's fields and
 // detached Context, so it reads the same configuration as the first
 // attempt.
+//
+// It returns only when the task will not run again, and the tag it leaves
+// on t says why: Completed, Failed when the policy gave up, Canceled. That
+// return is the one place a task is known to have ended for good, which
+// supervisorEnroll's ended reads.
 func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base *Frame) {
 	taskCtx := base.ctx
 	// attempt counts failures across the task's whole life and is what

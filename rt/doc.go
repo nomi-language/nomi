@@ -49,6 +49,14 @@
 // the actor's own task while the body runs is not the body's answer: it
 // unwinds the actor (TestTaskRunWhileOpen_TheCallersOwnCancellationPassesThrough).
 //
+// SupervisorSpawnWithEnd is how an actor from `Actor.start` learns that it
+// will not run again. Its ended function runs in the task's own goroutine
+// once runWithRestarts has returned without canceling it: the body
+// completed, or it failed and the policy gave up. It never runs between
+// restarts, holds no `max_running` slot, and a trap in it is reported and
+// contained (TestSupervisorEnded_*). std::actors passes the actor's `shut`,
+// so the calls still queued answer `Stopped`.
+//
 // A frame's Go context carries what the machine gives every frame: its
 // locale data, phrase tables, streams, files and input. A supervised task's
 // frame takes those values from the frame that spawned it and its

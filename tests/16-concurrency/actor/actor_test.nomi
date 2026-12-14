@@ -1,5 +1,6 @@
 // std/actors: a counter folded in one task, cast and call, a call with a
-// limit, a handler that traps, a restarted actor, and a stopped actor.
+// limit, a handler that traps, a restarted actor, an actor its supervisor
+// will not start again, and a stopped actor.
 import
     std::actors.{Actor, CallError}
     std::channels.TimedOut
@@ -7,7 +8,7 @@ import
     std::instant.Monotonic
     std::tasks.Task
     std::testing.Clock
-    counter_actor.{self, App, get}
+    counter_actor.{self, App, count_of, get}
 end
 
 group "a counter actor"
@@ -48,18 +49,28 @@ group "a counter actor"
         assert get() == Ok(0)
     end
 
-    test "an actor its supervisor will not restart leaves its callers waiting"
-        // A known gap: an actor started under a supervisor that gives up on
-        // it ends with its inbox open, so a call still queued and a later
-        // call wait until their limit instead of answering Err(Stopped).
-        // Nothing tells std::actors that the supervisor gave up.
+    test "an actor its supervisor will not restart answers Stopped"
+        _ = Actor.cast(App.unrestarted, .Nap(Duration.seconds(1)))
         _ = Actor.cast(App.unrestarted, .Boom)
+        // Queued behind the cast that traps: the actor has stopped by the
+        // time it would be handled.
+        queued = Task.within(Duration.seconds(2), fn -> count_of(App.unrestarted))
+        assert queued == Ok(Err(CallError.Stopped))
 
-        got = Task.within(Duration.seconds(2), fn ->
-            Actor.call(App.unrestarted, fn reply -> .Get{reply:})
-        end)
+        assert count_of(App.unrestarted) == Err(CallError.Stopped)
+        assert Actor.cast(App.unrestarted, .Add(1)) == Err(CallError.Stopped)
+    end
 
-        assert got == Err(TimedOut)
+    test "an actor its supervisor gives up on answers Stopped"
+        // The first trap restarts the actor on the same inbox; the second
+        // spends the supervisor's one restart, and it gives up.
+        _ = Actor.cast(App.once_restarted, .Boom)
+        _ = Actor.cast(App.once_restarted, .Boom)
+        queued = Task.within(Duration.minutes(1), fn -> count_of(App.once_restarted))
+        assert queued == Ok(Err(CallError.Stopped))
+
+        assert count_of(App.once_restarted) == Err(CallError.Stopped)
+        assert Actor.cast(App.once_restarted, .Add(1)) == Err(CallError.Stopped)
     end
 
     test "a stopped actor answers Stopped"

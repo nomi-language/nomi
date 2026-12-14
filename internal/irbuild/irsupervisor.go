@@ -5,7 +5,9 @@ package irbuild
 // A Supervisor is a retained value kind: a boot result field, an app-field
 // read, and the parameter of std's Nomi-bodied `Supervisor.new` and
 // `Supervisor.flush`. `Supervisor.spawn(sup, fn -> body)` is a host crossing
-// to `rt.SupervisorSpawn`, and `Supervisor.spawn_all(sup, source, f)` one to
+// to `rt.SupervisorSpawn`, std's internal `Supervisor.spawn_with_end(sup,
+// body, ended)` one to `rt.SupervisorSpawnWithEnd`, and
+// `Supervisor.spawn_all(sup, source, f)` one to
 // `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
@@ -68,23 +70,30 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 	}
 })
 
-// supervisorSpawn lowers `Supervisor.spawn(sup, body)`: a supervisor, a
-// zero-parameter function whose result is Unit (a lambda literal or any other
-// function value), and a `Task<Unit>` handle. Its owner resolved to std's
-// `Supervisor`'s function (intrinsicArm).
-func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call) (ir.Temp, kind, bool, bool) {
+// supervisorSpawn lowers `Supervisor.spawn(sup, body)`, and std's internal
+// `Supervisor.spawn_with_end(sup, body, ended)`: a supervisor, then each
+// operand a zero-parameter function whose result is Unit (a lambda literal
+// or any other function value), and a `Task<Unit>` handle. Its owner
+// resolved to std's `Supervisor`'s function (intrinsicArm), named name.
+func (bl *irScalarBuilder) supervisorSpawn(t *ast.Call, name string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	bl.mustBePlacedIntrinsic(t, 2, "Supervisor.spawn")
+	host := "Supervisor." + name
+	arity := 2
+	if name == "spawn_with_end" {
+		arity = 3
+	}
+	bl.mustBePlacedIntrinsic(t, arity, host)
 	args := bl.irQualLowerArgs(t)
 	if !args.ok || !irSupervisorKind(args.kinds[0]) {
 		return no()
 	}
-	fk := args.kinds[1]
-	if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 || funcResult(fk) != kindUnit {
-		return no()
+	for _, fk := range args.kinds[1:] {
+		if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 || funcResult(fk) != kindUnit {
+			return no()
+		}
 	}
 	handle := bl.g.taskHandleKind(kindUnit)
-	return bl.concHostEmit(t, "Supervisor.spawn", handle, args.temps...)
+	return bl.concHostEmit(t, host, handle, args.temps...)
 }
 
 // stdShortCallPlan plans a call writing some of a defaulted std function's

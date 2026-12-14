@@ -60,8 +60,10 @@
 //# handler that traps on a cast, which has no caller to tell, ends the
 //# task, and the supervisor's restart rule decides whether it starts
 //# again, from the initial state; the messages still queued, calls among
-//# them, wait for it and go to the new start. When the supervisor gives
-//# up on it instead, they and later calls wait until their limit.
+//# them, wait for it and go to the new start. When the supervisor will not
+//# start it again, under `Restart.Temporary` or once its `Backoff` gives
+//# up, the actor has stopped: a call still queued and a later cast or
+//# call answer `Err(Stopped)`.
 //#
 //# A handler answers each call it takes, or keeps the `Reply` in its state
 //# to answer later. A call nobody answers waits for good.
@@ -157,7 +159,10 @@ pub opaque struct Actor<M>
         // The actor ends when the program starts shutting down, so the
         // drain need not wait out its grace period for an idle actor.
         Sender.close_on_drain(inbox.sender)
-        _ = Supervisor.spawn(supervisor, fn -> serve(inbox.receiver, state, handle))
+        // Once the supervisor will not start the actor again, nothing more
+        // will read its inbox.
+        ended = fn -> shut(inbox)
+        _ = Supervisor.spawn_with_end(supervisor, fn -> serve(inbox.receiver, state, handle), ended)
         Actor{inbox:}
     end
 

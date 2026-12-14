@@ -912,7 +912,8 @@ const (
 	armChannel
 	// armTask is taskCall: every function of Task.
 	armTask
-	// armSupervisor is supervisorSpawn and supervisorSpawnAll.
+	// armSupervisor is supervisorSpawn (spawn and spawn_with_end) and
+	// supervisorSpawnAll.
 	armSupervisor
 	// armReader is readerFromChunks.
 	armReader
@@ -934,7 +935,7 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
-	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_all"}},
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armSupervisor, []string{"spawn", "spawn_with_end", "spawn_all"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 	// The feed from the process's signals, over a Sender (channelFuncs).
@@ -1072,10 +1073,10 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			})
 		case arm == armSupervisor:
 			spawn := func() (ir.Temp, kind, bool, bool) {
-				if id.Name == "spawn" {
-					return bl.supervisorSpawn(t)
+				if id.Name == "spawn_all" {
+					return bl.supervisorSpawnAll(t)
 				}
-				return bl.supervisorSpawnAll(t)
+				return bl.supervisorSpawn(t, id.Name)
 			}
 			if bl.recording > 0 {
 				// Inside a grouped case's assertion subject, recorded
