@@ -17,26 +17,29 @@ end
 // database of the process's scratch Postgres server (which needs `initdb`
 // and `postgres` on PATH). Returns each engine's name and result.
 fn on_each<T>(body: (Conn) -> Result<T, Error>) -> List<(String, Result<T, Error>)>
-    opens: List<(String, () -> Result<Conn, sql.Error>)> = [
-        ("sqlite",   fn -> sqlite.memory()),
-        ("postgres", fn -> postgres.connect(try postgres.scratch())),
-    ]
+    on_sqlite =
+        concurrent
+            ran(sqlite.memory(), body)
+        end
 
-    opens
-    |> Iter.map(fn (name, open) ->
-        result =
-            case open()
-                Ok(db) ->
-                    defer sql.close_quietly(db)
-                    body(db)
+    [("sqlite", on_sqlite), ("postgres", ran(scratch(), body))]
+end
 
-                Err(error) ->
-                    Err(Error.Database{error:})
-            end
+// A database of the process's scratch Postgres server.
+fn scratch() -> Result<Conn, sql.Error>
+    postgres.connect(try postgres.scratch())
+end
 
-        (name, result)
-    end)
-    |> Iter.to_list()
+// What body answers on the database opened, which it then closes.
+fn ran<T>(opened: Result<Conn, sql.Error>, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
+    case opened
+        Ok(db) ->
+            defer sql.close_quietly(db)
+            body(db)
+
+        Err(error) ->
+            Err(Error.Database{error:})
+    end
 end
 
 // The same result from both engines.
