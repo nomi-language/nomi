@@ -1,0 +1,202 @@
+// std/actors: a call belongs to its caller. A caller that stops waiting
+// withdraws its message, or stops the handler running it, and a handler
+// that traps on a call answers Crashed and leaves the actor running.
+import
+    std::actors.{Actor, Agent, CallError, Reply}
+    std::channels.{Channel, Receiver, Sender, TimedOut}
+    std::duration.Duration
+    std::tasks.{Outcome, Task}
+    std::testing.Clock
+    std::timer
+end
+
+// The state counts the messages handled to their end.
+enum Probe
+    Bump {reply: Reply<Int>}
+    Handled {reply: Reply<Int>}
+    Wait {gate: Receiver<Unit>, reply: Reply<Int>}
+    Sleep {wait: Duration, reply: Reply<Int>}
+    Stuck {log: Sender<String>, reply: Reply<Int>}
+    Crash {reply: Reply<Int>}
+    Explode
+end
+
+fn handle(count: Int, message: Probe) -> Int
+    case message
+        .Bump{reply:} ->
+            Reply.send(reply, count + 1)
+            count + 1
+
+        .Handled{reply:} ->
+            Reply.send(reply, count)
+            count
+
+        .Wait{gate:, reply:} ->
+            _ = Receiver.receive(gate)
+            Reply.send(reply, count + 1)
+            count + 1
+
+        .Sleep{wait:, reply:} ->
+            timer.sleep(wait)
+            Reply.send(reply, count + 1)
+            count + 1
+
+        .Stuck{log:, reply:} ->
+            stuck(count, log, reply)
+
+        .Crash{reply:} ->
+            // A text that is no number traps the handler.
+            Reply.send(reply, must String.to_int("none"))
+            count + 1
+
+        .Explode ->
+            count + must String.to_int("none")
+    end
+end
+
+// Says it started, then waits on a channel nothing sends on.
+fn stuck(count: Int, log: Sender<String>, reply: Reply<Int>) -> Int
+    defer note(log, "deferred call ran")
+    note(log, "started")
+    never = Channel.unbuffered<Unit>()
+    _ = Receiver.receive(never.receiver)
+    note(log, "went on")
+    Reply.send(reply, count + 1)
+    count + 1
+end
+
+fn note(log: Sender<String>, line: String) -> Unit
+    _ = Sender.send(log, line)
+end
+
+group "a call and its caller"
+    // A sleep ends once every task waits, so it orders the tasks.
+    clock Clock.Virtual
+
+    test "a call withdrawn while it is queued is never handled"
+        gate = Channel.buffered<Unit>(1)
+
+        handled =
+            concurrent
+                probe = Actor.new(0, handle)
+
+                first = Task.spawn(fn ->
+                    Actor.call(probe, fn reply -> .Wait{gate: gate.receiver, reply:})
+                end)
+
+                timer.sleep(Duration.milliseconds(10))
+
+                // Queued behind the first, which waits for the gate.
+                second = Task.spawn(fn -> Actor.call(probe, fn reply -> .Bump{reply:}))
+                timer.sleep(Duration.milliseconds(10))
+
+                Task.cancel(second)
+                _ = Task.outcome(second)
+                Sender.close(gate.sender)
+                _ = Task.await(first)
+                Actor.call(probe, fn reply -> .Handled{reply:})
+            end
+
+        assert handled == Ok(1)
+    end
+
+    test "a caller canceled while its handler runs stops the handler"
+        log = Channel.buffered<String>(8)
+
+        handled =
+            concurrent
+                probe = Actor.new(0, handle)
+                _ = Actor.call(probe, fn reply -> .Bump{reply:})
+
+                caller = Task.spawn(fn ->
+                    Actor.call(probe, fn reply -> .Stuck{log: log.sender, reply:})
+                end)
+
+                // Once the handler has started.
+                _ = Receiver.receive(log.receiver)
+
+                Task.cancel(caller)
+                _ = Task.outcome(caller)
+                Actor.call(probe, fn reply -> .Handled{reply:})
+            end
+
+        Sender.close(log.sender)
+        assert Receiver.iter(log.receiver) |> Iter.to_list() == ["deferred call ran"]
+        assert handled == Ok(1)
+    end
+
+    test "a call Task.within gives up on leaves the actor's state as it was"
+        (late, handled) =
+            concurrent
+                probe = Actor.new(0, handle)
+                _ = Actor.call(probe, fn reply -> .Bump{reply:})
+
+                late = Task.within(Duration.seconds(1), fn ->
+                    Actor.call(probe, fn reply -> .Sleep{wait: Duration.seconds(5), reply:})
+                end)
+
+                (late, Actor.call(probe, fn reply -> .Handled{reply:}))
+            end
+
+        assert late == Err(TimedOut)
+        assert handled == Ok(1)
+    end
+
+    test "a handler that traps on a call answers Crashed and the actor goes on"
+        (crashed, handled) =
+            concurrent
+                probe = Actor.new(0, handle)
+                _ = Actor.call(probe, fn reply -> .Bump{reply:})
+                crashed = Actor.call(probe, fn reply -> .Crash{reply:})
+                (crashed, Actor.call(probe, fn reply -> .Handled{reply:}))
+            end
+
+        // The block did not fail at its end, or the test would have.
+        assert crashed == Err(CallError.Crashed)
+        assert handled == Ok(1)
+    end
+
+    test "a handler that traps on a cast ends the actor and fails the block"
+        seen = Channel.buffered<Result<Int, CallError>>(1)
+
+        outcome =
+            concurrent
+                work = Task.spawn(fn ->
+                    concurrent
+                        probe = Actor.new(0, handle)
+                        _ = Actor.cast(probe, .Explode)
+                        Sender.send(seen.sender, Actor.call(probe, fn reply -> .Handled{reply:}))
+                    end
+                end)
+
+                Task.outcome(work)
+            end
+
+        assert Receiver.receive(seen.receiver) == Some(Err(CallError.Stopped))
+        assert Outcome.Failed(_) = outcome
+    end
+
+    test "an agent's change that traps answers Crashed and leaves the value"
+        (crashed, value) =
+            concurrent
+                tally = Agent.new(1)
+                // A text that is no number traps the change.
+                crashed = Agent.update(tally, fn n -> n + must String.to_int("none"))
+                (crashed, Agent.get(tally, fn n -> n))
+            end
+
+        assert crashed == Err(CallError.Crashed)
+        assert value == Ok(1)
+    end
+
+    test "a call waits as long as its handler takes"
+        answered =
+            concurrent
+                probe = Actor.new(0, handle)
+                // Longer than any default limit would be.
+                Actor.call(probe, fn reply -> .Sleep{wait: Duration.minutes(10), reply:})
+            end
+
+        assert answered == Ok(1)
+    end
+end

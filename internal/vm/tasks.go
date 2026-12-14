@@ -115,12 +115,43 @@ func (m *Machine) runTask(f *functionValue, fr *rt.Frame, spawn ir.Pos, args ...
 	// so its call depth starts at zero rather than at the spawner's.
 	root := *m
 	root.depth = 0
-	v, err := root.apply(f, args, fr)
+	return root.runTaskBody(f, fr, args...)
+}
+
+// runTaskBody runs a body's function value on fr, for rt to classify how it
+// ended: a VM error becomes the rt fault rt's classifier reads (rt's
+// endingOf), and a machine limit is noted for settled.
+func (m *Machine) runTaskBody(f *functionValue, fr *rt.Frame, args ...any) any {
+	v, err := m.apply(f, args, fr)
 	if err != nil {
 		m.tasks.note(err)
 		panic(&rt.Error{Msg: err.Error()})
 	}
 	return v
+}
+
+// taskRunWhileOpenHost is std's internal `Task.run_while_open(closed,
+// body)`: the body runs on this goroutine, on the frame rt gives it, until
+// the receiver's channel closes (rt.TaskRunWhileOpen).
+func taskRunWhileOpenHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	if len(args) != 2 {
+		return nil, fmt.Errorf("vm: Task.run_while_open: expected two operands, got %d", len(args))
+	}
+	closed, ok := args[0].(*receiverValue)
+	if !ok {
+		return nil, fmt.Errorf("vm: Task.run_while_open: the first operand is %T, not a Receiver", args[0])
+	}
+	f, err := nullary("Task.run_while_open", args[1:])
+	if err != nil {
+		return nil, err
+	}
+	var out any
+	err = rtFault(func() {
+		out = outcomeValue(rt.TaskRunWhileOpen(m.hostFrame, siteOf(nil, pos), closed.r, func(fr *rt.Frame) any {
+			return m.runTaskBody(f, fr)
+		}))
+	})
+	return m.settled(out, err)
 }
 
 // settled answers a task operation's result, or the machine limit a task

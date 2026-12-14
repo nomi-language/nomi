@@ -22,7 +22,7 @@ import (
 // outside boot, a ROOT, and reports each call a root makes to a boot-only
 // function, at that call:
 //
-//   - `fn main`, and a test body;
+//   - `fn main`, and a test body, an attached test's (`//!`) included;
 //   - a function no function of the program calls, unless it is `pub`: a
 //     private one is dead code that would create a supervisor if it ran, and
 //     a public one is a library's API, which nothing here runs;
@@ -52,7 +52,10 @@ import (
 // refused where it is named, unless it is a spawner's task body; an
 // interface impl function that has the need is refused at its
 // declaration, since a call through the interface cannot carry it. A
-// lambda's calls count where the lambda is written.
+// lambda's calls count where the lambda is written, except a lambda a block
+// lets out as its value (markEscapes): its calls are its own, and when one
+// starts a task the lambda is refused where the value names it, since it
+// would run after the block has joined.
 //
 // The graph holds the program's own functions. A call into std carries
 // its callee's depth and chain in std's own graph, which is closed, since
@@ -93,7 +96,8 @@ type bootSummary struct {
 	// reads them.
 	fns map[*ast.FuncDef]*bootFnSummary
 	// bodies is the calls and function values of each function or test
-	// body the file's report has read, by its declaration.
+	// body the file's report has read, by its declaration, and of each
+	// attached test, by its body.
 	bodies map[ast.Node]*bootBody
 	// testBoots is the functions each test group's boot calls, nested
 	// groups' included.
@@ -128,6 +132,17 @@ type bootBody struct {
 	// values are the functions it names other than as a callee, in walk
 	// order.
 	values []bootValue
+	// escapes are the lambdas and captures that leave a `concurrent` block
+	// in it as the block's value, each with its calls outside its own
+	// blocks and task bodies (readBootRefs).
+	escapes []bootEscape
+}
+
+// bootEscape is a lambda or capture that is a block's value, reported at
+// pos, with its calls outside its own blocks and task bodies.
+type bootEscape struct {
+	pos   Pos
+	calls []bootRef
 }
 
 // bootRef is one call, to Supervisor.new, to a spawner (Task.spawn or
@@ -191,7 +206,7 @@ func (s *bootSummary) bodyOf(fa *FileAnalysis, decl ast.Node, body ast.Node) *bo
 func readBootBody(f *FileAnalysis, body ast.Node, called func(*Symbol)) *bootBody {
 	noteBootWalk(f, body)
 	b := &bootBody{}
-	b.calls, b.outside = readBootRefs(f, body, called)
+	b.calls, b.outside, b.escapes = readBootRefs(f, body, called)
 	callees := map[Pos]bool{}
 	spawned := map[Pos]bool{}
 	WalkNodes(body, func(n ast.Node) {
@@ -212,11 +227,11 @@ func readBootBody(f *FileAnalysis, body ast.Node, called func(*Symbol)) *bootBod
 			}
 		case *ast.Lambda:
 			if x.Body != nil {
-				calls, _ := readBootRefs(f, x.Body, func(*Symbol) {})
+				calls, _, _ := readBootRefs(f, x.Body, func(*Symbol) {})
 				b.lambdaCalls = append(b.lambdaCalls, calls...)
 			}
 		case *ast.Capture:
-			calls, _ := readBootRefs(f, x.Body, func(*Symbol) {})
+			calls, _, _ := readBootRefs(f, x.Body, func(*Symbol) {})
 			b.lambdaCalls = append(b.lambdaCalls, calls...)
 		}
 	})
@@ -340,6 +355,14 @@ func (r bootReading[K]) values(vs []bootValue) []BootValueFact[K] {
 	return out
 }
 
+func (r bootReading[K]) escapes(es []bootEscape) []BootEscapeFact[K] {
+	out := make([]BootEscapeFact[K], 0, len(es))
+	for _, e := range es {
+		out = append(out, BootEscapeFact[K]{Line: e.pos.Line, Col: e.pos.Col, Calls: r.calls(e.calls)})
+	}
+	return out
+}
+
 // fns is each function the file defines with a body, with its calls
 // outside lambdas and the project functions it calls.
 func (r bootReading[K]) fns() []BootFnFact[K] {
@@ -360,8 +383,9 @@ func (r bootReading[K]) fns() []BootFnFact[K] {
 	return out
 }
 
-// visits is each function and test body of nodes, the file's, in the order
-// its report visits them, with fns its functions.
+// visits is each function, test body, attached test's body and `once`
+// value of nodes, the file's, in the order its report visits them, with fns
+// its functions.
 func (r bootReading[K]) visits(nodes []ast.Node, fns []BootFnFact[K]) []BootVisit[K] {
 	fnIndex := make(map[K]int, len(fns))
 	for i, bf := range fns {
@@ -379,13 +403,21 @@ func (r bootReading[K]) visits(nodes []ast.Node, fns []BootFnFact[K]) []BootVisi
 	}
 	visit := func(body *bootBody) BootVisit[K] {
 		return BootVisit[K]{Calls: r.calls(body.calls), LambdaCalls: r.calls(body.lambdaCalls),
-			Outside: r.calls(body.outside), Values: r.values(body.values)}
+			Outside: r.calls(body.outside), Values: r.values(body.values), Escapes: r.escapes(body.escapes)}
 	}
 	var out []BootVisit[K]
 	// impl is the impl block items are in, or nil at the top level.
 	var walk func(items []ast.Node, impl *ast.ImplBlock)
 	walk = func(items []ast.Node, impl *ast.ImplBlock) {
 		for _, node := range items {
+			// An attached test's body is a test body, keyed by its block.
+			for _, at := range ast.AttachedTestsOf(node) {
+				if at.Body != nil {
+					v := visit(r.s.bodyOf(r.fa, at.Body, at.Body))
+					v.Test = true
+					out = append(out, v)
+				}
+			}
 			switch n := node.(type) {
 			case *ast.FuncDef:
 				if n.Body == nil {
@@ -571,9 +603,10 @@ func (g *bootGraph[K]) steps(t BootTarget[K]) []string {
 // every block and task body in a body that no caller's block can cover
 // (a test, a `once`'s value, a function the runtime calls), of a spawner
 // or of a function that starts a task in its caller's block; each such
-// function or spawner named as a value other than as a task body; and each
+// function or spawner named as a value other than as a task body; each
 // interface impl function that starts a task in its caller's block, which
-// a call through the interface cannot see. Any other function passes its
+// a call through the interface cannot see; and each lambda a block lets out
+// as its value that starts a task there. Any other function passes its
 // need up to its callers, and one nothing calls is no error.
 func (g *bootGraph[K]) report(f BootFacts[K]) []TypeError {
 	var errs []TypeError
@@ -627,6 +660,11 @@ func (g *bootGraph[K]) report(f BootFacts[K]) []TypeError {
 		}
 		if v.Impl != "" && g.startsTask(BootTarget[K]{Fn: v.Key}) {
 			add(v.Line, v.Col, startsTaskImplMessage(v.Receiver, v.Name, v.Impl))
+		}
+		for _, e := range v.Escapes {
+			if slices.ContainsFunc(e.Calls, func(c BootCallFact[K]) bool { return c.Spawn || g.startsTask(c.Target) }) {
+				add(e.Line, e.Col, startsTaskEscapeMessage)
+			}
 		}
 		for _, val := range v.Values {
 			switch {
@@ -822,7 +860,7 @@ func stdBootFnOf(f *FileAnalysis, fd *ast.FuncDef) bootFile[*ast.FuncDef] {
 	if calls, outside, ok := stdFactsBootCalls(f, fd); ok {
 		fn.Calls, fn.Outside = calls, outside
 	} else {
-		calls, outside := readBootRefs(f, fd.Body, func(*Symbol) {})
+		calls, outside, _ := readBootRefs(f, fd.Body, func(*Symbol) {})
 		fn.Calls, fn.Outside = stdReading(f, nil).calls(calls), stdReading(f, nil).calls(outside)
 	}
 	file := bootFile[*ast.FuncDef]{base: filepath.Base(f.FilePath), fns: []BootFnFact[*ast.FuncDef]{fn}}
@@ -845,7 +883,26 @@ func stdReading(f *FileAnalysis, s *bootSummary) bootReading[*ast.FuncDef] {
 // A task body is a lambda or capture written as a spawner's argument: the
 // task runs it inside the block the spawn joins. Any other argument, a
 // piped source among them, runs where the call is.
-func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) (refs, outside []bootRef) {
+//
+// escapes are the lambdas and captures a block lets out as its value
+// (markEscapes), each with its own outside calls, read in place of the
+// walk's reading of its body.
+func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) (refs, outside []bootRef, escapes []bootEscape) {
+	escaping := map[ast.Node]Pos{}
+	// escape reads fn, a lambda's or capture's body that leaves its block,
+	// as a body of its own.
+	escape := func(fn, fnBody ast.Node) bool {
+		at, ok := escaping[fn]
+		if !ok {
+			return false
+		}
+		_, calls, inner := readBootRefs(f, fnBody, called)
+		if len(calls) > 0 {
+			escapes = append(escapes, bootEscape{pos: at, calls: calls})
+		}
+		escapes = append(escapes, inner...)
+		return true
+	}
 	// inLambda is whether n is in a lambda, inLocal whether it is in a
 	// function declared in the body, and blocks how many blocks and task
 	// bodies hold it.
@@ -858,15 +915,18 @@ func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) (refs, o
 			counts := blocks == 0 && !inLocal
 			switch x := inner.(type) {
 			case *ast.Lambda:
-				if x.Body != nil {
+				if x.Body != nil && !escape(x, x.Body) {
 					walk(x.Body, true, inLocal, blocks)
 				}
 				return false
 			case *ast.Capture:
-				walk(x.Body, true, inLocal, blocks)
+				if !escape(x, x.Body) {
+					walk(x.Body, true, inLocal, blocks)
+				}
 				return false
 			case *ast.ConcurrentBlock:
 				if x.Body != nil {
+					markEscapes(f, x.Body, escaping)
 					walk(x.Body, inLambda, inLocal, blocks+1)
 				}
 				return false
@@ -906,7 +966,67 @@ func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) (refs, o
 		})
 	}
 	walk(body, false, false, 0)
-	return refs, outside
+	return refs, outside, escapes
+}
+
+// markEscapes marks in escaping each lambda and capture block lets out as
+// its value, by the place an error names it: the block's value itself, a
+// name bound to one in the block that is the value (at the name), and either
+// of those as an item of a tuple, list, struct or enum literal that is the
+// value, at any depth of such literals. A function value that leaves the
+// block any other way (returned, stored in a field, bound again, or held by
+// a lazy iterator) is not followed.
+func markEscapes(f *FileAnalysis, block *ast.Block, escaping map[ast.Node]Pos) {
+	var mark func(n ast.Node)
+	mark = func(n ast.Node) {
+		switch x := n.(type) {
+		case *ast.GroupedExpr:
+			mark(x.Expr)
+		case *ast.Lambda:
+			escaping[x] = Pos{Line: x.Line, Col: x.Col}
+		case *ast.Capture:
+			escaping[x] = Pos{Line: x.Line, Col: x.Col}
+		case *ast.Ident:
+			at := Pos{Line: x.Line, Col: x.Col}
+			sym := f.References[at]
+			if sym == nil || sym.Kind != SymbolBinding {
+				return
+			}
+			b, ok := sym.Node.(*ast.Binding)
+			if !ok || !slices.Contains(block.Stmts, ast.Node(b)) {
+				return
+			}
+			switch v := b.Value.(type) {
+			case *ast.Lambda, *ast.Capture:
+				escaping[v] = at
+			}
+		case *ast.TupleLit:
+			for _, item := range x.Items {
+				mark(item)
+			}
+		case *ast.ListLit:
+			for _, item := range x.Items {
+				mark(item)
+			}
+		case *ast.StructLit:
+			for _, field := range x.Fields {
+				mark(field.Value)
+			}
+		case *ast.Call:
+			if _, dot := x.Func.(*ast.DotVariant); !dot {
+				if sym := resolveCalleeSym(f, x.Func); sym == nil || sym.Kind != SymbolEnumVariant {
+					return
+				}
+			}
+			for _, arg := range x.Args {
+				if named, ok := arg.(*ast.NamedArg); ok {
+					arg = named.Value
+				}
+				mark(arg)
+			}
+		}
+	}
+	mark(tailExpr(block))
 }
 
 // isTaskBody reports whether arg, a child of the spawner call call, is a
@@ -981,6 +1101,11 @@ func startsTaskValueMessage(name string) string {
 	return "`" + name + "` starts a task in its caller's block, so it cannot be used as a value; " +
 		"call it in a lambda inside the block"
 }
+
+// startsTaskEscapeMessage is the error at a lambda that starts a task in
+// the block it is written in and is that block's value (markEscapes).
+const startsTaskEscapeMessage = "this function starts a task in the `concurrent` block it is written in, " +
+	"so it cannot leave the block; call it before the block ends"
 
 // startsTaskImplMessage is the error at the function name of receiver's
 // impl of iface, which starts a task in its caller's block.

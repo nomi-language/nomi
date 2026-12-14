@@ -73,8 +73,8 @@
 // The same graph carries structured concurrency's rule 1 (spec §16
 // *Static guarantees*): a function that starts a task in its caller's
 // block passes that need to its callers in every file, and `main`, a test
-// body or a `once`'s value is reported where it calls one outside every
-// `concurrent` block.
+// body (an attached test's included) or a `once`'s value is reported where
+// it calls one outside every `concurrent` block.
 // A call into std carries its callee's depth and chain in std's own graph,
 // worked out once per process, since std's functions call only std's and
 // std's analysis never changes (stdBootFact); so a test body's or a

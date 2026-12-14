@@ -11670,18 +11670,73 @@ test "the theme starts again every 240 ticks"
 end
 ```
 
-`began` is the tick a `Playing` began on. The theme plays in the shop
-and after the game is over too, but the start screen is silent. In
-`main.nomi`, change `heard` to this:
+`began` is the tick a `Playing` began on.
+
+When the narwhal dies, the theme should stop and four falling notes
+play: a knell. Add `knell` below `fanfare`:
 
 ```nomi
-// Nothing sounds at the start screen. The theme plays in every other
-// phase, and a fight's own sounds over it.
+fn knell() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"G4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"E4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"C4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"A3", Duration"550ms", .Triangle) |> sound.fading(Duration"450ms"),
+    ])
+    |> sound.volume(35%)
+end
+```
+
+Add `ending` below `music`, and one more test at the end of the file:
+
+```nomi
+// The knell began when the game ended, `waited` ticks ago, and lasts one
+// second, 60 ticks.
+fn ending(waited: Int, tick: Int) -> List<Playing>
+    if waited < 60 then [sound.at(knell(), tick - waited)] else []
+end
+```
+
+```nomi
+test "the knell began when the game ended, and is over after 60 ticks"
+    assert ending(10, 100) == [sound.at(knell(), 90)]
+    assert ending(60, 100) == []
+    assert sound.length(knell()) == Duration"1s"
+end
+```
+
+`ending` works as the fanfare does: the sound began `waited` ticks ago,
+and it leaves the list when it is over. A fight knows its age. The game
+over screen does not yet, so it has to count its ticks, as the start
+screen does. Make five changes in `main.nomi`:
+
+1. In `Phase`, change `Over` to `Over Int`.
+2. In `step`, put these two arms in place of the `.Over` arm:
+
+   ```nomi
+           .Over(_) when controls.confirm          -> fresh(game.settings, game.runs)
+           .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
+   ```
+
+3. In `fought`, change `phase: .Over` to `phase: .Over(0)`. The game is
+   over, and has waited no ticks.
+4. In `scene`, change `.Over` to `.Over(_)`.
+5. In the two tests about Enter at game over, change `phase: .Over` to
+   `phase: .Over(0)`.
+
+The theme plays in a fight and in the shop. The start screen is silent,
+and game over has only the knell. Change `heard` to this:
+
+```nomi
+// Nothing sounds at the start screen. The theme plays in a fight, under
+// the fight's own sounds, and in the shop. It stops when the game is over,
+// and the knell plays.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
         .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
-        _               -> [sounds.music(tick)]
+        .Shopping(_)    -> [sounds.music(tick)]
+        .Over(waited)   -> sounds.ending(waited, tick)
     end
 end
 ```
@@ -11718,7 +11773,7 @@ enum Phase
     Start Int
     Playing Fight
     Shopping Shop
-    Over
+    Over Int
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
@@ -11752,13 +11807,15 @@ fn main()
     )
 end
 
-// Nothing sounds at the start screen. The theme plays in every other
-// phase, and a fight's own sounds over it.
+// Nothing sounds at the start screen. The theme plays in a fight, under
+// the fight's own sounds, and in the shop. It stops when the game is over,
+// and the knell plays.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
         .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
-        _               -> [sounds.music(tick)]
+        .Shopping(_)    -> [sounds.music(tick)]
+        .Over(waited)   -> sounds.ending(waited, tick)
     end
 end
 
@@ -11781,12 +11838,13 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start(_) when controls.confirm -> started(game)
-        .Start(waited) -> {..game, phase: .Start(waited + 1)}
+        .Start(_) when controls.confirm         -> started(game)
+        .Start(waited)                          -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
-        .Playing(fight) -> fought(game, fight, controls)
-        .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Playing(fight)                         -> fought(game, fight, controls)
+        .Shopping(shop)                         -> shopped(game, shop, controls)
+        .Over(_) when controls.confirm          -> fresh(game.settings, game.runs)
+        .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
@@ -11808,7 +11866,7 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     after = {..game, narwhal: bitten, dollars: game.dollars + outcome.found, earned:}
 
     if Narwhal.beaten?(bitten) then
-        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, earned:}]}
+        {..after, phase: .Over(0), runs: [..game.runs, hud.Run{wave: game.wave.number, earned:}]}
     else
         {..after, phase: .Playing(outcome.fight)}
     end
@@ -11861,7 +11919,7 @@ fn scene(game: Game) -> Picture
         .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
-        .Over           -> draw_over(game)
+        .Over(_)        -> draw_over(game)
     end
 end
 
@@ -11976,7 +12034,7 @@ test "Enter at game over goes back to the start screen"
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
-        phase:   .Over,
+        phase:   .Over(0),
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
@@ -11990,7 +12048,7 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
@@ -14283,6 +14341,16 @@ fn fanfare() -> Sound
     ])
 end
 
+fn knell() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"G4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"E4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"C4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"A3", Duration"550ms", .Triangle) |> sound.fading(Duration"450ms"),
+    ])
+    |> sound.volume(35%)
+end
+
 fn note(pitch: Pitch, lasting: Duration, wave: sound.Wave) -> Sound
     sound.tone(pitch, lasting, wave) |> sound.fading(lasting)
 end
@@ -14348,6 +14416,12 @@ fn music(tick: Int) -> Playing
     sound.at(theme(), tick - Int.remainder(tick, 240))
 end
 
+// The knell began when the game ended, `waited` ticks ago, and lasts one
+// second, 60 ticks.
+fn ending(waited: Int, tick: Int) -> List<Playing>
+    if waited < 60 then [sound.at(knell(), tick - waited)] else []
+end
+
 test "a fight's fanfare began when the fight did"
     fight = {..Fight.new(Wave.at(1)), age: 10}
 
@@ -14374,6 +14448,12 @@ end
 test "the theme starts again every 240 ticks"
     assert music(239).began == 0
     assert music(240).began == 240
+end
+
+test "the knell began when the game ended, and is over after 60 ticks"
+    assert ending(10, 100) == [sound.at(knell(), 90)]
+    assert ending(60, 100) == []
+    assert sound.length(knell()) == Duration"1s"
 end
 
 // FILE: waves.nomi
@@ -14556,7 +14636,7 @@ enum Phase
     Start Int
     Playing Fight
     Shopping Shop
-    Over
+    Over Int
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
@@ -14590,13 +14670,15 @@ fn main()
     )
 end
 
-// Nothing sounds at the start screen. The theme plays in every other
-// phase, and a fight's own sounds over it.
+// Nothing sounds at the start screen. The theme plays in a fight, under
+// the fight's own sounds, and in the shop. It stops when the game is over,
+// and the knell plays.
 fn heard(game: Game, tick: Int) -> List<Playing>
     case game.phase
         .Start(_)       -> []
         .Playing(fight) -> [sounds.music(tick), ..sounds.heard(fight, tick)]
-        _               -> [sounds.music(tick)]
+        .Shopping(_)    -> [sounds.music(tick)]
+        .Over(waited)   -> sounds.ending(waited, tick)
     end
 end
 
@@ -14619,12 +14701,13 @@ fn step(game: Game, input: Input) -> Game
     controls = Controls.read(input)
 
     case game.phase
-        .Start(_) when controls.confirm -> started(game)
-        .Start(waited) -> {..game, phase: .Start(waited + 1)}
+        .Start(_) when controls.confirm         -> started(game)
+        .Start(waited)                          -> {..game, phase: .Start(waited + 1)}
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
-        .Playing(fight) -> fought(game, fight, controls)
-        .Shopping(shop) -> shopped(game, shop, controls)
-        .Over -> if controls.confirm then fresh(game.settings, game.runs) else game
+        .Playing(fight)                         -> fought(game, fight, controls)
+        .Shopping(shop)                         -> shopped(game, shop, controls)
+        .Over(_) when controls.confirm          -> fresh(game.settings, game.runs)
+        .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
@@ -14646,7 +14729,7 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     after = {..game, narwhal: bitten, dollars: game.dollars + outcome.found, earned:}
 
     if Narwhal.beaten?(bitten) then
-        {..after, phase: .Over, runs: [..game.runs, hud.Run{wave: game.wave.number, earned:}]}
+        {..after, phase: .Over(0), runs: [..game.runs, hud.Run{wave: game.wave.number, earned:}]}
     else
         {..after, phase: .Playing(outcome.fight)}
     end
@@ -14699,7 +14782,7 @@ fn scene(game: Game) -> Picture
         .Start(waited)  -> draw_start(waited)
         .Playing(fight) -> draw_playing(game, fight)
         .Shopping(shop) -> draw_shopping(game, shop)
-        .Over           -> draw_over(game)
+        .Over(_)        -> draw_over(game)
     end
 end
 
@@ -14814,7 +14897,7 @@ test "Enter at game over goes back to the start screen"
         ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
-        phase:   .Over,
+        phase:   .Over(0),
         runs:    [hud.Run{wave: 3, earned: 12.00}],
     }
 
@@ -14828,7 +14911,7 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), []), phase: .Over}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
@@ -17121,6 +17204,16 @@ fn fanfare() -> Sound
     ])
 end
 
+fn knell() -> Sound
+    sound.sequence([
+        sound.tone(Pitch"G4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"E4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"C4", Duration"150ms", .Triangle),
+        sound.tone(Pitch"A3", Duration"550ms", .Triangle) |> sound.fading(Duration"450ms"),
+    ])
+    |> sound.volume(35%)
+end
+
 fn note(pitch: Pitch, lasting: Duration, wave: sound.Wave) -> Sound
     sound.tone(pitch, lasting, wave) |> sound.fading(lasting)
 end
@@ -17186,6 +17279,12 @@ fn music(tick: Int) -> Playing
     sound.at(theme(), tick - Int.remainder(tick, 240))
 end
 
+// The knell began when the game ended, `waited` ticks ago, and lasts one
+// second, 60 ticks.
+fn ending(waited: Int, tick: Int) -> List<Playing>
+    if waited < 60 then [sound.at(knell(), tick - waited)] else []
+end
+
 test "a fight's fanfare began when the fight did"
     fight = {..Fight.new(Wave.at(1)), age: 10}
 
@@ -17212,6 +17311,12 @@ end
 test "the theme starts again every 240 ticks"
     assert music(239).began == 0
     assert music(240).began == 240
+end
+
+test "the knell began when the game ended, and is over after 60 ticks"
+    assert ending(10, 100) == [sound.at(knell(), 90)]
+    assert ending(60, 100) == []
+    assert sound.length(knell()) == Duration"1s"
 end
 
 // FILE: waves.nomi

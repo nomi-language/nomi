@@ -11,11 +11,14 @@ pub enum Counter
     Get {reply: Reply<Int>}
     Stall {reply: Reply<Int>}
     Crash {reply: Reply<Int>}
+    Boom
 end
 
 pub struct App
     context: Context
     counter: Actor<Counter>
+    // The same counter under a supervisor that never restarts it.
+    unrestarted: Actor<Counter>
 end
 
 fn handle(count: Int, message: Counter) -> Int
@@ -34,12 +37,21 @@ fn handle(count: Int, message: Counter) -> Int
             // A text that is no number traps the handler.
             Reply.send(reply, must String.to_int("none"))
             count
+
+        .Boom ->
+            must String.to_int("none")
     end
 end
 
 pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(App{context: Context.root(), counter: Actor.start(workers, 0, handle)})
+    temporary = Supervisor.new(max_running: 1, restart: Restart.Temporary)
+
+    Ok(App{
+        context:     Context.root(),
+        counter:     Actor.start(workers, 0, handle),
+        unrestarted: Actor.start(temporary, 0, handle),
+    })
 end
 
 pub fn get() -> Result<Int, CallError>

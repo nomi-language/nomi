@@ -581,25 +581,16 @@ const (
 	supervisedFailed
 )
 
-// runSupervisedBody runs one attempt and classifies how it ended.
-//
-// The classification is TaskSpawn's, and deliberately the same three arms in
-// the same order: a `canceled` unwind is a cancellation, an `*Error` is a Nomi
-// fault reported as `Errored`, and any other panic is a defect in rt or its
-// caller reported as
-// `Panicked`. Sharing the arms rather than the code because TaskSpawn writes
-// its result into a `task[T]` under a different lifecycle; sharing the rule is
-// what matters and TestSupervisorClassifiesLikeTaskSpawn asserts it.
+// runSupervisedBody runs one attempt and classifies how it ended, with
+// TaskSpawn's classifier (endingOf).
 func runSupervisedBody(body func(*Frame) Unit, fr *Frame) (outcome supervisedOutcome, failure Failure) {
 	defer func() {
-		switch r := recover().(type) {
-		case nil:
-		case canceled:
-			outcome = supervisedCanceled
-		case *Error:
-			outcome, failure = supervisedFailed, Errored(r.Msg)
-		default:
-			outcome, failure = supervisedFailed, Panicked(fmt.Sprint(r))
+		if r := recover(); r != nil {
+			if tag, fail := endingOf(r); tag == TagCanceled {
+				outcome = supervisedCanceled
+			} else {
+				outcome, failure = supervisedFailed, fail
+			}
 		}
 	}()
 	body(fr)

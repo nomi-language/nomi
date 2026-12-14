@@ -117,6 +117,9 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 	if method == "spawn_all" {
 		return bl.taskSpawnAll(t)
 	}
+	if method == "run_while_open" {
+		return bl.taskRunWhileOpen(t)
+	}
 	if namedArgNode(t.Args) != nil || len(t.Args) != 1 {
 		// call sends a call with a named argument to namedIntrinsicCall,
 		// which comes back with the positional form, and every std/tasks
@@ -137,8 +140,8 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, method string) (ir.Temp, kind, 
 		return bl.concHostEmit(t, "Task.spawn", handle, fn)
 	}
 	fn, known := taskFuncs[method]
-	if !known || fn.spawn {
-		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and spawn/spawn_all are dispatched before this point")
+	if !known || fn.callback {
+		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and spawn, spawn_all and run_while_open are dispatched before this point")
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok {
@@ -241,6 +244,29 @@ func (bl *irScalarBuilder) taskSpawnAll(t *ast.Call) (ir.Temp, kind, bool, bool)
 		panic("irbuild: taskSpawnAll: listKind of a built task handle is always interned")
 	}
 	return bl.concHostEmit(t, "Task.spawn_all", result, temps...)
+}
+
+// taskRunWhileOpen lowers std's internal `Task.run_while_open(closed,
+// body)`: a receiver and a zero-parameter function value, answering an
+// `Outcome` of the function's result, as `Task.outcome` answers one of a
+// task's.
+func (bl *irScalarBuilder) taskRunWhileOpen(t *ast.Call) (ir.Temp, kind, bool, bool) {
+	if namedArgNode(t.Args) != nil || len(t.Args) != 2 {
+		panic("irbuild: Task.run_while_open is std's own, called with its two operands in order")
+	}
+	args := bl.irQualLowerArgs(t)
+	if !args.ok {
+		return ir.NoTemp, kindInvalid, false, false
+	}
+	fk := args.kinds[1]
+	if fk.tag != tagFunc || fk.comp == nil || len(funcParams(fk)) != 0 {
+		panic("irbuild: Task.run_while_open's body lowered as " + fk.nomi() + ", and std declares it `() -> T`")
+	}
+	result := bl.g.preludeInstanceOf(preludeSpecNamed("Outcome"), []kind{funcResult(fk)})
+	if !irRetainedValueKind(result) {
+		panic("irbuild: Task.run_while_open over " + funcResult(fk).nomi() + " answers " + result.nomi() + ", outside the retained domain")
+	}
+	return bl.concHostEmit(t, "Task.run_while_open", result, args.temps...)
 }
 
 // concHostEmit appends one task or channel crossing and records its Go target.

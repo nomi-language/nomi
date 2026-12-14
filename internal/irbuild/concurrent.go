@@ -21,10 +21,10 @@ import ()
 type taskFn struct {
 	// args is the Nomi arity.
 	args int
-	// spawn marks the rows whose argument is a CALLBACK rather than a value,
-	// so the result type is read off the lambda's own kind rather than off the
-	// checker's instantiated return.
-	spawn bool
+	// callback marks the rows with an argument that is a CALLBACK rather
+	// than a value, so the result type is read off the lambda's own kind
+	// rather than off the checker's instantiated return.
+	callback bool
 }
 
 // taskFuncs is the lowered surface of `impl Task<T>`.
@@ -32,19 +32,21 @@ type taskFn struct {
 // Keyed by NAME rather than positional, so a row may be added anywhere; the
 // append-only rule the spec tables carry does not apply here.
 //
-// `spawn` and `spawn_all` both take a CALLBACK and both therefore set `spawn`,
-// which routes them to their own arms. What they do NOT share is which callback
-// shapes they accept, and the reason is which thing carries the frame:
-// `spawn`'s callback BECOMES the task body, so it must be one this builder
-// lowered; `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a
-// module function's own name works. See taskSpawnAll.
+// `spawn`, `spawn_all` and std's internal `run_while_open` take a CALLBACK
+// and therefore set `callback`, which routes them to their own arms. What
+// `spawn` and `spawn_all` do NOT share is which callback shapes they
+// accept, and the reason is which thing carries the frame: `spawn`'s
+// callback BECOMES the task body, so it must be one this builder lowered;
+// `spawn_all`'s is CALLED BY rt with rt's own per-item frame, so a module
+// function's own name works. See taskSpawnAll.
 var taskFuncs = map[string]taskFn{
-	"spawn":     {args: 1, spawn: true},
-	"spawn_all": {args: 3, spawn: true},
-	"await":     {args: 1},
-	"outcome":   {args: 1},
-	"cancel":    {args: 1},
-	"await_all": {args: 1},
+	"spawn":          {args: 1, callback: true},
+	"spawn_all":      {args: 3, callback: true},
+	"run_while_open": {args: 2, callback: true},
+	"await":          {args: 1},
+	"outcome":        {args: 1},
+	"cancel":         {args: 1},
+	"await_all":      {args: 1},
 }
 
 // taskSpec is the `Task` row of the generic-std-host table, resolved by

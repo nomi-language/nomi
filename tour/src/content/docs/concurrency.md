@@ -748,20 +748,26 @@ second, from a task under the same supervisor.
 
 `Actor.cast` returns once its message is queued. `Actor.call` builds its
 message around a new `Reply`, which the handler answers with `Reply.send`,
-and waits for it up to a timeout, five seconds unless the call gives another
-(`timeout: Duration.seconds(1)`). Each call has its own `Reply`, so callers
-can't get each other's replies.
+and waits until it is answered. Each call has its own `Reply`, so callers
+can't get each other's replies. To give up after a while, wrap the call in
+`Task.within(Duration.seconds(1), fn -> ...)`.
+
+A call belongs to its caller. If the caller stops waiting, because it was
+canceled or a `Task.within` around it ran out, its message is withdrawn: a
+message still queued is never handled, and a handler already running it is
+stopped. The actor keeps the state it had before that message.
 
 A call to an agent or an actor fails with a
 [`CallError`](/reference/actors/#enum-callerror):
 
 - `Crashed`, at once, when the handler or the change traps on the message.
-  The supervisor's restart rule decides whether the task starts again, with
-  the state it was started with.
-- `TimedOut`, when no reply comes within the timeout.
+  The actor keeps its state and goes on. A trap on a cast ends the task
+  instead, and the supervisor's restart rule decides whether it starts
+  again, with the state it was started with.
 - `Stopped`, when the agent or actor has been stopped.
 
-Each read costs two channel operations and a switch between tasks. If the
+Each call costs a few channel operations, a task that runs its handler,
+and switches between tasks. If the
 state is mostly read, ask whether it needs to live in the program and change
 at all. A value you can compute again, or a row in a database you already
 query, needs none of this.

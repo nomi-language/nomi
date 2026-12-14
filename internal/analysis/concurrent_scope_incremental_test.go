@@ -132,3 +132,48 @@ end
 		t.Fatalf("the check reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// The reduction over stored facts reports an attached test's call of a
+// function another file declares that starts a task, and a lambda that
+// leaves its block, as the program's check does.
+func TestStoredReductions_AttachedTestsAndEscapingLambdasAreReportedByBoth(t *testing.T) {
+	p := incrementalProject{name: "rule-one-attached", entry: "main", texts: map[string]string{
+		"lib": `import std::tasks.Task
+
+pub fn make() -> Int
+    t = Task.spawn(fn -> 1)
+    Task.await(t)
+end
+`,
+		"main": `import lib
+
+//! assert lib.make() == 1
+fn main()
+    f =
+        concurrent
+            fn -> lib.make()
+        end
+    _ = f()
+end
+`,
+	}}
+	if diff := storedDiff(p, p.texts); diff != "" {
+		t.Fatal(diff)
+	}
+	dm := newManager()
+	_, _, whole, stored := dm.StoredFactsForTest(dm.CheckProgram(p.root(), p.entry, p.texts))
+	if stored == nil {
+		t.Fatal("the program is not reduced over stored facts")
+	}
+	var got []string
+	for _, e := range whole.Boot["main"] {
+		got = append(got, fmtPos(e)+" "+e.Message)
+	}
+	want := []string{
+		"3:20 " + startsTaskCall("make"),
+		escapeError("7:13"),
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("the check reports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
