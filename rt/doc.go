@@ -143,7 +143,9 @@
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,
 // and a `close_on_drain` hook (SenderCloseOnDrain), which a shutdown
 // signal's drain runs. Each counts itself on its channel while it can send
-// or close (taskRegistry.feed). Every other outside event reaches a program
+// or close (taskRegistry.feed). A `close_at_block_end` request
+// (SenderCloseAtBlockEnd) counts nothing: its block's own frame closes the
+// channel when the body returns, and a frame that waits cannot. Every other outside event reaches a program
 // through a task in a call into Go: std's servers hand a request to a task
 // waiting in `next`, its process waits, standard input and terminal reads,
 // sockets, WebAssembly calls and `timer.sleep` are host calls their task

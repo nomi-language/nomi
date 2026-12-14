@@ -1,0 +1,140 @@
+// std/actors: an agent and an actor started inside a `concurrent` block,
+// under no supervisor, that live until the block ends.
+import
+    std::actors.{Actor, Agent, CallError, Reply}
+    std::channels.{Channel, Receiver, Sender}
+    std::tasks.{Outcome, Task}
+    std::testing.Clock
+end
+
+enum Budget
+    Take {reply: Reply<Bool>}
+    Spent {reply: Reply<Int>}
+end
+
+// The state is what is left and what was handed out.
+fn handle(state: (Int, Int), message: Budget) -> (Int, Int)
+    (left, spent) = state
+
+    case message
+        .Take{reply:} ->
+            Reply.send(reply, left > 0)
+            if left > 0 then (left - 1, spent + 1) else state
+
+        .Spent{reply:} ->
+            Reply.send(reply, spent)
+            state
+    end
+end
+
+group "for the length of one block"
+    clock Clock.Virtual
+
+    test "an agent's changes from many tasks all count"
+        (doubled, total) =
+            concurrent
+                tally = Agent.new(0)
+
+                results =
+                    1..=100
+                    |> Task.spawn_all(max_running: 16, fn n ->
+                        _ = Agent.cast(tally, &(&1 + n))
+                        n * 2
+                    end)
+                    |> Task.await_all()
+
+                (results, Agent.get(tally, fn n -> n))
+            end
+
+        assert Iter.count(doubled) == 100
+        assert total == Ok(5050)
+    end
+
+    test "tasks share what is left of a budget while they run"
+        (granted, spent) =
+            concurrent
+                budget = Actor.new((10, 0), handle)
+
+                answers =
+                    1..=25
+                    |> Task.spawn_all(max_running: 8, fn _ ->
+                        Actor.call(budget, fn reply -> .Take{reply:})
+                    end)
+                    |> Task.await_all()
+
+                (answers, Actor.call(budget, fn reply -> .Spent{reply:}))
+            end
+
+        assert granted |> Iter.filter(&(&1 == Ok(True))) |> Iter.count() == 10
+        assert granted |> Iter.filter(&(&1 == Ok(False))) |> Iter.count() == 15
+        assert spent == Ok(10)
+    end
+
+    test "a call is answered inside the block"
+        seen =
+            concurrent
+                budget = Actor.new((3, 0), handle)
+                _ = Actor.call(budget, fn reply -> .Take{reply:})
+                Actor.call(budget, fn reply -> .Spent{reply:})
+            end
+
+        assert seen == Ok(1)
+    end
+
+    test "messages queued when the body finishes are handled before the block ends"
+        gate = Channel.buffered<Unit>(1)
+        seen = Channel.buffered<Int>(40)
+
+        concurrent
+            // Each message waits for the gate, which opens only as the body
+            // finishes, so the messages are still queued then.
+            echo = Actor.new(Unit, fn _, n: Int ->
+                _ = Receiver.receive(gate.receiver)
+                _ = Sender.send(seen.sender, n)
+            end)
+
+            1..=40
+            |> Iter.each(fn n ->
+                _ = Actor.cast(echo, n)
+            end)
+
+            Sender.close(gate.sender)
+        end
+
+        Sender.close(seen.sender)
+        assert Receiver.iter(seen.receiver) |> Iter.sum() == 820
+    end
+
+    test "a change that traps answers Crashed, then Stopped, and fails the block"
+        seen = Channel.buffered<(Result<Unit, CallError>, Result<Unit, CallError>)>(1)
+
+        outcome =
+            concurrent
+                work = Task.spawn(fn ->
+                    concurrent
+                        tally = Agent.new(0)
+                        // A text that is no number traps the change.
+                        first = Agent.update(tally, fn n -> n + must String.to_int("none"))
+                        Sender.send(seen.sender, (first, Agent.cast(tally, &(&1 + 1))))
+                    end
+                end)
+
+                Task.outcome(work)
+            end
+
+        assert Receiver.receive(seen.receiver)
+            == Some((Err(CallError.Crashed), Err(CallError.Stopped)))
+
+        assert Outcome.Failed(_) = outcome
+    end
+
+    test "an agent used after its block has ended answers Stopped"
+        tally =
+            concurrent
+                Agent.new(0)
+            end
+
+        assert Agent.cast(tally, &(&1 + 1)) == Err(CallError.Stopped)
+        assert Agent.get(tally, fn n -> n) == Err(CallError.Stopped)
+    end
+end

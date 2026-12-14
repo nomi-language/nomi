@@ -55,13 +55,33 @@
 //# supervisor, which restarts it after a failure and lets a stop end it;
 //# `Restart.Permanent` would start it again on its closed inbox.
 //#
-//# ## For the length of one piece of work
+//# ## In one block
 //#
-//# `Actor.within(state, handle, body)` and `Agent.within(state, body)` run
-//# `body` with an actor or an agent that lives only as long as `body` does,
-//# under no supervisor, and return what `body` returned with the state it
-//# ended with. Use one for state the tasks of a single batch share while
-//# they run. For a total at the end, have each task return its part and
+//# `Actor.new(state, handle)` and `Agent.new(state)`, called inside a
+//# `concurrent` block, start an actor or an agent that lives until the
+//# block ends, under no supervisor. Use one for state the tasks of the
+//# block share while they run, such as a budget they draw from:
+//#
+//# ```nomi
+//# concurrent
+//#     budget = Agent.new(5)
+//#
+//#     pages =
+//#         1..=8
+//#         |> Task.spawn_all(max_running: 4, fn page -> fetch(page, budget))
+//#         |> Task.await_all()
+//#
+//#     (pages, Agent.get(budget, fn left -> left))
+//# end
+//# ```
+//#
+//# When the block's body finishes, the block lets the actor handle the
+//# messages already queued, then the actor ends. Read its final state with
+//# a call before the body finishes. A handler that traps ends it: the
+//# caller waiting on that message gets `Err(Crashed)`, a later cast or
+//# call `Err(Stopped)`, and the block fails when its body finishes. For an
+//# actor that lives as long as the program, use `start` under a
+//# supervisor. For a total at the end, have each task return its part and
 //# add them up.
 //#
 //# ## Agents
@@ -171,38 +191,35 @@ pub opaque struct Actor<M>
         Sender.close(actor.inbox.sender)
     end
 
-    /// Runs `body` with an actor that lives only as long as `body` does,
-    /// and returns what `body` returned with the state the actor ended
-    /// with. The actor holds `state` and folds each message into it with
-    /// `handle`, as one `Actor.start` starts does, and needs no supervisor:
-    /// the call owns its task. When `body` returns, the actor handles the
-    /// messages already queued and ends. For state the tasks of one batch
-    /// share while they run, such as the addresses a crawl has seen.
+    /// Starts an actor in the enclosing `concurrent` block that holds
+    /// `state` and folds each message into it with `handle`, as `start`
+    /// does, under no supervisor. The inbox holds `inbox` messages, 64
+    /// unless the call says otherwise. The actor lives until the block
+    /// ends: when the block's body finishes, the block lets it handle the
+    /// messages already queued, and then it ends. Read its final state with
+    /// a call before the body finishes. For an actor that lives as long as
+    /// the program, use `start` under a supervisor.
     ///
     /// A handler that traps ends the actor for good: the caller waiting on
     /// that message gets `Err(Crashed)`, a later cast or call
-    /// `Err(Stopped)`, and the trap goes on from `within` once `body`
-    /// returns, as a task's trap goes on from its `Task.await`.
-    pub fn within<S, R>(
-        state:  S,
-        handle: (S, M) -> S,
-        inbox:  PositiveInt = 64,
-        body:   (Actor<M>) -> R,
-    ) -> (R, S)
+    /// `Err(Stopped)`, and the block fails when its body finishes, as if it
+    /// had awaited the actor's task.
+    pub fn new<S>(state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
         inbox = Channel.buffered<Letter<M>>(inbox)
+        ready = Channel.buffered<Unit>(1)
 
-        concurrent
-            holder = Task.spawn(fn ->
-                // No supervisor starts this actor again, so nothing more
-                // will read its inbox.
-                defer on error Sender.close(inbox.sender)
-                hold(inbox.receiver, state, handle)
-            end)
+        _ = Task.spawn(fn ->
+            Sender.close_at_block_end(inbox.sender)
+            _ = Sender.send(ready.sender, Unit)
+            // No supervisor starts this actor again, so nothing more will
+            // read its inbox.
+            defer on error Sender.close(inbox.sender)
+            serve(inbox.receiver, state, handle)
+        end)
 
-            result = body(Actor{inbox:})
-            Sender.close(inbox.sender)
-            (result, Task.await(holder))
-        end
+        // Once the task has asked, the block's end waits for it.
+        _ = Receiver.receive(ready.receiver)
+        Actor{inbox:}
     end
 end
 
@@ -321,27 +338,33 @@ pub opaque struct Agent<T>
         Actor.stop(agent.actor)
     end
 
-    /// Runs `body` with an agent that lives only as long as `body` does,
-    /// and returns what `body` returned with the value the agent ended
-    /// with. The agent holds `state` and needs no supervisor: the call owns
-    /// its task. When `body` returns, the agent runs the changes already
-    /// queued and ends. A change that traps ends it as a handler's trap
-    /// ends an actor in `Actor.within`.
+    /// Starts an agent in the enclosing `concurrent` block that holds
+    /// `state`, under no supervisor. The inbox holds `inbox` messages, 64
+    /// unless the call says otherwise. The agent lives until the block
+    /// ends: when the block's body finishes, the block lets it run the
+    /// changes already queued, and then it ends. Read its final value with
+    /// `Agent.get` before the body finishes. A change that traps ends it as
+    /// a handler's trap ends an actor from `Actor.new`, and the block fails
+    /// when its body finishes. For an agent that lives as long as the
+    /// program, use `start` under a supervisor.
     ///
     /// ```nomi
-    /// (pages, fetched) = Agent.within(0, fn count ->
-    ///     concurrent
+    /// concurrent
+    ///     count = Agent.new(0)
+    ///
+    ///     pages =
     ///         urls
     ///         |> Task.spawn_all(max_running: 8, fn url ->
     ///             _ = Agent.cast(count, fn n -> n + 1)
     ///             fetch(url)
     ///         end)
     ///         |> Task.await_all()
-    ///     end
-    /// end)
+    ///
+    ///     (pages, Agent.get(count, fn n -> n))
+    /// end
     /// ```
-    pub fn within<R>(state: T, inbox: PositiveInt = 64, body: (Agent<T>) -> R) -> (R, T)
-        Actor.within(state, apply, inbox, fn actor -> body(Agent{actor:}))
+    pub fn new(state: T, inbox: PositiveInt = 64) -> Agent<T>
+        Agent{actor: Actor.new(state, inbox, apply)}
     end
 end
 

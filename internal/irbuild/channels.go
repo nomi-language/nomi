@@ -108,13 +108,14 @@ type channelFn struct {
 // process's signals. Each is lowered by the checker's solved signature, so
 // a row needs nothing a channel's own rows do not.
 var channelFuncs = map[string]channelFn{
-	"Channel.buffered":        {owner: "Channel", args: 1, explicitTypeArg: true},
-	"Channel.unbuffered":      {owner: "Channel", args: 0, explicitTypeArg: true},
-	"Sender.send":             {owner: "Sender", args: 2},
-	"Sender.close":            {owner: "Sender", args: 1},
-	"Sender.close_on_drain":   {owner: "Sender", args: 1},
-	"Receiver.receive":        {owner: "Receiver", args: 1},
-	"Receiver.receive_within": {owner: "Receiver", args: 2},
+	"Channel.buffered":          {owner: "Channel", args: 1, explicitTypeArg: true},
+	"Channel.unbuffered":        {owner: "Channel", args: 0, explicitTypeArg: true},
+	"Sender.send":               {owner: "Sender", args: 2},
+	"Sender.close":              {owner: "Sender", args: 1},
+	"Sender.close_on_drain":     {owner: "Sender", args: 1},
+	"Sender.close_at_block_end": {owner: "Sender", args: 1},
+	"Receiver.receive":          {owner: "Receiver", args: 1},
+	"Receiver.receive_within":   {owner: "Receiver", args: 2},
 	// `Channel.select` and its three arm constructors.
 	"Channel.select": {owner: "Channel", args: 1},
 	"Arm.receive":    {owner: "Arm", args: 2},
