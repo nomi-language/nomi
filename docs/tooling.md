@@ -798,7 +798,7 @@ reports = { repo = "github.com/owner/reports", version = "v0.0.1", effects = [] 
 In `reports`, `write_daily(dir: Dir)` writes with `Dir.write_text(dir,
 "daily.csv", text)`, which the empty entry allows. A call there to
 `fs.write_text` or `fs.open_dir` is refused at the call. The SQLite
-driver's `sqlite.open_in(dir, name)` works this way. A `Dir` from
+driver's `sqlite.open_in(owner, dir, name)` works this way. A `Dir` from
 `std::fs::testing.dir` holds files in memory, for the dependency's
 tests.
 

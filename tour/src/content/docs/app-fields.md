@@ -327,8 +327,8 @@ function fails after that line, through a `try`, a `return` of `Err` or
 `None`, or a trap:
 
 ```nomi
-fn open(path: String) -> Result<SqliteStore, sql.Error>
-    conn = try sqlite.open(path)
+fn open(owner: Owner, path: String) -> Result<SqliteStore, sql.Error>
+    conn = try sqlite.open(owner, path)
     defer on error sql.close_quietly(conn)
     _ = try Conn.exec(conn, Sql"CREATE TABLE IF NOT EXISTS notes (body TEXT)")
     Ok(SqliteStore{conn:})

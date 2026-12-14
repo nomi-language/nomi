@@ -14,7 +14,8 @@ every task inside it has finished.
 
 A `Supervisor` is an owner that lives longer. Your function can return while
 the supervisor's tasks keep running. The supervisor decides what happens
-when a task fails and when the program shuts down.
+when a task fails and when the program shuts down. Like a block's `scope`,
+it is an `Owner`, so a function that takes one starts work under either.
 
 Supervisors come from [`std::supervisors`](/reference/supervisors/), and
 they live on the app value that `boot` builds
@@ -207,9 +208,9 @@ This handler uses both kinds of owner:
 fn handle_order(id: Int) -> Response
     // Need both values, right here, to build the response.
     priced =
-        concurrent
-            validation = Task.spawn(fn -> validate(id))
-            pricing = Task.spawn(fn -> price(id))
+        concurrent scope
+            validation = Task.spawn(scope, fn -> validate(id))
+            pricing = Task.spawn(scope, fn -> price(id))
             Ok((try Task.await(validation), try Task.await(pricing)))
         end
 
@@ -437,13 +438,12 @@ time: an `Agent` or an `Actor` from [`std::actors`](/reference/actors/).
 [Shared state: agents and actors](/concurrency/#shared-state-agents-and-actors)
 teaches both.
 
-Each is started with a supervisor, in `boot`, and that supervisor's rules
-are the ones this page describes. A handler that traps on a call answers
-`Err(CallError.Crashed(message))`, with the trap's text. One that traps on a
-cast ends the task, and the restart rule decides whether it starts again,
-from its first state.
-At shutdown an agent or an actor ends with the rest of its supervisor's
-work.
+Each takes a supervisor as its owner, `Agent.new(workers, 0)` in `boot`,
+and that supervisor's rules are the ones this page describes. A handler
+that traps on a call answers `Err(CallError.Crashed(message))`, with the
+trap's text. One that traps on a cast ends the task, and the restart rule
+decides whether it starts again, from its first state. At shutdown an
+agent or an actor ends with the rest of its supervisor's work.
 
 ## What background work can't promise
 

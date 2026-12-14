@@ -9,8 +9,8 @@ owns.
 
 Three questions pick the tool:
 
-- Do you need the result here? Use a `concurrent` ... `end` block and
-  `Task.spawn(fn -> …)`. Most of this page is about that.
+- Do you need the result here? Use a `concurrent scope` ... `end` block
+  and `Task.spawn(scope, fn -> …)`. Most of this page is about that.
 - Should the work keep running after this call returns? Use
   `Supervisor.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
@@ -43,10 +43,10 @@ import std::tasks.Task
 
 fn main()
     total =
-        concurrent
-            a = Task.spawn(fn -> double(10))
-            b = Task.spawn(fn -> double(20))
-            c = Task.spawn(fn -> double(30))
+        concurrent scope
+            a = Task.spawn(scope, fn -> double(10))
+            b = Task.spawn(scope, fn -> double(20))
+            c = Task.spawn(scope, fn -> double(30))
             Task.await(a) + Task.await(b) + Task.await(c)
         end
 
@@ -61,33 +61,33 @@ end
 dbg line 12: total = 120
 -->
 
-- `concurrent` ... `end` owns every task started inside it. Its value is its
-  last expression.
-- [`Task.spawn(fn -> expr)`](/reference/tasks/#taskspawn) starts the lambda as
-  a task and returns a handle to it, a `Task<T>`, right away. A function
-  that takes no arguments can be passed by name: `Task.spawn(refresh)`.
-- [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
-  returns its result.
+- `concurrent scope` ... `end` owns every task started on `scope`, the name
+  its first line gives it. Its value is its last expression.
+- [`Task.spawn(scope, fn -> expr)`](/reference/tasks/#taskspawn) starts the
+  lambda as a task of that block and returns a handle, a `Task<T>`, at once.
+  A function of no arguments can go by name: `Task.spawn(scope, refresh)`.
+- [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and returns its result.
 
-The compiler checks two rules. You must await or cancel each task before the
-block ends, and the handle can't leave the block. `Task.await` is one way.
-[`Task.outcome`](#when-a-task-fails) and
-[`Task.cancel`](#canceling-one-task), later on this page, are the others.
+The compiler checks two rules: you await or cancel each task you bind, and
+neither the handle nor `scope` leaves the block.
+[`Task.outcome`](#when-a-task-fails) and [`Task.cancel`](#canceling-one-task),
+later on this page, settle a task too. The name makes each call show who
+owns the task, so a function that starts tasks takes the scope as a parameter:
 
-`Task.spawn` doesn't name an owner, because the enclosing `concurrent` block
-is the only one it could be. Supervisors
-([Background Work](/background-work/)) are owners with names, and they live
-longer.
+```nomi
+fn double_both(scope: Scope, a: Int, b: Int) -> (Int, Int)
+    x = Task.spawn(scope, fn -> double(a))
+    y = Task.spawn(scope, fn -> double(b))
+    (Task.await(x), Task.await(y))
+end
+```
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `Task.spawn` that can run outside every `concurrent` block is the
-  error `spawn outside concurrent block`. A helper that spawns is fine when
-  it is called from inside one.
-- Every path to the block's end must await or cancel each handle; an await in one branch of an `if` only, or in a lambda that captures
-  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block,
-  returned or sent on a channel, is `Task<T> cannot escape its enclosing concurrent block`.
+- Every path to the end of the block or function that binds a handle must await or cancel it; an await in one branch of an `if` only, or in a lambda that captures
+  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block is `Task<T> cannot escape its enclosing concurrent block`.
+- For a task nobody awaits, use `Owner.spawn(scope, fn -> …)`. The block cancels it at its end if it is still running.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A task body is a lambda, so it can't `assert`. An `assert` in the block's
@@ -104,10 +104,10 @@ You could start one task per item:
 
 ```nomi
 // Ten thousand items, ten thousand simultaneous database queries.
-concurrent
+concurrent scope
     handles =
         ids
-        |> Iter.map(fn id -> Task.spawn(fn -> fetch_user(id)))
+        |> Iter.map(fn id -> Task.spawn(scope, fn -> fetch_user(id)))
         |> Iter.to_list()
 
     handles
@@ -135,18 +135,16 @@ fn main()
     paths = ["b.txt", "a.txt", "missing.txt"]
 
     counts =
-        concurrent
-            paths
-            |> Task.spawn_all(words, max_running: 8)
+        concurrent scope
+            Task.spawn_all(scope, paths, words, max_running: 8)
             |> Task.await_all()
         end
 
     dbg counts
 
     all_or_nothing =
-        concurrent
-            paths
-            |> Task.spawn_all(words, max_running: 8)
+        concurrent scope
+            Task.spawn_all(scope, paths, words, max_running: 8)
             |> Task.await_all_ok()
         end
 
@@ -170,8 +168,8 @@ on the mat
 a dog
 ```
 <!-- expect
-dbg line 17: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-dbg line 26: all_or_nothing = Err(NotFound{path: "missing.txt"})
+dbg line 16: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 24: all_or_nothing = Err(NotFound{path: "missing.txt"})
 -->
 
 At most eight run at a time, however many inputs you pass. With ten
@@ -201,14 +199,12 @@ already running. Each batch has its own limit, because one block may talk to
 more than one service:
 
 ```nomi
-concurrent
+concurrent scope
     users =
-        ids
-        |> Task.spawn_all(fetch_user, max_running: 8)
+        Task.spawn_all(scope, ids, fetch_user, max_running: 8)
         |> Task.await_all()
 
-    users
-    |> Task.spawn_all(send_digest, max_running: 50)
+    Task.spawn_all(scope, users, send_digest, max_running: 50)
     |> Task.await_all()
 end
 ```
@@ -232,9 +228,9 @@ end
 
 fn main()
     outcome =
-        concurrent
-            short = Task.spawn(short_fail)
-            long = Task.spawn(long_sleep)
+        concurrent scope
+            short = Task.spawn(scope, short_fail)
+            long = Task.spawn(scope, long_sleep)
             n = try Task.await(short)
             _ = try Task.await(long)
             Ok(n)
@@ -313,8 +309,8 @@ end
 
 fn main()
     outcome =
-        concurrent
-            conn = Task.spawn(serve_conn)
+        concurrent scope
+            conn = Task.spawn(scope, serve_conn)
             Task.cancel(conn)
             // `Task.await` on a canceled task would cancel this block too;
             // `Task.outcome` reports it instead.
@@ -454,8 +450,8 @@ fn attempt() -> String
     with Config.context = Context.with_timeout(Config.context, Duration.seconds(1))
 
     outcome =
-        concurrent
-            t = Task.spawn(slow)
+        concurrent scope
+            t = Task.spawn(scope, slow)
             Task.outcome(t)
         end
 
@@ -538,18 +534,17 @@ database, stay made.
 
 ## Shared state: agents and actors
 
-Nomi has no variable you can change. Values are immutable, and app fields
-can't change once `boot` returns. Sometimes several callers need to share
-something that changes: a hit counter, an in-memory cache, a rate limiter's
-tokens. Give that state to one task, and talk to the task with messages.
-The task handles one message at a time, so no two changes overlap and no
-locks are needed. [`std::actors`](/reference/actors/) has two ways to do it.
+Nomi has no variable you can change, and app fields can't change once
+`boot` returns. When several callers share something that changes, such as
+a hit counter, a cache or a rate limiter's tokens, give it to one task and
+send the task messages. It handles one at a time, so no two changes overlap
+and no locks are needed. [`std::actors`](/reference/actors/) has two ways to do it.
 
 An `Agent` holds a value. Callers send it functions on the value, and it
 runs them one at a time, in the order they were sent.
-[`Agent.new`](/reference/actors/#agentnew) starts one in a `concurrent`
-block, and the block owns it as it owns its tasks. Here eight tasks fetch
-pages and share a budget of five fetches:
+[`Agent.new(scope, 5)`](/reference/actors/#agentnew) starts one owned by a
+block, as the block's tasks are. Here eight tasks fetch pages and share a
+budget of five fetches:
 
 ```nomi-run
 import
@@ -559,12 +554,11 @@ end
 
 fn main()
     (pages, left) =
-        concurrent
-            budget = Agent.new(5)
+        concurrent scope
+            budget = Agent.new(scope, 5)
 
             pages =
-                1..=8
-                |> Task.spawn_all(max_running: 4, fn page -> fetch(page, budget))
+                Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
                 |> Task.await_all()
 
             (pages, Agent.get(budget, fn left -> left))
@@ -593,8 +587,8 @@ fn fetch(page: Int, budget: Agent<Int>) -> String
 end
 ```
 <!-- expect
-dbg line 21: fetched = 5
-dbg line 22: left = Ok(0)
+dbg line 20: fetched = 5
+dbg line 21: left = Ok(0)
 -->
 
 `Agent.get_and_update` asks and changes in one step, so no two tasks take
@@ -603,24 +597,23 @@ the change has run, `Agent.cast` returns once it is queued, and `Agent.get`
 reads the value.
 
 When the block's body ends, the block lets the agent finish the changes
-already queued, then stops it. Read its last value before then, as the
-example does. After the block, a call to the agent answers
-`Err(CallError.Stopped)`.
+already queued, then stops it, so read its last value inside the block.
 
 Use an agent in a block when the tasks must see each other's changes while
 they run. For a total at the end, have each task return its part and add
 them up, which costs no messages.
 
-An agent that should live as long as the program is started under a
-supervisor, in `boot`, and kept in an app field. This example makes the
-smallest supervisor that will do; [Background Work](/background-work/)
-covers supervisors in full:
+An agent that should live as long as the program is owned by a supervisor,
+made in `boot` and kept in an app field. A block's scope and a supervisor
+are both an `Owner`, so `counter` below works with either. This is the
+smallest supervisor that will do; [Background Work](/background-work/) has more:
 
 ```nomi-run
 import
     std::actors.{Agent, CallError}
     std::io
     std::supervisors.{Restart, Supervisor}
+    std::tasks.Owner
     std::testing.Clock
 end
 
@@ -631,7 +624,12 @@ end
 
 fn boot() -> Result<Config, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), hits: Agent.start(workers, 0)})
+    Ok(Config{context: Context.root(), hits: counter(workers)})
+end
+
+// A hit counter, owned by whatever the caller passes.
+fn counter(owner: Owner) -> Agent<Int>
+    Agent.new(owner, 0)
 end
 
 fn main()
@@ -644,7 +642,6 @@ fn hits() -> Result<Int, CallError>
 end
 
 group "a hit counter"
-    // Waits take no real time under a virtual clock.
     clock Clock.Virtual
 
     boot boot()
@@ -654,16 +651,23 @@ group "a hit counter"
         _ = Agent.cast(Config.hits, &(&1 + 7))
         assert hits() == Ok(12)
     end
+
+    test "a counter a block owns stops with the block"
+        mine =
+            concurrent scope
+                counter(scope)
+            end
+
+        assert Agent.get(mine, fn n -> n) == Err(CallError.Stopped)
+    end
 end
 ```
 <!-- expect
 hits: Ok(2)
 ok a hit counter / changes run in order, and a read sees every one sent before it
-test result: ok. 1 passed, 0 failed
+ok a hit counter / a counter a block owns stops with the block
+test result: ok. 2 passed, 0 failed
 -->
-
-Nothing outside the agent's task can reach the value, so no locks are
-needed.
 
 An `Actor` is for a protocol: messages that mean different things, as an
 enum of your own, and a handler that folds each one into the state. This
@@ -690,7 +694,7 @@ end
 
 fn boot() -> Result<Config, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), limiter: Actor.start(workers, 2, handle)})
+    Ok(Config{context: Context.root(), limiter: Actor.new(workers, 2, handle)})
 end
 
 fn handle(tokens: Int, message: Limiter) -> Int
@@ -717,7 +721,6 @@ fn allowed() -> Result<Bool, CallError>
 end
 
 group "a rate limiter"
-    // Waits take no real time under a virtual clock.
     clock Clock.Virtual
 
     boot boot()
@@ -740,11 +743,9 @@ ok a rate limiter / it allows two, then none until a refill
 test result: ok. 1 passed, 0 failed
 -->
 
-In a running service a job that
-[`timer.every`](/reference/timer/#timerevery) runs would send `Refill` each
-second, from a task under the same supervisor.
-[`Actor.new`](/reference/actors/#actornew) starts an actor in a
-`concurrent` block, as `Agent.new` does an agent.
+In a running service a [`timer.every`](/reference/timer/#timerevery) job
+under the same supervisor would send `Refill` each second.
+[`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does.
 
 `Actor.cast` returns once its message is queued. `Actor.call` builds its
 message around a new `Reply`, which the handler answers with `Reply.send`,
@@ -761,19 +762,15 @@ A call to an agent or an actor fails with a
 [`CallError`](/reference/actors/#enum-callerror):
 
 - `Crashed(message)`, at once, when the handler or the change traps on the
-  message, with the trap's text. The actor keeps its state and goes on. A trap on a cast ends the task
-  instead, and the supervisor's restart rule decides whether it starts
-  again, with the state it was started with.
-- `Stopped`, when the agent or actor has been stopped.
+  message, with the trap's text. The actor keeps its state and goes on. A
+  trap on a cast ends the task instead, and a supervisor's restart rule
+  decides whether it starts again, with the state it was started with.
+- `Stopped`, when the agent or actor has stopped, or its owner has ended.
 
 Each call costs a few channel operations, a task that runs its handler,
-and switches between tasks. If the
-state is mostly read, ask whether it needs to live in the program and change
-at all. A value you can compute again, or a row in a database you already
-query, needs none of this.
-
-Use an agent or an actor when several callers change shared state and the
-changes must happen one at a time.
+and switches between tasks. If the state is mostly read, ask whether it
+needs to live in the program and change at all. A value you can compute
+again, or a row in a database you already query, needs none of this.
 
 ## Channels
 
