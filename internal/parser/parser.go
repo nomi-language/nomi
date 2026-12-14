@@ -10519,9 +10519,13 @@ func (p *Parser) parseOnceBinding(vis ast.Visibility) (ast.Node, error) {
 // a type name is not one, so a misspelled declaration keyword
 // (`strct Point`) keeps its own error, except after `phrase`, `noun` and
 // `embed`, whose declaration's error it is: they name a function or a
-// value.
+// value. A `concurrent` block's head (`concurrent scope`,
+// lexer.ConcurrentHead) is not one: it opens a block there as anywhere.
 func (p *Parser) startsKeywordDecl() bool {
 	if p.peek().Type != token.IDENT {
+		return false
+	}
+	if _, block := lexer.ConcurrentHead(p.tokens, p.pos); block {
 		return false
 	}
 	switch p.peekAt(1).Type {
