@@ -9,10 +9,9 @@
 //# list of strings, its kind first, which std::wasm reads into its
 //# `Error` (internal/stdwasm's wasm.go, "Failures").
 //#
-//# The state a call's imports thread is a type parameter `S`, which
-//# crosses as the machine holds it. No crossing builds a record that
-//# holds one: an operation hands its result and the state to a `finish`
-//# function, which builds the pair in Nomi.
+//# The state an instance holds is a type parameter `S`, which crosses as
+//# the machine holds it: into `instantiate`, through each import's
+//# function, and out of `drop`.
 
 import
     bytes.Bytes
@@ -38,12 +37,11 @@ host fn compile(bytes: Bytes) -> Result<Compiled, String>
 
 /// An instance of `module`. Import `i` is `modules[i]`.`names[i]`, takes
 /// `params[i]` and returns `results[i]`, by type, and is answered by
-/// `fns[i]`, which takes and returns the state the call threads, or, while
-/// the task whose call reached it is stopping, by `stops[i]` without
-/// running `fns[i]`: `[]` for an import that runs then too, else `1` and
-/// the values. The module's `_initialize` threads the one state `initial`
-/// holds; with none, an import it calls fails it. `limit` is the memory
-/// limit in bytes.
+/// `fns[i]`, which takes the instance's state and returns the state it
+/// holds after, or, while the task whose call reached it is stopping, by
+/// `stops[i]` without running `fns[i]`: `[]` for an import that runs then
+/// too, else `1` and the values. The instance starts with `state`, which
+/// the module's `_initialize` sees. `limit` is the memory limit in bytes.
 host fn instantiate<S>(
     module:  Compiled,
     modules: List<String>,
@@ -52,20 +50,12 @@ host fn instantiate<S>(
     results: List<List<Int64>>,
     stops:   List<List<Int64>>,
     fns:     List<(Memory, S, List<Int64>) -> Result<(List<Int64>, S), String>>,
-    initial: List<S>,
+    state:   S,
     limit:   Int,
 ) -> Result<Live, List<String>>
 
-/// The export `name` called with `args`, its imports threading `state`:
-/// `finish` of its results and the state the last import that returned
-/// left, also when the call fails.
-host fn call<S, R>(
-    instance: Live,
-    name:     String,
-    args:     List<Int64>,
-    state:    S,
-    finish:   (Result<List<Int64>, List<String>>, S) -> R,
-) -> R
+/// The export `name` called with `args`, answering its results.
+host fn call(instance: Live, name: String, args: List<Int64>) -> Result<List<Int64>, List<String>>
 
 /// `length` bytes of the instance's memory from `at`.
 host fn read(instance: Live, at: Int, length: Int) -> Result<Bytes, List<String>>
@@ -76,8 +66,9 @@ host fn write(instance: Live, at: Int, data: Bytes) -> Result<Unit, List<String>
 /// The size of the instance's memory in bytes.
 host fn size(instance: Live) -> Result<NonNegativeInt, List<String>>
 
-/// The instance dropped.
-host fn drop(instance: Live) -> Unit
+/// The instance dropped, and the state it holds: the last its imports
+/// left. Dropping it again answers the same state.
+host fn drop<S>(instance: Live) -> S
 
 /// `read` for the memory an import is handed.
 host fn memory_read(memory: Memory, at: Int, length: Int) -> Result<Bytes, List<String>>
@@ -94,12 +85,5 @@ host fn memory_size(memory: Memory) -> Result<NonNegativeInt, List<String>>
 host fn run(module: Compiled, name: String, input: Bytes, limit: Int) -> Result<Bytes, List<String>>
 
 /// The export `name` of `instance` called once over `input`, by std::wasm's
-/// `run` convention, its imports threading `state`: `finish` of its output
-/// and the state, as `call`'s.
-host fn run_on<S, R>(
-    instance: Live,
-    name:     String,
-    input:    Bytes,
-    state:    S,
-    finish:   (Result<Bytes, List<String>>, S) -> R,
-) -> R
+/// `run` convention.
+host fn run_on(instance: Live, name: String, input: Bytes) -> Result<Bytes, List<String>>

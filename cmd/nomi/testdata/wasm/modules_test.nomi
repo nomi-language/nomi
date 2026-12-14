@@ -145,21 +145,18 @@ test "an import that fails traps the call"
             }))
 end
 
-test "a state threads through a call's imports and back out"
+test "an instance keeps its imports' state across calls"
     tick = Import{module: "env", name: "tick", run: fn _, ticks: Int, _ -> Ok(([], ticks + 1))}
-    instance = must wasm.instantiate_with(load("state"), [tick])
-    defer Instance.drop(instance)
+    instance = must wasm.instantiate_with(load("state"), [tick], 0)
+    defer Instance.release(instance)
 
-    (first, ticks) = Instance.call_with(instance, "tick_twice", [], 0)
-    assert first == Ok([])
-    assert ticks == 2
-
-    (second, ticks) = Instance.call_with(instance, "tick_twice", [], ticks)
-    assert second == Ok([])
-    assert ticks == 4
+    assert Instance.call(instance, "tick_twice") == Ok([])
+    assert Instance.call(instance, "tick_twice") == Ok([])
+    assert Instance.drop(instance) == 4
+    assert Instance.drop(instance) == 4
 end
 
-test "a call that fails gives back the state its last import left"
+test "a failed import leaves the state, and a dead instance keeps it"
     tick = Import{
         module: "env",
         name:   "tick",
@@ -173,16 +170,24 @@ test "a call that fails gives back the state its last import left"
             end,
     }
 
-    instance = must wasm.instantiate_with(load("state"), [tick])
-    defer Instance.drop(instance)
+    instance = must wasm.instantiate_with(load("state"), [tick], [])
+    defer Instance.release(instance)
 
-    (failed, log) = Instance.call_with(instance, "tick_twice", [], [])
-    assert failed == Err(.Trapped(.ImportFailed{name: "env.tick", message: "no second tick"}))
-    assert log == ["tick"]
+    assert Instance.call(instance, "tick_twice")
+        == Err(.Trapped(.ImportFailed{name: "env.tick", message: "no second tick"}))
 
-    (dead, log) = Instance.call_with(instance, "tick_twice", [], ["kept"])
-    assert dead == Err(.Dead(.ImportFailed{name: "env.tick", message: "no second tick"}))
-    assert log == ["kept"]
+    assert Instance.call(instance, "tick_twice")
+        == Err(.Dead(.ImportFailed{name: "env.tick", message: "no second tick"}))
+
+    assert Instance.drop(instance) == ["tick"]
+end
+
+test "_initialize's imports see the first state and may replace it"
+    tick = Import{module: "env", name: "tick", run: fn _, ticks: Int, _ -> Ok(([], ticks + 1))}
+    instance = must wasm.instantiate_with(load("initialize"), [tick], 41)
+    defer Instance.release(instance)
+
+    assert Instance.drop(instance) == 42
 end
 
 test "instantiate checks the imports"
