@@ -203,6 +203,100 @@ end
 `,
 	},
 	{
+		name: "gapDispatchedGenericInterfaceFunction",
+		fix: "the builder, with a record from the checker: a call of an interface function with a type parameter of its own " +
+			"on a value held as the interface (`Runner.within(runner, f)` with `runner: Runner`) has no dispatch, since " +
+			"resolveIface marks the function `generic interface function` and erasedInterfacePlan refuses it " +
+			"(irScalarBuilder.typeQualRoutes | false | plan == nil#1). A dispatch needs a symbol per type arguments and " +
+			"each implementing block's function instantiated at them (methodInstance), and the impl function's type " +
+			"parameters matched to the interface function's, which the checker's implSigMatcher decides and records nowhere",
+		reason: "qualified call, Type.method: Runner.within",
+		noSkip: true,
+		src: `interface Runner
+    fn within<T>(runner: self, body: (Runner) -> Result<T, String>) -> Result<T, String>
+end
+
+struct Plain
+    name: String
+end
+
+impl Runner for Plain
+    fn within<T>(runner: Plain, body: (Runner) -> Result<T, String>) -> Result<T, String>
+        body(runner)
+    end
+end
+
+fn use(runner: Runner) -> Result<Int, String>
+    Runner.within(runner, fn _inner -> Ok(1))
+end
+
+fn main()
+    dbg use(Plain{name: "a"})
+end
+`,
+	},
+	{
+		name:   "gapDispatchedGenericInterfaceDefault",
+		fix:    "as gapDispatchedGenericInterfaceFunction, for an `open fn` with a type parameter of its own that the implementing block inherits",
+		reason: "qualified call, Type.method: Runner.within",
+		noSkip: true,
+		src: `interface Runner
+    fn name(runner: self) -> String
+
+    open fn within<T>(runner: self, body: (Runner) -> Result<T, String>) -> Result<T, String>
+        body(runner)
+    end
+end
+
+struct Plain
+    name: String
+end
+
+impl Runner for Plain
+    fn name(runner: Plain) -> String
+        runner.name
+    end
+end
+
+fn use(runner: Runner) -> Result<Int, String>
+    Runner.within(runner, fn _inner -> Ok(1))
+end
+
+fn main()
+    dbg use(Plain{name: "a"})
+end
+`,
+	},
+	{
+		name:   "gapDispatchedGenericInterfaceFunctionThroughABound",
+		fix:    "as gapDispatchedGenericInterfaceFunction, for `C.within(runner, f)` in a function bounded `where C: Runner` and called with a value held as Runner, so its instance dispatches",
+		reason: "qualified call, Type.method: Runner.within",
+		noSkip: true,
+		src: `interface Runner
+    fn within<T>(runner: self, body: (Runner) -> Result<T, String>) -> Result<T, String>
+end
+
+struct Plain
+    name: String
+end
+
+impl Runner for Plain
+    fn within<T>(runner: Plain, body: (Runner) -> Result<T, String>) -> Result<T, String>
+        body(runner)
+    end
+end
+
+fn use<C>(runner: C) -> Result<Int, String> where C: Runner
+    C.within(runner, fn _inner -> Ok(1))
+end
+
+fn main()
+    runner: Runner = Plain{name: "a"}
+    dbg use(runner)
+end
+`,
+	},
+	{
 		name: "gapBlockImportedInterfaceFunction",
 		fix: "the builder: a bare call to an interface function a block imports (`import std::json.ToJson.to_json`, then " +
 			"`to_json(4)`) has no route and declines (\"this call to `to_json`\") even where the module scope binds no " +
