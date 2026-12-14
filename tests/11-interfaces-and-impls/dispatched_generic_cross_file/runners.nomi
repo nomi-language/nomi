@@ -1,0 +1,15 @@
+// An interface with a function of type parameters of its own, and one
+// implementation beside it.
+pub interface Runner
+    fn within<T>(runner: self, body: (Runner) -> Result<T, String>) -> Result<T, String>
+end
+
+pub struct Local
+    name: String
+end
+
+impl Runner for Local
+    fn within<T>(runner: Local, body: (Runner) -> Result<T, String>) -> Result<T, String>
+        body(runner)
+    end
+end

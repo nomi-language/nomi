@@ -288,7 +288,10 @@ func (g *gen) instancesPending() bool {
 // more, hence the loop.
 func irFlushLateInstances(gens []*gen) {
 	for {
-		built := false
+		// The implementors' instances of each interface function a
+		// dispatched call names at its own type arguments, whose bodies
+		// the flush builds and may ask for more (dispatchinst.go).
+		built := serveDispatchInsts(gens)
 		for _, g := range gens {
 			if !g.instancesPending() {
 				continue

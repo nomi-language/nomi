@@ -461,6 +461,9 @@ func (g *gen) irRecordImpls() {
 			if _, gap := d.gaps[m.name]; it == nil && !gap {
 				continue
 			}
+			// Its instances at the type arguments dispatched calls name
+			// (dispatchinst.go).
+			g.irRecordDispatchInsts(d, iface, m, typ)
 			method := g.irIfaceMethodSym(iface, m)
 			if method == nil {
 				continue
@@ -759,7 +762,8 @@ func (g *gen) irIfaceSlotDispatchSym(d *ifaceDef, m *ifaceMethod, slot int) *ir.
 }
 
 // ifaceMethodHome is where program interface method m of d is interned:
-// the gen whose table holds it, its token and its name. A generic
+// the gen whose table holds it, its token and its name. A function at its
+// own type arguments is its function's home's (irDispatchInstToken). A generic
 // interface's instance is its template's declaring unit's
 // (instMethodHome); a local interface's method is this unit's; a sibling
 // file's (d a mirror) is the DECLARING unit's, interned in that unit's
@@ -767,6 +771,15 @@ func (g *gen) irIfaceSlotDispatchSym(d *ifaceDef, m *ifaceMethod, slot int) *ir.
 // file finds an impl recorded in another. A nil gen when that unit's gen
 // or declaration is not available.
 func (g *gen) ifaceMethodHome(d *ifaceDef, m *ifaceMethod) (*gen, any, string) {
+	if m.instOf != nil {
+		// The function at its own type arguments: a dispatch symbol beside
+		// the function's, under its name (dispatchinst.go).
+		home, token, name := g.ifaceMethodHome(d, m.instOf)
+		if home == nil {
+			return nil, nil, ""
+		}
+		return home, irDispatchInstToken{method: token, args: m.instArgs}, name
+	}
 	if d.instOf != nil {
 		// `Gets<String>.got`: the instance's own table (instimpl.go).
 		return g.instMethodHome(d, m)

@@ -320,20 +320,25 @@ func kindsHoldAtMost(ks []kind, n int) bool {
 			if n--; n < 0 {
 				return false
 			}
-			parts := kindParts(k)
-			switch {
-			case k.def != nil && len(k.def.genericArgs) > 0:
-				parts = k.def.genericArgs
-			case k.iface != nil:
-				parts = k.iface.instArgs
-			}
-			if !within(parts) {
+			if !within(kindArgs(k)) {
 				return false
 			}
 		}
 		return true
 	}
 	return within(ks)
+}
+
+// kindArgs is the kinds k is made of: a user generic instance's arguments,
+// a generic interface instance's, or its parts (kindParts).
+func kindArgs(k kind) []kind {
+	switch {
+	case k.def != nil && len(k.def.genericArgs) > 0:
+		return k.def.genericArgs
+	case k.iface != nil:
+		return k.iface.instArgs
+	}
+	return kindParts(k)
 }
 
 // genericInstance is the def for `tpl<args>`, interned per gen.
