@@ -677,6 +677,15 @@
 // parameter no item names marked Open. The IR builder instantiates the
 // block's interface from it, in the frame of the receiver's instance.
 //
+// An impl's function with type parameters of its own may rename and
+// reorder the interface function's (`fn within<U>` for `fn within<T>`):
+// the signatures match them (implSigMatcher), and the checker records
+// which of the impl function's stands for each of the interface
+// function's (FileBodies.ImplFuncTypeParams). A call dispatched on an
+// interface value is instantiated at the interface function's type
+// arguments, and the IR builder builds each implementor's function at
+// its own through the record.
+//
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
 // an inherited default reached through a type) records, on its reference, the interface instance it goes through

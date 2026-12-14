@@ -114,6 +114,12 @@ type typeRegistry struct {
 	// gens is one generator per module, filled by Generate before any type
 	// table is built. Indexed by unit.
 	gens []*gen
+	// dispatchInsts is each dispatched call's ask for the instances of an
+	// interface function with type parameters of its own at its type
+	// arguments, and dispatchInstOrder the same in the order asked
+	// (dispatchinst.go).
+	dispatchInsts     map[dispatchInstKey]*dispatchInstRequest
+	dispatchInstOrder []*dispatchInstRequest
 	// pkgOf is each unit's unit package name and owner its component
 	// representative. Neither is the unit index: the files of one strongly
 	// connected component of the Nomi import graph share one name, the

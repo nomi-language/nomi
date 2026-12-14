@@ -26,6 +26,12 @@ import (
 //     template and portable arguments (instMethodToken), so every file
 //     dispatches through the declaring file's tables.
 //
+// A generic interface FUNCTION (`fn choose<K>(…) where K: Comparable`) is
+// not refused here: `methodSignatureGap` reports `generic interface
+// function`, since the function's OWN type parameter is bound by the call
+// site rather than the impl block (see ifaceMethodTypeParamIsOpen), and a
+// call instantiates it (methodinst.go, dispatchinst.go).
+//
 // What stays refused:
 //
 //   - An interface-level `where` clause with no type parameters. It is a
@@ -33,10 +39,6 @@ import (
 //   - A template whose type parameters cannot ALL be solved from the impl
 //     block. Reported as `generic interface` at the impl, naming the parameter
 //     that stayed open.
-//   - A generic interface FUNCTION (`fn choose<K>(…) where K: Comparable`).
-//     `methodSignatureGap` reports `generic interface function`: the function's
-//     OWN type parameter is bound by the call site rather than the impl block
-//     (see ifaceMethodTypeParamIsOpen).
 //   - An interface VARIANT or FIELD requirement on a generic interface. The
 //     other arms report; nothing here reorders them.
 
@@ -289,9 +291,9 @@ func (g *gen) enterIfaceCode(d *implDef) func() {
 //
 // `T` is bound by the IMPL BLOCK, so inside an instantiation it is a concrete
 // type and `where T: Comparable` is a question about THAT type. `K` is bound by
-// the CALL SITE, so an impl block cannot supply it and no amount of
-// monomorphization reaches it — that is the dictionary's population and it keeps
-// refusing.
+// the CALL SITE, so an impl block cannot supply it: each block withholds the
+// function, and a call instantiates it at the call's arguments under a frame
+// that binds `K` (methodinst.go; a dispatched call, dispatchinst.go).
 //
 // # One derivation
 //

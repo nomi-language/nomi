@@ -484,8 +484,10 @@
 // that declares the function (`conjReceiver`). `erasedInterfacePlan`
 // builds the call, an `ir.NewDispatchCall` on the receiver's run-time
 // type, placing the operands through the record and dispatching an
-// omitted default through the receiver. It is the only route that plans a
-// dispatch.
+// omitted default through the receiver. A function with type parameters
+// of its own is first resolved at the call's type arguments
+// (`dispatchInstAt`, "Instantiation and dispatch"), and the dispatch names
+// its symbol at them. It is the only route that plans a dispatch.
 // `verifyDispatched` holds a dispatch plan to a record with no Impl.
 //
 // The routes after it choose by the receiver's kind or a name-keyed table,
@@ -1729,6 +1731,25 @@
 // by the result. A derived or expanded body is
 // no exception: the checker records its calls and expressions as it
 // records written ones (the analysis package doc, "Elaboration").
+//
+// An interface function with type parameters of its own is withheld from
+// every implementing block and built per call (`genericMethodItem`). A call
+// on a value held as the interface (`Runner.within(r, f)` with `r: Runner`)
+// knows its type arguments and not its implementor, so it dispatches
+// through a symbol of the function at those arguments, interned beside the
+// function's own (`irDispatchInstToken`), and asks the program for every
+// implementor's instance at them (`dispatchInstAt`). `irFlushLateInstances`
+// serves each ask to each block of the interface in every lowered file
+// (`serveDispatchInsts`) and builds the instances, whose bodies may ask
+// again, until nothing new is asked, and `irRecordImpls` records each
+// block's instance under the ask's symbol. A block's function takes each
+// argument by the type parameter of its own the checker recorded as
+// standing for the interface function's (analysis.FileBodies.
+// ImplFuncTypeParams), so `fn within<U>` serves a call of `within<T>`. A
+// call whose type arguments nest more than `dispatchInstNesting` deep
+// declines, since a function that dispatches itself at a larger argument
+// asks without end. In an abstract body the call is a call through the
+// bound. Details: dispatchinst.go.
 //
 // While an instance is lowered its type parameters are a frame on
 // `g.genericSubst` (`substFrame`, entered by `pushSubst`), keyed by name,

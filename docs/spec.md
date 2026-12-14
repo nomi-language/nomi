@@ -9590,6 +9590,10 @@ a `Scale` value can be used at are `Scale`, `Debug`, `Equatable` and
   parameter, so this call does not say which implementor of Sized runs ``.
   Through the implementing type or a bounded type parameter every such call is
   accepted.
+- A function with type parameters of its own is called through an interface
+  value as any other is: with `r: Runner`, `Runner.within(r, body)` runs
+  the held implementor's `within` at the call's type arguments, whatever
+  the implementation names its type parameters.
 - An ordering is a call of `Comparable.compare`, which takes two `self`
   arguments, so `<`, `<=`, `>` and `>=` with an operand held as `Comparable`,
   or as a conjunction holding it, are an error, whatever the other operand
