@@ -453,7 +453,7 @@ end
 /// test "conforms"
 ///     failures =
 ///         concurrent scope
-///             testing.conformance(fn -> sqlite.memory(scope))
+///             testing.conformance(&sqlite.memory(scope))
 ///         end
 ///
 ///     assert failures == []

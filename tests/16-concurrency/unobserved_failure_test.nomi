@@ -16,7 +16,7 @@ end
 
 // Spawns a task that traps, and reads how it ended.
 fn helper_reads(scope: Scope) -> Outcome<Int>
-    work = Task.spawn(scope, fn -> must String.to_int("none"))
+    work = Task.spawn(scope, &must String.to_int("none"))
     Task.outcome(work)
 end
 
@@ -41,7 +41,7 @@ end
 
 fn outcome_of_unread() -> Outcome<Int>
     concurrent scope
-        work = Task.spawn(scope, fn -> unread())
+        work = Task.spawn(scope, &unread())
         Task.outcome(work)
     end
 end

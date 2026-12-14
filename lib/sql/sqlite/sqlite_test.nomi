@@ -18,7 +18,7 @@ end
 test "the driver passes std/sql/testing's conformance suite"
     failures =
         concurrent scope
-            testing.conformance(fn -> sqlite.memory(scope))
+            testing.conformance(&sqlite.memory(scope))
         end
 
     assert failures == []
@@ -620,7 +620,7 @@ group "a connection's turns"
             end)
 
             timer.sleep(Duration.milliseconds(10))
-            waiting = Task.spawn(scope, fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+            waiting = Task.spawn(scope, &Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
             timer.sleep(Duration.milliseconds(10))
             Task.cancel(waiting)
             waited = Task.outcome(waiting)
@@ -739,7 +739,7 @@ test "a statement stops when its task is canceled, and the connection goes on"
         db = must table_db(scope)
         defer sql.close_quietly(db)
         _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
-        assert canceled(fn -> endless(db)) is .Canceled
+        assert canceled(&endless(db)) is .Canceled
         rows = must Conn.query(db, Sql"SELECT 1 AS one")
         assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Int(1)]]
         Ok(Unit)
@@ -753,7 +753,7 @@ test "a statement on a file database stops when its task is canceled, and the co
         db = must file_db(scope, dir)
         defer sql.close_quietly(db)
         _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
-        assert canceled(fn -> endless(db)) is .Canceled
+        assert canceled(&endless(db)) is .Canceled
         assert must ns(db, Sql"SELECT n FROM t") == [1]
         Ok(Unit)
     end
@@ -991,7 +991,7 @@ end
 /// fullfsync` on when `full`: what the insert answered, and each `sync`,
 /// `sync_data` and `sync_dir` the sandbox logged, in order.
 fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
-    ran = fs_testing.run(fs_testing.Sandbox{}, fn -> commit_one(full))
+    ran = fs_testing.run(fs_testing.Sandbox{}, &commit_one(full))
 
     syncs =
         ran.log

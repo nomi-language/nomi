@@ -370,7 +370,7 @@ fn parse_count(text: String) -> Int
 end
 
 test "a bad count warns on stderr"
-    run = io.capture("", fn -> parse_count("ten"))
+    run = io.capture("", &parse_count("ten"))
 
     assert run.value == 0
     assert run.output == ""

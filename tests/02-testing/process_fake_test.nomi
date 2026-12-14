@@ -19,7 +19,7 @@ fn current_branch() -> Result<String, io.Error>
 end
 
 test "the fake answers the command and records it"
-    ran = testing.run([Answer{program: "git", stdout: "main\n"}], fn -> current_branch())
+    ran = testing.run([Answer{program: "git", stdout: "main\n"}], &current_branch())
 
     assert ran.value == Ok("main")
 
@@ -33,7 +33,7 @@ test "an answer for other arguments does not match"
         Answer{program: "git", args: Some(["status"]), stdout: "clean\n"},
     ]
 
-    ran = testing.run(answers, fn -> current_branch())
+    ran = testing.run(answers, &current_branch())
 
     assert ran.value == Err(io.Error.NotFound{path: "git"})
 
@@ -63,7 +63,7 @@ test "an answer with an error fails the start"
         Answer{program: "deploy", error: Some(io.Error.PermissionDenied{path: "deploy"})},
     ]
 
-    ran = testing.run(answers, fn -> process.run(Command{program: "deploy"}))
+    ran = testing.run(answers, &process.run(Command{program: "deploy"}))
 
     assert ran.value == Err(io.Error.PermissionDenied{path: "deploy"})
     assert ran.calls == [Call{program: "deploy"}]
@@ -97,7 +97,7 @@ end
 
 test "a reader as input is read to its end"
     command = Command{program: "cat", stdin: Stdin.From(Reader.from_text("from a reader"))}
-    ran = testing.run([Answer{program: "cat"}], fn -> process.run(command))
+    ran = testing.run([Answer{program: "cat"}], &process.run(command))
 
     assert ran.value == Ok(Status.Exited{code: 0})
     assert ran.calls == [Call{program: "cat", input: String.to_bytes("from a reader")}]
@@ -105,7 +105,7 @@ end
 
 test "run writes the answer's output to the program's own"
     ran = testing.run([Answer{program: "echo", stdout: "hi\n", stderr: "warn\n"}], fn ->
-        io.capture("", fn -> process.run(Command{program: "echo"}))
+        io.capture("", &process.run(Command{program: "echo"}))
     end)
 
     assert ran.value.value == Ok(Status.Exited{code: 0})
@@ -131,8 +131,8 @@ end
 test "tasks started inside the run reach its fake"
     ran = testing.run([Answer{program: "git", stdout: "main\n"}], fn ->
         concurrent scope
-            a = Task.spawn(scope, fn -> current_branch())
-            b = Task.spawn(scope, fn -> current_branch())
+            a = Task.spawn(scope, &current_branch())
+            b = Task.spawn(scope, &current_branch())
             (Task.await(a), Task.await(b))
         end
     end)

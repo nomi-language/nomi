@@ -141,7 +141,7 @@ group "timers on the virtual clock"
 
         got =
             concurrent scope
-                sender = Task.spawn(scope, fn -> send_later(ch.sender, Duration.seconds(1), 9))
+                sender = Task.spawn(scope, &send_later(ch.sender, Duration.seconds(1), 9))
 
                 received = Channel.select([
                     Arm.receive(ch.receiver, fn n -> n),

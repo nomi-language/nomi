@@ -86,7 +86,7 @@ pub fn boot() -> Result<Config, String>
 end
 
 fn main()
-    _ = Owner.spawn(Config.audit, fn -> record_audit(7))
+    _ = Owner.spawn(Config.audit, &record_audit(7))
     _ = Supervisor.flush(Config.audit)
     drain_alerts() |> Iter.each(&io.print(&1))
 end

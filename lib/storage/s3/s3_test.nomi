@@ -211,7 +211,7 @@ test "a put sends a signed PUT to the path-style URL with its headers"
 end
 
 test "the signed host keeps the endpoint's port"
-    ran = http_testing.run(ok_answer, fn -> Store.delete(store_of(config()), "a.txt"))
+    ran = http_testing.run(ok_answer, &Store.delete(store_of(config()), "a.txt"))
     assert [request] = ran.requests
 
     (_, canonical) = s3.canonical_request(
@@ -225,7 +225,7 @@ end
 
 test "virtual-host addressing puts the bucket in the host"
     c = {..config(Url"https://nyc3.digitaloceanspaces.com"), addressing: Addressing.VirtualHost}
-    ran = http_testing.run(ok_answer, fn -> Store.get(store_of(c), "a/b.txt"))
+    ran = http_testing.run(ok_answer, &Store.get(store_of(c), "a/b.txt"))
     assert [request] = ran.requests
     assert "${request.url}" == "https://photos.nyc3.digitaloceanspaces.com/a/b.txt"
 
@@ -273,7 +273,7 @@ test "get reads the type, size and date from the response"
             )
         end
 
-    ran = http_testing.run(answer, fn -> Store.get(store_of(config()), "a.png"))
+    ran = http_testing.run(answer, &Store.get(store_of(config()), "a.png"))
     assert Ok(object) = ran.value
     assert object.data == String.to_bytes("png!")
     assert object.info.size == 4 and object.info.content_type == "image/png"
@@ -378,7 +378,7 @@ test "network failures are Unavailable and a bad certificate is not"
     failing =
         fn error: http.Error ->
             c = {..config(), retries: 0}
-            http_testing.run(fn _ -> Err(error), fn -> Store.get(store_of(c), "a.txt")).value
+            http_testing.run(fn _ -> Err(error), &Store.get(store_of(c), "a.txt")).value
         end
 
     assert failing(
@@ -414,13 +414,13 @@ group "retries"
     clock Clock.Virtual
 
     test "a 503 is tried again, each attempt signed afresh"
-        ran = http_testing.run(flaky(2, 503), fn -> Store.delete(store_of(config()), "a.txt"))
+        ran = http_testing.run(flaky(2, 503), &Store.delete(store_of(config()), "a.txt"))
         assert ran.value == Ok(Unit)
         assert Iter.count(ran.requests) == 3
     end
 
     test "the last failure is answered once the retries run out"
-        ran = http_testing.run(flaky(5, 503), fn -> Store.delete(store_of(config()), "a.txt"))
+        ran = http_testing.run(flaky(5, 503), &Store.delete(store_of(config()), "a.txt"))
 
         assert ran.value
             == Err(storage.Error.Unavailable{message: "SlowDown: Please reduce your request rate."})
@@ -429,14 +429,14 @@ group "retries"
     end
 
     test "a 403 is not tried again"
-        ran = http_testing.run(flaky(5, 403), fn -> Store.delete(store_of(config()), "a.txt"))
+        ran = http_testing.run(flaky(5, 403), &Store.delete(store_of(config()), "a.txt"))
         assert ran.value is Err(.Denied{..})
         assert Iter.count(ran.requests) == 1
     end
 
     test "retries of 0 calls once"
         c = {..config(), retries: 0}
-        ran = http_testing.run(flaky(5, 500), fn -> Store.delete(store_of(c), "a.txt"))
+        ran = http_testing.run(flaky(5, 500), &Store.delete(store_of(c), "a.txt"))
         assert ran.value is Err(.Unavailable{..})
         assert Iter.count(ran.requests) == 1
     end
@@ -730,7 +730,7 @@ end
 
 test "a listing that is not S3's XML is an InvalidResponse"
     answer = fn _request: Request -> Ok(Response{body: Body.Text("<ListBucketResult><Contents/>")})
-    ran = http_testing.run(answer, fn -> Store.list(store_of(config()), ListOptions{}))
+    ran = http_testing.run(answer, &Store.list(store_of(config()), ListOptions{}))
     assert ran.value is Err(.Backend{code: "InvalidResponse", ..})
 end
 
@@ -745,7 +745,7 @@ test "the store passes the conformance suite against a fake server"
             s3.store({..config(), bucket: "bucket${n}"})
         end
 
-    ran = http_testing.run(fake_s3(Memory.new()), fn -> storage_testing.conformance(open))
+    ran = http_testing.run(fake_s3(Memory.new()), &storage_testing.conformance(open))
     assert ran.value == []
 end
 
@@ -753,7 +753,7 @@ test "a key is sent and signed with each byte outside A-Z a-z 0-9 - _ . ~ escape
     key = "posts/Noah_-_3010(1) é!*'/50%25.jpg"
     escaped = "/photos/posts/Noah_-_3010%281%29%20%C3%A9%21%2A%27/50%2525.jpg"
     data = String.to_bytes("jpeg")
-    ran = http_testing.run(ok_answer, fn -> Store.put(store_of(config()), key, data, "image/jpeg"))
+    ran = http_testing.run(ok_answer, &Store.put(store_of(config()), key, data, "image/jpeg"))
     assert ran.value == Ok(Unit)
     assert [request] = ran.requests
     assert request.url.path == "/photos/${key}"
