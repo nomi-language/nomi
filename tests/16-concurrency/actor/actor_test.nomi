@@ -1,5 +1,5 @@
 // std/actors: a counter folded in one task, cast and call, a call with a
-// limit, a handler that traps, and a stopped actor.
+// limit, a handler that traps, a restarted actor, and a stopped actor.
 import
     std::actors.{Actor, CallError}
     std::channels.TimedOut
@@ -38,6 +38,28 @@ group "a counter actor"
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The actor keeps the state it had before the message.
         assert get() == Ok(3)
+    end
+
+    test "a restarted actor handles the calls queued when it trapped"
+        _ = Actor.cast(App.counter, .Add(3))
+        _ = Actor.cast(App.counter, .Boom)
+        // The supervisor starts the actor again on the same inbox, from
+        // the state it was started with, and the call waits for it.
+        assert get() == Ok(0)
+    end
+
+    test "an actor its supervisor will not restart leaves its callers waiting"
+        // A known gap: an actor started under a supervisor that gives up on
+        // it ends with its inbox open, so a call still queued and a later
+        // call wait until their limit instead of answering Err(Stopped).
+        // Nothing tells std::actors that the supervisor gave up.
+        _ = Actor.cast(App.unrestarted, .Boom)
+
+        got = Task.within(Duration.seconds(2), fn ->
+            Actor.call(App.unrestarted, fn reply -> .Get{reply:})
+        end)
+
+        assert got == Err(TimedOut)
     end
 
     test "a stopped actor answers Stopped"

@@ -59,7 +59,9 @@
 //# caller gets `Err(Crashed)`, and the actor keeps its earlier state. A
 //# handler that traps on a cast, which has no caller to tell, ends the
 //# task, and the supervisor's restart rule decides whether it starts
-//# again, from the initial state; the messages still queued wait for it.
+//# again, from the initial state; the messages still queued, calls among
+//# them, wait for it and go to the new start. When the supervisor gives
+//# up on it instead, they and later calls wait until their limit.
 //#
 //# A handler answers each call it takes, or keeps the `Reply` in its state
 //# to answer later. A call nobody answers waits for good.
@@ -123,9 +125,8 @@
 //# `cast` is a cast, so a change that traps ends the agent.
 
 import
-    channels.{Arm, Channel, Receiver, Sender}
+    channels.{Channel, Receiver, Sender}
     display.Display
-    duration.Duration
     equatable.Equatable
     int.PositiveInt
     iter.Iter
@@ -133,7 +134,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
-    tasks.{Outcome, Task}
+    tasks.Task
     unit.Unit
 end
 
@@ -436,55 +437,27 @@ fn hold<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> S
     end)
 end
 
-// Runs a call's handler on behalf of its caller and answers the next
-// state: the handler's, or `state` when the caller withdrew the message or
-// the handler trapped.
+// Runs a call's handler for its caller, in the actor's own task, and
+// answers the next state: the handler's, or `state` when the caller
+// withdrew the message (`Task.run_while_open` stops a handler running
+// when the caller's `withdrawn` closes, and runs none when it closed
+// first) or the handler trapped. Taking the trap as a value means it fails
+// no block.
 fn answer<S>(caller: Caller, state: S, work: () -> S) -> S
     Caller{withdrawn:, refuse:} = caller
+    // The actor stopping while the handler runs ends the call.
+    defer on error refuse(CallError.Stopped)
 
-    if waiting?(withdrawn) then
-        // The actor stopping while the handler runs ends the call.
-        defer on error refuse(CallError.Stopped)
+    case Task.run_while_open(withdrawn, work)
+        .Completed(next) ->
+            next
 
-        case on_behalf(withdrawn, work)
-            .Completed(next) ->
-                next
+        .Failed(_) ->
+            refuse(CallError.Crashed)
+            state
 
-            .Failed(_) ->
-                refuse(CallError.Crashed)
-                state
-
-            .Canceled ->
-                state
-        end
-    else
-        state
-    end
-end
-
-// Whether the caller still waits: its `withdrawn` channel is open.
-fn waiting?(withdrawn: Receiver<Unit>) -> Bool
-    Receiver.receive_within(withdrawn, Duration.seconds(0)) |> Result.err?()
-end
-
-// Runs `work` as a task of its own, which the caller withdrawing cancels,
-// and answers how it ended. Reading the outcome takes the task's failure,
-// so a trap in it does not fail the block.
-fn on_behalf<S>(withdrawn: Receiver<Unit>, work: () -> S) -> Outcome<S>
-    done = Channel.unbuffered<Unit>()
-
-    concurrent
-        task = Task.spawn(fn ->
-            defer Sender.close(done.sender)
-            work()
-        end)
-
-        Channel.select([
-            Arm.receive(done.receiver, fn _ -> Unit),
-            Arm.receive(withdrawn, fn _ -> Task.cancel(task)),
-        ])
-
-        Task.outcome(task)
+        .Canceled ->
+            state
     end
 end
 

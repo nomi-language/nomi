@@ -72,7 +72,8 @@
 //
 // # Logging and actors
 //
-// std/log, std/log/testing and std/actors are Nomi alone, no `host fn`. A
+// std/log and std/log/testing are Nomi alone, no `host fn`, and so is
+// std/actors but for the std-internal `Task.run_while_open`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -94,15 +95,23 @@
 // A cast's handler runs in the actor's task, so its trap ends the actor.
 // `Actor.call` ties its message to the caller with a second channel that
 // only closes, from the caller's `defer on error`, which runs when the
-// caller traps or is canceled and does not wait. The actor skips a letter
-// whose channel has closed, and runs any other call's handler as a task of
-// a `concurrent` block of its own, waiting with `Channel.select` for the
-// task's end or the close, which cancels it. `Task.outcome` then gives the
-// next state, or keeps the old one when the task trapped (the caller gets
-// `Crashed`, and the read counts as observing the failure) or was
-// canceled. The reply channel carries a `Result`, with room for the
+// caller traps or is canceled and does not wait. The actor runs a call's
+// handler with `Task.run_while_open` on that channel, a `host fn` std
+// declares without `pub` (rt's TaskRunWhileOpen): in the actor's own task,
+// in a `concurrent` block of its own, stopped as a canceled task is when
+// the channel closes, and not run at all when it closed first. Its
+// `Outcome` gives the next state, or keeps the old one when the handler
+// trapped (the caller gets `Crashed`, and the trap fails no block) or was
+// stopped. The reply channel carries a `Result`, with room for the
 // handler's answer and the actor's `Crashed` or `Stopped`, so the actor
 // never waits on it.
+//
+// An actor from `Actor.new` that ends on a trap or a cancel shuts its
+// inbox (`defer on error shut`), answering each queued call `Stopped`. One
+// from `Actor.start` does not: nothing tells it whether its supervisor
+// will start it again, so after a supervisor gives up its inbox stays open
+// and its callers wait (docs/feature-status.md, "Gaps in shipped
+// features").
 //
 // # Background jobs
 //

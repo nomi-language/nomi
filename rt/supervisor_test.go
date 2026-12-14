@@ -642,13 +642,9 @@ func TestBackoffZeroValueIsTheBuiltInSchedule(t *testing.T) {
 	}
 }
 
-// TestSupervisorClassifiesLikeTaskSpawn holds the two classifiers to one rule.
-//
-// `TaskSpawn`'s recover and `runSupervisedBody`'s are separate code under
-// separate lifecycles, and the rule they share — a Nomi fault is `Errored`, any
-// other panic is `Panicked`, a cancellation is neither — is exactly the kind of
-// duplicated decision that drifts. Asserted by running the same three bodies
-// through both.
+// TestSupervisorClassifiesLikeTaskSpawn runs the same three bodies as a
+// block's task and as a supervised task, which classify with one function
+// (endingOf) under separate lifecycles, and requires the same answer.
 func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 	for _, c := range []struct {
 		name string
