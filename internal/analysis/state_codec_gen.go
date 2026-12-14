@@ -158,6 +158,7 @@ func (e *stateEncoder) stBootCallFactAPast_FuncDef_(x *BootCallFact[*ast.FuncDef
 	e.w.Int(int64(x.Line))
 	e.w.Int(int64(x.Col))
 	e.w.Bool(x.Supervisor)
+	e.w.Bool(x.Spawn)
 	e.stBootTargetAPast_FuncDef_(&x.Target)
 }
 
@@ -165,6 +166,7 @@ func (d *stateDecoder) stBootCallFactAPast_FuncDef_(x *BootCallFact[*ast.FuncDef
 	x.Line = int(d.w.Int())
 	x.Col = int(d.w.Int())
 	x.Supervisor = bool(d.w.Bool())
+	x.Spawn = bool(d.w.Bool())
 	d.stBootTargetAPast_FuncDef_(&x.Target)
 }
 
@@ -172,6 +174,7 @@ func (e *stateEncoder) stBootFnFactAPast_FuncDef_(x *BootFnFact[*ast.FuncDef]) {
 	e.stPast_FuncDef(x.Key)
 	e.w.Bool(x.Entry)
 	e.stSBootCallFactAPast_FuncDef_(x.Calls)
+	e.stSBootCallFactAPast_FuncDef_(x.Outside)
 	e.stSPast_FuncDef(x.Called)
 }
 
@@ -179,6 +182,7 @@ func (d *stateDecoder) stBootFnFactAPast_FuncDef_(x *BootFnFact[*ast.FuncDef]) {
 	x.Key = d.stPast_FuncDef()
 	x.Entry = bool(d.w.Bool())
 	x.Calls = d.stSBootCallFactAPast_FuncDef_()
+	x.Outside = d.stSBootCallFactAPast_FuncDef_()
 	x.Called = d.stSPast_FuncDef()
 }
 
@@ -187,6 +191,7 @@ func (e *stateEncoder) stBootTargetAPast_FuncDef_(x *BootTarget[*ast.FuncDef]) {
 	e.w.Bool(x.Std)
 	e.w.Int(int64(x.StdDepth))
 	e.stSstring(x.StdSteps)
+	e.w.Bool(x.StdBlock)
 	e.str(string(x.Display))
 }
 
@@ -195,6 +200,7 @@ func (d *stateDecoder) stBootTargetAPast_FuncDef_(x *BootTarget[*ast.FuncDef]) {
 	x.Std = bool(d.w.Bool())
 	x.StdDepth = int(d.w.Int())
 	x.StdSteps = d.stSstring()
+	x.StdBlock = bool(d.w.Bool())
 	x.Display = string(d.str())
 }
 
@@ -9399,12 +9405,14 @@ func (d *stateDecoder) statomic_PointerAStdBase_(x *atomic.Pointer[StdBase]) {
 func (e *stateEncoder) stbootBody(x *bootBody) {
 	e.stSbootRef(x.calls)
 	e.stSbootRef(x.lambdaCalls)
+	e.stSbootRef(x.outside)
 	e.stSbootValue(x.values)
 }
 
 func (d *stateDecoder) stbootBody(x *bootBody) {
 	x.calls = d.stSbootRef()
 	x.lambdaCalls = d.stSbootRef()
+	x.outside = d.stSbootRef()
 	x.values = d.stSbootValue()
 }
 
@@ -9426,6 +9434,7 @@ func (e *stateEncoder) stbootGraphAPast_FuncDef_(x *bootGraph[*ast.FuncDef]) {
 	e.stMAPast_FuncDef_bool(x.called)
 	e.stMAPast_FuncDef_int(x.depth)
 	e.stMAPast_FuncDef_BootCallFactAPast_FuncDef_(x.why)
+	e.stMAPast_FuncDef_int(x.block)
 }
 
 func (d *stateDecoder) stbootGraphAPast_FuncDef_(x *bootGraph[*ast.FuncDef]) {
@@ -9434,6 +9443,7 @@ func (d *stateDecoder) stbootGraphAPast_FuncDef_(x *bootGraph[*ast.FuncDef]) {
 	x.called = d.stMAPast_FuncDef_bool()
 	x.depth = d.stMAPast_FuncDef_int()
 	x.why = d.stMAPast_FuncDef_BootCallFactAPast_FuncDef_()
+	x.block = d.stMAPast_FuncDef_int()
 }
 
 func (e *stateEncoder) stbootGraphCache(x *bootGraphCache) {
@@ -9458,12 +9468,14 @@ func (e *stateEncoder) stbootRef(x *bootRef) {
 	e.stPast_Call(x.call)
 	e.stPSymbol(x.sym)
 	e.w.Bool(x.supervisor)
+	e.w.Bool(x.spawn)
 }
 
 func (d *stateDecoder) stbootRef(x *bootRef) {
 	x.call = d.stPast_Call()
 	x.sym = d.stPSymbol()
 	x.supervisor = bool(d.w.Bool())
+	x.spawn = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stbootSummary(x *bootSummary) {
@@ -9487,11 +9499,15 @@ func (d *stateDecoder) stbootSummary(x *bootSummary) {
 func (e *stateEncoder) stbootValue(x *bootValue) {
 	e.stPos(&x.pos)
 	e.stPSymbol(x.sym)
+	e.w.Bool(x.spawn)
+	e.w.Bool(x.inSpawn)
 }
 
 func (d *stateDecoder) stbootValue(x *bootValue) {
 	d.stPos(&x.pos)
 	x.sym = d.stPSymbol()
+	x.spawn = bool(d.w.Bool())
+	x.inSpawn = bool(d.w.Bool())
 }
 
 func (e *stateEncoder) stbuilder(x *builder) {
@@ -10028,4 +10044,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "39aa530403fae0f6"
+const stateCodecDigest = "a36ed3b38853093c"

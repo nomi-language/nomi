@@ -70,6 +70,11 @@
 //
 // CheckBootScope (spec §16 *Supervision*; analysis's boot_scope.go) is
 // reported per file over a graph of the whole program's project functions.
+// The same graph carries structured concurrency's rule 1 (spec §16
+// *Static guarantees*): a function that starts a task in its caller's
+// block passes that need to its callers in every file, and `main`, a test
+// body or a `once`'s value is reported where it calls one outside every
+// `concurrent` block.
 // A call into std carries its callee's depth and chain in std's own graph,
 // worked out once per process, since std's functions call only std's and
 // std's analysis never changes (stdBootFact); so a test body's or a
@@ -82,8 +87,8 @@
 // once per program and kept on the Program until a summary or the file list
 // changes (programBootGraph); rebuilding it per file is quadratic. The
 // check runs when a file's diagnostics are assembled, never from a cached
-// check, so an edit that makes a function boot-only reaches its callers'
-// files when the language server re-analyzes a changed file's importers.
+// check, so an edit that makes a function boot-only, or makes it start a
+// task, reaches its callers' files when the language server re-analyzes a changed file's importers.
 //
 // # Syntax the parser settles
 //

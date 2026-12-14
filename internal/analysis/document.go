@@ -953,8 +953,6 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 				fa.TypeErrors = append(fa.TypeErrors, errorsNamingFile(fa.FilePath, fa.Program().Errors)...)
 				fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 				fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
-				// Concurrency layer 1 structural rules.
-				fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, prog)...)
 				fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
 				fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
 				fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
@@ -1004,8 +1002,6 @@ func (dm *DocumentManager) buildAnalysis(uri string, nodes []ast.Node, root, doc
 	MarkTailCalls(prog)
 	fa.TypeErrors = append(fa.TypeErrors, checkErrs...)
 	fa.TypeErrors = append(fa.TypeErrors, iterErrs...)
-	// Concurrency layer 1 structural rules.
-	fa.TypeErrors = append(fa.TypeErrors, CheckConcurrentScope(fa, prog)...)
 	fa.TypeErrors = append(fa.TypeErrors, CheckBootScope(fa, prog)...)
 	fa.TypeErrors = append(fa.TypeErrors, CheckOnceCycles(fa, prog)...)
 	fa.TypeErrors = append(fa.TypeErrors, CheckTaskLifetime(fa, prog)...)
