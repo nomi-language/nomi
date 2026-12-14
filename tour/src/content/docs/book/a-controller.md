@@ -1,6 +1,6 @@
 ---
-title: "40. A controller"
-description: "Learn Programming with Nomi, chapter 40: read a game controller's sticks and buttons as input, then make Tusk playable with one: steer with the stick or the D-pad, press the bottom button to start, and buy with the other three."
+title: "39. A controller"
+description: "Learn Programming with Nomi, chapter 39: read a game controller's sticks and buttons as input, then make Tusk playable with one: steer with the stick or the D-pad, press the bottom button to start, and buy with the other three."
 ---
 
 Tusk plays with keys, a mouse or one finger. Many people play games with
@@ -111,7 +111,7 @@ puffs up for one tick, a sixtieth of a second. Put back `pad.buttons`.
 ## A controller for Tusk
 
 Start with the game you finished in
-[chapter 39](/book/a-different-game-each-time/). Press **Play**, press a
+[chapter 38](/book/a-pointer-and-a-finger/). Press **Play**, press a
 button on your controller and push the stick. Nothing happens, since the
 game reads only keys and the pointer.
 
@@ -125,7 +125,6 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     std::sound.Playing
     controls.Controls
     fight.Fight
@@ -150,8 +149,7 @@ enum Phase
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
-// are the runs finished since the page was opened. `seed` is where the
-// next draw starts: each draw hands back a new one, and the game keeps it.
+// are the runs finished since the page was opened.
 struct Game
     settings: Settings
     narwhal:  Narwhal
@@ -160,7 +158,6 @@ struct Game
     wave:     Wave
     phase:    Phase
     runs:     List<hud.Run>
-    seed:     Seed
 end
 
 fn main()
@@ -174,18 +171,8 @@ fn main()
                 Settings.built_in()
         end
 
-    seed =
-        case Seed.from_os()
-            Ok(seed) ->
-                seed
-
-            Err(_) ->
-                io.print("No seed from this computer. Every game is the same.")
-                Seed.from_int(1)
-        end
-
     canvas.run(
-        (fresh(settings, [], seed), 0),
+        (fresh(settings, []), 0),
         fn (game, tick), input -> (step(game, input), tick + 1),
         fn (game, _) -> scene(game),
         sound: fn (game, tick) -> heard(game, tick),
@@ -204,7 +191,7 @@ fn heard(game: Game, tick: Int) -> List<Playing>
     end
 end
 
-fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
+fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
     Game{
@@ -215,7 +202,6 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         wave:    first,
         phase:   .Start(0),
         runs:,
-        seed:,
     }
 end
 
@@ -229,20 +215,14 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight)                         -> fought(game, fight, controls)
         .Shopping(shop)                         -> shopped(game, shop, controls)
-        .Over(_) when Controls.play?(controls)  -> next_game(game)
+        .Over(_) when Controls.play?(controls)  -> fresh(game.settings, game.runs)
         .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
 // Wave 1 begins.
 fn started(game: Game) -> Game
-    wave_begun(game, game.wave.number)
-end
-
-// The next game, waiting at the start screen after game over. It keeps the
-// runs so far, and draws on from the seed the last game ended with.
-fn next_game(game: Game) -> Game
-    fresh(game.settings, game.runs, game.seed)
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -264,16 +244,12 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     end
 end
 
-// The wave is over. Sand dollars left in the arena pay half. The shop's
-// cards are drawn from the game's seed.
+// The wave is over. Sand dollars left in the arena pay half.
 fn shop_opened(game: Game, fight: Fight) -> Game
-    (shop, seed) = Generator.step(Shop.open(game.wave.number), game.seed)
-
     {
         ..game,
         dollars: game.dollars + Decimal.round(Fight.left_over(fight) * 50%, 2, .HalfEven),
-        phase:   .Shopping(shop),
-        seed:,
+        phase:   .Shopping(Shop.open(game.wave.number)),
     }
 end
 
@@ -294,15 +270,9 @@ fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
 end
 
 fn next_wave(game: Game) -> Game
-    wave_begun(game, game.wave.number + 1)
-end
+    coming = Wave.at(game.wave.number + 1)
 
-// Wave `number` begins. Where its enemies come in is drawn from the game's
-// seed, and the game keeps the seed the draw hands back.
-fn wave_begun(game: Game, number: Int) -> Game
-    (wave, seed) = Generator.step(Wave.drawn(number), game.seed)
-
-    {..game, wave:, phase: .Playing(Fight.new(wave)), seed:}
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
 end
 
 fn bought(game: Game, shop: Shop, slot: Int) -> Game
@@ -414,40 +384,31 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
     enter = {..canvas.idle, keys_pressed: [.Enter]}
-    game = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
 end
 
-test "wave 1 drawn again, from the seed the game kept, comes in at new places"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
-    again = started(first)
-
-    assert again.wave.number == 1
-    assert again.wave.places != first.wave.places
-end
-
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
     over = {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
         phase:   .Over(0),
@@ -464,17 +425,18 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over(0)}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
     held = {..canvas.idle, keys: [.Digit1]}
-    bought = step(shopping(), {..held, keys_pressed: [.Digit1]})
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
 
-    assert bought.dollars < shopping().dollars
+    assert bought.dollars < shopping.dollars
     assert step(bought, held).dollars == bought.dollars
 end
 
@@ -485,15 +447,11 @@ end
 
 // The shop after wave 1, with sand dollars enough for every card.
 fn shopping() -> Game
-    {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
-        dollars: 99.00,
-        phase:   .Shopping(Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])),
-    }
+    {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
 test "a tap anywhere starts the game, and at game over goes back to the start screen"
-    start = fresh(Settings.built_in(), [], Seed.from_int(1))
+    start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over(0)}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
@@ -521,17 +479,8 @@ test "a tap on the Next wave button starts the next wave"
     assert game.wave.number == 2
 end
 
-test "a new game comes in at new places, from where the last game's seed ended"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(5)), enter)
-    second = step(step({..first, phase: .Over(0)}, enter), enter)
-
-    assert second.wave.number == 1
-    assert second.wave.places != first.wave.places
-end
-
 test "the start screen counts the ticks it waits"
-    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
 
     assert waiting.phase == .Start(2)
 end
@@ -2610,7 +2559,6 @@ end
 
 import
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     cards
     items.{Effect, Item}
     narwhal.Narwhal
@@ -2671,22 +2619,18 @@ struct Shop
     offers: List<Offer>
     notice: String
 
-    // The shop after wave `number`: three of the six items, in an order
-    // drawn from the seed.
-    fn open(number: Int) -> Generator<Shop>
+    fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
-        Generator.shuffle(shelf)
-        |> Generator.map(fn order -> Shop.stocked(number, [..Iter.take(order, 3)]))
-    end
-
-    // A shop that offers `items` after wave `number`, the first at 25% off.
-    fn stocked(number: Int, items: List<Item>) -> Shop
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
-            items
+            shelf
+            |> Iter.concat(shelf)
+            |> Iter.drop(skip)
+            |> Iter.take(3)
             |> Iter.with_index()
             |> Iter.map(fn (slot, item) ->
                 Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
@@ -2795,11 +2739,9 @@ fn next_button() -> Picture
     |> Place.moved_to(button)
 end
 
-// Three cards for the tests below, as a shop after wave 1 might offer them.
-once sample: Shop = Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])
-
 test "the shop of wave 1 offers three things, the first at 25% off"
-    prices = sample.offers |> Iter.map(Offer.price) |> Iter.to_list()
+    shop = Shop.open(1)
+    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
 
     assert prices == [7.50, 12.00, 6.00]
 end
@@ -2812,7 +2754,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(sample, 2, narwhal, 10.00)
+    purchase = must Shop.buy(Shop.open(1), 2, narwhal, 10.00)
 
     assert purchase.dollars == 4.00
     assert purchase.narwhal.health == narwhal.health + 2
@@ -2820,11 +2762,16 @@ test "buying takes the price, marks the offer sold and changes the narwhal"
 end
 
 test "the shop says how much more is needed"
-    assert Shop.buy(sample, 1, Narwhal.new(Settings.built_in()), 10.00) is Err(.NotEnough(2.00))
+    assert Shop.buy(
+        Shop.open(1),
+        1,
+        Narwhal.new(Settings.built_in()),
+        10.00,
+    ) is Err(.NotEnough(2.00))
 end
 
 test "there is no fourth offer"
-    assert Shop.buy(sample, 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
 end
 
 test "a place on a card is that card's slot, and one between cards is none"
@@ -2833,24 +2780,6 @@ test "a place on a card is that card's slot, and one between cards is none"
     assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
     assert Shop.slot_at(Place{x: 55, y: 8}) == None
     assert Shop.slot_at(Place{x: 0, y: -70}) == None
-end
-
-// The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
-fn items_from(n: Int) -> List<Item>
-    (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
-end
-
-test "the shop offers three different items"
-    assert Iter.all_match?(1..=20, fn n -> Iter.count(Iter.to_set(items_from(n))) == 3)
-end
-
-test "the same seed gives the same shop"
-    assert items_from(4) == items_from(4)
-end
-
-test "two seeds can give different shops"
-    assert items_from(1) != items_from(2)
 end
 
 // FILE: shots.nomi
@@ -3088,25 +3017,20 @@ test "the knell began when the game ended, and is over after 60 ticks"
 end
 
 // FILE: waves.nomi
-//# A wave: how long it lasts, how often enemies arrive, which kinds, and
-//# where each one comes in.
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
 
 import
-    std::random.{Generator, Seed}
     enemies.{Enemy, Kind}
     place.Place
     screen
 end
 
-// `places` are where the wave's newcomers come in, in the order they
-// arrive. `Wave.at` has none yet, and `Wave.drawn` draws them.
 struct Wave
     number: Int
-    length: PositiveInt
+    length: Int
     gap:    PositiveInt
     boost:  Float
     sharks: Option<PositiveInt>
-    places: List<Place>
 
     fn at(number: Int) -> Wave
         Wave{
@@ -3115,37 +3039,7 @@ struct Wave
             gap:    Wave.gap_at(number),
             boost:  1 + Int.to_float(number - 1) / 10,
             sharks: Wave.sharks_at(number),
-            places: [],
         }
-    end
-
-    // Wave `number`, with a place drawn for each newcomer. A newcomer
-    // arrives every `gap` ticks, so `length / gap` of them arrive.
-    fn drawn(number: Int) -> Generator<Wave>
-        wave = Wave.at(number)
-
-        Wave.entry()
-        |> Generator.list(wave.length / wave.gap)
-        |> Generator.map(fn places -> {..wave, places:})
-    end
-
-    // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
-    fn entry() -> Generator<Place>
-        Generator.float(0.0..1.0)
-        |> Generator.flat_map(fn share ->
-            across = (share - 0.5) * screen.wide
-            up = (share - 0.5) * screen.high
-            side = screen.wide / 2 + 15
-            top = screen.high / 2 + 15
-
-            Generator.uniform([
-                Place{x: across, y: top},
-                Place{x: side, y: up},
-                Place{x: across, y: -top},
-                Place{x: -side, y: up},
-            ])
-        end)
     end
 
     fn gap_at(number: Int) -> PositiveInt
@@ -3167,38 +3061,36 @@ struct Wave
         end
     end
 
-    // The newcomer of this tick, if one arrives. The first comes in at the
-    // first place, the second at the second, and so on.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
-        n = age / wave.gap
-
         if Int.remainder(age, wave.gap) == 0 then
-            Iter.get(wave.places, n - 1) |> Option.map(fn place -> Wave.newcomer(wave, n, place))
+            Some(Wave.newcomer(wave, age / wave.gap))
         else
             None
         end
     end
 
-    fn newcomer(wave: Wave, n: Int, place: Place) -> Enemy
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
         kind =
             case wave.sharks
                 Some(every) when Int.remainder(n, every) == 0 -> Kind.Shark
                 _ -> Kind.Crab
             end
 
-        Enemy.new(place, kind)
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
     end
-end
-
-// Wave `number`, drawn from `Seed.from_int(n)`.
-fn drawn_from(number: Int, n: Int) -> Wave
-    (wave, _) = Generator.step(Wave.drawn(number), Seed.from_int(n))
-    wave
-end
-
-// The kind of newcomer that arrives on each tick of `wave`, or `None`.
-fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
 end
 
 test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
@@ -3213,7 +3105,7 @@ test "the first wave has no sharks"
 end
 
 test "an enemy arrives when the gap says so"
-    wave = drawn_from(1, 1)
+    wave = Wave.at(1)
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
@@ -3221,50 +3113,26 @@ end
 
 test "every sixth newcomer of wave 2 is a shark"
     wave = Wave.at(2)
-    somewhere = Place{x: 0, y: 0}
 
-    assert Wave.newcomer(wave, 6, somewhere).kind is .Shark
-    assert Wave.newcomer(wave, 7, somewhere).kind is .Crab
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
-test "newcomers come in at the top, right, bottom and left edges"
-    places = drawn_from(20, 1).places
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
 
-    assert Iter.any_match?(places, fn place -> place.y > screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x > screen.wide / 2)
-    assert Iter.any_match?(places, fn place -> place.y < -screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
-    side = screen.wide / 2 + 15
-    top = screen.high / 2 + 15
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
 
-    assert Iter.all_match?(drawn_from(20, 1).places, fn place ->
-        on_top_or_bottom = Float.abs(place.y) == top and Float.abs(place.x) <= screen.wide / 2
-        on_a_side = Float.abs(place.x) == side and Float.abs(place.y) <= screen.high / 2
-        on_top_or_bottom or on_a_side
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
     end)
-end
-
-test "the same seed gives the same wave"
-    assert drawn_from(3, 7) == drawn_from(3, 7)
-end
-
-test "two seeds give different places"
-    assert drawn_from(3, 1).places != drawn_from(3, 2).places
-end
-
-test "every newcomer of a wave has a place, and none is left over"
-    wave = drawn_from(4, 1)
-    arrived = Iter.count(Iter.filter(kinds(wave), fn kind -> kind is Some(_)))
-
-    assert arrived == wave.length / wave.gap
-    assert Iter.count(wave.places) == arrived
-end
-
-test "the seed changes where newcomers come in, and not when or which kind"
-    assert kinds(drawn_from(4, 1)) == kinds(drawn_from(4, 2))
 end
 
 test "every wave's gap is at least 1, over the first 50 waves"
@@ -3279,7 +3147,6 @@ range 110
 <!-- expect
 ok a new game waits at the start screen
 ok Enter at the start screen begins wave 1 with every heart
-ok wave 1 drawn again, from the seed the game kept, comes in at new places
 ok without Enter the start screen stays
 ok an Enter held down from before does not start the game
 ok Enter at game over goes back to the start screen
@@ -3289,7 +3156,6 @@ ok a tap anywhere starts the game, and at game over goes back to the start scree
 ok a tap on a card buys that card, as its key does
 ok a tap between the cards buys nothing and stays in the shop
 ok a tap on the Next wave button starts the next wave
-ok a new game comes in at new places, from where the last game's seed ended
 ok the start screen counts the ticks it waits
 ok a bubble rises a third of a unit a tick and comes back in at the bottom
 ok the waiting narwhal floats up and back
@@ -3361,9 +3227,6 @@ ok buying takes the price, marks the offer sold and changes the narwhal
 ok the shop says how much more is needed
 ok there is no fourth offer
 ok a place on a card is that card's slot, and one between cards is none
-ok the shop offers three different items
-ok the same seed gives the same shop
-ok two seeds can give different shops
 ok a shot touches an enemy closer than its size and 8, and not at it
 ok a fight's fanfare began when the fight did
 ok after its first 30 ticks, a fight with nothing happening is silent
@@ -3375,14 +3238,10 @@ ok enemies arrive sooner each wave, and never sooner than every 8 ticks
 ok the first wave has no sharks
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
-ok newcomers come in at the top, right, bottom and left edges
-ok every arriving enemy starts on an edge, just outside the arena
-ok the same seed gives the same wave
-ok two seeds give different places
-ok every newcomer of a wave has a place, and none is left over
-ok the seed changes where newcomers come in, and not when or which kind
+ok newcomers take turns at the top, right, bottom and left edges
+ok every arriving enemy starts outside the arena
 ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 105 passed, 0 failed
+test result: ok. 96 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -3765,7 +3624,6 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     std::sound.Playing
     controls.Controls
     fight.Fight
@@ -3790,8 +3648,7 @@ enum Phase
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
-// are the runs finished since the page was opened. `seed` is where the
-// next draw starts: each draw hands back a new one, and the game keeps it.
+// are the runs finished since the page was opened.
 struct Game
     settings: Settings
     narwhal:  Narwhal
@@ -3800,7 +3657,6 @@ struct Game
     wave:     Wave
     phase:    Phase
     runs:     List<hud.Run>
-    seed:     Seed
 end
 
 fn main()
@@ -3814,18 +3670,8 @@ fn main()
                 Settings.built_in()
         end
 
-    seed =
-        case Seed.from_os()
-            Ok(seed) ->
-                seed
-
-            Err(_) ->
-                io.print("No seed from this computer. Every game is the same.")
-                Seed.from_int(1)
-        end
-
     canvas.run(
-        (fresh(settings, [], seed), 0),
+        (fresh(settings, []), 0),
         fn (game, tick), input -> (step(game, input), tick + 1),
         fn (game, _) -> scene(game),
         sound: fn (game, tick) -> heard(game, tick),
@@ -3844,7 +3690,7 @@ fn heard(game: Game, tick: Int) -> List<Playing>
     end
 end
 
-fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
+fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
     Game{
@@ -3855,7 +3701,6 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         wave:    first,
         phase:   .Start(0),
         runs:,
-        seed:,
     }
 end
 
@@ -3869,20 +3714,14 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight)                         -> fought(game, fight, controls)
         .Shopping(shop)                         -> shopped(game, shop, controls)
-        .Over(_) when Controls.play?(controls)  -> next_game(game)
+        .Over(_) when Controls.play?(controls)  -> fresh(game.settings, game.runs)
         .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
 // Wave 1 begins.
 fn started(game: Game) -> Game
-    wave_begun(game, game.wave.number)
-end
-
-// The next game, waiting at the start screen after game over. It keeps the
-// runs so far, and draws on from the seed the last game ended with.
-fn next_game(game: Game) -> Game
-    fresh(game.settings, game.runs, game.seed)
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -3904,16 +3743,12 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     end
 end
 
-// The wave is over. Sand dollars left in the arena pay half. The shop's
-// cards are drawn from the game's seed.
+// The wave is over. Sand dollars left in the arena pay half.
 fn shop_opened(game: Game, fight: Fight) -> Game
-    (shop, seed) = Generator.step(Shop.open(game.wave.number), game.seed)
-
     {
         ..game,
         dollars: game.dollars + Decimal.round(Fight.left_over(fight) * 50%, 2, .HalfEven),
-        phase:   .Shopping(shop),
-        seed:,
+        phase:   .Shopping(Shop.open(game.wave.number)),
     }
 end
 
@@ -3934,15 +3769,9 @@ fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
 end
 
 fn next_wave(game: Game) -> Game
-    wave_begun(game, game.wave.number + 1)
-end
+    coming = Wave.at(game.wave.number + 1)
 
-// Wave `number` begins. Where its enemies come in is drawn from the game's
-// seed, and the game keeps the seed the draw hands back.
-fn wave_begun(game: Game, number: Int) -> Game
-    (wave, seed) = Generator.step(Wave.drawn(number), game.seed)
-
-    {..game, wave:, phase: .Playing(Fight.new(wave)), seed:}
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
 end
 
 fn bought(game: Game, shop: Shop, slot: Int) -> Game
@@ -4054,40 +3883,31 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
     enter = {..canvas.idle, keys_pressed: [.Enter]}
-    game = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
 end
 
-test "wave 1 drawn again, from the seed the game kept, comes in at new places"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
-    again = started(first)
-
-    assert again.wave.number == 1
-    assert again.wave.places != first.wave.places
-end
-
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
     over = {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
         phase:   .Over(0),
@@ -4104,17 +3924,18 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over(0)}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
     held = {..canvas.idle, keys: [.Digit1]}
-    bought = step(shopping(), {..held, keys_pressed: [.Digit1]})
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
 
-    assert bought.dollars < shopping().dollars
+    assert bought.dollars < shopping.dollars
     assert step(bought, held).dollars == bought.dollars
 end
 
@@ -4125,15 +3946,11 @@ end
 
 // The shop after wave 1, with sand dollars enough for every card.
 fn shopping() -> Game
-    {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
-        dollars: 99.00,
-        phase:   .Shopping(Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])),
-    }
+    {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
 test "a tap anywhere starts the game, and at game over goes back to the start screen"
-    start = fresh(Settings.built_in(), [], Seed.from_int(1))
+    start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over(0)}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
@@ -4161,17 +3978,8 @@ test "a tap on the Next wave button starts the next wave"
     assert game.wave.number == 2
 end
 
-test "a new game comes in at new places, from where the last game's seed ended"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(5)), enter)
-    second = step(step({..first, phase: .Over(0)}, enter), enter)
-
-    assert second.wave.number == 1
-    assert second.wave.places != first.wave.places
-end
-
 test "the start screen counts the ticks it waits"
-    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
 
     assert waiting.phase == .Start(2)
 end
@@ -6311,7 +6119,6 @@ end
 
 import
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     cards
     items.{Effect, Item}
     narwhal.Narwhal
@@ -6372,22 +6179,18 @@ struct Shop
     offers: List<Offer>
     notice: String
 
-    // The shop after wave `number`: three of the six items, in an order
-    // drawn from the seed.
-    fn open(number: Int) -> Generator<Shop>
+    fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
-        Generator.shuffle(shelf)
-        |> Generator.map(fn order -> Shop.stocked(number, [..Iter.take(order, 3)]))
-    end
-
-    // A shop that offers `items` after wave `number`, the first at 25% off.
-    fn stocked(number: Int, items: List<Item>) -> Shop
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
-            items
+            shelf
+            |> Iter.concat(shelf)
+            |> Iter.drop(skip)
+            |> Iter.take(3)
             |> Iter.with_index()
             |> Iter.map(fn (slot, item) ->
                 Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
@@ -6496,11 +6299,9 @@ fn next_button() -> Picture
     |> Place.moved_to(button)
 end
 
-// Three cards for the tests below, as a shop after wave 1 might offer them.
-once sample: Shop = Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])
-
 test "the shop of wave 1 offers three things, the first at 25% off"
-    prices = sample.offers |> Iter.map(Offer.price) |> Iter.to_list()
+    shop = Shop.open(1)
+    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
 
     assert prices == [7.50, 12.00, 6.00]
 end
@@ -6513,7 +6314,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(sample, 2, narwhal, 10.00)
+    purchase = must Shop.buy(Shop.open(1), 2, narwhal, 10.00)
 
     assert purchase.dollars == 4.00
     assert purchase.narwhal.health == narwhal.health + 2
@@ -6521,11 +6322,16 @@ test "buying takes the price, marks the offer sold and changes the narwhal"
 end
 
 test "the shop says how much more is needed"
-    assert Shop.buy(sample, 1, Narwhal.new(Settings.built_in()), 10.00) is Err(.NotEnough(2.00))
+    assert Shop.buy(
+        Shop.open(1),
+        1,
+        Narwhal.new(Settings.built_in()),
+        10.00,
+    ) is Err(.NotEnough(2.00))
 end
 
 test "there is no fourth offer"
-    assert Shop.buy(sample, 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
 end
 
 test "a place on a card is that card's slot, and one between cards is none"
@@ -6534,24 +6340,6 @@ test "a place on a card is that card's slot, and one between cards is none"
     assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
     assert Shop.slot_at(Place{x: 55, y: 8}) == None
     assert Shop.slot_at(Place{x: 0, y: -70}) == None
-end
-
-// The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
-fn items_from(n: Int) -> List<Item>
-    (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
-end
-
-test "the shop offers three different items"
-    assert Iter.all_match?(1..=20, fn n -> Iter.count(Iter.to_set(items_from(n))) == 3)
-end
-
-test "the same seed gives the same shop"
-    assert items_from(4) == items_from(4)
-end
-
-test "two seeds can give different shops"
-    assert items_from(1) != items_from(2)
 end
 
 // FILE: shots.nomi
@@ -6789,25 +6577,20 @@ test "the knell began when the game ended, and is over after 60 ticks"
 end
 
 // FILE: waves.nomi
-//# A wave: how long it lasts, how often enemies arrive, which kinds, and
-//# where each one comes in.
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
 
 import
-    std::random.{Generator, Seed}
     enemies.{Enemy, Kind}
     place.Place
     screen
 end
 
-// `places` are where the wave's newcomers come in, in the order they
-// arrive. `Wave.at` has none yet, and `Wave.drawn` draws them.
 struct Wave
     number: Int
-    length: PositiveInt
+    length: Int
     gap:    PositiveInt
     boost:  Float
     sharks: Option<PositiveInt>
-    places: List<Place>
 
     fn at(number: Int) -> Wave
         Wave{
@@ -6816,37 +6599,7 @@ struct Wave
             gap:    Wave.gap_at(number),
             boost:  1 + Int.to_float(number - 1) / 10,
             sharks: Wave.sharks_at(number),
-            places: [],
         }
-    end
-
-    // Wave `number`, with a place drawn for each newcomer. A newcomer
-    // arrives every `gap` ticks, so `length / gap` of them arrive.
-    fn drawn(number: Int) -> Generator<Wave>
-        wave = Wave.at(number)
-
-        Wave.entry()
-        |> Generator.list(wave.length / wave.gap)
-        |> Generator.map(fn places -> {..wave, places:})
-    end
-
-    // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
-    fn entry() -> Generator<Place>
-        Generator.float(0.0..1.0)
-        |> Generator.flat_map(fn share ->
-            across = (share - 0.5) * screen.wide
-            up = (share - 0.5) * screen.high
-            side = screen.wide / 2 + 15
-            top = screen.high / 2 + 15
-
-            Generator.uniform([
-                Place{x: across, y: top},
-                Place{x: side, y: up},
-                Place{x: across, y: -top},
-                Place{x: -side, y: up},
-            ])
-        end)
     end
 
     fn gap_at(number: Int) -> PositiveInt
@@ -6868,38 +6621,36 @@ struct Wave
         end
     end
 
-    // The newcomer of this tick, if one arrives. The first comes in at the
-    // first place, the second at the second, and so on.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
-        n = age / wave.gap
-
         if Int.remainder(age, wave.gap) == 0 then
-            Iter.get(wave.places, n - 1) |> Option.map(fn place -> Wave.newcomer(wave, n, place))
+            Some(Wave.newcomer(wave, age / wave.gap))
         else
             None
         end
     end
 
-    fn newcomer(wave: Wave, n: Int, place: Place) -> Enemy
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
         kind =
             case wave.sharks
                 Some(every) when Int.remainder(n, every) == 0 -> Kind.Shark
                 _ -> Kind.Crab
             end
 
-        Enemy.new(place, kind)
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
     end
-end
-
-// Wave `number`, drawn from `Seed.from_int(n)`.
-fn drawn_from(number: Int, n: Int) -> Wave
-    (wave, _) = Generator.step(Wave.drawn(number), Seed.from_int(n))
-    wave
-end
-
-// The kind of newcomer that arrives on each tick of `wave`, or `None`.
-fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
 end
 
 test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
@@ -6914,7 +6665,7 @@ test "the first wave has no sharks"
 end
 
 test "an enemy arrives when the gap says so"
-    wave = drawn_from(1, 1)
+    wave = Wave.at(1)
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
@@ -6922,50 +6673,26 @@ end
 
 test "every sixth newcomer of wave 2 is a shark"
     wave = Wave.at(2)
-    somewhere = Place{x: 0, y: 0}
 
-    assert Wave.newcomer(wave, 6, somewhere).kind is .Shark
-    assert Wave.newcomer(wave, 7, somewhere).kind is .Crab
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
-test "newcomers come in at the top, right, bottom and left edges"
-    places = drawn_from(20, 1).places
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
 
-    assert Iter.any_match?(places, fn place -> place.y > screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x > screen.wide / 2)
-    assert Iter.any_match?(places, fn place -> place.y < -screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
-    side = screen.wide / 2 + 15
-    top = screen.high / 2 + 15
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
 
-    assert Iter.all_match?(drawn_from(20, 1).places, fn place ->
-        on_top_or_bottom = Float.abs(place.y) == top and Float.abs(place.x) <= screen.wide / 2
-        on_a_side = Float.abs(place.x) == side and Float.abs(place.y) <= screen.high / 2
-        on_top_or_bottom or on_a_side
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
     end)
-end
-
-test "the same seed gives the same wave"
-    assert drawn_from(3, 7) == drawn_from(3, 7)
-end
-
-test "two seeds give different places"
-    assert drawn_from(3, 1).places != drawn_from(3, 2).places
-end
-
-test "every newcomer of a wave has a place, and none is left over"
-    wave = drawn_from(4, 1)
-    arrived = Iter.count(Iter.filter(kinds(wave), fn kind -> kind is Some(_)))
-
-    assert arrived == wave.length / wave.gap
-    assert Iter.count(wave.places) == arrived
-end
-
-test "the seed changes where newcomers come in, and not when or which kind"
-    assert kinds(drawn_from(4, 1)) == kinds(drawn_from(4, 2))
 end
 
 test "every wave's gap is at least 1, over the first 50 waves"
@@ -7043,7 +6770,6 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     std::sound.Playing
     controls.Controls
     fight.Fight
@@ -7068,8 +6794,7 @@ enum Phase
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
-// are the runs finished since the page was opened. `seed` is where the
-// next draw starts: each draw hands back a new one, and the game keeps it.
+// are the runs finished since the page was opened.
 struct Game
     settings: Settings
     narwhal:  Narwhal
@@ -7078,7 +6803,6 @@ struct Game
     wave:     Wave
     phase:    Phase
     runs:     List<hud.Run>
-    seed:     Seed
 end
 
 fn main()
@@ -7092,18 +6816,8 @@ fn main()
                 Settings.built_in()
         end
 
-    seed =
-        case Seed.from_os()
-            Ok(seed) ->
-                seed
-
-            Err(_) ->
-                io.print("No seed from this computer. Every game is the same.")
-                Seed.from_int(1)
-        end
-
     canvas.run(
-        (fresh(settings, [], seed), 0),
+        (fresh(settings, []), 0),
         fn (game, tick), input -> (step(game, input), tick + 1),
         fn (game, _) -> scene(game),
         sound: fn (game, tick) -> heard(game, tick),
@@ -7122,7 +6836,7 @@ fn heard(game: Game, tick: Int) -> List<Playing>
     end
 end
 
-fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
+fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
     Game{
@@ -7133,7 +6847,6 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         wave:    first,
         phase:   .Start(0),
         runs:,
-        seed:,
     }
 end
 
@@ -7147,20 +6860,14 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight)                         -> fought(game, fight, controls)
         .Shopping(shop)                         -> shopped(game, shop, controls)
-        .Over(_) when Controls.play?(controls)  -> next_game(game)
+        .Over(_) when Controls.play?(controls)  -> fresh(game.settings, game.runs)
         .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
 // Wave 1 begins.
 fn started(game: Game) -> Game
-    wave_begun(game, game.wave.number)
-end
-
-// The next game, waiting at the start screen after game over. It keeps the
-// runs so far, and draws on from the seed the last game ended with.
-fn next_game(game: Game) -> Game
-    fresh(game.settings, game.runs, game.seed)
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -7182,16 +6889,12 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     end
 end
 
-// The wave is over. Sand dollars left in the arena pay half. The shop's
-// cards are drawn from the game's seed.
+// The wave is over. Sand dollars left in the arena pay half.
 fn shop_opened(game: Game, fight: Fight) -> Game
-    (shop, seed) = Generator.step(Shop.open(game.wave.number), game.seed)
-
     {
         ..game,
         dollars: game.dollars + Decimal.round(Fight.left_over(fight) * 50%, 2, .HalfEven),
-        phase:   .Shopping(shop),
-        seed:,
+        phase:   .Shopping(Shop.open(game.wave.number)),
     }
 end
 
@@ -7212,15 +6915,9 @@ fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
 end
 
 fn next_wave(game: Game) -> Game
-    wave_begun(game, game.wave.number + 1)
-end
+    coming = Wave.at(game.wave.number + 1)
 
-// Wave `number` begins. Where its enemies come in is drawn from the game's
-// seed, and the game keeps the seed the draw hands back.
-fn wave_begun(game: Game, number: Int) -> Game
-    (wave, seed) = Generator.step(Wave.drawn(number), game.seed)
-
-    {..game, wave:, phase: .Playing(Fight.new(wave)), seed:}
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
 end
 
 fn bought(game: Game, shop: Shop, slot: Int) -> Game
@@ -7332,40 +7029,31 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
     enter = {..canvas.idle, keys_pressed: [.Enter]}
-    game = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
 end
 
-test "wave 1 drawn again, from the seed the game kept, comes in at new places"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
-    again = started(first)
-
-    assert again.wave.number == 1
-    assert again.wave.places != first.wave.places
-end
-
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
     over = {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
         phase:   .Over(0),
@@ -7382,17 +7070,18 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over(0)}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
     held = {..canvas.idle, keys: [.Digit1]}
-    bought = step(shopping(), {..held, keys_pressed: [.Digit1]})
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
 
-    assert bought.dollars < shopping().dollars
+    assert bought.dollars < shopping.dollars
     assert step(bought, held).dollars == bought.dollars
 end
 
@@ -7403,15 +7092,11 @@ end
 
 // The shop after wave 1, with sand dollars enough for every card.
 fn shopping() -> Game
-    {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
-        dollars: 99.00,
-        phase:   .Shopping(Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])),
-    }
+    {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
 test "a tap anywhere starts the game, and at game over goes back to the start screen"
-    start = fresh(Settings.built_in(), [], Seed.from_int(1))
+    start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over(0)}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
@@ -7439,17 +7124,8 @@ test "a tap on the Next wave button starts the next wave"
     assert game.wave.number == 2
 end
 
-test "a new game comes in at new places, from where the last game's seed ended"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(5)), enter)
-    second = step(step({..first, phase: .Over(0)}, enter), enter)
-
-    assert second.wave.number == 1
-    assert second.wave.places != first.wave.places
-end
-
 test "the start screen counts the ticks it waits"
-    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
 
     assert waiting.phase == .Start(2)
 end
@@ -9610,7 +9286,6 @@ end
 
 import
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     cards
     items.{Effect, Item}
     narwhal.Narwhal
@@ -9671,22 +9346,18 @@ struct Shop
     offers: List<Offer>
     notice: String
 
-    // The shop after wave `number`: three of the six items, in an order
-    // drawn from the seed.
-    fn open(number: Int) -> Generator<Shop>
+    fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
-        Generator.shuffle(shelf)
-        |> Generator.map(fn order -> Shop.stocked(number, [..Iter.take(order, 3)]))
-    end
-
-    // A shop that offers `items` after wave `number`, the first at 25% off.
-    fn stocked(number: Int, items: List<Item>) -> Shop
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
-            items
+            shelf
+            |> Iter.concat(shelf)
+            |> Iter.drop(skip)
+            |> Iter.take(3)
             |> Iter.with_index()
             |> Iter.map(fn (slot, item) ->
                 Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
@@ -9795,11 +9466,9 @@ fn next_button() -> Picture
     |> Place.moved_to(button)
 end
 
-// Three cards for the tests below, as a shop after wave 1 might offer them.
-once sample: Shop = Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])
-
 test "the shop of wave 1 offers three things, the first at 25% off"
-    prices = sample.offers |> Iter.map(Offer.price) |> Iter.to_list()
+    shop = Shop.open(1)
+    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
 
     assert prices == [7.50, 12.00, 6.00]
 end
@@ -9812,7 +9481,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(sample, 2, narwhal, 10.00)
+    purchase = must Shop.buy(Shop.open(1), 2, narwhal, 10.00)
 
     assert purchase.dollars == 4.00
     assert purchase.narwhal.health == narwhal.health + 2
@@ -9820,11 +9489,16 @@ test "buying takes the price, marks the offer sold and changes the narwhal"
 end
 
 test "the shop says how much more is needed"
-    assert Shop.buy(sample, 1, Narwhal.new(Settings.built_in()), 10.00) is Err(.NotEnough(2.00))
+    assert Shop.buy(
+        Shop.open(1),
+        1,
+        Narwhal.new(Settings.built_in()),
+        10.00,
+    ) is Err(.NotEnough(2.00))
 end
 
 test "there is no fourth offer"
-    assert Shop.buy(sample, 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
 end
 
 test "a place on a card is that card's slot, and one between cards is none"
@@ -9833,24 +9507,6 @@ test "a place on a card is that card's slot, and one between cards is none"
     assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
     assert Shop.slot_at(Place{x: 55, y: 8}) == None
     assert Shop.slot_at(Place{x: 0, y: -70}) == None
-end
-
-// The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
-fn items_from(n: Int) -> List<Item>
-    (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
-end
-
-test "the shop offers three different items"
-    assert Iter.all_match?(1..=20, fn n -> Iter.count(Iter.to_set(items_from(n))) == 3)
-end
-
-test "the same seed gives the same shop"
-    assert items_from(4) == items_from(4)
-end
-
-test "two seeds can give different shops"
-    assert items_from(1) != items_from(2)
 end
 
 // FILE: shots.nomi
@@ -10088,25 +9744,20 @@ test "the knell began when the game ended, and is over after 60 ticks"
 end
 
 // FILE: waves.nomi
-//# A wave: how long it lasts, how often enemies arrive, which kinds, and
-//# where each one comes in.
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
 
 import
-    std::random.{Generator, Seed}
     enemies.{Enemy, Kind}
     place.Place
     screen
 end
 
-// `places` are where the wave's newcomers come in, in the order they
-// arrive. `Wave.at` has none yet, and `Wave.drawn` draws them.
 struct Wave
     number: Int
-    length: PositiveInt
+    length: Int
     gap:    PositiveInt
     boost:  Float
     sharks: Option<PositiveInt>
-    places: List<Place>
 
     fn at(number: Int) -> Wave
         Wave{
@@ -10115,37 +9766,7 @@ struct Wave
             gap:    Wave.gap_at(number),
             boost:  1 + Int.to_float(number - 1) / 10,
             sharks: Wave.sharks_at(number),
-            places: [],
         }
-    end
-
-    // Wave `number`, with a place drawn for each newcomer. A newcomer
-    // arrives every `gap` ticks, so `length / gap` of them arrive.
-    fn drawn(number: Int) -> Generator<Wave>
-        wave = Wave.at(number)
-
-        Wave.entry()
-        |> Generator.list(wave.length / wave.gap)
-        |> Generator.map(fn places -> {..wave, places:})
-    end
-
-    // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
-    fn entry() -> Generator<Place>
-        Generator.float(0.0..1.0)
-        |> Generator.flat_map(fn share ->
-            across = (share - 0.5) * screen.wide
-            up = (share - 0.5) * screen.high
-            side = screen.wide / 2 + 15
-            top = screen.high / 2 + 15
-
-            Generator.uniform([
-                Place{x: across, y: top},
-                Place{x: side, y: up},
-                Place{x: across, y: -top},
-                Place{x: -side, y: up},
-            ])
-        end)
     end
 
     fn gap_at(number: Int) -> PositiveInt
@@ -10167,38 +9788,36 @@ struct Wave
         end
     end
 
-    // The newcomer of this tick, if one arrives. The first comes in at the
-    // first place, the second at the second, and so on.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
-        n = age / wave.gap
-
         if Int.remainder(age, wave.gap) == 0 then
-            Iter.get(wave.places, n - 1) |> Option.map(fn place -> Wave.newcomer(wave, n, place))
+            Some(Wave.newcomer(wave, age / wave.gap))
         else
             None
         end
     end
 
-    fn newcomer(wave: Wave, n: Int, place: Place) -> Enemy
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
         kind =
             case wave.sharks
                 Some(every) when Int.remainder(n, every) == 0 -> Kind.Shark
                 _ -> Kind.Crab
             end
 
-        Enemy.new(place, kind)
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
     end
-end
-
-// Wave `number`, drawn from `Seed.from_int(n)`.
-fn drawn_from(number: Int, n: Int) -> Wave
-    (wave, _) = Generator.step(Wave.drawn(number), Seed.from_int(n))
-    wave
-end
-
-// The kind of newcomer that arrives on each tick of `wave`, or `None`.
-fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
 end
 
 test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
@@ -10213,7 +9832,7 @@ test "the first wave has no sharks"
 end
 
 test "an enemy arrives when the gap says so"
-    wave = drawn_from(1, 1)
+    wave = Wave.at(1)
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
@@ -10221,50 +9840,26 @@ end
 
 test "every sixth newcomer of wave 2 is a shark"
     wave = Wave.at(2)
-    somewhere = Place{x: 0, y: 0}
 
-    assert Wave.newcomer(wave, 6, somewhere).kind is .Shark
-    assert Wave.newcomer(wave, 7, somewhere).kind is .Crab
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
-test "newcomers come in at the top, right, bottom and left edges"
-    places = drawn_from(20, 1).places
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
 
-    assert Iter.any_match?(places, fn place -> place.y > screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x > screen.wide / 2)
-    assert Iter.any_match?(places, fn place -> place.y < -screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
-    side = screen.wide / 2 + 15
-    top = screen.high / 2 + 15
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
 
-    assert Iter.all_match?(drawn_from(20, 1).places, fn place ->
-        on_top_or_bottom = Float.abs(place.y) == top and Float.abs(place.x) <= screen.wide / 2
-        on_a_side = Float.abs(place.x) == side and Float.abs(place.y) <= screen.high / 2
-        on_top_or_bottom or on_a_side
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
     end)
-end
-
-test "the same seed gives the same wave"
-    assert drawn_from(3, 7) == drawn_from(3, 7)
-end
-
-test "two seeds give different places"
-    assert drawn_from(3, 1).places != drawn_from(3, 2).places
-end
-
-test "every newcomer of a wave has a place, and none is left over"
-    wave = drawn_from(4, 1)
-    arrived = Iter.count(Iter.filter(kinds(wave), fn kind -> kind is Some(_)))
-
-    assert arrived == wave.length / wave.gap
-    assert Iter.count(wave.places) == arrived
-end
-
-test "the seed changes where newcomers come in, and not when or which kind"
-    assert kinds(drawn_from(4, 1)) == kinds(drawn_from(4, 2))
 end
 
 test "every wave's gap is at least 1, over the first 50 waves"
@@ -10328,7 +9923,6 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     std::sound.Playing
     controls.Controls
     fight.Fight
@@ -10353,8 +9947,7 @@ enum Phase
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
-// are the runs finished since the page was opened. `seed` is where the
-// next draw starts: each draw hands back a new one, and the game keeps it.
+// are the runs finished since the page was opened.
 struct Game
     settings: Settings
     narwhal:  Narwhal
@@ -10363,7 +9956,6 @@ struct Game
     wave:     Wave
     phase:    Phase
     runs:     List<hud.Run>
-    seed:     Seed
 end
 
 fn main()
@@ -10377,18 +9969,8 @@ fn main()
                 Settings.built_in()
         end
 
-    seed =
-        case Seed.from_os()
-            Ok(seed) ->
-                seed
-
-            Err(_) ->
-                io.print("No seed from this computer. Every game is the same.")
-                Seed.from_int(1)
-        end
-
     canvas.run(
-        (fresh(settings, [], seed), 0),
+        (fresh(settings, []), 0),
         fn (game, tick), input -> (step(game, input), tick + 1),
         fn (game, _) -> scene(game),
         sound: fn (game, tick) -> heard(game, tick),
@@ -10407,7 +9989,7 @@ fn heard(game: Game, tick: Int) -> List<Playing>
     end
 end
 
-fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
+fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
     Game{
@@ -10418,7 +10000,6 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         wave:    first,
         phase:   .Start(0),
         runs:,
-        seed:,
     }
 end
 
@@ -10432,20 +10013,14 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight)                         -> fought(game, fight, controls)
         .Shopping(shop)                         -> shopped(game, shop, controls)
-        .Over(_) when Controls.play?(controls)  -> next_game(game)
+        .Over(_) when Controls.play?(controls)  -> fresh(game.settings, game.runs)
         .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
 // Wave 1 begins.
 fn started(game: Game) -> Game
-    wave_begun(game, game.wave.number)
-end
-
-// The next game, waiting at the start screen after game over. It keeps the
-// runs so far, and draws on from the seed the last game ended with.
-fn next_game(game: Game) -> Game
-    fresh(game.settings, game.runs, game.seed)
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -10467,16 +10042,12 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     end
 end
 
-// The wave is over. Sand dollars left in the arena pay half. The shop's
-// cards are drawn from the game's seed.
+// The wave is over. Sand dollars left in the arena pay half.
 fn shop_opened(game: Game, fight: Fight) -> Game
-    (shop, seed) = Generator.step(Shop.open(game.wave.number), game.seed)
-
     {
         ..game,
         dollars: game.dollars + Decimal.round(Fight.left_over(fight) * 50%, 2, .HalfEven),
-        phase:   .Shopping(shop),
-        seed:,
+        phase:   .Shopping(Shop.open(game.wave.number)),
     }
 end
 
@@ -10497,15 +10068,9 @@ fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
 end
 
 fn next_wave(game: Game) -> Game
-    wave_begun(game, game.wave.number + 1)
-end
+    coming = Wave.at(game.wave.number + 1)
 
-// Wave `number` begins. Where its enemies come in is drawn from the game's
-// seed, and the game keeps the seed the draw hands back.
-fn wave_begun(game: Game, number: Int) -> Game
-    (wave, seed) = Generator.step(Wave.drawn(number), game.seed)
-
-    {..game, wave:, phase: .Playing(Fight.new(wave)), seed:}
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
 end
 
 fn bought(game: Game, shop: Shop, slot: Int) -> Game
@@ -10617,40 +10182,31 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
     enter = {..canvas.idle, keys_pressed: [.Enter]}
-    game = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
 end
 
-test "wave 1 drawn again, from the seed the game kept, comes in at new places"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
-    again = started(first)
-
-    assert again.wave.number == 1
-    assert again.wave.places != first.wave.places
-end
-
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
     over = {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
         phase:   .Over(0),
@@ -10667,17 +10223,18 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over(0)}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
     held = {..canvas.idle, keys: [.Digit1]}
-    bought = step(shopping(), {..held, keys_pressed: [.Digit1]})
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
 
-    assert bought.dollars < shopping().dollars
+    assert bought.dollars < shopping.dollars
     assert step(bought, held).dollars == bought.dollars
 end
 
@@ -10688,15 +10245,11 @@ end
 
 // The shop after wave 1, with sand dollars enough for every card.
 fn shopping() -> Game
-    {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
-        dollars: 99.00,
-        phase:   .Shopping(Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])),
-    }
+    {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
 test "a tap anywhere starts the game, and at game over goes back to the start screen"
-    start = fresh(Settings.built_in(), [], Seed.from_int(1))
+    start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over(0)}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
@@ -10724,17 +10277,8 @@ test "a tap on the Next wave button starts the next wave"
     assert game.wave.number == 2
 end
 
-test "a new game comes in at new places, from where the last game's seed ended"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(5)), enter)
-    second = step(step({..first, phase: .Over(0)}, enter), enter)
-
-    assert second.wave.number == 1
-    assert second.wave.places != first.wave.places
-end
-
 test "the start screen counts the ticks it waits"
-    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
 
     assert waiting.phase == .Start(2)
 end
@@ -12906,7 +12450,6 @@ end
 
 import
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     cards
     items.{Effect, Item}
     narwhal.Narwhal
@@ -12967,22 +12510,18 @@ struct Shop
     offers: List<Offer>
     notice: String
 
-    // The shop after wave `number`: three of the six items, in an order
-    // drawn from the seed.
-    fn open(number: Int) -> Generator<Shop>
+    fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
-        Generator.shuffle(shelf)
-        |> Generator.map(fn order -> Shop.stocked(number, [..Iter.take(order, 3)]))
-    end
-
-    // A shop that offers `items` after wave `number`, the first at 25% off.
-    fn stocked(number: Int, items: List<Item>) -> Shop
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
-            items
+            shelf
+            |> Iter.concat(shelf)
+            |> Iter.drop(skip)
+            |> Iter.take(3)
             |> Iter.with_index()
             |> Iter.map(fn (slot, item) ->
                 Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
@@ -13091,11 +12630,9 @@ fn next_button() -> Picture
     |> Place.moved_to(button)
 end
 
-// Three cards for the tests below, as a shop after wave 1 might offer them.
-once sample: Shop = Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])
-
 test "the shop of wave 1 offers three things, the first at 25% off"
-    prices = sample.offers |> Iter.map(Offer.price) |> Iter.to_list()
+    shop = Shop.open(1)
+    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
 
     assert prices == [7.50, 12.00, 6.00]
 end
@@ -13108,7 +12645,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(sample, 2, narwhal, 10.00)
+    purchase = must Shop.buy(Shop.open(1), 2, narwhal, 10.00)
 
     assert purchase.dollars == 4.00
     assert purchase.narwhal.health == narwhal.health + 2
@@ -13116,11 +12653,16 @@ test "buying takes the price, marks the offer sold and changes the narwhal"
 end
 
 test "the shop says how much more is needed"
-    assert Shop.buy(sample, 1, Narwhal.new(Settings.built_in()), 10.00) is Err(.NotEnough(2.00))
+    assert Shop.buy(
+        Shop.open(1),
+        1,
+        Narwhal.new(Settings.built_in()),
+        10.00,
+    ) is Err(.NotEnough(2.00))
 end
 
 test "there is no fourth offer"
-    assert Shop.buy(sample, 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
 end
 
 test "a place on a card is that card's slot, and one between cards is none"
@@ -13129,24 +12671,6 @@ test "a place on a card is that card's slot, and one between cards is none"
     assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
     assert Shop.slot_at(Place{x: 55, y: 8}) == None
     assert Shop.slot_at(Place{x: 0, y: -70}) == None
-end
-
-// The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
-fn items_from(n: Int) -> List<Item>
-    (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
-end
-
-test "the shop offers three different items"
-    assert Iter.all_match?(1..=20, fn n -> Iter.count(Iter.to_set(items_from(n))) == 3)
-end
-
-test "the same seed gives the same shop"
-    assert items_from(4) == items_from(4)
-end
-
-test "two seeds can give different shops"
-    assert items_from(1) != items_from(2)
 end
 
 // FILE: shots.nomi
@@ -13384,25 +12908,20 @@ test "the knell began when the game ended, and is over after 60 ticks"
 end
 
 // FILE: waves.nomi
-//# A wave: how long it lasts, how often enemies arrive, which kinds, and
-//# where each one comes in.
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
 
 import
-    std::random.{Generator, Seed}
     enemies.{Enemy, Kind}
     place.Place
     screen
 end
 
-// `places` are where the wave's newcomers come in, in the order they
-// arrive. `Wave.at` has none yet, and `Wave.drawn` draws them.
 struct Wave
     number: Int
-    length: PositiveInt
+    length: Int
     gap:    PositiveInt
     boost:  Float
     sharks: Option<PositiveInt>
-    places: List<Place>
 
     fn at(number: Int) -> Wave
         Wave{
@@ -13411,37 +12930,7 @@ struct Wave
             gap:    Wave.gap_at(number),
             boost:  1 + Int.to_float(number - 1) / 10,
             sharks: Wave.sharks_at(number),
-            places: [],
         }
-    end
-
-    // Wave `number`, with a place drawn for each newcomer. A newcomer
-    // arrives every `gap` ticks, so `length / gap` of them arrive.
-    fn drawn(number: Int) -> Generator<Wave>
-        wave = Wave.at(number)
-
-        Wave.entry()
-        |> Generator.list(wave.length / wave.gap)
-        |> Generator.map(fn places -> {..wave, places:})
-    end
-
-    // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
-    fn entry() -> Generator<Place>
-        Generator.float(0.0..1.0)
-        |> Generator.flat_map(fn share ->
-            across = (share - 0.5) * screen.wide
-            up = (share - 0.5) * screen.high
-            side = screen.wide / 2 + 15
-            top = screen.high / 2 + 15
-
-            Generator.uniform([
-                Place{x: across, y: top},
-                Place{x: side, y: up},
-                Place{x: across, y: -top},
-                Place{x: -side, y: up},
-            ])
-        end)
     end
 
     fn gap_at(number: Int) -> PositiveInt
@@ -13463,38 +12952,36 @@ struct Wave
         end
     end
 
-    // The newcomer of this tick, if one arrives. The first comes in at the
-    // first place, the second at the second, and so on.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
-        n = age / wave.gap
-
         if Int.remainder(age, wave.gap) == 0 then
-            Iter.get(wave.places, n - 1) |> Option.map(fn place -> Wave.newcomer(wave, n, place))
+            Some(Wave.newcomer(wave, age / wave.gap))
         else
             None
         end
     end
 
-    fn newcomer(wave: Wave, n: Int, place: Place) -> Enemy
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
         kind =
             case wave.sharks
                 Some(every) when Int.remainder(n, every) == 0 -> Kind.Shark
                 _ -> Kind.Crab
             end
 
-        Enemy.new(place, kind)
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
     end
-end
-
-// Wave `number`, drawn from `Seed.from_int(n)`.
-fn drawn_from(number: Int, n: Int) -> Wave
-    (wave, _) = Generator.step(Wave.drawn(number), Seed.from_int(n))
-    wave
-end
-
-// The kind of newcomer that arrives on each tick of `wave`, or `None`.
-fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
 end
 
 test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
@@ -13509,7 +12996,7 @@ test "the first wave has no sharks"
 end
 
 test "an enemy arrives when the gap says so"
-    wave = drawn_from(1, 1)
+    wave = Wave.at(1)
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
@@ -13517,50 +13004,26 @@ end
 
 test "every sixth newcomer of wave 2 is a shark"
     wave = Wave.at(2)
-    somewhere = Place{x: 0, y: 0}
 
-    assert Wave.newcomer(wave, 6, somewhere).kind is .Shark
-    assert Wave.newcomer(wave, 7, somewhere).kind is .Crab
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
-test "newcomers come in at the top, right, bottom and left edges"
-    places = drawn_from(20, 1).places
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
 
-    assert Iter.any_match?(places, fn place -> place.y > screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x > screen.wide / 2)
-    assert Iter.any_match?(places, fn place -> place.y < -screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
-    side = screen.wide / 2 + 15
-    top = screen.high / 2 + 15
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
 
-    assert Iter.all_match?(drawn_from(20, 1).places, fn place ->
-        on_top_or_bottom = Float.abs(place.y) == top and Float.abs(place.x) <= screen.wide / 2
-        on_a_side = Float.abs(place.x) == side and Float.abs(place.y) <= screen.high / 2
-        on_top_or_bottom or on_a_side
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
     end)
-end
-
-test "the same seed gives the same wave"
-    assert drawn_from(3, 7) == drawn_from(3, 7)
-end
-
-test "two seeds give different places"
-    assert drawn_from(3, 1).places != drawn_from(3, 2).places
-end
-
-test "every newcomer of a wave has a place, and none is left over"
-    wave = drawn_from(4, 1)
-    arrived = Iter.count(Iter.filter(kinds(wave), fn kind -> kind is Some(_)))
-
-    assert arrived == wave.length / wave.gap
-    assert Iter.count(wave.places) == arrived
-end
-
-test "the seed changes where newcomers come in, and not when or which kind"
-    assert kinds(drawn_from(4, 1)) == kinds(drawn_from(4, 2))
 end
 
 test "every wave's gap is at least 1, over the first 50 waves"
@@ -13605,7 +13068,6 @@ import
     std::canvas.{self, Input}
     std::io
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     std::sound.Playing
     controls.Controls
     fight.Fight
@@ -13630,8 +13092,7 @@ enum Phase
 end
 
 // `earned` is every sand dollar gathered in this run, spent or not. `runs`
-// are the runs finished since the page was opened. `seed` is where the
-// next draw starts: each draw hands back a new one, and the game keeps it.
+// are the runs finished since the page was opened.
 struct Game
     settings: Settings
     narwhal:  Narwhal
@@ -13640,7 +13101,6 @@ struct Game
     wave:     Wave
     phase:    Phase
     runs:     List<hud.Run>
-    seed:     Seed
 end
 
 fn main()
@@ -13654,18 +13114,8 @@ fn main()
                 Settings.built_in()
         end
 
-    seed =
-        case Seed.from_os()
-            Ok(seed) ->
-                seed
-
-            Err(_) ->
-                io.print("No seed from this computer. Every game is the same.")
-                Seed.from_int(1)
-        end
-
     canvas.run(
-        (fresh(settings, [], seed), 0),
+        (fresh(settings, []), 0),
         fn (game, tick), input -> (step(game, input), tick + 1),
         fn (game, _) -> scene(game),
         sound: fn (game, tick) -> heard(game, tick),
@@ -13684,7 +13134,7 @@ fn heard(game: Game, tick: Int) -> List<Playing>
     end
 end
 
-fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
+fn fresh(settings: Settings, runs: List<hud.Run>) -> Game
     first = Wave.at(1)
 
     Game{
@@ -13695,7 +13145,6 @@ fn fresh(settings: Settings, runs: List<hud.Run>, seed: Seed) -> Game
         wave:    first,
         phase:   .Start(0),
         runs:,
-        seed:,
     }
 end
 
@@ -13709,20 +13158,14 @@ fn step(game: Game, input: Input) -> Game
         .Playing(fight) when Fight.done?(fight) -> shop_opened(game, fight)
         .Playing(fight)                         -> fought(game, fight, controls)
         .Shopping(shop)                         -> shopped(game, shop, controls)
-        .Over(_) when Controls.play?(controls)  -> next_game(game)
+        .Over(_) when Controls.play?(controls)  -> fresh(game.settings, game.runs)
         .Over(waited)                           -> {..game, phase: .Over(waited + 1)}
     end
 end
 
 // Wave 1 begins.
 fn started(game: Game) -> Game
-    wave_begun(game, game.wave.number)
-end
-
-// The next game, waiting at the start screen after game over. It keeps the
-// runs so far, and draws on from the seed the last game ended with.
-fn next_game(game: Game) -> Game
-    fresh(game.settings, game.runs, game.seed)
+    {..game, phase: .Playing(Fight.new(game.wave))}
 end
 
 fn fought(game: Game, fight: Fight, controls: Controls) -> Game
@@ -13744,16 +13187,12 @@ fn fought(game: Game, fight: Fight, controls: Controls) -> Game
     end
 end
 
-// The wave is over. Sand dollars left in the arena pay half. The shop's
-// cards are drawn from the game's seed.
+// The wave is over. Sand dollars left in the arena pay half.
 fn shop_opened(game: Game, fight: Fight) -> Game
-    (shop, seed) = Generator.step(Shop.open(game.wave.number), game.seed)
-
     {
         ..game,
         dollars: game.dollars + Decimal.round(Fight.left_over(fight) * 50%, 2, .HalfEven),
-        phase:   .Shopping(shop),
-        seed:,
+        phase:   .Shopping(Shop.open(game.wave.number)),
     }
 end
 
@@ -13774,15 +13213,9 @@ fn shopped(game: Game, shop: Shop, controls: Controls) -> Game
 end
 
 fn next_wave(game: Game) -> Game
-    wave_begun(game, game.wave.number + 1)
-end
+    coming = Wave.at(game.wave.number + 1)
 
-// Wave `number` begins. Where its enemies come in is drawn from the game's
-// seed, and the game keeps the seed the draw hands back.
-fn wave_begun(game: Game, number: Int) -> Game
-    (wave, seed) = Generator.step(Wave.drawn(number), game.seed)
-
-    {..game, wave:, phase: .Playing(Fight.new(wave)), seed:}
+    {..game, wave: coming, phase: .Playing(Fight.new(coming))}
 end
 
 fn bought(game: Game, shop: Shop, slot: Int) -> Game
@@ -13894,40 +13327,31 @@ fn draw_top(game: Game) -> Picture
 end
 
 test "a new game waits at the start screen"
-    assert fresh(Settings.built_in(), [], Seed.from_int(1)).phase is .Start(_)
+    assert fresh(Settings.built_in(), []).phase is .Start(_)
 end
 
 test "Enter at the start screen begins wave 1 with every heart"
     enter = {..canvas.idle, keys_pressed: [.Enter]}
-    game = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
+    game = step(fresh(Settings.built_in(), []), enter)
 
     assert game.phase is .Playing(_)
     assert game.wave.number == 1
     assert game.narwhal.health == Narwhal.new(Settings.built_in()).health
 end
 
-test "wave 1 drawn again, from the seed the game kept, comes in at new places"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(1)), enter)
-    again = started(first)
-
-    assert again.wave.number == 1
-    assert again.wave.places != first.wave.places
-end
-
 test "without Enter the start screen stays"
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), canvas.idle).phase is .Start(_)
 end
 
 test "an Enter held down from before does not start the game"
     held = {..canvas.idle, keys: [.Enter]}
 
-    assert step(fresh(Settings.built_in(), [], Seed.from_int(1)), held).phase is .Start(_)
+    assert step(fresh(Settings.built_in(), []), held).phase is .Start(_)
 end
 
 test "Enter at game over goes back to the start screen"
     over = {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
+        ..fresh(Settings.built_in(), []),
         narwhal: Narwhal.bitten(Narwhal.new(Settings.built_in()), 5),
         wave:    Wave.at(3),
         phase:   .Over(0),
@@ -13944,17 +13368,18 @@ end
 
 test "an Enter still held after game over leaves the start screen waiting"
     held = {..canvas.idle, keys: [.Enter]}
-    over = {..fresh(Settings.built_in(), [], Seed.from_int(1)), phase: .Over(0)}
+    over = {..fresh(Settings.built_in(), []), phase: .Over(0)}
     back = step(over, {..held, keys_pressed: [.Enter]})
 
     assert step(back, held).phase is .Start(_)
 end
 
 test "holding a number key buys once"
+    shopping = {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
     held = {..canvas.idle, keys: [.Digit1]}
-    bought = step(shopping(), {..held, keys_pressed: [.Digit1]})
+    bought = step(shopping, {..held, keys_pressed: [.Digit1]})
 
-    assert bought.dollars < shopping().dollars
+    assert bought.dollars < shopping.dollars
     assert step(bought, held).dollars == bought.dollars
 end
 
@@ -13965,15 +13390,11 @@ end
 
 // The shop after wave 1, with sand dollars enough for every card.
 fn shopping() -> Game
-    {
-        ..fresh(Settings.built_in(), [], Seed.from_int(1)),
-        dollars: 99.00,
-        phase:   .Shopping(Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])),
-    }
+    {..fresh(Settings.built_in(), []), dollars: 99.00, phase: .Shopping(Shop.open(1))}
 end
 
 test "a tap anywhere starts the game, and at game over goes back to the start screen"
-    start = fresh(Settings.built_in(), [], Seed.from_int(1))
+    start = fresh(Settings.built_in(), [])
     over = {..start, phase: .Over(0)}
 
     assert step(start, press_at(110, 8)).phase is .Playing(_)
@@ -14001,17 +13422,8 @@ test "a tap on the Next wave button starts the next wave"
     assert game.wave.number == 2
 end
 
-test "a new game comes in at new places, from where the last game's seed ended"
-    enter = {..canvas.idle, keys_pressed: [.Enter]}
-    first = step(fresh(Settings.built_in(), [], Seed.from_int(5)), enter)
-    second = step(step({..first, phase: .Over(0)}, enter), enter)
-
-    assert second.wave.number == 1
-    assert second.wave.places != first.wave.places
-end
-
 test "the start screen counts the ticks it waits"
-    waiting = step(step(fresh(Settings.built_in(), [], Seed.from_int(1)), canvas.idle), canvas.idle)
+    waiting = step(step(fresh(Settings.built_in(), []), canvas.idle), canvas.idle)
 
     assert waiting.phase == .Start(2)
 end
@@ -16183,7 +15595,6 @@ end
 
 import
     std::picture.{self, Picture}
-    std::random.{Generator, Seed}
     cards
     items.{Effect, Item}
     narwhal.Narwhal
@@ -16244,22 +15655,18 @@ struct Shop
     offers: List<Offer>
     notice: String
 
-    // The shop after wave `number`: three of the six items, in an order
-    // drawn from the seed.
-    fn open(number: Int) -> Generator<Shop>
+    fn open(number: Int) -> Shop
         shelf: List<Item> = [.Flippers, .Spyglass, .HotSauce, .Shell, .Net, .Pinwheel]
+        skip = NonNegativeInt.option_from(Int.remainder(number, 6)) |> Option.with_default(0)
 
-        Generator.shuffle(shelf)
-        |> Generator.map(fn order -> Shop.stocked(number, [..Iter.take(order, 3)]))
-    end
-
-    // A shop that offers `items` after wave `number`, the first at 25% off.
-    fn stocked(number: Int, items: List<Item>) -> Shop
         waves_done = NonNegativeInt.option_from(number - 1) |> Option.with_default(0)
         markup = Decimal.pow(1.25, waves_done)
 
         offers =
-            items
+            shelf
+            |> Iter.concat(shelf)
+            |> Iter.drop(skip)
+            |> Iter.take(3)
             |> Iter.with_index()
             |> Iter.map(fn (slot, item) ->
                 Offer{item:, markup:, discount: if slot == 0 then Some(25%) else None, sold: False}
@@ -16368,11 +15775,9 @@ fn next_button() -> Picture
     |> Place.moved_to(button)
 end
 
-// Three cards for the tests below, as a shop after wave 1 might offer them.
-once sample: Shop = Shop.stocked(1, [.Spyglass, .HotSauce, .Shell])
-
 test "the shop of wave 1 offers three things, the first at 25% off"
-    prices = sample.offers |> Iter.map(Offer.price) |> Iter.to_list()
+    shop = Shop.open(1)
+    prices = shop.offers |> Iter.map(Offer.price) |> Iter.to_list()
 
     assert prices == [7.50, 12.00, 6.00]
 end
@@ -16385,7 +15790,7 @@ end
 
 test "buying takes the price, marks the offer sold and changes the narwhal"
     narwhal = Narwhal.new(Settings.built_in())
-    purchase = must Shop.buy(sample, 2, narwhal, 10.00)
+    purchase = must Shop.buy(Shop.open(1), 2, narwhal, 10.00)
 
     assert purchase.dollars == 4.00
     assert purchase.narwhal.health == narwhal.health + 2
@@ -16393,11 +15798,16 @@ test "buying takes the price, marks the offer sold and changes the narwhal"
 end
 
 test "the shop says how much more is needed"
-    assert Shop.buy(sample, 1, Narwhal.new(Settings.built_in()), 10.00) is Err(.NotEnough(2.00))
+    assert Shop.buy(
+        Shop.open(1),
+        1,
+        Narwhal.new(Settings.built_in()),
+        10.00,
+    ) is Err(.NotEnough(2.00))
 end
 
 test "there is no fourth offer"
-    assert Shop.buy(sample, 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
+    assert Shop.buy(Shop.open(1), 3, Narwhal.new(Settings.built_in()), 99.00) is Err(.NoSuchOffer)
 end
 
 test "a place on a card is that card's slot, and one between cards is none"
@@ -16406,24 +15816,6 @@ test "a place on a card is that card's slot, and one between cards is none"
     assert Shop.slot_at(Place{x: 150, y: -40}) == Some(2)
     assert Shop.slot_at(Place{x: 55, y: 8}) == None
     assert Shop.slot_at(Place{x: 0, y: -70}) == None
-end
-
-// The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
-fn items_from(n: Int) -> List<Item>
-    (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
-end
-
-test "the shop offers three different items"
-    assert Iter.all_match?(1..=20, fn n -> Iter.count(Iter.to_set(items_from(n))) == 3)
-end
-
-test "the same seed gives the same shop"
-    assert items_from(4) == items_from(4)
-end
-
-test "two seeds can give different shops"
-    assert items_from(1) != items_from(2)
 end
 
 // FILE: shots.nomi
@@ -16661,25 +16053,20 @@ test "the knell began when the game ended, and is over after 60 ticks"
 end
 
 // FILE: waves.nomi
-//# A wave: how long it lasts, how often enemies arrive, which kinds, and
-//# where each one comes in.
+//# A wave: how long it lasts, how often enemies arrive and which kinds.
 
 import
-    std::random.{Generator, Seed}
     enemies.{Enemy, Kind}
     place.Place
     screen
 end
 
-// `places` are where the wave's newcomers come in, in the order they
-// arrive. `Wave.at` has none yet, and `Wave.drawn` draws them.
 struct Wave
     number: Int
-    length: PositiveInt
+    length: Int
     gap:    PositiveInt
     boost:  Float
     sharks: Option<PositiveInt>
-    places: List<Place>
 
     fn at(number: Int) -> Wave
         Wave{
@@ -16688,37 +16075,7 @@ struct Wave
             gap:    Wave.gap_at(number),
             boost:  1 + Int.to_float(number - 1) / 10,
             sharks: Wave.sharks_at(number),
-            places: [],
         }
-    end
-
-    // Wave `number`, with a place drawn for each newcomer. A newcomer
-    // arrives every `gap` ticks, so `length / gap` of them arrive.
-    fn drawn(number: Int) -> Generator<Wave>
-        wave = Wave.at(number)
-
-        Wave.entry()
-        |> Generator.list(wave.length / wave.gap)
-        |> Generator.map(fn places -> {..wave, places:})
-    end
-
-    // Where one newcomer comes in: a share of the way along an edge, then
-    // one of the four edges, just outside the arena.
-    fn entry() -> Generator<Place>
-        Generator.float(0.0..1.0)
-        |> Generator.flat_map(fn share ->
-            across = (share - 0.5) * screen.wide
-            up = (share - 0.5) * screen.high
-            side = screen.wide / 2 + 15
-            top = screen.high / 2 + 15
-
-            Generator.uniform([
-                Place{x: across, y: top},
-                Place{x: side, y: up},
-                Place{x: across, y: -top},
-                Place{x: -side, y: up},
-            ])
-        end)
     end
 
     fn gap_at(number: Int) -> PositiveInt
@@ -16740,38 +16097,36 @@ struct Wave
         end
     end
 
-    // The newcomer of this tick, if one arrives. The first comes in at the
-    // first place, the second at the second, and so on.
     fn arrival(wave: Wave, age: Int) -> Option<Enemy>
-        n = age / wave.gap
-
         if Int.remainder(age, wave.gap) == 0 then
-            Iter.get(wave.places, n - 1) |> Option.map(fn place -> Wave.newcomer(wave, n, place))
+            Some(Wave.newcomer(wave, age / wave.gap))
         else
             None
         end
     end
 
-    fn newcomer(wave: Wave, n: Int, place: Place) -> Enemy
+    fn newcomer(wave: Wave, n: Int) -> Enemy
+        across = Float.remainder(Int.to_float(n) * 137, screen.wide) - screen.wide / 2
+        up = Float.remainder(Int.to_float(n) * 89, screen.high) - screen.high / 2
+        side = screen.wide / 2 + 15
+        top = screen.high / 2 + 15
+
         kind =
             case wave.sharks
                 Some(every) when Int.remainder(n, every) == 0 -> Kind.Shark
                 _ -> Kind.Crab
             end
 
-        Enemy.new(place, kind)
+        edge =
+            case Int.remainder(n, 4)
+                0 -> Place{x: across, y: top}
+                1 -> Place{x: side, y: up}
+                2 -> Place{x: across, y: -top}
+                _ -> Place{x: -side, y: up}
+            end
+
+        Enemy.new(edge, kind)
     end
-end
-
-// Wave `number`, drawn from `Seed.from_int(n)`.
-fn drawn_from(number: Int, n: Int) -> Wave
-    (wave, _) = Generator.step(Wave.drawn(number), Seed.from_int(n))
-    wave
-end
-
-// The kind of newcomer that arrives on each tick of `wave`, or `None`.
-fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
 end
 
 test "enemies arrive sooner each wave, and never sooner than every 8 ticks"
@@ -16786,7 +16141,7 @@ test "the first wave has no sharks"
 end
 
 test "an enemy arrives when the gap says so"
-    wave = drawn_from(1, 1)
+    wave = Wave.at(1)
 
     assert Wave.arrival(wave, 60) is Some(_)
     assert Wave.arrival(wave, 61) is None
@@ -16794,50 +16149,26 @@ end
 
 test "every sixth newcomer of wave 2 is a shark"
     wave = Wave.at(2)
-    somewhere = Place{x: 0, y: 0}
 
-    assert Wave.newcomer(wave, 6, somewhere).kind is .Shark
-    assert Wave.newcomer(wave, 7, somewhere).kind is .Crab
+    assert Wave.newcomer(wave, 6).kind is .Shark
+    assert Wave.newcomer(wave, 7).kind is .Crab
 end
 
-test "newcomers come in at the top, right, bottom and left edges"
-    places = drawn_from(20, 1).places
+test "newcomers take turns at the top, right, bottom and left edges"
+    wave = Wave.at(1)
 
-    assert Iter.any_match?(places, fn place -> place.y > screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x > screen.wide / 2)
-    assert Iter.any_match?(places, fn place -> place.y < -screen.high / 2)
-    assert Iter.any_match?(places, fn place -> place.x < -screen.wide / 2)
+    assert Wave.newcomer(wave, 0).place.y > screen.high / 2
+    assert Wave.newcomer(wave, 1).place.x > screen.wide / 2
+    assert Wave.newcomer(wave, 2).place.y < -screen.high / 2
+    assert Wave.newcomer(wave, 3).place.x < -screen.wide / 2
 end
 
-test "every arriving enemy starts on an edge, just outside the arena"
-    side = screen.wide / 2 + 15
-    top = screen.high / 2 + 15
+test "every arriving enemy starts outside the arena"
+    places = [..Iter.map(0..=19, fn n -> Wave.newcomer(Wave.at(1), n).place)]
 
-    assert Iter.all_match?(drawn_from(20, 1).places, fn place ->
-        on_top_or_bottom = Float.abs(place.y) == top and Float.abs(place.x) <= screen.wide / 2
-        on_a_side = Float.abs(place.x) == side and Float.abs(place.y) <= screen.high / 2
-        on_top_or_bottom or on_a_side
+    assert Iter.all_match?(places, fn place ->
+        Float.abs(place.x) > screen.wide / 2 or Float.abs(place.y) > screen.high / 2
     end)
-end
-
-test "the same seed gives the same wave"
-    assert drawn_from(3, 7) == drawn_from(3, 7)
-end
-
-test "two seeds give different places"
-    assert drawn_from(3, 1).places != drawn_from(3, 2).places
-end
-
-test "every newcomer of a wave has a place, and none is left over"
-    wave = drawn_from(4, 1)
-    arrived = Iter.count(Iter.filter(kinds(wave), fn kind -> kind is Some(_)))
-
-    assert arrived == wave.length / wave.gap
-    assert Iter.count(wave.places) == arrived
-end
-
-test "the seed changes where newcomers come in, and not when or which kind"
-    assert kinds(drawn_from(4, 1)) == kinds(drawn_from(4, 2))
 end
 
 test "every wave's gap is at least 1, over the first 50 waves"
@@ -16937,34 +16268,6 @@ end
 - A new kind of input changes `Controls.read` and nothing else. The rest
   of the game asks what the player wants.
 
-## What you learned in Part 5
-
-- Cues and easing make every event show, and change no rule
-  ([chapter 36](/book/making-it-feel-alive/)).
-- A sound is a value, and each tick the game lists what is sounding
-  ([chapter 37](/book/what-it-sounds-like/)).
-- The pointer is input too, and a tap is a place tested against a
-  rectangle ([chapter 38](/book/a-pointer-and-a-finger/)).
-- A draw is worked out from a seed, so a game can be different each time
-  and its tests still exact
-  ([chapter 39](/book/a-different-game-each-time/)).
-- A controller is one more source of input, read in one place (this
-  chapter).
-
-With them Tusk plays like a real game: every hit, pop and turn shows and
-sounds, a tune plays under it all, it plays with keys, a mouse, one
-finger or a controller, and no two games are the same.
-
-## Where to go from here
-
-This is the end of the book. You started with one circle and finished
-with a game of eighteen Nomi files and a file of settings, which you
-wrote, tested and fixed. The whole of it is on the next page,
-[The finished game](/book/the-finished-game/), to play and to read, with
-changes to try.
-
-The Language Tour covers every idea in this book in full, and many the
-book left out. Start with
-[Pattern Matching, Option & Result](/pattern-matching/),
-[Validated Types & Subtypes](/validated-types-and-subtypes/) and
-[Testing](/testing/).
+Next: [A different game each time](/book/a-different-game-each-time/):
+enemies that come in at places drawn from a seed, and a shop that
+shuffles its shelf, so no two games are the same.

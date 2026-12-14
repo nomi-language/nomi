@@ -4,7 +4,7 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 40](/book/a-controller/) leaves it: the whole
+This is Tusk as [chapter 40](/book/a-different-game-each-time/) leaves it: the whole
 game, in the files you built.
 
 Press **Play**, then press Enter or tap the picture at the start screen.

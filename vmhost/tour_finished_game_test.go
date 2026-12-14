@@ -8,7 +8,7 @@ import (
 )
 
 // TestFinishedGameIsTheLastChaptersGame holds the book's last page, "The
-// finished game", to the game its last chapter, "A controller", ends with:
+// finished game", to the game its last chapter, "A different game each time", ends with:
 // the page's one program is the last whole program of that chapter, file
 // for file. A change to the game goes into both, or this fails and names
 // the first file that differs.
@@ -33,7 +33,7 @@ func TestFinishedGameIsTheLastChaptersGame(t *testing.T) {
 		}
 		return whole
 	}
-	chapter := programs("a-controller.md")
+	chapter := programs("a-different-game-each-time.md")
 	page := programs("the-finished-game.md")
 	if len(page) != 1 {
 		t.Fatalf("the-finished-game.md holds %d programs, want 1", len(page))

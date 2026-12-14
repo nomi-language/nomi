@@ -15838,6 +15838,5 @@ The game plays by the same rules as before, and now it plays with keys,
 a mouse or one finger. Each game is the same as the last one, though:
 the same places for the enemies, the same cards in the shop.
 
-Next: [A different game each time](/book/a-different-game-each-time/):
-enemies that come in at places drawn from a seed, and a shop that
-shuffles its shelf, so no two games are the same.
+Next: [A controller](/book/a-controller/): steer with a stick, and start
+and buy with the buttons of a game controller.
