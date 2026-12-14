@@ -394,6 +394,115 @@ func TestReplySlotRun_TheActorsOwnCancellationPassesThrough(t *testing.T) {
 	}
 }
 
+// TestReplySlotRun_ACallThatDoesNotWaitMakesNoContext: a body that returns
+// without waiting leaves the slot with no Go context made for it.
+func TestReplySlotRun_ACallThatDoesNotWaitMakesNoContext(t *testing.T) {
+	block := EnterScope(NewFrame(context.Background()))
+	slot := ReplySlotNew()
+	h := taskSpawn(block, Site{}, func(actor *Frame) Unit {
+		ReplySlotRun(actor, slot, func(*Frame) Unit {
+			ReplySlotAnswer(slot, int64(1))
+			return Unit{}
+		})
+		return Unit{}
+	})
+	TaskAwait(block, Site{}, h)
+	ScopeExit(block, Site{})
+	if slot.s.call.made.Load() != nil {
+		t.Error("a call whose handler never waited made a context")
+	}
+}
+
+// TestReplySlotRun_AWithdrawalBeforeTheFirstWaitEndsIt: a withdrawal while
+// the body computes, before it has waited, ends the wait it starts next at
+// once, and the run is Canceled.
+func TestReplySlotRun_AWithdrawalBeforeTheFirstWaitEndsIt(t *testing.T) {
+	fr := NewFrame(context.Background())
+	slot := ReplySlotNew()
+	var waited atomic.Bool
+	out := ReplySlotRun(fr, slot, func(body *Frame) int64 {
+		ReplySlotWithdraw(slot)
+		if slot.s.call.made.Load() != nil {
+			t.Error("the withdrawal made a context before anything waited")
+		}
+		never := ChannelUnbuffered[Unit]()
+		ReceiverReceive(body, Site{}, never.Receiver)
+		waited.Store(true)
+		return 1
+	})
+	if out.Tag != TagCanceled {
+		t.Errorf("the answer's tag is %d, want TagCanceled (%d)", out.Tag, TagCanceled)
+	}
+	if waited.Load() {
+		t.Error("the wait after the withdrawal returned")
+	}
+}
+
+// TestReplySlotRun_TheActorsFlagIsItsOwnAfterAWithdrawal: a withdrawal sets
+// the stop flag the body shares with the actor, and once the body has
+// ended the actor's frame is not stopping. The actor's own cancellation
+// after that still sets it.
+func TestReplySlotRun_TheActorsFlagIsItsOwnAfterAWithdrawal(t *testing.T) {
+	block := EnterScope(NewFrame(context.Background()))
+	slot := ReplySlotNew()
+	afterRun := make(chan bool, 1)
+	h := taskSpawn(block, Site{}, func(actor *Frame) Unit {
+		out := ReplySlotRun(actor, slot, func(body *Frame) Unit {
+			ReplySlotWithdraw(slot)
+			for {
+				SafePoint(body)
+			}
+		})
+		if out.Tag != TagCanceled {
+			t.Errorf("the answer's tag is %d, want TagCanceled (%d)", out.Tag, TagCanceled)
+		}
+		afterRun <- actor.Stopping()
+		never := ChannelUnbuffered[Unit]()
+		ReceiverReceive(actor, Site{}, never.Receiver)
+		return Unit{}
+	})
+	if <-afterRun {
+		t.Error("the actor's frame is stopping after a withdrawal stopped its handler")
+	}
+	TaskCancel(h)
+	ScopeExit(block, Site{})
+	if h.t.tag != TagCanceled {
+		t.Errorf("the actor settled as tag %d after its cancel, want TagCanceled (%d)", h.t.tag, TagCanceled)
+	}
+}
+
+// TestReplySlotRun_TheActorsCancellationStopsABodyThatComputes: canceling
+// the actor while its handler computes, waiting on nothing, stops the body
+// at its next safe point and unwinds the actor.
+func TestReplySlotRun_TheActorsCancellationStopsABodyThatComputes(t *testing.T) {
+	block := EnterScope(NewFrame(context.Background()))
+	started := make(chan struct{})
+	var cleaned, answered atomic.Bool
+	h := taskSpawn(block, Site{}, func(actor *Frame) Unit {
+		ReplySlotRun(actor, ReplySlotNew(), func(body *Frame) Unit {
+			defer cleaned.Store(true)
+			close(started)
+			for {
+				SafePoint(body)
+			}
+		})
+		answered.Store(true)
+		return Unit{}
+	})
+	<-started
+	TaskCancel(h)
+	ScopeExit(block, Site{})
+	if h.t.tag != TagCanceled {
+		t.Errorf("the actor settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
+	}
+	if answered.Load() {
+		t.Error("ReplySlotRun answered an actor that was itself canceled")
+	}
+	if !cleaned.Load() {
+		t.Error("the body's deferred cleanup did not run")
+	}
+}
+
 // BenchmarkReplySlot_Call is one call's crossings into rt, as std::actors
 // makes them: the caller, a main line, makes a slot and waits on it, and
 // the actor, a task, runs the handler with ReplySlotRun, which answers it.

@@ -56,10 +56,14 @@
 // its own task does not wait on its own full inbox.
 //
 // ReplySlotRun runs the call's handler on the actor's own goroutine, on a
-// frame over a context of its own, which the caller's withdrawal cancels
-// from the withdrawing goroutine, so no goroutine waits per call. The
-// frame's stop flag follows that context, so the body stops at its next
-// safe point and its deferred calls run, as a canceled task's do. A
+// frame whose context is the actor's and also ends when the caller
+// withdraws, from the withdrawing goroutine, so no goroutine waits per
+// call. The context is part of the slot, and the Go context a wait selects
+// on is made only when the handler waits, so a handler that never waits
+// costs no context. A withdrawal sets the frame's stop flag, the actor's
+// own, so the body stops at its next safe point and its deferred calls
+// run, as a canceled task's do, and the flag is the actor's again when the
+// body ends. A
 // withdrawal while the handler runs, before it answers, makes the run
 // Canceled however the handler ended, so the actor keeps its earlier state;
 // an answer the stopped handler sent is dropped, since nothing was handed

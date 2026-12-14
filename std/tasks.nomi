@@ -229,43 +229,26 @@ pub host type Task<T>
     //! assert winner == "fast"
     //
     pub fn race<T>(bodies: NonEmptyList<() -> T>) -> T
-        size = NonEmptyList.length(bodies)
-        finished = Channel.buffered<NonNegativeInt>(size)
-
-        concurrent scope
-            runners = Task.spawn_all(
-                scope,
-                Iter.with_index(bodies),
-                fn (index, body) -> report(finished.sender, index, body),
-                max_running: size,
-            )
-
-            first = must Receiver.receive(finished.receiver)
-
-            runners
-            |> Iter.with_index()
-            |> Iter.reject(fn (index, _) -> index == first)
-            |> Iter.map(.second)
-            |> stop_all()
-
-            Task.await(must Iter.get(runners, first))
-        end
+        settle_race(bodies, None)
     end
 
     /// Runs `body` as a task and waits for it at most `wait`, on the clock
     /// in force. `Ok(value)` is the body's value, and `Err(TimedOut)` a wait
     /// that ran out first, as `Receiver.receive_within` answers; the body is
-    /// then canceled, and `within` waits for it to stop. A body that traps
-    /// before the wait runs out ends the call with its fault.
+    /// then canceled, and `within` waits for it to stop. A body that returns
+    /// before its cancel stops it answers its value, even when the wait ran
+    /// out first. A body that traps before the wait runs out ends the call
+    /// with its fault.
     ///
-    /// It is a `Task.race` of `body` and a timer.
+    /// It is a `Task.race` of `body` and a timer that the body wins
+    /// whenever it returned.
     //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
     //! late = Task.within(Duration.seconds(0), &timer.sleep(Duration.hours(1)))
     //! assert late == Err(TimedOut)
     //
     pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
-        race([fn -> Ok(body()), fn -> time_out(wait)])
+        settle_race([fn -> Ok(body()), fn -> time_out(wait)], Some(0))
     end
 
     /// Lazy: yields `f(x)` for each element `x` of `source`, with each call
@@ -618,15 +601,52 @@ fn read_reports<U, E>(
     end
 end
 
-// Runs `body` and then, from a `defer`, sends `index` on `finished`, so
-// the report goes out whether `body` returns, traps or is canceled.
-fn report<T>(finished: Sender<NonNegativeInt>, index: NonNegativeInt, body: () -> T) -> T
-    defer send_report(finished, index)
-    body()
+// `race`'s and `within`'s one path: runs each of `bodies` as a task, waits
+// for the first to end, cancels the others and waits for them to stop, and
+// answers the first one's value, or `returned`'s when that body returned.
+// A task whose body returned has completed, whenever its cancel came
+// (`report`), so its outcome says whether it returned.
+fn settle_race<T>(bodies: NonEmptyList<() -> T>, returned: Option<NonNegativeInt>) -> T
+    size = NonEmptyList.length(bodies)
+    finished = Channel.buffered<NonNegativeInt>(size)
+
+    concurrent scope
+        runners = Task.spawn_all(
+            scope,
+            Iter.with_index(bodies),
+            fn (index, body) -> report(finished.sender, index, body),
+            max_running: size,
+        )
+
+        first = must Receiver.receive(finished.receiver)
+
+        runners
+        |> Iter.with_index()
+        |> Iter.reject(fn (index, _) -> index == first)
+        |> Iter.map(.second)
+        |> stop_all()
+
+        winner =
+            case returned
+                Some(index) when Task.outcome(must Iter.get(runners, index)) is .Completed(_) ->
+                    index
+
+                _ ->
+                    first
+            end
+
+        Task.await(must Iter.get(runners, winner))
+    end
 end
 
-fn send_report(finished: Sender<NonNegativeInt>, index: NonNegativeInt) -> Unit
-    _ = Sender.send(finished, index)
+// Runs `body` and then, from a `defer`, puts `index` on `finished`, so
+// the report goes out whether `body` returns, traps or is canceled. The
+// report is a `hand_back`, which never waits and has no point a cancel
+// stops it at, so a task whose body returned completes with its value even
+// when its cancel comes as the report goes out.
+fn report<T>(finished: Sender<NonNegativeInt>, index: NonNegativeInt, body: () -> T) -> T
+    defer Sender.hand_back(finished, index)
+    body()
 end
 
 // `within`'s timer: `Err(TimedOut)` once `wait` has passed.
