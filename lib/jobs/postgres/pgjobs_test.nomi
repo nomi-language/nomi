@@ -61,7 +61,7 @@ test "an enqueue notifies the table's channel at commit, not before"
         concurrent
             forwarding = Task.spawn(fn -> Listener.forward(listener, heard.sender))
 
-            result = sql.transaction(db, fn tx ->
+            result = Conn.transaction(db, fn tx ->
                 _ = try jobs.enqueue(queue, tx, noop, 1)
                 before = Receiver.receive_within(heard.receiver, Duration.milliseconds(200))
                 Ok(before)

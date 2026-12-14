@@ -113,7 +113,7 @@ pub once batch_job = Job.new("email_notification_batch", timeout: Duration.minut
 
 /// The publish step: the post and its batch job commit together.
 pub fn publish(post_id: Uuid) -> Result<Unit, sql.Error>
-    sql.transaction(App.db, fn tx ->
+    Conn.transaction(App.db, fn tx ->
         _ = try Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")
 
         _ = try jobs.enqueue(
@@ -133,7 +133,7 @@ pub fn fan_out(args: BatchArgs) -> Result<Unit, Failure>
     users = unnotified_subscribers(args.post_id) |> try Result.map_err(retry)
 
     Iter.each(users, fn user_id ->
-        _ = sql.transaction(App.db, fn tx ->
+        _ = Conn.transaction(App.db, fn tx ->
             id = try create_notification(tx, user_id, args.post_id)
 
             email = EmailArgs{

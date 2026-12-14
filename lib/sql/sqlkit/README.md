@@ -383,7 +383,7 @@ whatever the rows hold, keep the amounts as INTEGER minor units.
 one at a time; a row that does not decode stops it with the error.
 
 Every generated function takes the `Conn` first, so one function runs on a
-connection, a transaction (`sql.transaction`) or a test's.
+connection, a transaction (`Conn.transaction`) or a test's.
 
 `sqlkit.migrate(conn, schema.migrations)` brings a database up to date
 through the [migrate](../migrate) package: under a lock (on Postgres an
@@ -457,7 +457,7 @@ end
 ```
 
 Every request shares that one `Conn`. While one request's
-`sql.transaction` is open, a statement another request sends through
+`Conn.transaction` is open, a statement another request sends through
 `App.db` waits for the transaction to end and then runs outside it, on
 either driver: SQLite's connection takes turns, and Postgres's pool gives
 the transaction a connection of its own. Inside the transaction, use the

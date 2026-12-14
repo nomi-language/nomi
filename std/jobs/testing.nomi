@@ -684,7 +684,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             "a committed enqueue is claimable",
             fn o ->
-                committed = sql.transaction(o.conn, fn tx -> jobs.enqueue(o.queue, tx, job(), 7))
+                committed = Conn.transaction(o.conn, fn tx -> jobs.enqueue(o.queue, tx, job(), 7))
                 enqueued = committed |> try Result.map_err(fn e -> "enqueue: ${e}")
 
                 try expect(
@@ -714,7 +714,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             rolled_back_rule(),
             fn o ->
-                rolled: Result<Unit, sql.Error> = sql.transaction(o.conn, fn tx ->
+                rolled: Result<Unit, sql.Error> = Conn.transaction(o.conn, fn tx ->
                     _ = try jobs.enqueue(o.queue, tx, job(), 1)
                     Err(sql.Error.Database{code: "test", message: "roll back"})
                 end)
@@ -1070,7 +1070,7 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
         (
             rolled_back_unique_rule(),
             fn o ->
-                rolled: Result<Unit, sql.Error> = sql.transaction(o.conn, fn tx ->
+                rolled: Result<Unit, sql.Error> = Conn.transaction(o.conn, fn tx ->
                     _ = try jobs.enqueue(o.queue, tx, job(), 1, unique: Some(Unique{key: "k"}))
                     Err(sql.Error.Database{code: "test", message: "roll back"})
                 end)

@@ -19,7 +19,7 @@
 //# once email_job = Job.new("email", send_email, max_attempts: 25)
 //#
 //# fn publish(post_id: Int) -> Result<Unit, sql.Error>
-//#     sql.transaction(App.db, fn tx ->
+//#     Conn.transaction(App.db, fn tx ->
 //#         _ = try Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")
 //#         _ = try jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:})
 //#         Ok(Unit)

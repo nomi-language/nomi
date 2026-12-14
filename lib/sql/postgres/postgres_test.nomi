@@ -198,21 +198,20 @@ test "a pool's transaction holds one connection until it ends"
     defer sql.close_quietly(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
 
-    tx = try Conn.begin_transaction(db)
-    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-    savepoint = try Conn.begin_transaction(tx)
-    _ = try Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")
-    try Conn.rollback(savepoint)
+    answer = Conn.transaction(db, fn tx ->
+        _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
 
-    outside = try Conn.query(db, Sql"SELECT count(*) AS n FROM t")
+        rolled_back: Result<Unit, sql.Error> = Conn.transaction(tx, fn savepoint ->
+            _ = try Conn.exec(savepoint, Sql"INSERT INTO t VALUES (2)")
+            Err(sql.Error.Timeout)
+        end)
 
-    Some(before) = Iter.first(outside) else
-        None -> return Err(sql.Error.Finished)
-    end
+        outside = try Conn.query(db, Sql"SELECT count(*) AS n FROM t")
+        Ok((rolled_back, outside))
+    end)
 
+    assert Ok((Err(sql.Error.Timeout), [before])) = answer
     assert Row.get<Int>(before, "n") == Ok(0)
-
-    try Conn.commit(tx)
     after = try Conn.query(db, Sql"SELECT n FROM t")
     assert after |> Iter.map(fn row -> Row.get<Int>(row, "n")) |> Iter.to_list() == [Ok(1)]
 end

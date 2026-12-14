@@ -42,32 +42,28 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 }
 
 // A std module's reference editor calls the module's own functions through
-// its file alias, as a program does: `sql.transaction(...)`, generic, in a
-// binding and in an assertion subject, and `sql.close_quietly(...)`, plain and
-// piped. Each lowers as the bare call does (irbuild's ownModuleCall).
+// its file alias, as a program does: `testing.conformance(...)`, generic, in
+// a binding and in an assertion subject, and `testing.rules()` and
+// `testing.conformance_answer(...)`, plain and piped. Each lowers as the
+// bare call does (irbuild's ownModuleCall).
 func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
-	body := "import std::sql::testing.Fake\n" +
-		"fake = Fake.new()\n" +
-		"count = sql.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\"))\n" +
-		"assert count == Ok(0)\n" +
-		"again = Fake.new()\n" +
-		"assert sql.transaction(again, fn tx -> Conn.exec(tx, Sql\"DELETE FROM u\")) == Ok(0)\n" +
-		"other = Fake.new()\n" +
-		"sql.close_quietly(other)\n" +
-		"assert Fake.closed?(other)\n" +
-		"third = Fake.new()\n" +
-		"third |> sql.close_quietly()\n" +
-		"assert Fake.closed?(third)\n" +
-		"io.print(\"${Fake.log(fake)} ${Fake.log(again)}\")\n"
+	body := "import std::sql.Sql\n" +
+		"failures = testing.conformance(fn -> Ok(Fake.new(answer: conformance_answer)))\n" +
+		"assert failures == []\n" +
+		"assert testing.conformance(fn -> Ok(Fake.new(answer: conformance_answer))) == []\n" +
+		"rules = testing.rules()\n" +
+		"answered = Sql\"SELECT 1\" |> testing.conformance_answer([])\n" +
+		"assert answered == Ok([])\n" +
+		"io.print(\"${Iter.count(rules)} ${failures}\")\n"
 	var out strings.Builder
-	cases, err := StdlibReference("sql", "import std::io\n"+body, "", &out)
+	cases, err := StdlibReference("sql/testing", "import std::io\n"+body, "", &out)
 	if err != nil {
 		t.Fatalf("the front end rejects the editor, so nothing below is tested: %v", err)
 	}
 	if len(cases) != 1 || cases[0].Err != nil || len(cases[0].Blocked) > 0 {
 		t.Fatalf("cases %+v\n%s", cases, out.String())
 	}
-	if want := "[BEGIN, DELETE FROM t, COMMIT] [BEGIN, DELETE FROM u, COMMIT]\n"; cases[0].Output != want {
+	if want := "23 []\n"; cases[0].Output != want {
 		t.Errorf("output %q, want %q", cases[0].Output, want)
 	}
 }
@@ -82,7 +78,7 @@ func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
 func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 	body := "import std::sql::testing.Fake\n" +
 		"fake = Fake.new()\n" +
-		"assert sql.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
+		"assert Conn.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
 		"sql.close_quietly(fake)\n" +
 		"assert Fake.closed?(fake)\n" +
 		"io.print(\"${Fake.log(fake)}\")\n"

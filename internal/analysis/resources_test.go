@@ -195,11 +195,15 @@ end
 }
 
 func TestReleaseAViewOfAResourceIsNotAnAcquisition(t *testing.T) {
-	expectReleaseErrors(t, `import std::sql.{self, Conn}
+	expectReleaseErrors(t, `import std::sql.{self, Conn, Sql}
 
-fn work(conn: Conn) -> Result<Unit, sql.Error>
-    tx = try Conn.begin_transaction(conn)
-    Conn.commit(tx)
+fn view(conn: Conn) -> Result<Conn, sql.Error>
+    Ok(conn)
+end
+
+fn work(conn: Conn) -> Result<Int, sql.Error>
+    v = try view(conn)
+    Conn.exec(v, Sql"DELETE FROM t")
 end
 `)
 }
