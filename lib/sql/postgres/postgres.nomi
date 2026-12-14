@@ -22,14 +22,14 @@
 //# until it ends; a transaction inside one is a savepoint. A constraint
 //# error names the constraint as Postgres does, and a not-null violation as
 //# Postgres 18 names it (`users_email_not_null`). How the protocol is
-//# spoken is in `wire.nomi`, `session.nomi` and `pool.nomi`.
+//# spoken is in `wire.nomi`, `session.nomi` and `pooled.nomi`.
 
 import
+    std::actors.{Agent, CallError}
     std::channels.{Arm, Channel, Receiver, Sender}
     std::duration.Duration
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::tasks.Owner
-    postgres::cell.Cell
     postgres::config
     postgres::pooled.{self, Db, Level}
     postgres::scratch as scratch_server
@@ -90,23 +90,31 @@ pub opaque struct Listener
     /// and the listener still works. After `close` it is `Err(.Closed)`.
     pub fn wait(listener: Listener) -> Result<Notification, sql.Error>
         h = listener.handle
-        if Cell.read(h.state).closing then return Err(sql.Error.Closed)
-        Cell.update(h.turn, fn _ -> (Unit, heard(h)))
+        if closing?(h) then return Err(sql.Error.Closed)
+
+        case Agent.get_and_update(h.turn, fn _ -> (heard(h), Unit))
+            Ok(answer)                   -> answer
+            Err(CallError.Stopped)       -> Err(sql.Error.Closed)
+            Err(CallError.Crashed(trap)) -> wire.retrapped(trap)
+        end
     end
 
     /// Closes the listener's connection. A `wait` running on another task
     /// ends with `Err(.Closed)`. Closing it again does nothing.
     pub fn close(listener: Listener) -> Result<Unit, sql.Error>
         h = listener.handle
-        first = Cell.update(h.state, fn state -> ({..state, closing: True}, not state.closing))
+        _ = Agent.cast(h.state, fn state -> {..state, closing: True})
 
-        // Once the running wait, if any, has seen the listener closing.
-        Cell.update(h.turn, fn _ ->
-            if first then wire.close(h.link)
-
-            (Unit, Unit)
+        // Once the running wait, if any, has seen the listener closing. A
+        // cast and then a wait, so a stopped task's deferred close still
+        // closes it.
+        _ = Agent.cast(h.turn, fn _ ->
+            wire.close(h.link)
+            Agent.stop(h.state)
+            Agent.stop(h.turn)
         end)
 
+        _ = Agent.get(h.turn, fn _ -> Unit)
         Ok(Unit)
     end
 
@@ -161,12 +169,13 @@ pub opaque struct Listener
     end
 end
 
-// The listener's link, the turn a `wait` holds while it reads, and what
-// `close` and the tests read.
+// The listener's link, the agent a `wait` reads in, one at a time, and
+// the agent holding what `close` and the tests read. Both run under the
+// listener's owner, and `close` stops them.
 struct ListenHandle
     link:  Link
-    turn:  Cell<Unit>
-    state: Cell<ListenState>
+    turn:  Agent<Unit>
+    state: Agent<ListenState>
 end
 
 struct ListenState
@@ -198,8 +207,11 @@ pub fn listen(owner: Owner, url: String, channel: String) -> Result<Listener, sq
                 Listener{
                     handle: ListenHandle{
                         link:,
-                        turn:  Cell.new(Unit),
-                        state: Cell.new(ListenState{closing: False, waiting: False, received: 0}),
+                        turn: Agent.new(owner, Unit),
+                        state: Agent.new(
+                            owner,
+                            ListenState{closing: False, waiting: False, received: 0},
+                        ),
                     },
                 }
             )
@@ -215,16 +227,17 @@ fn identifier(name: String) -> String
     "\"${String.replace(name, "\"", "\"\"")}\""
 end
 
-// One wait, holding the listener's turn: the next notification its link
-// hears, or `Closed` once the listener is closing.
+// One wait, in the listener's turn agent: the next notification its link
+// hears, or `Closed` once the listener is closing. A caller that stops
+// waiting stops it, and the bytes its reads took stay in the link.
 fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
-    if Cell.read(h.state).closing then return Err(sql.Error.Closed)
+    if closing?(h) then return Err(sql.Error.Closed)
     mark_waiting(h, True)
     defer mark_waiting(h, False)
 
-    case try wire.hear(h.link, fn -> Cell.read(h.state).closing)
+    case try wire.hear(h.link, fn -> closing?(h))
         Some(note) ->
-            Cell.update(h.state, fn state -> ({..state, received: state.received + 1}, Unit))
+            _ = Agent.cast(h.state, fn state -> {..state, received: state.received + 1})
             Ok(Notification{channel: note.channel, payload: note.payload})
 
         None ->
@@ -232,23 +245,25 @@ fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
     end
 end
 
+// A cast, which the deferred call of a stopped wait still sends.
 fn mark_waiting(h: ListenHandle, waiting: Bool)
-    Cell.update(h.state, fn state -> ({..state, waiting:}, Unit))
+    _ = Agent.cast(h.state, fn state -> {..state, waiting:})
 end
 
-// Whether `close` has been called on the listener.
-fn listener_closed_raw?(h: ListenHandle) -> Bool
-    Cell.read(h.state).closing
+// Whether `close` has been called on the listener: its state says so, or
+// `close` has stopped it.
+fn closing?(h: ListenHandle) -> Bool
+    Agent.get(h.state, fn state -> state.closing) != Ok(False)
 end
 
 // Whether a `wait` is waiting on the server now; for this module's tests.
 fn listener_waiting?(listener: Listener) -> Bool
-    Cell.read(listener.handle.state).waiting
+    Agent.get(listener.handle.state, fn state -> state.waiting) == Ok(True)
 end
 
 // How many notifications `wait` has returned; for this module's tests.
 fn listener_received(listener: Listener) -> Int
-    Cell.read(listener.handle.state).received
+    Agent.get(listener.handle.state, fn state -> state.received) |> Result.with_default(0)
 end
 
 // How often a send blocked on a full channel looks again at whether its
@@ -273,7 +288,7 @@ fn deliver?(
             True
 
         None ->
-            if listener_closed_raw?(listener.handle) then
+            if closing?(listener.handle) then
                 False
             else
                 deliver?(listener, sender, value)

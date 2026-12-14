@@ -49,10 +49,12 @@ end
 ```
 
 A program that uses the driver has the effects of `std::net` (it dials
-the server), `std::tls` (when the connection is TLS), `std::channels`
-(the pool's and each connection's state), `std::random` (the SCRAM nonce)
-and `std::instant` (the pool's ages and the reads' deadlines);
-`postgres.scratch()` adds `std::process`. `nomi effects --write` writes
+the server), `std::tls` (when the connection is TLS), `std::actors` and
+`std::tasks` (the pool, each connection and each transaction is an actor
+or an agent under the owner it is given), `std::channels`
+(`Listener.receiver`), `std::random` (the SCRAM nonce) and `std::instant`
+(the pool's ages and the reads' deadlines); `postgres.scratch()` adds
+`std::process` and `std::timer`. `nomi effects --write` writes
 them into a project's `[effects]` tables.
 
 ## What it does
@@ -190,10 +192,9 @@ list of ids, and an array column reads as a `List<T>`
 | `auth.nomi` | SCRAM-SHA-256, with or without channel binding, and MD5, as functions from the server's message to the client's. |
 | `types.nomi` | Each type's binary and text form, by OID. |
 | `failures.nomi` | The `sql.Error` of each SQLSTATE. |
-| `cell.nomi` | State several tasks share one at a time, which a stopped task never leaves taken. |
-| `wire.nomi` | One connection: opening it, sending, reading, canceling. |
+| `wire.nomi` | One connection, its reads and writes run by an agent: opening it, sending, reading, canceling. |
 | `session.nomi` | Statements on one connection: prepared, bound and executed, or simple. |
-| `pooled.nomi` | The pool, its permits and idle connections, and transactions. |
+| `pooled.nomi` | The pool, an actor that lends its connections in the order asked, and transactions, each an agent. |
 | `scratch.nomi` | The throwaway server. |
 | `describe.nomi` | What sqlkit asks of a schema. |
 
@@ -222,5 +223,6 @@ examples.
 throwaway server, so they need `initdb` and `postgres` on `PATH`. Without
 them the tests fail, since a Nomi test cannot skip itself.
 `wire_test.nomi` answers a client's password with a server written in the
-test, for each method, and `messages_test.nomi` and
+test, for each method, and runs a pool of one connection and a listener
+against another, which answers every query; `messages_test.nomi` and
 `types_test.nomi` read recorded bytes.

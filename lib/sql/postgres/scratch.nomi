@@ -13,7 +13,6 @@
 //# scratch server.
 
 import
-    std::channels.{Arm, Channel}
     std::duration.Duration
     std::hex
     std::instant.Instant
@@ -21,6 +20,7 @@ import
     std::process.{self, Command, Status}
     std::random
     std::sql
+    std::timer
     postgres::config.{Config, SslMode}
     postgres::session
     postgres::wire
@@ -124,7 +124,7 @@ fn accepting(port: Int, deadline: Instant) -> Result<Int, String>
 
         Err(e) when Instant.before?(Instant.now(), deadline) ->
             _ = e
-            Channel.select([Arm.after(Duration.milliseconds(50), fn -> Unit)])
+            timer.sleep(Duration.milliseconds(50))
             accepting(port, deadline)
 
         Err(e) ->

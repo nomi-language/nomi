@@ -501,3 +501,28 @@ test "a task canceled while its transaction holds a pool's only connection gives
         Ok(Unit)
     end
 end
+
+test "a listener's wait cut short leaves it working, and closing it ends a wait on another task"
+    listener = must net.listen("127.0.0.1:0")
+    (_, port) = must net.split_host_port(net.Listener.address(listener))
+
+    concurrent scope
+        server = Task.spawn(scope, fn -> trusting_server(scope, listener))
+        defer Task.cancel(server)
+        defer net.Listener.close(listener)
+        url = "postgres://ann@127.0.0.1:${port}/db?sslmode=disable"
+        heard = must postgres.listen(scope, url, "jobs")
+
+        assert Result.err?(
+            Task.within(Duration.milliseconds(150), fn -> postgres.Listener.wait(heard))
+        )
+
+        waiter = Task.spawn(scope, fn -> postgres.Listener.wait(heard))
+        timer.sleep(Duration.milliseconds(150))
+        assert postgres.Listener.close(heard) == Ok(Unit)
+        assert Task.await(waiter) == Err(sql.Error.Closed)
+        assert postgres.Listener.wait(heard) == Err(sql.Error.Closed)
+        assert postgres.Listener.close(heard) == Ok(Unit)
+        Ok(Unit)
+    end
+end
