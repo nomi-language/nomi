@@ -34,7 +34,7 @@ import (
 // error, at main's call to handler, naming the chain. `boot`, and a function
 // a test group's `boot` calls, is no root: what it calls runs inside boot.
 //
-// A boot-only function named as a value (`Supervisor.spawn(s, make_group)`,
+// A boot-only function named as a value (`Owner.spawn(s, make_group)`,
 // `f = Worker.new`) is refused where it is named: a function value may be
 // called anywhere, which no check can follow.
 //
@@ -836,8 +836,8 @@ func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
 // a task a block owns and its caller must settle: `Task.spawn` or
 // `Task.spawn_all`. Every rule a block-owned task is held to (spec §16
 // *Static guarantees*) holds the batch form as it holds the single one.
-// `Supervisor.spawn_all` and `Owner.spawn` are not: nobody need await
-// their tasks.
+// `Owner.spawn` and `Task.spawn_each` are not: nobody need await their
+// tasks.
 func isTaskSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
 	return isTaskFunctionSymbol(fa, sym, "spawn") || isTaskFunctionSymbol(fa, sym, "spawn_all")
 }

@@ -4181,6 +4181,13 @@ operators*, §3 *Spreads*). With
 `argument 3: expected (Display) -> String, got (Float) -> String`; pass a
 lambda of the one type instead: `pick(c, float_str, fn x -> shown(x))`.
 
+In a call of a generic function or of an interface's function, a parameter
+whose function type returns `Unit` takes a function of any result, and each
+call drops that result: `Iter.each(xs, fn x -> x + 1)` and
+`Owner.spawn(scope, fn -> count())` run. In a call of any other function,
+such a parameter takes only a function that returns `Unit`:
+`argument 1: expected () -> Unit, got () -> Int`.
+
 ### Covariant conversion
 
 Values are immutable, so a list of `Int`s may stand where a list of
@@ -11053,7 +11060,7 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Supervisor.spawn`, `Actor.new` and `Agent.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
+1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Task.spawn_each`, `Actor.new` and `Agent.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
 2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `handles = Task.spawn_all(...)`, `t = start(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.await_all_ok`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
@@ -11062,7 +11069,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels the tasks still running in it, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
-    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn`, `Supervisor.spawn` or `Supervisor.spawn_all` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
+    No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
 3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be sent on a channel, alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A scope passed where an `Owner` is expected may be kept, and so may a function that captures the scope; a task started on either after the block has ended runs nothing (*`concurrent` and tasks* above).
 
@@ -11133,9 +11140,9 @@ end
 
 A task that fails is a different matter: its body trapped, so there is no value to return. `Task.await` propagates the failure to the code that awaits it, by design, as the trap would have surfaced had the body run inline, and awaiting a task that was canceled propagates the cancellation. On the main line either ends the program with the task's fault, as any trap does. `Task.await_all` propagates a failure the same way, as soon as a task in the block fails. `Task.outcome(task)` is the total form: it waits as `Task.await` does and returns how the task ended as a value, `Outcome<T>` (*Failures and restarts* below). Code that canceled a task, or that reports a task's failure instead of inheriting it, reads the task with `Task.outcome`.
 
-When a block's body returns, the block cancels each of its tasks still running and waits for it to stop. A task nobody awaits, such as one `Owner.spawn` started on the block's scope, does not hold the block open. A failure no code reads is not lost: when a task of the block failed that no `Task.await`, `Task.await_all` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
+When a block's body returns, the block first waits for each task `Owner.spawn` started on its scope to finish, so such a task that never ends holds the block open until its starter cancels it. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await`, `Task.await_all` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
 
-A task can ask its block to let it finish. `Owner.serve` starts such a task, which reads its inbox until the inbox closes, and `Actor.new` and `Agent.new` (`std::actors`) start theirs with it. When the block's body returns, the block closes each such inbox first and waits for the task to handle what is queued and end, and only then cancels its other tasks. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
+A task can ask its block to let it finish. `Owner.serve` starts such a task, which reads its inbox until the inbox closes, and `Actor.new` and `Agent.new` (`std::actors`) start theirs with it. When the block's body returns, after the tasks `Owner.spawn` started have finished, the block closes each such inbox and waits for the task to handle what is queued and end, and only then cancels its other tasks. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
@@ -11294,12 +11301,12 @@ end
 
 #### Spawning under a supervisor
 
-A `Supervisor` is an `Owner`. `Supervisor.spawn(supervisor, body)`, which `Owner.spawn` calls for a supervisor, starts a task under it and returns a `Task<Unit>` at once. The body must return `Unit`, since nobody is required to await it: `argument 2: expected () -> Unit, got () -> Int`. The handle may be discarded with `_ =`, as any handle from `Owner.spawn` may; it may also be canceled, inspected with `Task.outcome` or awaited. An actor or agent that lives as long as the program is made on a supervisor in `boot` and kept in an application field.
+A `Supervisor` is an `Owner`. `Owner.spawn(supervisor, body)` starts a task under it and returns a `Task<Unit>` at once, and `Task.spawn_each(supervisor, source, f)` starts one per item. A body's result is dropped, since nobody is required to await it. A handle may be discarded with `_ =`; it may also be canceled, inspected with `Task.outcome` or awaited. An actor or agent that lives as long as the program is made on a supervisor in `boot` and kept in an application field.
 
 ```nomi
 fn handle_order(id: Int) -> Response
     response = build_response(id)
-    _ = Supervisor.spawn(App.audit, fn -> record_audit(id, response))
+    _ = Owner.spawn(App.audit, fn -> record_audit(id, response))
     response
 end
 ```

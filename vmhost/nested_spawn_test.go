@@ -47,10 +47,10 @@ end
 }
 
 // A task a task starts on the block's scope with Owner.spawn, which nobody
-// awaits, belongs to the block: the block cancels it on exit and waits for
-// it, so nothing outlives the block and the run does not hang on its
-// five-minute sleep.
-func TestNestedSpawn_UnawaitedIsCanceledAndWaitedForAtBlockExit(t *testing.T) {
+// awaits, belongs to the block: the block waits for it when its body
+// returns, so its five-minute sleep, virtual in the bubble, runs to its end
+// before the block's value.
+func TestNestedSpawn_UnawaitedIsWaitedForAtBlockEnd(t *testing.T) {
 	src := `
 import std::tasks.{Owner, Scope, Task}
 import std::duration.Duration
@@ -75,11 +75,8 @@ fn main() -> Unit
   io.print("after block ${n}")
 end
 `
-	out, elapsed := runInBubble(t, src, "after block 1")
-	if strings.Contains(out, "background finished") {
-		t.Fatalf("the unawaited nested task ran to the end: %q", out)
-	}
-	assertVirtualized(t, elapsed, "an unawaited nested task canceled at block exit")
+	_, elapsed := runInBubble(t, src, "background finished\nafter block 1")
+	assertVirtualized(t, elapsed, "an unawaited nested task waited for at block end")
 }
 
 // A nested task's failure fails the task that awaits it, which fails the

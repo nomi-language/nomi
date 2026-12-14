@@ -8,7 +8,7 @@ import (
 )
 
 // A named argument to a concurrency intrinsic: `Task.await(task: t)`,
-// `Sender.send(sender: s, value: 1)`, `Supervisor.spawn(sup, body: f)`,
+// `Sender.send(sender: s, value: 1)`, `Task.spawn(scope, body: f)`,
 // `Context.value(c, value_type: TraceId)`.
 //
 // Each intrinsic reads its operands positionally, so the call is planned as

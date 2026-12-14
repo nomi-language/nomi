@@ -515,37 +515,6 @@ func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	}
 }
 
-// TestSupervisorSpawnAllRunsOnePerItem covers the batch form and the order of
-// the handles it returns, which `Task.await_all` depends on.
-func TestSupervisorSpawnAllRunsOnePerItem(t *testing.T) {
-	fr, done := supervisorFixture(t)
-	defer done()
-
-	sup := newTestSupervisor(fr, 2, DefaultShutdownTimeout)
-	var mu sync.Mutex
-	seen := map[int64]bool{}
-	source := ListSeq(listFromSlice([]int64{10, 20, 30}))
-	handles := SupervisorSpawnAll(fr, Site{}, sup, source, func(_ *Frame, n int64) Unit {
-		mu.Lock()
-		seen[n] = true
-		mu.Unlock()
-		return Unit{}
-	})
-	if got := len(listToSlice(handles)); got != 3 {
-		t.Fatalf("spawn_all returned %d handles for a 3-item source", got)
-	}
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("flush did not complete: tag %d", out.Tag)
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	for _, n := range []int64{10, 20, 30} {
-		if !seen[n] {
-			t.Errorf("item %d never reached a body; spawn_all is not one task per item", n)
-		}
-	}
-}
-
 // TestSupervisorGiveUpExitRecordsRatherThanExits pins the library rule: a
 // background goroutine must not end somebody else's process, so `GiveUp.Exit`
 // records a fatal and the program's own exit path reads it.

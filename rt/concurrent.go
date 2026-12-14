@@ -131,15 +131,17 @@ type blockScope struct {
 	failures []*taskEnd
 	failed   latch
 
-	// atEndMu guards atEnd: the tasks that asked the block's normal end to
-	// close a channel and wait for them (ScopeServe), in the
-	// order they asked. ScopeFinish reads it.
+	// atEndMu guards atEnd: the tasks the block's normal end waits for, in
+	// the order they were started: each task ScopeStart started, and each
+	// ScopeServe started, whose channel the end closes first. ScopeFinish
+	// reads it.
 	atEndMu sync.Mutex
 	atEnd   []atBlockEnd
 }
 
-// atBlockEnd is one task's request to the end of its block: close ch, then
-// wait for the task.
+// atBlockEnd is one task the end of its block waits for. ch is the task's
+// inbox, which the end closes before it waits, or nil for a task
+// `Owner.spawn` started, which the end waits for as it runs.
 type atBlockEnd struct {
 	task *taskEnd
 	ch   *channel
@@ -212,11 +214,13 @@ func EnterScope(parent *Frame) *Frame {
 }
 
 // ScopeFinish is the normal end of a `concurrent { }` block, before its
-// ScopeExit. First each task ScopeServe started has
-// its channel closed, and the block waits for the task, so a task reading
-// that channel until it closes handles what is queued and ends. Then the
-// block cancels the tasks still running and waits for them, as ScopeExit
-// does. Last, a task that failed before that cancel and that no code
+// ScopeExit. First the block waits for each task ScopeStart started, so
+// `Owner.spawn`'s work runs to its end. Then each task ScopeServe started
+// has its channel closed, and the block waits for the task, so a task
+// reading that channel until it closes handles what is queued and ends.
+// The spawned tasks go first, so one that calls an actor of the block
+// finds it still serving. Then the block cancels the tasks still running
+// and waits for them, as ScopeExit does. Last, a task that failed before that cancel and that no code
 // observed (taskEnd.observed: no await or outcome took it) fails the block,
 // the first such failure, as if the block had awaited the task there. A
 // failure is never dropped, and it surfaces at the block's end, not when it
@@ -229,29 +233,46 @@ func EnterScope(parent *Frame) *Frame {
 // ScopeExit runs on every path and cannot tell the two apart. ScopeExit
 // then finds nothing left to cancel or wait for.
 //
-// A task that asks while the block waits (one an earlier task's work
-// started) is closed and waited for in a later round. The waits for those
-// tasks end with the block's context, which only an ancestor's
-// cancellation or a deadline ends before the cancel here.
+// A task started while the block waits (one an earlier task's work
+// started) is waited for in a later round, a spawned one before any inbox
+// of its round is closed. A task its starter canceled is waited for only
+// as long as it takes to stop. The waits end with the block's context,
+// which only an ancestor's cancellation or a deadline ends before the
+// cancel here.
 func ScopeFinish(fr *Frame, site Site) {
 	s := fr.scope
 	if s == nil {
 		Trap("concurrent: ScopeFinish outside a block")
 	}
-	done := 0
-	for ends := s.atEndFrom(0); len(ends) > 0; ends = s.atEndFrom(done) {
-		for _, e := range ends {
-			e.ch.close()
+	// The requests before spawned have had their spawned tasks waited for,
+	// and those before served have had their inboxes closed and their
+	// tasks waited for too.
+	spawned, served := 0, 0
+	for {
+		if ends := s.atEndFrom(spawned); len(ends) > 0 {
+			for _, e := range ends {
+				if e.ch == nil {
+					s.waitAtEnd(fr, site, e)
+				}
+			}
+			spawned += len(ends)
+			continue
+		}
+		ends := s.atEndFrom(served)[:spawned-served]
+		if len(ends) == 0 {
+			break
 		}
 		for _, e := range ends {
-			switch waitLatches(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, &e.task.end) {
-			case wonCanceled:
-				raiseCanceled(fr)
-			case wonDeadlock:
-				Trap(fr.task.deadlock)
+			if e.ch != nil {
+				e.ch.close()
 			}
 		}
-		done += len(ends)
+		for _, e := range ends {
+			if e.ch != nil {
+				s.waitAtEnd(fr, site, e)
+			}
+		}
+		served = spawned
 	}
 	failed := s.failuresSoFar()
 	s.cancel()
@@ -263,6 +284,18 @@ func ScopeFinish(fr *Frame, site Site) {
 			t.observed.Store(true)
 			TrapAwaited(t.fail.Msg)
 		}
+	}
+}
+
+// waitAtEnd waits, at the block's end at site, for e's task to end. A
+// cancellation of the block's frame unwinds it, and a wait no task can end
+// is the deadlock fault.
+func (s *blockScope) waitAtEnd(fr *Frame, site Site, e atBlockEnd) {
+	switch waitLatches(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, &e.task.end) {
+	case wonCanceled:
+		raiseCanceled(fr)
+	case wonDeadlock:
+		Trap(fr.task.deadlock)
 	}
 }
 
@@ -446,7 +479,8 @@ type task[T any] struct {
 }
 
 // taskEnd is the part of a task's state that names no type: whether and how
-// it ended. The block's end waits on it for a task ScopeServe started, and
+// it ended. The block's end waits on it for a task ScopeStart or ScopeServe
+// started, and
 // reads how a task ended without its handle.
 type taskEnd struct {
 	// end holds a count of 1 until the task settles.
@@ -497,10 +531,10 @@ func ScopeOf(fr *Frame) Scope {
 	return Scope{s: fr.scope}
 }
 
-// ScopeSpawn is `Task.spawn(scope, body)` at site, and `Owner.spawn` for a
-// block's Scope: body runs as a task of the block sc names, whatever block
-// or task fr is in. The block waits for it or cancels it at its end, and
-// its failure is the block's when no code reads it (ScopeFinish).
+// ScopeSpawn is `Task.spawn(scope, body)` at site: body runs as a task of
+// the block sc names, whatever block or task fr is in. The block cancels it
+// at its end if it still runs, and its failure is the block's when no code
+// reads it (ScopeFinish).
 //
 // The goroutine, its deferred actions and the body's frame are
 // spawnScopeTask's, shared with `Task.spawn_all`. `spawn` is that with no
@@ -517,6 +551,22 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 		return canceledTask[T]()
 	}
 	return spawnScopeTask(fr, site, sc.s, nil, body)
+}
+
+// ScopeStart is std's internal `Scope.start(scope, body)`, `Owner.spawn`
+// for a Scope: body runs as a task of the block sc names, as ScopeSpawn
+// runs one, and the block's normal end waits for it to finish
+// (ScopeFinish). The request is registered before the call returns, so the
+// block's body cannot finish first. On a block whose context has ended it
+// runs nothing and answers a task already Canceled. A block that unwinds
+// cancels the task.
+func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task[T] {
+	if !sc.s.enroll() {
+		return canceledTask[T]()
+	}
+	h := spawnScopeTask(fr, site, sc.s, nil, body)
+	sc.s.registerAtEnd(atBlockEnd{task: &h.t.taskEnd})
+	return h
 }
 
 // ScopeServe is std's internal `Scope.start_serving?(scope, inbox, body)`,
@@ -566,9 +616,9 @@ func (s *blockScope) enroll() bool {
 // spawnScopeTask starts one task in a scope that has counted it into its
 // live latch, and returns its handle.
 //
-// Shared by `Task.spawn` (ScopeSpawn), `Task.spawn_all` and
-// `Scope.start_serving?` (ScopeServe), which differ only in what they hand
-// it: `spawn` a body closing over nothing and no limit, `spawn_all` a body
+// Shared by `Task.spawn` (ScopeSpawn), `Task.spawn_all`, `Scope.start`
+// (ScopeStart) and `Scope.start_serving?` (ScopeServe), which differ only
+// in what they hand it: `spawn` a body closing over nothing and no limit, `spawn_all` a body
 // that applies the caller's function to one item, plus a semaphore shared across
 // the batch. It is shared because the four deferred actions below decide how a task's
 // outcome is classified, and two copies of that classification are two things
@@ -938,7 +988,7 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		// That is `Task.await_all`'s stated rule and the reason it watches every
 		// task rather than awaiting in order.
 		//
-		// A group-owned batch — handles from `Supervisor.spawn_all` — has no
+		// A group-owned batch — handles from `Task.spawn_each` on a supervisor — has no
 		// scope, and none is required. std permits awaiting these outside any
 		// block because nothing cancels them at block exit: the supervisor owns
 		// them (16-concurrency/supervisors_test.nomi: "Safe for group-owned work

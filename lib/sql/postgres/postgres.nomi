@@ -108,7 +108,9 @@ pub opaque struct Listener
     /// `Channel.select` beside a timer or another channel: `forward` runs
     /// in a task under `owner`, an app's supervisor or a `concurrent`
     /// block's scope, and the channel holds up to `capacity` notifications
-    /// the reader has not taken yet. Call it once per listener.
+    /// the reader has not taken yet. Call it once per listener. The task
+    /// ends when the listener closes, and a block waits for it at its end,
+    /// so close the listener in the block (`Listener.close`).
     pub fn receiver(
         owner:    Owner,
         listener: Listener,

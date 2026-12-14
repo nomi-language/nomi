@@ -728,9 +728,9 @@ calls](#bold-calls)).
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.new`, `Memory.put` |
-| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn`, `Supervisor.spawn_all` |
+| `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
-| `std::tasks` | `Scope.serve`, `Scope.spawn`, `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.stream`, `Task.within` |
+| `std::tasks` | `Scope.serve`, `Scope.spawn`, `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.spawn_each`, `Task.stream`, `Task.within` |
 | `std::terminal` | `RawMode.release`, `RawMode.restore`, `terminal.raw_mode`, `terminal.read_key`, `terminal.read_key_within`, `terminal.read_password`, `terminal.size`, `terminal.size_of`, `terminal.supports_color?` |
 | `std::timer` | `timer.every`, `timer.sleep` |
 | `std::tls` | `Certificate.load`, `tls.client`, `tls.dial`, `tls.listen`, `tls.server`, `tls.wrap_listener` |

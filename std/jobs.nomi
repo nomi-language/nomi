@@ -160,7 +160,7 @@ import
     sql.{self, Conn}
     strings.String
     supervisors.{Supervisor, Wait}
-    tasks.{Outcome, Task}
+    tasks.{Outcome, Owner, Task}
     unit.Unit
     uuid.Uuid
 end
@@ -1144,7 +1144,7 @@ pub opaque struct Worker
         Sender.close_on_drain(worker.wake.sender)
         Queue.watch(worker.queue, worker.loops, worker.wake.sender)
 
-        _ = Supervisor.spawn(worker.loops, fn ->
+        _ = Owner.spawn(worker.loops, fn ->
             claim_loop(worker, by_kind, kinds, Instant.from_seconds(0))
         end)
 
@@ -1152,7 +1152,7 @@ pub opaque struct Worker
             stop: Channel<Unit> = Channel.buffered(1)
             Sender.close_on_drain(stop.sender)
 
-            _ = Supervisor.spawn(worker.loops, fn ->
+            _ = Owner.spawn(worker.loops, fn ->
                 schedule_loop(worker, schedules, stop.receiver)
             end)
         end
@@ -1630,7 +1630,7 @@ fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String
             case Queue.claim(worker.queue, worker.id, worker.queues, kinds, 1, worker.lease)
                 Ok([claimed, ..]) ->
                     log.debug(worker.logger, "jobs: claimed", fields(claimed))
-                    _ = Supervisor.spawn(worker.runs, fn -> run_claimed(worker, handlers, claimed))
+                    _ = Owner.spawn(worker.runs, fn -> run_claimed(worker, handlers, claimed))
                     claim_loop(worker, handlers, kinds, charge(worker.rate, tat))
 
                 Ok([]) ->

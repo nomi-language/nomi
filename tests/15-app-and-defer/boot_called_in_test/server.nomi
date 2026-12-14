@@ -5,6 +5,7 @@ import
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -33,7 +34,7 @@ pub fn boot(startup: Startup) -> Result<App, String>
     work = Supervisor.new(max_running: 2)
 
     if "HEARTBEAT" in startup.env then
-        _ = Supervisor.spawn(work, heartbeat)
+        _ = Owner.spawn(work, heartbeat)
     end
 
     Ok(App{context: Context.root(), store:, work:})

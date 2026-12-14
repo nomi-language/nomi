@@ -24,6 +24,7 @@ import
     std::duration.Duration
     std::io
     std::supervisors.{Backoff, Restart, Supervisor}
+    std::tasks.Owner
 end
 
 /// What callers can ask the worker to do.
@@ -59,10 +60,9 @@ fn start() -> Counter
     inbox = Channel.buffered<Request>(16)
 
     // The group handle is not kept. Every group is registered with the
-    // runtime when it is created, and shutdown drains all of them, so
-    // holding one only matters if you want to `Supervisor.flush` on it —
-    // which for a permanent worker you cannot do anyway, since it never
-    // finishes.
+    // runtime when it is created, and shutdown drains all of them, so holding
+    // one only matters if you want to `Supervisor.flush` on it — which for a
+    // permanent worker you cannot do anyway, since it never finishes.
     _ =
         Supervisor.new(
             shutdown_timeout: Duration.seconds(5),
@@ -73,7 +73,7 @@ fn start() -> Counter
                 max_elapsed:  Duration.minutes(5),
             },
         )
-        |> Supervisor.spawn(fn -> serve(inbox))
+        |> Owner.spawn(fn -> serve(inbox))
 
     Counter{inbox:}
 end

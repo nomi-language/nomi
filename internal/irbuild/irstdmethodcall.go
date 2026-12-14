@@ -70,16 +70,7 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 	if f.canon != nil {
 		f = f.canon
 	}
-	// An operand the checker converts to its parameter's type (a List an
-	// `Iter` parameter views, a value a std interface parameter holds) is
-	// converted as an instance's call converts it (stdInstCall).
-	for i, k := range args.kinds {
-		if args.ok && i < len(params) && k != params[i] && i < len(t.Args) {
-			if v, converted, ok := bl.convertTo(t.Args[i], args.temps[i], k, params[i]); ok {
-				args.temps[i], args.kinds[i], args.mobile[i] = v, converted, false
-			}
-		}
-	}
+	bl.convertStdOperands(t, args, params)
 	if !bl.qualSignature(t, args, params, result) {
 		return nil
 	}
@@ -113,6 +104,21 @@ func (bl *irScalarBuilder) stdFuncPlan(t *ast.Call, args irQualArgs, f *stdFunc)
 		return &irQualPlan{token: view, name: view.key, result: view.result, sym: sym}
 	}
 	return &irQualPlan{token: f, name: f.key, result: f.result, sym: f.irBody.Sym()}
+}
+
+// convertStdOperands converts each operand of the call t that the checker
+// converts to its parameter's type (a List an `Iter` parameter views, a
+// value a std interface parameter holds, a function whose result the
+// parameter drops) as an instance's call converts it (stdInstCall), in
+// place in args.
+func (bl *irScalarBuilder) convertStdOperands(t *ast.Call, args irQualArgs, params []kind) {
+	for i, k := range args.kinds {
+		if args.ok && i < len(params) && k != params[i] && i < len(t.Args) {
+			if v, converted, ok := bl.convertTo(t.Args[i], args.temps[i], k, params[i]); ok {
+				args.temps[i], args.kinds[i], args.mobile[i] = v, converted, false
+			}
+		}
+	}
 }
 
 // stdGenericHostSig is the signature the call t of f crosses at when f is

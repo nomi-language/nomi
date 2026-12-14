@@ -93,15 +93,15 @@ test "a struct field default may create a task group"
     assert Iter.count(diagnostics) == 0
 end
 
-// Nobody is obliged to await group-owned work, so a returned value has
-// nowhere to go — and for a Result that means a silently discarded Err,
-// the most common fire-and-forget bug in every language with the feature.
-test "a group-owned body must return Unit"
+// Nobody is obliged to await group-owned work, so the supervisor drops what
+// a body returns, an `Err` included.
+test "a group-owned body's result is dropped"
     diagnostics = compiler.check(
         """
         import
           std::duration.Duration
           std::supervisors.Supervisor
+          std::tasks.Owner
         end
 
         pub struct BootApp
@@ -125,18 +125,12 @@ test "a group-owned body must return Unit"
         end
 
         fn main()
-          _ = Supervisor.spawn(BootApp.notify, fn -> send("ada@example.com"))
+          _ = Owner.spawn(BootApp.notify, fn -> send("ada@example.com"))
         end
         """
     )
 
-    assert diagnostics
-        |> Iter.any_match?(fn diagnostic ->
-            String.contains?(
-                diagnostic.message,
-                "expected () -> Unit, got () -> Result<Unit, String>",
-            )
-        end)
+    assert Iter.count(diagnostics) == 0
 end
 
 // The requirement is temporal — created *during* boot — so a constructor

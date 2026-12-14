@@ -36,7 +36,7 @@ import std::instant.Instant
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection, Error}
 import std::supervisors.Supervisor
-import std::tasks.Task
+import std::tasks.{Owner, Task}
 import std::timer
 import std::udp.{self, Address, Socket}
 
@@ -78,7 +78,7 @@ fn main()
     soon = Instant.now() + Duration.seconds(10)
 
     server = must udp.bind("127.0.0.1:0")
-    _ = Supervisor.spawn(App.work, fn -> udp.serve(server, fn data, from -> answer(server, data, from), App.work))
+    _ = Owner.spawn(App.work, fn -> udp.serve(server, fn data, from -> answer(server, data, from), App.work))
     client = must udp.bind("127.0.0.1:0")
     Socket.set_read_deadline(client, Some(soon))
     must Socket.send_to(client, String.to_bytes("ping"), Socket.local_address(server))
@@ -108,7 +108,7 @@ fn main()
     io.print("in use ${udp.bind("${Socket.local_address(client)}") |> Result.map(fn _ -> "bound")}")
 
     idle = must udp.bind("127.0.0.1:0")
-    waiting = Supervisor.spawn(App.work, fn -> wait_on(idle))
+    waiting = Owner.spawn(App.work, fn -> wait_on(idle))
     timer.sleep(Duration.milliseconds(100))
     Task.cancel(waiting)
     io.print("stopped ${Debug.inspect(Task.outcome(waiting))}")
@@ -120,7 +120,7 @@ fn main()
 
     path = "DIR/s.sock"
     listener = must net.listen_unix(path)
-    _ = Supervisor.spawn(App.work, fn -> net.serve(listener, echo, App.work))
+    _ = Owner.spawn(App.work, fn -> net.serve(listener, echo, App.work))
     conn = must net.dial_unix(path)
     io.print("unix buffers ${done(Connection.set_read_buffer(conn, 8_192))} ${done(Socket.set_ttl(must udp.bind_unix("DIR/g.sock"), 3))}")
     io.print("unix buffer sizes ${Connection.read_buffer(conn) |> Result.map(fn n -> n > 0)} ${Connection.write_buffer(conn) |> Result.map(fn n -> n > 0)}")

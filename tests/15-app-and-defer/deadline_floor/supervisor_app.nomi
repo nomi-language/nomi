@@ -3,6 +3,7 @@ import
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -31,7 +32,7 @@ end
 /// that takes longer to the supervisor.
 pub fn handler() -> Unit
     with Config.context = Context.with_timeout(Config.context, Duration.milliseconds(20))
-    _ = Supervisor.spawn(Config.audit, fn -> background())
+    _ = Owner.spawn(Config.audit, fn -> background())
     Unit
 end
 

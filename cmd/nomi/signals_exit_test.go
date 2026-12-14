@@ -28,6 +28,7 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
     std::io
     std::signals.{self, Signal}
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -48,7 +49,7 @@ end
 
 fn main()
     started = Channel.unbuffered<Unit>()
-    _ = Supervisor.spawn(App.work, fn -> work(started.sender))
+    _ = Owner.spawn(App.work, fn -> work(started.sender))
     _ = Receiver.receive(started.receiver)
     arrivals = must signals.receiver([Signal.Hangup])
     io.print("waiting")

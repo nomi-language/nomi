@@ -37,6 +37,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Owner
     tls
     unit.Unit
 end
@@ -664,7 +665,7 @@ end
 fn accept_each(listener: Listener, handler: (Connection) -> Unit, supervisor: Supervisor) -> Unit
     case Listener.accept(listener)
         Ok(conn) ->
-            _ = Supervisor.spawn(supervisor, fn ->
+            _ = Owner.spawn(supervisor, fn ->
                 defer Connection.close(conn)
                 handler(conn)
             end)

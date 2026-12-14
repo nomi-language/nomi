@@ -202,14 +202,14 @@ func TestInfiniteIter_Accepted(t *testing.T) {
 func TestInfiniteIter_OtherSpellings(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{
-			"Supervisor.spawn_all",
-			"import std::supervisors.Supervisor\n\nfn start(sup: Supervisor)\n    _ = Supervisor.spawn_all(sup, Iter.repeat(1), fn _x -> Unit)\nend\n",
-			infiniteMessage("Supervisor.spawn_all", "Iter.repeat"),
+			"Task.spawn_each",
+			"import std::tasks.{Owner, Task}\n\nfn start(owner: Owner)\n    _ = Task.spawn_each(owner, Iter.repeat(1), fn _x -> Unit)\nend\n",
+			infiniteMessage("Task.spawn_each", "Iter.repeat"),
 		},
 		{
-			"Supervisor.spawn_all piped",
-			"import std::supervisors.Supervisor\n\nfn start(sup: Supervisor)\n    _ = sup |> Supervisor.spawn_all(Iter.from(0), fn _x -> Unit)\nend\n",
-			infiniteMessage("Supervisor.spawn_all", "Iter.from"),
+			"Task.spawn_each piped",
+			"import\n    std::supervisors.Supervisor\n    std::tasks.Task\nend\n\nfn start(sup: Supervisor)\n    _ = sup |> Task.spawn_each(Iter.from(0), fn _x -> Unit)\nend\n",
+			infiniteMessage("Task.spawn_each", "Iter.from"),
 		},
 		{
 			"Task.spawn_all",

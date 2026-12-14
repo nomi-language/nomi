@@ -11,7 +11,8 @@
 //# number at once, in order or as they finish. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
 //# `Task.cancel` stops one. `Owner.spawn` starts a task nobody awaits,
-//# under a block's scope or a `Supervisor`, whichever the caller passes.
+//# under a block's scope or a `Supervisor`, whichever the caller passes,
+//# and `Task.spawn_each` starts one per item.
 //# What may not escape a block, and how errors and cancellation travel,
 //# are language rules ([Concurrency](/spec/concurrency/)).
 
@@ -125,6 +126,29 @@ pub host type Task<T>
         f:           (T) -> U,
         max_running: PositiveInt,
     ) -> List<Task<U>>
+
+    /// Starts one task per item of `source` on `owner`, each running `f` on
+    /// its item, and returns a handle for each, in the source's order.
+    ///
+    /// Nobody need await these tasks, as with `Owner.spawn`, so the handles
+    /// may be dropped. A supervisor's `max_running` applies to them as to
+    /// every other task under it.
+    ///
+    /// It reads the whole source before it starts a task, so a source that
+    /// is `Iter.infinite?` traps before any task is spawned.
+    //! started =
+    //!     concurrent scope
+    //!         Task.spawn_each(scope, [1, 2, 3], fn _n -> Unit) |> Iter.count()
+    //!     end
+    //!
+    //! assert started == 3
+    //
+    pub fn spawn_each<T>(owner: Owner, source: Iter<T>, f: (T) -> Unit) -> List<Task<Unit>>
+        source
+        |> Iter.to_list()
+        |> Iter.map(fn item -> Owner.spawn(owner, fn -> f(item)))
+        |> Iter.to_list()
+    end
 
     /// Waits for every task in `tasks` and returns their values, in the
     /// order of `tasks`.
@@ -357,7 +381,9 @@ end
 /// A `Scope` stays in its block: it cannot be the block's value, be
 /// returned from the block, be sent on a channel, or be stored in a value
 /// that leaves it. Passed as an `Owner`, it may be kept, and a task started
-/// on it after its block has ended runs nothing and is `Canceled`.
+/// on it after its block has ended runs nothing and is `Canceled`. A task
+/// `Owner.spawn` starts on it is one the block waits for when its body
+/// returns.
 //! answer =
 //!     concurrent scope
 //!         task = Owner.spawn(scope, fn -> Unit)
@@ -368,6 +394,12 @@ end
 //! assert answer == expected
 //
 pub host type Scope
+    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
+    // asks the block's normal end to wait for it before it cancels the
+    // rest: `Owner.spawn` for a `Scope`. On a block that has ended the task
+    // never runs, and the handle is already `Canceled`.
+    host fn start(scope: Scope, body: () -> Unit) -> Task<Unit>
+
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
     // asks the block's normal end to close `inbox` and wait for the task
     // before it cancels the rest: `Owner.serve` for a `Scope`. Answers
@@ -389,10 +421,11 @@ end
 //
 pub interface Owner
     /// Starts `body` as a task of `owner` and returns its handle at once.
-    /// A block's task is waited for or canceled when the block ends, and
-    /// a supervisor's is drained at shutdown, so the handle may be
-    /// discarded with `_ =`; a task of a block that fails, and that no
-    /// code awaits, fails the block at its end.
+    /// A block waits for the task when its body returns, and a supervisor
+    /// drains it at shutdown, so the handle may be discarded with `_ =`; a
+    /// task of a block that fails, and that no code awaits, fails the
+    /// block at its end. A task that never ends on its own keeps its block
+    /// open, so its starter cancels it or closes what it reads.
     fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
     /// Starts `body` as a task of `owner` that serves a channel, whose
     /// closing end is `inbox` (`Sender.closer`): the task reads the channel
@@ -409,7 +442,7 @@ end
 
 impl Owner for Scope
     fn spawn(owner: Scope, body: () -> Unit) -> Task<Unit>
-        Task.spawn(owner, body)
+        Scope.start(owner, body)
     end
 
     fn serve(owner: Scope, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit

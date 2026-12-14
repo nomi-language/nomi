@@ -61,7 +61,7 @@ func taskElem(k kind) (kind, bool) {
 	return args[0], true
 }
 
-// --- Supervisor.spawn ---------------------------------------------------------
+// --- Task handles --------------------------------------------------------------
 
 // taskHandleKind is the kind of `Task<payload>`.
 //

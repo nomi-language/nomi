@@ -11,6 +11,7 @@ import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::supervisors.Supervisor
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
+import std::tasks.Owner
 import std::url.Url
 import std::channels.{Channel, Receiver, Sender}
 import std::duration.Duration
@@ -53,7 +54,7 @@ fn main()
     }
 
     listener = must http.listen(server)
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, who, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, who, App.web))
     tracer = Tracer.new()
 
     client = Client.new() |> must Client.with_tls({
@@ -78,7 +79,7 @@ fn main()
     io.print("shutdown seen ${Receiver.receive_within(shutdowns.receiver, Duration.seconds(5)) |> Result.ok?()}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})
-    _ = Supervisor.spawn(App.web, fn ->
+    _ = Owner.spawn(App.web, fn ->
         http.serve(upgrades, fn _r: Request ->
             Response.upgrade(headers: Headers[("Upgrade", "echo")], on_connection: fn c: Connection ->
                 line = must Reader.read_line(Connection.reader(c)) |> Option.with_default("")
@@ -99,7 +100,7 @@ fn main()
 
     plain = must net.listen("127.0.0.1:0")
     secure = must tls.wrap_listener(plain, ServerConfig{certificates: [certificate]})
-    _ = Supervisor.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
+    _ = Owner.spawn(App.web, fn -> net.serve(secure, fn c: Connection ->
         _ = Writer.write_text(Connection.writer(c), "wrapped\n")
     end, App.web))
     (sconn, keys) = Writer.collect(fn log -> must tls.dial(net.Listener.address(secure), {..trusted, server_name: Some("localhost"), key_log: Some(log)}))

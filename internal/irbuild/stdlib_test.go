@@ -125,9 +125,10 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		// ownerSpawn). Their signatures count as scalar since a generic
 		// std host type at a concrete argument (the result, `Task<Unit>`)
 		// projects to a shared instance.
-		"supervisors.Supervisor.spawn":          "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
+		"supervisors.Supervisor.start":          "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
 		"supervisors.Supervisor.spawn_with_end": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
-		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.spawn's does",
+		"tasks.Scope.start":                     "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
 		// A channel function the builder lowers by name (channelFuncs), as it
 		// lowers every Sender's; Closer is the one owner there whose
 		// function has no type parameter.

@@ -6,7 +6,7 @@ import "testing"
 // same call written positionally (irintrinsicnamed.go): `Sender.send`,
 // `Receiver.receive`, `Context.with_value` and `Context.value` (whose type
 // witness stays a name), `Task.spawn`, `Task.await`, `Task.await_all`,
-// `Supervisor.spawn` and `Supervisor.spawn_all`. Each declined with "a named
+// `Owner.spawn` and `Task.spawn_each`. Each declined with "a named
 // argument". The operands run in written order, as any call's named
 // arguments do: `value` prints before `sender`.
 func TestConcurrentNamedArguments_Run(t *testing.T) {
@@ -17,7 +17,7 @@ func TestConcurrentNamedArguments_Run(t *testing.T) {
     std::channels.{Channel, Receiver, Sender}
     std::io
     std::supervisors.Supervisor
-    std::tasks.Task
+    std::tasks.{Owner, Task}
 end
 
 type TraceId String end
@@ -48,9 +48,9 @@ fn main()
         Task.await(task: t)
     end
     io.inspect(n)
-    one = Supervisor.spawn(body: fn -> io.print("job"), supervisor: App.work)
+    one = Owner.spawn(body: fn -> io.print("job"), owner: App.work)
     _ = Task.await_all(tasks: [one])
-    hs = Supervisor.spawn_all(f: fn x: Int -> io.inspect(x), source: [1], supervisor: App.work)
+    hs = Task.spawn_each(f: fn x: Int -> io.inspect(x), source: [1], owner: App.work)
     _ = Task.await_all(hs)
 end
 `, "value\nsender\nTrue\nSome(1)\nSome(TraceId(\"t\"))\n3\njob\n1\n")

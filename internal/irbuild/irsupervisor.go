@@ -4,14 +4,14 @@ package irbuild
 //
 // A Supervisor is a retained value kind: a boot result field, an app-field
 // read, and the parameter of std's Nomi-bodied `Supervisor.new` and
-// `Supervisor.flush`. `Supervisor.spawn(sup, fn -> body)` is a host crossing
-// to `rt.SupervisorSpawn`, std's internal `Supervisor.spawn_with_end(sup,
-// body, ended)` one to `rt.SupervisorSpawnWithEnd`, and
-// `Supervisor.spawn_all(sup, source, f)` one to
-// `rt.SupervisorSpawnAll`, answering supervised `Task<Unit>` handles. A
-// block's spawns lower the same way, with the block's Scope as the owner:
+// `Supervisor.flush`. std's internal `Supervisor.start(sup, body)`,
+// `Owner.spawn` for a supervisor, is a host crossing to
+// `rt.SupervisorSpawn`, and `Supervisor.spawn_with_end(sup, body, ended)`
+// one to `rt.SupervisorSpawnWithEnd`, answering supervised `Task<Unit>`
+// handles. A block's spawns lower the same way, with the block's Scope as the owner:
 // `Task.spawn(scope, body)` to `rt.ScopeSpawn`, `Task.spawn_all(scope,
 // source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
+// `Scope.start(scope, body)` to `rt.ScopeStart` and
 // `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe` (ownerSpawn,
 // ownerSpawnAll, one lowering for both owners). The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
@@ -80,9 +80,10 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 })
 
 // ownerSpawn lowers a spawn on a task owner, id the std function t calls
-// (intrinsicArm): `Task.spawn(scope, body)`, `Supervisor.spawn(sup, body)`,
-// std's internal `Supervisor.spawn_with_end(sup, body, ended)` and
-// `Scope.start_serving?(scope, inbox, body)`, the two owners' halves of
+// (intrinsicArm): `Task.spawn(scope, body)`, std's internal
+// `Supervisor.start(sup, body)`, `Supervisor.spawn_with_end(sup, body, ended)`,
+// `Scope.start(scope, body)` and `Scope.start_serving?(scope, inbox,
+// body)`, the two owners' halves of
 // `Owner.spawn` and `Owner.serve`. The owner, a Scope or a Supervisor,
 // comes first, start_serving?'s inbox, a Closer, next, and each operand
 // after them is a zero-parameter function (a lambda literal or any other
@@ -125,23 +126,17 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	return bl.concHostEmit(t, host, result, args.temps...)
 }
 
-// ownerSpawnAll lowers a batch spawn on a task owner, id the std function
-// t calls: `Task.spawn_all(scope, source, f, max_running)` and
-// `Supervisor.spawn_all(sup, source, f)`. The owner, then the source,
-// viewed as the sequence rt takes, as an Iter call's other sources are,
-// then a one-parameter function of its elements, and for a block the bound,
-// an Int; a `List` of a `Task` of f's result, which for a supervisor is
-// Unit.
+// ownerSpawnAll lowers a block's batch spawn, `Task.spawn_all(scope,
+// source, f, max_running)`, id the std function t calls. The scope, then
+// the source, viewed as the sequence rt takes, as an Iter call's other
+// sources are, then a one-parameter function of its elements, and the
+// bound, an Int; a `List` of a `Task` of f's result.
 func (bl *irScalarBuilder) ownerSpawnAll(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	host := id.Owner + "." + id.Name
-	owner, arity := id.Owner, 3
-	if id.Owner == "Task" {
-		owner, arity = "Scope", 4
-	}
-	bl.mustBePlacedIntrinsic(t, arity, host)
+	bl.mustBePlacedIntrinsic(t, 4, host)
 	args := bl.irQualLowerArgs(t)
-	if !args.ok || args.kinds[0] != stdHostOriginKind(id.Module, owner) {
+	if !args.ok || args.kinds[0] != stdHostOriginKind(id.Module, "Scope") {
 		return no()
 	}
 	view, elem, ok := bl.iterPlainView(argExpr(t.Args[1]), args.temps[1], args.kinds[1])
@@ -159,10 +154,7 @@ func (bl *irScalarBuilder) ownerSpawnAll(t *ast.Call, id analysis.StdFunc) (ir.T
 		return no()
 	}
 	payload := funcResult(fn)
-	if arity == 3 && payload != kindUnit {
-		return no()
-	}
-	if arity == 4 && args.kinds[3] != kindInt {
+	if args.kinds[3] != kindInt {
 		// The checker types max_running a PositiveInt, an Int.
 		panic("irbuild: Task.spawn_all with max_running of kind " + args.kinds[3].nomi())
 	}

@@ -351,8 +351,8 @@
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
 // Sender's, Receiver's, Arm's and Closer's host functions, std/signals'
-// `Signal.subscribe`, `Supervisor.spawn`, std's internal
-// `Scope.start_serving?` and `Reader.from_chunks`; a std
+// `Signal.subscribe`, std's internal `Supervisor.start`, `Scope.start`
+// and `Scope.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a partial application over a
@@ -2356,7 +2356,10 @@
 //   - an embedded type into its enum: a record around it.
 //   - a function that needs its argument or result converted another way:
 //     an adapter closure (`funcWiden`), which converts each argument and
-//     the result as `convertTo` does.
+//     the result as `convertTo` does. A result the checker's record says
+//     is dropped (analysis.Conversion.DropsResult, `resultDropped`) is
+//     dropped, and the adapter answers Unit; Iter.each's arm takes such
+//     a function as it is.
 //   - a collection into an `Iter`: a view.
 //
 // A value whose every element converts with no work is relabeled: the

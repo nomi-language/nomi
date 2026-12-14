@@ -124,12 +124,12 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
 	src := `import
   std::supervisors.Supervisor
-  std::tasks.Task
+  std::tasks.{Owner, Task}
 end
 
 fn start(sup: Supervisor) -> Int
   concurrent scope
-    s = Supervisor.spawn(sup, fn -> Unit)
+    s = Owner.spawn(sup, fn -> Unit)
     _ = Task.inspect(s)
     t = Task.spawn(scope, fn -> 42)
     0

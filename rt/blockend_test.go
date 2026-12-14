@@ -173,3 +173,42 @@ func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 		t.Errorf("ran %v, %d requests registered", ran, len(kept.s.atEndFrom(0)))
 	}
 }
+
+// TestScopeFinish_WaitsForAStartedTask: a task ScopeStart started runs to
+// its end before the block's normal end cancels the rest, and the end
+// waits for it before it closes a served inbox, so the task's send reaches
+// a server still reading.
+func TestScopeFinish_WaitsForAStartedTask(t *testing.T) {
+	fr := EnterScope(NewFrame(context.Background()))
+	ch := ChannelBuffered[int64](1)
+	_, got := reader(fr, ch, func() {})
+	gate := make(chan struct{})
+	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
+		<-gate
+		SenderSend(task, Site{}, ch.Sender, 1)
+		return Unit{}
+	})
+	go close(gate)
+	ScopeFinish(fr, Site{})
+	ScopeExit(fr, Site{})
+	if h.t.tag != TagCompleted {
+		t.Errorf("the started task settled as tag %d, want TagCompleted (%d)", h.t.tag, TagCompleted)
+	}
+	if *got != 1 {
+		t.Errorf("the server handled %d of the started task's 1 message", *got)
+	}
+}
+
+// TestScopeExit_CancelsAStartedTask: a block that unwinds waits for no
+// started task; it cancels it.
+func TestScopeExit_CancelsAStartedTask(t *testing.T) {
+	fr := EnterScope(NewFrame(context.Background()))
+	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
+		TimerSleep(task, Duration(time.Hour))
+		return Unit{}
+	})
+	ScopeExit(fr, Site{})
+	if h.t.tag != TagCanceled {
+		t.Errorf("the started task settled as tag %d, want TagCanceled (%d)", h.t.tag, TagCanceled)
+	}
+}

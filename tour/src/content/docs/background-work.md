@@ -83,8 +83,8 @@ app struct. See [Where mutable state lives](#where-mutable-state-lives).
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A supervised task's body must return `Unit`, since nobody has to await
-  it. Its handle may be discarded with `_ =`.
+- Nobody has to await a supervised task, so its body's result is
+  dropped. Its handle may be discarded with `_ =`.
 - A supervised task may open its own `concurrent` block. The block owns the
   tasks it starts, and the supervisor owns the task.
 - At shutdown, on `SIGINT` or `SIGTERM` or when `main` returns, every
@@ -105,8 +105,8 @@ pass it as a parameter:
 fn handle_order(id: Int) -> Response
     resp = build_response(id)
 
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
-    _ = Supervisor.spawn(Config.notify, fn -> try_notify(id))
+    _ = Owner.spawn(Config.audit, fn -> record_audit(id, resp))
+    _ = Owner.spawn(Config.notify, fn -> try_notify(id))
 
     resp
 end
@@ -115,7 +115,7 @@ end
 `handle_order` returns right away. The audit write and the notification keep
 running under their supervisors.
 
-`Supervisor.spawn` returns a `Task`. This code doesn't want to await or
+`Owner.spawn` returns a `Task`. This code doesn't want to await or
 cancel either task, so it throws the handle away with `_ =`.
 
 Here is a complete program. It builds a supervisor in `boot`, starts two
@@ -128,6 +128,7 @@ import
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::supervisors.Supervisor
+    std::tasks.Owner
     std::timer
 end
 
@@ -157,7 +158,7 @@ fn main()
 end
 
 fn handle_order(id: Int) -> String
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
+    _ = Owner.spawn(Config.audit, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
@@ -175,17 +176,17 @@ fn audited_total() -> Int
 end
 ```
 <!-- expect
-dbg line 25: handle_order(1) = "order 1 accepted"
-dbg line 26: handle_order(2) = "order 2 accepted"
-dbg line 30: audited_total() = 3
+dbg line 26: handle_order(1) = "order 1 accepted"
+dbg line 27: handle_order(2) = "order 2 accepted"
+dbg line 31: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may
 finish first. `max_running` limits how many run at once, not their order.
 
-Each function lives on the type it needs. Creating a supervisor, starting a
-task under it, and waiting for all its work need the supervisor:
-`Supervisor.new`, `Supervisor.spawn`, `Supervisor.flush`. Awaiting,
+Each function lives on the type it needs. Creating a supervisor and waiting
+for all its work need the supervisor: `Supervisor.new`, `Supervisor.flush`.
+Starting a task needs an owner: `Owner.spawn`. Awaiting,
 inspecting and canceling one task need only its handle: `Task.await`,
 `Task.outcome`, `Task.cancel`. Those work the same whichever kind of owner
 the task has.
@@ -194,12 +195,11 @@ The difference is whether you must use the handle. A task owned by a
 `concurrent` block must be awaited or canceled before the block can end. A
 task owned by a supervisor need not be, because the supervisor waits for it.
 
-For batches, `Supervisor.spawn_all` works like
-[`Task.spawn_all`](/concurrency/#running-a-batch). It takes no
-`max_running`, because the supervisor already has one:
+For batches, `Task.spawn_each` starts a task per item on any owner. It
+takes no `max_running`, because a supervisor already has one:
 
 ```nomi
-_ = Supervisor.spawn_all(Config.notify, users, send_welcome)
+_ = Task.spawn_each(Config.notify, users, send_welcome)
 ```
 
 This handler uses both kinds of owner:
@@ -221,7 +221,7 @@ fn handle_order(id: Int) -> Response
         end
 
     // Outlives the call: the response goes back without waiting.
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
+    _ = Owner.spawn(Config.audit, fn -> record_audit(id, resp))
     resp
 end
 ```
@@ -250,25 +250,23 @@ signals that mean "do something and keep running", such as `SIGHUP` to reread
 configuration, arrive as values on a channel from
 [std::signals](/reference/signals/).
 
-## Failures can't vanish quietly
+## Failures in background work
 
 Here is a common bug with background work:
 
 ```nomi
-// Rejected at compile time: send_email returns a Result, and nobody
-// is around to look at it.
-_ = Supervisor.spawn(Config.notify, fn -> send_email(user.email, body))
+// send_email returns a Result, and nobody is around to look at it.
+_ = Owner.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
-Nobody has to await a supervisor's task, so a `Result` it returns could be
-lost without anyone seeing the error. Nomi rejects this. A function you start
-under a supervisor must return `Unit`.
+Nobody has to await a supervisor's task, so the supervisor drops what its
+body returns. An `Err` here is lost without anyone seeing it.
 
-The task still does its work. Before it returns, it decides what to do if
-that work failed:
+Instead, the task does its work and, before it returns, decides what to do
+if that work failed:
 
 ```nomi
-_ = Supervisor.spawn(Config.notify, fn -> send_welcome(user))
+_ = Owner.spawn(Config.notify, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     // The work. This is what takes time; the task isn't done until it returns.
@@ -288,7 +286,7 @@ fn report(ch: Channel<String>, msg: String) -> Unit
 end
 ```
 
-`Supervisor.spawn` returns as soon as the task is started. `send_welcome`
+`Owner.spawn` returns as soon as the task is started. `send_welcome`
 can still take a long time waiting on the mail server.
 
 ## Stopping a task and giving it a deadline
@@ -299,7 +297,7 @@ drop a supervised task's handle. The supervisor still owns the task and
 still waits for it at shutdown; the handle only gives you a way to stop
 the task early.
 
-`Supervisor.spawn` has no `timeout:` argument. A context deadline is how you
+`Owner.spawn` has no `timeout:` argument. A context deadline is how you
 limit how long work can take. The task stops at whichever comes first: the
 deadline, `Task.cancel`, or shutdown.
 
@@ -314,8 +312,8 @@ too. Only the deadline is dropped.
 
 ## Restarting work that breaks
 
-A supervised task fails when it traps. An `Err` cannot leave it, since
-its body returns `Unit`. By default a supervisor restarts nothing. That
+A supervised task fails when it traps. An `Err` it returns is dropped,
+not a failure. By default a supervisor restarts nothing. That
 default is `Restart.Temporary`, which only reports failures. Choose another
 restart rule in `boot` when a failed task should run again:
 

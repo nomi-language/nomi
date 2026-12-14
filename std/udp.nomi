@@ -36,6 +36,7 @@ import
     results.Result.{self, Err, Ok}
     strings.String
     supervisors.Supervisor
+    tasks.Owner
     unit.Unit
 end
 
@@ -443,7 +444,7 @@ fn receive_each(
 ) -> Unit
     case Socket.receive(socket, max:)
         Ok((data, from)) ->
-            _ = Supervisor.spawn(supervisor, fn -> handler(data, from))
+            _ = Owner.spawn(supervisor, fn -> handler(data, from))
             receive_each(socket, handler, supervisor, max)
 
         // A datagram too long, or (on Windows) the report that an earlier

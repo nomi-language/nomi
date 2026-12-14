@@ -10,6 +10,7 @@ import std::http.{Body, Listener, Request, Response, Server}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
 import std::supervisors.Supervisor
+import std::tasks.Owner
 
 struct App
     web: Supervisor
@@ -34,7 +35,7 @@ end
 
 fn main()
     listener = must http.listen(Server{address: "127.0.0.1:0"})
-    _ = Supervisor.spawn(App.web, fn -> http.serve(listener, show, App.web))
+    _ = Owner.spawn(App.web, fn -> http.serve(listener, show, App.web))
     address = Listener.address(listener)
     io.print("hash " + ask(address, "GET", "/x?q=#%zz"))
     io.print("slashes " + ask(address, "GET", "//elsewhere.example/x"))
