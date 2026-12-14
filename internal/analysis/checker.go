@@ -12493,13 +12493,7 @@ func (c *checker) interfaceSelfUnmet(concrete Type, iface *InterfaceType) bool {
 		return false
 	}
 	for _, info := range infos {
-		if info == nil || info.Receiver == nil {
-			return false
-		}
-		saved := saveTypeVars(concrete)
-		err := unifyFull(info.Receiver, concrete, map[*TypeParam_]Type{}, c.implsContext(), c.implTypeArgsContext())
-		saved.restore()
-		if err == nil {
+		if info == nil || isReceiverOf(info, concrete, c.implsContext(), c.implTypeArgsContext()) {
 			return false
 		}
 	}
@@ -12995,15 +12989,13 @@ func typeImplementsInterface(c *checker, concrete Type, iface *InterfaceType, si
 	return false
 }
 
+// implReceiverMatches reports whether concrete's own impl of ifaceName
+// (implOfReceiver) matches it, bounds included.
 func (c *checker) implReceiverMatches(concrete Type, ifaceName string) bool {
 	if c == nil {
 		return true
 	}
-	name := interfaceImplName(concrete)
-	if name == "" {
-		return true
-	}
-	info := lookupImplTypeArgs(name, ifaceName, c.implTypeArgsContext())
+	info := implOfReceiver(concrete, ifaceName, c.implsContext(), c.implTypeArgsContext())
 	if info == nil {
 		return true
 	}
@@ -21464,11 +21456,7 @@ func (c *checker) recordImplReceiverBoundConformances(concrete Type, ifaceName s
 	if c == nil || concrete == nil || ifaceName == "" {
 		return
 	}
-	name := interfaceImplName(concrete)
-	if name == "" {
-		return
-	}
-	info := lookupImplTypeArgs(name, ifaceName, c.implTypeArgsContext())
+	info := implOfReceiver(concrete, ifaceName, c.implsContext(), c.implTypeArgsContext())
 	if info == nil || info.Receiver == nil {
 		return
 	}
