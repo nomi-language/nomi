@@ -497,3 +497,56 @@ end
 		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// A `try` in a capture's body leaves the capture, as one in a lambda's body
+// leaves the lambda: a failing one makes that call of the capture answer its
+// Err or None, and the function around the capture goes on. This holds for
+// a Result and an Option, a capture of no parameters passed where a generic
+// `() -> Result<T, E>` is expected, and a partial capture's written
+// argument.
+func TestCaptureFunc_TryLeavesTheCapture(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+fn twice(n: Int) -> Result<Int, String>
+    if n > 9 then Err("big") else Ok(n * 2)
+end
+
+fn half(n: Int) -> Option<Int>
+    if Int.remainder(n, 2) == 0 then Some(n / 2) else None
+end
+
+fn load() -> Result<Int, String>
+    Ok(3)
+end
+
+fn fail() -> Result<Int, String>
+    Err("no")
+end
+
+fn add(a: Int, b: Int) -> Result<Int, String>
+    if b > 9 then Err("big") else Ok(a + b)
+end
+
+fn attempt<T, E>(f: () -> Result<T, E>) -> Result<T, E>
+    f()
+end
+
+fn go() -> Result<Int, String>
+    io.inspect([1, 20] |> Iter.map(&Ok(try twice(&1) + 1)) |> Iter.to_list())
+    io.print("go goes on")
+    Ok(0)
+end
+
+fn main()
+    io.inspect(go())
+    io.inspect([2, 3] |> Iter.map(&Some(try half(&1) + 1)) |> Iter.to_list())
+    io.inspect(attempt(&Ok(try load() + 1)))
+    io.inspect(attempt(&Ok(try fail() + 1)))
+    io.inspect([1, 20] |> Iter.map(&add(try load(), &1)) |> Iter.to_list())
+end
+`)
+	want := "[Ok(3), Err(\"big\")]\ngo goes on\nOk(0)\n[Some(2), None]\nOk(4)\nErr(\"no\")\n[Ok(4), Err(\"big\")]\n"
+	if got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}
