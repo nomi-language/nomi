@@ -893,8 +893,8 @@ func (m *Machine) execGuarded(fr *frame) error {
 			return
 		}
 		if p := recover(); p != nil {
-			m.unwindDefers(fr, nil, nil)
-			panic(p)
+			// Raises p again once every deferred call has run.
+			m.unwindDefers(fr, nil, nil, p)
 		}
 	}()
 	fr.guarded = true
@@ -948,7 +948,7 @@ func (m *Machine) finish(fr *frame, err error) error {
 	}
 	s := fr.stk
 	rw, rs, rr, rcls, rty := s.rw, s.rs, s.rr, s.rcls, s.rty
-	_, err = m.unwindDefers(fr, nil, err)
+	_, err = m.unwindDefers(fr, nil, err, nil)
 	s.rw, s.rs, s.rr, s.rcls, s.rty = rw, rs, rr, rcls, rty
 	return err
 }
@@ -971,7 +971,7 @@ func (m *Machine) transfer(fr *frame, next *tailTransfer) error {
 		m.deferToBootCleanup(fr)
 	}
 	if len(fr.deferred) != 0 {
-		if _, err := m.unwindDefers(fr, nil, nil); err != nil {
+		if _, err := m.unwindDefers(fr, nil, nil, nil); err != nil {
 			return err
 		}
 	}
