@@ -27,7 +27,7 @@ test "sorts the lines into the output file"
 end
 
 test "a missing input is NotFound"
-    ran = testing.run(Sandbox{}, fn -> sort_file("in.txt", "out.txt"))
+    ran = testing.run(Sandbox{}, &sort_file("in.txt", "out.txt"))
 
     assert ran.value == Err(io.Error.NotFound{path: "in.txt"})
     assert ran.files == {}
@@ -41,7 +41,7 @@ test "a full disk leaves the old output in place"
         ],
     }
 
-    ran = testing.run(sandbox, fn -> sort_file("in.txt", "out.txt"))
+    ran = testing.run(sandbox, &sort_file("in.txt", "out.txt"))
 
     assert ran.value == Err(io.Error.NoSpace{path: "out.txt"})
     assert testing.text(ran, "/work/out.txt") == Some("old\n")
@@ -74,8 +74,8 @@ end
 test "tasks started inside the run reach its sandbox"
     ran = testing.run(Sandbox{}, fn ->
         concurrent scope
-            a = Task.spawn(scope, fn -> fs.write_text("a.txt", "from a"))
-            b = Task.spawn(scope, fn -> fs.write_text("b.txt", "from b"))
+            a = Task.spawn(scope, &fs.write_text("a.txt", "from a"))
+            b = Task.spawn(scope, &fs.write_text("b.txt", "from b"))
             (Task.await(a), Task.await(b))
         end
     end)
@@ -91,8 +91,8 @@ end
 test "two tasks in two sandboxes do not see each other's files"
     both =
         concurrent scope
-            a = Task.spawn(scope, fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "a")))
-            b = Task.spawn(scope, fn -> testing.run(Sandbox{}, fn -> fs.write_text("x.txt", "b")))
+            a = Task.spawn(scope, fn -> testing.run(Sandbox{}, &fs.write_text("x.txt", "a")))
+            b = Task.spawn(scope, fn -> testing.run(Sandbox{}, &fs.write_text("x.txt", "b")))
 
             (
                 testing.text(Task.await(a), "/work/x.txt"),
@@ -116,7 +116,7 @@ test "a nested run takes over for its own call"
 end
 
 test "a reader left open shows in open"
-    ran = testing.run(Sandbox{files: {"a.txt" => "x"}}, fn -> fs.open("a.txt"))
+    ran = testing.run(Sandbox{files: {"a.txt" => "x"}}, &fs.open("a.txt"))
 
     assert ran.open == ["/work/a.txt"]
 end
@@ -167,7 +167,7 @@ test "directories list sorted, and remove and rename act on them"
 end
 
 test "the sandbox's rules are the disk's"
-    assert testing.run(Sandbox{}, fn -> testing.conformance("/work")).value == []
+    assert testing.run(Sandbox{}, &testing.conformance("/work")).value == []
 end
 
 test "WriteMode is a value"

@@ -490,7 +490,7 @@ test "a deferred close_quietly closes the connection when the body traps"
 
     outcome =
         concurrent scope
-            task = Task.spawn(scope, fn -> add_then_trap(fake))
+            task = Task.spawn(scope, &add_then_trap(fake))
             Task.outcome(task)
         end
 

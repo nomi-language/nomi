@@ -25,7 +25,7 @@ group "named task groups"
     test "work outlives the call that started it"
         // Nothing is awaited here — the group owns the task, so this
         // returns immediately.
-        _ = Owner.spawn(Config.audit, fn -> record_audit(7))
+        _ = Owner.spawn(Config.audit, &record_audit(7))
 
         // The flush is what makes background work testable. Without it the
         // alternative is sleeping and hoping.
@@ -35,7 +35,7 @@ group "named task groups"
     end
 
     test "a failure nobody awaits still goes somewhere"
-        _ = Owner.spawn(Config.notify, fn -> send_welcome(""))
+        _ = Owner.spawn(Config.notify, &send_welcome(""))
         _ = Supervisor.flush(Config.notify)
 
         assert drain_alerts()
@@ -63,8 +63,8 @@ group "named task groups"
     end
 
     test "canceling one grouped task leaves the rest alone"
-        doomed = Owner.spawn(Config.notify, fn -> slow_work())
-        _ = Owner.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
+        doomed = Owner.spawn(Config.notify, &slow_work())
+        _ = Owner.spawn(Config.notify, &send_welcome("keeper@example.com"))
 
         Task.cancel(doomed)
         _ = Supervisor.flush(Config.notify)
@@ -75,7 +75,7 @@ group "named task groups"
     end
 
     test "a canceled task reports Canceled rather than Completed"
-        doomed = Owner.spawn(Config.notify, fn -> slow_work())
+        doomed = Owner.spawn(Config.notify, &slow_work())
         Task.cancel(doomed)
 
         // `Task.outcome`, not `Task.await`: awaiting a task you canceled
@@ -87,7 +87,7 @@ group "named task groups"
     end
 
     test "a spawn in an assertion's subject"
-        assert Task.await(Owner.spawn(Config.audit, fn -> record_audit(3))) == Unit
+        assert Task.await(Owner.spawn(Config.audit, &record_audit(3))) == Unit
         assert Iter.count(Task.spawn_each(Config.audit, [4, 5], record_audit)) == 2
         _ = Supervisor.flush(Config.audit)
 

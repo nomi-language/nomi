@@ -249,7 +249,7 @@ impl Conn for SqliteConn
         body: (Conn) -> Result<T, sql.Error>,
     ) -> Result<T, sql.Error>
         case conn.level
-            None        -> taking_turn(conn, fn -> transact(conn, body))
+            None        -> taking_turn(conn, &transact(conn, body))
             Some(level) -> savepoint(conn, level, body)
         end
     end
@@ -470,7 +470,7 @@ end
 fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     case conn.level
         None ->
-            taking_turn(conn, fn -> work(conn.connection))
+            taking_turn(conn, &work(conn.connection))
 
         Some(level) ->
             leveled(conn, level, fn levels ->

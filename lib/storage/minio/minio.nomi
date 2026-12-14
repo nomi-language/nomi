@@ -166,14 +166,14 @@ end
 /// public bucket and read an object from it with no credentials.
 pub fn checks(config: Config, public: Bool = True) -> List<String>
     conformance =
-        testing.conformance(fn -> s3.store(config))
+        testing.conformance(&s3.store(config))
         |> Iter.map(fn broken -> "conformance: ${broken}")
         |> Iter.to_list()
 
     others =
         [
-            ("a presigned GET reads with no credentials",  fn -> presigned_get(config)),
-            ("a presigned PUT writes with no credentials", fn -> presigned_put(config)),
+            ("a presigned GET reads with no credentials",  &presigned_get(config)),
+            ("a presigned PUT writes with no credentials", &presigned_put(config)),
             (
                 "a public object reads with no credentials",
                 fn ->

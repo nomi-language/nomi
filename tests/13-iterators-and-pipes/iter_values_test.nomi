@@ -105,7 +105,7 @@ end
 test "a closure captures an Iter"
     squares = [1, 2, 3] |> Iter.map(fn x -> x * x)
 
-    sum_squares = fn -> total(squares)
+    sum_squares = &total(squares)
 
     assert sum_squares() == 14
 end

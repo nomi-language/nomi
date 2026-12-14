@@ -1423,8 +1423,11 @@
 // open arguments, so the checker and the builder read it through their
 // ordinary partial-application paths. Any other capture is typed as a
 // lambda whose parameters the expected function type gives, each `&N` read
-// as parameter N (captures.go, checkCapture). An `&N` outside every capture
-// is reported with a help that writes the capture from the nodes around it.
+// as parameter N (captures.go, checkCapture). A capture with no `&N` is a
+// lambda of no parameters: a `() -> T` where nothing gives a function type,
+// and CaptureTakesNoParamsCode's error where the function expected takes
+// parameters. An `&N` outside every capture is reported with a help that
+// writes the capture from the nodes around it.
 //
 // The builder lowers a capture as the lambda it stands for (internal/irbuild,
 // capture.go), so nothing runs when the capture is made. A partial

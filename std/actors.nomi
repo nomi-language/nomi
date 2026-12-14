@@ -164,10 +164,10 @@ pub opaque struct Actor<M>
     pub fn new<S>(owner: Owner, state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
         inbox = Channel.buffered<Letter<M>>(inbox)
 
-        work = fn -> serve(inbox.receiver, state, handle)
+        work = &serve(inbox.receiver, state, handle)
         // Once the task will not run again, nothing more will read its
         // inbox.
-        ended = fn -> shut(inbox)
+        ended = &shut(inbox)
         Owner.serve(owner, Sender.closer(inbox.sender), work, ended)
 
         Actor{inbox:}
@@ -401,7 +401,7 @@ fn hold<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> S
                 handle(current, message)
 
             Some(Letter{message:, caller: Some(caller)}) ->
-                answer(caller, current, fn -> handle(current, message))
+                answer(caller, current, &handle(current, message))
 
             None ->
                 break current

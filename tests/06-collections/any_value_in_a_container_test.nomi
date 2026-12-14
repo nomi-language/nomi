@@ -76,7 +76,7 @@ test "a Context in an Option and a task's outcome"
 
     n =
         concurrent scope
-            t = Task.spawn(scope, fn -> Context.root())
+            t = Task.spawn(scope, &Context.root())
             Iter.count([Task.outcome(t)])
         end
 

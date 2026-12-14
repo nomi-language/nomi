@@ -18,8 +18,8 @@
 //# concurrent scope
 //#     events: Channel<Event> = Channel.buffered(2)
 //#
-//#     p1 = Task.spawn(scope, fn -> Sender.send(events.sender, Event.UserMsg("hello")))
-//#     p2 = Task.spawn(scope, fn -> Sender.send(events.sender, Event.Tick(1)))
+//#     p1 = Task.spawn(scope, &Sender.send(events.sender, Event.UserMsg("hello")))
+//#     p2 = Task.spawn(scope, &Sender.send(events.sender, Event.Tick(1)))
 //#
 //#     Receiver.iter(events.receiver)
 //#     |> Iter.take(2)
@@ -114,7 +114,7 @@ pub struct Channel<T>
     //!
     //! sent =
     //!     concurrent scope
-    //!         w = Task.spawn(scope, fn -> Sender.send(ch.sender, 7))
+    //!         w = Task.spawn(scope, &Sender.send(ch.sender, 7))
     //!         got = Receiver.receive(ch.receiver)
     //!         _ = Task.await(w)
     //!         got

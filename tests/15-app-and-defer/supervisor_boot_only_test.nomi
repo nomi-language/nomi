@@ -126,7 +126,7 @@ test "a group-owned body may not return a Result"
         end
 
         fn main()
-          _ = Owner.spawn(BootApp.notify, fn -> send("ada@example.com"))
+          _ = Owner.spawn(BootApp.notify, &send("ada@example.com"))
         end
         """
     )

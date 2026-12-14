@@ -89,7 +89,7 @@ when reading fails. A loop over the input stops at `None`:
 import std::io
 
 fn main()
-    run = io.capture("milk\n\neggs\nbread\n", fn -> count_lines(0))
+    run = io.capture("milk\n\neggs\nbread\n", &count_lines(0))
     dbg run.value
 end
 

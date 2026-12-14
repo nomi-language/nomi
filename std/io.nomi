@@ -494,7 +494,7 @@ pub host type Reader
     /// ```
     //! import std::io
     //!
-    //! run = capture("one\ntwo\n", fn -> Reader.read_all_text(io.stdin))
+    //! run = capture("one\ntwo\n", &Reader.read_all_text(io.stdin))
     //! assert run.value == Result.Ok("one\ntwo\n")
     //!
     //! bad = Reader.from_bytes(Bytes.concat(String.to_bytes("hi"), Bytes.from_list([255])))
@@ -577,7 +577,7 @@ pub host type Reader
     /// ```
     //! import std::io
     //!
-    //! run = capture("", fn -> Reader.copy_to(Reader.from_text("hello\n"), io.stdout))
+    //! run = capture("", &Reader.copy_to(Reader.from_text("hello\n"), io.stdout))
     //! assert run.value == Result.Ok(6)
     //! assert run.output == "hello\n"
     //
@@ -647,7 +647,7 @@ pub host type Reader
     /// yes = Reader.from_fn(fn -> Ok(Some(String.to_bytes("y\n"))))
     /// ```
     //! inner = Reader.from_text("a\nb\n")
-    //! one_byte_at_a_time = Reader.from_fn(fn -> Reader.read(inner, max: 1))
+    //! one_byte_at_a_time = Reader.from_fn(&Reader.read(inner, max: 1))
     //!
     //! assert Reader.read_line(one_byte_at_a_time) == Result.Ok(Some("a"))
     //! assert Reader.read_all_text(one_byte_at_a_time) == Result.Ok("b\n")
@@ -702,7 +702,7 @@ pub host type Writer
     /// ```
     //! import std::io
     //!
-    //! run = capture("", fn -> Writer.write(io.stderr, String.to_bytes("oops")))
+    //! run = capture("", &Writer.write(io.stderr, String.to_bytes("oops")))
     //! assert run.value == Result.Ok(Unit)
     //! assert run.errors == "oops"
     //
@@ -715,7 +715,7 @@ pub host type Writer
     /// ```
     //! import std::io
     //!
-    //! run = capture("", fn -> Writer.write_text(io.stdout, "a"))
+    //! run = capture("", &Writer.write_text(io.stdout, "a"))
     //! assert run.output == "a"
     //
     pub host fn write_text(w: Writer, text: String) -> Result<Unit, Error>
@@ -780,7 +780,7 @@ pub host type Writer
     /// ```
     //! import std::io
     //!
-    //! run = capture("", fn -> Writer.close_quietly(io.stdout))
+    //! run = capture("", &Writer.close_quietly(io.stdout))
     //! assert run.value == Unit
     //
     pub fn close_quietly(w: Writer) -> Unit
@@ -964,7 +964,7 @@ pub once stdin: Reader = standard_input()
 //! import std::io
 //!
 //! w = io.stdout
-//! run = capture("", fn -> Writer.print(w, "inside"))
+//! run = capture("", &Writer.print(w, "inside"))
 //!
 //! assert run.output == "inside\n"
 //
@@ -1510,7 +1510,7 @@ end
 //!     ages,
 //! )
 //!
-//! quoted = fn -> print("    > not input")
+//! quoted = &print("    > not input")
 //!
 //! assert replay(
 //!     """

@@ -91,8 +91,8 @@ end
 test "two tasks capturing at once do not see each other's output"
     both =
         concurrent scope
-            a = Task.spawn(scope, fn -> io.capture("", fn -> write_n("a", 20)))
-            b = Task.spawn(scope, fn -> io.capture("", fn -> write_n("b", 20)))
+            a = Task.spawn(scope, fn -> io.capture("", &write_n("a", 20)))
+            b = Task.spawn(scope, fn -> io.capture("", &write_n("b", 20)))
             (Task.await(a).output, Task.await(b).output)
         end
 
@@ -145,7 +145,7 @@ end
 test "an inner capture keeps its own errors"
     outer = io.capture("", fn ->
         io.eprint("outer")
-        inner = io.capture("", fn -> io.eprint("inner"))
+        inner = io.capture("", &io.eprint("inner"))
         inner.errors
     end)
 

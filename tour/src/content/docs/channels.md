@@ -35,9 +35,9 @@ fn main()
 
     total =
         concurrent scope
-            p1 = Task.spawn(scope, fn -> produce(ch.sender, 10))
-            p2 = Task.spawn(scope, fn -> produce(ch.sender, 20))
-            p3 = Task.spawn(scope, fn -> produce(ch.sender, 30))
+            p1 = Task.spawn(scope, &produce(ch.sender, 10))
+            p2 = Task.spawn(scope, &produce(ch.sender, 20))
+            p3 = Task.spawn(scope, &produce(ch.sender, 30))
             sum = Task.spawn(scope, fn -> Receiver.iter(ch.receiver) |> Iter.sum())
 
             // Wait for the producers, then close so the sum's walk ends.
@@ -108,7 +108,7 @@ fn main()
 
     answer =
         concurrent scope
-            worker = Task.spawn(scope, fn -> Sender.send(failures.sender, 503))
+            worker = Task.spawn(scope, &Sender.send(failures.sender, 503))
             _ = Task.await(worker)
 
             Channel.select([

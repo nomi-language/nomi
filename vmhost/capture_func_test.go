@@ -430,3 +430,70 @@ end
 		})
 	}
 }
+
+// A capture with no `&N` is a function of no parameters: a call, a call
+// under `must`, a parenthesized expression, a string and a construction
+// each run when the function is called, once per call and never when it is
+// made, as `fn -> body` does. It runs where a `() -> T` is expected, a
+// task's body and a user function's parameter among them, and with nothing
+// expected.
+func TestCaptureFunc_NoParameters(t *testing.T) {
+	got := runSourceOutput(t, `import
+    std::io
+    std::tasks.Task
+end
+
+struct Point
+    x: Int
+    y: Int
+end
+
+fn apply_at(url: String, slow: Bool) -> String
+    io.print("apply ${url}")
+    if slow then "slow ${url}" else url
+end
+
+fn half(n: Int) -> Option<Int>
+    if Int.remainder(n, 2) == 0 then Some(n / 2) else None
+end
+
+fn noisy(n: Int) -> Int
+    io.print("noisy ${n}")
+    n
+end
+
+fn twice(f: () -> String) -> String
+    f() + f()
+end
+
+fn main()
+    url = "a.org"
+    slow = True
+    later = &apply_at(url, slow)
+    io.print("made")
+    io.print(later())
+    io.print(later())
+    halved = &must half(noisy(4))
+    sum = &(noisy(1) + 2)
+    name = "Ada"
+    hello = &"hello ${name}"
+    point = &Point{x: noisy(5), y: 2}
+    io.print("made the rest")
+    io.inspect(halved())
+    io.inspect(sum())
+    io.print(hello())
+    io.inspect(point())
+    io.print(twice(&apply_at("b.org", False)))
+    n =
+        concurrent scope
+            task = Task.spawn(scope, &noisy(42))
+            Task.await(task)
+        end
+    io.inspect(n)
+end
+`)
+	want := "made\napply a.org\nslow a.org\napply a.org\nslow a.org\nmade the rest\nnoisy 4\n2\nnoisy 1\n3\nhello Ada\nnoisy 5\nPoint{x: 5, y: 2}\napply b.org\napply b.org\nb.orgb.org\nnoisy 42\n42\n"
+	if got != want {
+		t.Fatalf("output:\n%s\nwant:\n%s", got, want)
+	}
+}

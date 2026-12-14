@@ -21,7 +21,7 @@ end
 // `Owner`, so the caller says whether the task is a block's or a
 // supervisor's.
 pub fn report(owner: Owner, out: Sender<Int>, n: Int)
-    _ = Owner.spawn(owner, fn -> send(out, n))
+    _ = Owner.spawn(owner, &send(out, n))
 end
 
 fn send(out: Sender<Int>, n: Int) -> Unit

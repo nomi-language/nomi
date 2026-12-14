@@ -770,8 +770,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
 
                 ids =
                     concurrent scope
-                        first = Task.spawn(scope, fn -> claim(o, "w1", limit: 6))
-                        second = Task.spawn(scope, fn -> claim(o, "w2", limit: 6))
+                        first = Task.spawn(scope, &claim(o, "w1", limit: 6))
+                        second = Task.spawn(scope, &claim(o, "w2", limit: 6))
                         (Task.await(first), Task.await(second))
                     end
 
@@ -1052,8 +1052,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 both =
                     concurrent scope
-                        first = Task.spawn(scope, fn -> put_unique(o, 1, "k"))
-                        second = Task.spawn(scope, fn -> put_unique(o, 2, "k"))
+                        first = Task.spawn(scope, &put_unique(o, 1, "k"))
+                        second = Task.spawn(scope, &put_unique(o, 2, "k"))
                         (Task.await(first), Task.await(second))
                     end
 
