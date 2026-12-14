@@ -6903,6 +6903,7 @@ func (c *checker) validateImplBlockMethodSignatures(n *ast.ImplBlock, iface *Int
 				c.fa.ImplFuncTypeParams = map[*ast.FuncDef]map[string]string{}
 			}
 			c.fa.ImplFuncTypeParams[fd] = match.counterparts()
+			c.recordImplInstantiation(iface, fd, c.fa.ImplFuncTypeParams[fd])
 		}
 		for _, extra := range match.extraWhereBounds(sig, ft) {
 			msg := fmt.Sprintf("impl function '%s': `where %s: %s` is not required by interface '%s', and a call through the interface does not check it", name, extra.param, extra.iface, iface.Name)

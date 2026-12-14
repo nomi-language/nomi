@@ -203,37 +203,6 @@ end
 `,
 	},
 	{
-		name: "gapDispatchedGenericInterfaceFunctionNestedTooDeep",
-		fix: "a rule, not a builder fix: an interface function whose implementation dispatches the function again on a " +
-			"value held as the interface at a strictly larger type argument (`Deep.go(held, [value], n - 1)` in " +
-			"`fn go<T>`) asks for instances without end. The builder declines the call once its type arguments nest " +
-			"more than dispatchInstNesting deep (irScalarBuilder.dispatchedMethodAt | note | why#1). The checker " +
-			"rejects the same recursion through a generic function (polymorphic recursion) and not through a " +
-			"dispatch; whether it should is a language decision, and until then this bound is provisional",
-		reason: "a dispatched call of Deep.go at type arguments nested more than 16 deep",
-		noSkip: true,
-		src: `interface Deep
-    fn go<T>(d: self, value: T, n: Int) -> Int
-end
-
-struct Leaf
-    k: Int
-end
-
-impl Deep for Leaf
-    fn go<T>(d: Leaf, value: T, n: Int) -> Int
-        held: Deep = d
-        if n == 0 then d.k else Deep.go(held, [value], n - 1)
-    end
-end
-
-fn main()
-    held: Deep = Leaf{k: 3}
-    dbg Deep.go(held, 1, 2)
-end
-`,
-	},
-	{
 		name: "gapDispatchedGenericInterfaceFunctionLeftOutDefault",
 		fix: "the builder: a call of an interface function with type parameters of its own, on a value held as the " +
 			"interface, that leaves a defaulted parameter out (`Runner.within(r, \"a\")` with `times: NonNegativeInt = 2`) " +

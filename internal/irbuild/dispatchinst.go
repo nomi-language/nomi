@@ -47,10 +47,11 @@ import (
 // record. An inherited default is written with the interface's own names.
 //
 // A function whose instance dispatches again at a larger argument
-// (`within<T>` calling `within<List<T>>` on an interface value) asks
-// without end. A request whose arguments nest more than
-// dispatchInstNesting deep declines at the call instead, naming the
-// function.
+// (`within<T>` calling `within<List<T>>` on an interface value) would ask
+// without end. The checker rejects that recursion (polymorphic recursion,
+// analysis's instantiation_cycle.go), and a request whose arguments nest
+// more than dispatchInstNesting deep declines at the call, naming the
+// function, as a guard for a cycle the checker does not see.
 //
 // In an abstract body (abstract.go) the call is a call through the bound
 // (boundPlan), on the function's own symbol: nothing runs it, and the
@@ -74,7 +75,8 @@ import (
 // call of an interface function with type parameters of its own may nest.
 // A call past it declines: its function asks for its own instances at ever
 // larger arguments (polymorphic recursion), which no number of instances
-// answers.
+// answers. The checker rejects such a program, so the bound is a guard
+// for a cycle it does not see.
 const dispatchInstNesting = 16
 
 // irDispatchInstToken identifies the dispatch symbol of interface function
