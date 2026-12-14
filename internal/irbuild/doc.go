@@ -108,6 +108,12 @@
 // an identity carries its module, so in `byID` and `byIface` nothing
 // hides.
 //
+// A generic `host fn` with a row in internal/stdlibbindings has no
+// instances: one generated adapter takes each type parameter's value as
+// the machine holds it, and a call crosses to it at the signature the
+// checker instantiated the call at (stdGenericHostSig, read in
+// stdFuncPlan).
+//
 // A generic std function is lowered only as the instances programs ask
 // for (stdinst.go). An instance's gen instantiates the module's generic
 // types as a program file's gen does, and builds their impl blocks at those
