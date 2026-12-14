@@ -305,8 +305,8 @@ test result: ok. 1 passed, 0 failed
   or leaves it out.
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
-- `try x` returns an `Err` or `None` from the enclosing function or test (in
-  a lambda, the lambda, as `return` does), and `must x` traps on one. Each
+- `try x` returns an `Err` or `None` from the innermost function, lambda,
+  capture or test, as `return` does, and `must x` traps on one. Each
   binds as prefix `-`: `try load().name` tries the field. `main` may return
   a `Result`.
 - When the `Err`'s type is not the function's declared error type, `try`
