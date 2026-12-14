@@ -3412,7 +3412,8 @@ In both tests, change the line that makes `right` to this:
     right = {..nothing_held, across: 1}
 ```
 
-Last, add this at the end of `main.nomi`:
+Last, add this to `main.nomi`, below the test "holding a number key buys
+once":
 
 ```nomi
 // A tap at `x`, `y`: the pointer pressed there on this tick.
@@ -6322,7 +6323,7 @@ range 110
 
 Press **Play** and click the picture. The click is a tap, so wave 1
 begins at once. Lose a game, and a tap goes back to the start screen.
-In the output, all 86 tests pass.
+In the output, all 87 tests pass.
 
 ### Tap to buy
 
@@ -6333,9 +6334,10 @@ rectangle.
 A rectangle `width` across, with its middle at `center`, reaches
 `width / 2` to each side of its middle, and `height / 2` up and down. A
 place is inside when it is no farther than that from the middle, across
-and up. `Float.abs` is a number without its sign, so
-`Float.abs(place.x - center.x)` is how far apart the two are across,
-whichever is bigger. Add `inside?` to `place.nomi`, below `between`:
+and up. `Float.abs`, from [chapter 22](/book/lists-from-numbers/), drops
+a number's minus sign, so `Float.abs(place.x - center.x)` is how far
+apart the two are across, whichever is bigger. Add `inside?` to
+`place.nomi`, below `between`:
 
 ```nomi
 // Whether `place` is on the rectangle `width` across and `height` high
@@ -6513,7 +6515,7 @@ fn shopping() -> Game
 end
 ```
 
-Then add three tests at the end of `main.nomi`:
+Then add three tests below the test of a tap anywhere:
 
 ```nomi
 test "a tap on a card buys that card, as its key does"
@@ -9524,7 +9526,7 @@ range 110
 ```
 
 Press **Play** and play a wave. In the shop, tap a card to buy it, then
-tap Next wave. In the output, all 91 tests pass.
+tap Next wave. In the output, all 92 tests pass.
 
 ### Swim toward the pointer
 
@@ -12689,10 +12691,10 @@ range 110
 
 ### Play it both ways
 
-The game is finished, and this step has no code. In the output, all 95
-tests pass. The 84 tests the game had at the start of the chapter are
-among them, and only two lines of them changed, the ones that make
-`right` in `narwhal.nomi`. Every rule they test still holds.
+The chapter's changes are done, and this step has no code. In the
+output, all 96 tests pass. The 85 tests the game had at the start of the
+chapter are among them, and only two lines of them changed, the ones
+that make `right` in `narwhal.nomi`. Every rule they test still holds.
 
 Press **Play** and play a game with the keys alone, as before. Then play
 one with the mouse alone: click to start, hold the button down where the
@@ -15835,8 +15837,8 @@ end
   finger.
 
 The game plays by the same rules as before, and now it plays with keys,
-a mouse or one finger. Each game is the same as the last one, though:
-the same places for the enemies, the same cards in the shop.
+a mouse or one finger. Many players hold a game controller, though, and
+Tusk cannot read one yet.
 
 Next: [A controller](/book/a-controller/): steer with a stick, and start
 and buy with the buttons of a game controller.

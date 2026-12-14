@@ -10,8 +10,9 @@ narwhal, slowly or fast, and the D-pad steers as the arrow keys do. The
 bottom button starts a game, and the other three buttons on the right buy
 cards.
 
-As in [chapter 38](/book/a-pointer-and-a-finger/), only `controls.nomi`
-changes, and no rule of the game changes. You do not need a controller to
+Only `controls.nomi` changes in this chapter, and as in
+[chapter 38](/book/a-pointer-and-a-finger/), no rule of the game
+changes. You do not need a controller to
 read on. The keys and the pointer still work, and the tests make up a
 controller of their own.
 
@@ -6707,7 +6708,7 @@ range 110
 ```
 
 Press **Play** and steer with the stick, a little and then all the way.
-In the output, all 109 tests pass.
+In the output, all 100 tests pass.
 
 ### Start and confirm
 
@@ -9873,14 +9874,13 @@ speed 1.5
 range 110
 ```
 
-Press **Play**, then press South to start. In the output, all 110 tests
+Press **Play**, then press South to start. In the output, all 101 tests
 pass.
 
 ### Buy with three buttons
 
-West, North and East run from left to right across the controller, as the
-three cards do. In
-`controls.nomi`, change `slot` to this:
+West, North and East run from left to right across the controller, as
+the three cards do. In `controls.nomi`, change `slot` to this:
 
 ```nomi
 // The card a number key or a face button asks to buy: 1 or West the first,
@@ -13038,7 +13038,7 @@ range 110
 ```
 
 Press **Play** and play a whole game with the controller. In the output,
-all 111 tests pass. The 105 tests the game had at the start of the
+all 102 tests pass. The 96 tests the game had at the start of the
 chapter are among them, unchanged.
 
 ## Change it
@@ -13046,14 +13046,14 @@ chapter are among them, unchanged.
 Make these changes, and press **Play** after each.
 
 1. In `stronger`, change `>` to `<`. Now the number nearer 0 wins, and a
-   stick at rest is 0, so nothing moves the narwhal at all. Four tests
-   fail. Put back `>`.
+   stick at rest is 0, so no key, stick or D-pad moves the narwhal. Only
+   the pointer still does. Four tests fail. Put back `>`.
 2. In `pad_pressed?`, change `pad.buttons_pressed` to `pad.buttons`.
    Hold South at game over: the start screen goes by at once and a new
    game starts. The test of South fails. Put back `pad.buttons_pressed`.
 3. In `leaning`, change `pad.left.x` to `pad.left.x * 2`, and
    `pad.left.y` to `pad.left.y * 2`. The stick pushed all the way swims
-   twice as fast as the keys. The test of the stick fails. Put both back.
+   twice as fast as the keys. Two tests of the stick fail. Put both back.
 4. Press **Reset to this step** above your program, and then **Are you
    sure?**. Your program is back as it was before these changes.
 
@@ -16266,8 +16266,13 @@ end
   and `buttons_pressed` those that went down on this tick.
 - `Controller.idle` stands in for a controller that is not there, so the
   code needs no case for none.
-- A new kind of input changes `Controls.read` and nothing else. The rest
+- A new kind of input changes `controls.nomi` and nothing else. The rest
   of the game asks what the player wants.
+
+The game plays by the same rules as before, and now it plays with keys,
+a mouse, one finger or a controller. Each game is the same as the last
+one, though: the same places for the enemies, the same cards in the
+shop.
 
 Next: [A different game each time](/book/a-different-game-each-time/):
 enemies that come in at places drawn from a seed, and a shop that

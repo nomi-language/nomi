@@ -3559,10 +3559,10 @@ reads input
 
 `Wave.newcomer` places the `n`th newcomer of a wave from `n` alone: the
 edge from the remainder of `n` divided by 4, and the place along it from
-`n` times 137. In this step a wave draws a place for each of its
-newcomers instead, all at once, when its fight begins. How many come,
-how often and which of them are sharks stay as they are, so a wave is
-as hard as it was. Only the places change.
+`n` times 137, or times 89 on the sides. In this step a wave draws a
+place for each of its newcomers instead, all at once, when its fight
+begins. How many come, how often and which of them are sharks stay as
+they are, so a wave is as hard as it was. Only the places change.
 
 The draw is one generator, built from three small ones, each from the
 one before.
@@ -3623,11 +3623,12 @@ struct Wave
 ```
 
 `Generator.list` needs a count that is never below zero, a
-`NonNegativeInt`. `gap` is a `PositiveInt` already, from chapter 32.
-`length` was a plain `Int`, which could be below zero, so Nomi would
-refuse `length / gap` as a count. A wave's length is never below zero,
-and now its type says so. A `PositiveInt` divided by a `PositiveInt` is
-never below zero, and Nomi knows it.
+`NonNegativeInt`. `gap` is a `PositiveInt` already, from
+[chapter 32](/book/types-that-rule-things-out/). `length` was a plain
+`Int`, which could be below zero, so Nomi would refuse `length / gap` as
+a count. A wave always lasts a while, so now `length` is a `PositiveInt`
+too. A `PositiveInt` divided by a `PositiveInt` is never below zero, and
+Nomi knows it.
 
 In `Wave.at`, add `places: [],` below the line for `sharks`. Then add
 `drawn` and `entry` below `at`:
@@ -7084,7 +7085,7 @@ range 110
 ```
 
 Press **Play** and play two waves. The crabs come from new places in
-each, and never in turns. In the output, all 100 tests pass. Lose and
+each, and never in turns. In the output, all 107 tests pass. Lose and
 play again, though, and the first wave is the one you saw before: every
 game still starts from seed 1.
 
@@ -10475,13 +10476,13 @@ range 110
 ```
 
 Press **Play** and play three waves. Each shop offers its own three
-cards. In the output, all 103 tests pass.
+cards. In the output, all 110 tests pass.
 
 ### A new seed each game
 
 Every game still starts from seed 1, so every game is the same as the
-one before it, wave for wave and shop for shop. The game needs a seed that is new
-each time it starts.
+one before it, wave for wave and shop for shop. The game needs a seed
+that is new each time it starts.
 
 `Seed.from_os()` asks the computer for one. It is the one function in
 `std::random` that does not give the same answer every time, so the game
@@ -10542,15 +10543,15 @@ end
 ```
 
 The tests make games with `fresh`, which needs a third input. They give
-it seed 1, so they draw the same on every run. There are nine calls,
-one in `shopping` and eight in tests. In each, change
+it seed 1, so they draw the same on every run. There are ten calls, one
+in `shopping` and nine in tests. In each, change
 `fresh(Settings.built_in(), [])` to:
 
 ```nomi
 fresh(Settings.built_in(), [], Seed.from_int(1))
 ```
 
-Add a test at the end of `main.nomi`:
+Add a test to `main.nomi`, below the test of the Next wave button:
 
 ```nomi
 test "a new game comes in at new places, from where the last game's seed ended"
@@ -13827,8 +13828,8 @@ range 110
 
 ### Play two games
 
-The game is finished, and this step has no code. In the output, all 104
-tests pass. Of the 95 the game had at the start of the chapter, 17
+The game is finished, and this step has no code. In the output, all 111
+tests pass. Of the 102 the game had at the start of the chapter, 17
 changed: four in `waves.nomi`, four in `shop.nomi`, and nine in
 `main.nomi` whose games now need a seed or the sample's cards. The two
 about the edges were replaced, since newcomers no longer take turns. The
@@ -13843,8 +13844,9 @@ Make these changes, and press **Play** after each.
 
 1. In `main`, change `Seed.from_os()` to `Ok(Seed.from_int(3))`, the
    `Result` that `from_os` hands back when it works, with seed 3 in it.
-   Every game is the same again: the one seed 3 gives. This is how you
-   would play one game over and over, to find a bug. Put back
+   Each press of **Play** starts the same game again, the one seed 3
+   gives. This is how you would play one game over and over, to find a
+   bug. Put back
    `Seed.from_os()`.
 2. In `entry`, change `0.0..1.0` to `0.0..0.25`. Every newcomer comes
    in near one end of its edge, the left end of the top and bottom, and

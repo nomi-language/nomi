@@ -4,19 +4,20 @@ description: "Learn Programming with Nomi: Tusk, the game the book builds, whole
 next: false
 ---
 
-This is Tusk as [chapter 40](/book/a-different-game-each-time/) leaves it: the whole
-game, in the files you built.
+This is Tusk as [chapter 40](/book/a-different-game-each-time/) leaves
+it: the whole game, in the files you built.
 
 Press **Play**, then press Enter or tap the picture at the start screen.
 Steer with the arrow keys or W, A, S and D, or hold the mouse button or a
 finger down where the narwhal should swim. The narwhal turns its tusk
 toward a near enemy, the one it already points at unless another is much
-nearer, and fires on its own once the tusk points at one inside its range. Swim over the sand dollars to pick them up. When the clock at the top reaches zero
-the shop opens: press 1, 2 or 3 or tap a card to buy, and press Enter or
-tap Next wave to start the next wave. On a phone, one finger plays the
-whole game. With a game controller, steer with the left stick or the
-D-pad, press the bottom button to start, and buy with the left, top and
-right buttons.
+nearer, and fires on its own once the tusk points at one inside its
+range. Swim over the sand dollars to pick them up. When the clock at the
+top reaches zero the shop opens: press 1, 2 or 3 or tap a card to buy,
+and press Enter or tap Next wave to start the next wave. On a phone, one
+finger plays the whole game. With a game controller, steer with the left
+stick or the D-pad, press the bottom button to start, and buy with the
+left, top and right buttons.
 
 Each game is different from the last: where the enemies come in and
 which cards the shop offers are drawn from a new seed every time the

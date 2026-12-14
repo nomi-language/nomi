@@ -14586,7 +14586,7 @@ range 110
 ```
 
 Press **Play**. A tune plays under the game and starts again every four
-seconds. In the output, all 84 tests pass.
+seconds. In the output, all 85 tests pass.
 
 ## Change it
 
