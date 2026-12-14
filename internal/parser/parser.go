@@ -3423,7 +3423,8 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// structured-concurrency scope from spec §16, closed by `end`
 		// (lexer.ConcurrentHead). Anywhere else it is an ordinary name, as
 		// `open` is outside interface bodies.
-		if named, block := lexer.ConcurrentHead(p.tokens, p.pos); block {
+		// A head the input ends on has no body below it, so it is the name.
+		if named, block := lexer.ConcurrentHead(p.tokens, p.pos); block && p.bodyFollowsConcurrentHead(named) {
 			return p.parseConcurrentBlock(named)
 		}
 		// Contextual keyword: `todo` before a reason on its line is the
@@ -4384,6 +4385,17 @@ func (p *Parser) parseDefer() (ast.Node, error) {
 		return nil, err
 	}
 	return &ast.Defer{Call: call, OnError: onError, Line: tok.Line, Col: tok.Col, OnLine: onLine, OnCol: onCol}, nil
+}
+
+// bodyFollowsConcurrentHead reports whether a line follows the `concurrent`
+// head at p.pos: the head ends at a newline or a comment, not at the end of
+// the input.
+func (p *Parser) bodyFollowsConcurrentHead(named bool) bool {
+	after := p.pos + 1
+	if named {
+		after++
+	}
+	return after < len(p.tokens) && p.tokens[after].Type != token.EOF
 }
 
 // parseConcurrentBlock parses a `concurrent` block, the structured
