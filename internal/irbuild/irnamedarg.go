@@ -277,7 +277,8 @@ func hasNamedArg(args []ast.Node) bool {
 // it as another file's function: a sibling file's impl member, found by
 // its declaration whatever the spelling, whose file builds accessors for
 // its defaults (irImplSlotDefaults, implSlotHome), an impl function of
-// another file's generic type's instance (instImplAccessorsFor), or, for
+// another file's generic type's instance (instImplAccessorsFor), another
+// file's owner function, generic or not (ownerMemberHome), or, for
 // a call of an interface function, the impl function its receiver
 // reaches, this file's or another's, whose own defaults it takes, or the
 // dispatch on an interface value.
@@ -288,6 +289,9 @@ func (bl *irScalarBuilder) namedCallHome(t *ast.Call, rec *analysis.DefaultedCal
 			return home, params
 		}
 		if params, home, found := bl.instanceMemberHome(t, fd); found {
+			return home, params
+		}
+		if params, home, found := bl.ownerMemberHome(t, fd); found {
 			return home, params
 		}
 	}
@@ -356,6 +360,43 @@ func (bl *irScalarBuilder) siblingMemberHome(t *ast.Call, fd *ast.FuncDef) ([]ki
 	}
 	home := site.defaultHome(owning)
 	if home.accessor == nil {
+		return nil, defaultHome{}, false
+	}
+	return params, home, true
+}
+
+// ownerMemberHome is the parameter kinds and default home of fd when it is
+// an owner function another file declares (ownerimpl.go), a std module's
+// lowered with the program included (`Import.plain` of std/wasm): the
+// home siblingOwnerPlanFor fills the same call written positionally from,
+// the declaring gen's accessors for the function, or for the instance it
+// builds of a generic one at the call's type arguments
+// (methodInstHome).
+func (bl *irScalarBuilder) ownerMemberHome(t *ast.Call, fd *ast.FuncDef) ([]kind, defaultHome, bool) {
+	g := bl.g
+	site, owning := g.siblingOwnerSite(g.qualifierDecl(g.routeCallee(t).Owner), fd.Name)
+	if site == nil {
+		return nil, defaultHome{}, false
+	}
+	it, home := site.item, defaultHome{}
+	switch {
+	case site.withheld != nil:
+		w, ok := site.withheld.withheldMember(fd.Name)
+		if !ok || w.decl != fd {
+			return nil, defaultHome{}, false
+		}
+		it = g.siblingMethodInstance(t, owning, site.withheld, fd.Name, w)
+		if it == nil || !it.lowerable {
+			return nil, defaultHome{}, false
+		}
+		home = owning.methodInstHome(it)
+	case it != nil && it.decl == fd:
+		home = site.defaultHome(owning)
+	default:
+		return nil, defaultHome{}, false
+	}
+	params, _, ok := g.itemKinds(owning, it)
+	if !ok {
 		return nil, defaultHome{}, false
 	}
 	return params, home, true

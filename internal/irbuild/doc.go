@@ -1005,7 +1005,13 @@
 // its `timeout` default names) on request, built under the instance's frame
 // in the late-instance flush (instimplaccessor.go). A concrete operand of an
 // interface-typed parameter of a type-qualified call enters by erasure
-// before its slot is matched (`qualEraseSlotted`).
+// before its slot is matched (`qualEraseSlotted`). A named call that leaves
+// a slot out before one it names finds the same accessors the call written
+// positionally does (`namedCallHome`): an owner function's, generic or not,
+// through the site that call reaches (`ownerMemberHome`). A std module
+// lowered with the program (`programStdModules`) is another file here:
+// std/wasm's `Import.plain(module:, name:, results:, run:)` fills `params`
+// from the accessor std/wasm builds for the call's instance.
 //
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
@@ -1420,7 +1426,11 @@
 // write it too, so a shared module decoded after it links that name to the
 // same symbol. A lowering takes the stdlib's index after linking the listed
 // modules (GenerateIR, LowerFile), so it holds what that decode added. Two
-// std instance modules defining one instance keep one body. A process that
+// std instance modules defining one instance keep one body. The section
+// also holds the modules' asks for dispatch instances ("Instantiation and
+// dispatch"), each type in it by its spelling
+// (analysis.AppendTypeSpelling), read back against the process's std
+// declarations. A process that
 // lowers the stdlib encodes it as a bundle and runs on the bundle decoded,
 // as every later process does.
 //
@@ -1749,7 +1759,16 @@
 // call whose type arguments nest more than `dispatchInstNesting` deep
 // declines, since a function that dispatches itself at a larger argument
 // asks without end. In an abstract body the call is a call through the
-// bound. Details: dispatchinst.go.
+// bound. A listed std module's bodies ask in the kept lowering of the
+// listed modules, which a program links and does not lower again, so that
+// lowering keeps each module's asks (`keptDispatchAsk`, by the interface's
+// and the arguments' checker types), the std bundle carries them, and a
+// program that links the module asks them again in the module's gen
+// (`seedKeptDispatchAsks`) before the instances are flushed: its own
+// blocks, and every package's, serve them as they serve its own asks, and
+// the std blocks keep what the kept lowering served them. A std interface
+// lowered once for the process declares no function with type parameters
+// of its own. Details: dispatchinst.go.
 //
 // While an instance is lowered its type parameters are a frame on
 // `g.genericSubst` (`substFrame`, entered by `pushSubst`), keyed by name,

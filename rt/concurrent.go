@@ -207,7 +207,7 @@ func EnterScope(parent *Frame) *Frame {
 	s := &Scope{ctx: ctx, cancel: cancel}
 	s.failed.count = 1
 	return &Frame{ctx: ctx, forcing: parent.forcing, app: parent.app,
-		booted: parent.booted, scope: s, inTask: parent.inTask, underDeadline: parent.underDeadline, host: parent.host, stop: parent.stop, task: parent.task, blockTask: parent.blockTask, capture: parent.capture,
+		booted: parent.booted, scope: s, inTask: parent.inTask, underDeadline: parent.underDeadline, host: parent.host, stop: parent.stop, task: parent.task, concurrentTask: parent.concurrentTask, capture: parent.capture,
 		files: parent.files, processes: parent.processes, network: parent.network, debug: parent.debug}
 }
 
@@ -446,7 +446,7 @@ type task[T any] struct {
 }
 
 // taskEnd is the part of a task's state that names no type: whether and how
-// it ended. A block task's frame points at it (Frame.blockTask), so the
+// it ended. A block task's frame points at it (Frame.concurrentTask), so the
 // block's end can wait for a task that asked to be (SenderCloseAtBlockEnd)
 // and read how it ended without its handle.
 type taskEnd struct {
@@ -573,7 +573,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *Scope, sem *semaphore, body 
 	// block's like any other: its context is the block's, so canceling the
 	// task that spawned it does not reach it, and the block cancels and
 	// waits for it on exit.
-	taskFr := &Frame{ctx: ctx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, blockTask: &t.taskEnd, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
+	taskFr := &Frame{ctx: ctx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, concurrentTask: &t.taskEnd, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
 	s.live.add(1)
 	taskBegan()
 	go func() {

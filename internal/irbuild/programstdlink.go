@@ -23,7 +23,9 @@ package irbuild
 // at one of the program's types, is lowered by the linked gen as before, and
 // links beside the kept modules. A body both define (a std instance the
 // program asks for too) is kept once, the kept lowering's (ir's link-once
-// rule).
+// rule). What the modules' bodies ask of every implementor of an interface
+// function with type parameters of its own, the program serves to its own
+// implementors (linkedStd.asks, dispatchinst.go).
 //
 // One lowering serves every set of listed modules: the builder's declaration
 // waves are whole-program, so one lowering gives each module the others'
@@ -79,7 +81,10 @@ type linkedStd struct {
 	// failed (gen.emitSynthImpls), so a program's linked gen refuses it
 	// without lowering it again.
 	synthRefused map[*ast.ImplBlock]bool
-	err          error
+	// asks are the modules' bodies' asks for dispatch instances, which a
+	// program that links them serves to its own blocks.
+	asks []keptDispatchAsk
+	err  error
 }
 
 // linkedStdFor is the part of the kept lowering a program that reaches the
@@ -333,6 +338,11 @@ func (k *listedStd) restrict(names []string) *linkedStd {
 	for _, s := range k.all.masked {
 		if files[s.File] {
 			out.masked = append(out.masked, s)
+		}
+	}
+	for _, a := range k.all.asks {
+		if in[a.module] {
+			out.asks = append(out.asks, a)
 		}
 	}
 	k.bySet[key] = out
