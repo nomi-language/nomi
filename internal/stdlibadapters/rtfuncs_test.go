@@ -838,6 +838,12 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 		"xml/host.escape_text", "xml/host.escape_attribute", "xml/host.name?"} {
 		elsewhere[k] = true
 	}
+	// std/actors/host's slot rows hold a slot between calls;
+	// TestRtFuncs_ReplySlots runs each row, and std/actors' attached tests
+	// run them through Nomi programs.
+	for _, k := range []string{"new", "answer?", "refuse", "wait?", "value", "withdraw?"} {
+		elsewhere["actors/host.Slot."+k] = true
+	}
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,

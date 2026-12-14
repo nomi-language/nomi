@@ -11167,6 +11167,8 @@ When a block's body returns, the block first waits for each task `Owner.spawn` s
 
 A task can ask its block to let it finish. `Owner.serve` starts such a task, which reads its inbox until the inbox closes, and `Actor.new` and `Agent.new` (`std::actors`) start theirs with it. When the block's body returns, after the tasks `Owner.spawn` started have finished, the block closes each such inbox and waits for the task to handle what is queued and end, and only then cancels its other tasks. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
 
+An answer to an actor's call is not lost when its caller stops before reading it. For `Actor.call(actor, unclaimed: Some(f), message)`, once the handler has sent `v`, either the call returns `Ok(v)` or the actor receives `f(v)` as a cast, once, unless the actor has stopped.
+
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.

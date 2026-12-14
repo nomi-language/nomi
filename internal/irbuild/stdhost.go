@@ -348,6 +348,9 @@ var stdHostSpecs = []stdHostSpec{
 	// over a Reader, for the reason `Child` is: rt's structs over what
 	// internal/stdcsv and internal/stdxml build (rt/formats.go).
 	{origin: "std/csv/host", nomi: "Records", goType: reflect.TypeFor[rt.CsvRecords]()},
+	// `Slot`, std/actors/host's one-shot answer to a call, for the reason
+	// `Child` is: rt's struct over the slot (rt/replyslot.go).
+	{origin: "std/actors/host", nomi: "Slot", goType: reflect.TypeFor[rt.ReplySlot]()},
 	{origin: "std/xml/host", nomi: "Tokens", goType: reflect.TypeFor[rt.XmlTokens]()},
 	// `Compiled`, `Live` and `Memory`, std/wasm/host's module, instance and
 	// an instance's memory during an import, for the reason `Child` is:

@@ -1,0 +1,55 @@
+//# The rt-backed half of std::actors: the slot a call's answer arrives in
+//# (rt's ReplySlot). It is internal; a program imports std::actors.
+
+import
+    bool.Bool
+    tasks.Outcome
+    unit.Unit
+end
+
+/// One call's answer, or the refusal that says why none will come. The
+/// caller waits on it, the handler answers it, and the caller withdraws
+/// from it when it leaves without the answer. Each move is atomic, so an
+/// answer and a withdrawal that race have one order. It holds a value of
+/// any type, so a message on an actor's inbox carries it whatever the call
+/// answers: std::actors reads it back as the type it put in.
+host type Slot
+    /// A slot with no answer.
+    host fn new() -> Slot
+
+    /// Hands `value` to the caller, waking it if it waits. False when no
+    /// caller will read it and the handler that sent it keeps its state:
+    /// the caller withdrew before the handler ran or after it ended, or the
+    /// slot holds an answer already. A value sent by a handler that the
+    /// caller's withdrawal is stopping answers True, since the actor keeps
+    /// its earlier state and handed nothing out.
+    host fn answer?<A>(slot: Slot, value: A) -> Bool
+
+    /// Tells the caller why no answer will come. A slot answered or
+    /// withdrawn already keeps what it has.
+    host fn refuse<E>(slot: Slot, error: E) -> Unit
+
+    /// Waits for the answer, as any wait does: the caller's cancellation
+    /// ends it, and a wait no task can end is a deadlock. True for an
+    /// answer and False for a refusal, which `value` then gives.
+    host fn wait?(slot: Slot) -> Bool
+
+    /// The answer or the refusal the slot holds, once `wait?` has said
+    /// which, or once `withdraw?` is True.
+    host fn value<A>(slot: Slot) -> A
+
+    /// The caller leaves without its answer. A handler running for the
+    /// call is stopped as a canceled task is, and a call still queued is
+    /// never run. True when an answer had arrived that the caller did not
+    /// take.
+    host fn withdraw?(slot: Slot) -> Bool
+
+    /// Runs `body` in the task that calls it until it ends or the slot's
+    /// caller withdraws, and returns how it ended, as `Task.outcome` does:
+    /// `Completed` with its value, `Failed` with its trap, or `Canceled`
+    /// when the caller withdrew while it ran, before it answered, which
+    /// stops `body` as a canceled task is stopped, or before it started,
+    /// which runs nothing. A cancellation of the task that calls it is not
+    /// an answer: it stops that task.
+    host fn run<T>(slot: Slot, body: () -> T) -> Outcome<T>
+end

@@ -34,20 +34,38 @@
 //
 // Functions that run Nomi code take `fr *Frame` first (see frame.go).
 // Runtime faults are panics carrying *Error, recovered at the VM's boundary.
-// A task's end, a supervised task's attempt and a body run with
-// TaskRunWhileOpen recover theirs, and a cancellation's, and classify them
-// with one function (endingOf in concurrent.go) into std's `Outcome`.
+// A task's end, a supervised task's attempt and a call's handler run with
+// ReplySlotRun recover theirs, and a cancellation's, and classify them with
+// one function (endingOf in concurrent.go) into std's `Outcome`.
 //
-// TaskRunWhileOpen is how std::actors runs a call's handler: on the
-// actor's own goroutine, in a scope of its own, stopped when the caller's
-// `withdrawn` channel closes. The channel's close runs a one-shot hook
-// (channel.hookClose) that cancels the scope's context from the closing
-// goroutine, so no goroutine waits per call, and the hook is taken off
-// when the body returns. The scope's frame has a stop flag of its own,
-// which the scope's context sets, so the body stops at its next safe point
-// and its deferred calls run, as a canceled task's do. A cancellation of
-// the actor's own task while the body runs is not the body's answer: it
-// unwinds the actor (TestTaskRunWhileOpen_TheCallersOwnCancellationPassesThrough).
+// # Calls to an actor
+//
+// A call to an std::actors actor is one ReplySlot (replyslot.go), a one-shot
+// slot the caller waits on and the handler answers. It is waiting, then
+// answered or withdrawn, and an answered slot is claimed when the caller
+// takes it or withdrawn when the caller leaves first. Each move is made
+// under the slot's lock, so an answer and a withdrawal that race have one
+// order. The caller's wait is a wait object (waitReply), so it answers the
+// caller's cancellation, a deadline and the deadlock report. An answer to a
+// slot the caller withdrew from, or to one answered already, is refused
+// (ReplySlotAnswer answers false), and a withdrawal from a slot answered says
+// the caller did not return the answer (ReplySlotWithdraw answers true).
+// Either side then hands the answer back to the actor, as std/actors'
+// `unclaimed` asks, with SenderHandBack (channel.go): it queues the message
+// past the inbox's capacity and never waits, so an actor handing back from
+// its own task does not wait on its own full inbox.
+//
+// ReplySlotRun runs the call's handler on the actor's own goroutine, on a
+// frame over a context of its own, which the caller's withdrawal cancels
+// from the withdrawing goroutine, so no goroutine waits per call. The
+// frame's stop flag follows that context, so the body stops at its next
+// safe point and its deferred calls run, as a canceled task's do. A
+// withdrawal while the handler runs, before it answers, makes the run
+// Canceled however the handler ended, so the actor keeps its earlier state;
+// an answer the stopped handler sent is dropped, since nothing was handed
+// out. A cancellation of the actor's own task while the body runs is not
+// the body's answer: it unwinds the actor
+// (TestReplySlotRun_TheActorsOwnCancellationPassesThrough).
 //
 // SupervisorSpawnWithEnd is how an actor a supervisor owns learns that it
 // will not run again. Its ended function runs in the task's own goroutine
@@ -83,7 +101,7 @@
 // # Cleanups after a stop
 //
 // A deferred call that runs while its task is being stopped (canceled,
-// past its deadline, a TaskRunWhileOpen body whose caller withdrew) runs on
+// past its deadline, a call's handler whose caller withdrew) runs on
 // Unstoppable's frame. It has no safe point, and its context keeps the
 // stopped one's values and drops its cancellation, so every wait in the
 // cleanup runs to its end: a timer, a channel, a task, an actor's reply, an
@@ -199,8 +217,8 @@
 // signal's drain runs. Each counts itself on its channel while it can send
 // or close (taskRegistry.feed). A block's request to close an inbox at
 // its end (ScopeServe) counts nothing: its block's own frame closes the
-// channel when the body returns, and a frame that waits cannot. Nor does a
-// TaskRunWhileOpen close hook, which a task's close fires. Every other outside event reaches a program
+// channel when the body returns, and a frame that waits cannot. Every other
+// outside event reaches a program
 // through a task in a call into Go: std's servers hand a request to a task
 // waiting in `next`, its process waits, standard input and terminal reads,
 // sockets, WebAssembly calls and `timer.sleep` are host calls their task
