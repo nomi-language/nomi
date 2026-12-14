@@ -80,16 +80,16 @@ them into a project's `[effects]` tables.
   connection string itself is a `String` and shows it. Over TLS, SCRAM is
   bound to the connection (SCRAM-SHA-256-PLUS over `tls-server-end-point`)
   when the server offers it, as libpq does.
-- `Conn.begin_transaction` is `BEGIN` on a connection the transaction
-  holds until it commits or rolls back; on a transaction it is a
-  savepoint, which `commit` releases and `rollback` rolls back to. A
+- `Conn.transaction` is `BEGIN` on a connection the transaction holds
+  until its body returns and it commits or rolls back; on a transaction
+  it is a savepoint, released or rolled back to the same way. A
   statement must run on the innermost open transaction or savepoint, and
   the driver refuses one sent through an outer transaction.
 - One `Conn` may be shared by every task of a program. On a pool, a
   statement from another task while a transaction is open runs on another
   connection. On a `connect` connection, it waits for the transaction to
   end and then runs outside it; inside the transaction, use the `Conn` its
-  `begin` returned, since a statement through the connection would wait
+  body was handed, since a statement through the connection would wait
   for its own transaction.
 - Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL. A
   statement is prepared the first time a connection runs its SQL and kept,

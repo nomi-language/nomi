@@ -2,7 +2,7 @@
 
 First-party packages for talking to SQL databases from Nomi, over the
 vocabulary in the standard library's `std/sql` (`Conn`, `Statement` and
-the `Sql"..."` literal, `Value`, `Row`, `sql.Error`, `sql.transaction`).
+the `Sql"..."` literal, `Value`, `Row`, `sql.Error`, `Conn.transaction`).
 
 | Package | Added as | What it is |
 |---|---|---|

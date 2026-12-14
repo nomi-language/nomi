@@ -143,11 +143,6 @@ pub fn statement<T>(
     end
 end
 
-/// Whether the pool has been closed.
-pub fn closed?(db: Db) -> Bool
-    Cell.read(db.state).closed
-end
-
 // The pool's statements may run; the error that stops them otherwise.
 fn open_db(db: Db) -> Result<Unit, sql.Error>
     if Cell.read(db.state).closed then return Err(sql.Error.Closed)
@@ -176,7 +171,7 @@ fn innermost(state: TxState, at: Level, link: Link) -> Result<Link, sql.Error>
         return Err(
             sql.Error.Database{
                 code:    "25001",
-                message: "a savepoint is open inside this transaction; run the statement on the Conn its begin answered",
+                message: "a savepoint is open inside this transaction; run the statement on the Conn the savepoint's body was handed",
             }
         )
     end

@@ -23,8 +23,8 @@
 //# engine, a fault in SQLite's C code that its sandbox held, is
 //# `Error.Engine` with the trap's text. The engine is dead after it: every
 //# later operation of the connection that reaches the engine, `ping` and
-//# `close` included, is `Error.Engine` too (a transaction's `rollback`
-//# still ends it), and after the `close` every one is `Error.Closed`.
+//# `close` included, is `Error.Engine` too (a transaction still ends when
+//# its body returns), and after the `close` every one is `Error.Closed`.
 //#
 //# SQLite has no decimal type: it stores a `DECIMAL(p, s)` column's values
 //# as 64-bit floats, exact to 15 digits. A `Decimal` reads back from one at
@@ -74,8 +74,8 @@ struct State
 end
 
 /// A connection to one SQLite database, or a transaction or savepoint on
-/// it: what `open` and `memory` return, and what `Conn.begin_transaction`
-/// returns on one. `depth` is 0 for the connection, 1 for a transaction and
+/// it: what `open` and `memory` return, and what `Conn.transaction` hands
+/// its body. `depth` is 0 for the connection, 1 for a transaction and
 /// more for each savepoint inside it; a level is open while its token is
 /// on the stack at its depth.
 pub opaque struct SqliteConn
@@ -202,109 +202,15 @@ impl Conn for SqliteConn
         Ok(answer.changed)
     end
 
-    fn begin_transaction(conn: SqliteConn) -> Result<Conn, sql.Error>
-        level =
-            if conn.depth == 0 then
-                try begin_with_turn(conn)
-            else
-                try opened(conn)
-            end
-
-        Ok(level)
-    end
-
-    fn commit(tx: SqliteConn) -> Result<Unit, sql.Error>
-        update(tx.shared, fn state ->
-            if tx.depth == 0 then
-                return (
-                    state,
-                    Err(
-                        if state.closed then
-                            sql.Error.Closed
-                        else
-                            misuse("commit on a connection that is not a transaction")
-                        end
-                    ),
-                )
-            end
-
-            if Err(e) = usable(tx, state) then return (state, Err(e))
-
-            command =
-                if tx.depth == 1 then
-                    "COMMIT"
-                else
-                    "RELEASE SAVEPOINT sp${tx.depth}"
-                end
-
-            ended = {..state, stack: kept(state.stack, tx.depth - 1)}
-
-            // A transaction whose COMMIT failed is still open (a deferred
-            // foreign key, a lock): its rollback ends it.
-            case statement(tx.shared, command)
-                Ok(_)  -> (ended, Ok(Unit))
-                Err(e) -> (state, Err(e))
-            end
-        end)
-    end
-
-    fn rollback(tx: SqliteConn) -> Result<Unit, sql.Error>
-        update(tx.shared, fn state ->
-            if tx.depth == 0 then
-                return (
-                    state,
-                    Err(
-                        if state.closed then
-                            sql.Error.Closed
-                        else
-                            misuse("rollback on a connection that is not a transaction")
-                        end
-                    ),
-                )
-            end
-
-            case usable(tx, state)
-                Err(sql.Error.Finished) -> return (state, Ok(Unit))
-                Err(e)                  -> return (state, Err(e))
-                Ok(_)                   -> Unit
-            end
-
-            ended = {..state, stack: kept(state.stack, tx.depth - 1)}
-
-            if tx.depth == 1 then
-                // The transaction ends even when ROLLBACK fails: SQLite has
-                // then rolled it back itself (after SQLITE_FULL,
-                // SQLITE_IOERR or SQLITE_NOMEM, ROLLBACK finds no
-                // transaction), and a transaction kept open would keep the
-                // turn from every other task.
-                case engine.exec(tx.shared.engine, tx.shared.handle, "ROLLBACK", [])
-                    Ok(_) ->
-                        (ended, Ok(Unit))
-
-                    Err(.Reported{message:, ..}) when String.contains?(
-                        message,
-                        "no transaction is active",
-                    ) ->
-                        (ended, Ok(Unit))
-
-                    Err(f) ->
-                        (ended, Err(failure(tx.shared, f, "", [])))
-                end
-            else
-                name = "sp${tx.depth}"
-
-                case statement(tx.shared, "ROLLBACK TO SAVEPOINT ${name}")
-                    Err(e) ->
-                        (state, Err(e))
-
-                    Ok(_) ->
-                        case statement(tx.shared, "RELEASE SAVEPOINT ${name}")
-                            Ok(_)  -> (ended, Ok(Unit))
-                            Err(e) -> (state, Err(e))
-                        end
-                end
-            end
-        end)
+    fn transaction<T>(
+        conn: SqliteConn,
+        body: (Conn) -> Result<T, sql.Error>,
+    ) -> Result<T, sql.Error>
+        tx = try start(conn)
+        defer abandon(tx)
+        value = try body(tx)
+        try commit(tx)
+        Ok(value)
     end
 
     fn ping(conn: SqliteConn) -> Result<Unit, sql.Error>
@@ -362,6 +268,94 @@ impl Conn for SqliteConn
             end
         end)
     end
+end
+
+/// A transaction on the connection, which waits for the connection's turn,
+/// or a savepoint inside the transaction or savepoint `conn` is.
+fn start(conn: SqliteConn) -> Result<SqliteConn, sql.Error>
+    if conn.depth == 0 then
+        begin_with_turn(conn)
+    else
+        opened(conn)
+    end
+end
+
+/// Commits the transaction `tx` is, or releases its savepoint.
+fn commit(tx: SqliteConn) -> Result<Unit, sql.Error>
+    update(tx.shared, fn state ->
+        if Err(e) = usable(tx, state) then return (state, Err(e))
+
+        command =
+            if tx.depth == 1 then
+                "COMMIT"
+            else
+                "RELEASE SAVEPOINT sp${tx.depth}"
+            end
+
+        ended = {..state, stack: kept(state.stack, tx.depth - 1)}
+
+        // A transaction whose COMMIT failed is still open (a deferred
+        // foreign key, a lock): its rollback ends it.
+        case statement(tx.shared, command)
+            Ok(_)  -> (ended, Ok(Unit))
+            Err(e) -> (state, Err(e))
+        end
+    end)
+end
+
+/// Rolls back the transaction `tx` is, or to its savepoint and releases it.
+/// One that has ended is left as it is.
+fn rollback(tx: SqliteConn) -> Result<Unit, sql.Error>
+    update(tx.shared, fn state ->
+        case usable(tx, state)
+            Err(sql.Error.Finished) -> return (state, Ok(Unit))
+            Err(e)                  -> return (state, Err(e))
+            Ok(_)                   -> Unit
+        end
+
+        ended = {..state, stack: kept(state.stack, tx.depth - 1)}
+
+        if tx.depth == 1 then
+            // The transaction ends even when ROLLBACK fails: SQLite has
+            // then rolled it back itself (after SQLITE_FULL,
+            // SQLITE_IOERR or SQLITE_NOMEM, ROLLBACK finds no
+            // transaction), and a transaction kept open would keep the
+            // turn from every other task.
+            case engine.exec(tx.shared.engine, tx.shared.handle, "ROLLBACK", [])
+                Ok(_) ->
+                    (ended, Ok(Unit))
+
+                Err(.Reported{message:, ..}) when String.contains?(
+                    message,
+                    "no transaction is active",
+                ) ->
+                    (ended, Ok(Unit))
+
+                Err(f) ->
+                    (ended, Err(failure(tx.shared, f, "", [])))
+            end
+        else
+            name = "sp${tx.depth}"
+
+            case statement(tx.shared, "ROLLBACK TO SAVEPOINT ${name}")
+                Err(e) ->
+                    (state, Err(e))
+
+                Ok(_) ->
+                    case statement(tx.shared, "RELEASE SAVEPOINT ${name}")
+                        Ok(_)  -> (ended, Ok(Unit))
+                        Err(e) -> (state, Err(e))
+                    end
+            end
+        end
+    end)
+end
+
+/// Rolls `tx` back when `transaction` leaves it, by a return, an `Err` or a
+/// trap. After a commit the rollback does nothing, and a `defer` cannot
+/// return anything, so its result is dropped.
+fn abandon(tx: SqliteConn)
+    _ = rollback(tx)
 end
 
 /// The SQL of a statement's parts, with `?1`, `?2`, ... between them.
@@ -473,7 +467,7 @@ end
 
 /// A transaction begun on the connection: it waits for the connection's
 /// turn and holds it until it ends.
-fn begin_with_turn(conn: SqliteConn) -> Result<Conn, sql.Error>
+fn begin_with_turn(conn: SqliteConn) -> Result<SqliteConn, sql.Error>
     _ = Receiver.receive(conn.shared.turn.receiver)
     defer on error give_unless_open(conn.shared)
     opened(conn)
@@ -487,7 +481,7 @@ end
 
 /// A transaction on the connection (depth 0), or a savepoint inside the
 /// transaction or savepoint at `conn`'s depth.
-fn opened(conn: SqliteConn) -> Result<Conn, sql.Error>
+fn opened(conn: SqliteConn) -> Result<SqliteConn, sql.Error>
     update(conn.shared, fn state ->
         if Err(e) = usable(conn, state) then return (state, Err(e))
 
@@ -537,7 +531,7 @@ fn runnable(conn: SqliteConn, state: State) -> Result<Unit, sql.Error>
     if List.length(state.stack) > conn.depth then
         return Err(
             misuse(
-                "a savepoint is open inside this transaction; run the statement on the Conn its begin answered"
+                "a savepoint is open inside this transaction; run the statement on the Conn the savepoint's body was handed"
             )
         )
     end

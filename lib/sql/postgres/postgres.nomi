@@ -36,7 +36,7 @@ end
 
 /// A pool of connections to a Postgres database, or a transaction or
 /// savepoint on it: what `pool` and `connect` return, and what
-/// `Conn.begin_transaction` returns on one.
+/// `Conn.transaction` hands its body.
 pub opaque struct PgConn
     db:    Db
     level: Option<Level>
@@ -57,7 +57,7 @@ end
 /// server is `Err(.Connection)`. A transaction has the whole connection
 /// to itself until it ends, so a statement another task sends through the
 /// connection meanwhile waits for it; inside the transaction, use the
-/// `Conn` its `begin` returned. What a temporary table needs, since it
+/// `Conn` its body was handed. What a temporary table needs, since it
 /// lives on one connection.
 pub fn connect(url: String) -> Result<Conn, sql.Error>
     parsed = config.parse(url) |> try Result.map_err(fn message -> sql.Error.Connection{message:})
@@ -311,28 +311,17 @@ impl Conn for PgConn
         end)
     end
 
-    fn begin_transaction(conn: PgConn) -> Result<Conn, sql.Error>
-        level =
+    fn transaction<T>(conn: PgConn, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+        at =
             case conn.level
-                None     -> try pooled.start(conn.db)
-                Some(at) -> try pooled.savepoint(conn.db, at)
+                None        -> try pooled.start(conn.db)
+                Some(outer) -> try pooled.savepoint(conn.db, outer)
             end
 
-        Ok(PgConn{db: conn.db, level: Some(level)})
-    end
-
-    fn commit(tx: PgConn) -> Result<Unit, sql.Error>
-        case tx.level
-            Some(at) -> pooled.commit(tx.db, at)
-            None     -> not_a_transaction(tx, "commit")
-        end
-    end
-
-    fn rollback(tx: PgConn) -> Result<Unit, sql.Error>
-        case tx.level
-            Some(at) -> pooled.rollback(tx.db, at)
-            None     -> not_a_transaction(tx, "rollback")
-        end
+        defer abandon(conn.db, at)
+        value = try body(PgConn{db: conn.db, level: Some(at)})
+        try pooled.commit(conn.db, at)
+        Ok(value)
     end
 
     fn ping(conn: PgConn) -> Result<Unit, sql.Error>
@@ -349,15 +338,11 @@ impl Conn for PgConn
     end
 end
 
-fn not_a_transaction(conn: PgConn, what: String) -> Result<Unit, sql.Error>
-    if pooled.closed?(conn.db) then return Err(sql.Error.Closed)
-
-    Err(
-        sql.Error.Database{
-            code:    "25P01",
-            message: "${what} on a connection that is not a transaction",
-        }
-    )
+// Rolls the level `at` back when `transaction` leaves it, by a return, an
+// `Err` or a trap. After a commit the rollback does nothing, and a `defer`
+// cannot return anything, so its result is dropped.
+fn abandon(db: Db, at: Level)
+    _ = pooled.rollback(db, at)
 end
 
 // The statement's SQL with `$1`, `$2`, ... between its parts.

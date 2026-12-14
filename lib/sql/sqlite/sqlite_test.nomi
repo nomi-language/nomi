@@ -21,7 +21,7 @@ test "the driver passes std/sql/testing's conformance suite"
 end
 
 test "the conformance suite runs every rule"
-    assert Iter.count(testing.rules()) == 29
+    assert Iter.count(testing.rules()) == 23
 end
 
 test "a connection says it is SQLite"
@@ -443,7 +443,7 @@ fn beside_a_transaction(
     (held, wrote, read) =
         concurrent
             holder = Task.spawn(fn ->
-                sql.transaction(db, fn tx ->
+                Conn.transaction(db, fn tx ->
                     _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
                     _ = Sender.send(opened.sender, Unit)
                     _ = Receiver.receive(finish.receiver)
@@ -558,12 +558,12 @@ test "two connections to one file take turns at its lock"
     defer sql.close_quietly(second)
     _ = try Conn.exec(second, Sql"PRAGMA busy_timeout = 50")
 
-    tx = try Conn.begin_transaction(first)
-    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-    blocked = Conn.exec(second, Sql"INSERT INTO t VALUES (2)")
-    try Conn.commit(tx)
+    committed = Conn.transaction(first, fn tx ->
+        _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+        Ok(Conn.exec(second, Sql"INSERT INTO t VALUES (2)"))
+    end)
 
-    assert blocked is Err(sql.Error.Database{code: "SQLITE_BUSY", ..})
+    assert committed is Ok(Err(sql.Error.Database{code: "SQLITE_BUSY", ..}))
     assert Conn.exec(second, Sql"INSERT INTO t VALUES (2)") == Ok(1)
     assert try ns(first, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
 end
@@ -608,13 +608,14 @@ test "the system's sqlite3 shares a database with the driver"
     assert system(dir, "INSERT INTO t VALUES (2)") == (True, "")
     assert try ns(db, Sql"SELECT n FROM t ORDER BY n") == [1, 2]
 
-    tx = try Conn.begin_transaction(db)
-    _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (3)")
-    (wrote, _) = system(dir, "INSERT INTO t VALUES (4)")
-    try Conn.rollback(tx)
+    answer = Conn.transaction(db, fn tx ->
+        _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (3)")
+        (wrote, _) = system(dir, "INSERT INTO t VALUES (4)")
+        Ok(wrote)
+    end)
 
-    refute wrote
-    assert system(dir, "SELECT count(*) FROM t") == (True, "2")
+    assert answer == Ok(False)
+    assert system(dir, "SELECT count(*) FROM t") == (True, "3")
 end
 
 // `localtime` and `utc` read the zone the machine is set to, as

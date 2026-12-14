@@ -7290,8 +7290,8 @@ names no value of a Release type outside a lambda. Opening can fail
 (`fs.open`, `fs.create`, `process.spawn`, `http.stream`, a database
 driver's `open`) or not (`postgres.pool`, a program's `fn lock() -> Lock`).
 A call given a Release value returns a view of it that its own release
-covers: a transaction's `Conn` from `Conn.begin_transaction(conn)`, a child's
-`Child.stdout(child)`. Two calls that return a Release value directly are
+covers: a child's `Child.stdout(child)`, or a `Conn` a function answers for
+the `Conn` it was given. Two calls that return a Release value directly are
 no acquisition:
 
 - a constructor of a variant or distinct type (`Handle(raw)`), which builds

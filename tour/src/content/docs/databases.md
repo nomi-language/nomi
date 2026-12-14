@@ -198,7 +198,7 @@ user sent.
 
 A **transaction** groups statements so that either all of them take effect
 or none does. Moving money between two accounts is two updates, and if the
-second fails, the first must not stand. `sql.transaction` runs a function
+second fails, the first must not stand. `Conn.transaction` runs a function
 inside one. This program moves 30 from Ada to Bob twice. `transfer`
 credits Bob before it debits Ada, so that a failed debit has a change to
 undo:
@@ -241,7 +241,7 @@ fn transfer(db: Conn, from: String, to: String, amount: Int) -> Result<Unit, Err
     credit = Sql"UPDATE accounts SET balance = balance + ${amount} WHERE name = ${to}"
     debit = Sql"UPDATE accounts SET balance = balance - ${amount} WHERE name = ${from}"
 
-    sql.transaction(db, fn tx ->
+    Conn.transaction(db, fn tx ->
         _ = try Conn.exec(tx, credit)
         _ = try Conn.exec(tx, debit)
         Ok(Unit)
@@ -270,7 +270,7 @@ ada: 20
 bob: 30
 -->
 
-`sql.transaction` starts a transaction and runs the function with it as
+`Conn.transaction` starts a transaction and runs the function with it as
 `tx`. When the function returns `Ok`, the changes take effect. When it
 returns `Err`, or traps, every change made through `tx` is undone.
 
@@ -284,8 +284,8 @@ end at Ada 20 and Bob 30. A rule the schema leaves unnamed gets the name
 Postgres would give it, as `accounts_balance_check` here.
 
 A transaction is a `Conn` too, so anything that takes a connection runs
-inside one. `sql.transaction` on a transaction starts a savepoint inside it,
-so a failure there undoes only the inner part.
+inside one. `Conn.transaction` on a transaction starts a savepoint inside
+it, so a failure there undoes only the inner part.
 
 One `Conn` can serve a whole program: a server keeps it in an app field and
 every request uses it. While one task has a transaction open, a statement

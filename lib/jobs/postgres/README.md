@@ -57,7 +57,7 @@ fn main()
 end
 
 fn publish(post_id: Int) -> Result<Unit, sql.Error>
-    sql.transaction(App.db, fn tx ->
+    Conn.transaction(App.db, fn tx ->
         _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
         _ = jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id:})?
         Ok(Unit)
