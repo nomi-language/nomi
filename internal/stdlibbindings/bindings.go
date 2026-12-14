@@ -986,6 +986,9 @@ func RtFuncs() []Binding {
 		{Name: "wasm/host.memory_write", Fn: stdwasm.MemoryWrite, World: Inside, Held: true},
 		{Name: "wasm/host.memory_size", Fn: stdwasm.MemorySize, World: Inside, Held: true},
 		{Name: "iter.as_count", Fn: rt.IntAsCount, Pure: true},
+		// A generic host function's type parameter crosses as the machine's
+		// own value; std/testing's test holds the crossing end to end.
+		{Name: "testing.last_or", Fn: rt.ListLastOr, Pure: true},
 		// Byte-level primitives for binary formats and wire protocols:
 		// std/bytes's reads at an index, searches, UTF-8 repair and
 		// Builder, and std/int's and std/float's machine-word operations.

@@ -486,7 +486,7 @@ func (s *stdInstances) build(inst *stdInst) string {
 // stdGenericTemplateUsable reports whether a candidate is a generic template
 // with a body this table may instantiate.
 func stdGenericTemplateUsable(f *stdFunc) bool {
-	return f != nil && f.why == "stdlib generic function" && f.decl != nil && f.decl.Body != nil &&
+	return f != nil && f.why == stdGenericWhy && f.decl != nil && f.decl.Body != nil &&
 		len(f.decl.Decorators) == 0
 }
 

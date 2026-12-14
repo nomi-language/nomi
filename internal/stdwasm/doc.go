@@ -12,7 +12,7 @@
 // exports, arguments and results, which it reads from the module's bytes
 // itself (binary.go), the value encoding, the failures, the traps and their
 // kinds, the dead, dropped and expired states, the per-instance lock, the
-// stopping answers and run's convention.
+// stopping answers, the state an operation threads and run's convention.
 //
 // Every build but js runs wazero (github.com/tetratelabs/wazero, pure Go;
 // engine_wazero.go). A js build, the browser's and the tour's, runs the
@@ -103,6 +103,29 @@
 // serve answers them without running Nomi code, so a module that polls an
 // import to learn whether to stop, as SQLite's progress handler does, ends
 // its call early and stays usable.
+//
+// # State
+//
+// An operation's imports thread a state, std::wasm's `S`, which crosses as
+// the machine's own value (rt.Value) and which Go never reads. Call and
+// RunOn take it with the operation, and instance.state holds it for that
+// operation's length only (instance.threaded), beside instance.fr: serve
+// hands it to each import's function and takes the state the function
+// returns when it returns Ok, even if its results then trap the call. An
+// Err, a Nomi trap or a stopping answer leaves it. The operation ends by
+// handing its result and the state to the program's finish function, also
+// when the call failed; on an instance that was dead or dropped, no import
+// runs and the state is the one it was given. finish builds the program's pair,
+// since a record that holds an `S` has a layout per instance, which no
+// adapter can build (internal/hostgen package doc, "Type parameters"); it
+// runs on a frame that does not stop when the task is stopping, as an
+// import does, so the state reaches the program. An instance holds no state
+// between operations. An `_initialize` threads the one state Instantiate is
+// given and drops it after; `instantiate_with` gives none, so an import its
+// `_initialize` calls fails it. Both engines call serve, so the state is
+// threaded the same way on each. An import cannot call its own instance (the
+// call would wait on instance.mu for itself), so no two operations' states
+// are ever in flight on one instance.
 //
 // # The boundary
 //

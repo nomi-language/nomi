@@ -338,6 +338,19 @@ func IntSqrt(n Int) Int {
 	return IntOf(intOwned(new(big.Int).Sqrt(n.Big())))
 }
 
+// ListLastOr is std/testing's `last_or`: the last item of items, or
+// fallback when it is empty. Its type parameter crosses as the machine's
+// own value, untouched, which is how every generic host function's does.
+func ListLastOr(items *List[Value], fallback Value) Value {
+	if items == nil {
+		return fallback
+	}
+	for items.Tail != nil {
+		items = items.Tail
+	}
+	return items.Head
+}
+
 // IntAsCount is std/iter's `as_count`: a count `Iter.count` or
 // `Iter.count_by` made, which is never negative, passed through as the
 // NonNegativeInt the Nomi side declares it to be without checking the rule.
