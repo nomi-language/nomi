@@ -32,18 +32,17 @@ type taskFn struct {
 // Keyed by NAME rather than positional, so a row may be added anywhere; the
 // append-only rule the spec tables carry does not apply here.
 //
-// `spawn`, `spawn_all` and std's internal `run_while_open` take a CALLBACK
-// and therefore set `callback`: the spawns lower on the owner arm
-// (ownerSpawn, ownerSpawnAll), and run_while_open on its own
-// (taskRunWhileOpen). taskCall lowers the rest.
+// `spawn` and `spawn_all` take a CALLBACK and therefore set `callback`:
+// they lower on the owner arm (ownerSpawn, ownerSpawnAll). taskCall lowers
+// the rest, and std/actors/host's `Slot.run`, which also takes one, on its
+// own (slotRun).
 var taskFuncs = map[string]taskFn{
-	"spawn":          {args: 2, callback: true},
-	"spawn_all":      {args: 4, callback: true},
-	"run_while_open": {args: 2, callback: true},
-	"await":          {args: 1},
-	"outcome":        {args: 1},
-	"cancel":         {args: 1},
-	"await_all":      {args: 1},
+	"spawn":     {args: 2, callback: true},
+	"spawn_all": {args: 4, callback: true},
+	"await":     {args: 1},
+	"outcome":   {args: 1},
+	"cancel":    {args: 1},
+	"await_all": {args: 1},
 }
 
 // taskSpec is the `Task` row of the generic-std-host table, resolved by

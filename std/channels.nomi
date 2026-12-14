@@ -207,6 +207,13 @@ pub host type Sender<T>
     /// The `Closer` of the sender's channel: what `Owner.serve` takes, to
     /// close an inbox without naming its element type.
     pub host fn closer<T>(sender: Sender<T>) -> Closer
+
+    // Queues `value` at once and never waits: past the channel's capacity
+    // when it is full, and on a closed channel too, where a reader still
+    // draining it receives it. std's own: std::actors hands an answer
+    // nobody read back to its actor with it, from the actor's own task
+    // too, where a send to its own full inbox would wait for good.
+    host fn hand_back<T>(sender: Sender<T>, value: T) -> Unit
 end
 
 /// A channel's closing end with its element type left out, made from the

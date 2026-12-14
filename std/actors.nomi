@@ -125,6 +125,7 @@
 //# was, and `cast` is a cast, so a change that traps ends the agent.
 
 import
+    actors::host.Slot
     channels.{Channel, Receiver, Sender}
     display.Display
     equatable.Equatable
@@ -133,7 +134,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{Owner, Task}
+    tasks.Owner
     unit.Unit
 end
 
@@ -192,31 +193,70 @@ pub opaque struct Actor<M>
     /// handler running it is stopped as a canceled task is. The actor keeps
     /// the state it had before the message, as it does when the handler
     /// traps, and goes on to the next.
-    pub fn call<R>(actor: Actor<M>, message: (Reply<R>) -> M) -> Result<R, CallError>
-        // Room for the handler's answer and the actor's word that none will
-        // come, so neither waits.
-        answer = Channel.buffered<Result<R, CallError>>(2)
-        // Closed when this caller stops waiting. A deferred close does not
-        // wait, so it runs to its end however the caller is stopped.
-        withdrawn = Channel.unbuffered<Unit>()
-        defer on error Sender.close(withdrawn.sender)
+    ///
+    /// A caller can also stop after the handler answered and before it read
+    /// the answer. `unclaimed` is for an answer that records something as
+    /// handed out, such as a pool's lent connection. Once the handler has
+    /// sent `value`, either this call returns `Ok(value)` or the actor
+    /// receives `unclaimed(value)` as a cast, once, unless the actor has
+    /// stopped.
+    ///
+    /// ```nomi
+    /// conn = try Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:})
+    /// ```
+    //! enum Pool
+    //!     Borrow {reply: Reply<Int>}
+    //!     Return Int
+    //!     Lent {reply: Reply<Int>}
+    //! end
+    //!
+    //! fn lend(lent: Int, message: Pool) -> Int
+    //!     case message
+    //!         .Borrow{reply:} ->
+    //!             Reply.send(reply, lent + 1)
+    //!             lent + 1
+    //!
+    //!         .Return(_) ->
+    //!             lent - 1
+    //!
+    //!         .Lent{reply:} ->
+    //!             Reply.send(reply, lent)
+    //!             lent
+    //!     end
+    //! end
+    //!
+    //! lent =
+    //!     concurrent scope
+    //!         pool = Actor.new(scope, 0, lend)
+    //!         conn = must Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:})
+    //!         _ = Actor.cast(pool, .Return(conn))
+    //!         Actor.call(pool, fn reply -> .Lent{reply:})
+    //!     end
+    //!
+    //! assert lent == Ok(0)
+    //
+    pub fn call<R>(
+        actor:     Actor<M>,
+        unclaimed: Option<(R) -> M> = None,
+        message:   (Reply<R>) -> M,
+    ) -> Result<R, CallError>
+        slot = Slot.new()
+        back = Option.map(unclaimed, &handing_back(actor.inbox.sender, &1))
+        // A deferred call does not wait, so it runs to its end however the
+        // caller is stopped.
+        defer on error withdraw(slot, back)
 
-        caller = Caller{
-            withdrawn: withdrawn.receiver,
-            refuse:    fn error -> deliver(answer.sender, Err(error)),
-        }
-
-        letter = Letter{message: message(Reply{sender: answer.sender}), caller: Some(caller)}
+        letter = Letter{message: message(Reply{slot:, back:}), caller: Some(slot)}
 
         case Sender.send(actor.inbox.sender, letter)
             Err(_) ->
                 Err(CallError.Stopped)
 
             Ok(_) ->
-                // Nothing closes the answer channel.
-                case Receiver.receive(answer.receiver)
-                    Some(answered) -> answered
-                    None           -> Err(CallError.Stopped)
+                if Slot.wait?(slot) then
+                    Ok(Slot.value<R>(slot))
+                else
+                    Err(Slot.value<CallError>(slot))
                 end
         end
     end
@@ -228,17 +268,31 @@ pub opaque struct Actor<M>
     end
 end
 
-// A message on an actor's inbox, and for a call, its caller.
+// A message on an actor's inbox, and for a call, the slot its caller
+// waits on.
 struct Letter<M>
     message: M
-    caller:  Option<Caller>
+    caller:  Option<Slot>
 end
 
-// The caller of a call: `withdrawn` closes when it stops waiting, and
-// `refuse` tells it why no answer will come.
-struct Caller
-    withdrawn: Receiver<Unit>
-    refuse:    (CallError) -> Unit
+// The caller leaves without returning its answer: a handler running for
+// the call stops, a call still queued never runs, and an answer that came
+// goes back to the actor.
+fn withdraw<R>(slot: Slot, back: Option<(R) -> Unit>) -> Unit
+    if Slot.withdraw?(slot) then hand_back(back, Slot.value<R>(slot))
+end
+
+// What gives an answer nobody read back to the actor, as a cast that never
+// waits: it may run in the actor's own task, whose inbox may be full.
+fn handing_back<M, R>(inbox: Sender<Letter<M>>, unclaimed: (R) -> M) -> (R) -> Unit
+    fn value -> Sender.hand_back(inbox, Letter{message: unclaimed(value), caller: None})
+end
+
+fn hand_back<R>(back: Option<(R) -> Unit>, value: R) -> Unit
+    case back
+        Some(give) -> give(value)
+        None       -> Unit
+    end
 end
 
 /// The way back to a caller waiting in `Actor.call`: the handler answers
@@ -248,12 +302,16 @@ end
 /// to answer later. A call that nobody answers waits for good, unless its
 /// caller set a limit with `Task.within`.
 pub opaque struct Reply<R>
-    sender: Sender<Result<R, CallError>>
+    slot: Slot
+    back: Option<(R) -> Unit>
 
-    /// Replies to the caller waiting on `reply`. A reply to a caller that
-    /// has stopped waiting is dropped.
+    /// Replies to the caller waiting on `reply`. A reply nobody will read,
+    /// to a caller that has stopped waiting or a second one, goes back to
+    /// the actor as the call's `unclaimed` says, and is dropped when it
+    /// says nothing. A handler its caller stopped keeps no state, so its
+    /// reply is dropped.
     pub fn send(reply: Reply<R>, value: R) -> Unit
-        deliver(reply.sender, Ok(value))
+        if not Slot.answer?(reply.slot, value) then hand_back(reply.back, value)
     end
 end
 
@@ -382,11 +440,6 @@ fn answering<T, R>(reply: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
     end
 end
 
-// Hands `answered` to the caller. The channel has room for it.
-fn deliver<R>(answer: Sender<Result<R, CallError>>, answered: Result<R, CallError>) -> Unit
-    _ = Sender.send(answer, answered)
-end
-
 fn serve<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> Unit
     _final = hold(inbox, state, handle)
 end
@@ -400,8 +453,8 @@ fn hold<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> S
             Some(Letter{message:, caller: None}) ->
                 handle(current, message)
 
-            Some(Letter{message:, caller: Some(caller)}) ->
-                answer(caller, current, &handle(current, message))
+            Some(Letter{message:, caller: Some(slot)}) ->
+                answer(slot, current, &handle(current, message))
 
             None ->
                 break current
@@ -411,21 +464,19 @@ end
 
 // Runs a call's handler for its caller, in the actor's own task, and
 // answers the next state: the handler's, or `state` when the caller
-// withdrew the message (`Task.run_while_open` stops a handler running
-// when the caller's `withdrawn` closes, and runs none when it closed
-// first) or the handler trapped. Taking the trap as a value means it fails
-// no block.
-fn answer<S>(caller: Caller, state: S, work: () -> S) -> S
-    Caller{withdrawn:, refuse:} = caller
+// withdrew the message (`Slot.run` stops a handler running when its
+// caller withdraws, and runs none when it withdrew first) or the handler
+// trapped. Taking the trap as a value means it fails no block.
+fn answer<S>(slot: Slot, state: S, work: () -> S) -> S
     // The actor stopping while the handler runs ends the call.
-    defer on error refuse(CallError.Stopped)
+    defer on error Slot.refuse(slot, CallError.Stopped)
 
-    case Task.run_while_open(withdrawn, work)
+    case Slot.run(slot, work)
         .Completed(next) ->
             next
 
         .Failed(.Panicked(message) or .Errored(message)) ->
-            refuse(CallError.Crashed(message))
+            Slot.refuse(slot, CallError.Crashed(message))
             state
 
         .Canceled ->
@@ -441,8 +492,8 @@ fn shut<M>(inbox: Channel<Letter<M>>) -> Unit
     Receiver.iter(inbox.receiver)
     |> Iter.each(fn letter ->
         case letter.caller
-            Some(Caller{withdrawn: _, refuse:}) -> refuse(CallError.Stopped)
-            None                                -> Unit
+            Some(slot) -> Slot.refuse(slot, CallError.Stopped)
+            None       -> Unit
         end
     end)
 end

@@ -130,24 +130,24 @@ func (m *Machine) runTaskBody(f *functionValue, fr *rt.Frame, args ...any) any {
 	return v
 }
 
-// taskRunWhileOpenHost is std's internal `Task.run_while_open(closed,
-// body)`: the body runs on this goroutine, on the frame rt gives it, until
-// the receiver's channel closes (rt.TaskRunWhileOpen).
-func taskRunWhileOpenHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+// slotRunHost is std/actors/host's `Slot.run(slot, body)`: the body runs
+// on this goroutine, on the frame rt gives it, until the slot's caller
+// withdraws (rt.ReplySlotRun).
+func slotRunHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if len(args) != 2 {
-		return nil, fmt.Errorf("vm: Task.run_while_open: expected two operands, got %d", len(args))
+		return nil, fmt.Errorf("vm: Slot.run: expected two operands, got %d", len(args))
 	}
-	closed, ok := args[0].(*receiverValue)
+	slot, ok := args[0].(rt.ReplySlot)
 	if !ok {
-		return nil, fmt.Errorf("vm: Task.run_while_open: the first operand is %T, not a Receiver", args[0])
+		return nil, fmt.Errorf("vm: Slot.run: the first operand is %T, not a Slot", args[0])
 	}
-	f, err := nullary("Task.run_while_open", args[1:])
+	f, err := nullary("Slot.run", args[1:])
 	if err != nil {
 		return nil, err
 	}
 	var out any
 	err = rtFault(func() {
-		out = outcomeValue(rt.TaskRunWhileOpen(m.hostFrame, siteOf(nil, pos), closed.r, func(fr *rt.Frame) any {
+		out = outcomeValue(rt.ReplySlotRun(m.hostFrame, slot, func(fr *rt.Frame) any {
 			return m.runTaskBody(f, fr)
 		}))
 	})

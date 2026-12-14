@@ -50,6 +50,8 @@ const (
 	waitSlot
 	// waitOnce is a `once` another task is forcing.
 	waitOnce
+	// waitReply is a call to an actor waiting for its answer (replyslot.go).
+	waitReply
 	// waitFlush is `Supervisor.flush`, which always could wake: see
 	// couldWake.
 	waitFlush
@@ -74,6 +76,8 @@ func (k waitKind) text() string {
 		return "waits for a max_running slot"
 	case waitOnce:
 		return "waits for a once value another task is computing"
+	case waitReply:
+		return "waits for an actor to answer a call"
 	case waitFlush:
 		return "waits for a supervisor's work to finish"
 	}

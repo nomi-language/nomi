@@ -361,15 +361,6 @@ pub host type Task<T>
     ///
     /// Canceling a task twice, or one that has finished, does nothing.
     pub host fn cancel<T>(task: Task<T>) -> Unit
-
-    // Runs `body` in the caller's own task, in a `concurrent` block of its
-    // own, until `closed` closes, and returns how it ended, as `outcome`
-    // does: `Completed` with its value, `Failed` with its trap, or
-    // `Canceled` when `closed` closed first, which stops `body` as a
-    // canceled task is stopped, or before it started, which runs nothing.
-    // A cancellation of the caller's task is not an answer: it stops the
-    // caller. std::actors runs a call's handler with it.
-    host fn run_while_open<T>(closed: Receiver<Unit>, body: () -> T) -> Outcome<T>
 end
 
 /// The value a `concurrent` block binds on its opening line: `concurrent

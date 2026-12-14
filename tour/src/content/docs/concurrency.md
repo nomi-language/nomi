@@ -756,7 +756,11 @@ can't get each other's replies. To give up after a while, wrap the call in
 A call belongs to its caller. If the caller stops waiting, because it was
 canceled or a `Task.within` around it ran out, its message is withdrawn: a
 message still queued is never handled, and a handler already running it is
-stopped. The actor keeps the state it had before that message.
+stopped. The actor keeps the state it had before that message. A caller can
+also stop after the answer came and before it read it, so a call whose answer
+hands something out, as a pool lends a connection, passes `unclaimed:` to get
+it back as a message: `Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn
+reply -> .Borrow{reply:})`.
 
 A call to an agent or an actor fails with a
 [`CallError`](/reference/actors/#enum-callerror):
@@ -767,8 +771,8 @@ A call to an agent or an actor fails with a
   decides whether it starts again, with the state it was started with.
 - `Stopped`, when the agent or actor has stopped, or its owner has ended.
 
-Each call costs a few channel operations, a task that runs its handler,
-and switches between tasks. If the state is mostly read, ask whether it
+Each call costs a send on the actor's inbox, a slot for its answer, and
+switches between tasks. If the state is mostly read, ask whether it
 needs to live in the program and change at all. A value you can compute
 again, or a row in a database you already query, needs none of this.
 

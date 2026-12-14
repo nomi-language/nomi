@@ -5474,7 +5474,9 @@ end
 
 The body is one postfix-level operand, perhaps after a `try` or `must`
 (`&must half(&1)`), so `&f(&1) + 1` adds 1 to a capture;
-the function of the sum is `&(f(&1) + 1)`. Anything else after `&` is
+the function of the sum is `&(f(&1) + 1)`. A `try` in the body leaves the
+capture, as one in a lambda's body leaves the lambda:
+`&Ok(try half(&1) + 1)` is `fn x -> Ok(try half(x) + 1)`. Anything else after `&` is
 ``a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)` ``:
 `&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max` (the function itself is
 `Int.max`), `&'a'`, `&-1`. `&not f(&1)` is the error that asks for
@@ -8382,9 +8384,9 @@ end
   then fn v -> ...` the lambda's result, and `|> try case ... end` the
   `case`'s value. `try tap` is an error (§8 *The `tap` stage*). At a
   pipeline's head, `try x |> f()` tries `x` alone.
-- **A boundary** is the enclosing `fn`, lambda or test body, or a `concurrent`
-  block (§16). A `try` in a lambda returns from the lambda, so the lambda's
-  result is a `Result` or `Option`. A failing `try` in a test body ends the
+- **A boundary** is the enclosing `fn`, lambda, capture or test body, or a
+  `concurrent` block (§16). A `try` in a lambda or a capture returns from it,
+  so its result is a `Result` or `Option`. A failing `try` in a test body ends the
   test with a report of the `try` and its value (§17).
 - **Some places have no boundary.** A `try` written directly in a `once`
   initializer, a parameter or field default, or a `subtests` row or row name is
@@ -8485,7 +8487,7 @@ end
 ```
 
 **Inferred boundaries.** At a boundary with no declared result (a `concurrent`
-block, an unannotated lambda) the error type is inferred from the `try` sites in
+block, an unannotated lambda or capture) the error type is inferred from the `try` sites in
 it. A body whose last expression is `Ok(...)` fixes only the success type.
 
 ```nomi
@@ -11164,6 +11166,8 @@ A task that fails is a different matter: its body trapped, so there is no value 
 When a block's body returns, the block first waits for each task `Owner.spawn` started on its scope to finish, so such a task that never ends holds the block open until its starter cancels it. Then it cancels each of its other tasks still running and waits for it to stop. A failure no code reads is not lost: when a task of the block failed that no `Task.await`, `Task.await_all` or `Task.outcome` read, the block fails with the first such failure, after it has canceled and waited for its other tasks, as if it had awaited that task there. A task that was canceled, or whose body returned an `Err`, fails nothing.
 
 A task can ask its block to let it finish. `Owner.serve` starts such a task, which reads its inbox until the inbox closes, and `Actor.new` and `Agent.new` (`std::actors`) start theirs with it. When the block's body returns, after the tasks `Owner.spawn` started have finished, the block closes each such inbox and waits for the task to handle what is queued and end, and only then cancels its other tasks. The body returns at its end, and also when a `try` or `return` leaves the block. A block that ends by a trap or a cancellation lets no task finish and raises no task's failure: it cancels every task still running.
+
+An answer to an actor's call is not lost when its caller stops before reading it. For `Actor.call(actor, unclaimed: Some(f), message)`, once the handler has sent `v`, either the call returns `Ok(v)` or the actor receives `f(v)` as a cast, once, unless the actor has stopped.
 
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
