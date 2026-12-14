@@ -272,8 +272,8 @@ entry_points = ["main"]
 sqlite = { dir = "tour_packages/sqlite" }
 ```
 <!-- expect
-dbg line 23: transfer(db, "ada", "bob", 30) = Ok(Unit)
-dbg line 24: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
+dbg line 24: transfer(db, "ada", "bob", 30) = Ok(Unit)
+dbg line 25: transfer(db, "ada", "bob", 30) = Err(Constraint{kind: Check, name: "accounts_balance_check", table: Some("accounts"), column: Some("balance")})
 ada: 20
 bob: 30
 -->
