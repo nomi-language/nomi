@@ -11,42 +11,76 @@ import (
 	"github.com/nomi-language/nomi/internal/vm"
 )
 
-// stdDispatchProgram implements std::testing::dispatch's Wraps, whose
-// function has a type parameter of its own, and hands its implementor to
-// the module's wrap_both, which calls the function on the value held as
-// the interface. It also calls the function on the module's own
-// implementor and on its own at a type the module never names.
+// stdDispatchProgram declares a driver of std::sql's Conn, whose
+// transaction has a type parameter of its own, and hands it to
+// std::sql::testing's conformance suite, which calls the function on the
+// value held as the interface at the types its rules name. It also calls
+// the function on the module's own Fake and on its own driver at a type
+// the module never names.
 const stdDispatchProgram = `import
     std::io
-    std::testing::dispatch.{self, Wraps}
+    std::sql.{self, Conn, Dialect, Row, Sql, Statement}
+    std::sql::testing.{self, Fake}
 end
 
-struct Twice
-    n: Int
+struct Wrapped
+    inner: Conn
 end
 
-impl Wraps for Twice
-    fn wrap<T>(_twice: Twice, value: T) -> List<T>
-        [value, value]
+impl Conn for Wrapped
+    fn query(conn: Wrapped, statement: Statement) -> Result<List<Row>, sql.Error>
+        Conn.query(conn.inner, statement)
+    end
+
+    fn each_row(conn: Wrapped, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
+        Conn.each_row(conn.inner, statement, f)
+    end
+
+    fn exec(conn: Wrapped, statement: Statement) -> Result<Int, sql.Error>
+        Conn.exec(conn.inner, statement)
+    end
+
+    fn transaction<T>(conn: Wrapped, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+        Conn.transaction(conn.inner, fn tx -> body(Wrapped{inner: tx}))
+    end
+
+    fn ping(conn: Wrapped) -> Result<Unit, sql.Error>
+        Conn.ping(conn.inner)
+    end
+
+    fn dialect(conn: Wrapped) -> Dialect
+        Conn.dialect(conn.inner)
+    end
+
+    fn close(conn: Wrapped) -> Result<Unit, sql.Error>
+        Conn.close(conn.inner)
     end
 end
 
+fn opened() -> Result<Wrapped, sql.Error>
+    Ok(Wrapped{inner: Fake.new(answer: testing.conformance_answer)})
+end
+
 fn main()
-    w: Wraps = Twice{n: 2}
-    io.print(Debug.inspect(dispatch.wrap_both(w)))
-    io.print(Debug.inspect(Wraps.wrap(dispatch.single(), 3)))
-    io.print(Debug.inspect(Wraps.wrap(w, 4.5)))
+    io.print(Debug.inspect(testing.conformance(opened)))
+
+    io.print(
+        Debug.inspect(Conn.transaction(Fake.new(), fn tx -> Conn.exec(tx, Sql"DELETE FROM t")))
+    )
+
+    w: Conn = Wrapped{inner: Fake.new()}
+    io.print(Debug.inspect(Conn.transaction(w, fn _ -> Ok(4.5))))
 end
 `
 
 // A std module lowered once for the process asks for every implementor's
 // instance of a dispatched function in its bodies, which a program that
 // links the module does not lower again. The program takes the asks from
-// the kept lowering and serves them to its own implementors, so wrap_both
-// runs the program's Twice. Lowered with the program (own) it is served as
+// the kept lowering and serves them to its own implementors, so the
+// conformance suite runs the program's Wrapped. Lowered with the program (own) it is served as
 // any ask the program makes.
 func TestDispatchInst_AStdModulesAskReachesTheProgramsImplementor(t *testing.T) {
-	const want = "([1, 1], [\"one\", \"one\"])\n[3]\n[4.5, 4.5]\n"
+	const want = "[]\nOk(0)\nOk(4.5)\n"
 	for _, own := range []bool{false, true} {
 		p, err := AnalyzeSource("dispatch", stdDispatchProgram)
 		if err != nil {
@@ -61,10 +95,10 @@ func TestDispatchInst_AStdModulesAskReachesTheProgramsImplementor(t *testing.T) 
 		}
 		linked := false
 		for _, m := range res.linkedMods {
-			linked = linked || strings.HasSuffix(m.Name(), "testing/dispatch.nomi")
+			linked = linked || strings.HasSuffix(m.Name(), "sql/testing.nomi")
 		}
 		if linked == own {
-			t.Fatalf("own %t: the program links the kept lowering of std/testing/dispatch: %t", own, linked)
+			t.Fatalf("own %t: the program links the kept lowering of std/sql/testing: %t", own, linked)
 		}
 		var out bytes.Buffer
 		mods := res.IRModules()
@@ -77,34 +111,64 @@ func TestDispatchInst_AStdModulesAskReachesTheProgramsImplementor(t *testing.T) 
 	}
 }
 
-// The ask of std::testing::dispatch's wrap_both reaches an implementor in
-// another file of the program however the program is lowered and linked:
-// whole, through objects encoded apart and linked by name, and each file
-// lowered on its own (LowerFile) against the kept objects of the others,
-// with no miss, so the file that declares the implementor serves the kept
-// lowering's ask itself and the entry finds the instance in its object.
+// The asks of std::sql::testing's conformance suite reach an implementor
+// in another file of the program however the program is lowered and
+// linked: whole, through objects encoded apart and linked by name, and
+// each file lowered on its own (LowerFile) against the kept objects of the
+// others, with no miss, so the file that declares the implementor serves
+// the kept lowering's asks itself and the entry finds the instances in its
+// object.
 func TestDispatchInst_AStdModulesAskReachesAnImplementorInAFileLoweredOnItsOwn(t *testing.T) {
 	dir := t.TempDir()
 	files := map[string]string{
 		"main.nomi": `import
     std::io
-    std::testing::dispatch
-    twice.Twice
+    std::sql
+    std::sql::testing.{self, Fake}
+    wrapped.Wrapped
+end
+
+fn opened() -> Result<Wrapped, sql.Error>
+    Ok(Wrapped{inner: Fake.new(answer: testing.conformance_answer)})
 end
 
 fn main()
-    io.print(Debug.inspect(dispatch.wrap_both(Twice{n: 2})))
+    io.print(Debug.inspect(testing.conformance(opened)))
 end
 `,
-		"twice.nomi": `import std::testing::dispatch.Wraps
+		"wrapped.nomi": `import std::sql.{self, Conn, Dialect, Row, Statement}
 
-pub struct Twice
-    n: Int
+pub struct Wrapped
+    inner: Conn
 end
 
-impl Wraps for Twice
-    fn wrap<T>(_twice: Twice, value: T) -> List<T>
-        [value, value]
+impl Conn for Wrapped
+    fn query(conn: Wrapped, statement: Statement) -> Result<List<Row>, sql.Error>
+        Conn.query(conn.inner, statement)
+    end
+
+    fn each_row(conn: Wrapped, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
+        Conn.each_row(conn.inner, statement, f)
+    end
+
+    fn exec(conn: Wrapped, statement: Statement) -> Result<Int, sql.Error>
+        Conn.exec(conn.inner, statement)
+    end
+
+    fn transaction<T>(conn: Wrapped, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+        Conn.transaction(conn.inner, fn tx -> body(Wrapped{inner: tx}))
+    end
+
+    fn ping(conn: Wrapped) -> Result<Unit, sql.Error>
+        Conn.ping(conn.inner)
+    end
+
+    fn dialect(conn: Wrapped) -> Dialect
+        Conn.dialect(conn.inner)
+    end
+
+    fn close(conn: Wrapped) -> Result<Unit, sql.Error>
+        Conn.close(conn.inner)
     end
 end
 `,
@@ -114,7 +178,7 @@ end
 			t.Fatal(err)
 		}
 	}
-	const want = "([1, 1], [\"one\", \"one\"])\n"
+	const want = "[]\n"
 	entry := filepath.Join(dir, "main.nomi")
 	run := func(what string, res *Result) {
 		t.Helper()

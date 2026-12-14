@@ -6,36 +6,69 @@ import (
 	"testing"
 )
 
-// stdDispatchSource implements std::testing::dispatch's Wraps, whose
-// function has a type parameter of its own, and hands its implementor to
-// the module's wrap_both, which calls the function on the value held as
-// the interface. The module is lowered once for the process, kept in the
-// std bundle and linked into the program, so the call is an ask the
-// program takes from the kept lowering and serves to Twice.
+// stdDispatchSource declares a driver of std::sql's Conn, whose
+// transaction has a type parameter of its own, and hands it to
+// std::sql::testing's conformance suite, which calls the function on the
+// value held as the interface. The module is lowered once for the process,
+// kept in the std bundle and linked into the program, so the calls are
+// asks the program takes from the kept lowering and serves to Wrapped.
 const stdDispatchSource = `import
     std::io
-    std::testing::dispatch.{self, Wraps}
+    std::sql.{self, Conn, Dialect, Row, Sql, Statement}
+    std::sql::testing.{self, Fake}
 end
 
-struct Twice
-    n: Int
+struct Wrapped
+    inner: Conn
 end
 
-impl Wraps for Twice
-    fn wrap<T>(_twice: Twice, value: T) -> List<T>
-        [value, value]
+impl Conn for Wrapped
+    fn query(conn: Wrapped, statement: Statement) -> Result<List<Row>, sql.Error>
+        Conn.query(conn.inner, statement)
+    end
+
+    fn each_row(conn: Wrapped, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
+        Conn.each_row(conn.inner, statement, f)
+    end
+
+    fn exec(conn: Wrapped, statement: Statement) -> Result<Int, sql.Error>
+        Conn.exec(conn.inner, statement)
+    end
+
+    fn transaction<T>(conn: Wrapped, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
+        Conn.transaction(conn.inner, fn tx -> body(Wrapped{inner: tx}))
+    end
+
+    fn ping(conn: Wrapped) -> Result<Unit, sql.Error>
+        Conn.ping(conn.inner)
+    end
+
+    fn dialect(conn: Wrapped) -> Dialect
+        Conn.dialect(conn.inner)
+    end
+
+    fn close(conn: Wrapped) -> Result<Unit, sql.Error>
+        Conn.close(conn.inner)
     end
 end
 
+fn opened() -> Result<Wrapped, sql.Error>
+    Ok(Wrapped{inner: Fake.new(answer: testing.conformance_answer)})
+end
+
 fn main()
-    w: Wraps = Twice{n: 2}
-    io.print(Debug.inspect(dispatch.wrap_both(w)))
-    io.print(Debug.inspect(Wraps.wrap(dispatch.single(), 3)))
+    io.print(Debug.inspect(testing.conformance(opened)))
+
+    io.print(
+        Debug.inspect(Conn.transaction(Fake.new(), fn tx -> Conn.exec(tx, Sql"DELETE FROM t")))
+    )
+
+    w: Conn = Wrapped{inner: Fake.new()}
+    io.print(Debug.inspect(Conn.transaction(w, fn _ -> Ok(4.5))))
 end
 
 test "a std call on a value held as the interface runs the program's implementor"
-    w: Wraps = Twice{n: 2}
-    assert dispatch.wrap_both(w) == ([1, 1], ["one", "one"])
+    assert testing.conformance(opened) == []
 end
 `
 
@@ -55,7 +88,7 @@ func TestStdDispatch_AStdAskRunsTheProgramsImplementorEveryWay(t *testing.T) {
 	env = append(env, "NOMI_DEBUG_STD_BUNDLE=1")
 	dir := t.TempDir()
 	entry := filepath.Join(dir, "main.nomi")
-	const want = "([1, 1], [\"one\", \"one\"])\n[3]\n"
+	const want = "[]\nOk(0)\nOk(4.5)\n"
 	check := func(what string, r observedRun, want string) {
 		t.Helper()
 		if r.exit != 0 || r.stdout != want {
@@ -69,10 +102,10 @@ func TestStdDispatch_AStdAskRunsTheProgramsImplementorEveryWay(t *testing.T) {
 	mustWrite(t, entry, stdDispatchSource)
 	check("nomi run, lowering the stdlib", runProcess(t, env, dir, "", nomiBin, "run", entry), want)
 
-	edited := strings.Replace(stdDispatchSource, "Wraps.wrap(dispatch.single(), 3)", "Wraps.wrap(dispatch.single(), 4)", 1)
+	edited := strings.Replace(stdDispatchSource, "Ok(4.5)", "Ok(5.5)", 1)
 	mustWrite(t, entry, edited)
 	check("nomi run after a body-only edit, from the cached bundle", runProcess(t, env, dir, "", nomiBin, "run", entry),
-		strings.Replace(want, "[3]", "[4]", 1))
+		strings.Replace(want, "Ok(4.5)", "Ok(5.5)", 1))
 	mustWrite(t, entry, stdDispatchSource)
 
 	off := append(append([]string(nil), env...), "NOMI_ARTIFACT_CACHE=off")

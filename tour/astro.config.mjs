@@ -134,7 +134,6 @@ const referenceItems = [
 		'tasks',
 		'terminal',
 		'testing',
-		'testing/dispatch',
 		'timer',
 		'tls',
 		'toml',
