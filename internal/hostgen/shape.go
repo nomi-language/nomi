@@ -2,6 +2,7 @@ package hostgen
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -29,6 +30,9 @@ const (
 	SFunc     // Elems params, Ret
 	SMap      // Elems[0] key, Elems[1] value
 	SEnum     // Name, Variants
+	// SParam is a type parameter of the host function's declaration, by
+	// Name: the machine's own value, which crosses untouched as rt.Value.
+	SParam
 )
 
 // Shape is one Nomi type, resolved against its declarations.
@@ -142,8 +146,29 @@ type Resolver struct {
 	Modules map[string]*Module
 	cache   map[string]*Shape
 	// bound holds the type arguments of the generic subtype whose
-	// parent is being resolved, by its type parameters' names.
+	// parent is being resolved, by its type parameters' names, and while a
+	// generic host function's signature is resolved (TypeParams), each of
+	// its type parameters as an SParam.
 	bound map[string]*Shape
+}
+
+// TypeParams binds the type parameters of a host function's declaration,
+// each to an SParam, for the shapes resolved until the function it answers
+// is called.
+func (r *Resolver) TypeParams(tps []ast.TypeParam) (restore func()) {
+	saved := r.bound
+	if len(tps) == 0 {
+		return func() {}
+	}
+	bound := maps.Clone(saved)
+	if bound == nil {
+		bound = map[string]*Shape{}
+	}
+	for _, tp := range tps {
+		bound[tp.Name] = &Shape{Kind: SParam, Name: tp.Name}
+	}
+	r.bound = bound
+	return func() { r.bound = saved }
 }
 
 // NewResolver indexes modules.

@@ -85,6 +85,12 @@
 // returning a Nomi struct must build it with the declared type's
 // descriptor, or every impl lookup on it misses.
 //
+// A generic `host fn` has a row like any other. Its Go function takes and
+// answers each value of a type parameter as rt.Value, untouched, and never
+// builds a tuple, struct, Option, Result or enum that holds one; it hands
+// such a value to a callback instead (internal/hostgen package doc, "Type
+// parameters"). std/testing's `last_or` is the smallest such row.
+//
 // # Effects and World
 //
 // Effect is the word a user reads: a function is pure, or it has effects.

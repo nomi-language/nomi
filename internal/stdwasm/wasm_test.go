@@ -31,7 +31,7 @@ func mustCompile(t *testing.T, name string) rt.WasmModule {
 	return res.Ok
 }
 
-func newInstance(t *testing.T, m rt.WasmModule, limit int64, imports map[string]Import) rt.WasmInstance {
+func newInstance(t *testing.T, m rt.WasmModule, limit int64, imports map[string]stateless) rt.WasmInstance {
 	t.Helper()
 	inst, fail := instantiateWith(m, limit, imports)
 	if fail != nil {
@@ -43,13 +43,24 @@ func newInstance(t *testing.T, m rt.WasmModule, limit int64, imports map[string]
 
 // instantiateWith instantiates m with imports, each `module.name` declared
 // with the module's own types.
-func instantiateWith(m rt.WasmModule, limit int64, imports map[string]Import) (rt.WasmInstance, *rt.List[string]) {
+func instantiateWith(m rt.WasmModule, limit int64, imports map[string]stateless) (rt.WasmInstance, *rt.List[string]) {
 	return instantiateStopping(m, limit, imports, nil)
 }
 
 // instantiateStopping is instantiateWith, each import in stops answering
 // those values (kind, bits each) while the calling task is stopping.
-func instantiateStopping(m rt.WasmModule, limit int64, imports map[string]Import, stops map[string][]int64) (rt.WasmInstance, *rt.List[string]) {
+func instantiateStopping(m rt.WasmModule, limit int64, imports map[string]stateless, stops map[string][]int64) (rt.WasmInstance, *rt.List[string]) {
+	lifted := map[string]Import{}
+	for name, fn := range imports {
+		lifted[name] = lift(fn)
+	}
+	return instantiateThreading(m, limit, lifted, stops, list[rt.Value](rt.Unit{}))
+}
+
+// instantiateThreading is instantiateStopping over imports that thread a
+// state, the module's `_initialize` threading initial's one state, or
+// none for an empty initial.
+func instantiateThreading(m rt.WasmModule, limit int64, imports map[string]Import, stops map[string][]int64, initial *rt.List[rt.Value]) (rt.WasmInstance, *rt.List[string]) {
 	var mods, names []string
 	var params, results, answers []*rt.List[int64]
 	var fns []Import
@@ -69,15 +80,56 @@ func instantiateStopping(m rt.WasmModule, limit int64, imports map[string]Import
 		}
 	}
 	fr := rt.NewFrame(context.Background())
-	res := Instantiate(fr, m, list(mods...), list(names...), list(params...), list(results...), list(answers...), list(fns...), rt.SmallInt(limit))
+	res := Instantiate(fr, m, list(mods...), list(names...), list(params...), list(results...), list(answers...), list(fns...), initial, rt.SmallInt(limit))
 	if res.Tag != rt.TagOk {
 		return rt.WasmInstance{}, res.Err
 	}
 	return res.Ok, nil
 }
 
+// stateless is an import's function that keeps no state, as
+// `Import.plain` makes one; lift threads the state through it unchanged.
+type stateless = func(fr *rt.Frame, mem rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string]
+
+func lift(f stateless) Import {
+	return func(fr *rt.Frame, mem rt.WasmMemory, state rt.Value, args *rt.List[int64]) rt.Result[Answer, string] {
+		res := f(fr, mem, args)
+		if res.Tag != rt.TagOk {
+			return rt.Err[Answer](res.Err)
+		}
+		return rt.Ok[Answer, string](Answer{F0: res.Ok, F1: state})
+	}
+}
+
+// finished is what an operation hands its finish, as a Go pair.
+type finished[T any] struct {
+	result rt.Result[T, *rt.List[string]]
+	state  rt.Value
+}
+
+func collect[T any](_ *rt.Frame, result rt.Result[T, *rt.List[string]], state rt.Value) rt.Value {
+	return finished[T]{result, state}
+}
+
+// callWith is Call, its imports threading state, as a Go pair.
+func callWith(fr *rt.Frame, inst rt.WasmInstance, export string, args *rt.List[int64], state rt.Value) (rt.Result[*rt.List[int64], *rt.List[string]], rt.Value) {
+	got := Call(fr, inst, export, args, state, collect[*rt.List[int64]]).(finished[*rt.List[int64]])
+	return got.result, got.state
+}
+
+// callOn is `Instance.call`: Call with no state.
+func callOn(fr *rt.Frame, inst rt.WasmInstance, export string, args *rt.List[int64]) rt.Result[*rt.List[int64], *rt.List[string]] {
+	res, _ := callWith(fr, inst, export, args, rt.Unit{})
+	return res
+}
+
+// runOn is `Instance.run`: RunOn with no state.
+func runOn(fr *rt.Frame, inst rt.WasmInstance, export string, input rt.Bytes) rt.Result[rt.Bytes, *rt.List[string]] {
+	return RunOn(fr, inst, export, input, rt.Unit{}, collect[rt.Bytes]).(finished[rt.Bytes]).result
+}
+
 func call(inst rt.WasmInstance, export string, args ...int64) ([]int64, []string) {
-	res := Call(rt.NewFrame(context.Background()), inst, export, list(args...))
+	res := callOn(rt.NewFrame(context.Background()), inst, export, list(args...))
 	if res.Tag != rt.TagOk {
 		return nil, slice(res.Err)
 	}
@@ -253,7 +305,7 @@ func TestDrop(t *testing.T) {
 // results go back into the module.
 func TestImports_ReadAndWriteTheCallersMemory(t *testing.T) {
 	var kept rt.WasmMemory
-	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]Import{
+	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]stateless{
 		"env.shout": func(fr *rt.Frame, mem rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 			a := slice(args)
 			got := MemoryRead(mem, rt.SmallInt(a[1]), rt.SmallInt(a[3]))
@@ -289,7 +341,7 @@ func TestImports_AFailureTrapsTheCall(t *testing.T) {
 	m := mustCompile(t, "imports")
 	for _, tc := range []struct {
 		name string
-		fn   Import
+		fn   stateless
 		want []string
 	}{
 		{"an Err", func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
@@ -303,7 +355,7 @@ func TestImports_AFailureTrapsTheCall(t *testing.T) {
 		}, []string{"trapped", "import_failed", "env.twice", "it returned 0 values, and the module takes 1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			inst := newInstance(t, m, DefaultLimit, map[string]Import{"env.shout": tc.fn, "env.twice": tc.fn})
+			inst := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": tc.fn, "env.twice": tc.fn})
 			if _, fail := call(inst, "twice", kindI64, 1); !reflect.DeepEqual(fail, tc.want) {
 				t.Errorf("twice fails %q, want %q", fail, tc.want)
 			}
@@ -318,7 +370,7 @@ func TestImports_APanicUnwindsThroughTheCall(t *testing.T) {
 	panicking := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		panic(nomiTrap{"boom"})
 	}
-	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]Import{"env.shout": panicking, "env.twice": panicking})
+	inst := newInstance(t, mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": panicking, "env.twice": panicking})
 	func() {
 		defer func() {
 			if r := recover(); r != (nomiTrap{"boom"}) {
@@ -359,21 +411,21 @@ func TestImports_AStoppingTaskGetsTheDeclaredAnswer(t *testing.T) {
 		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
 	}
 	m := mustCompile(t, "imports")
-	answering, fail := instantiateStopping(m, DefaultLimit, map[string]Import{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	answering, fail := instantiateStopping(m, DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
 	if fail != nil {
 		t.Fatalf("instantiate: %q", slice(fail))
 	}
 	t.Cleanup(func() { Drop(answering) })
 	stopped := stoppingFrame(t)
-	if got := Call(stopped, answering, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || !reflect.DeepEqual(slice(got.Ok), []int64{kindI64, 7}) || ran != 0 {
+	if got := callOn(stopped, answering, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || !reflect.DeepEqual(slice(got.Ok), []int64{kindI64, 7}) || ran != 0 {
 		t.Errorf("twice(21) while stopping = %+v after %d runs, want the declared 7 and no run", got, ran)
 	}
 	if got, fail := call(answering, "twice", kindI64, 21); fail != nil || got[1] != 42 || ran != 1 {
 		t.Errorf("twice(21) after = %v, %q after %d runs, want 42 from one run", got, fail, ran)
 	}
 
-	running := newInstance(t, m, DefaultLimit, map[string]Import{"env.shout": twice, "env.twice": twice})
-	if got := Call(stopped, running, "twice", list(kindI64, 4)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 8 || ran != 2 {
+	running := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice})
+	if got := callOn(stopped, running, "twice", list(kindI64, 4)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 8 || ran != 2 {
 		t.Errorf("twice(4) while stopping, with no answer declared = %+v after %d runs, want 8 from a run", got, ran)
 	}
 	if last := frames[len(frames)-1]; last.Stopping() {
@@ -386,7 +438,7 @@ func TestInstantiate_ChecksTheStoppingAnswer(t *testing.T) {
 	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		return rt.Ok[*rt.List[int64], string](nil)
 	}
-	_, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]Import{"env.shout": noop, "env.twice": noop}, map[string][]int64{"env.twice": {kindF64, 0}})
+	_, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": noop, "env.twice": noop}, map[string][]int64{"env.twice": {kindF64, 0}})
 	want := []string{"mismatch", "the module's import env.twice returns [I64], and the Nomi function's answer while its task stops is [F64]"}
 	if !reflect.DeepEqual(slice(fail), want) {
 		t.Errorf("an F64 answer for an I64 result: %q, want %q", slice(fail), want)
@@ -401,13 +453,13 @@ func TestInstantiate_ChecksTheImports(t *testing.T) {
 	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
 		return rt.Ok[*rt.List[int64], string](nil)
 	}
-	if _, fail := instantiateWith(m, DefaultLimit, map[string]Import{"env.shout": noop}); !reflect.DeepEqual(slice(fail), []string{"missing_import", "env", "twice"}) {
+	if _, fail := instantiateWith(m, DefaultLimit, map[string]stateless{"env.shout": noop}); !reflect.DeepEqual(slice(fail), []string{"missing_import", "env", "twice"}) {
 		t.Errorf("without env.twice: %q", slice(fail))
 	}
 	fr := rt.NewFrame(context.Background())
 	res := Instantiate(fr, m, list("env", "env"), list("shout", "twice"),
 		list(list(kindI32, kindI32), list(kindI32)), list(list[int64](), list(kindI64)),
-		list(list[int64](), list[int64]()), list[Import](noop, noop), rt.SmallInt(DefaultLimit))
+		list(list[int64](), list[int64]()), list(lift(noop), lift(noop)), list[rt.Value](rt.Unit{}), rt.SmallInt(DefaultLimit))
 	want := []string{"mismatch", "the module's import env.twice takes [I64], and the Nomi function declares [I32]"}
 	if res.Tag == rt.TagOk || !reflect.DeepEqual(slice(res.Err), want) {
 		t.Errorf("env.twice declared over an I32: %+v, want %q", res, want)
@@ -420,15 +472,15 @@ func TestRunOn(t *testing.T) {
 	inst := newInstance(t, mustCompile(t, "upper"), DefaultLimit, nil)
 	fr := rt.NewFrame(context.Background())
 	for _, in := range []string{"one", "two, three"} {
-		if got := RunOn(fr, inst, "upper", rt.Bytes(in)); got.Tag != rt.TagOk || string(got.Ok) != strings.ToUpper(in) {
+		if got := runOn(fr, inst, "upper", rt.Bytes(in)); got.Tag != rt.TagOk || string(got.Ok) != strings.ToUpper(in) {
 			t.Errorf("run upper over %q = %+v", in, got)
 		}
 	}
-	if got := RunOn(fr, inst, "lower", "x"); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), []string{"no_export", "lower"}) {
+	if got := runOn(fr, inst, "lower", "x"); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), []string{"no_export", "lower"}) {
 		t.Errorf("run lower = %+v", got)
 	}
 	Drop(inst)
-	if got := RunOn(fr, inst, "upper", "x"); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), []string{"dropped"}) {
+	if got := runOn(fr, inst, "upper", "x"); got.Tag == rt.TagOk || !reflect.DeepEqual(slice(got.Err), []string{"dropped"}) {
 		t.Errorf("run on a dropped instance = %+v", got)
 	}
 }

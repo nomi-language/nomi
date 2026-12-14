@@ -90,6 +90,13 @@ type hostFn struct {
 	// *rt.Frame is NOT among them — see takesFrame.
 	params []kind
 	result kind
+	// generic is set when the Go signature holds rt.Value, the machine's own
+	// value, which is how a generic `host fn`'s type parameter crosses
+	// (internal/hostgen package doc, "Type parameters"). Its params and
+	// result are then unset: a call's kinds are the signature the checker
+	// instantiated it at (stdGenericHostSig), and internal/hostgen checked
+	// the Go signature against the declaration.
+	generic bool
 	// takesFrame is set when the rt function's first Go parameter is the frame.
 	// A host fn needs one exactly when its behavior depends on the activation
 	// rather than only on its arguments — `timer.sleep` waits on the frame's
@@ -203,6 +210,10 @@ func hostFnFor(fn any) (hostFn, string) {
 		k := kindOfGoType(ft.In(i))
 		// kindInvalid: no-position — reads a Go reflect type for the extern registry; no Nomi position.
 		if k == kindInvalid {
+			if holdsMachineValue(ft.In(i), nil) {
+				h.generic = true
+				continue
+			}
 			return hostFn{}, fmt.Sprintf("parameter %d is %s, which is outside the representable set", i+1, ft.In(i))
 		}
 		h.params = append(h.params, k)
@@ -214,8 +225,16 @@ func hostFnFor(fn any) (hostFn, string) {
 		outs[i] = kindOfGoType(ft.Out(i))
 		// kindInvalid: no-position — reads a Go reflect type for the extern registry; no Nomi position.
 		if outs[i] == kindInvalid {
+			if holdsMachineValue(ft.Out(i), nil) {
+				h.generic = true
+				continue
+			}
 			return hostFn{}, fmt.Sprintf("result is %s, which is outside the representable set", ft.Out(i))
 		}
+	}
+	if h.generic {
+		h.params = nil
+		return h, ""
 	}
 	h.result = outs[0]
 	if len(outs) > 1 {
@@ -226,6 +245,49 @@ func hostFnFor(fn any) (hostFn, string) {
 		h.result = k
 	}
 	return h, ""
+}
+
+// holdsMachineValue reports whether Go type t is or holds rt.Value, the
+// empty interface a type parameter's value crosses as: in a pointer, a
+// slice, a tuple's anonymous struct, a function or an rt generic
+// (rt.List, rt.Option, rt.Result). A named type's own fields are its
+// implementation and are not read. seen stops at a recursive type
+// (rt.List's tail).
+func holdsMachineValue(t reflect.Type, seen map[reflect.Type]bool) bool {
+	if seen[t] {
+		return false
+	}
+	if seen == nil {
+		seen = map[reflect.Type]bool{}
+	}
+	seen[t] = true
+	switch t.Kind() {
+	case reflect.Interface:
+		return t.NumMethod() == 0
+	case reflect.Pointer, reflect.Slice:
+		return holdsMachineValue(t.Elem(), seen)
+	case reflect.Struct:
+		if t.Name() != "" && (t.PkgPath() != rtModulePath || !strings.Contains(t.Name(), "[")) {
+			return false
+		}
+		for i := range t.NumField() {
+			if holdsMachineValue(t.Field(i).Type, seen) {
+				return true
+			}
+		}
+	case reflect.Func:
+		for i := range t.NumIn() {
+			if holdsMachineValue(t.In(i), seen) {
+				return true
+			}
+		}
+		for i := range t.NumOut() {
+			if holdsMachineValue(t.Out(i), seen) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // hostPackages are the Go packages a stdlib `host fn` implementation may live
@@ -717,7 +779,9 @@ type stdFunc struct {
 
 	// rtCall is set for a `host fn` the host tables bind: the name
 	// hostCallName read, or `compilerhosts.<name>` for a std/compiler key.
-	// The builder tests only whether it is set.
+	// The builder tests only whether it is set. A generic one keeps why
+	// (stdGenericWhy) beside it, since only a call, at its instantiated
+	// signature, crosses to it (stdGenericHostSig).
 	rtCall string
 	// rtHostPkg is the Go import path that function lives in, which chooses
 	// the crossing a call makes (irExternHost, irCompilerHost). Empty until
@@ -732,7 +796,8 @@ type stdFunc struct {
 	body bool
 	pkg  string
 	// why names the refusal when this function is not lowerable, and detail
-	// qualifies it. Exactly one of rtCall, body and why is set.
+	// qualifies it. Exactly one of rtCall, body and why is set, but for a
+	// generic `host fn` a row binds, which has rtCall and why.
 	why string
 
 	decl *ast.FuncDef
@@ -2205,7 +2270,19 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 		// reachable instances, and reporting them as "outside the scalar
 		// subset" would say a representation is missing when the representation
 		// is not the problem.
-		f.why = "stdlib generic function"
+		f.why = stdGenericWhy
+		if fd != nil {
+			break
+		}
+		// A generic `host fn` whose row crosses its type parameters as the
+		// machine's own values: a call crosses at the signature the checker
+		// instantiated it at (stdGenericHostSig), and nothing else reaches
+		// it, so it keeps why too.
+		if h, mapped := stdlibHostFunc(f.key); mapped && h.generic {
+			f.rtCall, f.rtHostPkg, f.rtFrame = h.call, h.pkg, h.takesFrame
+		} else if b, ok := externBindingFor(f.key); ok && holdsMachineValue(reflect.TypeOf(b.Fn), nil) {
+			f.rtCall, f.rtHostPkg = hostCallName(reflect.ValueOf(b.Fn))
+		}
 	case blocked:
 		f.why = stdOutsideSubsetWhy
 	case fd == nil && defaulted:
@@ -2281,6 +2358,11 @@ func stdCandidateFor(module, recv string, iface analysis.StdType, ifaceKey, name
 	// under the same rules as any other `host fn`.
 	return c
 }
+
+// stdGenericWhy is a generic std function's why: a template a program
+// instantiates (stdGenericTemplateUsable), or a generic `host fn` a call
+// crosses to (stdGenericHostSig).
+const stdGenericWhy = "stdlib generic function"
 
 // stdKey is the host key for a stdlib declaration.
 //
