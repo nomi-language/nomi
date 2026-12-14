@@ -5,7 +5,7 @@ import
     std::channels.{Channel, Receiver, Sender}
     std::io
     std::supervisors.Supervisor
-    std::tasks.{Owner, Task}
+    std::tasks.Owner
 end
 
 pub struct Config
@@ -20,8 +20,8 @@ end
 // Starts one task under `owner`, which sends `n` on `out`. It takes an
 // `Owner`, so the caller says whether the task is a block's or a
 // supervisor's.
-pub fn report(owner: Owner, out: Sender<Int>, n: Int) -> Task<Unit>
-    Owner.spawn(owner, fn -> send(out, n))
+pub fn report(owner: Owner, out: Sender<Int>, n: Int)
+    _ = Owner.spawn(owner, fn -> send(out, n))
 end
 
 fn send(out: Sender<Int>, n: Int) -> Unit
@@ -30,6 +30,6 @@ end
 
 fn main()
     numbers = Channel.buffered<Int>(1)
-    _ = report(Config.workers, numbers.sender, 3)
+    report(Config.workers, numbers.sender, 3)
     io.print("${Receiver.receive(numbers.receiver)}")
 end

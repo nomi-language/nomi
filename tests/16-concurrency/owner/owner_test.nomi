@@ -26,7 +26,7 @@ test "a helper that takes an Owner starts its task in the caller's block"
     received =
         concurrent scope
             numbers = Channel.buffered<Int>(1)
-            _ = report(scope, numbers.sender, 5)
+            report(scope, numbers.sender, 5)
             Receiver.receive(numbers.receiver)
         end
 
@@ -86,7 +86,7 @@ group "under a supervisor"
 
     test "the same helper starts its task under the app's supervisor"
         numbers = Channel.buffered<Int>(1)
-        _ = report(Config.workers, numbers.sender, 6)
+        report(Config.workers, numbers.sender, 6)
         _ = Supervisor.flush(Config.workers)
 
         assert Receiver.receive(numbers.receiver) == Some(6)
