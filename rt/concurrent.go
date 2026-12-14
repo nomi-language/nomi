@@ -490,13 +490,13 @@ func TaskSpawn[T any](fr *Frame, site Site, body func(*Frame) T) Task[T] {
 	s := fr.scope
 	if s == nil {
 		// Spec §16 *Static guarantees* rule 1 rejects a spawn that can run
-		// outside every block, through any chain of calls. Checked source
-		// still reaches this in two ways: a lambda written inside a block
-		// that escapes it (returned or stored) and is called after the
-		// block ends, since the checker follows no lambda out of its
-		// block; and an attached test (`//!`), whose body the rule does
-		// not read. A Trap rather than a nil dereference, so the failure
-		// names itself.
+		// outside every block, through any chain of calls, and a lambda
+		// that spawns as its block's value. Checked source still reaches
+		// this when a function that spawns is kept past its block some
+		// other way (returned, stored, or held by a lazy iterator read
+		// after the block) and called then, since the checker follows no
+		// function value further. A Trap rather than a nil dereference,
+		// so the failure names itself.
 		Trap("Task.spawn: no enclosing concurrent block")
 	}
 	return spawnScopeTask(fr, site, s, nil, body)

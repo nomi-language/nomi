@@ -95,3 +95,21 @@ fn main()
 end`
 	expectConcurrentError(t, analyzeBootScope(src), "the bound would be per call rather than per downstream")
 }
+
+// An attached test's body is a test body for the boot-only check too: its
+// call of a function that creates a supervisor is the error, at the call.
+func TestBootScope_AnAttachedTestCallingABootOnlyFunction_Errors(t *testing.T) {
+	src := `import
+  std::duration.Duration
+  std::supervisors.Supervisor
+end
+
+//! _ = make_group()
+//! assert 1 + 1 == 2
+pub fn make_group() -> Supervisor
+  Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+end`
+	expectErrors(t, analyzeBootScope(src), "6:19 `make_group` creates a supervisor (`Supervisor.new` at .:9), "+
+		"so it can only be called while `boot` builds the app value, in boot or in something boot calls: "+
+		"a supervisor made here would be a new one every time this runs, so the bound would be per call rather than per downstream")
+}
