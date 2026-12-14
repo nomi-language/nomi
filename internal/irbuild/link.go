@@ -172,6 +172,8 @@ func (g *gen) linkName(token any, name string) string {
 			return ""
 		}
 		return within(g.typeLink(t.def), "."+t.variant+"."+t.field+" default")
+	case irDispatchInstToken:
+		return within(g.linkName(t.method, name), "<"+t.args+">")
 	case irSlotDispatchToken:
 		return within(g.linkName(t.method, name), " default "+strconv.Itoa(t.slot+1))
 	case irIfaceSlotDefault:

@@ -1,0 +1,13 @@
+// An implementation in a file of its own, which names its type parameter
+// apart from the interface.
+import runners.Runner
+
+pub struct Remote
+    reason: String
+end
+
+impl Runner for Remote
+    fn within<U>(runner: Remote, _body: (Runner) -> Result<U, String>) -> Result<U, String>
+        Err(runner.reason)
+    end
+end

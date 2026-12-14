@@ -131,8 +131,9 @@ func TestElaborationGate(t *testing.T) {
 // (OwnTypeSpreads), the type every call of an interface's function is for
 // and how it is answered (Callee.For, Callee.Form, Callee.Impl), the interface
 // every impl block implements and, for a generic interface, its type
-// arguments (FileAnalysis.ImplBlocks, analysis.ImplBlockTypeArgs), a
-// call of an interface function dispatched where it runs
+// arguments (FileAnalysis.ImplBlocks, analysis.ImplBlockTypeArgs), which
+// of an impl function's own type parameters stands for each of the
+// interface function's (ImplFuncTypeParams), a call of an interface function dispatched where it runs
 // (Symbol.CallInterface), a type expression's type (TypeExprTypes), a
 // pattern's type, variant and whether it always matches (PatternTypes,
 // PatternVariants, IrrefutablePatterns), what a binding's `else` may
@@ -157,6 +158,7 @@ var gatedImplicit = map[string]bool{
 	analysis.ElabOwnTypeSpreadUnrecorded:      true,
 	analysis.ElabImplIfaceUnrecorded:          true,
 	analysis.ElabImplArgsUnrecorded:           true,
+	analysis.ElabImplFuncTypeParamsUnrecorded: true,
 	analysis.ElabCallInterfaceUnrecorded:      true,
 	analysis.ElabTypeExprUnrecorded:           true,
 	analysis.ElabPatternUnrecorded:            true,
