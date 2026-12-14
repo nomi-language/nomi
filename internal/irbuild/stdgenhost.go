@@ -72,11 +72,12 @@ import (
 //	a stdlib SIGNATURE            projectShared                yes
 //	a REFUSAL REASON              sigreason.go                 yes
 //
-// Every declaration in std/channels.nomi is `pub host fn …<T>`, so
-// `stdCandidateFor` files each one as `stdlib generic function` whatever its
-// signature projects to. TestStdGenHostChannelsAreAllGeneric evaluates the
-// precondition rather than stating it, so if std ever declares a non-generic
-// channel function this comment fails instead of rotting.
+// Every declaration in std/channels.nomi but `Closer.close_on_drain` is
+// `pub host fn …<T>`, so `stdCandidateFor` files each one as `stdlib generic
+// function` whatever its signature projects to; channelSignature reads
+// `Closer.close_on_drain`'s declared signature. TestStdGenHostChannelsAreAllGeneric
+// evaluates the precondition rather than stating it, so if std declares
+// another non-generic channel function this comment fails instead of rotting.
 
 // --- a GENERIC stdlib `pub host type` ---------------------------------------
 

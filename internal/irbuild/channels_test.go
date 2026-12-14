@@ -278,11 +278,12 @@ func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 // header states rather than restating it.
 //
 // The header says the stdlib-SIGNATURE arm is absent deliberately and costs
-// nothing, because EVERY declaration in std/channels is a `pub host fn ...<T>`
-// and so short-circuits at `stdCandidateFor`'s `case generic:` before any
-// signature question is asked. If std ever declares a non-generic channel
-// function, that reasoning stops holding and this fails instead of the comment
-// quietly going stale.
+// nothing, because every declaration in std/channels but one is a
+// `pub host fn ...<T>` and so short-circuits at `stdCandidateFor`'s
+// `case generic:` before any signature question is asked. The one is
+// `Closer.close_on_drain`, whose declared signature channelSignature reads.
+// If std declares another non-generic channel function, that reasoning stops
+// holding and this fails instead of the comment quietly going stale.
 func TestStdGenHostChannelsAreAllGeneric(t *testing.T) {
 	lib := std.Load()
 	nodes := lib.Nodes["channels"]
@@ -301,6 +302,11 @@ func TestStdGenHostChannelsAreAllGeneric(t *testing.T) {
 				continue
 			}
 			seen++
+			// The one function with no type parameter: channelSignature
+			// reads its declared signature, there being no instantiation.
+			if analysis.TypeExprBaseName(ib.Receiver) == "Closer" && ef.Name == "close_on_drain" {
+				continue
+			}
 			if len(ef.TypeParams) == 0 {
 				t.Errorf("%s.%s is NOT generic, so stdgenhost.go's statement that every "+
 					"channel function is filed as a generic one does not hold",
