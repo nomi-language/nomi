@@ -108,6 +108,12 @@
 // `Crashed` with the trap's text from the `Failed` outcome, and the trap
 // fails no block) or was stopped. The handler's `Reply.send` answers the
 // slot and the actor's `Crashed` or `Stopped` refuses it; neither waits.
+// An answer the slot refuses, or the caller's withdrawal finds and did not
+// return, goes back to the actor when the call passed `unclaimed`: the
+// call wraps it in a closure the `Reply` carries, which casts the message
+// with std/channels' std-internal `Sender.hand_back` (rt's
+// SenderHandBack). That never waits, past the inbox's capacity, since the
+// actor's own task may hand an answer back into its own full inbox.
 
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or

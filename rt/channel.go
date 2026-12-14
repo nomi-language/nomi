@@ -67,9 +67,13 @@ type channel struct {
 	// nil for an unbuffered channel.
 	buf     []any
 	head, n int
-	closed  bool
-	recvq   waitq
-	sendq   waitq
+	// over holds what SenderHandBack queued past the buffer's capacity, in
+	// order, behind the buffer's values; a receive refills the buffer from
+	// it first.
+	over   []any
+	closed bool
+	recvq  waitq
+	sendq  waitq
 	// fed counts what outside the tasks may send on the channel or close
 	// it: a signal's feed, a close_on_drain hook. Guarded by the task
 	// registry's lock (taskRegistry.feed), since it is read when the
@@ -184,7 +188,7 @@ func valueOf[T any](v any) T {
 // trySendLocked finishes a send of v that need not wait: to a waiting
 // receiver, which it answers for the caller to release once the lock is
 // let go, or into the buffer. ready is false when the send must wait.
-// Called with c.mu held and c open.
+// Called with c.mu held, and c open but for a hand-back (SenderHandBack).
 func (c *channel) trySendLocked(v any) (woke *waitEntry, ready bool) {
 	if e := c.recvq.claim(); e != nil {
 		e.v, e.ok = v, true
@@ -207,12 +211,18 @@ func (c *channel) tryReceiveLocked() (v any, ok bool, woke *waitEntry, ready boo
 		c.buf[c.head] = nil
 		c.head = (c.head + 1) % len(c.buf)
 		c.n--
-		if e := c.takeSendLocked(); e != nil {
+		if next, ok := c.takeOverLocked(); ok {
+			c.buf[(c.head+c.n)%len(c.buf)] = next
+			c.n++
+		} else if e := c.takeSendLocked(); e != nil {
 			c.buf[(c.head+c.n)%len(c.buf)] = e.v
 			c.n++
 			woke = e
 		}
 		return v, true, woke, true
+	}
+	if v, ok := c.takeOverLocked(); ok {
+		return v, true, nil, true
 	}
 	if e := c.takeSendLocked(); e != nil {
 		return e.v, true, e, true
@@ -221,6 +231,21 @@ func (c *channel) tryReceiveLocked() (v any, ok bool, woke *waitEntry, ready boo
 		return nil, false, nil, true
 	}
 	return nil, false, nil, false
+}
+
+// takeOverLocked takes the first value queued past the buffer's capacity,
+// if there is one.
+func (c *channel) takeOverLocked() (any, bool) {
+	if len(c.over) == 0 {
+		return nil, false
+	}
+	v := c.over[0]
+	c.over[0] = nil
+	c.over = c.over[1:]
+	if len(c.over) == 0 {
+		c.over = nil
+	}
+	return v, true
 }
 
 // takeSendLocked claims the first waiting sender, whose value is the
@@ -301,6 +326,32 @@ func (c *channel) send(fr *Frame, site Site, v any, unsent *atomic.Bool) bool {
 	}
 	raiseCanceled(fr)
 	panic("unreachable")
+}
+
+// SenderHandBack is std/channels' `Sender.hand_back(sender, value)`: v is
+// queued at once and the call never waits. It goes to a waiting receiver,
+// into the buffer when the buffer has room, and otherwise past the buffer's
+// capacity, behind what is buffered and ahead of the sends that wait. It is
+// queued on a closed channel too, where a reader still draining the channel
+// receives it before the close. It is std's own: std::actors hands an answer
+// nobody read back to the actor that sent it with it, from the actor's own
+// task too, where a send to its own full inbox would wait for good.
+func SenderHandBack[T any](s Sender[T], v T) Unit {
+	c := s.c
+	c.mu.Lock()
+	var woke *waitEntry
+	ready := false
+	if len(c.over) == 0 {
+		woke, ready = c.trySendLocked(v)
+	}
+	if !ready {
+		c.over = append(c.over, any(v))
+	}
+	c.mu.Unlock()
+	if woke != nil {
+		woke.p.release()
+	}
+	return Unit{}
 }
 
 // ReceiverReceive is `Receiver.receive(receiver)`, waiting at site when it

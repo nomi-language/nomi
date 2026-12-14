@@ -193,13 +193,60 @@ pub opaque struct Actor<M>
     /// handler running it is stopped as a canceled task is. The actor keeps
     /// the state it had before the message, as it does when the handler
     /// traps, and goes on to the next.
-    pub fn call<R>(actor: Actor<M>, message: (Reply<R>) -> M) -> Result<R, CallError>
+    ///
+    /// A caller can also stop after the handler answered and before it read
+    /// the answer. `unclaimed` is for an answer that records something as
+    /// handed out, such as a pool's lent connection. Once the handler has
+    /// sent `value`, either this call returns `Ok(value)` or the actor
+    /// receives `unclaimed(value)` as a cast, once, unless the actor has
+    /// stopped.
+    ///
+    /// ```nomi
+    /// conn = try Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:})
+    /// ```
+    //! enum Pool
+    //!     Borrow {reply: Reply<Int>}
+    //!     Return Int
+    //!     Lent {reply: Reply<Int>}
+    //! end
+    //!
+    //! fn lend(lent: Int, message: Pool) -> Int
+    //!     case message
+    //!         .Borrow{reply:} ->
+    //!             Reply.send(reply, lent + 1)
+    //!             lent + 1
+    //!
+    //!         .Return(_) ->
+    //!             lent - 1
+    //!
+    //!         .Lent{reply:} ->
+    //!             Reply.send(reply, lent)
+    //!             lent
+    //!     end
+    //! end
+    //!
+    //! lent =
+    //!     concurrent scope
+    //!         pool = Actor.new(scope, 0, lend)
+    //!         conn = must Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:})
+    //!         _ = Actor.cast(pool, .Return(conn))
+    //!         Actor.call(pool, fn reply -> .Lent{reply:})
+    //!     end
+    //!
+    //! assert lent == Ok(0)
+    //
+    pub fn call<R>(
+        actor:     Actor<M>,
+        unclaimed: Option<(R) -> M> = None,
+        message:   (Reply<R>) -> M,
+    ) -> Result<R, CallError>
         slot = Slot.new()
+        back = Option.map(unclaimed, &handing_back(actor.inbox.sender, &1))
         // A deferred call does not wait, so it runs to its end however the
         // caller is stopped.
-        defer on error withdraw(slot)
+        defer on error withdraw(slot, back)
 
-        letter = Letter{message: message(Reply{slot:}), caller: Some(slot)}
+        letter = Letter{message: message(Reply{slot:, back:}), caller: Some(slot)}
 
         case Sender.send(actor.inbox.sender, letter)
             Err(_) ->
@@ -228,10 +275,24 @@ struct Letter<M>
     caller:  Option<Slot>
 end
 
-// The caller leaves without its answer: a handler running for the call
-// stops, and a call still queued never runs.
-fn withdraw(slot: Slot) -> Unit
-    _ = Slot.withdraw?(slot)
+// The caller leaves without returning its answer: a handler running for
+// the call stops, a call still queued never runs, and an answer that came
+// goes back to the actor.
+fn withdraw<R>(slot: Slot, back: Option<(R) -> Unit>) -> Unit
+    if Slot.withdraw?(slot) then hand_back(back, Slot.value<R>(slot))
+end
+
+// What gives an answer nobody read back to the actor, as a cast that never
+// waits: it may run in the actor's own task, whose inbox may be full.
+fn handing_back<M, R>(inbox: Sender<Letter<M>>, unclaimed: (R) -> M) -> (R) -> Unit
+    fn value -> Sender.hand_back(inbox, Letter{message: unclaimed(value), caller: None})
+end
+
+fn hand_back<R>(back: Option<(R) -> Unit>, value: R) -> Unit
+    case back
+        Some(give) -> give(value)
+        None       -> Unit
+    end
 end
 
 /// The way back to a caller waiting in `Actor.call`: the handler answers
@@ -242,11 +303,15 @@ end
 /// caller set a limit with `Task.within`.
 pub opaque struct Reply<R>
     slot: Slot
+    back: Option<(R) -> Unit>
 
-    /// Replies to the caller waiting on `reply`. A reply to a caller that
-    /// has stopped waiting is dropped.
+    /// Replies to the caller waiting on `reply`. A reply nobody will read,
+    /// to a caller that has stopped waiting or a second one, goes back to
+    /// the actor as the call's `unclaimed` says, and is dropped when it
+    /// says nothing. A handler its caller stopped keeps no state, so its
+    /// reply is dropped.
     pub fn send(reply: Reply<R>, value: R) -> Unit
-        _ = Slot.answer?(reply.slot, value)
+        if not Slot.answer?(reply.slot, value) then hand_back(reply.back, value)
     end
 end
 

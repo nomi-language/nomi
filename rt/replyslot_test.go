@@ -53,11 +53,14 @@ func TestReplySlot_Transitions(t *testing.T) {
 		if ReplySlotAnswer(slot, int64(8)) {
 			t.Error("a second answer answered true, so nobody would take it back")
 		}
-		if ReplySlotWithdraw(slot) {
-			t.Error("withdrawing from a claimed slot answered true")
+		if ReplySlotValue(slot) != int64(7) {
+			t.Error("a second answer replaced the first")
 		}
-		if stateOf(slot) != slotClaimed {
-			t.Errorf("state %d after a late withdrawal, want claimed", stateOf(slot))
+		if !ReplySlotWithdraw(slot) {
+			t.Error("withdrawing from a claimed slot answered false, so a caller stopped before its call returned would lose the answer")
+		}
+		if ReplySlotWithdraw(slot) {
+			t.Error("a second withdrawal answered true")
 		}
 	})
 	t.Run("refused then waited for", func(t *testing.T) {
@@ -69,6 +72,9 @@ func TestReplySlot_Transitions(t *testing.T) {
 		ReplySlotRefuse(slot, "again")
 		if ReplySlotValue(slot) != "stopped" {
 			t.Error("a second refusal replaced the first")
+		}
+		if ReplySlotWithdraw(slot) {
+			t.Error("withdrawing from a refusal the caller took answered true")
 		}
 	})
 	t.Run("waited on then answered", func(t *testing.T) {

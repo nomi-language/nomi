@@ -20,8 +20,10 @@ type ReplySlot struct {
 }
 
 // slotState is where a call stands. A slot starts waiting and moves once to
-// answered or withdrawn; answered moves to claimed when the caller takes
-// the answer, or to withdrawn when the caller leaves first.
+// answered or withdrawn; answered moves to claimed when the caller's wait
+// takes the answer, or to withdrawn when the caller leaves first. Claimed
+// moves to withdrawn when the caller is stopped before its call returns
+// the answer it took.
 type slotState uint8
 
 const (
@@ -30,7 +32,7 @@ const (
 	// slotAnswered: the handler answered, or the actor refused the call,
 	// and the caller has not taken it.
 	slotAnswered
-	// slotClaimed: the caller took the answer.
+	// slotClaimed: the caller's wait took the answer.
 	slotClaimed
 	// slotWithdrawn: the caller left without taking an answer.
 	slotWithdrawn
@@ -157,10 +159,11 @@ func ReplySlotValue(slot ReplySlot) Value {
 }
 
 // ReplySlotWithdraw is `Slot.withdraw?(slot)`: the caller leaves without
-// its answer. A handler running for the call is stopped, as a canceled
-// task is, and a call still queued is never run. It answers true when an
-// answer had arrived that the caller did not take. Withdrawing from a slot
-// whose answer was taken does nothing.
+// returning its answer. A handler running for the call is stopped, as a
+// canceled task is, and a call still queued is never run. It answers true
+// when an answer had arrived, taken by the caller's wait or not, which the
+// caller did not return: std::actors withdraws only when a call fails or
+// is stopped, so the answer is the actor's to take back.
 func ReplySlotWithdraw(slot ReplySlot) bool {
 	s := slot.s
 	s.mu.Lock()
@@ -172,7 +175,7 @@ func ReplySlotWithdraw(slot ReplySlot) bool {
 			s.stopped = true
 			s.stop()
 		}
-	case slotAnswered:
+	case slotAnswered, slotClaimed:
 		s.state = slotWithdrawn
 		return !s.refused
 	}

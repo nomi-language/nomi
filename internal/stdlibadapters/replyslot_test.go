@@ -40,7 +40,7 @@ func TestRtFuncs_ReplySlots(t *testing.T) {
 	want("the wait", text(call("actors/host.Slot.wait?", answered)), `Bool(true)`)
 	want("the answer", text(call("actors/host.Slot.value", answered)), `Int(7)`)
 	want("a second answer", text(call("actors/host.Slot.answer?", answered, int64(8))), `Bool(false)`)
-	want("a withdrawal after the answer was taken", text(call("actors/host.Slot.withdraw?", answered)), `Bool(false)`)
+	want("a withdrawal after the wait took the answer", text(call("actors/host.Slot.withdraw?", answered)), `Bool(true)`)
 
 	refused := call("actors/host.Slot.new")
 	want("a refusal", text(call("actors/host.Slot.refuse", refused, "stopped")), `Unit`)

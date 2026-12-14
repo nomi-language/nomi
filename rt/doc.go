@@ -48,8 +48,12 @@
 // order. The caller's wait is a wait object (waitReply), so it answers the
 // caller's cancellation, a deadline and the deadlock report. An answer to a
 // slot the caller withdrew from, or to one answered already, is refused
-// (ReplySlotAnswer answers false), and a withdrawal from a slot answered and
-// not yet claimed says an answer was left (ReplySlotWithdraw answers true).
+// (ReplySlotAnswer answers false), and a withdrawal from a slot answered says
+// the caller did not return the answer (ReplySlotWithdraw answers true).
+// Either side then hands the answer back to the actor, as std/actors'
+// `unclaimed` asks, with SenderHandBack (channel.go): it queues the message
+// past the inbox's capacity and never waits, so an actor handing back from
+// its own task does not wait on its own full inbox.
 //
 // ReplySlotRun runs the call's handler on the actor's own goroutine, on a
 // frame over a context of its own, which the caller's withdrawal cancels
