@@ -16759,9 +16759,9 @@ finger, and no two games are the same.
 
 This is the end of the book. You started with one circle and finished
 with a game of eighteen Nomi files and a file of settings, which you
-wrote, tested and fixed. The whole of it is on the next page,
-[The finished game](/book/the-finished-game/), to play and to read, with
-changes to try.
+wrote, tested and fixed. One short chapter is left,
+[A controller](/book/a-controller/), where Tusk learns to be played with
+a game controller.
 
 The Language Tour covers every idea in this book in full, and many the
 book left out. Start with

@@ -129,6 +129,8 @@ was.
     start, tap a card to buy, and hold to swim, with a mouse or on a phone
 39. [A different game each time](/book/a-different-game-each-time/):
     enemies from places drawn from a seed, and a shuffled shop
+40. [A controller](/book/a-controller/): steer with a stick, and start
+    and buy with the buttons of a game controller
 
 The book ends with [The finished game](/book/the-finished-game/): the
 whole of Tusk on one page, to play and to read.
