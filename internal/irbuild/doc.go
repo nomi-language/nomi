@@ -1005,7 +1005,13 @@
 // its `timeout` default names) on request, built under the instance's frame
 // in the late-instance flush (instimplaccessor.go). A concrete operand of an
 // interface-typed parameter of a type-qualified call enters by erasure
-// before its slot is matched (`qualEraseSlotted`).
+// before its slot is matched (`qualEraseSlotted`). A named call that leaves
+// a slot out before one it names finds the same accessors the call written
+// positionally does (`namedCallHome`): an owner function's, generic or not,
+// through the site that call reaches (`ownerMemberHome`). A std module
+// lowered with the program (`programStdModules`) is another file here:
+// std/wasm's `Import.plain(module:, name:, results:, run:)` fills `params`
+// from the accessor std/wasm builds for the call's instance.
 //
 // A call into a std module from outside it fills an omitted parameter
 // through that module, since the default may name what the caller's file
