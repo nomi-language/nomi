@@ -92,6 +92,7 @@ fn main()
     xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() |> dbg
     xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() |> dbg
     xs |> Iter.map(&"id ${&1}") |> Iter.to_list() |> dbg
+    xs |> Iter.find(&(&1 > 5)) |> Option.or_else(&Iter.last(xs)) |> dbg
 end
 ```
 <!-- expect
@@ -100,12 +101,18 @@ dbg line 9: xs |> Iter.map(&(&1 * 2 + 1)) |> Iter.to_list() = [3, 5, 7]
 dbg line 10: xs |> Iter.map(&Point{x: &1, y: 0}) |> Iter.to_list() = [Point{x: 1, y: 0}, Point{x: 2, y: 0}, Point{x: 3, y: 0}]
 dbg line 11: xs |> Iter.map(&Int.max(&1, 2)) |> Iter.to_list() = [2, 2, 3]
 dbg line 12: xs |> Iter.map(&"id ${&1}") |> Iter.to_list() = ["id 1", "id 2", "id 3"]
+dbg line 13: xs |> Iter.find(&(&1 > 5)) |> Option.or_else(&Iter.last(xs)) = Some(3)
 -->
 
 A capture writes a small function in place: `&`, then the function's body.
 `&1` is its first parameter, `&2` its second. `&(&1 > 1)` is
 `fn n -> n > 1`, `&Point{x: &1, y: 0}` is `fn n -> Point{x: n, y: 0}`, and
 `&"id ${&1}"` is `fn n -> "id ${n}"`.
+
+A capture with no `&N` is a function of no parameters: `&Iter.last(xs)` is
+`fn -> Iter.last(xs)`. Its body runs each time the function is called, not
+when the capture is made. Where the function must take parameters, as
+`Iter.map`'s does, a capture with no `&N` is an error.
 
 `Iter.filter` and `Iter.map` work on any collection, and `Iter.to_list`
 collects the result into a list. [Collections](/collections/) covers them.

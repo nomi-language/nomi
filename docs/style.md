@@ -2461,11 +2461,14 @@ its caller and splits that life across two functions:
 
 ```nomi
 fn priced(scope: Scope, id: Int) -> Result<(Valid, Price), Error>
-    validation = Task.spawn(scope, fn -> validate(id))
-    pricing = Task.spawn(scope, fn -> price(id))
+    validation = Task.spawn(scope, &validate(id))
+    pricing = Task.spawn(scope, &price(id))
     Ok((try Task.await(validation), try Task.await(pricing)))
 end
 ```
+
+A task's body that is one call is a capture, `&price(id)`, as a callback of
+one call is. A body that does more is `fn ->` and its lines.
 
 ### 59. Give every batch a `max_running`
 

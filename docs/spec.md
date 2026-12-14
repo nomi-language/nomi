@@ -5456,6 +5456,10 @@ body, which is one of:
   `&"id ${&1}"` is `fn x -> "id ${x}"`, and `&Sql"id = ${&1}"` is
   `fn x -> Sql"id = ${x}"`.
 
+A capture with no `&N` is a function of no parameters: `&apply(url, slow)`
+is `fn -> apply(url, slow)`. Its body runs when the function is called, as
+a lambda's does.
+
 ```nomi
 fn main()
     Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list() |> dbg       // [3]
@@ -5463,6 +5467,8 @@ fn main()
     add: (Int, Int) -> Int = &(&1 + &2)
     dbg add(1, 2) // 3
     Iter.map([7], &"id ${&1}") |> Iter.to_list() |> dbg // ["id 7"]
+    later = &String.length("abc")
+    dbg later() // 3
 end
 ```
 
@@ -5491,8 +5497,7 @@ form of a subtype or a validated type, which takes no value the program
 computes, the help writes the type's `option_from`: `Port(&1)` suggests
 `&Port.option_from(&1)`. The expression the `&N` stands in has no type, so
 it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
-reports nothing about the call's argument or about `ys`. A capture with
-no `&N` is ``a capture uses at least `&1` ``, whose help writes `fn -> f()`.
+reports nothing about the call's argument or about `ys`.
 `_` is not a parameter: as an argument, `add(1, _)` is
 `` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
 in a pipe stage, `|> add(100, _)`, the help writes `|> then &add(100, &1)`.
@@ -5507,6 +5512,15 @@ annotation, ``the function expected here takes one argument; `&3` names a third`
 A parameter no `&N` names is ignored, one `&N` may stand several times
 (`&(&1 * &1)`), and in any order. With no function type expected,
 `f = &(&1 > 2)` is ``cannot infer type for `&1` in `&(&1 > 2)` ``.
+
+A capture with no `&N` takes no parameters. With no function type expected,
+`f = &g(x)` is a `() -> T`. Where the function expected takes parameters,
+`Iter.map(xs, &label(prefix))` is
+``this capture takes no parameters, but `Iter.map` passes one argument``.
+Its help says to read the arguments as `&1`, `&2`, ... When the body is a
+call that leaves exactly that many parameters unfilled at its end, the help
+writes the capture, `&label(prefix, &1)`, and the call's own argument count
+error is not reported.
 `Some(&(&1 + 1))` is an `Option` holding a function; `&Some(&1 + 1)` is a
 function returning an `Option`.
 

@@ -82,6 +82,25 @@ func TestFuncValueDefaults_RejectedWhereADefaultCannotFill(t *testing.T) {
 	}
 }
 
+// Where a function of no parameters is expected, the capture the help writes
+// has no `&N`, and that capture is accepted.
+func TestFuncValueDefaults_TheHintWritesACaptureOfNoParameters(t *testing.T) {
+	const run = "\nfn run(f: () -> Int) -> Int\n  f()\nend\n"
+	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + run + "\nfn main()\n  g = seed\n  _ = run(g)\nend\n")
+	const want = "help: a function value takes its defaults only where its shorter type is expected, so pass a capture that calls it: &g()"
+	var msgs []string
+	found := false
+	for _, e := range errs {
+		msgs = append(msgs, diagText(e))
+		found = found || strings.Contains(diagText(e), want)
+	}
+	if !found {
+		t.Fatalf("errors = %q, want one with %q", msgs, want)
+	}
+	_, errs = checkSourceWithStdlib(funcValueDefaultsDecls + run + "\nfn main()\n  g = seed\n  _ = run(&g())\nend\n")
+	expectNoStdlibErrors(t, errs)
+}
+
 func TestFuncValueDefaults_AcceptedThroughALambdaOrAPartial(t *testing.T) {
 	_, errs := checkSourceWithStdlib(funcValueDefaultsDecls + `
 fn main()

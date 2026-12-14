@@ -9361,17 +9361,24 @@ func (c *checker) implIndex() *ProjectImplIndex {
 // when there are too many, and over the call when there are too few. args
 // are the arguments the call writes, params the callee's parameter count,
 // and shift the arguments it passes that args does not hold (1 for a pipe
-// stage's piped value).
+// stage's piped value). Its code is ArgumentCountCode.
 func arityError(call *ast.Call, args []ast.Node, params, shift int, msg string) TypeError {
 	if first := params - shift; first >= 0 && first < len(args) {
 		e := errAt(args[first], msg)
 		if sp, ok := spanOf(args[len(args)-1]); ok && e.EndLine > 0 {
 			e.EndLine, e.EndCol = sp.EndLine, sp.EndCol
 		}
+		e.Code = ArgumentCountCode
 		return e
 	}
-	return errAt(call, msg)
+	e := errAt(call, msg)
+	e.Code = ArgumentCountCode
+	return e
 }
+
+// ArgumentCountCode tags the error for a call that passes more arguments
+// than its callee takes, or fewer than it needs.
+const ArgumentCountCode = "argument-count"
 
 func (c *checker) checkCall(n *ast.Call, expected Type) Type {
 	mark := len(c.errors)

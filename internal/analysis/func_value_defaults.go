@@ -96,11 +96,6 @@ func (c *checker) defaultedFuncValueHint(expected, got Type, arg ast.Node) strin
 	if name == "" {
 		name = "f"
 	}
-	if n == 0 {
-		// A capture uses at least `&1`, so a function of no arguments is a
-		// lambda.
-		return "a function value takes its defaults only where its shorter type is expected, so pass a lambda that calls it: fn -> " + name + "()"
-	}
 	holes := make([]string, n)
 	for i := range holes {
 		holes[i] = fmt.Sprintf("&%d", i+1)

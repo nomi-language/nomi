@@ -41,6 +41,11 @@ func TestParseCapture_Bodies(t *testing.T) {
 		{"&Sql\"id = ${&1}\"", "*ast.TaggedString", false},
 		{"&Html\"\"\"\n    <p>${&1}</p>\n    \"\"\"", "*ast.TaggedString", false},
 		{"&Regex`a+`", "*ast.TaggedString", false},
+		{"&apply_at(url, slow)", "*ast.Call", false},
+		{"&must half(4)", "*ast.Unwrap", false},
+		{"&try load()", "*ast.TryOp", false},
+		{"&(x + 1)", "*ast.GroupedExpr", false},
+		{"&Point{x: 1, y: 2}", "*ast.StructLit", false},
 	} {
 		t.Run(tc.src, func(t *testing.T) {
 			c, ok := parseExpr(t, tc.src).(*ast.Capture)
@@ -119,6 +124,8 @@ func TestParseCapture_Errors(t *testing.T) {
 		{"f = &begin\n    &1\nend", "a capture is `&` and a call, a parenthesized expression or a literal"},
 		{"f = &True", "a capture is `&` and a call, a parenthesized expression or a literal"},
 		{"f = &\"a\".length", "a capture is `&` and a call, a parenthesized expression or a literal"},
+		{"f = &f(&0)", "a capture's parameter is numbered from 1, with no leading zero"},
+		{"f = &x.y", "a capture is `&` and a call, a parenthesized expression or a literal"},
 	} {
 		t.Run(tc.src, func(t *testing.T) {
 			_, err := Parse(lexer.Lex(tc.src))
