@@ -726,7 +726,6 @@ test "West, North and East pick the first, second and third card"
     assert slot(pressing(.East)) == Some(2)
     assert slot(pressing(.South)) == None
 end
-
 // FILE: cues.nomi
 //# Short marks that show something just happened: an enemy beaten, a sand
 //# dollar picked up, a bite.
@@ -4540,7 +4539,6 @@ test "West, North and East pick the first, second and third card"
     assert slot(pressing(.East)) == Some(2)
     assert slot(pressing(.South)) == None
 end
-
 // FILE: cues.nomi
 //# Short marks that show something just happened: an enemy beaten, a sand
 //# dollar picked up, a bite.
@@ -7912,7 +7910,6 @@ test "West, North and East pick the first, second and third card"
     assert slot(pressing(.East)) == Some(2)
     assert slot(pressing(.South)) == None
 end
-
 // FILE: cues.nomi
 //# Short marks that show something just happened: an enemy beaten, a sand
 //# dollar picked up, a bite.
@@ -11264,7 +11261,6 @@ test "West, North and East pick the first, second and third card"
     assert slot(pressing(.East)) == Some(2)
     assert slot(pressing(.South)) == None
 end
-
 // FILE: cues.nomi
 //# Short marks that show something just happened: an enemy beaten, a sand
 //# dollar picked up, a bite.
@@ -14552,7 +14548,6 @@ test "West, North and East pick the first, second and third card"
     assert slot(pressing(.East)) == Some(2)
     assert slot(pressing(.South)) == None
 end
-
 // FILE: cues.nomi
 //# Short marks that show something just happened: an enemy beaten, a sand
 //# dollar picked up, a bite.
