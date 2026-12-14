@@ -193,17 +193,20 @@ var explanations = map[string]string{
 		"its own arguments through the function it is defining, which never ends. Compare or hash the fields, or `derive` the impl.",
 	"concurrent-needs-scope": "A `concurrent` block binds a name on its opening line, `concurrent scope`: the block's " +
 		"`Scope`, which `Task.spawn(scope, body)`, `Task.spawn_all(scope, ...)` and `Actor.new(scope, ...)` take to start " +
-		"work the block owns. Write the name after `concurrent`; a block that starts nothing still names it, and an unused " +
-		"name is written `_scope`.",
-	"task-not-settled": "A handle bound from `Task.spawn`, or a list of handles from `Task.spawn_all`, is not awaited " +
-		"or canceled on every path to the end of the block or function that binds it. Pass it to `Task.await`, `Task.await_all`, " +
+		"work the block owns. Name the scope after `concurrent` and pass it to what starts the tasks. A block that starts " +
+		"nothing is not needed: remove it and keep its body. Name the scope `_scope` only in a block kept for how a `try` " +
+		"in it leaves it: the `try` ends the block, not the function around it.",
+	"task-not-settled": "A task handle, a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>` " +
+		"(`Task.spawn`, `Task.spawn_all`, or a function that returns one), is not awaited, canceled or returned on every " +
+		"path to the end of the block or function that binds it. Pass it to `Task.await`, `Task.await_all`, " +
 		"`Task.await_all_ok`, `Task.outcome` or `Task.cancel`, directly, through a function argument " +
 		"(`Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`) or a pipe " +
 		"(`handles |> Task.await_all()`), in both branches of an `if` and in every arm of a `case`, or after them. " +
 		"A path that leaves the block early, by `try`, `return`, `break` or `continue`, needs nothing: the block cancels " +
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
-		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it. For a task nobody " +
+		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it. A function may return " +
+		"the handle as its result instead, and its caller settles what it binds from the call. For a task nobody " +
 		"awaits, write `Owner.spawn(scope, body)` instead of `_ = Task.spawn(scope, body)`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), leaves the block: as the block's value, as the value of a `return` inside it, as a value " +

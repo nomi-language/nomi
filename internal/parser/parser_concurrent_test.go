@@ -111,6 +111,39 @@ end`
 	}
 }
 
+// At file level, as in a body, `concurrent scope` opens a block as a bare
+// `concurrent` does, and is never a keyword declaration; the analysis
+// reports either one there as an expression outside a function.
+func TestParseConcurrentBlock_NamedAtFileLevel(t *testing.T) {
+	src := `concurrent scope
+  1
+end
+
+concurrent
+  2
+end`
+	nodes := parse(t, src)
+	if len(nodes) != 2 {
+		t.Fatalf("expected 2 nodes, got %d: %#v", len(nodes), nodes)
+	}
+	for i, want := range []string{"scope", ""} {
+		cb, ok := nodes[i].(*ast.ExprStmt).Expr.(*ast.ConcurrentBlock)
+		if !ok {
+			t.Fatalf("node %d is %T, want a concurrent block", i, nodes[i].(*ast.ExprStmt).Expr)
+		}
+		got := ""
+		if cb.Scope != nil {
+			got = cb.Scope.Name
+		}
+		if got != want {
+			t.Errorf("node %d binds %q, want %q", i, got, want)
+		}
+		if len(cb.Body.Stmts) != 1 {
+			t.Errorf("node %d: expected 1 stmt in the body, got %d", i, len(cb.Body.Stmts))
+		}
+	}
+}
+
 // `concurrent` is a name wherever it does not end its line or stand before
 // one name that does: bound, read in an expression, passed, or a field's
 // owner.
