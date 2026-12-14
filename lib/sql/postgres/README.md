@@ -110,12 +110,12 @@ them into a project's `[effects]` tables.
   own: `Listener.wait` answers the next `Notification` sent on the
   channel (`NOTIFY` or `pg_notify`). `Listener.close` ends a `wait`
   running on another task with `Error.Closed`.
-- `Listener.receiver(listener, supervisor)` is the listener's
+- `Listener.receiver(owner, listener)` is the listener's
   notifications as a channel, `Receiver<Result<Notification, Error>>`, so
   one can be an arm of `Channel.select` beside a timer:
 
   ```nomi
-  notes = Listener.receiver(listener, App.workers)
+  notes = Listener.receiver(App.workers, listener)
 
   Channel.select([
       Arm.receive(notes, fn note -> handle(note)),
@@ -123,10 +123,10 @@ them into a project's `[effects]` tables.
   ])
   ```
 
-  A task under the supervisor, which an app creates in `boot`, runs
-  `Listener.forward`, which a program can also run in a task of its own.
-  The channel closes when the task ends: after `close`, when the task is
-  canceled (as the supervisor's drain does at shutdown), or after a
+  A task under the owner, an app's supervisor or a `concurrent` block's
+  scope, runs `Listener.forward`, which a program can also run in a task
+  of its own. The channel closes when the task ends: after `close`, when
+  the task is canceled (as a supervisor's drain does at shutdown), or after a
   connection failure, which arrives first as a last value, `Err(e)`. So
   `None` means the listener was closed or the program is stopping, and
   `Err` means the connection failed. While the channel is full the task

@@ -17,8 +17,8 @@ fn boot(startup: Startup) -> Result<App, String>
 end
 
 fn main() -> Result<Unit, String>
-    concurrent
-        db = cli.open(App.options.url) |> try Result.map_err(fn e -> "${e}")
+    concurrent scope
+        db = cli.open(scope, App.options.url) |> try Result.map_err(fn e -> "${e}")
         defer sql.close_quietly(db)
         ran = migrate.up(db, App.options.dir) |> try Result.map_err(fn e -> "${e}")
 

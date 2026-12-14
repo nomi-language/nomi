@@ -25,9 +25,9 @@ test "a pool runs a statement beside an open transaction on another connection"
         _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
 
         beside =
-            concurrent
-                read = Task.spawn(fn -> n_of(db, Sql"SELECT count(*) AS n FROM t"))
-                wrote = Task.spawn(fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+            concurrent scope
+                read = Task.spawn(scope, fn -> n_of(db, Sql"SELECT count(*) AS n FROM t"))
+                wrote = Task.spawn(scope, fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
                 (Task.await(read), Task.await(wrote))
             end
 
@@ -51,8 +51,8 @@ test "on one connection a statement beside an open transaction waits for it to e
     began: Channel<Unit> = Channel.buffered(1)
 
     (early, after) =
-        concurrent
-            wrote = Task.spawn(fn ->
+        concurrent scope
+            wrote = Task.spawn(scope, fn ->
                 _ = Receiver.receive(began.receiver)
                 Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
             end)
@@ -126,8 +126,9 @@ test "a pool opens no more connections than it may, and a statement waits for on
     defer sql.close_quietly(watcher)
 
     counted =
-        concurrent
+        concurrent scope
             sleepers = Task.spawn_all(
+                scope,
                 1..=4,
                 fn _ -> Conn.query(db, Sql"SELECT pg_sleep(0.3)"),
                 max_running: 4,

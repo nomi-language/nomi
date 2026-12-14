@@ -1035,7 +1035,7 @@ end
 ///     boot main.boot()
 ///
 ///     setup begin
-///         conn = try sqlite.start(App.workers, "app.db")
+///         conn = try sqlite.open(App.workers, "app.db")
 ///         defer sql.close_quietly(conn)
 ///         conn
 ///     end
