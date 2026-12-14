@@ -80,37 +80,6 @@ type channel struct {
 	// a closed channel is not closed again at shutdown.
 	drainHook   bool
 	unhookDrain func()
-	// closeHooks run once, when the channel closes (hookClose).
-	closeHooks []*closeHook
-}
-
-// closeHook is a function a channel's close runs once, with the channel's
-// lock held, so it must not take that lock: TaskRunWhileOpen's cancel of a
-// scope's context.
-type closeHook struct{ fire func() }
-
-// hookClose registers h to run when c closes, and answers true; on a
-// channel already closed it registers nothing and answers false.
-func (c *channel) hookClose(h *closeHook) bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.closed {
-		return false
-	}
-	c.closeHooks = append(c.closeHooks, h)
-	return true
-}
-
-// unhookClose takes h off c, if it is still registered.
-func (c *channel) unhookClose(h *closeHook) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	for i, x := range c.closeHooks {
-		if x == h {
-			c.closeHooks = append(c.closeHooks[:i], c.closeHooks[i+1:]...)
-			return
-		}
-	}
 }
 
 var channelIDs atomic.Uint64
@@ -421,10 +390,6 @@ func (c *channel) shutLocked() {
 		c.drainHook = false
 		tasks.feed(c, -1)
 	}
-	for _, h := range c.closeHooks {
-		h.fire()
-	}
-	c.closeHooks = nil
 }
 
 // SenderCloseOnDrain is `Sender.close_on_drain(sender)`: the channel closes

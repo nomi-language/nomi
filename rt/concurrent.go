@@ -42,8 +42,8 @@ import (
 // therefore rides a panic, exactly as a Nomi fault does, and is recovered at
 // the boundaries that can act on it, each classifying it with endingOf: the
 // task goroutine's own wrapper, a supervised task's attempt
-// (runSupervisedBody), and a body run for a caller on the caller's
-// goroutine (TaskRunWhileOpen).
+// (runSupervisedBody), and a call's handler run on the actor's goroutine
+// (ReplySlotRun).
 //
 // A panicking task must not kill the process, and it is safe to swallow one
 // here for a reason specific to Nomi rather than a general one: Nomi values are
@@ -725,8 +725,8 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 // in the VM, swallowed rather than allowed to kill the process for the
 // reason the file header gives, and reported as `Panicked` so the two are
 // told apart in an Outcome. A block's task (spawnScopeTask), a supervised
-// task's run (runSupervisedBody) and a call run for its caller
-// (TaskRunWhileOpen) classify with it.
+// task's run (runSupervisedBody) and a call's handler (ReplySlotRun)
+// classify with it.
 func endingOf(r any) (tag uint8, fail Failure) {
 	switch r := r.(type) {
 	case canceled:
@@ -736,70 +736,6 @@ func endingOf(r any) (tag uint8, fail Failure) {
 	default:
 		return TagFailed, Panicked(fmt.Sprint(r))
 	}
-}
-
-// TaskRunWhileOpen is std's internal `Task.run_while_open(closed, body)`,
-// which std::actors runs a call's handler with: body runs on fr's own
-// goroutine, in a scope of its own, until it ends or closed closes, and the
-// answer is how it ended, as `Task.outcome` answers a task's.
-//
-// A channel already closed runs nothing and answers Canceled. Otherwise a
-// one-shot hook on the channel (channel.hookClose) cancels the scope's
-// context when the channel closes, from the closing goroutine, so no
-// goroutine waits per call. The scope's frame has a stop flag of its own,
-// set when that context ends, so the body stops at its next safe point as a
-// canceled task does and its deferred calls run; a wait in it wakes. The
-// hook and the flag's callback are taken off when the body returns, so a
-// normal return leaves nothing registered, and the flag's callback never
-// fires on that path.
-//
-// The body's end is classified by endingOf, the task wrapper's own rule: a
-// value is Completed, a trap is Failed, and a stop the closing caused is
-// Canceled. A cancellation of fr itself (the actor's own task stopped while
-// the body ran) is not an answer: it unwinds fr, as any wait of fr's would.
-//
-// The scope is a `concurrent` block's: a task spawned in the body belongs
-// to it and is waited for before the answer, ScopeFinish on a normal end
-// (whose raised failure is the body's), ScopeExit on every path.
-func TaskRunWhileOpen[T, C any](fr *Frame, site Site, closed Receiver[C], body func(*Frame) T) (out Outcome[T]) {
-	c := closed.c
-	scope := EnterScope(fr)
-	s := scope.scope
-	hook := &closeHook{fire: s.cancel}
-	if !c.hookClose(hook) {
-		s.cancel()
-		return Canceled[T]()
-	}
-	stop := new(atomic.Bool)
-	unflag := context.AfterFunc(s.ctx, func() { stop.Store(true) })
-	// The recover below catches the unwind a stop raises here.
-	scope.stop, scope.inTask = stop, true
-	defer func() {
-		c.unhookClose(hook)
-		unflag()
-		ScopeExit(scope, site)
-	}()
-	defer func() {
-		r := recover()
-		if r == nil {
-			return
-		}
-		if _, isStop := r.(canceled); isStop && fr.ctx.Err() != nil {
-			raiseCanceled(fr)
-		}
-		tag, fail := endingOf(r)
-		if tag == TagCanceled {
-			out = Canceled[T]()
-			return
-		}
-		out = Failed[T](fail)
-	}()
-	v := body(scope)
-	// Taken off before ScopeFinish cancels the scope, so the flag's
-	// callback does not start a goroutine on the normal path.
-	unflag()
-	ScopeFinish(scope, site)
-	return Completed(v)
 }
 
 // TaskAwait is `Task.await(task)`: block until the task settles and return its

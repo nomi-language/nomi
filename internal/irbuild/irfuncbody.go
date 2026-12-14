@@ -910,7 +910,8 @@ const (
 	// armChannel is channelCall: every function of Channel, Sender,
 	// Receiver and Arm, and std/signals' Signal.subscribe.
 	armChannel
-	// armTask is taskCall: every function of Task but the spawns.
+	// armTask is taskCall: every function of Task but the spawns, and
+	// std/actors/host's Slot.run.
 	armTask
 	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on a task owner,
 	// Task.spawn and Task.spawn_all on a block's Scope, a Supervisor's
@@ -932,6 +933,8 @@ var stdIntrinsicOwners = []struct {
 	// A block's spawns, on the Scope they take first.
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
+	// Every other Slot function takes the ordinary route.
+	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
 	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
@@ -1071,12 +1074,12 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		switch arm, id := bl.g.intrinsicArm(t); {
 		case arm == armTask && bl.recording == 0:
 			// Task calls place their own named arguments.
-			return bl.taskCall(t, id.Name)
+			return bl.taskCall(t, id)
 		case arm == armTask:
 			// Inside a grouped case's assertion subject, recorded after the
 			// call as any other qualified call is.
 			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-				return bl.taskCall(t, id.Name)
+				return bl.taskCall(t, id)
 			})
 		case arm == armOwner:
 			spawn := func() (ir.Temp, kind, bool, bool) {

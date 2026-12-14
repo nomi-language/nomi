@@ -73,9 +73,9 @@
 // # Logging and actors
 //
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
-// std/actors but for the std-internal `Task.run_while_open` and what
-// `Owner.serve` calls: `Scope.start_serving?`, `Closer.close_on_drain` and
-// `Supervisor.spawn_with_end`. A
+// std/actors but for the slot a call waits on (std/actors/host's `Slot`,
+// rt's ReplySlot) and what `Owner.serve` calls: `Scope.start_serving?`,
+// `Closer.close_on_drain` and `Supervisor.spawn_with_end`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -95,19 +95,20 @@
 // internal/irbuild).
 //
 // A cast's handler runs in the actor's task, so its trap ends the actor.
-// `Actor.call` ties its message to the caller with a second channel that
-// only closes, from the caller's `defer on error`, which runs when the
-// caller traps or is canceled and does not wait. The actor runs a call's
-// handler with `Task.run_while_open` on that channel, a `host fn` std
-// declares without `pub` (rt's TaskRunWhileOpen): in the actor's own task,
-// in a `concurrent` block of its own, stopped as a canceled task is when
-// the channel closes, and not run at all when it closed first. Its
-// `Outcome` gives the next state, or keeps the old one when the handler
-// trapped (the caller gets `Crashed` with the trap's text from the
-// `Failed` outcome, and the trap fails no block) or was stopped. The
-// reply channel carries a `Result`, with room for the handler's answer and
-// the actor's `Crashed` or `Stopped`, so the actor never waits on it.
-//
+// `Actor.call` puts a `Slot` in its letter and waits on it. The slot is a
+// `host type` of the nested internal module std/actors/host, since a
+// module lowered with each program declares no `host type`; it holds a
+// value of any type, so a `Letter<M>` carries it whatever the call
+// answers. The caller's `defer on error`, which runs when the caller traps
+// or is canceled and does not wait, withdraws from it. The actor runs a
+// call's handler with `Slot.run` (rt's ReplySlotRun): in the actor's own
+// task, stopped as a canceled task is when the caller withdraws, and not
+// run at all when it withdrew first. Its `Outcome` gives the next state,
+// or keeps the old one when the handler trapped (the caller gets
+// `Crashed` with the trap's text from the `Failed` outcome, and the trap
+// fails no block) or was stopped. The handler's `Reply.send` answers the
+// slot and the actor's `Crashed` or `Stopped` refuses it; neither waits.
+
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or
 // call answers `Stopped` too. `Actor.new` starts the actor with
