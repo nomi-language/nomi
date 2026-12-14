@@ -676,11 +676,11 @@ fn frames_from(held: Io, done: List<Message>) -> (Io, Result<List<Message>, sql.
 end
 
 /// Makes a link fit for a statement, and answers where its session
-/// stands: one whose last exchange stopped owes `ReadyForQuery` messages,
-/// so the statement it was running is canceled on the server and what the
-/// server still sends for it is read and dropped. A broken link is a
-/// Connection error.
-pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
+/// stands and when a statement was last sent on it: one whose last
+/// exchange stopped owes `ReadyForQuery` messages, so the statement it was
+/// running is canceled on the server and what the server still sends for
+/// it is read and dropped. A broken link is a Connection error.
+pub fn ready(link: Link) -> Result<(TxStatus, Instant), sql.Error>
     state = snapshot(link)
 
     case state.broken
@@ -688,12 +688,12 @@ pub fn ready(link: Link) -> Result<TxStatus, sql.Error>
         None         -> Unit
     end
 
-    if state.owed <= 0 then return Ok(state.status)
+    if state.owed <= 0 then return Ok((state.status, state.used))
 
     if claim_cancel?(link, state.exchange) then cancel(link.key)
 
     try drain(link)
-    Ok(status(link))
+    Ok((status(link), state.used))
 end
 
 /// Cancels on the server, from a deferred call, an exchange the calling
@@ -815,11 +815,6 @@ end
 /// What the link's last `ReadyForQuery` said.
 pub fn status(link: Link) -> TxStatus
     snapshot(link).status
-end
-
-/// When a statement was last sent on the link.
-pub fn used(link: Link) -> Instant
-    snapshot(link).used
 end
 
 /// Why the link cannot be used, if it cannot.

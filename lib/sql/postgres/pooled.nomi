@@ -463,15 +463,21 @@ end
 
 // Makes `link` fit for a statement, or answers why it is not.
 fn fit(db: Db, link: Link) -> Result<Unit, sql.Error>
-    if try wire.ready(link) != .Idle then
-        _ = try session.simple(link, "ROLLBACK")
-    end
+    (status, used) = try wire.ready(link)
+
+    last_used =
+        if status != .Idle then
+            _ = try session.simple(link, "ROLLBACK")
+            Instant.now()
+        else
+            used
+        end
 
     if db.single then return Ok(Unit)
 
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
     now = Instant.now()
-    idle = Instant.between(wire.used(link), now)
+    idle = Instant.between(last_used, now)
 
     if Instant.between(link.born, now) > config.max_lifetime or idle > config.max_idle then
         return Err(sql.Error.Connection{message: "the connection outlived the pool's limits"})
