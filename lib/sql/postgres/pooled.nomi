@@ -428,12 +428,20 @@ fn lent(
     Ok((grant.turn, link))
 end
 
-// A new link for the turn `turn`.
+// A new link for the turn `turn`. The cast that hands it to the turn is
+// deferred, with no call between it and the open, so a caller stopped once
+// the link is open still hands it over, and the pool closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
     link = try wire.open(db.owner, config)
-    _ = Actor.cast(db.pool, .Swap{turn:, link: Some(link)})
+    defer swap(db, turn, Some(link))
     Ok(link)
+end
+
+// The turn `turn` has `link` now: a cast, since nothing waits for the
+// answer.
+fn swap(db: Db, turn: Int, link: Option<Link>)
+    _ = Actor.cast(db.pool, .Swap{turn:, link:})
 end
 
 // `link` once it is fit for a statement, or a new link in its place, the
@@ -448,7 +456,7 @@ fn checked(db: Db, turn: Int, link: Link) -> Result<Link, sql.Error>
             Err(e)
 
         Err(_) ->
-            _ = Actor.cast(db.pool, .Swap{turn:, link: None})
+            swap(db, turn, None)
             opened(db, turn)
     end
 end

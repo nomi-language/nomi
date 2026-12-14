@@ -39,7 +39,7 @@ import
     std::tasks.Owner
     std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots}
     postgres::auth.{self, Binding, Scram, ScramProof}
-    postgres::config.Config
+    postgres::config.{Config, SslMode}
     postgres::messages.{self, Field, Message, TxStatus}
     postgres::types.Codec
 end
@@ -148,11 +148,15 @@ end
 pub fn open(owner: Owner, config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
-    if Config.socket?(config) then return start(owner, config, try plain(config), False, deadline)
+    mode: SslMode = if Config.socket?(config) then .Disable else config.ssl_mode
 
-    case config.ssl_mode
+    case mode
         .Disable ->
-            start(owner, config, try plain(config), False, deadline)
+            // The connection is closed if the start fails or the caller
+            // stops: the defer follows the dial with no call between.
+            conn = try plain(config)
+            defer on error Connection.close(conn)
+            start(owner, config, conn, False, deadline)
 
         .Allow ->
             case start(owner, config, try plain(config), False, deadline)
@@ -184,7 +188,12 @@ fn plain(config: Config) -> Result<Connection, sql.Error>
             net.dial(Config.address(config), options)
         end
 
-    dialed |> Result.map_err(fn e -> unreachable_server(config, "${e}"))
+    // No call between the dial and the return, so a caller that defers
+    // closing the connection on the line after has it closed if it stops.
+    case dialed
+        Ok(conn) -> Ok(conn)
+        Err(e)   -> Err(unreachable_server(config, "${e}"))
+    end
 end
 
 // A TLS connection: the request that asks the server whether it speaks
@@ -739,12 +748,12 @@ pub fn cancel(key: CancelKey)
 
     case opened
         Ok(conn) ->
+            defer Connection.close(conn)
+
             _ = Writer.write(
                 Connection.writer(conn),
                 messages.cancel_request(key.process, key.secret),
             )
-
-            Connection.close(conn)
 
         Err(_) ->
             Unit
