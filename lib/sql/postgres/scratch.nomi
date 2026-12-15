@@ -48,7 +48,7 @@ end
 /// string names as its host to connect over the socket.
 pub fn socket_directory() -> Result<String, sql.Error>
     server
-    |> Result.map(.second)
+    |> Result.map(fn (_, directory) -> directory)
     |> Result.map_err(fn message -> sql.Error.Connection{message:})
 end
 

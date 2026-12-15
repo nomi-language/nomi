@@ -270,7 +270,7 @@ impl Conn for PgConn
                 session.simple(link, sql)
             else
                 session.run(link, sql, label, statement.params, Unit, fn _, _ -> (Unit, True))
-                |> Result.map(.second)
+                |> Result.map(fn (_, count) -> count)
             end
         end)
     end
