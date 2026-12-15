@@ -62,8 +62,7 @@ func firstPositional(c *ast.Call) ast.Node {
 	if len(c.Args) == 0 {
 		return nil
 	}
-	switch c.Args[0].(type) {
-	case *ast.NamedArg, *ast.Placeholder:
+	if _, named := c.Args[0].(*ast.NamedArg); named {
 		return nil
 	}
 	return c.Args[0]
@@ -174,29 +173,11 @@ func (r *refactorRequest) inBareThenBody(n ast.Node) bool {
 	}
 }
 
-// pipeableCall reports whether c can become a stage: no partial
-// application, and a callee a stage can name (not a bare `.Variant`).
+// pipeableCall reports whether c can become a stage: a callee a stage can
+// name (not a bare `.Variant`).
 func pipeableCall(c *ast.Call) bool {
-	if _, ok := c.Func.(*ast.DotVariant); ok {
-		return false
-	}
-	for _, a := range c.Args {
-		if hasPlaceholderArg(a) {
-			return false
-		}
-	}
-	return true
-}
-
-func hasPlaceholderArg(a ast.Node) bool {
-	switch v := a.(type) {
-	case *ast.Placeholder:
-		return true
-	case *ast.NamedArg:
-		_, ok := v.Value.(*ast.Placeholder)
-		return ok
-	}
-	return false
+	_, dotVariant := c.Func.(*ast.DotVariant)
+	return !dotVariant
 }
 
 // needsExpected reports whether n takes its meaning from the type expected
@@ -268,32 +249,6 @@ func applyStage(stage, value ast.Node, last bool) (ast.Node, bool) {
 		}
 		c := *s
 		c.Args = append([]ast.Node{value}, s.Args...)
-		return &c, true
-	case *ast.Then:
-		// `x |> then &f(a, &1)` is `f(a, x)`: a partial capture with one
-		// open argument takes the value there.
-		if s.Capture == nil || s.Capture.PartialCall() == nil || len(s.Capture.Holes()) != 1 {
-			return nil, false
-		}
-		call := s.Capture.PartialCall()
-		c := *call
-		at := -1
-		for i, a := range call.Args {
-			if hasPlaceholderArg(a) {
-				at = i
-			}
-		}
-		if at < 0 {
-			return nil, false
-		}
-		c.Args = append([]ast.Node(nil), call.Args...)
-		if named, ok := call.Args[at].(*ast.NamedArg); ok {
-			na := *named
-			na.Value = value
-			c.Args[at] = &na
-		} else {
-			c.Args[at] = value
-		}
 		return &c, true
 	case *ast.TryOp:
 		if s.Expr != nil {

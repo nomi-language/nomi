@@ -36,7 +36,7 @@ func parseErrorsToDiagnostics(errs []parser.ParseError) []protocol.Diagnostic {
 		for _, h := range e.Hints {
 			msg += "\nhelp: " + h
 		}
-		diags = append(diags, protocol.Diagnostic{
+		diag := protocol.Diagnostic{
 			Range: protocol.Range{
 				Start: protocol.Position{Line: line, Character: col},
 				End:   protocol.Position{Line: line, Character: col},
@@ -44,7 +44,11 @@ func parseErrorsToDiagnostics(errs []parser.ParseError) []protocol.Diagnostic {
 			Severity: &severity,
 			Source:   &source,
 			Message:  msg,
-		})
+		}
+		if e.Code != "" {
+			diag.Code = &protocol.IntegerOrString{Value: e.Code}
+		}
+		diags = append(diags, diag)
 	}
 	return diags
 }

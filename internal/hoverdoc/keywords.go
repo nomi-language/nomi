@@ -212,7 +212,7 @@ var keywordDocs = []keywordDoc{
 		text: "Starts an `if`'s branch. With nothing after it on its line, the branch is the lines below, to `else` or `end`; otherwise the `if` is one inline expression.",
 		link: "/bindings-and-expressions/#ifelse-and-case-are-expressions"},
 	{word: "then", form: "value |> then fn v -> body",
-		text: "A pipe stage that applies the lambda or capture to the piped value, as `(fn v -> body)(value)` would.",
+		text: "A pipe stage that applies the lambda to the piped value, as `(fn v -> body)(value)` would.",
 		link: "/pipes/#the-then-stage", existing: typedKeyword},
 	{word: "todo", form: "todo\ntodo \"reason\"",
 		text: "A placeholder for code not written yet. It has the type its position expects and traps when reached, and `nomi build` refuses a program that holds one. `todo` is a contextual keyword: it can name a parameter, binding or field, and a bare `todo` in that binding's scope reads it.",
