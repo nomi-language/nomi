@@ -1759,6 +1759,7 @@ fn main()
     a = Account{owner: " Ada ", visits: 2, address: Address{street: "Main", city: "Bath"}}
     b = {..a, owner: String.trim(old), visits: old + 1, address: {.., street: old + " St"}}
     dbg b // Account{owner: "Ada", visits: 3, address: Address{street: "Main St", city: "Bath"}}
+    dbg Struct.update(b, {visits: old * 2}).visits // 6
 end
 ```
 
@@ -1769,8 +1770,10 @@ and a spread `..old` is `` `..old` is the value this field holds: write `..` ``.
 `` a field or key whose value is `old` keeps the value it holds; leave it out ``.
 `visits: .. + 1` and `rename(..)` are
 `` `..` is not a value: write `old` for the value this field holds ``.
-A `Struct.update` patch has no spread, so `old` at its fields is
-`` `old` is not the value a field holds in a `Struct.update` patch ``.
+The literal patch of a `Struct.update` call is an update too, so `old` at
+its fields is the value the field holds: `Struct.update(ada, {visits: old + 1})`.
+A patch held in a binding is no update, and an `old` in it is an
+ordinary name.
 
 Only `..` and `old` write the value already there. A nested struct
 update whose spread names that value as a path, the enclosing update's base

@@ -196,18 +196,6 @@ func TestParseVectorNamedSpread(t *testing.T) {
 	}
 }
 
-// olds is the `old`s of n that are the value already at a field or key.
-func olds(n ast.Node) []*ast.CurrentValue {
-	var out []*ast.CurrentValue
-	ast.Inspect(n, func(n ast.Node) bool {
-		if cv, ok := n.(*ast.CurrentValue); ok && cv.Operand {
-			out = append(out, cv)
-		}
-		return true
-	})
-	return out
-}
-
 // oldNames is the identifiers named `old` in n.
 func oldNames(n ast.Node) int {
 	count := 0
@@ -220,64 +208,32 @@ func oldNames(n ast.Node) int {
 	return count
 }
 
-// `old` in the value of a field or key of a literal with a spread, at any
-// depth, a lambda's body and a nested literal without a spread included,
-// is the value already there: an *ast.CurrentValue at the word.
-func TestParseOld_InAnUpdateValue(t *testing.T) {
-	for _, tc := range []struct {
-		src  string
-		want int
-	}{
-		{`{..p, visits: old + 1}`, 1},
-		{`{..p, name: String.trim(old)}`, 1},
-		{`{..p, tags: old |> List.reverse()}`, 1},
-		{`{..p, ok: old == 1 or old > 9}`, 2},
-		{`{..p, address: {.., street: rename(old)}}`, 1},
-		{`{..p, born: {.., at: {.., street: rename(old)}}}`, 1},
-		{`{..p, street: Option.map(m, fn s -> s + old)}`, 1},
-		{`{..p, at: Point{x: old.x, y: 0}}`, 1},
-		{`{..p, n: old}`, 1},
-		{"{..p, n: f(\n  old\n)}", 1},
-		{`{..m, "k" => old + 1}`, 1},
-		{`{.., "k" => [..old, 1]}`, 1},
-		{`{..p, a: {..old, b: 1}}`, 1},
-	} {
-		t.Run(tc.src, func(t *testing.T) {
-			n := parseExpr(t, tc.src)
-			got := olds(n)
-			if len(got) != tc.want || oldNames(n) != 0 {
-				t.Fatalf("%d `old` values and %d names `old`, want %d and 0", len(got), oldNames(n), tc.want)
-			}
-			if got[0].Line == 0 || got[0].Col == 0 {
-				t.Errorf("`old` at %d:%d", got[0].Line, got[0].Col)
-			}
-		})
-	}
-}
-
-// Anywhere else `old` is an ordinary name: outside any literal, in a
-// literal with no spread, in a spread's head at the top, in a map entry
-// before the literal's first spread or a key, a punned field and a named
-// argument.
-func TestParseOld_ANameElsewhere(t *testing.T) {
+// `old` is a name to the parser wherever it stands: in an update's field or
+// key value, a lambda in one and a spread's head included, as outside
+// one. Whether it is the value already at a field or key is the checker's
+// answer (internal/analysis's current_value.go).
+func TestParseOld_IsAName(t *testing.T) {
 	for _, tc := range []struct {
 		src   string
 		names int
 	}{
+		{`{..p, visits: old + 1}`, 1},
+		{`{..p, ok: old == 1 or old > 9}`, 2},
+		{`{..p, address: {.., street: rename(old)}}`, 1},
+		{`{..p, street: Option.map(m, fn s -> s + old)}`, 1},
+		{`{..m, "k" => old + 1}`, 1},
+		{`{..p, a: {..old, b: 1}}`, 1},
+		{`Struct.update(p, {visits: old + 1})`, 1},
 		{`old + 1`, 1},
-		{`{a: old}`, 1},
 		{`Point{x: old}`, 1},
-		{`[old, ..xs]`, 1},
 		{`{..old, a: 1}`, 1},
-		{`{"k" => old, ..m}`, 1},
-		{`{..m, old => 1}`, 1},
 		{`{..p, old:}`, 1},
 		{`f(old: 1)`, 0},
 	} {
 		t.Run(tc.src, func(t *testing.T) {
 			n := parseExpr(t, tc.src)
-			if got := olds(n); len(got) != 0 || oldNames(n) != tc.names {
-				t.Fatalf("%d `old` values and %d names `old`, want 0 and %d", len(got), oldNames(n), tc.names)
+			if got := oldNames(n); got != tc.names {
+				t.Fatalf("%d names `old`, want %d", got, tc.names)
 			}
 		})
 	}
@@ -321,9 +277,7 @@ func TestParseDotDotOperand_IsAnError(t *testing.T) {
 // a range's operator, and no open range.
 func TestParseCurrentValue_NotAnOperand(t *testing.T) {
 	for _, src := range []string{`[..xs, 1]`, `[..-1]`, `[1, ..]`, `{..p, a: 1}`, `{.., a: 1}`} {
-		if got := olds(parseExpr(t, src)); len(got) != 0 {
-			t.Errorf("%q: parsed %d `old` values", src, len(got))
-		}
+		parseExpr(t, src)
 	}
 	if _, ok := parseExpr(t, `a..b`).(*ast.RangeLit); !ok {
 		t.Errorf("a..b is not a range")

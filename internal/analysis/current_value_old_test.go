@@ -20,8 +20,6 @@ func TestCurrentValueOld_Diagnostics(t *testing.T) {
 	const keeps = "a field or key whose value is `old` keeps the value it holds; leave it out"
 	const ambiguous = "`old` here could be the binding `old` or the value this field holds; rename the binding\n" +
 		"help: in the value of a field or key of an update, `old` is the value already there, so a binding named `old` cannot be read there"
-	const inPatch = "`old` is not the value a field holds in a `Struct.update` patch\n" +
-		"help: write the update as a literal, `{..base, field: f(old)}`, where `old` is the value the field holds"
 	cases := []struct{ name, body, want string }{
 		{"a binding", "  _a = ‸old + 1", undefined},
 		{"a call argument", "  _a = String.trim(‸old)", undefined},
@@ -42,8 +40,14 @@ func TestCurrentValueOld_Diagnostics(t *testing.T) {
 		{"a spread of old in a nested update", `  _a = {..ada(), address: {..‸old, city: "x"}}`,
 			"`..old` is the value this field holds: write `..`"},
 		{"a spread of old where a binding is named old", "  old = ada().address\n  _a = {..ada(), address: {..‸old, city: \"x\"}}", ambiguous},
-		{"a Struct.update patch", `  _a = Struct.update(ada(), {name: ‸old + "!"})`, inPatch},
+		{"a patch held in a binding", "  patch = {name: ‸old + \"!\"}\n  _a = Struct.update(ada(), patch)", undefined},
+		{"a Struct.update patch's field whose value is `old`", `  _a = Struct.update(ada(), {name: ‸old})`, keeps},
 		{"a Struct.update patch where a binding is named old", "  old = \"x\"\n  _a = Struct.update(ada(), {name: ‸old + \"!\"})", ambiguous},
+		{"a piped Struct.update patch where a binding is named old", "  old = \"x\"\n  _a = ada() |> Struct.update({name: ‸old + \"!\"})", ambiguous},
+		{"a spread of old in a patch", `  _a = Struct.update(ada(), {address: {..‸old, city: "x"}})`,
+			"`..old` is the value this field holds: write `..`"},
+		{"a Struct.update patch's field of the wrong type", `  _a = Struct.update(ada(), {name: old ‸+ 1})`,
+			"`+` needs two values of one type, and these are String and Int"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -78,6 +82,13 @@ func TestCurrentValueOld_Admitted(t *testing.T) {
 		"a pipe":                           `  _a = {..ada(), tags: old |> Iter.filter(fn t -> t != "x") |> Iter.to_list()}`,
 		"a lambda":                         `  _a = {..ada(), name: Some("x") |> Option.map(fn s -> s + old) |> Option.with_default("")}`,
 		"a nested update in a patch":       `  _a = Struct.update(ada(), {address: {.., city: old + "!"}})`,
+		"a Struct.update patch":            `  _a = Struct.update(ada(), {name: old + "!", tags: [..old, "x"]})`,
+		"a Struct.update patch by name":    `  _a = Struct.update(updates: {name: String.trim(old)}, original: ada())`,
+		"a piped Struct.update patch":      `  _a = ada() |> Struct.update({name: old + "!"})`,
+		"a lambda in a patch":              `  _a = Struct.update(ada(), {name: Some("x") |> Option.map(fn s -> s + old) |> Option.with_default("")})`,
+		"a patch in a patch":               `  _a = Struct.update(ada(), {address: Struct.update(old, {city: old + "!"})})`,
+		"a binding named old and an update that never says old": "  old = \"x\"\n  _a = {..ada(), name: \"y\"}\n  _b = Struct.update(ada(), {name: \"z\"})\n  _c = old",
+		"a named struct literal reading a binding named old":    "  old = \"x\"\n  _a = Address{street: old, city: \"y\"}",
 		"a list at a key the map may lack": "  m = {\"a\" => [1]}\n  _a = {..m, \"a\" => old + [2], \"b\" => [0, ..]}",
 		"a map key's value":                "  m = {\"a\" => {\"b\" => 1}}\n  _a = {..m, \"a\" => Map.put(old, \"c\", 2), \"d\" => {.., \"e\" => 1}}",
 		"a vector":                         `  _a = {..ada(), recent: Vector.push(old, 1)}`,
@@ -95,33 +106,49 @@ func TestCurrentValueOld_Admitted(t *testing.T) {
 	}
 }
 
-// Each `old` has the type of the field or key it belongs to: the innermost
-// one whose value holds it.
+// Each `old` resolves to the value of the field or key it belongs to, the
+// innermost one whose value holds it: a SymbolCurrentValue whose Node is
+// that value and whose type is the type there.
 func TestCurrentValueOld_Types(t *testing.T) {
 	src := currentValueDecls + "fn main()\n" +
 		"  _a = {..ada(), address: {.., street: String.trim(old)}, tags: old + [\"x\"], name: Some(\"x\") |> Option.map(fn s -> s + old) |> Option.with_default(\"\")}\n" +
+		"  _b = Struct.update(ada(), {name: old + \"!\", address: Struct.update(old, {city: old + \"!\"})})\n" +
 		"end\n"
 	fa, nodes, errs := checkSourceNodesWithStdlib(src)
 	if len(errs) != 0 {
 		t.Fatalf("the front end rejects this: %s", allText(errs))
 	}
+	// The field each position's value is written at, by the value.
+	fields := map[ast.Node]string{}
 	var got []string
 	for _, n := range nodes {
 		ast.Inspect(n, func(n ast.Node) bool {
-			if cv, ok := n.(*ast.CurrentValue); ok {
-				ty := fa.ExprTypes[cv]
-				if ty == nil {
-					got = append(got, "nil")
-				} else {
-					got = append(got, analysis.ResolveTypeVar(ty).String())
+			switch v := n.(type) {
+			case *ast.StructLit:
+				for _, f := range v.Fields {
+					fields[f.Value] = f.Name
 				}
+			case *ast.Ident:
+				if v.Name != "old" {
+					break
+				}
+				sym := fa.References[analysis.Pos{Line: v.Line, Col: v.Col}]
+				if sym == nil || sym.Kind != analysis.SymbolCurrentValue {
+					got = append(got, "not resolved")
+					break
+				}
+				ty := "nil"
+				if et := fa.ExprTypes[v]; et != nil && sym.Type != nil && analysis.ResolveTypeVar(et).String() == analysis.ResolveTypeVar(sym.Type).String() {
+					ty = analysis.ResolveTypeVar(et).String()
+				}
+				got = append(got, fields[sym.Node]+":"+ty)
 			}
 			return true
 		})
 	}
-	want := "String Address List<String> String"
+	want := "street:String tags:List<String> name:String name:String address:Address city:String"
 	if strings.Join(got, " ") != want {
-		t.Errorf("types = %q, want %q", strings.Join(got, " "), want)
+		t.Errorf("olds = %q, want %q", strings.Join(got, " "), want)
 	}
 }
 

@@ -362,7 +362,7 @@ func (bl *irScalarBuilder) mapSpreadLit(t *ast.MapLit, want kind) (ir.Temp, kind
 		run.Entries, run.Spreads = t.Entries[next:end], nil
 		at := t.Entries[next].Key
 		next = end
-		if have && mapHasHole(&run) {
+		if have && bl.g.mapHasHole(&run) {
 			var ok bool
 			if acc.v, acc.k, ok = bl.convertTo(acc.at, acc.v, acc.k, k); !ok {
 				return false

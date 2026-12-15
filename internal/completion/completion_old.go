@@ -3,9 +3,9 @@ package completion
 import "github.com/nomi-language/nomi/internal/ast"
 
 // oldCandidates offers `old` where the cursor is in the value of a field
-// or key of an update literal, where the word is the value already there
-// (spec §4 *Struct Updates*): the parser's rule, a literal with a spread
-// at any depth above the value.
+// or key of an update, where the word is the value already there (spec §4
+// *Struct Updates*): a literal with a spread, or the literal patch of a
+// `Struct.update` call, at any depth above the value.
 func (r *completionRequest) oldCandidates() []candidate {
 	h := r.ctx.hit
 	if h == nil || !h.inUpdateValue() {
@@ -15,8 +15,9 @@ func (r *completionRequest) oldCandidates() []candidate {
 }
 
 // inUpdateValue reports whether the hit is in the value of a field of a
-// struct literal with a spread, or of a map literal's entry after its
-// first spread.
+// struct literal with a spread or of the literal patch of a
+// `Struct.update` call (ast.StructUpdatePatch), or of a map literal's
+// entry after its first spread.
 func (h *sentinelHit) inUpdateValue() bool {
 	on := make(map[any]bool, len(h.path))
 	for _, s := range h.path {
@@ -24,6 +25,14 @@ func (h *sentinelHit) inUpdateValue() bool {
 	}
 	for _, s := range h.path {
 		switch lit := s.iface().(type) {
+		case *ast.Call:
+			if patch := ast.StructUpdatePatch(lit); patch != nil {
+				for _, f := range patch.Fields {
+					if on[f.Value] {
+						return true
+					}
+				}
+			}
 		case *ast.StructLit:
 			if lit.Spread == nil {
 				continue

@@ -3007,25 +3007,20 @@ func (n *Tap) Fn() Node {
 func (*Tap) NodeType() string { return "Tap" }
 func (n *Tap) LineNum() int   { return n.Line }
 
-// CurrentValue is the value already at the field or key of an update that
-// it is written in. As a bare `..`, the spread of an update literal,
-// `{.., city: "NYC"}`, `{.., "k" => v}`, `[.., x]` or `[t, ..]`, it is the
-// value the literal updates, so `{..user, address: {.., city: "NYC"}}`
-// changes only `address.city`; it is then the Spread of a StructLit or the
-// head of a Spread of a list, vector, set or map literal. As the
-// contextual word `old` (Operand), `{..user, visits: old + 1}` or
-// `street: rename(old)`, it is that value itself; the parser makes one for
-// an `old` in the value of a field or key of a literal with a spread.
-// Either way it belongs to the innermost field or key whose value holds it
-// (CurrentValuesOf); the checker decides whether that position has a
-// current value.
+// CurrentValue is a bare `..`, the spread of an update literal with no
+// head: `{.., city: "NYC"}`, `{.., "k" => v}`, `[.., x]` or `[t, ..]`. It
+// is the value already at the field or key of an update the literal is
+// written at, so `{..user, address: {.., city: "NYC"}}` changes only
+// `address.city`; it is then the Spread of a StructLit or the head of a
+// Spread of a list, vector, set or map literal. It belongs to the innermost
+// field or key whose value holds it (CurrentValuesOf); the checker decides
+// whether that position has a current value. The value itself, as an
+// operand, is the name `old`, which the checker resolves.
 type CurrentValue struct {
 	TriviaCarrier
 	SpanCarrier
-	// Operand is set for the word `old`; a bare `..` spread has none.
-	Operand bool
-	Line    int
-	Col     int
+	Line int
+	Col  int
 }
 
 func (*CurrentValue) NodeType() string { return "CurrentValue" }
@@ -3089,9 +3084,8 @@ func InspectPosition(value Node, f func(Node) bool) {
 	walk(value)
 }
 
-// CurrentValuesOf returns the current values that belong to the field or key of
-// an update whose value is value (InspectPosition): the spread of an update
-// literal written there, and each `old` in it.
+// CurrentValuesOf returns the bare `..`s that belong to the field or key
+// of an update whose value is value (InspectPosition).
 func CurrentValuesOf(value Node) []*CurrentValue {
 	var out []*CurrentValue
 	InspectPosition(value, func(n Node) bool {
