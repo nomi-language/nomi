@@ -1,0 +1,243 @@
+//# std::streams: a producer task under an owner hands values to its reader
+//# through a `Stream`, in order, at most `buffer` ahead; `Stream.stop` and
+//# the owner's end cancel the producer, and `Task.within` around
+//# `Stream.next` loses no value.
+
+import
+    std::actors.Agent
+    std::channels.{Channel, Receiver, Sender, TimedOut}
+    std::duration.Duration
+    std::streams.{Emit, Stream}
+    std::supervisors.Supervisor
+    std::tasks.{Outcome, Owner, Task}
+    std::testing.Clock
+    std::timer
+    app.{self, Config}
+end
+
+test "values arrive in the order they were emitted"
+    read =
+        concurrent scope
+            stream = Stream.new(scope, buffer: 2, &emit_all(&1, 1..=20))
+            Stream.iter(stream) |> Iter.to_list()
+        end
+
+    assert read == Iter.to_list(1..=20)
+end
+
+test "the end of the producer ends the stream after its values"
+    reads =
+        concurrent scope
+            stream = Stream.new(scope, buffer: 4, &emit_all(&1, [1, 2, 3]))
+            first = Stream.next(stream)
+            rest = Stream.iter(stream) |> Iter.to_list()
+            (first, rest, Stream.next(stream), Stream.next(stream))
+        end
+
+    assert reads == (Some(1), [2, 3], None, None)
+end
+
+test "iter with take, then stop"
+    (taken, after) =
+        concurrent scope
+            stream = Stream.new(scope, &count_from(&1, 1))
+            taken = Stream.iter(stream) |> Iter.take(3) |> Iter.to_list()
+            Stream.stop(stream)
+            (taken, Stream.next(stream))
+        end
+
+    assert taken == [1, 2, 3]
+    assert after == None
+end
+
+test "stop unwinds a producer waiting in emit and runs its defer"
+    (first, after, unwound) =
+        concurrent scope
+            notes = Channel.buffered<String>(1)
+
+            stream = Stream.new(scope, buffer: 1, fn emit ->
+                defer note(notes.sender, "unwound")
+                count_from(emit, 1)
+            end)
+
+            first = Stream.next(stream)
+            Stream.stop(stream)
+            Stream.stop(stream)
+            (first, Stream.next(stream), Receiver.receive(notes.receiver))
+        end
+
+    assert first == Some(1)
+    assert after == None
+    assert unwound == Some("unwound")
+end
+
+test "a block with a deferred stop ends with values unread"
+    first =
+        concurrent scope
+            stream = Stream.new(scope, buffer: 1, &count_from(&1, 1))
+            defer Stream.stop(stream)
+            Stream.next(stream)
+        end
+
+    assert first == Some(1)
+end
+
+test "the end of its block stops a stream nobody reads to the end"
+    kept =
+        concurrent scope
+            stream = Stream.new(scope, buffer: 1, &count_from(&1, 1))
+            _ = Stream.next(stream)
+            stream
+        end
+
+    // Its owner has ended, so the values it held are gone.
+    assert Stream.next(kept) == None
+end
+
+test "a stream made on an owner that has ended is empty"
+    owner =
+        concurrent scope
+            keep(scope)
+        end
+
+    stream = Stream.new(owner, &emit_all(&1, [1, 2]))
+    assert Stream.next(stream) == None
+end
+
+test "a trap in the producer fails its block after the values it emitted"
+    (outcome, read) =
+        concurrent scope
+            seen = Channel.buffered<List<Int>>(1)
+
+            outer = Task.spawn(scope, fn ->
+                concurrent inner
+                    stream = Stream.new(inner, fn emit ->
+                        emit_all(emit, [1, 2])
+                        _ = must Iter.find([1], &(&1 > 5))
+                    end)
+
+                    _ = Sender.send(seen.sender, Iter.to_list(Stream.iter(stream)))
+                end
+            end)
+
+            (Task.outcome(outer), Receiver.receive(seen.receiver))
+        end
+
+    assert outcome is Outcome.Failed(_)
+    assert read == Some([1, 2])
+end
+
+group "with a virtual clock"
+    clock Clock.Virtual
+
+    test "the producer runs at most buffer + 1 values ahead of its reader"
+        (started, read) =
+            concurrent scope
+                count = Agent.new(scope, 0)
+
+                stream = Stream.new(scope, buffer: 3, fn emit ->
+                    Iter.each(1..=10, fn n ->
+                        _ = Agent.update(count, &(&1 + 1))
+                        Emit.emit(emit, n)
+                    end)
+                end)
+
+                // Every task waits, so the producer has gone as far as it can.
+                timer.sleep(Duration.seconds(1))
+                started = Agent.get(count, fn n -> n)
+                (started, Stream.iter(stream) |> Iter.to_list())
+            end
+
+        assert started == Ok(4)
+        assert read == Iter.to_list(1..=10)
+    end
+
+    test "next within a limit times out and leaves the value for later"
+        (waited, later) =
+            concurrent scope
+                stream = Stream.new(scope, fn emit ->
+                    timer.sleep(Duration.hours(1))
+                    Emit.emit(emit, 7)
+                end)
+
+                waited = Task.within(Duration.seconds(30), &Stream.next(stream))
+                (waited, Stream.next(stream))
+            end
+
+        assert waited == Err(TimedOut)
+        assert later == Some(7)
+    end
+
+    test "next within a limit answers a value that comes in time"
+        waited =
+            concurrent scope
+                stream = Stream.new(scope, fn emit ->
+                    timer.sleep(Duration.seconds(1))
+                    Emit.emit(emit, 7)
+                end)
+
+                Task.within(Duration.seconds(30), &Stream.next(stream))
+            end
+
+        assert waited == Ok(Some(7))
+    end
+
+    test "a value that arrives as the limit runs out is never lost"
+        seen =
+            1..=50
+            |> Iter.map(fn round ->
+                concurrent scope
+                    stream = Stream.new(scope, fn emit ->
+                        timer.sleep(Duration.seconds(1))
+                        Emit.emit(emit, round)
+                    end)
+
+                    case Task.within(Duration.seconds(1), &Stream.next(stream))
+                        Ok(value) -> value
+                        Err(_)    -> Stream.next(stream)
+                    end
+                end
+            end)
+            |> Iter.to_list()
+
+        assert seen == Iter.to_list(Iter.map(1..=50, &Some(&1)))
+    end
+end
+
+group "under a supervisor"
+    clock Clock.Virtual
+
+    boot app.boot()
+
+    test "a supervisor's stream hands over its values and ends"
+        stream = Stream.new(Config.workers, &emit_all(&1, ["a", "b"]))
+        assert Stream.iter(stream) |> Iter.to_list() == ["a", "b"]
+        assert Stream.next(stream) == None
+    end
+
+    test "stop cancels a supervisor's producer"
+        stream = Stream.new(Config.workers, buffer: 1, &count_from(&1, 1))
+        assert Stream.next(stream) == Some(1)
+        Stream.stop(stream)
+        assert Stream.next(stream) == None
+        assert Supervisor.flush(Config.workers) == .Flushed
+    end
+end
+
+fn emit_all<T>(emit: Emit<T>, values: Iter<T>) -> Unit
+    Iter.each(values, &Emit.emit(emit, &1))
+end
+
+// Emits `n`, `n + 1`, ... until the stream stops it.
+fn count_from(emit: Emit<Int>, n: Int) -> Unit
+    Emit.emit(emit, n)
+    count_from(emit, n + 1)
+end
+
+fn note(out: Sender<String>, text: String) -> Unit
+    _ = Sender.send(out, text)
+end
+
+fn keep(owner: Owner) -> Owner
+    owner
+end

@@ -131,6 +131,7 @@ var stdlibInventory = []stdModuleRow{
 	{module: "steppable"},
 	{module: "storage"},
 	{module: "storage/testing"},
+	{module: "streams"},
 	{module: "strings"},
 	{module: "structs"},
 	{module: "subtract"},

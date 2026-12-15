@@ -5,7 +5,7 @@
 //# block's scope, where it ends with the block, or a supervisor, which an
 //# app's `boot` makes. `postgres.scratch()` makes a fresh empty database
 //# on a throwaway server, for tests, and `postgres.listen(owner, url,
-//# channel)` hears `NOTIFY`.
+//# channel)` hears `NOTIFY`, one notification at a time or as a stream.
 //#
 //# Parameters are bound as `$1`, `$2`, ..., never spliced into the SQL.
 //# Each `Value` is sent as the type the server inferred for its parameter,
@@ -26,9 +26,10 @@
 
 import
     std::actors.{Agent, CallError}
-    std::channels.{Arm, Channel, Receiver, Sender}
+    std::channels.{Arm, Channel, Sender}
     std::duration.Duration
     std::sql.{self, Conn, Dialect, Row, Statement}
+    std::streams.{Emit, Stream}
     std::tasks.Owner
     postgres::config
     postgres::pooled.{self, Db, Level}
@@ -112,21 +113,25 @@ pub opaque struct Listener
         Ok(Unit)
     end
 
-    /// The listener's notifications as a channel, so one can be an arm of
-    /// `Channel.select` beside a timer or another channel: `forward` runs
-    /// in a task under `owner`, an app's supervisor or a `concurrent`
-    /// block's scope, and the channel holds up to `capacity` notifications
-    /// the reader has not taken yet. Call it once per listener. The task
-    /// ends when the listener closes, and a block waits for it at its end,
-    /// so close the listener in the block (`Listener.close`).
-    pub fn receiver(
+    /// The listener's notifications as a stream: a task under `owner`, an
+    /// app's supervisor or a `concurrent` block's scope, waits for each
+    /// and hands it over, at most `buffer` ahead of the reader. Read one
+    /// with `Stream.next`, and wait with a limit with `Task.within` around
+    /// it. A connection that fails is the stream's last value, `Err(e)`;
+    /// once the listener is closed, the stream ends after the
+    /// notifications it holds. Call it once per listener. `Stream.stop`
+    /// ends it at once, and so does its owner ending.
+    pub fn stream(
         owner:    Owner,
         listener: Listener,
-        capacity: PositiveInt = 16,
-    ) -> Receiver<Result<Notification, sql.Error>>
-        channel = Channel.buffered<Result<Notification, sql.Error>>(capacity)
-        _ = Owner.spawn(owner, fn -> Listener.forward(listener, channel.sender))
-        channel.receiver
+        buffer:   PositiveInt = 16,
+    ) -> Stream<Result<Notification, sql.Error>>
+        Stream.new(owner, buffer, fn emit ->
+            relay(listener, fn note ->
+                Emit.emit(emit, note)
+                True
+            end)
+        end)
     end
 
     /// Waits for each notification and sends it on `sender`, until the
@@ -140,26 +145,31 @@ pub opaque struct Listener
     /// every 200 milliseconds at whether the listener was closed, so
     /// `close` ends it even when nothing reads the channel. Two tasks
     /// forwarding one listener take turns, and each notification goes to
-    /// one of them.
+    /// one of them. It is for a reader that waits on the channel beside
+    /// others in a `Channel.select`; `stream` is the listener's
+    /// notifications for any other reader.
     pub fn forward(listener: Listener, sender: Sender<Result<Notification, sql.Error>>)
-        case Listener.wait(listener)
-            Ok(notification) ->
-                if deliver?(listener, sender, Ok(notification)) then
-                    Listener.forward(listener, sender)
-                else
-                    Sender.close(sender)
-                end
+        relay(listener, &deliver?(listener, sender, &1))
+        Sender.close(sender)
+    end
+end
 
-            Err(.Closed) ->
-                Sender.close(sender)
+// Hands each notification to `hand` until the listener closes, the task is
+// stopped, the connection fails, whose error goes to `hand` last, or
+// `hand` answers False.
+fn relay(listener: Listener, hand: (Result<Notification, sql.Error>) -> Bool)
+    case Listener.wait(listener)
+        Ok(notification) ->
+            if hand(Ok(notification)) then relay(listener, hand)
 
-            Err(.Timeout) ->
-                Sender.close(sender)
+        Err(.Closed) ->
+            Unit
 
-            Err(e) ->
-                _ = deliver?(listener, sender, Err(e))
-                Sender.close(sender)
-        end
+        Err(.Timeout) ->
+            Unit
+
+        Err(e) ->
+            _ = hand(Err(e))
     end
 end
 

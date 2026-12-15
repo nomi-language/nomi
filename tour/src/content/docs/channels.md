@@ -11,8 +11,8 @@ sharing state.
 
 Reach for a channel yourself in two cases:
 
-- A stream of events: signals, file changes, messages from a websocket, or
-  values one task makes and another reads as they come.
+- A stream of events: signals, file changes or messages from a websocket.
+  Values one task makes for another go in a [`Stream`](/concurrency/#a-stream-of-values).
 - Waiting on several different things at once, with `Channel.select`.
 
 ## Sending and receiving

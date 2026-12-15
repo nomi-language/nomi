@@ -728,6 +728,7 @@ calls](#bold-calls)).
 | `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
 | `std::storage::testing` | `Memory.new`, `Memory.put` |
+| `std::streams` | `Stream.new` |
 | `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
 | `std::tasks` | `Scope.serve`, `Scope.spawn`, `Task.await_all_ok`, `Task.race`, `Task.spawn`, `Task.spawn_all`, `Task.spawn_each`, `Task.stream`, `Task.within` |

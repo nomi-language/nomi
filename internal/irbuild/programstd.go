@@ -86,6 +86,7 @@ var programStdModules = map[string]bool{
 	"xml":              true,
 	"sql":              true,
 	"storage":          true,
+	"streams":          true,
 	"storage/testing":  true,
 	"terminal":         true,
 	"tls":              true,

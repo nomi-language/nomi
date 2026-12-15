@@ -51,9 +51,10 @@ end
 A program that uses the driver has the effects of `std::net` (it dials
 the server), `std::tls` (when the connection is TLS), `std::actors` and
 `std::tasks` (the pool, each connection and each transaction is an actor
-or an agent under the owner it is given), `std::channels`
-(`Listener.receiver`), `std::random` (the SCRAM nonce) and `std::instant`
-(the pool's ages and the reads' deadlines); `postgres.scratch()` adds
+or an agent under the owner it is given), `std::streams`
+(`Listener.stream`), `std::channels` (`Listener.forward`), `std::random`
+(the SCRAM nonce) and `std::instant` (the pool's ages and the reads'
+deadlines); `postgres.scratch()` adds
 `std::process` and `std::timer`. `nomi effects --write` writes
 them into a project's `[effects]` tables.
 
@@ -116,28 +117,34 @@ them into a project's `[effects]` tables.
   own: `Listener.wait` answers the next `Notification` sent on the
   channel (`NOTIFY` or `pg_notify`). `Listener.close` ends a `wait`
   running on another task with `Error.Closed`.
-- `Listener.receiver(owner, listener)` is the listener's
-  notifications as a channel, `Receiver<Result<Notification, Error>>`, so
-  one can be an arm of `Channel.select` beside a timer:
+- `Listener.stream(owner, listener)` is the listener's notifications as
+  a `Stream<Result<Notification, Error>>`: a task under the owner, an
+  app's supervisor or a `concurrent` block's scope, waits for each and
+  hands it over. `Stream.next` reads the next one, and `Task.within`
+  around it waits with a limit:
 
   ```nomi
-  notes = Listener.receiver(App.workers, listener)
+  notes = Listener.stream(App.workers, listener)
 
-  Channel.select([
-      Arm.receive(notes, fn note -> handle(note)),
-      Arm.after(Duration.seconds(30), fn -> poll()),
-  ])
+  case Task.within(Duration.seconds(30), &Stream.next(notes))
+      Ok(Some(note)) -> handle(note)
+      Ok(None)       -> stop_listening()
+      Err(_)         -> poll()
+  end
   ```
 
-  A task under the owner, an app's supervisor or a `concurrent` block's
-  scope, runs `Listener.forward`, which a program can also run in a task
-  of its own. The channel closes when the task ends: after `close`, when
-  the task is canceled (as a supervisor's drain does at shutdown), or after a
-  connection failure, which arrives first as a last value, `Err(e)`. So
-  `None` means the listener was closed or the program is stopping, and
-  `Err` means the connection failed. While the channel is full the task
-  looks every 200 milliseconds at whether the listener was closed, so
-  `close` ends it even when nothing reads the channel.
+  A connection failure arrives as the last value, `Err(e)`. After
+  `Listener.close` the stream ends once its notifications are read, so
+  `None` means the listener was closed or the stream stopped, and `Err`
+  means the connection failed. `Stream.stop` ends it at once, and so
+  does its owner ending (a block's end, a supervisor's drain).
+- `Listener.forward(listener, sender)` sends the notifications on a
+  channel the program makes, for a reader that waits on it beside other
+  channels in a `Channel.select`. It closes the channel when the
+  listener closes, when its task is canceled, or after a connection
+  failure, which it sends first. While the channel is full it looks
+  every 200 milliseconds at whether the listener was closed, so `close`
+  ends it even when nothing reads the channel.
 - `postgres.scratch()` is the URL of a fresh empty database on a
   throwaway server, for tests. The first call in a process starts the
   server with the `initdb` and `postgres` on `PATH`, in a temporary
