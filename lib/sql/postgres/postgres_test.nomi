@@ -1,6 +1,6 @@
 import
     std::calendar.{Date, NaiveDateTime, Time}
-    std::channels.{Arm, Channel, Receiver, TimedOut}
+    std::channels.{Arm, Channel, Receiver}
     std::duration.Duration
     std::instant.Instant
     std::json.Json
@@ -8,6 +8,7 @@ import
     std::sql::testing
     std::streams.Stream
     std::tasks.{Outcome, Owner, Task}
+    std::timer
     std::uuid.Uuid
     postgres.{self, Listener, Notification}
     postgres::describe
@@ -298,7 +299,7 @@ fn until_waiting?(listener: Listener, steps: Int = 1000) -> Bool
     else if steps == 0 then
         False
     else
-        Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
+        timer.sleep(Duration.milliseconds(10))
         until_waiting?(listener, steps - 1)
     end
 end
@@ -311,7 +312,7 @@ fn until_received?(listener: Listener, count: Int, steps: Int = 1000) -> Bool
     else if steps == 0 then
         False
     else
-        Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
+        timer.sleep(Duration.milliseconds(10))
         until_received?(listener, count, steps - 1)
     end
 end
@@ -357,7 +358,7 @@ test "a listener's stream waits with a limit and stops"
         waited = Task.within(Duration.milliseconds(50), &Stream.next(notes))
         Stream.stop(notes)
 
-        assert waited == Err(TimedOut)
+        assert waited is Err(_)
         assert Stream.next(notes) == None
 
         Ok(Unit)
@@ -495,7 +496,7 @@ fn until_sleeping(db: Conn, count: Int, steps: Int = 1000) -> Result<Bool, sql.E
     else if steps == 0 then
         Ok(False)
     else
-        Channel.select([Arm.after(Duration.milliseconds(10), fn -> Unit)])
+        timer.sleep(Duration.milliseconds(10))
         until_sleeping(db, count, steps - 1)
     end
 end

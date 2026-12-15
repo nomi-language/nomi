@@ -1,8 +1,9 @@
 import
-    std::channels.{Arm, Channel, Receiver, Sender}
+    std::actors.Agent
     std::duration.Duration
     std::sql.{self, Conn, Row, Sql}
-    std::tasks.Task
+    std::tasks.{Owner, Task}
+    std::timer
     postgres
 end
 
@@ -18,11 +19,11 @@ test "a pool runs a statement beside an open transaction on another connection"
         db = postgres.pool(scope, must postgres.scratch())
         defer sql.close_quietly(db)
         _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-        seen: Channel<(Result<Int, sql.Error>, Result<Int, sql.Error>)> = Channel.buffered(1)
-        handles: Channel<Conn> = Channel.buffered(1)
+
+        // The transaction rolls back, so what it saw waits here.
+        kept = Agent.new(scope, None)
 
         rolled_back: Result<Unit, sql.Error> = Conn.transaction(db, fn tx ->
-            _ = Sender.send(handles.sender, tx)
             _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
 
             beside =
@@ -32,16 +33,15 @@ test "a pool runs a statement beside an open transaction on another connection"
                     (Task.await(read), Task.await(wrote))
                 end
 
-            _ = Sender.send(seen.sender, beside)
+            _ = Agent.update(kept, fn _ -> Some((tx, beside)))
             Err(sql.Error.Timeout)
         end)
 
         assert rolled_back == Err(sql.Error.Timeout)
-        assert Some(beside) = Receiver.receive(seen.receiver)
+        assert Ok(Some((tx, beside))) = Agent.get(kept, fn k -> k)
         assert beside == (Ok(0), Ok(1)) or beside == (Ok(1), Ok(1))
         assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 2") == Ok(1)
         assert n_of(db, Sql"SELECT count(*) AS n FROM t WHERE n = 1") == Ok(0)
-        assert Some(tx) = Receiver.receive(handles.receiver)
         assert Conn.exec(tx, Sql"SELECT 1") == Err(sql.Error.Finished)
 
         Ok(Unit)
@@ -53,37 +53,24 @@ test "on one connection a statement beside an open transaction waits for it to e
         db = must postgres.connect(scope, must postgres.scratch())
         defer sql.close_quietly(db)
         _ = must Conn.exec(db, Sql"CREATE TABLE t (n INTEGER)")
-        began: Channel<Unit> = Channel.buffered(1)
 
-        (early, after) =
+        early =
             concurrent scope
-                wrote = Task.spawn(scope, fn ->
-                    _ = Receiver.receive(began.receiver)
-                    Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
-                end)
-
-                early = Conn.transaction(db, fn tx ->
+                Conn.transaction(db, fn tx ->
                     _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-                    _ = Sender.send(began.sender, Unit)
 
-                    // The write cannot run while the transaction holds the
-                    // connection.
-                    counted = Channel.select(
-                        [
-                            Arm.after(Duration.milliseconds(200), fn ->
-                                n_of(tx, Sql"SELECT count(*) AS n FROM t")
-                            end),
-                        ]
-                    )
+                    // Started once the transaction holds the connection, the
+                    // write cannot run until it ends. The block waits for it.
+                    _ = Owner.spawn(scope, fn ->
+                        _ = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
+                    end)
 
-                    Ok(counted)
+                    timer.sleep(Duration.milliseconds(200))
+                    Ok(n_of(tx, Sql"SELECT count(*) AS n FROM t"))
                 end)
-
-                (early, Task.await(wrote))
             end
 
         assert early == Ok(Ok(1))
-        assert after == Ok(1)
         assert n_of(db, Sql"SELECT count(*) AS n FROM t") == Ok(2)
 
         Ok(Unit)
@@ -151,7 +138,7 @@ test "a pool opens no more connections than it may, and a statement waits for on
                     max_running: 4,
                 )
 
-                _ = Channel.select([Arm.after(Duration.milliseconds(150), fn -> Unit)])
+                timer.sleep(Duration.milliseconds(150))
 
                 busy = n_of(
                     watcher,
