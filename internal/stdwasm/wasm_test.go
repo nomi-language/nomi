@@ -462,6 +462,99 @@ func TestImports_ADeferredCallRunsItsImportsUntilTheFinalStop(t *testing.T) {
 	}
 }
 
+// inCanceledTask runs body as a task of a block, handing it a function
+// that cancels the task, and answers once the task has ended.
+func inCanceledTask(body func(fr *rt.Frame, cancel func())) {
+	fr := rt.EnterScope(rt.NewFrame(context.Background()))
+	defer rt.ScopeExit(fr, rt.Site{})
+	handle := make(chan rt.Task[int64], 1)
+	h := rt.ScopeStart(fr, rt.Site{}, rt.ScopeOf(fr), func(inner *rt.Frame) int64 {
+		task := <-handle
+		body(inner, func() { rt.TaskCancel(task) })
+		return 0
+	})
+	handle <- h
+	rt.TaskOutcomeOf(fr, rt.Site{}, h)
+}
+
+// A task canceled while an import with no answer declared for a stopping
+// task runs: the import's function runs to its end, a wait in it included,
+// and returns its values, so the instance stays usable. An import that
+// declares an answer, called afterward on the same frame, answers it
+// without running.
+func TestImports_AnImportTheCancelReachesRunsToItsEnd(t *testing.T) {
+	var cancel func()
+	shouted, slept, doubled := 0, 0, 0
+	shout := func(fr *rt.Frame, _ rt.WasmMemory, _ *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		shouted++
+		cancel()
+		rt.TimerSleep(fr, rt.Duration(time.Millisecond))
+		slept++
+		return rt.Ok[*rt.List[int64], string](nil)
+	}
+	twice := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		doubled++
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": shout, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	var shoutRes, twiceRes rt.Result[*rt.List[int64], *rt.List[string]]
+	inCanceledTask(func(fr *rt.Frame, c func()) {
+		cancel = c
+		shoutRes = Call(fr, inst, "shout", list(kindI32, 0, kindI32, 0))
+		twiceRes = Call(fr, inst, "twice", list(kindI64, 21))
+	})
+	if shoutRes.Tag != rt.TagOk || shouted != 1 || slept != 1 {
+		t.Errorf("shout canceled in its import = %+v after %d calls and %d sleeps, want Ok after one of each", shoutRes, shouted, slept)
+	}
+	if twiceRes.Tag != rt.TagOk || !reflect.DeepEqual(slice(twiceRes.Ok), []int64{kindI64, 7}) || doubled != 0 {
+		t.Errorf("twice(21) after the cancel = %+v after %d runs, want the declared 7 and no run", twiceRes, doubled)
+	}
+	if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 || doubled != 1 {
+		t.Errorf("twice(21) after = %v, %q after %d runs, want 42 from one run", got, fail, doubled)
+	}
+}
+
+// A task canceled while an import that declares an answer for a stopping
+// task waits: the cancel ends the wait, and the import answers its declared
+// values, so the instance stays usable.
+func TestImports_AnAnsweringImportWhoseWaitTheCancelEndsAnswers(t *testing.T) {
+	var cancel func()
+	entered, slept := 0, 0
+	twice := func(fr *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		entered++
+		if cancel != nil {
+			cancel()
+			rt.TimerSleep(fr, rt.Duration(time.Minute))
+			slept++
+		}
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		return rt.Ok[*rt.List[int64], string](nil)
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": noop, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	var res rt.Result[*rt.List[int64], *rt.List[string]]
+	inCanceledTask(func(fr *rt.Frame, c func()) {
+		cancel = c
+		res = Call(fr, inst, "twice", list(kindI64, 21))
+	})
+	cancel = nil
+	if res.Tag != rt.TagOk || !reflect.DeepEqual(slice(res.Ok), []int64{kindI64, 7}) || entered != 1 || slept != 0 {
+		t.Errorf("twice(21) canceled in its import's wait = %+v after %d calls and %d sleeps, want the declared 7 after one call and no sleep", res, entered, slept)
+	}
+	if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 || entered != 2 {
+		t.Errorf("twice(21) after = %v, %q after %d calls, want 42 from a second", got, fail, entered)
+	}
+}
+
 // An answer for a stopping task must be values of the import's results.
 func TestInstantiate_ChecksTheStoppingAnswer(t *testing.T) {
 	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {

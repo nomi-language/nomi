@@ -287,13 +287,16 @@ end
 ///
 /// A call into an instance is one call into the host, which a stop does
 /// not interrupt: when the task stops while the call runs (canceled, past
-/// its context's deadline, or past a test case's time) the function still
-/// runs to its end, as a deferred call does, and replaces the state as at
-/// any other time; the task stops once the instance's call returns. An
-/// import that declares `stopping` returns those values then instead,
-/// without running the function and leaving the state, so a module that
-/// asks an import whether to stop, as SQLite's progress handler does,
-/// ends its call early and the instance stays usable. A deferred call runs
+/// its context's deadline, or past a test case's time), before the
+/// function is called or while it runs, the function still runs to its
+/// end, as a deferred call does, waits included, and replaces the state as
+/// at any other time; the task stops once the instance's call returns. An
+/// import that declares `stopping` returns those values then instead and
+/// leaves the state: called while its task stops, it does not run the
+/// function, and when the stop ends a wait the function is in, such as a
+/// sleep, it returns them at once. So a module that asks an import whether
+/// to stop, as SQLite's progress handler does, ends its call early and
+/// the instance stays usable. A deferred call runs
 /// as written, so a call it makes is not stopping when its task was
 /// canceled; it is once the deferred call's own time is up: the program or
 /// the host's call ends, a test case's time runs out, or a supervisor's
