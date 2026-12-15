@@ -1,4 +1,4 @@
-// std/actors: `Agent.wait_for`. A caller waits until its attempt finds
+// std/actors: `Agent.get_and_update_when_ready`. A caller waits until its attempt finds
 // what it needs in the agent's value. Each change tries every caller
 // waiting, the oldest first, and starts again from the oldest after one is
 // answered.
@@ -19,7 +19,7 @@ fn take(
     served: Agent<List<String>>,
     name:   String,
 ) -> Result<String, CallError>
-    got = Agent.wait_for(desk, fn keys ->
+    got = Agent.get_and_update_when_ready(desk, fn keys ->
         _ = Agent.send(tries, fn n -> n + 1)
         if List.contains?(keys, key) then Some((key, List.remove(keys, key))) else None
     end)
@@ -111,7 +111,7 @@ group "callers that wait"
 
                 // Takes "y" and leaves an "x" in its place.
                 swapper = Task.spawn(scope, fn ->
-                    Agent.wait_for(at.keys, fn keys ->
+                    Agent.get_and_update_when_ready(at.keys, fn keys ->
                         if List.contains?(keys, "y") then
                             Some((Unit, [..List.remove(keys, "y"), "x"]))
                         else
@@ -212,7 +212,7 @@ group "callers that wait"
                 at = desk(scope, [])
 
                 broken = Task.spawn(scope, fn ->
-                    Agent.wait_for(at.keys, fn keys ->
+                    Agent.get_and_update_when_ready(at.keys, fn keys ->
                         if keys == ["a"] then Some((must String.to_int("none"), keys)) else None
                     end)
                 end)
@@ -251,7 +251,7 @@ group "callers that wait"
 
                 caller = Task.spawn(scope, fn ->
                     Task.within(Duration.seconds(30), fn ->
-                        Agent.wait_for(keys, fn held ->
+                        Agent.get_and_update_when_ready(keys, fn held ->
                             // The open agent answers after a second, so the
                             // attempt waits for it each time it runs.
                             open? = must Agent.get_and_update(open, fn flag ->

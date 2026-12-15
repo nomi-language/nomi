@@ -175,10 +175,10 @@
 // and hands the state from before a message to `lost` when the run ends
 // with a trap or a cancellation (a `defer on error` per message). An
 // actor's `settle` and `lost` do nothing. An agent is an actor over a
-// private `Held`: the value, the callers of `Agent.wait_for` that wait,
+// private `Held`: the value, the callers of `Agent.get_and_update_when_ready` that wait,
 // oldest first, each its slot and its attempt, whether the message just
 // taken changed the value, and the length at which the list is next
-// pruned. Its messages are functions on `Held`. A caller of `wait_for` is
+// pruned. Its messages are functions on `Held`. A caller of `get_and_update_when_ready` is
 // tried once inside its own call. The agent's `settle` tries the callers
 // waiting after a message that changed the value, each attempt through
 // `answer` on the caller's own slot, so a caller that left is skipped and

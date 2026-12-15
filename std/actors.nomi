@@ -31,14 +31,14 @@
 //# ```
 //#
 //# A caller that must wait until the value is ready, such as for a free
-//# connection in a pool, uses `Agent.wait_for`: the agent tries its
+//# connection in a pool, uses `Agent.get_and_update_when_ready`: the agent tries its
 //# function after each change and answers once it finds what it needs.
 //# An agent that sends itself changes on a timer arms the first one from
 //# `on_start` with `Agent.send_after`.
 //#
 //# An agent is an actor whose messages are functions on its value, and
 //# starts, stops and crashes as one does. `update`, `get`,
-//# `get_and_update` and `wait_for` are calls, so a change that traps
+//# `get_and_update` and `get_and_update_when_ready` are calls, so a change that traps
 //# answers its caller `Err(Crashed(message))` and leaves the value as it
 //# was. `send` is a cast, so a change that traps ends the agent.
 //#
@@ -755,7 +755,7 @@ pub opaque struct Agent<T>
     /// runs `unclaimed(value, answer)` as a change, once, unless it has
     /// stopped. Its default keeps the value.
     //! fn borrow(desk: Agent<List<String>>) -> Result<String, CallError>
-    //!     Agent.wait_for(desk, fn keys ->
+    //!     Agent.get_and_update_when_ready(desk, fn keys ->
     //!         case keys
     //!             [key, ..rest] -> Some((key, rest))
     //!             []            -> None
@@ -775,7 +775,7 @@ pub opaque struct Agent<T>
     //!
     //! assert second == Ok("a")
     //
-    pub fn wait_for<R>(
+    pub fn get_and_update_when_ready<R>(
         agent:     Agent<T>,
         unclaimed: (T, R) -> T = fn value, _ -> value,
         attempt:   (T) -> Option<(R, T)>,
@@ -855,7 +855,7 @@ pub opaque struct Agent<T>
 end
 
 // What an agent's actor holds: the agent's value; the callers of
-// `wait_for` whose attempts said not yet, the oldest first; whether the
+// `get_and_update_when_ready` whose attempts said not yet, the oldest first; whether the
 // message just taken changed the value, so the callers waiting are tried
 // again; and the length past which an arrival drops the callers that left.
 struct Held<T>
@@ -865,7 +865,7 @@ struct Held<T>
     prune_at: Int
 end
 
-// A caller of `wait_for`: the slot it waits on, and its attempt, which
+// A caller of `get_and_update_when_ready`: the slot it waits on, and its attempt, which
 // answers the caller itself. The answer's type is inside the closure, so
 // every waiter of an agent has one type.
 struct Waiter<T>
@@ -931,7 +931,7 @@ fn attempting<T, R>(reply_to: Reply<R>, attempt: (T) -> Option<(R, T)>) -> (T) -
     end
 end
 
-// A caller of `wait_for` arrives, and is tried on its own: the others have
+// A caller of `get_and_update_when_ready` arrives, and is tried on its own: the others have
 // said not yet for this value already. It runs in the caller's call, so a
 // trap in the attempt answers the caller `Crashed`.
 fn arrived<T>(held: Held<T>, waiter: Waiter<T>) -> Held<T>
@@ -1074,7 +1074,7 @@ end
 
 // Runs `work` for the caller waiting on `slot`, in the actor's own task,
 // and answers what it gave: a call's next state, or an agent's attempt for
-// a caller of `Agent.wait_for`. It answers `state` when the caller
+// a caller of `Agent.get_and_update_when_ready`. It answers `state` when the caller
 // withdrew (`Slot.run` stops `work` running when its caller withdraws, and
 // runs none when it withdrew first) or `work` trapped, which answers the
 // caller `Crashed`. Taking the trap as a value means it fails no block.
@@ -1117,14 +1117,17 @@ test "callers that give up while the value stays the same do not pile up"
 
             Iter.each(1..=200, fn n ->
                 caller = Task.spawn(scope, fn ->
-                    Agent.wait_for(desk, fn _ ->
+                    Agent.get_and_update_when_ready(desk, fn _ ->
                         _ = Agent.send(seen, fn k -> k + 1)
                         None as Option<(Unit, Int)>
                     end)
                 end)
 
                 // The caller has arrived once its attempt is counted.
-                _ = Agent.wait_for(seen, fn k -> if k >= n then Some((Unit, k)) else None)
+                _ = Agent.get_and_update_when_ready(seen, fn k ->
+                    if k >= n then Some((Unit, k)) else None
+                end)
+
                 Task.cancel(caller)
                 _ = Task.outcome(caller)
             end)

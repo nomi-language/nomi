@@ -312,7 +312,7 @@ var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "new"}, leaves: []string{"value", "stopped", "on_start"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send_after"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "wait_for"}, leaves: []string{"attempt", "unclaimed"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update_when_ready"}, leaves: []string{"attempt", "unclaimed"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "update"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},

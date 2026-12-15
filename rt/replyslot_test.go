@@ -537,7 +537,7 @@ func BenchmarkReplySlot_Call(b *testing.B) {
 }
 
 // TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn: a slot whose caller
-// still waits runs again, as an agent tries a caller of `Agent.wait_for`
+// still waits runs again, as an agent tries a caller of `Agent.get_and_update_when_ready`
 // after each change. A wait in the second run waits for its value, though
 // the first run's context was canceled as that run ended.
 func TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn(t *testing.T) {

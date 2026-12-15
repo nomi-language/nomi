@@ -280,7 +280,7 @@ func ReplySlotWithdraw(slot ReplySlot) bool {
 // ends.
 //
 // A slot runs as many times as its caller still waits: an agent tries a
-// caller of `Agent.wait_for` once as its call arrives and again after
+// caller of `Agent.get_and_update_when_ready` once as its call arrives and again after
 // each change. Each run makes its own cancelable context, since the last
 // run's was canceled as it ended
 // (TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn).

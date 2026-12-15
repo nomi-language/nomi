@@ -1,7 +1,7 @@
 // std/actors: an agent its supervisor starts again. `on_start` runs at
 // each start, and what a start sent itself with `send_after` ends with it,
 // so the timer `on_start` arms is not doubled. Callers waiting with
-// `wait_for` when a sent change traps answer Stopped.
+// `get_and_update_when_ready` when a sent change traps answer Stopped.
 import
     std::actors.{Agent, CallError}
     std::duration.Duration
