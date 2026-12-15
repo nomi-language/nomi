@@ -51,7 +51,7 @@ Parts of a shipped feature that are not built. Each line is open work.
   that leaves a field to its default is an error naming `option_from`. `option_from` of a subtype
   whose parents share an ancestor runs that ancestor's rule once for each
   parent, since a rule is reached only through its type's `option_from`.
-  An element's range reaches only a lambda or capture passed straight to
+  An element's range reaches only a lambda passed straight to
   a std `Iter` function over a range literal, `Range.from`, `Iter.from`,
   a collection literal or an adapter chain of them (spec §4 *Value
   ranges*): a source bound to a name first, a `once` table, the items
@@ -132,7 +132,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - Go to definition, go to type definition, references, rename with prepare rename, document highlight, document symbols and the editor folder's symbols, document links on imports, and call hierarchy.
 - Code lenses to run and debug each test, group, attached test and `fn main`.
 - Quick fixes: imports, `source.fixAll`, implement missing functions, add missing fields or arms, generate function, call a bare pipe stage, insert `then`, and fixes the parser attaches to its errors.
-- Refactors: convert to and from a pipe, between `case` and `if`/`else`, pattern match on a value, extract and inline variable, and between a capture and a lambda.
+- Refactors: convert to and from a pipe, between `case` and `if`/`else`, pattern match on a value, and extract and inline variable.
 - Formatting.
 - Renaming or moving a `.nomi` file or folder updates every import of it.
 - Phrase catalogs: diagnostics in catalog files, hover per locale, completion of keys, and quick fixes for missing or stale translations, plural, enum and gender arms.

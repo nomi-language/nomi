@@ -1090,7 +1090,7 @@ from `docs/spec.md`, one page per numbered chapter named after its heading
 or `§N *Heading*` reference becomes a link, and `TestSpecReferencesResolve`
 (`cmd/nomi-docgen`) fails on one that names no chapter, heading or bold
 lead-in there. Chapters are numbered and their sections are not, so a
-citation names a heading (`§7 *Captures*`). Outside the spec, every `spec §N`
+citation names a heading (`§7 *Closures*`). Outside the spec, every `spec §N`
 and `§N *Heading*` citation in `docs/*.md` and in Go and Nomi comments is
 held to the spec by `internal/docscheck`'s `TestSpecCitations_*`, so a
 renumbered or retitled spec fails there until its citations move.

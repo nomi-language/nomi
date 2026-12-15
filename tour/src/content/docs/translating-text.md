@@ -254,7 +254,7 @@ fn main()
     ]
 
     Iter.each([Locale"en", Locale"pl"], fn locale ->
-        Iter.each(lines, &io.print(Phrase.format(&1, locale)))
+        Iter.each(lines, fn line -> io.print(Phrase.format(line, locale)))
     end)
 end
 
@@ -406,7 +406,7 @@ fn main()
     ]
 
     Iter.each([Locale"en", Locale"pl"], fn locale ->
-        Iter.each(lines, &io.print(Phrase.format(&1, locale)))
+        Iter.each(lines, fn line -> io.print(Phrase.format(line, locale)))
     end)
 end
 

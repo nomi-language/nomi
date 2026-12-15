@@ -19,7 +19,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 |---|---|
 | `let x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
 | `coffee.price()` | `Priced.price(coffee)`, or `T.price(item)` in a generic |
-| `xs.filter { $0 > 1 }` | `Iter.filter(xs, &(&1 > 1))` |
+| `xs.filter { $0 > 1 }` | `Iter.filter(xs, fn x -> x > 1)` |
 | `(a, b)`, `pair.0` | `(a, b)`, `pair.first` |
 | `Int?`, `if let x = option`, `guard let` | `Option<Int>`; `case`, `if Some(x) = option then ..`, or `try` |
 | `throws`, `try`, `do / catch` | Return `Result<T, E>`; `try` passes an `Err` up, as Swift's `try` does in a `throws` function, and there is no `catch` |
