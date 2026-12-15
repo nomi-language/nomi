@@ -273,3 +273,90 @@ end`},
 		})
 	}
 }
+
+// Each hand-off row names the parameters whose arguments leave: the
+// message a call to an actor builds, a change an agent runs, and the state
+// an actor or an agent starts with. A capturing function there leaves the
+// block, and so does a handle.
+func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
+	for _, tc := range []struct {
+		name, params, call, what, captured, at string
+	}{
+		{"Actor.call's message", "out: Actor<Msg>", "Actor.call(out, fn reply -> Msg.Run{reply:, task: t})",
+			"Task<T>", "t", "fn reply"},
+		{"Agent.cast's change", "a: Agent<Int>", "Agent.cast(a, fn n -> n + Task.await(t))",
+			"Task<T>", "t", "fn n"},
+		{"Agent.update's change", "a: Agent<Option<Task<Int>>>", "Agent.update(a, fn _ -> Some(t))",
+			"Task<T>", "t", "fn _"},
+		{"Agent.get_and_update's change", "a: Agent<Int>", "Agent.get_and_update(a, fn n -> (n, n + Task.await(t)))",
+			"Task<T>", "t", "fn n"},
+		{"Actor.new's state", "owner: Owner", "Actor.new(owner, fn -> Task.cancel(t), fn s, _m: Int -> s)",
+			"Task<T>", "t", "fn -> Task.cancel"},
+		{"Actor.build's state", "owner: Owner", "Actor.build(owner, fn _me -> Owner.spawn(scope, fn -> Unit), fn s, _m: Int -> s)",
+			"Scope", "scope", "fn _me"},
+		{"Agent.new's state", "owner: Owner", "Agent.new(owner, state: fn -> Owner.spawn(scope, fn -> Unit))",
+			"Scope", "scope", "fn -> Owner.spawn(scope, fn -> Unit))"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := captureImports + `enum Msg
+    Run {reply: Reply<Int>, task: Task<Int>}
+end
+
+fn f(` + tc.params + `) -> Unit
+    concurrent scope
+        t = Task.spawn(scope, fn -> 1)
+        _ = ` + tc.call + `
+        _ = Task.await(t)
+    end
+end`
+			expectCapture(t, src, analyzeConcurrentRaw(src), tc.what, tc.captured, tc.at)
+		})
+	}
+}
+
+// A handle given as an actor's or an agent's first state leaves the block
+// with it, and so does one handed to a hand-off through a pipe, whose head
+// fills the parameter that stays.
+func TestTaskLifetime_AHandleAHandOffRowTakesLeaves(t *testing.T) {
+	for _, tc := range []struct{ name, params, call, at string }{
+		{"Agent.new's state", "owner: Owner", "Agent.new(owner, t)", "t)\n"},
+		{"Actor.new's state", "owner: Owner", "Actor.new(owner, t, fn s, _m: Int -> s)", "t, fn s"},
+		{"a cast through a pipe", "out: Actor<Task<Int>>", "out |> Actor.cast(t)", "t)\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := captureImports + `fn f(` + tc.params + `) -> Unit
+    concurrent scope
+        t = Task.spawn(scope, fn -> 1)
+        _ = ` + tc.call + `
+        _ = Task.await(t)
+    end
+end`
+			line, col := positionIn(t, src, tc.at)
+			expectEscape(t, analyzeConcurrentRaw(src), "Task<T>", line, col)
+		})
+	}
+}
+
+// An actor or an agent the block's own scope owns ends with the block, so
+// what it starts with does not leave it; `Agent.get`'s `read` runs in the
+// caller, and its result comes back into the block.
+func TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK(t *testing.T) {
+	for _, tc := range []struct{ name, params, use string }{
+		{"Agent.new on the block's scope", "", "_ = Agent.new(scope, t)"},
+		{"Actor.build on the block's scope", "", "_ = Actor.build(scope, fn _me -> Owner.spawn(scope, fn -> Unit), fn s, _m: Int -> s)"},
+		{"Actor.new on the block's scope", "", "_ = Actor.new(scope, fn -> Task.cancel(t), fn s, _m: Int -> s)"},
+		{"Agent.get's read", "a: Agent<Int>", "_ = Agent.get(a, fn n -> n + Task.await(t))"},
+		{"a change that captures an awaited value", "a: Agent<Int>", "n = Task.await(t)\n        _ = Agent.update(a, fn m -> m + n)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := captureImports + `fn f(` + tc.params + `) -> Unit
+    concurrent scope
+        t = Task.spawn(scope, fn -> 1)
+        ` + tc.use + `
+        _ = Task.await(t)
+    end
+end`
+			expectNoErrors(t, analyzeConcurrentRaw(src))
+		})
+	}
+}

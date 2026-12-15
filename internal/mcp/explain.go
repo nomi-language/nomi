@@ -214,7 +214,8 @@ var explanations = map[string]string{
 		"awaits, write `Owner.spawn(scope, body)` instead of `_ = Task.spawn(scope, body)`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
-		"`return` inside it, as a value it hands to another task (`Actor.cast`, `Reply.send`, `Emit.emit`), or inside a " +
+		"`return` inside it, as a value it hands to another task (`Actor.cast`, an `Actor.call`'s message, `Reply.send`, " +
+		"`Emit.emit`, an agent's change, an actor's or an agent's first state unless the block's own scope owns it), or inside a " +
 		"tuple, list or struct that does one of those. A function captures a value when its body, or a function written " +
 		"inside it, names it, and a name the block binds to such a function carries it too. The block cancels or waits " +
 		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +

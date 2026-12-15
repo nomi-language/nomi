@@ -42,7 +42,9 @@ const EscapesBlockCode = "escapes-block"
 //	block's tail, as the value of a `return` that leaves the block, and as
 //	a value a call anywhere in the block hands to another task
 //	(blockEscapes, handOffs): a cast to an actor, a call's reply, a value a
-//	stream emits. Each of these whose syntactic shape produces such a value
+//	stream emits, the message a call to an actor builds, a change an agent
+//	runs, and the state an actor or an agent starts with, unless its owner
+//	is the block's own scope. Each of these whose syntactic shape produces such a value
 //	(a direct `Task.spawn(...)` call, a reference to a Task binding
 //	declared inside the block or to the block's scope, a lambda whose body
 //	names one of those, a name the block binds to such a function or a
@@ -147,13 +149,15 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskB
 			owned[tb.sym] = escape{what: "Task<T>", name: tb.name}
 		}
 	}
+	var scope *Symbol
 	if id := cb.Scope; id != nil {
-		if sym := tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil {
-			owned[sym] = escape{what: "Scope", name: id.Name}
-		}
+		scope = tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]
+	}
+	if scope != nil {
+		owned[scope] = escape{what: "Scope", name: cb.Scope.Name}
 	}
 	tl.bindCapturingFunctions(cb.Body, owned)
-	tl.blockEscapes(cb.Body, func(leaving ast.Node) {
+	tl.blockEscapes(cb.Body, scope, func(leaving ast.Node) {
 		esc := tl.escapee(leaving, owned)
 		if esc.what == "" {
 			esc.what = tl.heldByType(leaving)
@@ -246,11 +250,12 @@ func (tl *taskLifetime) captures(body ast.Node, owned map[*Symbol]escape) escape
 
 // blockEscapes calls leave with each value that leaves the block whose body
 // is body: its tail, the value of each `return` in it that leaves it (one
-// in a nested block or lambda leaves that one), and each argument
-// of each call in it that hands a value to another task (handOff), nested
-// blocks and lambdas included, since what they hand over leaves too. Nested FuncDefs are scopes of
-// their own and are skipped.
-func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
+// in a nested block or lambda leaves that one), and each argument of each
+// call in it that hands a value to another task (handedOff), nested blocks
+// and lambdas included, since what they hand over leaves too. scope is the
+// block's scope's symbol, or nil. Nested FuncDefs are scopes of their own
+// and are skipped.
+func (tl *taskLifetime) blockEscapes(body *ast.Block, scope *Symbol, leave func(ast.Node)) {
 	leave(unwrapExprStmt(body.Stmts[len(body.Stmts)-1]))
 	var walk func(n ast.Node, own bool)
 	walk = func(n ast.Node, own bool) {
@@ -264,18 +269,8 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 				leave(v.Value)
 			}
 		case *ast.Call:
-			if h, ok := tl.handOff(v); ok {
-				for i, arg := range v.Args {
-					if named, ok := arg.(*ast.NamedArg); ok {
-						if named.Name == h.via {
-							continue
-						}
-						arg = named.Value
-					} else if i == 0 {
-						continue
-					}
-					leave(arg)
-				}
+			for _, arg := range tl.handedOff(v, scope) {
+				leave(arg)
 			}
 		}
 		ast.Children(n, func(c ast.Node) { walk(c, own) })
@@ -283,37 +278,78 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 	walk(body, true)
 }
 
-// handOff is a std function that hands a value to another task, which may
-// outlive the block that calls it. via names its first parameter, the
-// handle the value goes through, which stays; every other argument leaves.
+// handOff is a std function that hands values to another task, which may
+// outlive the block that calls it. leaves names the parameters whose
+// arguments leave. owner, when set, names the parameter that takes the
+// owner of the task the call starts: when that argument is the block's own
+// scope, the task ends with the block and nothing leaves it.
 type handOff struct {
-	fn  StdFunc
-	via string
+	fn     StdFunc
+	leaves []string
+	owner  string
 }
 
-// handOffs are a cast to an actor, a reply to an actor's caller, and a
-// value a stream's producer emits to its reader.
+// handOffs are a cast to an actor, a reply to an actor's caller, a value a
+// stream's producer emits to its reader, the message a call to an actor
+// builds, which goes to the actor's task, a change an agent runs on its
+// task, and the state an actor or an agent starts with, which lives as
+// long as its owner. `Agent.get`'s `read` is none: it runs in the caller,
+// and its result comes back into the block, where the rule sees it.
 var handOffs = []handOff{
-	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, "actor"},
-	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, "actor"},
-	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, "actor"},
-	{StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, "reply"},
-	{StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, "emit"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "call"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"state"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "build"}, leaves: []string{"state"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, leaves: []string{"value"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "new"}, leaves: []string{"state"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "cast"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},
 }
 
-// handOff is the hand-off call is, by the declaration the checker resolved
-// its callee to.
-func (tl *taskLifetime) handOff(call *ast.Call) (handOff, bool) {
+// handedOff is the arguments call hands to another task, when it is a call
+// of a hand-off, by the declaration the checker resolved its callee to and
+// the parameters the checker placed its arguments in (FileAnalysis.Calls).
+// It is none when the hand-off's owner argument is scope, the block's own.
+func (tl *taskLifetime) handedOff(call *ast.Call, scope *Symbol) []ast.Node {
 	sym := tl.calleeSymbol(call.Func)
 	if sym == nil || sym.Kind != SymbolFunction {
-		return handOff{}, false
+		return nil
 	}
 	id := tl.fa.StdFuncOf(sym.Node)
 	i := slices.IndexFunc(handOffs, func(h handOff) bool { return h.fn == id })
-	if i < 0 {
-		return handOff{}, false
+	decl, ok := sym.Node.(*ast.FuncDef)
+	rc := tl.fa.Calls[call]
+	if i < 0 || !ok || rc == nil {
+		return nil
 	}
-	return handOffs[i], true
+	h := handOffs[i]
+	argOf := func(param string) ast.Node {
+		slot := slices.IndexFunc(decl.Params, func(p ast.Param) bool { return p.Name == param })
+		if slot < 0 || slot >= len(rc.Slots) || rc.Slots[slot].Fill != SlotArg || rc.Slots[slot].Arg >= len(call.Args) {
+			return nil
+		}
+		arg := call.Args[rc.Slots[slot].Arg]
+		if named, ok := arg.(*ast.NamedArg); ok {
+			return named.Value
+		}
+		return arg
+	}
+	if h.owner != "" && scope != nil {
+		if ref, ok := argOf(h.owner).(*ast.Ident); ok && resolvedSymbol(tl.fa.References[Pos{Line: ref.Line, Col: ref.Col}]) == scope {
+			return nil
+		}
+	}
+	var out []ast.Node
+	for _, param := range h.leaves {
+		if arg := argOf(param); arg != nil {
+			out = append(out, arg)
+		}
+	}
+	return out
 }
 
 // taskBinding records one handle a region binds: the statement that binds
