@@ -99,18 +99,22 @@
 //
 // Nothing interrupts a call: the module runs until it returns or traps, as
 // a Go call does (the Unbounded rows). A call is one call into the host,
-// so once the frame it runs on has ended (its task canceled, past its
-// deadline, or its context ended by a test case's limit) an import's Nomi
-// function runs to its end on rt.Unstoppable's frame, as a deferred call
-// runs, and the task stops at its next safe point once the call returns.
-// An import may declare the values it answers then (instance.stopping);
-// serve answers them without running Nomi code, so a module that polls an
-// import to learn whether to stop, as SQLite's progress handler does, ends
-// its call early and stays usable. A deferred call already runs on
-// rt.Unstoppable's frame, which its task's cancel does not end, so its
-// imports run as written; that frame ends only at its final stop (the
-// host's end, rt.WithCancel's, a supervisor's drain past its grace), and
-// from then the declared answers hold.
+// and a module cannot survive an import that stops halfway, so an import's
+// Nomi function runs on rt.Unstoppable's frame, as a deferred call runs:
+// when the calling frame ends (its task canceled, past its deadline, or its
+// context ended by a test case's limit), before the import is called or
+// while it runs, the function still runs to its end, and the task stops at
+// its next safe point once the call returns. An import may instead declare
+// the values it answers while its task stops (instance.stopping). Its
+// function runs on the calling frame: once that frame has ended serve
+// answers the values without running Nomi code, and when the stop unwinds
+// the function partway (a sleep it was in, say) serve answers them too. A
+// module that polls an import to learn whether to stop, as SQLite's
+// progress handler does, so ends its call early and stays usable. A
+// deferred call already runs on rt.Unstoppable's frame, which its task's
+// cancel does not end, so its imports run as written; that frame ends only
+// at its final stop (the host's end, rt.WithCancel's, a supervisor's drain
+// past its grace), and from then the declared answers hold.
 //
 // # State
 //
@@ -122,8 +126,8 @@
 // and keeps the state the function returns when it returns Ok, even if its
 // results then trap the call: what the import did, such as opening a file,
 // is in it. An Err, a Nomi trap or a stopping answer leaves it. An import
-// called once its frame has ended, with no answer declared for then, runs
-// on rt.Unstoppable's frame and replaces it as at any other time. A trap
+// with no answer declared for a stopping task replaces it as at any other
+// time, its task stopping or not. A trap
 // in the module leaves the state as the last import that returned set it,
 // and the dead instance keeps it. `_initialize` runs with the state
 // Instantiate was given, so its imports see it and may replace it. Drop
