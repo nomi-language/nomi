@@ -1226,20 +1226,16 @@ module.exports = grammar({
     // The pipe stage `x |> then fn v -> body` applies the lambda to the
     // piped value. Its lambda's body ends at the next `|>` of the pipeline,
     // so it is parsed from `_lambda_body_expression`, which has no pipe; a
-    // body below the `->`, closed by `end`, keeps a pipe inside it. `x |> then &f(a, &1)` applies a
-    // capture, which ends with its body.
-    then_stage: $ => seq('then', choice(
+    // body below the `->`, closed by `end`, keeps a pipe inside it.
+    then_stage: $ => seq('then',
       field('lambda', alias($._then_lambda, $.lambda)),
-      field('capture', $.capture),
-    )),
+    ),
 
-    // The pipe stage `x |> tap fn v -> body` runs the lambda (or capture, or
-    // the function `x |> tap io.print` names) on the piped value and passes
-    // the value on. Its lambda is a `then` lambda: the body ends at the next
-    // `|>`.
+    // The pipe stage `x |> tap fn v -> body` runs the lambda (or the
+    // function `x |> tap io.print` names) on the piped value and passes the
+    // value on. Its lambda is a `then` lambda: the body ends at the next `|>`.
     tap_stage: $ => seq('tap', choice(
       field('lambda', alias($._then_lambda, $.lambda)),
-      field('capture', $.capture),
       field('function', $._tap_function_name),
     )),
 
@@ -1680,8 +1676,6 @@ module.exports = grammar({
       $.identifier,
       $.current_value,
       alias($._full_module_path, $.module_path),
-      $.placeholder,
-      $.capture,
       $.self_expression,
       $.type_identifier,
       $.dot_variant,
@@ -2429,35 +2423,6 @@ module.exports = grammar({
     identifier: $ => seq($._name, optional($._name_mark)),
     _name_mark: _ => token.immediate(prec(1, '?')),
     _name: _ => /[a-z_][a-zA-Z0-9_]*/,
-    // `&1`, `&2`, ...: a parameter of the capture around it.
-    placeholder: $ => /&[1-9][0-9]*/,
-
-    // A capture: `&` against a function's body, which is one postfix-level
-    // operand: a call (`&Int.max(&1, 0)`), a parenthesized expression
-    // (`&(&1 > 2)`) or a literal (`&#Point{x: &1}`, `&(&1, 0)`, `&[&1]`,
-    // `&"id ${&1}"`, `&Sql"id = ${&1}"`).
-    // It binds below a call and above every binary operator, so
-    // `&f(&1)(2)` captures both calls and `&f(&1) + 1` adds to the capture.
-    capture: $ => prec(10, seq('&', field('body', $._capture_body))),
-    _capture_body: $ => prec(10, choice(
-      $.call_expression,
-      $.unwrap_expression,
-      $.try_expression,
-      $.paren_expression,
-      $.struct_construction,
-      $.anon_struct,
-      $.struct_update,
-      $.tuple_expression,
-      $.list,
-      $.typed_list,
-      $.map_construction,
-      $.string,
-      $.triple_string,
-      $.raw_string,
-      $.tagged_type_string,
-      $.tagged_type_triple_string,
-      $.raw_tagged_string,
-    )),
     type_identifier: $ => /[A-Z][a-zA-Z0-9_]*/,
 
     // Comments

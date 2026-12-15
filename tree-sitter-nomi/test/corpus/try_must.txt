@@ -216,10 +216,10 @@ once j = x |> try then fn v -> f(v)
               (identifier))))))))
 
 ================================================================================
-A must then stage with a capture
+A must then stage
 ================================================================================
 
-once j2 = x |> must then &f(&1)
+once j2 = x |> must then fn v -> f(v)
 
 --------------------------------------------------------------------------------
 
@@ -230,10 +230,12 @@ once j2 = x |> must then &f(&1)
       (identifier)
       (unwrap_expression
         (then_stage
-          (capture
+          (lambda
+            (lambda_parameter
+              (identifier))
             (call_expression
               (identifier)
-              (placeholder))))))))
+              (identifier))))))))
 
 ================================================================================
 A try case stage

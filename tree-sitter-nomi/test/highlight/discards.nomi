@@ -267,12 +267,6 @@ fn helper_use() -> List<Int>
     //                 ^ variable
 end
 
-fn placeholder_use() -> (Int) -> Int
-    &add(1, &1)
-    // <- keyword
-    //      ^ variable.parameter
-end
-
 fn once_use() -> Option<Int>
     Some(_cache)
     //   ^ variable
