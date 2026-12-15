@@ -210,8 +210,12 @@
 // Postgres. lib/jobs/postgres is Nomi over lib/sql/postgres. Renew, settle
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
-// statement. The watcher relays `Listener.forward` into a `select` with the
-// drain-closed stop channel, so it ends when shutdown starts. A unique key
+// statement. The watcher is an actor whose messages are `Connect` and
+// `Lost`: `Connect` opens a listener under the worker's `loops` and starts a
+// task that reads `Listener.stream` and wakes the worker for each
+// notification, and casts `Lost` when the stream ends with an error; `Lost`
+// closes the listener and sends `Connect` five seconds later with
+// `cast_after`. The drain stops the stream, so the reading task returns. A unique key
 // is a partial unique index over rows that hold one
 // (`unique_states = 'kept' OR state IN ('available', 'running')`); an insert
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of
