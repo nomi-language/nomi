@@ -300,7 +300,7 @@ pub fn enqueue<A>(
         max_attempts:  job.max_attempts,
         priority:      Option.with_default(priority, job.priority),
         unique_key:    Option.map(unique, fn u -> Unique.key_for(u, job.kind, Instant.now())),
-        unique_across: Option.map(unique, .across) |> Option.with_default(UniqueStates.Live),
+        unique_across: Option.map(unique, fn u -> u.across) |> Option.with_default(.Live),
     }
 
     Queue.insert(queue, conn, new_job)
@@ -1423,7 +1423,7 @@ end
 //!         first = enqueue_due(queue, sweep, nine)
 //!         // Down from 09:00 to 12:30: one job, for 12:00.
 //!         later = enqueue_due(queue, sweep, nine + Duration.minutes(210))
-//!         (first, later, Iter.map(Inline.jobs(queue), .run_at) |> Iter.to_list())
+//!         (first, later, Iter.map(Inline.jobs(queue), fn job -> job.run_at) |> Iter.to_list())
 //!     end
 //!
 //! assert first == Ok(None)
