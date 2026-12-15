@@ -1,0 +1,17 @@
+//# The VM-backed half of std::signals: the feed from the process's signals
+//# to a channel (rt/signals.go). It is internal; a program imports
+//# std::signals, which builds its `Signal` values and errors over it.
+
+import
+    channels.Sender
+    lists.List
+    option.Option
+    strings.String
+end
+
+/// Sends `values[i]` on `sender` for each arrival of the signal `names[i]`
+/// names, until the calling task ends or the program drains, then closes
+/// the channel; `Some` of why when this system delivers no signals. Generic,
+/// as every function over a channel half is, so the checker records the
+/// instantiation it lowers by.
+host fn subscribe<T>(sender: Sender<T>, values: List<T>, names: List<String>) -> Option<String>

@@ -253,6 +253,34 @@ func TestSignals_TheDrainClosesAFeedAndDropsArrivals(t *testing.T) {
 	}
 }
 
+// A feed whose frame ends once the drain has begun, before the drain's own
+// hook has closed it, keeps its signal caught as the drain does: a stream
+// whose producer a supervisor's drain cancels ends this way.
+func TestSignals_AFeedWhoseFrameEndsDuringTheDrainKeepsItsSignalCaught(t *testing.T) {
+	ResetSupervisors()
+	defer ResetSupervisors()
+	ctx, cancel := context.WithCancel(context.Background())
+	_, r := feed(t, ctx, syscall.SIGUSR1, "usr1")
+	// The drain has begun and its hooks have not run.
+	reg := supervisors()
+	reg.mu.Lock()
+	reg.drained = true
+	reg.drainEnded = make(chan struct{})
+	close(reg.drainEnded)
+	reg.mu.Unlock()
+	cancel()
+	if got := within(NewFrame(context.Background()), r, 10*time.Second); got != "closed" {
+		t.Fatalf("a feed whose frame ended answered %q", got)
+	}
+	if !caught(syscall.SIGUSR1) {
+		t.Fatal("a feed closed during the drain stopped catching SIGUSR1, so one arriving during shutdown would end the process")
+	}
+	ResetSupervisors()
+	if caught(syscall.SIGUSR1) {
+		t.Fatal("SIGUSR1 is still caught after the reset")
+	}
+}
+
 // A feed made after the drain started is closed at once.
 func TestSignals_AFeedMadeDuringTheDrainIsClosed(t *testing.T) {
 	defer ResetSupervisors()

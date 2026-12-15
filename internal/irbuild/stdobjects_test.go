@@ -108,6 +108,7 @@ func TestStdObjects_ProgramsLinkAsTheirWholeLowering(t *testing.T) {
 // it would test. Declaring a generic type holds nothing (a listed module
 // may declare one), so the log only notes it.
 var sharedModuleHolds = map[string]string{
+	"actors/host":       "host fn",
 	"add":               "imported by a held module",
 	"angle":             "host fn",
 	"assertions":        "host fn",
@@ -182,7 +183,7 @@ var sharedModuleHolds = map[string]string{
 	"resources":         "process-wide type",
 	"results":           "host type",
 	"sets":              "host fn",
-	"signals":           "host fn",
+	"signals/host":      "host fn",
 	"signatures":        "process-wide type",
 	"signatures/host":   "host fn",
 	"startup":           "process-wide type",

@@ -247,7 +247,7 @@ A second Ctrl-C skips the wait and exits immediately.
 
 A program can't catch `SIGINT` or `SIGTERM`: it always stops when asked. The
 signals that mean "do something and keep running", such as `SIGHUP` to reread
-configuration, arrive as values on a channel from
+configuration, arrive as values of a stream from
 [std::signals](/reference/signals/).
 
 ## Failures can't vanish quietly

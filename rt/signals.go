@@ -14,11 +14,12 @@ import (
 // supervisors and end the program, and nothing here takes them. The signals
 // that ask a running program to do something and keep running (SIGHUP,
 // SIGUSR1, SIGUSR2) and the terminal's SIGWINCH reach a program only
-// through a feed made here (SubscribeSignals): std::signals' receivers are
+// through a feed made here (SubscribeSignals): std::signals' streams read
 // feeds, and any other runtime feature a signal drives subscribes the same
 // way, with the value it sends computed at each arrival, so the process has
 // one signal.Notify registration per signal number and one place that turns
-// an arrival into values on channels.
+// an arrival into values on channels. A std::signals stream's producer task
+// makes the feed and hands each value it reads on to the stream.
 //
 // # Watches and feeds
 //
@@ -55,11 +56,11 @@ import (
 // context ends (the task that subscribed returns or is canceled, the
 // `concurrent` block it was made in ends), and when the program starts
 // draining its supervisors (OnDrain), as a listener does. Closing the
-// channel ends a receive waiting on it with None. A feed the drain closes
-// leaves its watches running with no feed to hand an arrival to, so a
-// SIGHUP during shutdown is dropped rather than ending the drain early;
-// ResetSupervisors, once the program's cleanup has run, stops those
-// watches (ReleaseSignals). A feed made once the drain has begun is closed
+// channel ends a receive waiting on it with None. A feed the drain closes,
+// or whose frame ends once the drain has begun, leaves its watches running
+// with no feed to hand an arrival to, so a SIGHUP during shutdown is
+// dropped rather than ending the drain early; ResetSupervisors, once the
+// program's cleanup has run, stops those watches (ReleaseSignals). A feed made once the drain has begun is closed
 // at once and starts no watch, so no watch outlives the drain that
 // ReleaseSignals follows: a task a test case left running cannot leave one
 // for the next case to stop.
@@ -170,6 +171,10 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 	tasks.feed(c, 1)
 	closeFeed := func(draining bool) {
 		once.Do(func() {
+			// A frame that ends once the drain has begun (a stream's
+			// producer a supervisor's drain cancels) closes the feed as the
+			// drain does.
+			draining = draining || drainBegun()
 			signalRegistry.mu.Lock()
 			for sig, p := range ports {
 				if w := signalRegistry.watches[sig]; w != nil {

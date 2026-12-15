@@ -11,6 +11,7 @@ package irbuild
 // Channel as std's `channels.Channel` struct of its two halves.
 
 import (
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
@@ -162,24 +163,35 @@ func irStdMarkerKind(k kind) bool {
 	return false
 }
 
-// channelCall lowers one `std/channels` call: its record names std's
-// function owner.method (intrinsicArm), so a local type of the same name
-// never reaches here.
-func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Temp, kind, bool, bool) {
+// channelKey is the channelFuncs key, and the VM's, of the std function id
+// names: `Owner.method` for a function of a channel type, and its host key
+// (`signals/host.subscribe`) for a module's own function.
+func channelKey(id analysis.StdFunc) string {
+	if id.Owner == "" {
+		return stdHostKey(id)
+	}
+	return id.Owner + "." + id.Name
+}
+
+// channelCall lowers one call of a channelFuncs function: its record names
+// std's function id (intrinsicArm), so a local type of the same name never
+// reaches here.
+func (bl *irScalarBuilder) channelCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
+	key := channelKey(id)
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if bl.rowsUnrecorded(t) || namedArgNode(t.Args) != nil {
 		// call sends a call with a named argument to namedIntrinsicCall,
 		// which comes back with the positional form, and wraps one in an
 		// assertion subject in recordedQualCall.
-		panic("irbuild: channelCall reached with a named argument or unrecorded rows: " + owner + "." + method)
+		panic("irbuild: channelCall reached with a named argument or unrecorded rows: " + key)
 	}
-	fn, known := channelFuncs[owner+"."+method]
+	fn, known := channelFuncs[key]
 	if !known {
 		panic("irbuild: channelCall: channelFuncs lists all five std/channels functions (buffered, unbuffered, send, close, receive) and the owner already resolved to std's declaration")
 	}
 	sig, solved := bl.g.channelSignature(t, fn)
 	if !solved {
-		return bl.channelCtorFromTarget(t, fn, owner, method)
+		return bl.channelCtorFromTarget(t, fn, key)
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok || len(args.kinds) != fn.args {
@@ -207,14 +219,14 @@ func (bl *irScalarBuilder) channelCall(t *ast.Call, owner, method string) (ir.Te
 			panic("irbuild: channelCall: an explicitTypeArg constructor (buffered/unbuffered) always answers Channel<T> from std's signature")
 		}
 	}
-	return bl.concHostEmit(t, owner+"."+method, result, args.temps...)
+	return bl.concHostEmit(t, key, result, args.temps...)
 }
 
 // channelCtorFromTarget lowers a channel constructor whose callee's
 // instantiation the checker did not record. It is the `Channel<T>` the
 // checker recorded as the call's type (recordedKind), and its capacity is
 // std's declared Int.
-func (bl *irScalarBuilder) channelCtorFromTarget(t *ast.Call, fn channelFn, owner, method string) (ir.Temp, kind, bool, bool) {
+func (bl *irScalarBuilder) channelCtorFromTarget(t *ast.Call, fn channelFn, key string) (ir.Temp, kind, bool, bool) {
 	want, recorded := bl.g.recordedKind(t)
 	if fn.owner != "Channel" || !recorded {
 		return ir.NoTemp, kindInvalid, false, false
@@ -233,7 +245,7 @@ func (bl *irScalarBuilder) channelCtorFromTarget(t *ast.Call, fn channelFn, owne
 			return ir.NoTemp, kindInvalid, false, false
 		}
 	}
-	return bl.concHostEmit(t, owner+"."+method, want, args.temps...)
+	return bl.concHostEmit(t, key, want, args.temps...)
 }
 
 // channelHalf reads a Channel's `sender` or `receiver`.

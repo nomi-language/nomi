@@ -9,7 +9,7 @@ import (
 )
 
 // A built program whose main returns while SIGTERM's drain runs (its main
-// was blocked on a signal receiver the drain closed) still spends its
+// was blocked on a signal stream the drain ended) still spends its
 // supervisor's shutdown budget, runs boot's deferred calls and exits with
 // SIGTERM's status: main's own return waits for the drain, and the run
 // answers the signal's status rather than main's success.
@@ -27,6 +27,7 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
+    std::streams.Stream
     std::supervisors.Supervisor
     std::tasks.Owner
     std::timer
@@ -51,9 +52,12 @@ fn main()
     started = Channel.unbuffered<Unit>()
     _ = Owner.spawn(App.work, fn -> work(started.sender))
     _ = Receiver.receive(started.receiver)
-    arrivals = must signals.receiver([Signal.Hangup])
-    io.print("waiting")
-    io.print("main got ${Receiver.receive(arrivals)}")
+
+    concurrent scope
+        arrivals = must signals.stream(scope, [Signal.Hangup])
+        io.print("waiting")
+        io.print("main got ${Stream.next(arrivals)}")
+    end
 end
 `)
 	env := buildEnv(t.TempDir())

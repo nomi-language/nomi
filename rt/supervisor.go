@@ -900,6 +900,15 @@ func OnDrain(f func()) (unregister func()) {
 	return unregister
 }
 
+// drainBegun reports whether the program has started draining its
+// supervisors.
+func drainBegun() bool {
+	reg := supervisors()
+	reg.mu.Lock()
+	defer reg.mu.Unlock()
+	return reg.drained
+}
+
 // onDrain is OnDrain that, when the drain has already started, neither
 // registers f nor runs it, and answers began.
 func onDrain(f func()) (unregister func(), began bool) {
