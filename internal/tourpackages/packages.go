@@ -1,13 +1,13 @@
 package tourpackages
 
-//go:generate go run ./gen
-
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
@@ -15,6 +15,7 @@ import (
 	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/internal/pkgcache"
 	"github.com/nomi-language/nomi/internal/virtualproject"
+	"github.com/nomi-language/nomi/lib"
 )
 
 // Package is one package the tour links for its blocks.
@@ -22,18 +23,12 @@ type Package struct {
 	// Name is the package's name, its nomi.toml's, which a block imports
 	// (`import sqlite`, `import sqlite::describe`).
 	Name string
-	// Dir is its directory in this repository, slash-separated.
+	// Dir is its directory in this repository, slash-separated, under
+	// lib/, whose files the tour reads from lib.Files.
 	Dir string
 	// Requires is the names of the tour packages its nomi.toml names, which
 	// Source attaches with it (sqlkit's generate tool imports sqlite).
 	Requires []string
-	// Files is the text of its nomi.toml and Nomi files, its tests left
-	// out, by their path in Dir: packages_sources_gen.go's copy of the tree.
-	Files map[string]string
-	// Embedded is the files its `embed` declarations name, by their path
-	// in Dir, each in base64 as its `// FILE: <path> (base64)` section
-	// holds it, so a file that is not text reaches the block unchanged.
-	Embedded map[string]string
 }
 
 // Packages is every package the tour links.
@@ -42,15 +37,15 @@ var Packages = []Package{
 	// sqlite/describe. The driver is Nomi alone over std::net, which has no
 	// sockets in the browser, so there every call answers that Postgres
 	// cannot be reached.
-	{Name: "postgres", Dir: "lib/sql/postgres", Files: packageSources["postgres"], Embedded: packageEmbedded["postgres"]},
-	{Name: "sqlite", Dir: "lib/sql/sqlite", Files: packageSources["sqlite"], Embedded: packageEmbedded["sqlite"]},
+	{Name: "postgres", Dir: "lib/sql/postgres"},
+	{Name: "sqlite", Dir: "lib/sql/sqlite"},
 	// migrate is sqlkit's migration runner. Its nomi.toml also names the
 	// postgres driver, for its tools and tests.
-	{Name: "migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}, Files: packageSources["migrate"], Embedded: packageEmbedded["migrate"]},
-	{Name: "sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}, Files: packageSources["sqlkit"], Embedded: packageEmbedded["sqlkit"]},
+	{Name: "migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}},
+	{Name: "sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}},
 	// play is the book's companion library for animations and small games,
 	// over std::picture and std::canvas.
-	{Name: "play", Dir: "lib/play", Files: packageSources["play"], Embedded: packageEmbedded["play"]},
+	{Name: "play", Dir: "lib/play"},
 }
 
 // PackagesDir is the directory of a block's project that holds the tour's
@@ -129,20 +124,143 @@ func Source(src string) (string, error) {
 		if !needed[m.Name] {
 			continue
 		}
-		dir := PackagesDir + "/" + m.Name
-		for _, name := range sortedKeys(m.Files) {
-			text := m.Files[name]
-			out.WriteString("\n// FILE: " + dir + "/" + name + "\n")
-			out.WriteString(text)
-			if len(text) > 0 && text[len(text)-1] != '\n' {
-				out.WriteString("\n")
-			}
+		text, err := sections[m.Name]()
+		if err != nil {
+			return src, err
 		}
-		for _, name := range sortedKeys(m.Embedded) {
-			out.WriteString("\n// FILE: " + dir + "/" + name + " (base64)\n" + m.Embedded[name])
-		}
+		out.WriteString(text)
 	}
 	return out.String(), nil
+}
+
+// sections is each tour package's `// FILE:` sections, by its name, as
+// Source appends them, read from lib.Files once (packageSections).
+var sections = func() map[string]func() (string, error) {
+	out := map[string]func() (string, error){}
+	for _, m := range Packages {
+		out[m.Name] = sync.OnceValues(func() (string, error) {
+			text, err := packageSections(m)
+			if err != nil {
+				return "", fmt.Errorf("the tour package %s: %w", m.Name, err)
+			}
+			return text, nil
+		})
+	}
+	return out
+}()
+
+// packageSections is m's files as `// FILE:` sections under its directory
+// in PackagesDir: its nomi.toml and Nomi files, its tests left out
+// (packageSources), then the files its `embed` declarations name
+// (packageEmbedded), each in base64 so a file that is not text reaches
+// the block's project byte for byte.
+func packageSections(m Package) (string, error) {
+	// lib.Files holds each directory at its path from lib/.
+	fsys, err := fs.Sub(lib.Files, strings.TrimPrefix(m.Dir, "lib/"))
+	if err != nil {
+		return "", err
+	}
+	sources, err := packageSources(fsys)
+	if err != nil {
+		return "", err
+	}
+	embedded, err := packageEmbedded(fsys, sources)
+	if err != nil {
+		return "", err
+	}
+	dir := PackagesDir + "/" + m.Name
+	var out strings.Builder
+	for _, name := range sources {
+		text, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString("\n// FILE: " + dir + "/" + name + "\n")
+		out.Write(text)
+		if len(text) > 0 && text[len(text)-1] != '\n' {
+			out.WriteString("\n")
+		}
+	}
+	for _, name := range embedded {
+		data, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return "", err
+		}
+		out.WriteString("\n// FILE: " + dir + "/" + name + " (base64)\n" + virtualproject.Base64Body(data))
+	}
+	return out.String(), nil
+}
+
+// packageSources is the paths, in fsys, of the files of the package at its
+// root that a program importing it reads: its nomi.toml and its Nomi
+// files, not its tests, nor any file under a directory that holds a
+// nomi.toml of its own (another package), or whose name starts with `.`
+// or is testdata. They are in path order.
+func packageSources(fsys fs.FS) ([]string, error) {
+	var out []string
+	err := fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if name == "." {
+				return nil
+			}
+			if strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" {
+				return fs.SkipDir
+			}
+			if _, err := fs.Stat(fsys, path.Join(name, pkgcache.ManifestName)); err == nil {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		base := d.Name()
+		if name == pkgcache.ManifestName || (strings.HasSuffix(base, ".nomi") && !strings.HasSuffix(base, "_test.nomi")) {
+			out = append(out, name)
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return out, err
+}
+
+// packageEmbedded is the paths, in fsys, of the files the `embed`
+// declarations of the package's Nomi files sources name, as the front end
+// resolves them (analysis.EmbeddedPaths), each once, in path order.
+func packageEmbedded(fsys fs.FS, sources []string) ([]string, error) {
+	seen := map[string]bool{}
+	var out []string
+	for _, name := range sources {
+		if !strings.HasSuffix(name, ".nomi") {
+			continue
+		}
+		text, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return nil, err
+		}
+		nodes, err := parser.Parse(lexer.Lex(string(text)))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		for _, n := range nodes {
+			d, ok := n.(*ast.EmbedDecl)
+			if !ok {
+				continue
+			}
+			paths, err := analysis.EmbeddedPaths(fsys, d)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", name, err)
+			}
+			for _, p := range paths {
+				if !seen[p] {
+					seen[p] = true
+					out = append(out, p)
+				}
+			}
+		}
+	}
+	sort.Strings(out)
+	return out, nil
 }
 
 // block is a tour block's files as Source reads them.
