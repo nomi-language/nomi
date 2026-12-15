@@ -587,57 +587,57 @@ func TestNormalizeReturnEmptyTupleToUnit(t *testing.T) {
 // TestSubstitute_BoundParamsAreNotCaptured pins the capture rule in
 // maskBoundParams. Substituting a type param whose binding is a nominal
 // re-walks that whole nominal with the same subs, so a nested already-
-// instantiated generic (`Chan<Int>` here) is reached with a subs map keyed on
+// instantiated generic (`Pending<Int>` here) is reached with a subs map keyed on
 // a *TypeParam_ that means something else there: its own bound parameter.
 // Without the mask the walk would rewrite that struct's fields and leave its
-// TypeArgs alone, producing a `Chan<Int>` whose `sender` claims to be
-// `Channel<Request>`.
+// TypeArgs alone, producing a `Pending<Int>` whose `task` claims to be
+// `Task<Request>`.
 func TestSubstitute_BoundParamsAreNotCaptured(t *testing.T) {
-	// struct Chan<T> { sender: Channel<T> }  -- Channel is a generic extern
-	chanParam := &TypeParam_{Name_: "T"}
-	channelParam := &TypeParam_{Name_: "T"}
-	channelOf := func(arg Type) Type {
-		return &DistinctType{Name: "Channel", TypeParams: []string{"T"},
-			TypeParamDefs: []*TypeParam_{channelParam}, TypeArgs: []Type{arg}}
+	// struct Pending<T> { task: Task<T> }  -- Task is a generic extern
+	pendingParam := &TypeParam_{Name_: "T"}
+	taskParam := &TypeParam_{Name_: "T"}
+	taskOf := func(arg Type) Type {
+		return &DistinctType{Name: "Task", TypeParams: []string{"T"},
+			TypeParamDefs: []*TypeParam_{taskParam}, TypeArgs: []Type{arg}}
 	}
-	chanOf := func(arg Type) *StructType {
+	pendingOf := func(arg Type) *StructType {
 		return &StructType{
-			Name:          "Chan",
+			Name:          "Pending",
 			TypeParams:    []string{"T"},
-			TypeParamDefs: []*TypeParam_{chanParam},
+			TypeParamDefs: []*TypeParam_{pendingParam},
 			TypeArgs:      []Type{arg},
-			Fields:        []FieldDef{{Name: "sender", Type: channelOf(chanParam)}},
+			Fields:        []FieldDef{{Name: "task", Type: taskOf(pendingParam)}},
 		}
 	}
 
-	// enum Request { Get {reply: Chan<Int>} }
+	// enum Request { Get {reply: Pending<Int>} }
 	request := &EnumType{Name: "Request", Variants: []VariantDef{{
 		Name:   "Get",
 		Kind:   VariantStruct,
-		Fields: []FieldDef{{Name: "reply", Type: chanOf(TypeInt)}},
+		Fields: []FieldDef{{Name: "reply", Type: pendingOf(TypeInt)}},
 	}}}
 
-	// The subs a `Chan<Request>` field read builds: the struct's own param
-	// bound to Request. Applying it to `Channel<T>` must not follow the
-	// binding into Request and rewrite the unrelated `Chan<Int>` inside it.
-	got := Substitute(channelOf(chanParam), map[*TypeParam_]Type{chanParam: request})
+	// The subs a `Pending<Request>` field read builds: the struct's own param
+	// bound to Request. Applying it to `Task<T>` must not follow the
+	// binding into Request and rewrite the unrelated `Pending<Int>` inside it.
+	got := Substitute(taskOf(pendingParam), map[*TypeParam_]Type{pendingParam: request})
 
 	dt, ok := got.(*DistinctType)
 	if !ok || len(dt.TypeArgs) != 1 {
-		t.Fatalf("expected Channel<...>, got %T (%s)", got, got)
+		t.Fatalf("expected Task<...>, got %T (%s)", got, got)
 	}
 	inner, ok := dt.TypeArgs[0].(*EnumType)
 	if !ok || inner.Name != "Request" {
-		t.Fatalf("expected Channel<Request>, got %s", got)
+		t.Fatalf("expected Task<Request>, got %s", got)
 	}
 	reply := inner.Variants[0].Fields[0].Type.(*StructType)
 	if reply.TypeArgs[0] != TypeInt {
 		t.Fatalf("reply.TypeArgs = %s, want [Int]", reply.TypeArgs[0])
 	}
-	sender := reply.Fields[0].Type.(*DistinctType)
-	if sender.TypeArgs[0] != chanParam {
-		t.Fatalf("reply's field was captured: sender = Channel<%s>, want Channel<T> "+
-			"(fields stay written in terms of the struct's own bound param)", sender.TypeArgs[0])
+	task := reply.Fields[0].Type.(*DistinctType)
+	if task.TypeArgs[0] != pendingParam {
+		t.Fatalf("reply's field was captured: task = Task<%s>, want Task<T> "+
+			"(fields stay written in terms of the struct's own bound param)", task.TypeArgs[0])
 	}
 }
 

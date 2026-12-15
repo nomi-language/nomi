@@ -8,16 +8,16 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// std's handles, Task, Sender, Context and the rest of rt.StdHandleTypes,
-// have no value to compare, and the runtime answers no equality for one. `==` over one used to pass the checker and stop the program with "not
-// supported yet"; the checker now rejects it as it rejects `==` on a
-// function (spec §5 *Equality and Ordering Semantics*).
+// std's handles, Task, Reader, Context and the rest of rt.StdHandleTypes,
+// have no value to compare, and the runtime answers no equality for one.
+// The checker rejects `==` over one as it rejects `==` on a function
+// (spec §5 *Equality and Ordering Semantics*).
 func TestHandleEquality_IsRejected(t *testing.T) {
 	cases := []struct{ name, body, want string }{
-		{"sender", "ch: Channel<Int> = Channel.unbuffered()\n    _ = ch.sender == ch.sender",
-			"`==` cannot compare `Sender<Int>`: a handle to running state has no equality"},
-		{"receiver", "ch: Channel<Int> = Channel.unbuffered()\n    _ = ch.receiver != ch.receiver",
-			"`!=` cannot compare `Receiver<Int>`: a handle to running state has no equality"},
+		{"reader", "r = Reader.from_text(\"x\")\n    _ = r == r",
+			"`==` cannot compare `Reader`: a handle to running state has no equality"},
+		{"task with !=", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t != t\n    end",
+			"`!=` cannot compare `Task<Int>`: a handle to running state has no equality"},
 		{"context", "c = Context.root()\n    _ = c == c",
 			"`==` cannot compare `Context`: a handle to running state has no equality"},
 		{"task", "_ = concurrent scope\n        t = Task.spawn(scope, fn -> 1)\n        t == t\n    end",
@@ -33,7 +33,7 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := "import\n    std::channels.Channel\n    std::tasks.Task\nend\n\nfn main()\n    " + tc.body + "\nend\n"
+			src := "import\n    std::io.Reader\n    std::tasks.Task\nend\n\nfn main()\n    " + tc.body + "\nend\n"
 			_, errs := checkSourceWithStdlib(src)
 			var got []string
 			for _, e := range errs {
@@ -50,7 +50,7 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 
 // Every std handle (rt.StdHandleTypes), a stream, a file, a process, a
 // connection among them, has no equality: `==` over one, alone or held in a
-// List, is rejected with the message a Sender's gets. Each is named by a
+// List, is rejected with the message a Task's gets. Each is named by a
 // parameter's annotation, so no value of it needs building.
 func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
 	generic := map[string]string{"Task": "<Int>", "Sender": "<Int>", "Receiver": "<Int>", "Arm": "<Int>"}

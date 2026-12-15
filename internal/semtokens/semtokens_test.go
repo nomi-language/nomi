@@ -305,7 +305,7 @@ end
 
 func TestCollect_SelectiveStdEnumImportEmitsEnumToken(t *testing.T) {
 	src := `import
-  std::channels.{self, Channel}
+  std::tasks.{self, Task}
   std::context.{self, Context as Ctx}
   std::iter.Iter
   std::supervisors.{self, Restart}

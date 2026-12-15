@@ -11,21 +11,20 @@ import (
 )
 
 // Passing a value whose type still has unsolved type params (a fresh
-// `Channel.buffered(...)` → `Channel<?>`) directly to a concrete parameter
-// (`Channel<Int>`) should unify (solve `? = Int`), not reject. Inline
+// `empty(...)` → `List<?>`) directly to a concrete parameter
+// (`List<Int>`) should unify (solve `? = Int`), not reject. Inline
 // arguments aren't bindings, so the locally-determined rule doesn't apply
 // here — this is the unification capability.
 func TestUnificationGap_UnsolvedParamIntoConcreteParam(t *testing.T) {
 	src := `import
-  std::channels.{Channel, Sender}
   std::io
 end
-fn produce(ch: Channel<Int>, n: Int) -> Unit
-  r = Sender.send(ch.sender, n)
-  io.print("sent")
+` + returnOnlyDecl + `fn produce(xs: List<Int>, n: Int) -> Unit
+  r = List.concat(xs, [n])
+  io.print("joined")
 end
 fn main() -> Unit
-  produce(Channel.buffered(4), 10)
+  produce(empty(4), 10)
 end`
 	expectClean(t, checkWithStdlib(src))
 }
