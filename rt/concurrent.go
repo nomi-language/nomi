@@ -479,6 +479,10 @@ type taskEnd struct {
 	tag    uint8
 	// scope is the block the task belongs to, or nil for a supervised task.
 	scope *blockScope
+	// rec is the registry's record of the task, which every frame the task
+	// runs on carries (Frame.task): what tells an actor's own sends from
+	// another task's (queue.runOf).
+	rec *taskRec
 	// observed says code read how the task ended: `Task.await`,
 	// `Task.outcome` or `Task.await_all` took it, or `await_all` raised its
 	// failure. A block's normal end raises the first failure no code
@@ -694,6 +698,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 	t := newTaskState[T](cancel)
 	t.scope = s
 	rec := newTask(fr, site, nil)
+	t.rec = rec
 	// `app` is carried from the spawn site's frame: a snapshot taken at
 	// spawn. A block task keeps the spawner's deadline, unlike a supervised
 	// one, because the block joins it — see supervisorEnroll.

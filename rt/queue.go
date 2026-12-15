@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -84,6 +85,21 @@ type Closer struct {
 	actor bool
 }
 
+// runMessage is a value the task that serves a queue sent it with a delay
+// (enqueueAfter), held in the queue while it waits to be taken. It belongs
+// to the run of the task that sent it, whose end drops it
+// (dropRunMessages). A take answers the value inside.
+type runMessage struct{ v any }
+
+// unwrapRun answers the value a take hands out for v: the value inside a
+// runMessage, and v itself otherwise.
+func unwrapRun(v any) any {
+	if m, ok := v.(runMessage); ok {
+		return m.v
+	}
+	return v
+}
+
 // --- the operations under the lock -------------------------------------------
 
 // tryPutLocked finishes a put of v that need not wait: to a waiting take,
@@ -92,7 +108,7 @@ type Closer struct {
 // held, and q open but for a hand-back (enqueue).
 func (q *queue) tryPutLocked(v any) (woke *waitEntry, ready bool) {
 	if e := q.takeq.claim(); e != nil {
-		e.v, e.ok = v, true
+		e.v, e.ok = unwrapRun(v), true
 		return e, true
 	}
 	if q.n < len(q.buf) {
@@ -120,10 +136,10 @@ func (q *queue) tryTakeLocked() (v any, ok bool, woke *waitEntry, ready bool) {
 			q.n++
 			woke = e
 		}
-		return v, true, woke, true
+		return unwrapRun(v), true, woke, true
 	}
 	if v, ok := q.takeOverLocked(); ok {
-		return v, true, nil, true
+		return unwrapRun(v), true, nil, true
 	}
 	if e := q.takePutLocked(); e != nil {
 		return e.v, true, e, true
@@ -271,7 +287,16 @@ func (q *queue) putNow(v any) (sent, open bool) {
 // bubble's root runs. While it is pending it counts itself as a feeder of
 // the queue (taskRegistry.feed), so a task waiting to take from it is one
 // something outside the tasks may wake, and no deadlock is reported for it.
-func (q *queue) enqueueAfter(wait Duration, v any) {
+//
+// run is the task that serves q when that task sent v (runOf), and nil for
+// any other sender. Such a v belongs to the task's current run: its timer
+// is listed on run (servers.pend) and v is queued as a runMessage, so the
+// run's end drops it whether it is still pending or queued and not taken
+// (servers.dropRun).
+func (q *queue) enqueueAfter(wait Duration, v any, run *server) {
+	if run != nil {
+		v = runMessage{v}
+	}
 	if wait <= 0 {
 		q.enqueue(v, false)
 		return
@@ -283,12 +308,77 @@ func (q *queue) enqueueAfter(wait Duration, v any) {
 		return
 	}
 	tasks.feed(q, 1)
+	// Queued before the feed is let go, so a take it wakes runs before
+	// the registry checks again.
+	deliver := func() { q.enqueue(v, false) }
+	if run != nil {
+		run.in.pend(run, wait, deliver)
+		return
+	}
 	time.AfterFunc(time.Duration(wait), func() {
-		// Queued before the feed is let go, so a take it wakes runs
-		// before the registry checks again.
-		q.enqueue(v, false)
+		deliver()
 		tasks.feed(q, -1)
 	})
+}
+
+// runOf answers the served task of q when fr runs as that task, so that
+// what fr sends q belongs to the task's current run, and nil otherwise. A
+// call's handler (ReplySlotRun) runs on the task's frames too.
+func (q *queue) runOf(fr *Frame) *server {
+	e := q.served.Load()
+	if e == nil || fr == nil || fr.task == nil {
+		return nil
+	}
+	// The lock waits out a start that has not filled e yet (servers.start).
+	e.in.mu.Lock()
+	defer e.in.mu.Unlock()
+	if e.task == nil || e.task.rec != fr.task {
+		return nil
+	}
+	return e
+}
+
+// dropRunMessages drops every runMessage q holds, as the run that sent
+// them has ended, and fills the room they leave from the values queued past
+// the buffer and then from the puts waiting, in order. It answers the puts
+// it took, for the caller to release once its locks are let go.
+func (q *queue) dropRunMessages() []*waitEntry {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	kept := make([]any, 0, q.n+len(q.over))
+	for i := range q.n {
+		kept = append(kept, q.buf[(q.head+i)%len(q.buf)])
+	}
+	kept = append(kept, q.over...)
+	held := len(kept)
+	kept = slices.DeleteFunc(kept, func(v any) bool {
+		_, ok := v.(runMessage)
+		return ok
+	})
+	if len(kept) == held {
+		return nil
+	}
+	clear(q.buf)
+	q.head, q.n, q.over = 0, 0, nil
+	for _, v := range kept {
+		if q.n < len(q.buf) {
+			q.buf[q.n] = v
+			q.n++
+		} else {
+			q.over = append(q.over, v)
+		}
+	}
+	var woke []*waitEntry
+	for q.n < len(q.buf) {
+		e := q.takePutLocked()
+		if e == nil {
+			break
+		}
+		q.buf[q.n] = e.v
+		q.n++
+		woke = append(woke, e)
+	}
+	return woke
 }
 
 // take answers the next value, or ok false once q is closed and drained: a

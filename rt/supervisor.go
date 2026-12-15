@@ -458,12 +458,13 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 	}
 	stopWithSupervisor := context.AfterFunc(stopsWith, taskCancel)
 	t := newTaskState[Unit](taskCancel)
-	if served != nil {
-		served.task, served.cancel, served.group = &t.taskEnd, taskCancel, g
-	}
 	// Recorded by the spawner, which runs, as a block's task is
 	// (spawnScopeTask).
 	rec := newTask(fr, site, g)
+	t.rec = rec
+	if served != nil {
+		served.task, served.cancel, served.group = &t.taskEnd, taskCancel, g
+	}
 
 	// Enroll before returning. See supervisor.ordinary.
 	if !actor {

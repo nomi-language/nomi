@@ -9090,7 +9090,7 @@ func (b *bound) fn618Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	if err != nil {
 		return false, hostadapt.Param("actors/host.Inbox.put_after", 2, "actors/host.Inbox.put_after", "message", err)
 	}
-	r0 := rt.ActorInboxPutAfter(a0, a1, a2)
+	r0 := rt.ActorInboxPutAfter(fr, a0, a1, a2)
 	w619, err := b.out301(r0)
 	if err != nil {
 		return false, hostadapt.Returned("actors/host.Inbox.put_after", err)

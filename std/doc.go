@@ -128,7 +128,9 @@
 // never waits. `Actor.cast_after` puts with `Inbox.put_after` (rt's
 // ActorInboxPutAfter): a runtime timer, no task, that queues the message
 // as a hand-back does once it fires, and drops it on an inbox closed by
-// then.
+// then. A message the actor's own task sent belongs to that run of the
+// task: rt drops it, pending or queued, when the run ends, so a restart
+// that runs `state` again does not double a timer.
 
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or

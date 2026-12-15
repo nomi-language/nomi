@@ -279,7 +279,9 @@
 // drain of the supervisors, which a shutdown signal starts and which
 // closes each queue a supervisor's task serves (SupervisorServe,
 // queue.feedUntilClosed), and a pending ActorInboxPutAfter (std::actors'
-// `Actor.cast_after`), whose timer puts from a goroutine of its own. Each
+// `Actor.cast_after`), whose timer puts from a goroutine of its own, until
+// it fires or, when the actor sent it itself, its run's end drops it
+// (served.go, "What a run sends itself"). Each
 // counts itself on its queue while it can put or close
 // (taskRegistry.feed). A queue a block's task serves (ScopeServe) counts
 // nothing: the block's own frame closes it when the body returns, and a
