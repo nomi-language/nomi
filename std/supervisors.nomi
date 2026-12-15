@@ -140,8 +140,8 @@ end
 ///
 /// A supervisor is a set of tasks that share a policy. Its tasks share
 /// one `max_running` limit and wait on each other for a slot,
-/// `Supervisor.flush` waits for all of them, and shutdown drains all of
-/// them within one `shutdown_timeout`. Tasks under different supervisors
+/// `Supervisor.flush` waits for all of them but its actors and agents, and
+/// shutdown drains all of them within one `shutdown_timeout`. Tasks under different supervisors
 /// do not affect each other. Put work under one supervisor when it
 /// should be treated the same way at shutdown and on failure, not
 /// because it serves the same feature.
@@ -284,7 +284,21 @@ pub host type Supervisor
     /// A task is outstanding if it was spawned before the call: `Owner.spawn`
     /// adds its task before it returns, so work started on an earlier line
     /// is always included, and work a flushed task spawns is waited for
-    /// too. Work spawned after the call is not waited for.
+    /// too. Work spawned after the call is not waited for. A stream's
+    /// producer is a task like these.
+    ///
+    /// An actor or an agent under `supervisor` is not waited for: it runs
+    /// until the program drains, so one supervisor can hold an agent and
+    /// the tasks that use it. Nor is a task served under `Actor.owner`,
+    /// which closes with its actor. A task `Owner.spawn` starts on
+    /// `Actor.owner(actor)` is an ordinary task of the actor's supervisor,
+    /// and is waited for.
+    ///
+    /// `flush` waits for the tasks, not for an agent's queue. A change a
+    /// task sends with `Agent.update` or another call has run by the time
+    /// the task ends. A change sent with `Agent.cast` may still be queued
+    /// when `flush` returns, and a later `Agent.get` sees every change
+    /// queued before it.
     ///
     /// With no `bound` it waits as long as the work takes. Pass
     /// `Wait.UpTo(d)` to limit the wait; when the time runs out it returns

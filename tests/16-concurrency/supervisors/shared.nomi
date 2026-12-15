@@ -1,0 +1,44 @@
+//# An app whose one supervisor holds an agent and the tasks that write to
+//# it, for flush_test.nomi. Its main flushes the supervisor and prints the
+//# total the tasks wrote.
+
+import
+    std::actors.Agent
+    std::duration.Duration
+    std::io
+    std::supervisors.{FlushOutcome, Supervisor}
+    std::tasks.Owner
+    std::timer
+end
+
+pub struct Shared
+    context: Context
+    audit:   Supervisor
+    written: Agent<Int>
+end
+
+pub fn boot() -> Result<Shared, String>
+    audit = Supervisor.new(max_running: 4)
+    Ok(Shared{context: Context.root(), audit:, written: Agent.new(audit, 0)})
+end
+
+// Adds `id` to the total after a while, and returns once the agent has
+// run the change.
+pub fn record(id: Int) -> Unit
+    timer.sleep(Duration.milliseconds(20))
+    _ = Agent.update(Shared.written, fn total -> total + id)
+end
+
+pub fn written() -> Int
+    must Agent.get(Shared.written, fn total -> total)
+end
+
+fn main()
+    _ = Owner.spawn(Shared.audit, fn -> record(1))
+    _ = Owner.spawn(Shared.audit, fn -> record(2))
+
+    case Supervisor.flush(Shared.audit)
+        FlushOutcome.Flushed  -> io.print("flushed, total ${written()}")
+        FlushOutcome.TimedOut -> io.print("timed out")
+    end
+end

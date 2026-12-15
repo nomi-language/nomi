@@ -236,8 +236,8 @@
 // takes), a block's first failure, which `await_all` also waits for, a block's
 // running tasks, which its end waits for, a `max_running` slot (semaphore)
 // of a `spawn_all` batch or a supervisor, a `once` another task forces
-// (once.go), and a supervisor's enrolled work, which `Supervisor.flush`
-// waits for. A Go channel or WaitGroup would wake some goroutine without
+// (once.go), and a supervisor's ordinary tasks, those that serve no actor's
+// inbox, which `Supervisor.flush` and the drain's grace period wait for. A Go channel or WaitGroup would wake some goroutine without
 // saying which; a wait object's waker knows exactly whom it wakes.
 //
 // A waiter puts its parker on the list of each object it waits on and

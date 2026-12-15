@@ -325,6 +325,97 @@ func TestSupervisorFlushOfAnIdleSupervisorIsFlushed(t *testing.T) {
 	}
 }
 
+// flushNow is a flush with a bound of 0: Flushed when no ordinary task is
+// outstanding, and TimedOut, at once, when one is.
+func flushNow(fr *Frame, sup Supervisor) FlushOutcome {
+	return SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: 0})
+}
+
+// TestSupervisorFlush_AnActorAloneIsNoWork: a supervisor whose only task is
+// an actor, open and waiting on its inbox, is Flushed at once. The actor
+// runs until the drain closes its inbox, so a flush that waited for it
+// never returned.
+func TestSupervisorFlush_AnActorAloneIsNoWork(t *testing.T) {
+	fr, done := supervisorFixture(t)
+	defer done()
+	sup := newTestSupervisor(fr, 2, DefaultShutdownTimeout)
+
+	var log closeLog
+	actor := serveActor(t, fr, sup, "actor", &log, nil, nil)
+
+	if out := flushNow(fr, sup); out.Tag != TagFlushed {
+		t.Fatalf("a flush of a supervisor holding only an actor reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
+	}
+	if actor.ended() || actor.inbox.isClosed() {
+		t.Error("the flush ended the actor; a flush stops nothing")
+	}
+}
+
+// TestSupervisorFlush_AnActorsHelperIsNoWork: a helper served under an
+// actor (`Owner.serve` on `Actor.owner`) closes with the actor, so a flush
+// does not wait for it either.
+func TestSupervisorFlush_AnActorsHelperIsNoWork(t *testing.T) {
+	fr, done := supervisorFixture(t)
+	defer done()
+	sup := newTestSupervisor(fr, 3, DefaultShutdownTimeout)
+
+	var log closeLog
+	pool := serveActor(t, fr, sup, "pool", &log, nil, nil)
+	link := serveUnder(t, fr, sup, pool.closer(), "link", &log, nil, nil)
+
+	if out := flushNow(fr, sup); out.Tag != TagFlushed {
+		t.Fatalf("a flush of a supervisor holding an actor and its helper reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
+	}
+	if link.ended() || pool.ended() {
+		t.Error("the flush ended the actor or its helper; a flush stops nothing")
+	}
+}
+
+// TestSupervisorFlush_WaitsForATaskBesideAnActor: with an actor under the
+// same supervisor, a flush still waits for an ordinary task that is
+// running. While the task runs, a flush with a bound reports TimedOut and
+// stops nothing; the task then calls the actor, is answered and ends, and
+// an unbounded flush reports Flushed with the call answered. Every step is
+// ordered by an event the task or the test sends.
+func TestSupervisorFlush_WaitsForATaskBesideAnActor(t *testing.T) {
+	fr, done := supervisorFixture(t)
+	defer done()
+	sup := newTestSupervisor(fr, 2, DefaultShutdownTimeout)
+
+	var log closeLog
+	actor := serveActor(t, fr, sup, "actor", &log, func(f *Frame, v any) {
+		testPut(f, Site{}, v.(*queue), int64(1))
+	}, nil)
+
+	running := make(chan struct{})
+	release := make(chan struct{})
+	answered := false
+	_ = SupervisorSpawn(fr, Site{}, sup, func(f *Frame) Unit {
+		close(running)
+		<-release
+		reply := newQueue(1)
+		if testPut(f, Site{}, actor.inbox, reply) {
+			_, answered = testTake(f, Site{}, reply)
+		}
+		return Unit{}
+	})
+
+	<-running
+	if out := flushNow(fr, sup); out.Tag != TagTimedOut {
+		t.Fatalf("a bounded flush while an ordinary task runs reported tag %d, want TimedOut(%d)", out.Tag, TagTimedOut)
+	}
+	close(release)
+	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
+		t.Fatalf("an unbounded flush reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
+	}
+	if !answered {
+		t.Error("flush returned before the ordinary task's call to the actor was answered")
+	}
+	if actor.ended() {
+		t.Error("the flush ended the actor; a flush stops nothing")
+	}
+}
+
 // TestSupervisorDrainIsAGracePeriodNotAnUnwindWindow guards against a drain
 // that cancels first.
 //
