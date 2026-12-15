@@ -14,7 +14,7 @@ import (
 // bootOnlyApp is an app's imports, with the module %s imports beside std's,
 // and its app type.
 func bootOnlyApp(module string) string {
-	return "import\n    std::jobs.{Queue, Worker}\n    std::jobs::testing.Inline\n    " + module + "\nend\n\n" + bootOnlyAppType
+	return "import\n    std::jobs.{Queue, Worker}\n    std::jobs::testing.Inline\n    std::supervisors.Supervisor\n    " + module + "\nend\n\n" + bootOnlyAppType
 }
 
 const bootOnlyAppType = `pub struct App
@@ -30,7 +30,7 @@ end
 func TestBootOnly_WorkerNewInAnotherModulesHandlerIsRejectedAtTheCall(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
-    queue: Queue = Inline.new()
+    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
     Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, 1)})
 end
 
@@ -61,7 +61,7 @@ end
 func TestBootOnly_AFunctionReachingWorkerNewIsRejectedWhereMainCallsIt(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
-    queue: Queue = Inline.new()
+    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
     Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, 1)})
 end
 
@@ -89,7 +89,7 @@ end
 func TestBootOnly_WorkerNewInBootIsAccepted(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("workers") + `fn boot() -> Result<App, String>
-    queue: Queue = Inline.new()
+    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
     Ok(App{context: Context.root(), queue:, worker: workers.make(queue)})
 end
 
@@ -218,17 +218,18 @@ func TestBootOnly_AStdBootOnlyFunctionReachedOnlyOutsideBootIsRejected(t *testin
 			src: `import
     std::jobs.Worker
     std::jobs::testing.Inline
+    std::tasks.Owner
 end
 
 fn main()
     Unit
 end
 
-pub fn later() -> List<Worker>
-    [1, 2] |> Iter.map(fn _ -> Worker.new(Inline.new(), max_running: 2)) |> Iter.to_list()
+pub fn later(owner: Owner) -> List<Worker>
+    [1, 2] |> Iter.map(fn _ -> Worker.new(Inline.new(owner), max_running: 2)) |> Iter.to_list()
 end
 `,
-			want: []string{"^main.nomi:11:42: " + workerNewBecause + callMessage},
+			want: []string{"^main.nomi:12:42: " + workerNewBecause + callMessage},
 		},
 		{
 			name: "a test body",
@@ -242,11 +243,14 @@ fn main()
 end
 
 test "a worker"
-    w = Worker.new(Inline.new(), max_running: 2)
-    assert Worker.id(w) != ""
+    concurrent scope
+        w = Worker.new(Inline.new(scope), max_running: 2)
+        assert Worker.id(w) != ""
+        Ok(Unit)
+    end
 end
 `,
-			want: []string{"^main.nomi:11:19: " + workerNewBecause + callMessage},
+			want: []string{"^main.nomi:12:23: " + workerNewBecause + callMessage},
 		},
 		{
 			name: "a capture",
@@ -278,28 +282,32 @@ end
 			src: `import
     std::jobs.Worker
     std::jobs::testing.Inline
+    std::tasks.Owner
 end
 
 fn main()
     Unit
 end
 
-pub fn make_worker() -> List<Worker>
-    [1] |> Iter.map(fn _ -> Worker.new(Inline.new(), max_running: 2)) |> Iter.to_list()
+pub fn make_worker(owner: Owner) -> List<Worker>
+    [1] |> Iter.map(fn _ -> Worker.new(Inline.new(owner), max_running: 2)) |> Iter.to_list()
 end
 
-pub fn first_worker() -> Worker
-    Worker.new(Inline.new(), max_running: 2)
+pub fn first_worker(owner: Owner) -> Worker
+    Worker.new(Inline.new(owner), max_running: 2)
 end
 
 test "a worker through a helper"
-    w = first_worker()
-    assert Worker.id(w) != ""
+    concurrent scope
+        w = first_worker(scope)
+        assert Worker.id(w) != ""
+        Ok(Unit)
+    end
 end
 `,
 			want: []string{
-				"^main.nomi:11:39: " + workerNewBecause + callMessage,
-				"^main.nomi:19:21: `first_worker` creates a supervisor \\(through `Worker.new` at main.nomi:15, then `Supervisor.new` at jobs.nomi:\\d+\\), " + callMessage,
+				"^main.nomi:12:39: " + workerNewBecause + callMessage,
+				"^main.nomi:21:25: `first_worker` creates a supervisor \\(through `Worker.new` at main.nomi:16, then `Supervisor.new` at jobs.nomi:\\d+\\), " + callMessage,
 			},
 		},
 	} {
@@ -327,10 +335,11 @@ func TestBootOnly_AWorkerMadeByTheEntryBootIsAcceptedInTests(t *testing.T) {
 		"main.nomi": `import
     std::jobs.{Queue, Worker}
     std::jobs::testing.Inline
+    std::supervisors.Supervisor
 end
 
 ` + bootOnlyAppType + `pub fn boot() -> Result<App, String>
-    queue: Queue = Inline.new()
+    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
     Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, max_running: 2)})
 end
 
