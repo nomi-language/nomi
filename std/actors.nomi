@@ -126,8 +126,10 @@
 
 import
     actors::host.Slot
+    bool.Bool
     channels.{Channel, Receiver, Sender}
     display.Display
+    duration.Duration
     equatable.Equatable
     int.PositiveInt
     iter.Iter
@@ -179,6 +181,55 @@ pub opaque struct Actor<M>
     pub fn cast(actor: Actor<M>, message: M) -> Result<Unit, CallError>
         Sender.send(actor.inbox.sender, Letter{message:, caller: None})
         |> Result.map_err(fn _ -> CallError.Stopped)
+    end
+
+    /// Sends `message` when the inbox has room and never waits: `Ok(True)`
+    /// when it is queued, `Ok(False)` when the inbox is full and the
+    /// message is dropped, and `Err(Stopped)` when the actor has stopped.
+    /// For a message a later one makes redundant, such as "there may be
+    /// work", from a task that must not wait on the actor.
+    //! (first, after_stop) =
+    //!     concurrent scope
+    //!         counter = Actor.new(scope, 0, inbox: 1, fn n, _: Unit -> n + 1)
+    //!         first = Actor.cast_now(counter, Unit)
+    //!         Actor.stop(counter)
+    //!         (first, Actor.cast_now(counter, Unit))
+    //!     end
+    //!
+    //! assert Ok(queued) = first
+    //! assert queued
+    //! assert after_stop == Err(CallError.Stopped)
+    //
+    pub fn cast_now(actor: Actor<M>, message: M) -> Result<Bool, CallError>
+        Sender.send_now(actor.inbox.sender, Letter{message:, caller: None})
+        |> Result.map_err(fn _ -> CallError.Stopped)
+    end
+
+    /// Sends `message` once `delay` has passed on the clock in force, and
+    /// returns at once. A `delay` of zero or less sends it at once. No task
+    /// waits for it, so a pending message keeps no block open and holds up
+    /// no supervisor's shutdown. On a full inbox it is queued past the
+    /// inbox's size rather than wait, so it is never lost there; an actor
+    /// that has stopped by then drops it. There is no cancel: a handler
+    /// ignores a message it no longer wants, which a counter or an instant
+    /// in its state tells it.
+    //! fn echo(to: Sender<Int>, n: Int) -> Unit
+    //!     _ = Sender.send(to, n)
+    //! end
+    //!
+    //! seen = Channel.buffered<Int>(1)
+    //!
+    //! concurrent scope
+    //!     echoes = Actor.new(scope, Unit, fn _, n: Int -> echo(seen.sender, n))
+    //!     Actor.cast_after(echoes, Duration.seconds(0), 5)
+    //!     // Still pending when the block ends, so the actor never gets it.
+    //!     Actor.cast_after(echoes, Duration.hours(1), 7)
+    //! end
+    //!
+    //! assert Receiver.receive(seen.receiver) == Some(5)
+    //
+    pub fn cast_after(actor: Actor<M>, delay: Duration, message: M) -> Unit
+        Sender.send_after(actor.inbox.sender, delay, Letter{message:, caller: None})
     end
 
     /// Sends the message `message` builds around a fresh `Reply`, and waits

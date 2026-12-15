@@ -114,6 +114,12 @@
 // with std/channels' std-internal `Sender.hand_back` (rt's
 // SenderHandBack). That never waits, past the inbox's capacity, since the
 // actor's own task may hand an answer back into its own full inbox.
+// `Actor.cast_now` sends with the std-internal `Sender.send_now` (rt's
+// SenderSendNow), which answers whether the inbox had room and never
+// waits. `Actor.cast_after` sends with the std-internal
+// `Sender.send_after` (rt's SenderSendAfter): a runtime timer, no task,
+// that queues the message as a hand-back does once it fires, and drops it
+// on an inbox closed by then.
 
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or

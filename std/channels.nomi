@@ -53,6 +53,7 @@
 //# ```
 
 import
+    bool.Bool
     debug.Debug
     duration.Duration
     int.{Int, PositiveInt}
@@ -214,6 +215,18 @@ pub host type Sender<T>
     // nobody read back to its actor with it, from the actor's own task
     // too, where a send to its own full inbox would wait for good.
     host fn hand_back<T>(sender: Sender<T>, value: T) -> Unit
+
+    // Sends `value` when it can without waiting and answers `Ok(True)`;
+    // `Ok(False)` when the channel is full, and `Err(ChannelClosed)` when
+    // it is closed. std's own: std::actors' `Actor.cast_now` sends with it.
+    host fn send_now<T>(sender: Sender<T>, value: T) -> Result<Bool, ChannelClosed>
+
+    // Queues `value` once `wait` has passed on the clock in force, at once
+    // for a `wait` of zero or less, as `hand_back` queues it, and drops it
+    // when the channel has closed by then. No task waits for the timer, so
+    // nothing waits for it to fire. std's own: std::actors'
+    // `Actor.cast_after` sends with it.
+    host fn send_after<T>(sender: Sender<T>, wait: Duration, value: T) -> Unit
 end
 
 /// A channel's closing end with its element type left out, made from the
