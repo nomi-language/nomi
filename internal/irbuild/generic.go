@@ -62,9 +62,9 @@ import (
 type typeParamDef struct {
 	// nomi is the source spelling, for a refusal's detail text.
 	nomi string
-	// fn is the declaring function's name. Diagnostics only; identity is the
-	// pointer.
-	fn string
+	// decl is the declaring function, which with nomi spells the parameter
+	// in a key (writePortableKind). Identity is the pointer.
+	decl *ast.FuncDef
 }
 
 // typeParamKind is the kind of values of a bound-free type parameter.
@@ -122,7 +122,7 @@ func (g *gen) genericSignature(fd *ast.FuncDef) (params []kind, result kind, tps
 	byName := make(map[string]*typeParamDef, len(fd.TypeParams))
 	tps = make([]*typeParamDef, len(fd.TypeParams))
 	for i, tp := range fd.TypeParams {
-		d := &typeParamDef{nomi: tp.Name, fn: fd.Name}
+		d := &typeParamDef{nomi: tp.Name, decl: fd}
 		tps[i] = d
 		byName[tp.Name] = d
 	}

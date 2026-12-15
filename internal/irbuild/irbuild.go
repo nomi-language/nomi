@@ -699,7 +699,7 @@ func GenerateIR(p *Program) (res *Result, refusal error, err error) {
 	// lowering of one file, and one relinked through objects below, name
 	// other files' symbols as decoded objects, and build none.
 	if p.perFile == nil && !perFileHarness() && !(linksThroughObjects() && !p.noLinkStd) {
-		res.abstract = newAbstractLowering(gens, declines, insts)
+		res.abstract = newAbstractLowering(gens, declines, insts, reg.linkNames)
 	}
 	if perFileHarness() {
 		if err := res.relowerEachFile(p); err != nil {
