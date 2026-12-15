@@ -18,6 +18,7 @@ func TestPreludeInstanceSlotsAreNeverBoxed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("analyze: %v", err)
 	}
+	holdNamesForTest(p)
 	g := newGen(p.Entry(), "nomimod0", nil, nil, -1, nil)
 	g.declareTypes()
 	g.declareFuncs()

@@ -267,6 +267,7 @@ func TestStdGenHostKindsAgreeAcrossEveryRow(t *testing.T) {
 		}
 		return te
 	}
+	holdNamesForTest(p)
 	g := newGen(p.Entry(), "nomimod0", nil, nil, -1, nil)
 	g.declareTypes()
 	g.declareFuncs()

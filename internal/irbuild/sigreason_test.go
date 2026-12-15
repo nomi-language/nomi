@@ -143,6 +143,7 @@ end
 // interface and mirror tables typeRefusal reads.
 func probeGen(t *testing.T, p *Program) *gen {
 	t.Helper()
+	holdNamesForTest(p)
 	g := newGen(&p.Modules[0], "nomimod0", nil, nil, -1, nil)
 	g.declareTypes()
 	return g

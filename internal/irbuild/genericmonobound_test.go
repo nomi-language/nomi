@@ -76,6 +76,7 @@ func TestMonoBound_TheDictionaryStillWinsWhenItCan(t *testing.T) {
 	if err != nil {
 		t.Fatalf("analyzing: %v", err)
 	}
+	holdNamesForTest(p)
 	g := newGen(&p.Modules[0], "nomimod0", nil, nil, -1, nil)
 	g.declareTypes()
 	g.declareFuncs()
