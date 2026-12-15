@@ -907,21 +907,21 @@ end
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab that touches the narwhal bites and is gone
-ok every sixth enemy to arrive is a shark
+ok Enemy.arriving //! test lines 35-36
 ok a crab touches the narwhal closer than 19, and not at 19
 ok every arriving enemy starts outside the arena
+ok time //! test lines 46-47
 ok the board keeps the three runs with the most sand dollars
-ok the time survived reads as minutes and seconds
 ok the hearts are as many as the health
+ok swing //! test lines 104-107
+ok blinking? //! test lines 113-116
+ok curl //! test lines 125-126
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
-ok between keeps a number inside its limits
-ok toward moves no farther than the pace, and stops on arrival
+ok Place.toward //! test lines 15-16
+ok between //! test lines 56-58
 ok an eased drift goes a share of the way
 test result: ok. 19 passed, 0 failed
 first frame:

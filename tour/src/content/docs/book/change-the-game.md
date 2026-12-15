@@ -372,11 +372,11 @@ end
 ```
 <!-- expect
 ok a sand dollar in reach is gathered and one out of reach is not
+ok swing //! test lines 124-127
+ok blinking? //! test lines 139-142
+ok curl //! test lines 151-152
 ok a held arrow or letter key moves the narwhal its speed that way
 ok the narwhal stays in the arena
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
 test result: ok. 7 passed, 0 failed
 first frame:
@@ -937,12 +937,12 @@ end
 ```
 <!-- expect
 ok a sand dollar in reach is gathered and one out of reach is not
-ok between keeps a number inside its limits
+ok between //! test lines 105-107
+ok swing //! test lines 127-130
+ok blinking? //! test lines 142-145
+ok curl //! test lines 154-155
 ok a held arrow or letter key moves the narwhal its speed that way
 ok the narwhal stays in the arena
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
 test result: ok. 8 passed, 0 failed
 first frame:
@@ -1537,13 +1537,13 @@ end
 ```
 <!-- expect
 ok a sand dollar in reach is gathered and one out of reach is not
-ok between keeps a number inside its limits
+ok between //! test lines 117-119
+ok swing //! test lines 139-142
+ok blinking? //! test lines 148-151
+ok curl //! test lines 160-161
 ok an eased drift goes a share of the way
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
 test result: ok. 9 passed, 0 failed
 first frame:

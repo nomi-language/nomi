@@ -1856,7 +1856,9 @@ test "every arriving enemy starts outside the arena"
 end
 ```
 <!-- expect
-ok a new game waits at the start screen
+ok fresh //! test line 41
+ok risen //! test lines 176-178
+ok bob //! test lines 188-190
 ok Enter at the start screen begins wave 1 with every heart
 ok without Enter the start screen stays
 ok an Enter held down from before does not start the game
@@ -1864,8 +1866,6 @@ ok Enter at game over goes back to the start screen
 ok an Enter still held after game over leaves the start screen waiting
 ok holding a number key buys once
 ok the start screen counts the ticks it waits
-ok a bubble rises a third of a unit a tick and comes back in at the bottom
-ok the waiting narwhal floats up and back
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
 ok a narwhal pointing at its target fires
@@ -1884,26 +1884,25 @@ ok of two enemies as near, the narwhal goes for the one its tusk points toward
 ok an enemy 10 nearer but a quarter turn to the side does not take over
 ok an enemy 80 nearer takes over, a quarter turn to the side
 ok the tusk is 0 degrees off straight ahead and 180 off behind
-ok between keeps a number inside its limits
-ok toward moves no farther than the pace, and stops on arrival
+ok Place.toward //! test lines 15-16
+ok between //! test lines 56-58
 ok an eased drift goes a share of the way
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
+ok swing //! test lines 65-68
+ok blinking? //! test lines 74-77
+ok curl //! test lines 86-87
 ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
+ok Shop.buy //! test lines 96-97
 ok the shop offers three things
 ok buying takes the price, marks the offer sold and changes the narwhal
-ok the shop says how much more is needed
-ok there is no fourth offer
 ok each item changes one thing about the narwhal
-ok enemies arrive sooner each wave, and never sooner than every 8 ticks
-ok the first wave has no sharks
+ok Wave.gap_at //! test lines 27-29
+ok Wave.sharks_at //! test lines 40-41
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok every arriving enemy starts outside the arena
-test result: ok. 47 passed, 0 failed
+test result: ok. 46 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}
@@ -12037,7 +12036,9 @@ speed 1.5
 range 110
 ```
 <!-- expect
-ok a new game waits at the start screen
+ok fresh //! test line 54
+ok risen //! test lines 190-192
+ok bob //! test lines 202-204
 ok Enter at the start screen begins wave 1 with every heart
 ok without Enter the start screen stays
 ok an Enter held down from before does not start the game
@@ -12045,8 +12046,6 @@ ok Enter at game over goes back to the start screen
 ok an Enter still held after game over leaves the start screen waiting
 ok holding a number key buys once
 ok the start screen counts the ticks it waits
-ok a bubble rises a third of a unit a tick and comes back in at the bottom
-ok the waiting narwhal floats up and back
 ok a crab touches the narwhal closer than 19, and not at 19
 ok an enemy leaves a sand dollar where it was, worth what its kind is worth
 ok a narwhal pointing at its target fires
@@ -12065,30 +12064,27 @@ ok of two enemies as near, the narwhal goes for the one its tusk points toward
 ok an enemy 10 nearer but a quarter turn to the side does not take over
 ok an enemy 80 nearer takes over, a quarter turn to the side
 ok the tusk is 0 degrees off straight ahead and 180 off behind
-ok between keeps a number inside its limits
-ok toward moves no farther than the pace, and stops on arrival
+ok Place.toward //! test lines 15-16
+ok between //! test lines 56-58
 ok an eased drift goes a share of the way
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
+ok swing //! test lines 65-68
+ok blinking? //! test lines 74-77
+ok curl //! test lines 86-87
 ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
+ok Settings.read //! test lines 25-30
 ok the file's lines change the built-in settings
-ok an empty file gives the built-in settings
-ok each kind of bad line is named
-ok reading stops at the first bad line
+ok Shop.buy //! test lines 97-98
 ok the shop offers three things
 ok buying takes the price, marks the offer sold and changes the narwhal
-ok the shop says how much more is needed
-ok there is no fourth offer
 ok each item changes one thing about the narwhal
-ok enemies arrive sooner each wave, and never sooner than every 8 ticks
-ok the first wave has no sharks
+ok Wave.gap_at //! test lines 27-29
+ok Wave.sharks_at //! test lines 40-41
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok every arriving enemy starts outside the arena
-test result: ok. 51 passed, 0 failed
+test result: ok. 48 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

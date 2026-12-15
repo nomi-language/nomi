@@ -3133,7 +3133,9 @@ speed 1.5
 range 110
 ```
 <!-- expect
-ok a new game waits at the start screen
+ok fresh //! test line 75
+ok risen //! test lines 222-224
+ok bob //! test lines 234-236
 ok Enter at the start screen begins wave 1 with every heart
 ok without Enter the start screen stays
 ok an Enter held down from before does not start the game
@@ -3145,9 +3147,7 @@ ok a tap on a card buys that card, as its key does
 ok a tap between the cards buys nothing and stays in the shop
 ok a tap on the Next wave button starts the next wave
 ok the start screen counts the ticks it waits
-ok a bubble rises a third of a unit a tick and comes back in at the bottom
-ok the waiting narwhal floats up and back
-ok key 1 picks the first card, key 2 the second and key 3 the third
+ok slot //! test lines 51-53
 ok a press is a tap where the pointer is, on its first tick only
 ok a held pointer is a place to swim toward, and one let go is none
 ok a shark takes three hits to beat
@@ -3174,9 +3174,9 @@ ok a cue ages each tick, and one at the end of its life is gone
 ok a beaten enemy leaves a pop where it was
 ok the board keeps the three runs that got farthest
 ok the hearts are as many as the health
+ok Effect.words //! test lines 17-18
 ok each effect changes one thing about the narwhal
 ok a pinwheel makes the narwhal turn a quarter faster
-ok an effect says what it does
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
 ok bites take hearts, and none left is the end
@@ -3188,13 +3188,14 @@ ok the narwhal aims with its head, not its body
 ok a held pointer pulls the narwhal toward it
 ok the narwhal comes to rest at the pointer
 ok a held key beats the pointer
-ok between keeps a number inside its limits
+ok Place.toward //! test lines 15-16
+ok between //! test lines 56-58
 ok a place is inside a rectangle, on its edge too, and not outside it
-ok toward moves no farther than the pace, and stops on arrival
 ok an eased drift goes a share of the way
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
+ok swing //! test lines 141-144
+ok blinking? //! test lines 150-153
+ok curl //! test lines 162-163
+ok bent //! test line 192
 ok a turn goes 5 degrees a tick and stops at the angle wanted
 ok with nothing to aim at, the narwhal keeps facing where it was
 ok the tail beats only while the narwhal moves
@@ -3203,33 +3204,28 @@ ok the head never turns more than 35 degrees from the body
 ok turning a quarter turn, the head is nearer the target than the body after 3 ticks
 ok with nothing wanted, the head turns back to the body
 ok with no nod, the bend leaves a point where it was
-ok a point behind the bend stays where it was, however far the head turns
 ok a quicker narwhal turns farther each tick and curls no harder
+ok Settings.read //! test lines 25-30
 ok the file's lines change the built-in settings
-ok an empty file gives the built-in settings
-ok each kind of bad line is named
-ok reading stops at the first bad line
+ok Shop.buy //! test lines 88-89
+ok Shop.slot_at //! test lines 123-127
 ok the shop of wave 1 offers three things, the first at 25% off
 ok prices rise by a quarter each wave
 ok buying takes the price, marks the offer sold and changes the narwhal
-ok the shop says how much more is needed
-ok there is no fourth offer
-ok a place on a card is that card's slot, and one between cards is none
 ok a shot touches an enemy closer than its size and 8, and not at it
+ok theme //! test line 73
+ok music //! test lines 132-133
+ok ending //! test lines 141-143
 ok a fight's fanfare began when the fight did
 ok after its first 30 ticks, a fight with nothing happening is silent
 ok a cue three ticks old began three ticks ago
-ok the theme is four seconds long
-ok the theme starts again every 240 ticks
-ok the knell began when the game ended, and is over after 60 ticks
-ok enemies arrive sooner each wave, and never sooner than every 8 ticks
-ok the first wave has no sharks
+ok Wave.gap_at //! test lines 27-30
+ok Wave.sharks_at //! test lines 41-42
 ok an enemy arrives when the gap says so
 ok every sixth newcomer of wave 2 is a shark
 ok newcomers take turns at the top, right, bottom and left edges
 ok every arriving enemy starts outside the arena
-ok every wave's gap is at least 1, over the first 50 waves
-test result: ok. 96 passed, 0 failed
+test result: ok. 92 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
 Rectangle{width: 400.0, height: 300.0, fill: Some(Paint{red: 18, green: 48, blue: 78}), outline: None}

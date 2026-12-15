@@ -499,13 +499,13 @@ end
 ok a sand dollar in reach is gathered and one out of reach is not
 ok every crab takes its step each tick
 ok a crab walks left 1.2 a tick, and past the left edge it comes back at the right
-ok between keeps a number inside its limits
+ok between //! test lines 117-119
+ok swing //! test lines 139-142
+ok blinking? //! test lines 148-151
+ok curl //! test lines 160-161
 ok an eased drift goes a share of the way
 ok the narwhal glides: it speeds up over several ticks
 ok the narwhal stays in the arena
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 ok the tail beats only while the narwhal moves
 test result: ok. 11 passed, 0 failed
 first frame:

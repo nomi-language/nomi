@@ -163,9 +163,9 @@ fn eye(tick: Int) -> Picture
 end
 ```
 <!-- expect
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
+ok swing //! test lines 25-28
+ok blinking? //! test lines 40-43
+ok curl //! test lines 52-53
 test result: ok. 3 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
