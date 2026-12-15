@@ -696,14 +696,10 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 			return 0, 0
 		})
 	case "old":
-		// The value a field holds; `old` read as a name gets the name's
-		// hover.
-		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
-			if cv, ok := n.(*ast.CurrentValue); ok && cv.Operand {
-				return cv.Line, cv.Col
-			}
-			return 0, 0
-		})
+		// The value a field holds, as the checker resolved it; `old` read
+		// as a name gets the name's hover.
+		sym := k.fa.References[k.at]
+		return "", "", sym != nil && sym.Kind == analysis.SymbolCurrentValue
 	case "todo":
 		// The placeholder; a bare `todo` that reads a binding named `todo`
 		// gets the binding's hover.

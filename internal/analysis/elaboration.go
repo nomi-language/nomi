@@ -938,7 +938,7 @@ func (v *elabVerifier) checkCall(n *ast.Call) {
 		base = base.Resolved
 	}
 	switch base.Kind {
-	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce:
+	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce, SymbolCurrentValue:
 		// A value call through a name: the binding's type is the record,
 		// and checkExpr holds the callee expression to it.
 		return

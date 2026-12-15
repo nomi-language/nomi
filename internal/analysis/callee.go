@@ -476,7 +476,7 @@ func (fa *FileAnalysis) calleeAt(funcNode ast.Node) Callee {
 	case SymbolStruct, SymbolEnum, SymbolType, SymbolTypeAlias, SymbolInterface:
 		out.Kind, out.Decl = CalleeConstructor, base.Node
 		return out
-	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce:
+	case SymbolParam, SymbolBinding, SymbolField, SymbolOnce, SymbolCurrentValue:
 		// A parameter's symbol points at the function that declares it.
 		return Callee{Kind: CalleeValue, Ref: ref}
 	}

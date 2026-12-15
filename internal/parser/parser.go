@@ -65,10 +65,6 @@ type Parser struct {
 	// stage is accepted only on a pipeline that starts there
 	// (parseSubtestsStage).
 	stmtExpr int
-	// updateValues counts the values of fields and keys of update
-	// literals the cursor is inside (updateValue): there the contextual
-	// word `old` is the value already at that field or key.
-	updateValues int
 }
 
 // Span is a closed source region, in 1-based line / 1-based byte column,
@@ -3410,11 +3406,6 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		if tok.Type == token.IDENT && tok.Lexeme == "todo" && p.todoReasonFollows() {
 			return p.parseTodo()
 		}
-		// Contextual keyword: `old` in the value of a field or key of an
-		// update is the value already there (oldValue).
-		if cv, ok := p.oldValue(); ok {
-			return cv, nil
-		}
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
 		// names a list-payload variant or a list-distinct type through the
 		// module that exports it, and the bracket body belongs to that name.
@@ -5915,7 +5906,7 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 		}
 		var val ast.Node = &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col}
 		if !pun && !p.punColonEnds(token.RBRACE) {
-			if val, err = p.updateValue(spread != nil); err != nil {
+			if val, err = p.parseExpr(1); err != nil {
 				return nil, err
 			}
 		}
@@ -9393,7 +9384,7 @@ func (p *Parser) parseMapLitEntries(line int, opening []ast.Trivia, spreads []as
 				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected '=>' in map literal")
 			}
 			p.advance() // consume FAT_ARROW
-			val, err := p.updateValue(len(spreads) > 0)
+			val, err := p.parseExpr(1)
 			if err != nil {
 				return nil, nil, nil, err
 			}

@@ -45,7 +45,7 @@ func BodySummary(fa *FileAnalysis, nodes []ast.Node) [32]byte {
 		}
 		switch sym.Kind {
 		case SymbolParam, SymbolBinding, SymbolArgHint, SymbolAssertion, SymbolTestSetup,
-			SymbolTryOp, SymbolControlFlow, SymbolImplKeyword, SymbolLiteral:
+			SymbolTryOp, SymbolControlFlow, SymbolImplKeyword, SymbolLiteral, SymbolCurrentValue:
 			return ""
 		}
 		return fmt.Sprintf("%d %s %s", sym.Kind, sym.Name, frame.place(sym.Node, sym.SourceFile == fa.FilePath && fa.FilePath != "", names))

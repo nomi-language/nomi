@@ -214,6 +214,7 @@ func TestHover_LiteralSpreads(t *testing.T) {
 			"the current value of `alice.name`, a `String`" + oldLink},
 		{"an old at a map key", "fn main()\n  m = {\"a\" => [1]}\n  older = {..m, \"a\" => ▮old + [2]}\n  io.inspect(older)\nend\n",
 			"the current value of the key `\"a\"` of `m`, a `List<Int>`" + oldLink},
+		{"an old in a Struct.update patch", in(alice, "older = Struct.update(alice, {age: ▮old + 1})"), "the current value of `age`, a `Int`" + oldLink},
 		{"an old under a base that is a call", "fn main()\n  older = {..User{name: \"A\", age: 1}, age: ▮old + 1}\n  io.inspect(older)\nend\n",
 			"the current value of `age`, a `Int`" + oldLink},
 	}

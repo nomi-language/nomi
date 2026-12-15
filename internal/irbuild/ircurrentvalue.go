@@ -1,24 +1,28 @@
 package irbuild
 
-// A current value (*ast.CurrentValue) in an update literal: the value
-// already at the field or key the literal is written at, written as a bare
-// `..` spread or as the word `old`.
+// The value already at the field or key of an update, read by a bare `..`
+// (*ast.CurrentValue), the spread of an update literal written there,
 //
 //	{..user, address: {.., city: "NYC"}}
 //	{..team, "address" => {.., "city" => "Atlanta"}}
 //	{..account, transactions: [t, ..]}
 //
-// The update that owns the position reads the old value there and records it
-// for each current value (bl.current) before it lowers the literal, which then lowers as
-// the update it is: a struct spread (structSpread), a map spread (mapUpdate),
-// a set spread (setUpdate) or a list spread (listMakeOf), each with the old
-// value as its base. There is no second lowering of any of them. An `old`
-// in the value (`visits: old + 1`, `street: rename(old)`) reads the
-// same record, so the base is evaluated once however many reads there are;
-// each belongs to the innermost field or key whose value holds it
-// (ast.CurrentValuesOf), whose update records it later and so wins. An `old`
-// in a lambda written in the value is captured from the builder that holds
-// it, as a captured name is (captureCurrent).
+// or by an `old` in the field's new value (`visits: old + 1`, `street:
+// rename(old)`), which the checker resolved to that value: a
+// SymbolCurrentValue whose Node is the field's or key's value.
+//
+// The update that owns the position reads the old value there and records
+// it (bl.current) before it lowers the value: for each bare `..` that
+// belongs to the position (ast.CurrentValuesOf), and for the position
+// itself, which each `old` read there names. A literal with a bare `..`
+// then lowers as the update it is: a struct spread (structSpread), a map
+// spread (mapUpdate), a set spread (setUpdate) or a list spread
+// (listMakeOf), each with the old value as its base. There is no second
+// lowering of any of them. An `old` reads the same record, so the base is
+// evaluated once however many reads there are. An inner update records its
+// own positions, which its `..`s and `old`s belong to. A `..` or `old` in a
+// lambda written in the value is captured from the builder that holds it,
+// as a captured name is (captureCurrent).
 //
 // A struct field always has an old value, projected from the base. A map key
 // may not: the old value is `Map.get(base, key)`, and the literal is lowered
@@ -32,11 +36,13 @@ package irbuild
 import (
 	"strconv"
 
+	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// irCurrent is what one current value stands for while its literal is lowered.
+// irCurrent is what one position's current value stands for while its
+// value is lowered.
 type irCurrent struct {
 	v ir.Temp
 	k kind
@@ -45,23 +51,46 @@ type irCurrent struct {
 	missing bool
 }
 
-// setCurrent records what each current value that belongs to the field or
-// key whose value is value stands for (ast.CurrentValuesOf): the bare `..`
-// of an update literal there, and every `old` in it.
+// setCurrent records what the current value at the field or key whose value
+// is value stands for: for the position, which each `old` read there names,
+// and for each bare `..` that belongs to it (ast.CurrentValuesOf).
 func (bl *irScalarBuilder) setCurrent(value ast.Node, c irCurrent) {
+	if bl.current == nil {
+		bl.current = map[ast.Node]irCurrent{}
+	}
+	bl.current[value] = c
 	for _, cv := range ast.CurrentValuesOf(value) {
-		if bl.current == nil {
-			bl.current = map[*ast.CurrentValue]irCurrent{}
-		}
 		bl.current[cv] = c
 	}
 }
 
 // readsCurrent reports whether value, written at a field or key of an
-// update, holds a current value of its own, so the update reads the old value
-// there before lowering it.
-func readsCurrent(value ast.Node) bool {
-	return len(ast.CurrentValuesOf(value)) > 0
+// update, reads the value already there, so the update reads the old value
+// before lowering it: value holds a bare `..` of its own, or an `old` the
+// checker resolved to this position (currentRef).
+func (g *gen) readsCurrent(value ast.Node) bool {
+	reads := false
+	ast.InspectPosition(value, func(n ast.Node) bool {
+		switch v := n.(type) {
+		case *ast.CurrentValue:
+			reads = true
+		case *ast.Ident:
+			if sym := g.currentRef(v); sym != nil && sym.Node == value {
+				reads = true
+			}
+		}
+		return !reads
+	})
+	return reads
+}
+
+// currentRef is the checker's record at t when t is an `old` read in an
+// update's field or key value (analysis.SymbolCurrentValue), else nil.
+func (g *gen) currentRef(t *ast.Ident) *analysis.Symbol {
+	if sym := g.identRef(t); sym != nil && sym.Kind == analysis.SymbolCurrentValue {
+		return sym
+	}
+	return nil
 }
 
 // currentMissing reports whether lit's bare `..` stands for a position that
@@ -75,51 +104,55 @@ func (bl *irScalarBuilder) currentMissing(spread ast.Node) (irCurrent, bool) {
 	return c, ok && c.missing
 }
 
-// currentValue lowers a bare `..` or an `old`: the old value at its position, or, where
-// the position holds none, the empty collection of its kind.
-func (bl *irScalarBuilder) currentValue(t *ast.CurrentValue) (ir.Temp, kind, bool, bool) {
-	c, ok := bl.current[t]
+// currentValue lowers at, a bare `..` or an `old`, which reads the current
+// value recorded under key (setCurrent): the bare `..` itself, or the value
+// of the field or key an `old` belongs to. It is the old value at the
+// position, or, where the position holds none, the empty collection of its
+// kind.
+func (bl *irScalarBuilder) currentValue(at, key ast.Node) (ir.Temp, kind, bool, bool) {
+	c, ok := bl.current[key]
 	if !ok && bl.parent != nil {
-		return bl.captureCurrent(t)
+		return bl.captureCurrent(at, key)
 	}
 	if !ok {
-		bl.g.dc.note("a bare `..` with no current value recorded")
+		bl.g.dc.note("a current value with no value recorded")
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	if !c.missing {
 		return c.v, c.k, false, true
 	}
-	return bl.emptyOf(t, c.k)
+	return bl.emptyOf(at, c.k)
 }
 
-// captureCurrent lowers an `old` written in a lambda inside a field's value
-// (`street: Option.map(m, fn s -> s + old)`): the value the enclosing
-// builder holds for it, made a parameter of this closure as a captured name
-// is (capture), once per `old`.
-func (bl *irScalarBuilder) captureCurrent(t *ast.CurrentValue) (ir.Temp, kind, bool, bool) {
-	if held, ok := bl.capturedCurrent[t]; ok {
+// captureCurrent lowers at, a `..` or an `old` written in a lambda inside a
+// field's value (`street: Option.map(m, fn s -> s + old)`): the value the
+// enclosing builder holds for it, made a parameter of this closure as a
+// captured name is (capture), once per read.
+func (bl *irScalarBuilder) captureCurrent(at, key ast.Node) (ir.Temp, kind, bool, bool) {
+	if held, ok := bl.capturedCurrent[at]; ok {
 		return held.temp, held.k, true, true
 	}
-	src, k, _, ok := bl.parent.currentValue(t)
+	src, k, _, ok := bl.parent.currentValue(at, key)
 	if !ok {
 		return ir.NoTemp, kindInvalid, false, false
 	}
 	if k == kindUnit {
-		u := ir.NewUnit(bl.g.irNodePos(t), bl.f.NewTemp())
+		u := ir.NewUnit(bl.g.irNodePos(at), bl.f.NewTemp())
 		bl.b.Append(u)
 		return u.Dst(), kindUnit, true, true
 	}
 	if !irCallableValueKind(k) {
-		// The enclosing builder's `..` is a field's current value, of a
-		// field kind a lowerable struct holds, Unit handled above.
+		// The enclosing builder's current value is a field's, of a field
+		// kind a lowerable struct holds, Unit handled above.
 		panic("captureCurrent: a current value of kind " + k.nomi() + ", outside the callable domain")
 	}
-	dst := bl.g.irAddParam(bl.f, ir.NewSymbol(".."+strconv.Itoa(t.Line)+":"+strconv.Itoa(t.Col)), k)
+	line, col := nodePos(at)
+	dst := bl.g.irAddParam(bl.f, ir.NewSymbol(".."+strconv.Itoa(line)+":"+strconv.Itoa(col)), k)
 	bl.captures = append(bl.captures, src)
 	if bl.capturedCurrent == nil {
-		bl.capturedCurrent = map[*ast.CurrentValue]irLambdaCapture{}
+		bl.capturedCurrent = map[ast.Node]irLambdaCapture{}
 	}
-	bl.capturedCurrent[t] = irLambdaCapture{temp: dst, k: k, src: src}
+	bl.capturedCurrent[at] = irLambdaCapture{temp: dst, k: k, src: src}
 	return dst, k, true, true
 }
 
@@ -264,10 +297,11 @@ func (bl *irScalarBuilder) updateEntry(value ast.Node, key, base ir.Temp, bk kin
 	return slot, vk, true
 }
 
-// patchHasHole reports whether a field of the patch lit is an update literal.
-func patchHasHole(lit *ast.StructLit) bool {
+// patchHasHole reports whether a field of the patch lit reads the value the
+// field holds (readsCurrent).
+func (g *gen) patchHasHole(lit *ast.StructLit) bool {
 	for _, f := range lit.Fields {
-		if readsCurrent(f.Value) {
+		if g.readsCurrent(f.Value) {
 			return true
 		}
 	}
@@ -325,7 +359,7 @@ func (bl *irScalarBuilder) structUpdateHoles(t *ast.Call, ops structUpdateArgs, 
 	pre := map[int]irLowered{}
 	if ops.patchFirst {
 		for i, f := range lit.Fields {
-			if readsCurrent(f.Value) {
+			if bl.g.readsCurrent(f.Value) {
 				continue
 			}
 			v, k, mobile, ok := bl.lower(f.Value)
