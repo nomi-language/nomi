@@ -45,7 +45,7 @@ group "an actor that ticks itself"
                 ticker = Actor.build(
                     scope,
                     fn me ->
-                        Actor.cast_after(me, Duration.seconds(1), Tick.Tick)
+                        Actor.cast_after(me, Duration.seconds(1), .Tick)
                         Ticker{me:, ticks: 0}
                     end,
                     tick,

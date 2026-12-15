@@ -4467,6 +4467,14 @@ and the arguments before it left open:
   literal builds and how the branches join: `m: Option<Vector<Int>> =
   Some([1, 2])`.
 
+A lambda whose unannotated parameter's type names a type parameter that no
+argument before it gives is checked after a later argument that solves that
+parameter on its own: a name of a function or value that is not generic, a
+lambda with every parameter annotated, or a call on such arguments. In
+`Actor.build(owner, fn me -> ..., handle)`, `handle` gives the message type,
+so `me` is an `Actor` of it and a `.Variant` in the lambda's body names one
+of its variants. The arguments still run in the order they are written.
+
 A type parameter the result holds below its top comes from the arguments
 by the same rule, and the result converts (*Covariant conversion*):
 `Ok(Memory.new(scope))` where a `Result<Store, Error>` is expected builds a
