@@ -9321,6 +9321,9 @@ end
   generic call's result-only type parameter is (§5): with `impl Make<Int> for
   Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls
   the first.
+- The interface's function named as a value takes the impl the function
+  type its position expects chooses (§7 *Function values*):
+  `f: (Box, String) -> Bool = Holds.holds?` calls `Holds<String>`'s.
 - When nothing chooses, the call is an error naming the candidates: ``
   `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type
   does not choose one: annotate it ``, `` `Make.make` for `Factory` has impls at

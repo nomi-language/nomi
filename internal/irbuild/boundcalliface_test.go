@@ -44,3 +44,57 @@ pub fn render<T>(x: T) -> String where T: Display
 end
 `})
 }
+
+// A function the bound declares, named as a value on the type parameter
+// (`T.show`), reaches the impl at each instance as its call does: a
+// program's interface at Int and at a struct, under one bound and under
+// two, std's Display, and a key passed past `Iter.sort_by`'s defaulted
+// direction.
+func TestBoundCallIface_AFunctionValueOfTheBound(t *testing.T) {
+	verifyLambdaProgram(t, `import std::io
+
+interface Show
+    fn show(value: self) -> String
+end
+
+impl Show for Int
+    fn show(n: Int) -> String
+        "i${n}"
+    end
+end
+
+struct Pet
+    name: String
+end
+
+impl Show for Pet
+    fn show(p: Pet) -> String
+        "pet ${p.name}"
+    end
+end
+
+fn shows<T>(xs: List<T>) -> String where T: Show
+    Iter.map(xs, T.show) |> String.join(",")
+end
+
+fn both<T, U>(xs: List<T>, ys: List<U>) -> String where T: Show, U: Show
+    shows(xs) + ";" + (Iter.map(ys, U.show) |> String.join(","))
+end
+
+fn texts<T>(xs: List<T>) -> String where T: Display
+    Iter.map(xs, T.to_string) |> String.join(",")
+end
+
+fn by_show<T>(xs: List<T>) -> String where T: Show
+    Iter.sort_by(xs, T.show) |> Iter.map(T.show) |> String.join(",")
+end
+
+fn main()
+    io.print(shows([1, 2]))
+    io.print(shows([Pet{name: "a"}]))
+    io.print(both([3], [Pet{name: "b"}]))
+    io.print(texts([4, 5]))
+    io.print(by_show([Pet{name: "d"}, Pet{name: "c"}]))
+end
+`, "i1,i2\npet a\ni3;pet b\n4,5\npet c,pet d\n")
+}

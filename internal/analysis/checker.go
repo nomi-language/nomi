@@ -9050,26 +9050,9 @@ func (c *checker) checkTypeParamQualifiedCall(n *ast.Call) (Type, bool) {
 		return nil, false
 	}
 	if len(providers) == 1 {
-		ft := typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp)
-		if ft != nil {
-			// The reference keeps the signature the call is typed by, with
-			// self as T: `T.zero(n)` is `(Int) -> T`, which an instance's
-			// substitution makes concrete, and which names the instance a
-			// call with no receiver operand reaches (`T.zero(n)` at
-			// `T = Box<String>`). Under `where C: Make<T>`, the bound's
-			// arguments also name which of C's impls an instance calls,
-			// when C implements Make at several (impl_selection.go).
-			pos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
-			if existing := c.fa.References[pos]; existing != nil {
-				ref := *existing
-				ref.CallType = ft
-				// The bound is the interface instance the call goes
-				// through (call_interfaces.go).
-				ref.CallInterface = providers[0]
-				c.fa.References[pos] = &ref
-			}
-		}
-		return ft, true
+		// checkFieldAccess, which typed the callee, recorded this signature
+		// and the bound at the member's reference.
+		return typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp), true
 	}
 	// Zero providers, or more than one, is the same mistake whether the member
 	// is called or taken bare, so the diagnostic is checkFieldAccess's — the
@@ -15213,12 +15196,30 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// read in the bound interface's own file, so `T.show` under `where T:
 	// b.Show` names b's Show however this file binds the name `Show`, and
 	// its callee is that interface's function (Callee.Owner).
+	//
+	// The reference keeps the signature the member is typed by, with self as
+	// T, whether it is called or named as a value: `T.zero(n)` is `(Int) ->
+	// T`, and `Iter.map(xs, T.show)` passes a `(T) -> String`. An instance's
+	// substitution makes it concrete, and it names the instance a call with
+	// no receiver operand reaches (`T.zero(n)` at `T = Box<String>`). The
+	// bound is the interface instance the member goes through
+	// (call_interfaces.go): under `where C: Make<T>`, its arguments name
+	// which of C's impls an instance calls, when C implements Make at
+	// several (impl_selection.go).
 	if tp, providers, ok := c.typeParamQualifiedMember(n); ok {
 		if len(providers) == 1 {
-			if msym := c.fa.interfaceMemberAt(providers[0], n.Field.Name); msym != nil {
-				c.fa.References[fieldPos] = msym
+			ft := typeParamQualifiedMethodFuncType(providers[0], n.Field.Name, tp)
+			msym := c.fa.interfaceMemberAt(providers[0], n.Field.Name)
+			if msym == nil {
+				msym = c.fa.References[fieldPos]
 			}
-			return typeParamQualifiedMethodFuncType(providers[0], n.Field.Name, tp)
+			if msym != nil {
+				ref := *msym
+				ref.CallType = ft
+				ref.CallInterface = providers[0]
+				c.fa.References[fieldPos] = &ref
+			}
+			return ft
 		}
 		c.reportTypeParamQualifiedMember(n, tp, providers)
 		return nil
