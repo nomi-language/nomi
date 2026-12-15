@@ -1,6 +1,6 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in one task that takes messages: an agent for a value, an actor for a protocol, and calls that answer."
+description: "Keep state that several tasks share and change in one task that takes messages: an actor with a handler, calls that answer, and an agent for a plain value."
 ---
 
 This page builds on tasks ([Concurrency](/concurrency/)) and supervisors
@@ -12,147 +12,17 @@ Nomi has no variable you can change, and app fields can't change once
 `boot` returns. When several callers share something that changes, such as
 a hit counter, a cache or a rate limiter's tokens, give it to one task and
 send the task messages. It handles one at a time, so no two changes overlap
-and no locks are needed. [`std::actors`](/reference/actors/) has two ways to
-do it: an `Agent` holds a value, and an `Actor` runs a protocol.
+and no locks are needed.
 
-## An agent in a block
+That task is an `Actor` from [`std::actors`](/reference/actors/). An `Agent`
+is the short form for a plain value.
 
-An `Agent` holds a value. Callers send it functions on the value, and it
-runs them one at a time, in the order they were sent.
-[`Agent.new(scope, 5)`](/reference/actors/#agentnew) starts one owned by a
-block, as the block's tasks are. Here eight tasks fetch pages and share a
-budget of five fetches:
+## An actor
 
-```nomi-run
-import
-    std::actors.Agent
-    std::tasks.Task
-end
-
-fn main()
-    (pages, left) =
-        concurrent scope
-            budget = Agent.new(scope, 5)
-
-            pages =
-                Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
-                |> Task.await_all()
-
-            (pages, Agent.get(budget, fn left -> left))
-        end
-
-    fetched = pages |> Iter.filter(fn page -> page != "skipped") |> Iter.count()
-
-    dbg fetched
-    dbg left
-end
-
-// Takes one from the budget if any is left, and fetches only then.
-fn fetch(page: Int, budget: Agent<Int>) -> String
-    took = Agent.get_and_update(budget, fn left ->
-        if left > 0 then
-            (True, left - 1)
-        else
-            (False, left)
-        end
-    end)
-
-    case took
-        Ok(True) -> "page ${page}"
-        _        -> "skipped"
-    end
-end
-```
-<!-- expect
-dbg line 20: fetched = 5
-dbg line 21: left = Ok(0)
--->
-
-`Agent.get_and_update` asks and changes in one step, so no two tasks take
-the same one of the five. `Agent.update` changes the value and returns once
-the change has run, `Agent.cast` returns once it is queued, and `Agent.get`
-reads the value.
-
-When the block's body ends, the block lets the agent finish the changes
-already queued, then stops it, so read its last value inside the block.
-
-Use an agent in a block when the tasks must see each other's changes while
-they run. For a total at the end, have each task return its part and add
-them up, which costs no messages.
-
-## An agent for the whole program
-
-An agent that should live as long as the program is owned by a supervisor,
-made in `boot` and kept in an app field. A block's scope and a supervisor
-are both an `Owner`, so `counter` below works with either:
-
-```nomi-run
-import
-    std::actors.{Agent, CallError}
-    std::io
-    std::supervisors.{Restart, Supervisor}
-    std::tasks.Owner
-    std::testing.Clock
-end
-
-struct Config
-    context: Context
-    hits:    Agent<Int>
-end
-
-fn boot() -> Result<Config, String>
-    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), hits: counter(workers)})
-end
-
-// A hit counter, owned by whatever the caller passes.
-fn counter(owner: Owner) -> Agent<Int>
-    Agent.new(owner, 0)
-end
-
-fn main()
-    _ = Agent.update(Config.hits, fn n -> n + 2)
-    io.print("hits: ${hits()}")
-end
-
-fn hits() -> Result<Int, CallError>
-    Agent.get(Config.hits, fn n -> n)
-end
-
-group "a hit counter"
-    clock Clock.Virtual
-
-    boot boot()
-
-    test "changes run in order, and a read sees every one sent before it"
-        _ = Agent.cast(Config.hits, fn n -> n + 5)
-        _ = Agent.cast(Config.hits, fn n -> n + 7)
-        assert hits() == Ok(12)
-    end
-
-    test "a counter a block owns stops with the block"
-        mine =
-            concurrent scope
-                counter(scope)
-            end
-
-        assert Agent.get(mine, fn n -> n) == Err(CallError.Stopped)
-    end
-end
-```
-<!-- expect
-hits: Ok(2)
-ok a hit counter / changes run in order, and a read sees every one sent before it
-ok a hit counter / a counter a block owns stops with the block
-test result: ok. 2 passed, 0 failed
--->
-
-## An actor for a protocol
-
-An `Actor` is for a protocol: messages that mean different things, as an
-enum of your own, and a handler that folds each one into the state. This
-rate limiter hands out tokens until none are left, and a `Refill` message
-gives it more:
+An `Actor` has a state, a set of messages as an enum of your own, and one
+handler that folds each message into the state. Every rule about the state
+is in that handler. This rate limiter hands out tokens until none are left,
+and a `Refill` message gives it more:
 
 ```nomi-run
 import
@@ -223,10 +93,11 @@ ok a rate limiter / it allows two, then none until a refill
 test result: ok. 1 passed, 0 failed
 -->
 
-In a running service a [`timer.every`](/reference/timer/#timerevery) job
-under the same supervisor would send `Refill` each second.
-[`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new`
-does.
+[`Actor.new(owner, state, handler)`](/reference/actors/#actornew) takes any
+owner: a supervisor here, so the limiter lives as long as the program, or a
+block's `scope`. In a running service a
+[`timer.every`](/reference/timer/#timerevery) job under the same supervisor
+would send `Refill` each second.
 
 ## Calls and casts
 
@@ -255,6 +126,144 @@ A call to an agent or an actor fails with a
   trap on a cast ends the task instead, and a supervisor's restart rule
   decides whether it starts again, with the state it was started with.
 - `Stopped`, when the agent or actor has stopped, or its owner has ended.
+
+## An agent, for a plain value
+
+An `Agent` is an actor whose messages are functions. Callers send it
+functions on the value, and it runs them one at a time, in the order they
+were sent. It needs no enum and no handler, which suits a value with no
+rules of its own: a counter, a budget, the list a test collects.
+
+`Agent.update` changes the value and returns once the change has run,
+`Agent.cast` returns once it is queued, `Agent.get` reads the value, and
+`Agent.get_and_update` asks and changes in one step. A block's scope and a
+supervisor are both an `Owner`, so `counter` below works with either:
+
+```nomi-run
+import
+    std::actors.{Agent, CallError}
+    std::io
+    std::supervisors.{Restart, Supervisor}
+    std::tasks.Owner
+    std::testing.Clock
+end
+
+struct Config
+    context: Context
+    hits:    Agent<Int>
+end
+
+fn boot() -> Result<Config, String>
+    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    Ok(Config{context: Context.root(), hits: counter(workers)})
+end
+
+// A hit counter, owned by whatever the caller passes.
+fn counter(owner: Owner) -> Agent<Int>
+    Agent.new(owner, 0)
+end
+
+fn main()
+    _ = Agent.update(Config.hits, fn n -> n + 2)
+    io.print("hits: ${hits()}")
+end
+
+fn hits() -> Result<Int, CallError>
+    Agent.get(Config.hits, fn n -> n)
+end
+
+group "a hit counter"
+    clock Clock.Virtual
+
+    boot boot()
+
+    test "changes run in order, and a read sees every one sent before it"
+        _ = Agent.cast(Config.hits, fn n -> n + 5)
+        _ = Agent.cast(Config.hits, fn n -> n + 7)
+        assert hits() == Ok(12)
+    end
+
+    test "a counter a block owns stops with the block"
+        mine =
+            concurrent scope
+                counter(scope)
+            end
+
+        assert Agent.get(mine, fn n -> n) == Err(CallError.Stopped)
+    end
+end
+```
+<!-- expect
+hits: Ok(2)
+ok a hit counter / changes run in order, and a read sees every one sent before it
+ok a hit counter / a counter a block owns stops with the block
+test result: ok. 2 passed, 0 failed
+-->
+
+With an agent the rules live in the functions its callers send. Once two
+callers send functions that must agree with each other, make it an actor,
+so the rule is written once.
+
+### An agent in a block
+
+[`Agent.new(scope, 5)`](/reference/actors/#agentnew) starts an agent owned
+by a block, as the block's tasks are. Here eight tasks fetch pages and share
+a budget of five fetches:
+
+```nomi-run
+import
+    std::actors.Agent
+    std::tasks.Task
+end
+
+fn main()
+    (pages, left) =
+        concurrent scope
+            budget = Agent.new(scope, 5)
+
+            pages =
+                Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
+                |> Task.await_all()
+
+            (pages, Agent.get(budget, fn left -> left))
+        end
+
+    fetched = pages |> Iter.filter(fn page -> page != "skipped") |> Iter.count()
+
+    dbg fetched
+    dbg left
+end
+
+// Takes one from the budget if any is left, and fetches only then.
+fn fetch(page: Int, budget: Agent<Int>) -> String
+    took = Agent.get_and_update(budget, fn left ->
+        if left > 0 then
+            (True, left - 1)
+        else
+            (False, left)
+        end
+    end)
+
+    case took
+        Ok(True) -> "page ${page}"
+        _        -> "skipped"
+    end
+end
+```
+<!-- expect
+dbg line 20: fetched = 5
+dbg line 21: left = Ok(0)
+-->
+
+`Agent.get_and_update` takes one from the budget and answers whether it
+did, in one step, so no two tasks take the same one of the five.
+
+When the block's body ends, the block lets the agent finish the changes
+already queued, then stops it, so read its last value inside the block.
+
+Use an agent in a block when the tasks must see each other's changes while
+they run. For a total at the end, have each task return its part and add
+them up, which costs no messages.
 
 ## What a call costs
 
@@ -286,10 +295,8 @@ again, or a row in a database you already query, needs none of this.
   order they arrived, so an actor is also where values from several tasks
   come together.
 
-Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
-[Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
-[Streams](/spec/concurrency/#streams),
-[Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
+Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
+Reference: [`std::actors`](/reference/actors/).
 
 </div>
 

@@ -12,6 +12,7 @@ fn program() -> String
     """
     import
       std::duration.Duration
+      std::actors.Agent
       std::io
       std::jobs.{self, Failure, Job, Worker}
       std::jobs::testing.{Inline, JobState}
@@ -31,6 +32,7 @@ fn program() -> String
 
     fn nap(n: Nap) -> Result<Unit, Failure>
       io.print(n.name)
+      _ = Agent.update(App.napping, fn _ -> True)
       timer.sleep(Duration.minutes(10))
       Ok(Unit)
     end
@@ -38,9 +40,10 @@ fn program() -> String
     once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
 
     struct App
-      queue:  Inline
-      worker: Worker
-      fakes:  Supervisor
+      queue:   Inline
+      worker:  Worker
+      fakes:   Supervisor
+      napping: Agent<Bool>
     end
 
     fn boot() -> Result<App, String>
@@ -54,14 +57,18 @@ fn program() -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        fakes: Supervisor.new(max_running: 1),
+        fakes:   Supervisor.new(max_running: 1),
+        napping: Agent.new(Supervisor.new(max_running: 1), False),
       })
     end
 
-    // Whether the queue holds a running job, looking every 10 ms, at most
-    // `checks` times.
+    // Whether the job's handler has started, looking every 10 ms, at most
+    // `checks` times. A job is `Running` from the moment it is claimed, which
+    // is before its handler's task has run a line, so the handler says so
+    // itself.
     fn running?(checks: Int) -> Bool
-      running = Inline.jobs(App.queue) |> Iter.any_match?(fn job -> job.state == JobState.Running)
+      claimed = Inline.jobs(App.queue) |> Iter.any_match?(fn job -> job.state == JobState.Running)
+      running = claimed and Agent.get(App.napping, fn napping -> napping) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
       running?(checks - 1)
