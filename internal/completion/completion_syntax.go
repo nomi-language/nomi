@@ -75,11 +75,6 @@ type completionContext struct {
 	// object is the expression left of the dot (ctxMember), or the type
 	// qualifier's module (ctxType with a qualifier).
 	object ast.Node
-	// accessor is the field accessor (`.na`, `.address.ci`) whose segment
-	// accessorSeg is being typed (ctxDotVariant). A leading dot with a
-	// lower-case word reparses as one.
-	accessor    *ast.FieldAccessor
-	accessorSeg int
 	// typeQualifier is the module name of a qualified type being typed
 	// (`io.Rea`).
 	typeQualifier string
@@ -514,15 +509,6 @@ func classifyHit(ctx *completionContext) {
 	case *ast.Ident, *ast.TypeIdent:
 		if h.field != "Name" {
 			ctx.kind = ctxNone
-			return
-		}
-		if acc, ok := parent.(*ast.FieldAccessor); ok && leafField == "Path" {
-			// `.na‸` and `.‸`: a field accessor, or the start of a
-			// `.Variant`, whichever the expected type asks for
-			// (accessorCandidates).
-			ctx.kind = ctxDotVariant
-			ctx.accessor = acc
-			ctx.accessorSeg = h.path[len(h.path)-1].index
 			return
 		}
 		_, parentField := h.at(1)

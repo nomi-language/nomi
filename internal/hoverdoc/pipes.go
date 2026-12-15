@@ -181,17 +181,10 @@ func assertionWord(a *ast.Assertion) string {
 	return "assert"
 }
 
-// stageName is a stage that is not a call, as written: `f`, `.name`.
+// stageName is a stage that is not a call, as written: `f`.
 func stageName(n ast.Node) string {
 	if t := calleeText(n); t != "" {
 		return t
-	}
-	if acc, ok := n.(*ast.FieldAccessor); ok && acc != nil {
-		parts := make([]string, len(acc.Path))
-		for i, id := range acc.Path {
-			parts[i] = id.Name
-		}
-		return "." + strings.Join(parts, ".")
 	}
 	return "…"
 }

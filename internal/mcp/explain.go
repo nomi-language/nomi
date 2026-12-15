@@ -304,8 +304,10 @@ var explanations = map[string]string{
 		"be left out, and a call through a function value passes every argument. Pass one argument per parameter, or name the ones " +
 		"you pass.",
 	"ampersand": "A `&` appears in code. Nomi has no `&` operator: a function is passed by its name (`Iter.map(xs, double)`), " +
-		"a field by a field accessor (`Iter.map(people, .name)`), and anything else as a lambda (`Iter.map(xs, fn x -> scale(x, 2))`). " +
-		"Logical and is `and`, and bitwise and is `&&&`.",
+		"and anything else as a lambda (`Iter.map(xs, fn x -> scale(x, 2))`). Logical and is `and`, and bitwise and is `&&&`.",
+	"field-shorthand": "A dot and a field name start an expression (`Iter.map(people, .name)`). Nomi has no such shorthand: " +
+		"a function value is a function's name or a lambda, so a function that reads a field is the lambda " +
+		"`fn person -> person.name`. A leading dot is only ever an enum variant, `.Red`.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +

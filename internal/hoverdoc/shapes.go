@@ -213,8 +213,6 @@ func (s *shapeSearch) visit(n ast.Node) {
 			ft, _ := analysis.ResolveTypeVar(s.fa.ExprTypes[n]).(*analysis.FuncType)
 			return ft
 		})
-	case *ast.FieldAccessor:
-		s.fieldAccessor(n)
 	case *ast.FuncDef:
 		s.funcKeyword(n)
 		s.discardParams(n.Params, func() *analysis.FuncType { return s.funcDefType(n) })
