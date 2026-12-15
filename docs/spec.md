@@ -4477,7 +4477,7 @@ and the arguments before it left open:
 
 A type parameter the result holds below its top comes from the arguments
 by the same rule, and the result converts (*Covariant conversion*):
-`Ok(Memory.new())` where a `Result<Store, Error>` is expected builds a
+`Ok(Memory.new(scope))` where a `Result<Store, Error>` is expected builds a
 `Result<Memory, Error>`, which converts to the `Result<Store, Error>`, and
 with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> = boxed(1)` builds a
 `Box<Int>` and converts it. Only a type parameter the result holds at an

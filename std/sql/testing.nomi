@@ -9,7 +9,6 @@
 import
     actors.Agent
     bool.Bool.{self, False, True}
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
@@ -21,7 +20,7 @@ import
     results.Result.{self, Err, Ok}
     sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Statement, Value}
     strings.String
-    tasks.Task
+    tasks.{Owner, Task}
     unit.Unit
 end
 
@@ -39,36 +38,45 @@ end
 /// by its depth. `close` follows them too, and records `CLOSE` the first
 /// time; it discards the effects of every transaction still open. Every
 /// `Conn` a transaction's body is handed shares the connection's record.
-//! fake = Fake.new()
+//! concurrent scope
+//!     fake = Fake.new(scope)
 //!
-//! result = Conn.transaction(fake, fn tx ->
-//!     _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
+//!     result = Conn.transaction(fake, fn tx ->
+//!         _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
+//!         Ok(Unit)
+//!     end)
+//!
+//!     assert result == Ok(Unit)
+//!     assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "COMMIT"]
+//!     assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
 //!     Ok(Unit)
-//! end)
-//!
-//! assert result == Ok(Unit)
-//! assert Fake.log(fake) == ["BEGIN", "INSERT INTO users (name) VALUES (?1)", "COMMIT"]
-//! assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
+//! end
 //
 pub opaque struct Fake
-    state:   Channel<State>
+    state:   Agent<State>
     id:      Int
     dialect: Dialect
     answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error>
 
     /// A fake connection with nothing recorded. By default it calls itself
     /// `Dialect.Other("fake")` and responds to every statement with no rows.
+    /// It keeps its record in an agent under `owner`, a `concurrent`
+    /// block's scope or a supervisor, and once the owner has ended it is
+    /// closed and its record is empty.
     //! rows: List<Row> = [Row.new("SELECT 1 AS n", [("n", Value.Int(1))])]
-    //! fake = Fake.new(answer: fn _, _ -> Ok(rows))
-    //! assert Conn.query(fake, Sql"SELECT 1 AS n") == Ok(rows)
-    //! assert Conn.exec(fake, Sql"DELETE FROM t") == Ok(1)
+    //!
+    //! concurrent scope
+    //!     fake = Fake.new(scope, answer: fn _, _ -> Ok(rows))
+    //!     assert Conn.query(fake, Sql"SELECT 1 AS n") == Ok(rows)
+    //!     assert Conn.exec(fake, Sql"DELETE FROM t") == Ok(1)
+    //!     Ok(Unit)
+    //! end
     //
     pub fn new(
-        dialect: Dialect = Dialect.Other("fake"),
+        owner:   Owner,
         answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error> = answer_nothing,
+        dialect: Dialect = Dialect.Other("fake"),
     ) -> Fake
-        state: Channel<State> = Channel.buffered(1)
-
         first = State{
             log:        [],
             statements: [],
@@ -79,8 +87,7 @@ pub opaque struct Fake
             closed:  False,
         }
 
-        _ = Sender.send(state.sender, first)
-        Fake{state:, id: 0, dialect:, answer:}
+        Fake{state: Agent.new(owner, first), id: 0, dialect:, answer:}
     end
 
     /// Everything sent, in order: each statement as `Statement`'s `Display`
@@ -97,16 +104,19 @@ pub opaque struct Fake
     /// The statements in effect outside every transaction: those run
     /// outside one, and those of transactions that committed. A statement
     /// of a transaction still open, or of one rolled back, is not here.
-    //! fake = Fake.new()
+    //! concurrent scope
+    //!     fake = Fake.new(scope)
     //!
-    //! rolled_back: Result<Unit, sql.Error> = Conn.transaction(fake, fn tx ->
-    //!     _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
-    //!     Err(sql.Error.Timeout)
-    //! end)
+    //!     rolled_back: Result<Unit, sql.Error> = Conn.transaction(fake, fn tx ->
+    //!         _ = try Conn.exec(tx, Sql"INSERT INTO t VALUES (1)")
+    //!         Err(sql.Error.Timeout)
+    //!     end)
     //!
-    //! assert rolled_back == Err(sql.Error.Timeout)
-    //! assert Fake.committed(fake) == []
-    //! assert Fake.log(fake) == ["BEGIN", "INSERT INTO t VALUES (1)", "ROLLBACK"]
+    //!     assert rolled_back == Err(sql.Error.Timeout)
+    //!     assert Fake.committed(fake) == []
+    //!     assert Fake.log(fake) == ["BEGIN", "INSERT INTO t VALUES (1)", "ROLLBACK"]
+    //!     Ok(Unit)
+    //! end
     //
     pub fn committed(fake: Fake) -> List<Statement>
         case Iter.first(peek(fake).levels)
@@ -117,18 +127,21 @@ pub opaque struct Fake
 
     /// Whether `close` was called on the fake or on a `Conn` one of its
     /// transactions handed a body.
-    //! fake = Fake.new()
+    //! concurrent scope
+    //!     fake = Fake.new(scope)
     //!
-    //! answer =
-    //!     begin
-    //!         defer sql.close_quietly(fake)
-    //!         Conn.exec(fake, Sql"DELETE FROM t")
-    //!     end
+    //!     answer =
+    //!         begin
+    //!             defer sql.close_quietly(fake)
+    //!             Conn.exec(fake, Sql"DELETE FROM t")
+    //!         end
     //!
-    //! assert answer == Ok(0)
-    //! assert Fake.closed?(fake)
-    //! assert Conn.ping(fake) == Err(sql.Error.Closed)
-    //! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+    //!     assert answer == Ok(0)
+    //!     assert Fake.closed?(fake)
+    //!     assert Conn.ping(fake) == Err(sql.Error.Closed)
+    //!     assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+    //!     Ok(Unit)
+    //! end
     //
     pub fn closed?(fake: Fake) -> Bool
         peek(fake).closed
@@ -191,18 +204,18 @@ impl Conn for Fake
     // The connection's level stays, with the committed statements; every
     // transaction and savepoint ends.
     fn close(conn: Fake) -> Result<Unit, sql.Error>
-        state = take(conn)
-
-        if state.closed then
-            put(conn, state)
-        else
-            put(conn, {
-                ..state,
-                log:    .. + ["CLOSE"],
-                levels: Iter.take(.., 1) |> Iter.to_list(),
-                closed: True,
-            })
-        end
+        _ = Agent.update(conn.state, fn state ->
+            if state.closed then
+                state
+            else
+                {
+                    ..state,
+                    log:    .. + ["CLOSE"],
+                    levels: Iter.take(.., 1) |> Iter.to_list(),
+                    closed: True,
+                }
+            end
+        end)
 
         Ok(Unit)
     end
@@ -211,104 +224,83 @@ end
 // A transaction on the connection, or a savepoint inside the level `conn`
 // is: what `transaction` hands its body.
 fn start(conn: Fake) -> Result<Fake, sql.Error>
-    state = take(conn)
+    changed(conn, fn state ->
+        case open_level(state, conn.id)
+            Err(e) ->
+                (Err(e), state)
 
-    if state.closed then
-        put(conn, state)
-        return Err(sql.Error.Closed)
-    end
+            Ok(_) ->
+                open = Iter.count(state.levels)
 
-    case depth(state, conn.id)
-        None ->
-            put(conn, state)
-            Err(sql.Error.Finished)
+                line =
+                    if open == 1 then
+                        "BEGIN"
+                    else
+                        "SAVEPOINT ${savepoint(open)}"
+                    end
 
-        Some(_) ->
-            open = Iter.count(state.levels)
-
-            line =
-                if open == 1 then
-                    "BEGIN"
-                else
-                    "SAVEPOINT ${savepoint(open)}"
-                end
-
-            level = Level{id: state.next_id, effects: []}
-
-            put(conn, {
-                ..state,
-                log:     .. + [line],
-                levels:  .. + [level],
-                next_id: .. + 1,
-            })
-
-            Ok({..conn, id: level.id})
-    end
+                level = Level{id: state.next_id, effects: []}
+                next = {..state, log: .. + [line], levels: .. + [level], next_id: .. + 1}
+                (Ok({..conn, id: level.id}), next)
+        end
+    end)
 end
 
 // Commits the transaction `tx` is, or releases its savepoint.
 fn commit(tx: Fake) -> Result<Unit, sql.Error>
-    state = take(tx)
+    changed(tx, fn state ->
+        case open_level(state, tx.id)
+            Err(e) ->
+                (Err(e), state)
 
-    if state.closed then
-        put(tx, state)
-        return Err(sql.Error.Closed)
-    end
+            Ok(index) when index > 0 ->
+                line =
+                    if index == 1 then
+                        "COMMIT"
+                    else
+                        "RELEASE SAVEPOINT ${savepoint(index)}"
+                    end
 
-    case depth(state, tx.id)
-        Some(index) when index > 0 ->
-            line =
-                if index == 1 then
-                    "COMMIT"
-                else
-                    "RELEASE SAVEPOINT ${savepoint(index)}"
-                end
+                outer = Iter.take(state.levels, index - 1) |> Iter.to_list()
+                inner = Iter.drop(state.levels, index - 1) |> Iter.to_list()
+                parent = Iter.first(inner) |> Option.map(.id) |> Option.with_default(0)
 
-            outer = Iter.take(state.levels, index - 1) |> Iter.to_list()
-            inner = Iter.drop(state.levels, index - 1) |> Iter.to_list()
-            parent = Iter.first(inner) |> Option.map(.id) |> Option.with_default(0)
+                merged = Level{
+                    id:      parent,
+                    effects: inner |> Iter.flat_map(.effects) |> Iter.to_list(),
+                }
 
-            merged = Level{
-                id:      parent,
-                effects: inner |> Iter.flat_map(.effects) |> Iter.to_list(),
-            }
+                (Ok(Unit), {..state, log: .. + [line], levels: outer + [merged]})
 
-            put(tx, {..state, log: .. + [line], levels: outer + [merged]})
-            Ok(Unit)
-
-        _ ->
-            put(tx, state)
-            Err(sql.Error.Finished)
-    end
+            Ok(_) ->
+                (Err(sql.Error.Finished), state)
+        end
+    end)
 end
 
 // Rolls back the transaction `tx` is, or to its savepoint; nothing once it
 // has ended.
 fn rollback(tx: Fake) -> Result<Unit, sql.Error>
-    state = take(tx)
+    changed(tx, fn state ->
+        case open_level(state, tx.id)
+            Err(.Closed) ->
+                (Err(sql.Error.Closed), state)
 
-    if state.closed then
-        put(tx, state)
-        return Err(sql.Error.Closed)
-    end
+            Ok(index) when index > 0 ->
+                line =
+                    if index == 1 then
+                        "ROLLBACK"
+                    else
+                        "ROLLBACK TO SAVEPOINT ${savepoint(index)}"
+                    end
 
-    case depth(state, tx.id)
-        Some(index) when index > 0 ->
-            line =
-                if index == 1 then
-                    "ROLLBACK"
-                else
-                    "ROLLBACK TO SAVEPOINT ${savepoint(index)}"
-                end
+                levels = Iter.take(state.levels, index) |> Iter.to_list()
+                (Ok(Unit), {..state, log: .. + [line], levels:})
 
-            levels = Iter.take(state.levels, index) |> Iter.to_list()
-            put(tx, {..state, log: .. + [line], levels:})
-
-        _ ->
-            put(tx, state)
-    end
-
-    Ok(Unit)
+            _ ->
+                (Ok(Unit), state)
+        end
+    end)
 end
 
 // Rolls tx back when `transaction` leaves it, by a return, an `Err` or a
@@ -322,24 +314,28 @@ fn answer_nothing(_: Statement, _: List<Statement>) -> Result<List<Row>, sql.Err
     Ok([])
 end
 
-// The fake's state, taken out of its channel until `put` puts it back. Every
-// Conn of a fake runs in one task at a time between the two, and nothing
-// closes the channel.
-fn take(fake: Fake) -> State
-    case Receiver.receive(fake.state.receiver)
-        Some(state) -> state
-        None        -> State{log: [], statements: [], levels: [], next_id: 0, closed: False}
-    end
+// Runs `change` on the fake's state in its agent, one change at a time
+// whichever Conn of the fake sends it, and answers what `change` gives
+// back. A fake whose owner has ended is closed.
+fn changed<T>(fake: Fake, change: (State) -> (Result<T, sql.Error>, State)) -> Result<T, sql.Error>
+    Agent.get_and_update(fake.state, change) |> Result.with_default(Err(sql.Error.Closed))
 end
 
-fn put(fake: Fake, state: State)
-    _ = Sender.send(fake.state.sender, state)
-end
-
+// The fake's state, closed and empty once its owner has ended.
 fn peek(fake: Fake) -> State
-    state = take(fake)
-    put(fake, state)
-    state
+    ended = State{log: [], statements: [], levels: [], next_id: 0, closed: True}
+    Agent.get(fake.state, fn state -> state) |> Result.with_default(ended)
+end
+
+// Where the level `id` stands among the open ones, as `depth` says, or why
+// a statement or command cannot run in it: the fake is closed, or the
+// level has ended.
+fn open_level(state: State, id: Int) -> Result<Int, sql.Error>
+    if state.closed then
+        Err(sql.Error.Closed)
+    else
+        depth(state, id) |> Option.to_result(sql.Error.Finished)
+    end
 end
 
 // Where the level `id` stands among the open ones: 0 for the connection, 1
@@ -360,26 +356,30 @@ end
 // the innermost open level, as on a real connection, whichever Conn of the
 // fake sent it.
 fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
-    state = take(fake)
+    visible = try changed(fake, fn state ->
+        case open_level(state, fake.id)
+            Err(e) ->
+                (Err(e), state)
 
-    if state.closed then
-        put(fake, state)
-        return Err(sql.Error.Closed)
-    end
+            Ok(_) ->
+                sent = {..state, log: .. + ["${statement}"], statements: .. + [statement]}
 
-    if Option.none?(depth(state, fake.id)) then
-        put(fake, state)
-        return Err(sql.Error.Finished)
-    end
+                (
+                    Ok(
+                        state.levels
+                        |> Iter.flat_map(.effects)
+                        |> Iter.to_list()
+                    ),
+                    sent,
+                )
+        end
+    end)
 
-    sent = {..state, log: .. + ["${statement}"], statements: .. + [statement]}
-    visible = state.levels |> Iter.flat_map(.effects) |> Iter.to_list()
     answer = fake.answer
     result = answer(statement, visible)
 
-    case result
-        Ok(_)  -> put(fake, {..sent, levels: with_effect(state.levels, statement)})
-        Err(_) -> put(fake, sent)
+    if result is Ok(_) then
+        _ = Agent.update(fake.state, fn state -> {..state, levels: with_effect(.., statement)})
     end
 
     result
@@ -460,7 +460,12 @@ end
 ///     assert failures == []
 /// end
 /// ```
-//! assert conformance(fn -> Ok(Fake.new(answer: conformance_answer))) == []
+//! failures =
+//!     concurrent scope
+//!         conformance(fn -> Ok(Fake.new(scope, answer: conformance_answer)))
+//!     end
+//!
+//! assert failures == []
 //
 pub fn conformance<C>(open: () -> Result<C, sql.Error>) -> List<Failure> where C: Conn
     checks()

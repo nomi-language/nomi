@@ -39,7 +39,7 @@ import "github.com/nomi-language/nomi/internal/ast"
 // List's element, a Result's error, a tuple's item, a function type's
 // parameter or result, a declared generic type's parameter that is not
 // invariant), since the result then converts element by element (spec §5
-// *Covariant conversion*): `Ok(Memory.new())` where a Result<Store, Error>
+// *Covariant conversion*): `Ok(Memory.new(scope))` where a Result<Store, Error>
 // is expected builds a Result<Memory, Error>, which converts. A type
 // parameter the result holds at an invariant position (a declared generic
 // type's invariant parameter, a std struct's or host type's argument, an

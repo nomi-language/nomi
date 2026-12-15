@@ -3,11 +3,14 @@
 //#
 //# ```nomi
 //# test "signing up sends a login link"
-//#     memory = Memory.new()
-//#     with App.mailer = memory
-//#     try sign_up("ana@example.com")
-//#     assert [message] = Memory.sent(memory)
-//#     assert message.subject == "Your login link"
+//#     concurrent scope
+//#         memory = Memory.new(scope)
+//#         with App.mailer = memory
+//#         must sign_up("ana@example.com")
+//#         assert [message] = Memory.sent(memory)
+//#         assert message.subject == "Your login link"
+//#         Ok(Unit)
+//#     end
 //# end
 //# ```
 //#
@@ -24,7 +27,6 @@ import
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
@@ -39,7 +41,7 @@ import
     results.Result.{self, Err, Ok}
     secret.Secret
     strings.String
-    tasks.Task
+    tasks.{Owner, Task}
     tls.{self, Certificate, ClientConfig, Roots, ServerConfig}
     unit.Unit
 end
@@ -70,36 +72,44 @@ end
 /// message any mailer refuses is refused here too.
 //! import std::mail.{Address, Mailer, Message}
 //!
-//! memory = Memory.new()
-//!
 //! message = Message{
 //!     from: try Address.new("a@example.com"),
 //!     to:   [try Address.new("b@example.com")],
 //!     text: Some("hi"),
 //! }
 //!
-//! assert Mailer.send(memory, message) == Ok(Unit)
-//! assert Memory.sent(memory) == [message]
-//! assert Iter.map(Memory.received(memory), &(&1.recipients)) |> Iter.to_list() == [["b@example.com"]]
+//! concurrent scope
+//!     memory = Memory.new(scope)
+//!     assert Mailer.send(memory, message) == Ok(Unit)
+//!     assert Memory.sent(memory) == [message]
+//!
+//!     assert Iter.map(Memory.received(memory), &(&1.recipients)) |> Iter.to_list() == [
+//!         ["b@example.com"],
+//!     ]
+//!
+//!     Ok(Unit)
+//! end
 //
 pub opaque struct Memory
-    state: Channel<State>
+    state: Agent<State>
 
-    /// A mailer that has sent nothing.
-    pub fn new() -> Memory
-        state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{sent: [], received: []})
-        Memory{state:}
+    /// A mailer that has sent nothing. It keeps what it sends in an agent
+    /// under `owner`, a `concurrent` block's scope or a supervisor, and
+    /// once the owner has ended it holds nothing and keeps nothing sent.
+    pub fn new(owner: Owner) -> Memory
+        Memory{
+            state: Agent.new(owner, State{sent: [], received: []}),
+        }
     end
 
     /// Every message sent, oldest first.
     pub fn sent(memory: Memory) -> List<Message>
-        peek(memory.state).sent
+        peek(memory).sent
     end
 
     /// The same sends as a server receives them: envelope and text.
     pub fn received(memory: Memory) -> List<Received>
-        peek(memory.state).received
+        peek(memory).received
     end
 end
 
@@ -115,32 +125,20 @@ impl Mailer for Memory
             username: None,
         }
 
-        state = take(memory.state)
-
-        put(memory.state, State{
-            sent:     List.concat(state.sent, [message]),
-            received: List.concat(state.received, [received]),
-        })
+        _ = Agent.update(memory.state, fn state ->
+            State{
+                sent:     List.concat(state.sent, [message]),
+                received: List.concat(state.received, [received]),
+            }
+        end)
 
         Ok(Unit)
     end
 end
 
-fn take(state: Channel<State>) -> State
-    case Receiver.receive(state.receiver)
-        Some(s) -> s
-        None    -> State{sent: [], received: []}
-    end
-end
-
-fn put(state: Channel<State>, s: State)
-    _ = Sender.send(state.sender, s)
-end
-
-fn peek(state: Channel<State>) -> State
-    s = take(state)
-    put(state, s)
-    s
+// What the mailer has sent, nothing once its owner has ended.
+fn peek(memory: Memory) -> State
+    Agent.get(memory.state, fn state -> state) |> Result.with_default(State{sent: [], received: []})
 end
 
 /// A `Mailer` whose every send fails with `error`, for testing what a
@@ -573,13 +571,15 @@ end
 /// headers in order, and an attachment.
 //! import std::mail
 //!
-//! memory =
-//!     fn ->
-//!         m = Memory.new()
-//!         Opened{mailer: m, received: &Memory.received(m)}
+//! failures =
+//!     concurrent scope
+//!         conformance(fn ->
+//!             m = Memory.new(scope)
+//!             Opened{mailer: m, received: &Memory.received(m)}
+//!         end)
 //!     end
 //!
-//! assert conformance(memory) == []
+//! assert failures == []
 //!
 //! smtp = with_smtp_server(starttls: True, credentials: Some(
 //!     mail.Credentials{username: "u", password: Secret.new("p")}
