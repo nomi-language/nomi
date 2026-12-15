@@ -14,8 +14,9 @@ import (
 const TaskNotSettledCode = "task-not-settled"
 
 // EscapesBlockCode tags Rule 3's error: a `Task<T>` or a `Scope` that a
-// `concurrent` block owns leaves it. Args holds what leaves, `Task<T>` or
-// `Scope`.
+// `concurrent` block owns leaves it, or a function that captures one does.
+// Args holds what leaves, `Task<T>` or `Scope`, and for a function then the
+// name of the handle or the scope it captures.
 const EscapesBlockCode = "escapes-block"
 
 // CheckTaskLifetime enforces Rules 2 and 3 of the task lifetime rules
@@ -36,17 +37,25 @@ const EscapesBlockCode = "escapes-block"
 //	`Owner.spawn`, the spawn of a task nobody awaits.
 //
 //	Rule 3: a value the block owns, a `Task<T>` it spawned or the `Scope`
-//	it binds (`concurrent scope`), or any composite containing one, cannot
-//	escape the block. It escapes as the block's tail, as the value of a
-//	`return` that leaves the block, and as a value a call anywhere in the
-//	block hands to another task (blockEscapes, handOffs): a cast to an
-//	actor, a call's reply, a value a stream emits. Each of these whose syntactic shape
-//	produces such a value (a direct `Task.spawn(...)` call, a reference to
-//	a Task binding declared inside the block or to the block's scope, or a
-//	tuple / list / struct literal containing any of the above), and each
-//	whose recorded type holds a `Task` or a `Scope` in a tuple, a list or
-//	a struct's field (heldByType), is the EscapesBlockCode error `"Task<T> cannot escape its
-//	enclosing concurrent block"`, or `Scope`'s.
+//	it binds (`concurrent scope`), a function that captures one, or any
+//	composite containing one, cannot escape the block. It escapes as the
+//	block's tail, as the value of a `return` that leaves the block, and as
+//	a value a call anywhere in the block hands to another task
+//	(blockEscapes, handOffs): a cast to an actor, a call's reply, a value a
+//	stream emits, the message a call to an actor builds, a change an agent
+//	runs, and the state an actor or an agent starts with, unless its owner
+//	is the block's own scope. Each of these whose syntactic shape produces such a value
+//	(a direct `Task.spawn(...)` call, a reference to a Task binding
+//	declared inside the block or to the block's scope, a lambda whose body
+//	names one of those, a name the block binds to such a function or a
+//	nested `fn` that names one (bindCapturingFunctions), or a tuple / list
+//	/ struct literal containing any of the above), and each whose recorded
+//	type holds a `Task` or a `Scope` in a tuple, a list or a struct's field
+//	(heldByType), is the EscapesBlockCode error `"Task<T> cannot escape
+//	its enclosing concurrent block"`, or `Scope`'s, and for a function
+//	``"this function captures `scope`, which cannot escape its enclosing
+//	concurrent block"``, or the task's. A capturing function used inside
+//	the block, passed to `Iter.each` or to `Task.spawn`, does not leave it.
 //
 // Both rules are local to one region: a handle bound in a function is
 // settled there, or returned, and a caller that binds the returned handle
@@ -118,49 +127,135 @@ func (tl *taskLifetime) checkRegion(region ast.Node, result bool) []taskBinding 
 	return taskBindings
 }
 
+// escape is what a value leaving a block carries out of it of what the
+// block owns: what, `Task<T>` or `Scope`, or "" for nothing. When the value
+// carries it in a function that captures it, fn is set, name is the
+// handle's or the scope's name, and at is the function value, or the name
+// bound to it, that leaves.
+type escape struct {
+	what string
+	name string
+	fn   bool
+	at   ast.Node
+}
+
 // checkBlock applies Rule 3 to one ConcurrentBlock, whose body binds
 // taskBindings: each value that leaves it is checked for a shape, or a
 // type, that carries a value the block owns.
 func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskBinding) {
-	// Rule 3: each value that leaves the block, checked for a shape that
-	// carries a value the block owns.
-	owned := map[*Symbol]string{}
+	owned := map[*Symbol]escape{}
 	for _, tb := range taskBindings {
 		if tb.sym != nil {
-			owned[tb.sym] = "Task<T>"
+			owned[tb.sym] = escape{what: "Task<T>", name: tb.name}
 		}
 	}
+	var scope *Symbol
 	if id := cb.Scope; id != nil {
-		if sym := tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]; sym != nil {
-			owned[sym] = "Scope"
-		}
+		scope = tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]
 	}
-	tl.blockEscapes(cb.Body, func(leaving ast.Node) {
-		what := tl.escapee(leaving, owned)
-		if what == "" {
-			what = tl.heldByType(leaving)
+	if scope != nil {
+		owned[scope] = escape{what: "Scope", name: cb.Scope.Name}
+	}
+	tl.bindCapturingFunctions(cb.Body, owned)
+	tl.blockEscapes(cb.Body, scope, func(leaving ast.Node) {
+		esc := tl.escapee(leaving, owned)
+		if esc.what == "" {
+			esc.what = tl.heldByType(leaving)
 		}
-		if what == "" {
+		if esc.what == "" {
 			return
 		}
-		line, col := positionOf(leaving)
-		tl.errors = append(tl.errors, TypeError{
+		at := leaving
+		if esc.fn {
+			at = esc.at
+		}
+		line, col := positionOf(at)
+		e := TypeError{
 			Line:    line,
 			Col:     col,
-			Message: what + " cannot escape its enclosing concurrent block",
+			Message: esc.what + " cannot escape its enclosing concurrent block",
 			Code:    EscapesBlockCode,
-			Args:    []string{what},
-		})
+			Args:    []string{esc.what},
+		}
+		if esc.fn {
+			e.Args = append(e.Args, esc.name)
+			if esc.what == "Scope" {
+				e.Message = fmt.Sprintf("this function captures `%s`, which cannot escape its enclosing concurrent block", esc.name)
+				e.Hints = []string{fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take an `Owner` that outlives it", esc.name)}
+			} else {
+				e.Message = fmt.Sprintf("this function captures the task `%s`, which cannot escape its enclosing concurrent block", esc.name)
+				e.Hints = []string{fmt.Sprintf("await `%s` inside the block and capture its result", esc.name)}
+			}
+		}
+		tl.errors = append(tl.errors, e)
 	})
+}
+
+// bindCapturingFunctions adds to owned each name the block whose body is
+// body binds to a function that captures what owned holds: a binding
+// whose value is a function (by its recorded type) that escapee finds a
+// capture in, and a nested `fn` whose body names what owned holds. Such a
+// name carries what its function captures. Bindings are immutable and the
+// walk is in source order, so a function that names an earlier one
+// captures what that one does. A nested ConcurrentBlock, Lambda or FuncDef
+// binds its own names (collectTaskBindings' region), and a name a tuple,
+// a list or a struct is bound to is not followed, as a handle's is not.
+func (tl *taskLifetime) bindCapturingFunctions(body *ast.Block, owned map[*Symbol]escape) {
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.ConcurrentBlock, *ast.Lambda:
+			return false
+		case *ast.FuncDef:
+			if node.Body != nil {
+				if esc := tl.captures(node.Body, owned); esc.fn {
+					if sym := tl.fa.Definitions[Pos{Line: node.Line, Col: node.Col}]; sym != nil {
+						owned[sym] = esc
+					}
+				}
+			}
+			return false
+		case *ast.Binding:
+			if _, isFunc := resolveTypeVar(tl.fa.ExprTypes[node.Value]).(*FuncType); !isFunc {
+				return true
+			}
+			if esc := tl.escapee(node.Value, owned); esc.fn {
+				if sym := tl.fa.Definitions[Pos{Line: node.Line, Col: node.Col}]; sym != nil {
+					owned[sym] = esc
+				}
+			}
+		}
+		return true
+	})
+}
+
+// captures is the first thing owned holds that a function's body names,
+// in it or in a function written inside it, by the symbol the checker
+// resolved each name to, as an escape of a function (fn set); the zero
+// escape when it names none.
+func (tl *taskLifetime) captures(body ast.Node, owned map[*Symbol]escape) escape {
+	var esc escape
+	ast.Inspect(body, func(n ast.Node) bool {
+		if esc.fn {
+			return false
+		}
+		if id, ok := n.(*ast.Ident); ok {
+			if o, ok := owned[resolvedSymbol(tl.fa.References[Pos{Line: id.Line, Col: id.Col}])]; ok {
+				esc = escape{what: o.what, name: o.name, fn: true}
+			}
+		}
+		return true
+	})
+	return esc
 }
 
 // blockEscapes calls leave with each value that leaves the block whose body
 // is body: its tail, the value of each `return` in it that leaves it (one
-// in a nested block or lambda leaves that one), and each argument
-// of each call in it that hands a value to another task (handOff), nested
-// blocks and lambdas included, since what they hand over leaves too. Nested FuncDefs are scopes of
-// their own and are skipped.
-func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
+// in a nested block or lambda leaves that one), and each argument of each
+// call in it that hands a value to another task (handedOff), nested blocks
+// and lambdas included, since what they hand over leaves too. scope is the
+// block's scope's symbol, or nil. Nested FuncDefs are scopes of their own
+// and are skipped.
+func (tl *taskLifetime) blockEscapes(body *ast.Block, scope *Symbol, leave func(ast.Node)) {
 	leave(unwrapExprStmt(body.Stmts[len(body.Stmts)-1]))
 	var walk func(n ast.Node, own bool)
 	walk = func(n ast.Node, own bool) {
@@ -174,18 +269,8 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 				leave(v.Value)
 			}
 		case *ast.Call:
-			if h, ok := tl.handOff(v); ok {
-				for i, arg := range v.Args {
-					if named, ok := arg.(*ast.NamedArg); ok {
-						if named.Name == h.via {
-							continue
-						}
-						arg = named.Value
-					} else if i == 0 {
-						continue
-					}
-					leave(arg)
-				}
+			for _, arg := range tl.handedOff(v, scope) {
+				leave(arg)
 			}
 		}
 		ast.Children(n, func(c ast.Node) { walk(c, own) })
@@ -193,37 +278,78 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 	walk(body, true)
 }
 
-// handOff is a std function that hands a value to another task, which may
-// outlive the block that calls it. via names its first parameter, the
-// handle the value goes through, which stays; every other argument leaves.
+// handOff is a std function that hands values to another task, which may
+// outlive the block that calls it. leaves names the parameters whose
+// arguments leave. owner, when set, names the parameter that takes the
+// owner of the task the call starts: when that argument is the block's own
+// scope, the task ends with the block and nothing leaves it.
 type handOff struct {
-	fn  StdFunc
-	via string
+	fn     StdFunc
+	leaves []string
+	owner  string
 }
 
-// handOffs are a cast to an actor, a reply to an actor's caller, and a
-// value a stream's producer emits to its reader.
+// handOffs are a cast to an actor, a reply to an actor's caller, a value a
+// stream's producer emits to its reader, the message a call to an actor
+// builds, which goes to the actor's task, a change an agent runs on its
+// task, and the state an actor or an agent starts with, which lives as
+// long as its owner. `Agent.get`'s `read` is none: it runs in the caller,
+// and its result comes back into the block, where the rule sees it.
 var handOffs = []handOff{
-	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, "actor"},
-	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, "actor"},
-	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, "actor"},
-	{StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, "reply"},
-	{StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, "emit"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "call"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"state"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "build"}, leaves: []string{"state"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, leaves: []string{"value"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "new"}, leaves: []string{"state"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "cast"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},
 }
 
-// handOff is the hand-off call is, by the declaration the checker resolved
-// its callee to.
-func (tl *taskLifetime) handOff(call *ast.Call) (handOff, bool) {
+// handedOff is the arguments call hands to another task, when it is a call
+// of a hand-off, by the declaration the checker resolved its callee to and
+// the parameters the checker placed its arguments in (FileAnalysis.Calls).
+// It is none when the hand-off's owner argument is scope, the block's own.
+func (tl *taskLifetime) handedOff(call *ast.Call, scope *Symbol) []ast.Node {
 	sym := tl.calleeSymbol(call.Func)
 	if sym == nil || sym.Kind != SymbolFunction {
-		return handOff{}, false
+		return nil
 	}
 	id := tl.fa.StdFuncOf(sym.Node)
 	i := slices.IndexFunc(handOffs, func(h handOff) bool { return h.fn == id })
-	if i < 0 {
-		return handOff{}, false
+	decl, ok := sym.Node.(*ast.FuncDef)
+	rc := tl.fa.Calls[call]
+	if i < 0 || !ok || rc == nil {
+		return nil
 	}
-	return handOffs[i], true
+	h := handOffs[i]
+	argOf := func(param string) ast.Node {
+		slot := slices.IndexFunc(decl.Params, func(p ast.Param) bool { return p.Name == param })
+		if slot < 0 || slot >= len(rc.Slots) || rc.Slots[slot].Fill != SlotArg || rc.Slots[slot].Arg >= len(call.Args) {
+			return nil
+		}
+		arg := call.Args[rc.Slots[slot].Arg]
+		if named, ok := arg.(*ast.NamedArg); ok {
+			return named.Value
+		}
+		return arg
+	}
+	if h.owner != "" && scope != nil {
+		if ref, ok := argOf(h.owner).(*ast.Ident); ok && resolvedSymbol(tl.fa.References[Pos{Line: ref.Line, Col: ref.Col}]) == scope {
+			return nil
+		}
+	}
+	var out []ast.Node
+	for _, param := range h.leaves {
+		if arg := argOf(param); arg != nil {
+			out = append(out, arg)
+		}
+	}
+	return out
 }
 
 // taskBinding records one handle a region binds: the statement that binds
@@ -852,14 +978,17 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 }
 
 // escapee is what a value leaving the block carries out of it of what the
-// block owns, `Task<T>` or `Scope`, or "" for nothing. owned maps the
-// block's task bindings and its scope to theirs. Three escape shapes are
-// detected:
+// block owns, or the zero escape for nothing. owned maps the block's task
+// bindings, its scope and the names bound to functions that capture one
+// (bindCapturingFunctions) to theirs. Four escape shapes are detected:
 //
 //  1. A Call to `Task.spawn(...)` directly.
 //  2. An Ident referencing a binding `t = Task.spawn(...)` declared inside
-//     the block, or the block's scope.
-//  3. A Tuple/Struct/List literal whose elements include any of the above
+//     the block, the block's scope, or a name the block binds to a
+//     function that captures one of those.
+//  3. A lambda whose body, or the body of a function written inside it,
+//     names one of those (captures).
+//  4. A Tuple/Struct/List literal whose elements include any of the above
 //     (recursively), and an `if`, `case` or block whose value does.
 //
 // Cases NOT detected:
@@ -867,7 +996,9 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //   - A Call to a function whose declared return type contains Task
 //     (requires the function's declared type, beyond this local check).
 //   - A FieldAccess on a struct whose field type is Task.
-//   - A name bound in the block to one of the shapes above (`u = [t]`).
+//   - A name bound in the block to a tuple, list or struct literal of the
+//     shapes above (`u = [t]`), which heldByType finds by its type when it
+//     holds a handle or a scope, and does not when it holds a function.
 //   - A `|>` pipe expression whose post-pipe value is a Task — e.g.
 //     `concurrent { Task.spawn(fn -> 42) |> some_transform }`. The pipe is a
 //     Binary node at the AST level; structurally it desugars to
@@ -875,25 +1006,31 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //     `some_transform`'s result is a Task requires the function's
 //     declared return type. Same principled gap as the Call case
 //     above.
-//   - A lambda that captures one.
 //
 // Rule 3's "no interprocedural analysis" principle keeps these out of
 // scope; the dominant escape shape (the task_escape_return demo) is
 // shape 1.
-func (tl *taskLifetime) escapee(expr ast.Node, owned map[*Symbol]string) string {
-	what := ""
+func (tl *taskLifetime) escapee(expr ast.Node, owned map[*Symbol]escape) escape {
+	var esc escape
 	eachPart(expr, true, func(part ast.Node) bool {
 		switch node := part.(type) {
 		case *ast.Call:
 			if tl.isSpawnCall(node) {
-				what = "Task<T>"
+				esc = escape{what: "Task<T>"}
 			}
 		case *ast.Ident:
-			what = owned[resolvedSymbol(tl.fa.References[Pos{Line: node.Line, Col: node.Col}])]
+			esc = owned[resolvedSymbol(tl.fa.References[Pos{Line: node.Line, Col: node.Col}])]
+		case *ast.Lambda:
+			if node.Body != nil {
+				esc = tl.captures(node.Body, owned)
+			}
 		}
-		return what == ""
+		if esc.fn {
+			esc.at = part
+		}
+		return esc.what == ""
 	})
-	return what
+	return esc
 }
 
 // eachPart calls f with each part a value expr is made of, in order, until
@@ -1024,6 +1161,8 @@ func positionOf(n ast.Node) (int, int) {
 	case *ast.Call:
 		return node.Line, node.Col
 	case *ast.Ident:
+		return node.Line, node.Col
+	case *ast.Lambda:
 		return node.Line, node.Col
 	case *ast.TupleLit:
 		return node.Line, node.Col

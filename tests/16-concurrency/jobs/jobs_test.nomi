@@ -67,7 +67,7 @@ group "a worker over an in-memory queue"
         assert next_report() == "refused Oscar"
         assert eventually?(fn -> states() == [(JobState.Available, 1)])
         job = must Iter.first(Inline.jobs(App.queue))
-        assert Iter.map(job.errors, .error) |> Iter.to_list() == ["not today"]
+        assert Iter.map(job.errors, fn failure -> failure.error) |> Iter.to_list() == ["not today"]
         assert Instant.before?(Instant.now() + jobs.backoff(1) - Duration.seconds(1), job.run_at)
     end
 
@@ -109,7 +109,7 @@ group "a worker over an in-memory queue"
         assert next_report() == "started Sloth"
         assert eventually?(fn -> states() == [(JobState.Available, 1)])
         job = must Iter.first(Inline.jobs(App.queue))
-        assert Iter.map(job.errors, .error) |> Iter.to_list() == ["timed out"]
+        assert Iter.map(job.errors, fn failure -> failure.error) |> Iter.to_list() == ["timed out"]
     end
 
     test "two handlers of one kind are an error, and nothing starts"

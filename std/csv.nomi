@@ -210,7 +210,7 @@ end
 //!     })
 //
 pub fn decode_bytes(data: Bytes, options: Options = Options{}) -> Result<List<List<String>>, Error>
-    whole(data, options) |> Result.map(.first)
+    whole(data, options) |> Result.map(fn (records, _) -> records)
 end
 
 /// The records of `text` after its first, each a `Row` under the header

@@ -18,8 +18,8 @@ import (
 //
 // It matches a type name (`List`, or a file's `json.Json`), a `<` list that
 // parses as types, its `>`, and `.name(` right after. As comparisons that
-// source compares a Bool with a field accessor's call, so no program means
-// it.
+// source would start an operand with `.name`, which does not parse, so no
+// program means it.
 
 // typeOwnerCall is the error for `Type<Args>.name(...)`, where left is the
 // owner and the current token its `<`. nil when the tokens after it are not

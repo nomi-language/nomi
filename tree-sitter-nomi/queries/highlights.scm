@@ -587,11 +587,6 @@
 (field_access
   (identifier) @variable.other.member .)
 
-; Field accessor shorthand (`.name`, `.address.city`) — every segment is a
-; field name.
-(field_accessor
-  (identifier) @variable.other.member)
-
 ; === Keywords ===
 
 (pub) @keyword

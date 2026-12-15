@@ -75,7 +75,7 @@ fn run_once<A>(
         1,
     )
 
-    names = prepared.fields |> Iter.map(.name) |> Iter.to_list()
+    names = prepared.fields |> Iter.map(fn field -> field.name) |> Iter.to_list()
 
     fold(
         link,
@@ -197,8 +197,8 @@ fn bound(
 
     Ok(
         (
-            encoded |> Iter.map(.first) |> Iter.to_list(),
-            encoded |> Iter.map(.second) |> Iter.to_list(),
+            encoded |> Iter.map(fn (format, _) -> format) |> Iter.to_list(),
+            encoded |> Iter.map(fn (_, bytes) -> bytes) |> Iter.to_list(),
         )
     )
 end

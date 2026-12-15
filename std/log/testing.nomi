@@ -62,7 +62,7 @@ end
 
 /// The messages of `records`, for a test that checks only what was said.
 pub fn messages(records: List<Record>) -> List<String>
-    records |> Iter.map(.message) |> Iter.to_list()
+    records |> Iter.map(fn entry -> entry.message) |> Iter.to_list()
 end
 
 fn record(line: String) -> Option<Record>

@@ -41,8 +41,7 @@ func (u UnresolvedExpr) String() string {
 //     PatternTypes). An ad-hoc conditional's arm (`case { x > 1 ->
 //     ... }`) is a condition, so it does count.
 //   - a name: the field of `x.f`, the type or file qualifier of `T.f` and
-//     `io.print`, a field accessor's path, the target of `with App.f = v`,
-//     an import, a derive decorator and its options.
+//     `io.print`, the target of `with App.f = v`, an import, a derive decorator and its options.
 //   - a pipe stage, the right of `|>` (`f(a)`, `try f()`, `then fn x -> ...`,
 //     `dbg`, an `if` or `case` stage): it is a call with its subject
 //     missing, and the pipe's own type is recorded. Its arguments count.
@@ -106,7 +105,7 @@ func (w *unresolvedWalk) visit(n ast.Node) bool {
 		}
 	}
 	switch n := w.fa.AsTodo(n).(type) {
-	case ast.TypeExpr, *ast.ImportStmt, *ast.ImportBlock, *ast.Decorator, *ast.FieldAccessor,
+	case ast.TypeExpr, *ast.ImportStmt, *ast.ImportBlock, *ast.Decorator,
 		*ast.Todo, *ast.Unreachable:
 		return false
 	case *ast.FieldAccess:

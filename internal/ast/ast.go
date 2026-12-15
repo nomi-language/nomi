@@ -1426,35 +1426,6 @@ type DotVariant struct {
 func (*DotVariant) NodeType() string { return "DotVariant" }
 func (n *DotVariant) LineNum() int   { return n.Line }
 
-// FieldAccessor is the field accessor shorthand `.name`: a function that
-// reads field `name` from its one argument. A chain `.address.city` reads
-// each field in turn, and an ordinal reads a tuple item (`.first`). Path holds
-// the segments in order, each at its own position.
-//
-// It stands only where a function is expected. The analyzer types it from
-// that expected function type's parameter, as it resolves a `.Variant`
-// against the expected enum.
-type FieldAccessor struct {
-	TriviaCarrier
-	SpanCarrier
-	Path []*Ident
-	Line int // position of the leading `.`
-	Col  int
-}
-
-func (*FieldAccessor) NodeType() string { return "FieldAccessor" }
-func (n *FieldAccessor) LineNum() int   { return n.Line }
-
-// Spelling is the accessor as written: `.address.city`.
-func (n *FieldAccessor) Spelling() string {
-	var b strings.Builder
-	for _, seg := range n.Path {
-		b.WriteString(".")
-		b.WriteString(seg.Name)
-	}
-	return b.String()
-}
-
 // FilePath is a file named by a path at a use, `db::posts` (spec §14
 // *Directory imports*), as the qualifier of a member access:
 // `db::posts.post_by_id(1)` is a Call whose Func is a FieldAccess whose

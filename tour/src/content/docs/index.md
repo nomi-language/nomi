@@ -134,8 +134,8 @@ end
 
 fn total_paid(orders: List<Order>) -> Int
     orders
-    |> Iter.filter(.paid)
-    |> Iter.map(.price)
+    |> Iter.filter(fn order -> order.paid)
+    |> Iter.map(fn order -> order.price)
     |> Iter.sum()
 end
 ```

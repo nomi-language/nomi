@@ -70,20 +70,3 @@ func TestTupleOrdinal_OtherNumbersAreFieldNameErrors(t *testing.T) {
 		}
 	}
 }
-
-// An accessor reads ordinals as a field access does, `.second.first` as one
-// path, and `.1` is the same error with its fix.
-func TestTupleOrdinal_Accessor(t *testing.T) {
-	call, ok := parseExpr(t, "f(.x.second.first)").(*ast.Call)
-	if !ok || len(call.Args) != 1 {
-		t.Fatal("want a call with one argument")
-	}
-	acc, ok := call.Args[0].(*ast.FieldAccessor)
-	if !ok || acc.Spelling() != ".x.second.first" {
-		t.Fatalf("want the accessor .x.second.first, got %#v", call.Args[0])
-	}
-	_, errs := ParseAll(lexer.Lex("f(.1)\n"))
-	if len(errs) != 1 || !strings.Contains(errs[0].Message, "write `.second`") {
-		t.Fatalf("errors = %v; want the ordinal error", errs)
-	}
-}

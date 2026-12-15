@@ -180,8 +180,8 @@ a variant or an anonymous struct, and a `once`: `near? = a > b`,
 `admin?: Bool` in a struct, and `even? = fn n: Int -> n > 0`. The `?` is
 written wherever the name is: a named argument (`f(strict?: True)`), a
 field in a literal, an update or a pattern (`User{admin?:}`,
-`{..user, admin?: False}`, `User{admin?:, ..}`), a field access
-(`user.admin?`) and a field accessor (`Iter.filter(users, .admin?)`). A
+`{..user, admin?: False}`, `User{admin?:, ..}`) and a field access
+(`user.admin?`). A
 derive that writes a field's name, as `derive ToJson` writes a JSON key,
 keeps the `?`. Only `Bool` itself counts here too, so a value of an
 `Option<Bool>`, a subtype of Bool or a type parameter has no `?`:
@@ -281,7 +281,7 @@ with it always starts a declaration. So `derive + 1` is an error
 | `=>` | map entry |
 | `=` | binding and declaration punctuation (below) |
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
-| `.` | field access, `.Variant`, field accessor |
+| `.` | field access, `.Variant` |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
 | `,` `:` `;` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
@@ -2173,8 +2173,7 @@ the field,
 Past three such variants the message names three and counts the rest. The
 variants must also give the field one type, or the read is
 `field 'w' is Int in Shape.Rect and Float in Shape.Circle, so reading it off a Shape has no one type`,
-which is reported first when both hold. The accessor `.w` follows the same
-rule (§7 *Field Accessors*).
+which is reported first when both hold.
 
 #### Variants as Parameter Types
 
@@ -2334,8 +2333,7 @@ The named literal checks each element: `Pair("x", 1)` is
 `element 1 of Pair: expected Int, got String`, and `Pair(1)` is
 `Pair wraps (Int, String), got Int`. Patterns mirror construction (§10).
 A named tuple reads its items by ordinal name, as its tuple does:
-`Pair(1, "x").second` is `"x"`, and `Iter.map(pairs, .first)` reads each
-pair's first item.
+`Pair(1, "x").second` is `"x"`.
 
 A distinct type over a struct is taken apart with the struct's pattern under
 its own name, `Admin{name:, ..}`, and a spread update builds the distinct
@@ -2620,7 +2618,7 @@ literal pattern matches a narrowed value as it matches the base's, one
 value of it, so a `case` over a `Port` whose arms are literals needs a
 `_` or `Port(n)` arm. A read and a pattern take the value as its base's
 too. With `subtype Right Point` over a struct, `r.x` reads the
-field, `Iter.map(rights, .x)` reads it from each, `Point{x:, y:} = r` and
+field, `Point{x:, y:} = r` and
 `{x:, ..} = r` take the struct apart, and `{..r, x: 1}` is a `Point`, since
 nothing has checked the update against Right's rule. A subtype of an enum
 is matched by the enum's variants, a subtype of a tuple by a tuple
@@ -5322,7 +5320,7 @@ end
 ```
 
 The parameter list decides the routing, not how the argument is written. A
-lambda and a field accessor (`Iter.sort_by(users, .age)`) route on sight. A
+lambda routes on sight. A
 name routes when the last parameter takes a function and the slot it would
 otherwise fill does not, whether it is bare (`double`) or names a function
 through a type, an interface, a type parameter or a file
@@ -5529,54 +5527,6 @@ end
   `f: (Float) -> Shape = .Circle` is an error whose help names
   `Shape.Circle`.
 - An opaque type's constructor is private outside its file, as a value too.
-
-#### Field Accessors
-
-Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#field-accessors).
-
-`.name` is a function that reads field `name` from its argument. A chain
-`.address.city` reads one field after another, and an ordinal reads a
-tuple's item (`.first`, `.second.first`, §4 *Tuples*). A lowercase name
-after the dot is a field; a capitalized one is a `.Variant`.
-
-```nomi
-struct User
-    name: String
-    age:  Int
-end
-
-fn main()
-    users = [User{name: "Ada", age: 36}, User{name: "Alan", age: 41}]
-    users |> Iter.map(.name) |> Iter.to_list() |> dbg // ["Ada", "Alan"]
-    age: (User) -> Int = .age
-    Iter.map(users, age) |> Iter.to_list() |> dbg // [36, 41]
-end
-```
-
-An accessor stands only where a function type `(S) -> R` of one parameter is
-expected, and `S` must be known at its position: an annotation, a declared
-parameter type, or a generic parameter an earlier argument or the piped value
-has pinned. `S` must be a struct, an anonymous struct, an enum or a tuple.
-An enum's field is read as `s.w` reads it, so every variant must have it
-(§4 *Enums (Algebraic Data Types)*). The accessor is `(S) -> F`, `F` the
-last field's type, and `R` unifies with `F`. A generic struct is read at its instance, and a field holding a function is
-returned, not called. As an argument, an accessor routes like a trailing
-lambda.
-
-The errors, each at the accessor:
-
-- No function expected:
-  `` `.name` reads a field only where a function is expected; write `x.name` to read it from a value ``.
-  As a pipe stage:
-  `` `.name` is not a pipe stage; read the field from the value instead, as in `x.name` ``.
-- The parameter type is not known yet, as in `apply(.name, user)` where a
-  later argument would give it:
-  `` `.name` needs the record type it reads from; annotate the binding, e.g. `f: (User) -> String = .name` ``.
-- No such field: `struct 'User' has no field 'nmae'`, with the help
-  `did you mean 'name'?`. A field only some of an enum's variants have is
-  the error a field read gives.
-- Not a record:
-  `` `.name` reads a field of a struct, an enum, a record or a tuple, and Int is none of those ``.
 
 ### Returning
 
@@ -6480,9 +6430,6 @@ chains: `user.address.city`. A value of a subtype is read as its base's
 
 - A value of interface type or of type-parameter type has no fields (§14
   *Member access is fail-loud*).
-- Where a function is expected, `.name` with nothing before the dot is a
-  function that reads the field (`users |> Iter.map(.name)`, §7 *Field
-  Accessors*).
 - `.` also qualifies names (`users.new`, `Iter.map`). A qualifier is resolved
   at compile time; field access is an operation on a value.
 - There is no per-field visibility. A field is reachable wherever its struct
@@ -6621,7 +6568,7 @@ end
 - A bare lambda body ends at the next `|>` of the pipeline, so the stages after
   it stay in the pipeline. A body written below `then fn v ->` and closed by
   `end` keeps a pipe inside it, and so do parentheses: `|> then fn v -> (v |>
-  Iter.filter(.is_paid) |> Iter.count())`. A parameter of a bare `then` body
+  Iter.filter(fn order -> order.paid?) |> Iter.count())`. A parameter of a bare `then` body
   used in a later stage is an error that says where the body ended.
 - `try then` is a `then` stage whose result is tried: `text |> try then fn t
   -> parse(t, 16)` applies the function and propagates an `Err` or `None` in
@@ -10947,7 +10894,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
-3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (cast to an actor, sent as a call's `Reply`, emitted on a stream), alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A scope passed where an `Owner` is expected may be kept, and so may a function that captures the scope; a task started on either after the block has ended runs nothing (*`concurrent` and tasks* above).
+3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (cast to an actor, built into the message of an `Actor.call`, sent as a call's `Reply`, emitted on a stream, run as an agent's change by `Agent.cast`, `Agent.update` or `Agent.get_and_update`, or given as the first state of `Actor.new`, `Actor.build` or `Agent.new` unless the block's own scope is its owner), alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A scope passed where an `Owner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
 
 Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
@@ -10986,6 +10933,26 @@ end
 fn later(scope: Scope)
     t = Task.spawn(scope, fn -> fetch(1)) // error: never awaited or canceled
     _check = fn -> Task.outcome(t)        // a lambda that is never called
+end
+```
+
+Under rule 3, the first function below is an error and the second is not:
+
+```nomi
+fn starter() -> () -> Task<Int>
+    concurrent scope
+        fn -> Task.spawn(scope, fn -> fetch(1)) // error: this function captures `scope`, which cannot escape its enclosing concurrent block
+    end
+end
+
+fn total(ids: List<Int>) -> Int
+    concurrent scope
+        // used inside the block, a function that captures the scope is no escape
+        Iter.map(ids, fn id -> Task.spawn(scope, fn -> fetch(id)))
+        |> Iter.to_list()
+        |> Task.await_all()
+        |> Iter.sum()
+    end
 end
 ```
 

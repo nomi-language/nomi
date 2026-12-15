@@ -788,7 +788,10 @@ pub fn statement_name(link: Link) -> (String, List<String>)
 
         dropped =
             if Map.size(held.statements) >= statement_limit then
-                held.statements |> Map.values() |> Iter.map(.name) |> Iter.to_list()
+                held.statements
+                |> Map.values()
+                |> Iter.map(fn statement -> statement.name)
+                |> Iter.to_list()
             else
                 []
             end

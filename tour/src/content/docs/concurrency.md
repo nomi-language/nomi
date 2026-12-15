@@ -86,7 +86,7 @@ end
 <p class="tour-details-label">Fine print</p>
 
 - Every path to the end of the block or function that binds a handle must await or cancel it, or a function may return it to its caller; an await in one branch of an `if` only, or in a lambda that captures
-  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block is `Task<T> cannot escape its enclosing concurrent block`.
+  the handle, does not count. A handle left unsettled is `Task bound to 't' is never awaited or canceled`, and one that leaves its block is `Task<T> cannot escape its enclosing concurrent block`. A function that captures the scope or a handle cannot leave the block either.
 - For a task nobody awaits, use `Owner.spawn(scope, fn -> …)`. The block waits for it at its end; `Task.cancel` on its handle stops it sooner.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.

@@ -1357,7 +1357,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -3756,7 +3756,11 @@ end
 
 // The kind of newcomer that arrives on each tick of `wave`, or `None`.
 fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
+    [
+        ..Iter.map(1..=wave.length, fn age ->
+            Wave.arrival(wave, age) |> Option.map(fn enemy -> enemy.kind)
+        end)
+    ]
 end
 ```
 
@@ -5149,7 +5153,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -6982,7 +6986,11 @@ end
 
 // The kind of newcomer that arrives on each tick of `wave`, or `None`.
 fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
+    [
+        ..Iter.map(1..=wave.length, fn age ->
+            Wave.arrival(wave, age) |> Option.map(fn enemy -> enemy.kind)
+        end)
+    ]
 end
 
 test "an enemy arrives when the gap says so"
@@ -7137,7 +7145,7 @@ Then test the shuffle. Add these at the end of `shop.nomi`:
 // The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
 fn items_from(n: Int) -> List<Item>
     (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
+    [..Iter.map(shop.offers, fn offer -> offer.item)]
 end
 
 test "the shop offers three different items"
@@ -8502,7 +8510,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -9991,7 +9999,7 @@ end
 // The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
 fn items_from(n: Int) -> List<Item>
     (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
+    [..Iter.map(shop.offers, fn offer -> offer.item)]
 end
 
 test "the shop offers three different items"
@@ -10359,7 +10367,11 @@ end
 
 // The kind of newcomer that arrives on each tick of `wave`, or `None`.
 fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
+    [
+        ..Iter.map(1..=wave.length, fn age ->
+            Wave.arrival(wave, age) |> Option.map(fn enemy -> enemy.kind)
+        end)
+    ]
 end
 
 test "an enemy arrives when the gap says so"
@@ -11841,7 +11853,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -13330,7 +13342,7 @@ end
 // The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
 fn items_from(n: Int) -> List<Item>
     (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
+    [..Iter.map(shop.offers, fn offer -> offer.item)]
 end
 
 test "the shop offers three different items"
@@ -13698,7 +13710,11 @@ end
 
 // The kind of newcomer that arrives on each tick of `wave`, or `None`.
 fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
+    [
+        ..Iter.map(1..=wave.length, fn age ->
+            Wave.arrival(wave, age) |> Option.map(fn enemy -> enemy.kind)
+        end)
+    ]
 end
 
 test "an enemy arrives when the gap says so"
@@ -15115,7 +15131,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -16604,7 +16620,7 @@ end
 // The items of the shop after wave 1, drawn from `Seed.from_int(n)`.
 fn items_from(n: Int) -> List<Item>
     (shop, _) = Generator.step(Shop.open(1), Seed.from_int(n))
-    [..Iter.map(shop.offers, .item)]
+    [..Iter.map(shop.offers, fn offer -> offer.item)]
 end
 
 test "the shop offers three different items"
@@ -16972,7 +16988,11 @@ end
 
 // The kind of newcomer that arrives on each tick of `wave`, or `None`.
 fn kinds(wave: Wave) -> List<Option<Kind>>
-    [..Iter.map(1..=wave.length, fn age -> Wave.arrival(wave, age) |> Option.map(.kind))]
+    [
+        ..Iter.map(1..=wave.length, fn age ->
+            Wave.arrival(wave, age) |> Option.map(fn enemy -> enemy.kind)
+        end)
+    ]
 end
 
 test "an enemy arrives when the gap says so"

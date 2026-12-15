@@ -142,7 +142,7 @@ fn edge_names(words: List<String>) -> Result<List<String>, Error>
         |> Iter.with_index()
         |> Iter.partition(fn pair -> Int.remainder(pair.first, 2) == 0)
 
-    names = names |> Iter.map(.second) |> Iter.to_list()
+    names = names |> Iter.map(fn (_, name) -> name) |> Iter.to_list()
 
     valid = Iter.count(names) == Iter.count(links) + 1
         and Iter.all_match?(links, fn link -> link.second == "--")

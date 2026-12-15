@@ -239,9 +239,8 @@ Where it goes further than the bat syntax:
 - `///` and `//#` lines are documentation comments.
 - A typed literal's tag (`Date"..."`, ``Regex`...` ``) is scoped
   `entity.name.type.literal`.
-- `.name` and `.Variant` with no expression before the dot are the field
-  accessor and variant shorthand; after an expression, `.name` is a field and
-  `.name(` a qualified call.
+- `.Variant` with no expression before the dot is the variant shorthand;
+  after an expression, `.name` is a field and `.name(` a qualified call.
 - Types are `entity.name.type` rather than `storage.type`, which VS Code
   themes color as types rather than as keywords.
 - An escape the spec rejects (`"\q"`) is marked invalid.

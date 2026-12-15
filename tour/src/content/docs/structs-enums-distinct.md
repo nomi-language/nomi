@@ -230,55 +230,6 @@ obvious. When the values travel further, such as through a public function,
 give them names with a struct: a `User` with `name` and `score` fields says
 more than `(String, Int)`.
 
-## Field accessors
-
-```nomi-run
-struct User
-    name: String
-    age:  Int
-end
-
-fn main()
-    [User{name: "Alan", age: 41}, User{name: "Ada", age: 36}]
-    |> Iter.sort_by(.age)
-    |> Iter.map(.name)
-    |> Iter.to_list()
-    |> dbg
-end
-```
-<!-- expect
-dbg line 11:
-  [User{name: "Alan", age: 41}, User{name: "Ada", age: 36}]
-  |> Iter.sort_by(.age)
-  |> Iter.map(.name)
-  |> Iter.to_list()
-  = ["Ada", "Alan"]
--->
-
-`.name` is short for the lambda `fn user -> user.name`. You can use it wherever a
-function is expected and the argument's type is already known. In a pipe, the
-type comes from the collection before it.
-
-`.address.city` reads a field of a field. A tuple item works too:
-`Iter.map(pairs, .second)`. An accessor is only ever passed to a function. To read
-a field of a value you have, write `user.name`.
-
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- Chains mix fields and items: `.second.first` reads the first item of the
-  second.
-- The record type must be known where the accessor stands. Where only a
-  later argument would give it, annotate a binding:
-  `f: (User) -> String = .name`.
-- An accessor is not a pipe stage: `user |> .name` is an error. Write
-  `user.name`.
-- A field that holds a function is returned, not called.
-
-Spec: [Field Accessors](/spec/functions-and-closures/#field-accessors).
-
-</div>
-
 ## Distinct types
 
 ```nomi-run

@@ -88,7 +88,7 @@ pub struct Socket
     /// `Error.Other`.
     //! socket = must udp.bind("127.0.0.1:0")
     //! assert Socket.send_to(socket, String.to_bytes("hi"), Socket.local_address(socket)) == Ok(Unit)
-    //! assert Socket.receive(socket) |> Result.map(.first) == Ok(String.to_bytes("hi"))
+    //! assert Socket.receive(socket) |> Result.map(fn (data, _) -> data) == Ok(String.to_bytes("hi"))
     //!
     //! elsewhere = Socket.send_to(socket, String.to_bytes("hi"), Address.Unix{path: "/tmp/x.sock"})
     //! assert Result.err?(elsewhere)

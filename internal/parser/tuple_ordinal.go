@@ -40,15 +40,8 @@ func tupleIndexOrdinals(tok token.Token) (names []string, ok bool, past int) {
 	return names, true, 0
 }
 
-// isTupleIndexToken reports whether tok after a dot is a number written as
-// a tuple index, `.0` or `.1.0`.
-func isTupleIndexToken(tok token.Token) bool {
-	_, ok, _ := tupleIndexOrdinals(tok)
-	return ok
-}
-
-// tupleIndexError reports `t.0` (receiver is what precedes the dot, "t";
-// empty in an accessor) and returns the ordinal names to read in its place,
+// tupleIndexError reports `t.0` (receiver is what precedes the dot, "t")
+// and returns the ordinal names to read in its place,
 // so the parse goes on as if they were written. ok is false for an index
 // past the last ordinal, which has no name to go on with.
 func (p *Parser) tupleIndexError(receiver string, tok token.Token) (names []string, err error) {

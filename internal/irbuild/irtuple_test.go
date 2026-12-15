@@ -108,8 +108,8 @@ fn main()
   h = Holder{first: ("h", 4)}
   io.print(h.first.first)
     io.print(h.first.second)
-  [p] |> Iter.map(.second) |> Iter.to_list() |> io.inspect()
-  [h] |> Iter.map(.first.second) |> Iter.to_list() |> io.inspect()
+  [p] |> Iter.map(fn x -> x.second) |> Iter.to_list() |> io.inspect()
+  [h] |> Iter.map(fn x -> x.first.second) |> Iter.to_list() |> io.inspect()
   [(1, 2)] |> Iter.map(fn x -> x.first + x.second) |> Iter.to_list() |> io.inspect()
 end`, "3\nthree\nh\n4\n[\"three\"]\n[4]\n[3]\n"},
 	} {

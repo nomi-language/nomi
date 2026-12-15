@@ -516,12 +516,6 @@ type FileBodies struct {
 	// lists a name's occurrences skips them (StandInReference). Nil until
 	// the first record.
 	StandIns map[Pos]bool
-	// FieldAccessors maps a field accessor (`.name`, `.address.city`) the
-	// checker accepted to the type it reads from: the parameter type of the
-	// function type its position expected. The IR builder lowers the
-	// accessor as a one-parameter closure over that type. Nil until the
-	// first record.
-	FieldAccessors map[*ast.FieldAccessor]Type
 	// TupleItems maps each field access that reads a tuple's item by its
 	// ordinal name (`pair.first`, a named tuple's `p.second`) to the item's
 	// zero-based index. A struct field named `first` is not in it.

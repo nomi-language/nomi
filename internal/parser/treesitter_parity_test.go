@@ -300,7 +300,6 @@ var lineBreakInputs = []parityInput{
 	{"bracket after a type name", "fn main()\n    x = Foo\n    [1, 2]\nend\n"},
 	{"bracket after a variant", "fn main()\n    x = .None\n    [1]\nend\n"},
 	{"bracket after a name", "fn main()\n    x = xs\n    [1, 2]\nend\n"},
-	{"dot field", "fn main()\n    x = a\n    .b\nend\n"},
 	{"dot variant", "fn main()\n    x = a\n    .Some\nend\n"},
 	{"not", "fn main()\n    x = a\n    not c\nend\n"},
 	{"string after a type name", "fn main()\n    x = Foo\n    \"s\"\nend\n"},

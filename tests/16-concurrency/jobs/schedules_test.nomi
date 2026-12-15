@@ -39,7 +39,7 @@ fn stepped(schedule: Schedule, from: Instant, every: Duration, steps: Int) -> Li
             _ = jobs.enqueue_due(queue, schedule, from + every * i)
         end)
 
-        Inline.jobs(queue) |> Iter.map(.run_at) |> Iter.to_list()
+        Inline.jobs(queue) |> Iter.map(fn job -> job.run_at) |> Iter.to_list()
     end
 end
 
@@ -63,7 +63,7 @@ test "a scheduler down across several ticks enqueues one job, for the latest"
         assert jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(210)) is Ok(Some(_))
         assert jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(220)) == Ok(None)
 
-        assert Iter.map(Inline.jobs(queue), .run_at) |> Iter.to_list() == [
+        assert Iter.map(Inline.jobs(queue), fn job -> job.run_at) |> Iter.to_list() == [
             nine() + Duration.hours(3),
         ]
 
@@ -85,7 +85,7 @@ test "with missed: .Skip it enqueues nothing for missed ticks, then the next on 
             nine() + Duration.minutes(240),
         ) is Ok(Some(_))
 
-        assert Iter.map(Inline.jobs(queue), .run_at) |> Iter.to_list() == [
+        assert Iter.map(Inline.jobs(queue), fn job -> job.run_at) |> Iter.to_list() == [
             nine() + Duration.hours(4),
         ]
 
@@ -236,7 +236,13 @@ test "run_queued runs the highest priority first, then the oldest"
         _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 3, priority: Some(-1))
         _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 4, priority: Some(3))
         ran = testing.run_queued(queue, [tick_job])
-        assert Iter.map(ran, .args) |> Iter.to_list() == [.Int(2), .Int(4), .Int(1), .Int(3)]
+
+        assert Iter.map(ran, fn job -> job.args) |> Iter.to_list() == [
+            .Int(2),
+            .Int(4),
+            .Int(1),
+            .Int(3),
+        ]
 
         Ok(Unit)
     end
