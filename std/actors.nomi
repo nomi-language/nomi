@@ -93,11 +93,11 @@
 //#
 //# When the block's body finishes, the block lets the actor handle the
 //# messages already queued, then the actor ends. Read its final state with
-//# a call before the body finishes. A handler that traps on a cast ends
-//# it: a call still queued and a later cast or call answer `Err(Stopped)`,
-//# and the block fails when its body finishes. For an actor that lives as
-//# long as the program, pass a supervisor. For a total at the end, have
-//# each task return its part and add them up.
+//# a call before the body finishes, or in `stopped` as it ends. A handler
+//# that traps on a cast ends it: a call still queued and a later cast or
+//# call answer `Err(Stopped)`, and the block fails when its body finishes.
+//# For an actor that lives as long as the program, pass a supervisor. For
+//# a total at the end, have each task return its part and add them up.
 //#
 //# ## Agents
 //#
@@ -153,9 +153,9 @@ pub opaque struct Actor<M>
     /// program, or a `concurrent` block's scope, for one that lives until
     /// the block ends: when the block's body finishes, the block lets it
     /// handle the messages already queued, and then it ends. Read its final
-    /// state with a call before the body finishes. On an owner that has
-    /// ended the actor never starts, and every cast or call answers
-    /// `Err(Stopped)`.
+    /// state with a call before the body finishes, or in `stopped`. On an
+    /// owner that has ended the actor never starts, and every cast or call
+    /// answers `Err(Stopped)`.
     ///
     /// A handler that traps on a cast ends the task. A supervisor's restart
     /// rule decides whether it starts again. A block's actor has stopped for
@@ -164,10 +164,40 @@ pub opaque struct Actor<M>
     /// had awaited the actor's task. A handler that traps on a call answers
     /// that call `Err(Crashed(message))`, with the trap's text, and the
     /// actor goes on.
-    pub fn new<S>(owner: Owner, state: S, inbox: PositiveInt = 64, handle: (S, M) -> S) -> Actor<M>
+    ///
+    /// `stopped` runs once, in the actor's task, with the last state, after
+    /// the inbox has closed and every message queued is handled: when the
+    /// owner begins to end, or after `Actor.stop`. It is where an actor
+    /// releases what its state holds. It runs inside the owner's ending, so
+    /// a block waits for it and a supervisor's shutdown timeout bounds it. A
+    /// trap in it is a trap of the actor's task. When a cast's trap ends the
+    /// task, the state is gone and `stopped` does not run; a supervisor that
+    /// starts the actor again runs it at the end of the last start. An actor
+    /// on an owner that has ended never starts, and `stopped` never runs.
+    //! fn report(to: Sender<Int>, sum: Int) -> Unit
+    //!     _ = Sender.send(to, sum)
+    //! end
+    //!
+    //! closed = Channel.buffered<Int>(1)
+    //!
+    //! concurrent scope
+    //!     total = Actor.new(scope, 0, stopped: &report(closed.sender, &1), fn sum, n: Int -> sum + n)
+    //!     _ = Actor.cast(total, 5)
+    //!     _ = Actor.cast(total, 7)
+    //! end
+    //!
+    //! assert Receiver.receive(closed.receiver) == Some(12)
+    //
+    pub fn new<S>(
+        owner:   Owner,
+        state:   S,
+        inbox:   PositiveInt = 64,
+        stopped: (S) -> Unit = fn _ -> Unit,
+        handle:  (S, M) -> S,
+    ) -> Actor<M>
         inbox = Channel.buffered<Letter<M>>(inbox)
 
-        work = &serve(inbox.receiver, state, handle)
+        work = &serve(inbox.receiver, state, stopped, handle)
         // Once the task will not run again, nothing more will read its
         // inbox.
         ended = &shut(inbox)
@@ -421,7 +451,7 @@ pub opaque struct Agent<T>
     /// end
     /// ```
     pub fn new(owner: Owner, state: T, inbox: PositiveInt = 64) -> Agent<T>
-        Agent{actor: Actor.new(owner, state, inbox, apply)}
+        Agent{actor: Actor.new(owner, state, inbox, handle: apply)}
     end
 
     /// Asks for the agent's state and returns what `read` makes of it. The
@@ -491,8 +521,16 @@ fn answering<T, R>(reply: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
     end
 end
 
-fn serve<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> Unit
-    _final = hold(inbox, state, handle)
+// The actor's task: folds its messages, and hands the state it ended with
+// to `stopped`. A trap in a cast's handler leaves `hold` with no state, so
+// `stopped` does not run then.
+fn serve<S, M>(
+    inbox:   Receiver<Letter<M>>,
+    state:   S,
+    stopped: (S) -> Unit,
+    handle:  (S, M) -> S,
+) -> Unit
+    stopped(hold(inbox, state, handle))
 end
 
 // Folds each message on `inbox` into `state` until the inbox is closed and
