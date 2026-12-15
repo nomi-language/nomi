@@ -46,12 +46,13 @@ end
 }
 
 // A function the bound declares, named as a value on the type parameter
-// (`T.show`), reaches the impl at each instance as its call does: a
-// program's interface at Int and at a struct, under one bound and under
-// two, std's Display, and a key passed past `Iter.sort_by`'s defaulted
-// direction.
+// (`T.show`) or on its interface (`Show.show` at T), reaches the impl at
+// each instance as its call does, entered with the checker's types: a
+// program's interface at Int, at a struct and at a generic impl's
+// instance inside another's, under one bound and under two, std's
+// Display, and a key passed past `Iter.sort_by`'s defaulted direction.
 func TestBoundCallIface_AFunctionValueOfTheBound(t *testing.T) {
-	verifyLambdaProgram(t, `import std::io
+	verifyTypedInstances(t, `import std::io
 
 interface Show
     fn show(value: self) -> String
@@ -70,6 +71,12 @@ end
 impl Show for Pet
     fn show(p: Pet) -> String
         "pet ${p.name}"
+    end
+end
+
+impl Show for List<T> where T: Show
+    fn show(xs: List<T>) -> String
+        "[" + (Iter.map(xs, Show.show) |> String.join(" ")) + "]"
     end
 end
 
@@ -95,6 +102,7 @@ fn main()
     io.print(both([3], [Pet{name: "b"}]))
     io.print(texts([4, 5]))
     io.print(by_show([Pet{name: "d"}, Pet{name: "c"}]))
+    io.print(shows([[[1, 2]], [[3]]]))
 end
-`, "i1,i2\npet a\ni3;pet b\n4,5\npet c,pet d\n")
+`, "i1,i2\npet a\ni3;pet b\n4,5\npet c,pet d\n[[i1 i2]],[[i3]]\n")
 }
