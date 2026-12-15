@@ -183,6 +183,31 @@
 (field_access
   (identifier) @variable.other.member .)
 
+; `old` in the value of a field or key of an update is the value already
+; there (`visits: old + 1`, `street: rename(old)`); anywhere else it is a
+; name. A query cannot match at any depth, so this colors it as the value
+; itself, an operand of an operator, an argument of a call or an element of a
+; list there, and leaves it a variable deeper in the value.
+(map_construction
+  (map_update_spread)
+  (map_entry "=>" . [
+    (identifier) @keyword
+    (binary_expression (identifier) @keyword)
+    (pipe_expression (identifier) @keyword)
+    (call_expression function: (_) (identifier) @keyword)
+    (list (identifier) @keyword)
+  ])
+  (#eq? @keyword "old"))
+(struct_update_field
+  ":" . [
+    (identifier) @keyword
+    (binary_expression (identifier) @keyword)
+    (pipe_expression (identifier) @keyword)
+    (call_expression function: (_) (identifier) @keyword)
+    (list (identifier) @keyword)
+  ]
+  (#eq? @keyword "old"))
+
 ; Struct update fields. The value after the `:` restricts this to the labeled
 ; `{..base, x: 9}`, where `x` is a field name and nothing else. A punned
 ; `{..base, x:}` is deliberately left to the `(identifier) @variable` catch-all,

@@ -762,7 +762,9 @@
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
 // `Actor.cast`, `Reply.send`, `Emit.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
-// of it, task_lifetime.go), `Supervisor.new` (boot scope) and the std
+// of it alone or in a holder, a variant's payload among them by the
+// call's record, CalleeVariant, task_lifetime.go), `Supervisor.new` (boot
+// scope) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
 // `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
 // type (checkBlockScopeName), and discovery builds std/tasks for a file
