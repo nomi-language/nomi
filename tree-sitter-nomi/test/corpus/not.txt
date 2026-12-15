@@ -79,11 +79,11 @@ end
             function: (identifier)))))))
 
 ================================================================================
-A capture negates in parentheses
+A lambda's body negates
 ================================================================================
 
 fn f()
-  i = &(not keep(&1))
+  i = fn v -> not keep(v)
 end
 
 --------------------------------------------------------------------------------
@@ -95,9 +95,10 @@ end
     (body
       (binding
         (identifier)
-        (capture
-          body: (paren_expression
-            (unary_expression
-              (call_expression
-                function: (identifier)
-                (placeholder)))))))))
+        (lambda
+          (lambda_parameter
+            name: (identifier))
+          body: (unary_expression
+            (call_expression
+              function: (identifier)
+              (identifier))))))))

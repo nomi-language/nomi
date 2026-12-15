@@ -128,22 +128,24 @@ once c = Iter.filter(numbers, Int.even?) |> Iter.all(ready?)
         (identifier)))))
 
 ================================================================================
-A name that ends in ? in a capture
+A name that ends in ? in a lambda
 ================================================================================
 
-once d = &String.contains?(&1, "a")
+once d = fn s -> String.contains?(s, "a")
 
 --------------------------------------------------------------------------------
 
 (source_file
   (once_binding
     (identifier)
-    (capture
+    (lambda
+      (lambda_parameter
+        (identifier))
       (call_expression
         (field_access
           (type_identifier)
           (identifier))
-        (placeholder)
+        (identifier)
         (string
           (string_content))))))
 
