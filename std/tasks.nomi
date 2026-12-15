@@ -18,17 +18,16 @@
 
 import
     bool.Bool.{self, False, True}
-    channels.{Channel, Closer, Receiver, Sender}
+    channels.Closer
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
     lists.{List, NonEmptyList}
-    option.Option.{self, None, Some}
+    option.Option
     results.Result.{self, Err, Ok}
     timer
     unit.Unit
-    vectors.Vector
 end
 
 /// Why a task failed. A canceled task has not failed, so cancellation is
@@ -203,9 +202,13 @@ pub host type Task<T>
     //! assert all_ok == Ok([10, 30])
     //
     pub fn await_all_ok<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<List<U>, E>
-        case PositiveInt.option_from(List.length(tasks))
-            Some(size) -> await_each_ok(tasks, size)
-            None       -> Ok([])
+        case first_err(tasks)
+            Ok(_) ->
+                tasks |> Task.await_all() |> Result.collect()
+
+            Err(e) ->
+                stop_all(tasks)
+                Err(e)
         end
     end
 
@@ -229,26 +232,48 @@ pub host type Task<T>
     //! assert winner == "fast"
     //
     pub fn race<T>(bodies: NonEmptyList<() -> T>) -> T
-        settle_race(bodies, None)
+        size = NonEmptyList.length(bodies)
+
+        concurrent scope
+            runners = Task.spawn_all(scope, bodies, fn body -> body(), max_running: size)
+            first = Task.first_ended(runners)
+
+            runners
+            |> Iter.with_index()
+            |> Iter.reject(fn (index, _) -> index == first)
+            |> Iter.map(.second)
+            |> stop_all()
+
+            Task.await(must Iter.get(runners, first))
+        end
     end
 
     /// Runs `body` as a task and waits for it at most `wait`, on the clock
     /// in force. `Ok(value)` is the body's value, and `Err(TimedOut)` a wait
-    /// that ran out first, as `Receiver.receive_within` answers; the body is
-    /// then canceled, and `within` waits for it to stop. A body that returns
-    /// before its cancel stops it answers its value, even when the wait ran
-    /// out first. A body that traps before the wait runs out ends the call
-    /// with its fault.
-    ///
-    /// It is a `Task.race` of `body` and a timer that the body wins
-    /// whenever it returned.
+    /// that ran out first; the body is then canceled, and `within` waits for
+    /// it to stop. A body that returns before its cancel stops it answers
+    /// its value, even when the wait ran out first. A body that traps before
+    /// the wait runs out ends the call with its fault.
     //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
     //! late = Task.within(Duration.seconds(0), &timer.sleep(Duration.hours(1)))
     //! assert late == Err(TimedOut)
     //
     pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
-        settle_race([fn -> Ok(body()), fn -> time_out(wait)], Some(0))
+        concurrent scope
+            task = Task.spawn(scope, body)
+
+            if Task.ended_within?(task, wait) then
+                Ok(Task.await(task))
+            else
+                Task.cancel(task)
+
+                case Task.outcome(task)
+                    .Completed(value) -> Ok(value)
+                    _                 -> Err(TimedOut)
+                end
+            end
+        end
     end
 
     /// Lazy: yields `f(x)` for each element `x` of `source`, with each call
@@ -344,6 +369,17 @@ pub host type Task<T>
     ///
     /// Canceling a task twice, or one that has finished, does nothing.
     pub host fn cancel<T>(task: Task<T>) -> Unit
+
+    // Waits until one of `tasks` has ended, completed, failed or canceled,
+    // and answers the index of the first to end; a task that had ended
+    // before the call counts by when it ended. It reads no outcome, so a
+    // failure is still the caller's to observe. `tasks` is not empty.
+    host fn first_ended<T>(tasks: List<Task<T>>) -> NonNegativeInt
+
+    // Waits for `task` to end, at most `wait` on the clock in force, and
+    // answers whether it ended. A task that has ended answers True at once,
+    // whatever the wait. It reads no outcome.
+    host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
 end
 
 /// The value a `concurrent` block binds on its opening line: `concurrent
@@ -462,38 +498,23 @@ end
 
 impl Iter for Streamed<T, U>
     fn each_while?(stream: Streamed<T, U>, yield: (U) -> Bool) -> Bool
-        // With `ordered: False`, each task reports its number here as it
-        // ends. Only a task in the window has a report not yet read, so no
-        // report waits for room.
-        finished = Channel.buffered<NonNegativeInt>(stream.max_running)
-
         concurrent scope
-            start: (List<(Int, Task<U>)>, Bool) = ([], True)
-            numbered = Iter.with_index(stream.source)
+            start: (List<Task<U>>, Bool) = ([], True)
 
             // Before a new element's task starts, a full window yields its
             // next result; the consumer refusing it stops the source.
-            (window, reading) = Iter.reduce(numbered, start, fn state, (number, item) ->
+            (window, reading) = Iter.reduce(stream.source, start, fn state, item ->
                 (window, _) = state
 
                 (window, reading) =
                     if List.length(window) >= stream.max_running then
-                        read_next(window, stream.ordered, finished.receiver, yield)
+                        read_next(window, stream.ordered, yield)
                     else
                         (window, True)
                     end
 
                 if reading then
-                    run =
-                        fn ->
-                            if stream.ordered then
-                                stream.f(item)
-                            else
-                                report(finished.sender, number, &stream.f(item))
-                            end
-                        end
-
-                    (List.concat(window, [(number, Task.spawn(scope, run))]), reading)
+                    (List.concat(window, [Task.spawn(scope, &stream.f(item))]), reading)
                 else
                     break (window, reading)
                 end
@@ -502,14 +523,13 @@ impl Iter for Streamed<T, U>
             // The source has ended, or the consumer stopped reading. The
             // window's results are read until the consumer stops, and the
             // tasks it did not read are stopped.
-            read_all =
-                if reading then
-                    read_rest?(window, stream.ordered, finished.receiver, yield)
-                else
-                    False
-                end
+            read_all = if reading then read_rest?(window, stream.ordered, yield) else False
+            Iter.each(window, Task.cancel)
 
-            window |> Iter.map(.second) |> stop_all()
+            Iter.each(window, fn task ->
+                _ = Task.outcome(task)
+            end)
+
             read_all
         end
     end
@@ -524,139 +544,37 @@ impl Iter for Streamed<T, U>
 end
 
 // Hands the window's next result to `yield`: the oldest task's, or when
-// not `ordered` the first to finish, whose number `finished` reports.
-// Answers the window without that task, and whether the consumer reads on.
-// The window is not empty.
-fn read_next<U>(
-    window:   List<(Int, Task<U>)>,
-    ordered:  Bool,
-    finished: Receiver<NonNegativeInt>,
-    yield:    (U) -> Bool,
-) -> (List<(Int, Task<U>)>, Bool)
-    number =
-        if ordered then
-            (oldest, _) = must List.first(window)
-            oldest
-        else
-            must Receiver.receive(finished)
-        end
-
-    (_, task) = must Iter.find(window, fn (n, _) -> n == number)
-    rest = window |> Iter.reject(fn (n, _) -> n == number) |> Iter.to_list()
-    (rest, yield(Task.await(task)))
+// not `ordered` the first to end. Answers the window without that task,
+// and whether the consumer reads on. The window is not empty.
+fn read_next<U>(window: List<Task<U>>, ordered: Bool, yield: (U) -> Bool) -> (List<Task<U>>, Bool)
+    index = if ordered then 0 else Task.first_ended(window)
+    task = must Iter.get(window, index)
+    (must List.remove_at(window, index), yield(Task.await(task)))
 end
 
 // Hands each of the window's results to `yield` in read_next's order until
 // the consumer stops, and answers whether it read them all.
-fn read_rest?<U>(
-    window:   List<(Int, Task<U>)>,
-    ordered:  Bool,
-    finished: Receiver<NonNegativeInt>,
-    yield:    (U) -> Bool,
-) -> Bool
+fn read_rest?<U>(window: List<Task<U>>, ordered: Bool, yield: (U) -> Bool) -> Bool
     if Iter.empty?(window) then
         True
     else
-        (rest, reading) = read_next(window, ordered, finished, yield)
-        reading and read_rest?(rest, ordered, finished, yield)
-    end
-end
-
-// `await_all_ok` over tasks that are there. A watcher per task awaits it
-// and reports its index from a `defer`, so a task that traps reports too,
-// and the reports arrive in the order the tasks finish. Awaiting a
-// watcher then returns its task's `Result`, or traps with its fault.
-fn await_each_ok<U, E>(tasks: List<Task<Result<U, E>>>, size: PositiveInt) -> Result<List<U>, E>
-    finished = Channel.buffered<NonNegativeInt>(size)
-
-    concurrent scope
-        watchers = Task.spawn_all(
-            scope,
-            Iter.with_index(tasks),
-            fn (index, task) -> report(finished.sender, index, &Task.await(task)),
-            max_running: size,
-        )
-
-        case read_reports(finished.receiver, Iter.to_vector(watchers), size)
-            Ok(_) ->
-                watchers |> Task.await_all() |> Result.collect()
-
-            Err(e) ->
-                stop_all(tasks)
-                Iter.each(watchers, Task.cancel)
-                Err(e)
+        case read_next(window, ordered, yield)
+            (rest, True) -> read_rest?(rest, ordered, yield)
+            (_, False)   -> False
         end
     end
 end
 
-// Reads `left` more reports, awaiting each reported watcher as it arrives,
-// and stops at the first `Err`.
-fn read_reports<U, E>(
-    finished: Receiver<NonNegativeInt>,
-    watchers: Vector<Task<Result<U, E>>>,
-    left:     Int,
-) -> Result<Unit, E>
-    if left == 0 then
+// Awaits `tasks` in the order they end and stops at the first `Err`. A task
+// that trapped ends the wait with its fault, as `Task.await` does.
+fn first_err<U, E>(tasks: List<Task<Result<U, E>>>) -> Result<Unit, E>
+    if Iter.empty?(tasks) then
         Ok(Unit)
     else
-        index = must Receiver.receive(finished)
-        _ = try Task.await(must Vector.get(watchers, index))
-        read_reports(finished, watchers, left - 1)
+        index = Task.first_ended(tasks)
+        _ = try Task.await(must Iter.get(tasks, index))
+        first_err(must List.remove_at(tasks, index))
     end
-end
-
-// `race`'s and `within`'s one path: runs each of `bodies` as a task, waits
-// for the first to end, cancels the others and waits for them to stop, and
-// answers the first one's value, or `returned`'s when that body returned.
-// A task whose body returned has completed, whenever its cancel came
-// (`report`), so its outcome says whether it returned.
-fn settle_race<T>(bodies: NonEmptyList<() -> T>, returned: Option<NonNegativeInt>) -> T
-    size = NonEmptyList.length(bodies)
-    finished = Channel.buffered<NonNegativeInt>(size)
-
-    concurrent scope
-        runners = Task.spawn_all(
-            scope,
-            Iter.with_index(bodies),
-            fn (index, body) -> report(finished.sender, index, body),
-            max_running: size,
-        )
-
-        first = must Receiver.receive(finished.receiver)
-
-        runners
-        |> Iter.with_index()
-        |> Iter.reject(fn (index, _) -> index == first)
-        |> Iter.map(.second)
-        |> stop_all()
-
-        winner =
-            case returned
-                Some(index) when Task.outcome(must Iter.get(runners, index)) is .Completed(_) ->
-                    index
-
-                _ ->
-                    first
-            end
-
-        Task.await(must Iter.get(runners, winner))
-    end
-end
-
-// Runs `body` and then, from a `defer`, puts `index` on `finished`, so
-// the report goes out whether `body` returns, traps or is canceled. The
-// report is a `hand_back`, which never waits and has no point a cancel
-// stops it at, so a task whose body returned completes with its value even
-// when its cancel comes as the report goes out.
-fn report<T>(finished: Sender<NonNegativeInt>, index: NonNegativeInt, body: () -> T) -> T
-    defer Sender.hand_back(finished, index)
-    body()
-end
-
-// `within`'s timer: `Err(TimedOut)` once `wait` has passed.
-fn time_out<T>(wait: Duration) -> Result<T, TimedOut>
-    timer.sleep(wait)
-    Err(TimedOut)
 end
 
 // Cancels each of `tasks` and waits for each to stop. A task that has

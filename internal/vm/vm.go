@@ -485,6 +485,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Task.outcome":              {fn: taskHost("Task.outcome"), world: inside, held: true},
 		"Task.spawn_all":            {fn: taskSpawnAllHost, world: outside, std: "tasks"},
 		"Task.await_all":            {fn: taskAwaitAllHost, world: inside, held: true},
+		"Task.first_ended":          {fn: taskFirstEndedHost, world: inside, held: true},
+		"Task.ended_within?":        {fn: taskEndedWithinHost, world: outside, std: "tasks"},
 		"Slot.run":                  {fn: slotRunHost, world: inside, held: true},
 		"Scope.start":               {fn: taskSpawnHost("Scope.start", true), world: outside, std: "tasks"},
 		"Scope.start_serving?":      {fn: scopeStartServingHost, world: outside, std: "tasks"},

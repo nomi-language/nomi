@@ -177,7 +177,10 @@
 // Every wait that can block a task forever is a wait object with its own
 // waiter list (wait.go): a channel's receivers and senders (channel.go), a
 // select over several channels (channelselect.go), a task's end (latch),
-// which `Task.await`, `Task.outcome` and `Task.await_all` wait for, a
+// which `Task.await`, `Task.outcome` and `Task.await_all` wait for, and
+// std/tasks' internal `first_ended` and `ended_within?` (TasksFirstEnded,
+// TaskEndedWithin, which tell the order tasks ended in by a count each end
+// takes), a
 // block's first failure, which `await_all` also waits for, a block's
 // running tasks, which its end waits for, a `max_running` slot (semaphore)
 // of a `spawn_all` batch or a supervisor, a `once` another task forces
@@ -203,7 +206,8 @@
 //
 // A wait could end from outside the tasks, and nothing is reported while
 // one exists, when it has a timer of its own (`Arm.after`,
-// `Receiver.receive_within`, a flush's bound, std/timer's `slept?`); when its context has a
+// `Receiver.receive_within`, std/tasks' `ended_within?`, a flush's bound,
+// std/timer's `slept?`); when its context has a
 // deadline or has ended already (a `with` deadline, an embedder's deadline,
 // a task whose cancel will wake it, a cleanup's final stop; a cleanup's
 // wait does not answer its task's cancel); when it is on a channel something

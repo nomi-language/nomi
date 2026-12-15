@@ -14,10 +14,11 @@ package irbuild
 // `Task.spawn(scope, body)` takes the block's Scope and a zero-parameter
 // function value, and `Task.spawn_all` the Scope, a sequence, a
 // one-parameter function and its bound; both lower as a supervisor's spawns
-// do (ownerSpawn, ownerSpawnAll). `Task.await`, `Task.outcome` and
-// `Task.cancel` take one task handle and `Task.await_all` a list of them.
-// Each is a host crossing named `Task.<method>`, and the VM calls the `rt`
-// task runtime.
+// do (ownerSpawn, ownerSpawnAll). `Task.await`, `Task.outcome`,
+// `Task.cancel` and std's own `Task.ended_within?` take one task handle, and
+// `Task.await_all` and std's own `Task.first_ended` a list of them. Each is
+// a host crossing named `Task.<method>`, and the VM calls the `rt` task
+// runtime.
 
 import (
 	"github.com/nomi-language/nomi/internal/analysis"
@@ -134,23 +135,22 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, 
 		return bl.slotRun(t)
 	}
 	method := id.Name
-	if namedArgNode(t.Args) != nil || len(t.Args) != 1 {
-		// call sends a call with a named argument to namedIntrinsicCall,
-		// which comes back with the positional form, and every std/tasks
-		// function this arm lowers takes one parameter, which the checker
-		// holds a call to.
-		panic("irbuild: taskCall reached with a named argument or another arity: Task." + method)
-	}
 	fn, known := taskFuncs[method]
 	if !known || fn.callback {
 		panic("irbuild: taskCall: taskFuncs lists every std/tasks function, and the spawns take the owner arm (ownerSpawn)")
+	}
+	if namedArgNode(t.Args) != nil || len(t.Args) != fn.args {
+		// call sends a call with a named argument to namedIntrinsicCall,
+		// which comes back with the positional form, and the checker holds
+		// a call to its function's arity.
+		panic("irbuild: taskCall reached with a named argument or another arity: Task." + method)
 	}
 	args := bl.irQualLowerArgs(t)
 	if !args.ok {
 		return no()
 	}
 	handle := args.kinds[0]
-	if method == "await_all" {
+	if method == "await_all" || method == "first_ended" {
 		if handle.tag != tagList || handle.comp == nil {
 			return no()
 		}
@@ -179,8 +179,15 @@ func (bl *irScalarBuilder) taskCall(t *ast.Call, id analysis.StdFunc) (ir.Temp, 
 			// Outcome's payloads take every such value (irRetainedPreludePayload).
 			panic("taskCall: Task.outcome over " + payload.nomi() + " answers " + result.nomi() + ", outside the retained domain")
 		}
+	case "first_ended", "ended_within?":
+		// An index and a Bool, which name no task's payload: the type the
+		// checker recorded for the call.
+		var recorded bool
+		if result, recorded = bl.valueKind("Task."+method, t); !recorded {
+			return no()
+		}
 	}
-	return bl.concHostEmit(t, "Task."+method, result, args.temps[0])
+	return bl.concHostEmit(t, "Task."+method, result, args.temps...)
 }
 
 // slotRun lowers std/actors/host's `Slot.run(slot, body)`: a slot and a

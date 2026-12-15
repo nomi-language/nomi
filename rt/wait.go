@@ -1,9 +1,11 @@
 package rt
 
 import (
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unsafe"
 )
 
 // Wait objects: what a task blocks on. Package doc, "Deadlock", says why
@@ -246,39 +248,70 @@ func (l *latch) add(n int) {
 }
 
 // waitLatches waits on fr, as w says, until one of ls is open, and answers
-// its index, or what else ended the wait. Two latches are locked in the
-// order given, and the one caller that passes two (TaskAwaitAll) is the
-// only code that holds two at once.
+// the index of the first open one in the order given, or what else ended
+// the wait. Every latch is locked while the wait is set up, in the order of
+// their addresses, so two waits over latches they share never each hold one
+// the other needs. A latch given twice is locked once, and its first entry
+// is the one an opening claims.
 func waitLatches(fr *Frame, w wait, ls ...*latch) int {
-	for _, l := range ls {
-		l.mu.Lock()
+	locks := lockOrder(ls)
+	lock := func() {
+		for _, l := range locks {
+			l.mu.Lock()
+		}
 	}
+	unlock := func() {
+		for _, l := range locks {
+			l.mu.Unlock()
+		}
+	}
+	lock()
 	for i, l := range ls {
 		if l.count == 0 {
-			for _, l := range ls {
-				l.mu.Unlock()
-			}
+			unlock()
 			return i
 		}
 	}
 	p := parkerOf(fr)
 	defer p.close()
+	ents := p.ents[:]
+	if len(ls) > len(ents) {
+		ents = make([]waitEntry, len(ls))
+	}
 	for i, l := range ls {
-		e := &p.ents[i]
+		e := &ents[i]
 		e.reset(p, i)
 		l.q.push(e)
 	}
 	p.block(w)
-	for _, l := range ls {
-		l.mu.Unlock()
-	}
+	unlock()
 	won := p.sleep(w)
+	lock()
 	for i, l := range ls {
-		l.mu.Lock()
-		l.q.remove(&p.ents[i])
-		l.mu.Unlock()
+		l.q.remove(&ents[i])
 	}
+	unlock()
 	return won
+}
+
+// lockOrder is ls without repeats, in the order of their addresses: the
+// order every wait on several latches locks them in.
+func lockOrder(ls []*latch) []*latch {
+	if len(ls) == 1 {
+		return ls
+	}
+	order := slices.Clone(ls)
+	slices.SortFunc(order, func(a, b *latch) int {
+		x, y := uintptr(unsafe.Pointer(a)), uintptr(unsafe.Pointer(b))
+		switch {
+		case x < y:
+			return -1
+		case x > y:
+			return 1
+		}
+		return 0
+	})
+	return slices.Compact(order)
 }
 
 // semaphore is a wait object of n slots: `max_running`, for a block's

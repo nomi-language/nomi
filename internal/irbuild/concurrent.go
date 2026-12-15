@@ -43,6 +43,10 @@ var taskFuncs = map[string]taskFn{
 	"outcome":   {args: 1},
 	"cancel":    {args: 1},
 	"await_all": {args: 1},
+	// std's own waits on how tasks ended, under Task.race, Task.within,
+	// Task.await_all_ok and Task.stream.
+	"first_ended":   {args: 1},
+	"ended_within?": {args: 2},
 }
 
 // taskSpec is the `Task` row of the generic-std-host table, resolved by
