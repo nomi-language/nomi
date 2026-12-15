@@ -326,7 +326,13 @@ func (q *queue) enqueueAfter(wait Duration, v any, run *server) {
 // call's handler (ReplySlotRun) runs on the task's frames too.
 func (q *queue) runOf(fr *Frame) *server {
 	e := q.served.Load()
-	if e == nil || e.task == nil || fr == nil || fr.task == nil || e.task.rec != fr.task {
+	if e == nil || fr == nil || fr.task == nil {
+		return nil
+	}
+	// The lock waits out a start that has not filled e yet (servers.start).
+	e.in.mu.Lock()
+	defer e.in.mu.Unlock()
+	if e.task == nil || e.task.rec != fr.task {
 		return nil
 	}
 	return e

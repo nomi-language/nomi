@@ -297,6 +297,34 @@ func TestActorInbox_ATimerFiringAsItsRunEndsIsLetGoOnce(t *testing.T) {
 	t.Fatal("the timer never began to fire before the run ended")
 }
 
+// TestActorInbox_WhatTheBodySendsAsItStartsIsItsRuns: an actor's first
+// state arms its timer while the start that runs it has not returned, and
+// the message still belongs to the run.
+func TestActorInbox_WhatTheBodySendsAsItStartsIsItsRuns(t *testing.T) {
+	own := NewFrame(context.Background())
+	own.task = &taskRec{name: "the actor"}
+	in := newInbox(1)
+	s := &servers{}
+	var e *server
+	sent := make(chan struct{})
+	s.start(in.c, true, nil, func(started *server) bool {
+		e = started
+		go func() {
+			ActorInboxPutAfter(own, in, 0, int64(1))
+			close(sent)
+		}()
+		// The body runs on while the start is still under way.
+		time.Sleep(20 * time.Millisecond)
+		e.task = &taskEnd{rec: own.task}
+		return true
+	})
+	<-sent
+	s.endRun(e)
+	if got, _ := takeAll(t, in); len(got) != 0 {
+		t.Errorf("took %v once the run ended, want nothing", got)
+	}
+}
+
 // TestActorInbox_TheCloserClosesTheInbox: the Closer `Owner.serve` takes
 // closes this inbox, and so does a drain it was hooked to.
 func TestActorInbox_TheCloserClosesTheInbox(t *testing.T) {

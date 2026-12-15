@@ -180,11 +180,15 @@ func (s *servers) start(q *queue, actor bool, parent *server, spawn func(e *serv
 	if parent != nil {
 		e.parentRun = parent.run
 	}
+	// Stored before the task starts: its body may ask at once which task
+	// serves q (queue.runOf, ActorOwnerOf), and then waits for s.mu, so it
+	// reads e as spawn left it.
+	q.served.Store(e)
 	if !spawn(e) {
+		q.served.Store(nil)
 		return false
 	}
 	s.list = append(s.list, e)
-	q.served.Store(e)
 	if s.fed {
 		q.feedUntilClosed()
 	}
