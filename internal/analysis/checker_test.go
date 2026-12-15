@@ -2964,10 +2964,14 @@ end`
 // value.
 func TestCheckEnumQualifiedDisambiguatesSharedVariantName(t *testing.T) {
 	src := `enum Status
-  Open; Closed; Done
+  Open
+  Closed
+  Done
 end
 enum Command
-  Help | Done {id: Int} | Quit
+  Help
+  Done {id: Int}
+  Quit
 end
 fn take_status(s: Status) -> Status
   s
