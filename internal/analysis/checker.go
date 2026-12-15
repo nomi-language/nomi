@@ -4909,11 +4909,6 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 		c.expectedEnum = prevEnum
 	}()
 
-	// A field accessor `.name` is typed from the expected function type's
-	// parameter (field_accessor.go).
-	if acc, ok := node.(*ast.FieldAccessor); ok {
-		return c.checkFieldAccessor(acc, expected)
-	}
 	// A string literal where a type with a CheckedLiteral impl is expected
 	// is that type's literal (target_literal.go).
 	if ty, ok := c.checkTargetTypedLiteral(node, expected); ok {
@@ -5716,11 +5711,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 		// diagnostic when there's no staged enum to resolve against.
 		ty := c.checkDotVariant(n)
 		return c.rejectVariantValue(n, ty)
-
-	case *ast.FieldAccessor:
-		// Reached where no expected type was pushed: the no-function
-		// diagnostic.
-		return c.checkFieldAccessor(n, nil)
 
 	case *ast.SelfExpr:
 		return c.checkSelfValue(n)
@@ -7762,9 +7752,6 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 		} else if pipeTap != nil {
 			// Already handled: a `tap` stage runs its lambda and passes
 			// the piped value on.
-		} else if acc, ok := ungroupExpr(rhs).(*ast.FieldAccessor); ok {
-			// `user |> .name`: the read is `user.name`.
-			c.addError(acc.Line, acc.Col, fieldAccessorPipeStageMessage(acc))
 		} else if call, ok := rhs.(*ast.Call); ok {
 			pipeCall = call
 			c.noteIterCallbacks(call, n.Left)
@@ -10416,16 +10403,12 @@ func ungroupedArg(n ast.Node) ast.Node {
 	}
 }
 
-// isLambdaArg reports whether a call-site arg is a lambda. A field accessor
-// `.name` is a function written in place, and routes as a lambda does (`Iter.sort_by(users,
-// .name)`). A block is no function: it is a value like any expression, so
-// `f({ x })` fills the slot it is written in.
+// isLambdaArg reports whether a call-site arg is a lambda. A block is no
+// function: it is a value like any expression, so `f({ x })` fills the
+// slot it is written in.
 func isLambdaArg(n ast.Node) bool {
-	switch ungroupedArg(n).(type) {
-	case *ast.Lambda, *ast.FieldAccessor:
-		return true
-	}
-	return false
+	_, ok := ungroupedArg(n).(*ast.Lambda)
+	return ok
 }
 
 // callDefParams returns the param-name list of the function being called via

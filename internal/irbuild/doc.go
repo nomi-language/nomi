@@ -60,8 +60,7 @@
 // so the checker records each access it typed as a tuple's or named tuple's
 // item in [analysis.FileAnalysis].TupleItems with the index, and the builder
 // reads that slot, unwrapping a named tuple's distinct first (`tupleItem`,
-// irtuple.go). An accessor (`.second`) has no record and decides by the kind
-// it reads from. The parser reports `t.0` as an error suggesting `t.first`
+// irtuple.go). The parser reports `t.0` as an error suggesting `t.first`
 // and continues with the ordinal, so no later layer sees a numeric field.
 //
 // # The stdlib
@@ -300,8 +299,8 @@
 // A function value the program writes also keeps the app fields in force
 // where it is made (spec §15 *Closures and tasks*), and its `ir.FuncValue`
 // or `ir.RefFunc` says so (`KeepFields`): a lambda or a nested fn
-// (lambdaFunction), and a named function, an owner's function,
-// a std function or a field accessor read as a value. A function value the
+// (lambdaFunction), and a named function, an owner's function or a std
+// function read as a value. A function value the
 // builder makes to call the program's impl functions on a caller's behalf
 // (an Iter view's `each_while?` and `known_count`, a comparator, a Range's
 // `compare` and `next`, a source view, an adapter) keeps none, since those
@@ -1279,7 +1278,7 @@
 // name a pattern binds from a held value; a held
 // signature's parameters and result (a sibling's, a std body's, a callee's
 // defaulted parameter); and the checker's type of a value the program
-// holds, projected (project, typeOf): a function reference's parameters, a field accessor's subject, a `once`, a setup's
+// holds, projected (project, typeOf): a function reference's parameters, a `once`, a setup's
 // value, the error type a failure renders, a recursive nested fn's
 // signature, a typed position's target, a variant literal's enum. Every
 // type a checked program declares projects into the domain;

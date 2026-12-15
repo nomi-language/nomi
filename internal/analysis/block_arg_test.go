@@ -5,8 +5,8 @@ import "testing"
 // TestCall_ABlockArgumentFillsItsOwnSlot: a block is a value like any
 // expression, so as the last positional argument it fills the slot it is
 // written in, as `Response.json({ article })` fills `value` and leaves
-// `status` to its default. Only a lambda, a field accessor, a capture or a
-// bare function name moves to a trailing callback parameter
+// `status` to its default. Only a lambda or a bare function name moves to
+// a trailing callback parameter
 // (spec §7 *Lambdas at Call Sites*).
 func TestCall_ABlockArgumentFillsItsOwnSlot(t *testing.T) {
 	for name, src := range map[string]string{

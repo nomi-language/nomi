@@ -84,8 +84,7 @@ func (bl *irScalarBuilder) fieldRead(t *ast.FieldAccess) (ir.Temp, kind, bool, b
 }
 
 // fieldProject reads field name off subj, a value of kind k, positioned at
-// at. It is fieldRead past the object's lowering, shared with the field
-// accessor `.name` (irfieldaccessor.go), whose object is its parameter.
+// at. It is fieldRead past the object's lowering.
 func (bl *irScalarBuilder) fieldProject(at ast.Node, name string, subj ir.Temp, k kind, mobile bool) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	if index, ordinal := ast.TupleOrdinalIndex(name); ordinal && irTupleOrNamedTuple(k) {

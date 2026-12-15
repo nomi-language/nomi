@@ -444,8 +444,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 
 	case *ast.Lambda:
 		return bl.lambda(t)
-	case *ast.FieldAccessor:
-		return bl.fieldAccessor(t)
 	case *ast.ConcurrentBlock:
 		return bl.concurrent(t)
 

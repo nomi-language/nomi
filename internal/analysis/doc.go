@@ -88,8 +88,8 @@
 // or a type expression names it, and the type records that file and
 // position ([FieldDef] File, Line and Col; [ResolveTypeExpr] takes the
 // FileAnalysis it is written in and records the field's symbol in its
-// References, typeFieldFile). Accesses, accessors, destructuring patterns
-// and struct-update labels refer there. From another file the reference is
+// References, typeFieldFile). Accesses, destructuring patterns and
+// struct-update labels refer there. From another file the reference is
 // a symbol naming that file (anonFieldRef), read as an imported
 // declaration's. A value whose type a signature or annotation declares has
 // that type, not its body literal's, so `routes.make(1).label` reaches
@@ -1711,8 +1711,8 @@
 // takes a value of a subtype apart as its base's: checkPattern checks it
 // against the base (SubtypeBase), the coverage matrix splits a column of
 // a subtype into its base's constructors (uncoveredValue), and a field
-// read, a field accessor and a struct update read the base the same way
-// (fieldTypeFromObject, accessorReadable, checkStructUpdateLit). A head
+// read and a struct update read the base the same way
+// (fieldTypeFromObject, checkStructUpdateLit). A head
 // that names a variant (`Some`, `Shape.Circle`,
 // `.Rect`, an aliased `I[x, ..]`) records the variant's declared name in
 // FileAnalysis.PatternVariants, keyed by the head, the type expression

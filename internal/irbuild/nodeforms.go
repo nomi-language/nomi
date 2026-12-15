@@ -68,7 +68,6 @@ var nodeForms = map[string]nodeForm{
 	"DotVariant":         formValue,
 	"EmbeddedFiles":      formValue,
 	"FieldAccess":        formValue,
-	"FieldAccessor":      formValue,
 	"FloatLit":           formValue,
 	"GroupedExpr":        formValue,
 	"Ident":              formValue,

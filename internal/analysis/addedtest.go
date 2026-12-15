@@ -111,7 +111,6 @@ func (fb FileBodies) clone() FileBodies {
 	out.Conversions = maps.Clone(fb.Conversions)
 	out.DefaultedRefs = maps.Clone(fb.DefaultedRefs)
 	out.StandIns = maps.Clone(fb.StandIns)
-	out.FieldAccessors = maps.Clone(fb.FieldAccessors)
 	out.TupleItems = maps.Clone(fb.TupleItems)
 	out.ImplManifest = cloneManifest(fb.ImplManifest)
 	out.InferredTypeParamBounds = maps.Clone(fb.InferredTypeParamBounds)

@@ -157,9 +157,7 @@ func (bl *irScalarBuilder) iterLoop(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	if !isLambda {
 		// `Iter.loop(0, step)`: the loop calls step with its state each
 		// round, as a lambda `fn state -> step(state)` would be inlined; an
-		// iter-sensitive step's signals are the loop's (signalingCall). A
-		// callback written in place (a field accessor) is made
-		// once, before the loop, and called through its value.
+		// iter-sensitive step's signals are the loop's (signalingCall).
 		if from == nil {
 			return no("an Iter.loop callback that is not a lambda literal, without a starting state")
 		}

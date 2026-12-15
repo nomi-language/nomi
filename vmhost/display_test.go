@@ -572,7 +572,7 @@ func TestCheckRun_AProgramThatDrawsRunsInABrowser(t *testing.T) {
 
 // A program reads its input when a file of its own reads a field of the
 // Input its screen gives it, in a helper file as in main, in an access, a
-// field accessor or a pattern, or calls canvas.next_input. A program that
+// lambda or a pattern, or calls canvas.next_input. A program that
 // animates, or runs a step that ignores its input, does not.
 func TestDisplay_ReadsInput(t *testing.T) {
 	const imports = "import\n    std::canvas.{self, Input}\n    std::picture\nend\n\n"
@@ -589,7 +589,7 @@ func TestDisplay_ReadsInput(t *testing.T) {
 		{"it plays a sound", "import\n    std::sound\nend\n\nfn main()\n    sound.play(sound.empty)\nend\n", "", false},
 		{"its step ignores its input", imports + "fn grow(radius: Float, _: Input) -> Float\n    radius + 1\nend\n\n" + runs, "", false},
 		{"it destructures its input", imports + "fn grow(radius: Float, input: Input) -> Float\n    Input{keys:, ..} = input\n    if Set.contains?(keys, .Space) then radius + 1 else radius\nend\n\n" + runs, "", true},
-		{"it maps a field accessor over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(.pointer_x))\nend\n\n" + runs, "", true},
+		{"it maps a lambda over inputs", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + ([input] |> Iter.sum_by(fn i -> i.pointer_x))\nend\n\n" + runs, "", true},
 		{"it reads input.controllers", imports + "fn grow(radius: Float, input: Input) -> Float\n    radius + Int.to_float(List.length(input.controllers))\nend\n\n" + runs, "", true},
 		{"it calls canvas.next_input", plain + "fn main()\n    picture.circle(30) |> canvas.show()\n    _ = canvas.next_input()\nend\n", "", true},
 	} {

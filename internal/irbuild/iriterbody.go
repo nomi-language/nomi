@@ -499,8 +499,7 @@ func irSeededArgs(t *ast.Call, withSource bool) (src, cb, from ast.Node, ok bool
 // The operands are lowered in Nomi's order: the source, the starting value,
 // then the callback. A lambda callback's starting value is lowered at the
 // kind its first parameter takes; any other callback is lowered first,
-// which has no effect (a function's name or a field accessor), so the
-// starting value takes the kind of the callback's first parameter.
+// which has no effect (a function's name), so the starting value takes the kind of the callback's first parameter.
 func (bl *irScalarBuilder) iterReduceCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	srcNode, cbNode, from, ok := irSeededArgs(t, true)

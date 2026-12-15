@@ -86,9 +86,8 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 //     piped one. One written after a named argument skips the parameters
 //     names claimed; one written before means the slot it sits in, so
 //     `add(1, a: 2)` gives `a` two values.
-//   - A final positional lambda or field accessor goes to the
-//     last parameter when no name claims it, and so does a function
-//     passed by name, bare or qualified, when the last parameter takes a
+//   - A final positional lambda goes to the last parameter when no name
+//     claims it, and so does a function passed by name, bare or qualified, when the last parameter takes a
 //     function and the slot the name would otherwise fill does not
 //     (routesAsTrailingFunc).
 func (fa *FileAnalysis) placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
