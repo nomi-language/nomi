@@ -658,6 +658,8 @@ func RtFuncs() []Binding {
 		{Name: "streams/host.Queue.close", Fn: rt.StreamQueueClose, World: Inside, Held: true},
 		{Name: "streams/host.Queue.closed?", Fn: rt.StreamQueueClosed, World: Inside, Held: true},
 		{Name: "streams/host.Queue.closer", Fn: rt.StreamQueueCloser, World: Inside, Held: true},
+		{Name: "signals/host.subscribe", Fn: rt.SignalsSubscribe, World: Outside},
+		{Name: "signals/host.unsupported", Fn: rt.SignalsUnsupported, World: Inside},
 		{Name: "assertions.AssertionFailure.format", Fn: rt.FormatNomiAssertionFailure, Pure: true},
 		{Name: "int.Int.to_decimal", Fn: rt.IntToDecimal, Pure: true},
 		{Name: "strings.String.to_decimal", Fn: rt.StringToDecimal, Pure: true},

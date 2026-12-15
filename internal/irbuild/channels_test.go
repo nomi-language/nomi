@@ -216,10 +216,6 @@ func TestChannelSpecsMatchStdSource(t *testing.T) {
 // declare. Both are asserted.
 func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 	for key, fn := range channelFuncs {
-		if fn.owner == "" {
-			// A module's own function, keyed by its host key: no half's.
-			continue
-		}
 		owner, method, found := strings.Cut(key, ".")
 		if !found {
 			t.Fatalf("channelFuncs key %q is not Owner.method", key)
@@ -261,25 +257,16 @@ func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 				decls[recv+"."+ef.Name] = true
 			}
 		}
-		// A module's own host functions, keyed as channelKey keys them.
-		for _, n := range lib.Nodes[module] {
-			if ef, isExtern := n.(*ast.ExternFunc); isExtern {
-				decls[module+"."+ef.Name] = true
-			}
-		}
 		if len(decls) == 0 {
 			t.Fatalf("read no host fn declarations out of std/%s; the assertions below would be vacuous", module)
 		}
 		return decls
 	}
-	for key, fn := range channelFuncs {
-		module := "channels"
-		if fn.module != "" {
-			module = strings.TrimPrefix(fn.module, "std/")
-		}
-		if decls := declared(module); !decls[key] {
-			t.Errorf("channelFuncs lowers %q and std/%s declares no such function on that owner; "+
-				"std declares %v", key, module, sortedKeys(decls))
+	decls := declared("channels")
+	for key := range channelFuncs {
+		if !decls[key] {
+			t.Errorf("channelFuncs lowers %q and std/channels declares no such function on that owner; "+
+				"std declares %v", key, sortedKeys(decls))
 		}
 	}
 }
@@ -324,13 +311,7 @@ func TestStdGenHostChannelsAreAllGeneric(t *testing.T) {
 			}
 		}
 	}
-	rows := 0
-	for _, fn := range channelFuncs {
-		if fn.module == "" {
-			rows++
-		}
-	}
-	if seen != rows {
+	if rows := len(channelFuncs); seen != rows {
 		t.Errorf("std/channels declares %d host fns and channelFuncs has %d rows for it; "+
 			"an undeclared row lowers nothing and an unlowered declaration should be a named refusal", seen, rows)
 	}

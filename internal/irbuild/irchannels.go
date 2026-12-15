@@ -164,12 +164,8 @@ func irStdMarkerKind(k kind) bool {
 }
 
 // channelKey is the channelFuncs key, and the VM's, of the std function id
-// names: `Owner.method` for a function of a channel type, and its host key
-// (`signals/host.subscribe`) for a module's own function.
+// names: `Owner.method`.
 func channelKey(id analysis.StdFunc) string {
-	if id.Owner == "" {
-		return stdHostKey(id)
-	}
 	return id.Owner + "." + id.Name
 }
 

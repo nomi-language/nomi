@@ -858,6 +858,11 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "put?", "take", "close", "closed?", "closer"} {
 		elsewhere["streams/host.Queue."+k] = true
 	}
+	// std/signals/host's rows catch the process's signals and answer by
+	// the system; rt's TestSignal* hold the feed, and cmd/nomi's
+	// TestSignals_* run both through programs sent real signals.
+	elsewhere["signals/host.subscribe"] = true
+	elsewhere["signals/host.unsupported"] = true
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,

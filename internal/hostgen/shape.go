@@ -482,19 +482,24 @@ func typeDecl(nodes []ast.Node, name string) ast.Node {
 	return nil
 }
 
-// importedModules is the first path segment of every import entry, which is
-// the module a stdlib file names its siblings by (`duration.Duration`).
+// importedModules is the file path of every import entry, which is the
+// module a stdlib file names its siblings by: `duration` in
+// `duration.Duration`, `streams/host` in `streams::host.Queue`.
 func importedModules(nodes []ast.Node) []string {
 	var out []string
 	add := func(s *ast.ImportStmt) {
 		if s == nil || len(s.ModulePath) == 0 {
 			return
 		}
-		name := identName(s.ModulePath[0])
-		if name == "std" && len(s.ModulePath) > 1 {
-			name = identName(s.ModulePath[1])
+		path, file := s.ModulePath, max(s.FileSegments, 1)
+		if identName(path[0]) == "std" && len(path) > 1 {
+			path, file = path[1:], max(file-1, 1)
 		}
-		if name != "" {
+		segs := make([]string, 0, file)
+		for _, seg := range path[:min(file, len(path))] {
+			segs = append(segs, identName(seg))
+		}
+		if name := strings.Join(segs, "/"); name != "" {
 			out = append(out, name)
 		}
 	}

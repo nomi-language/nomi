@@ -518,9 +518,6 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Arm.after":               {fn: channelHost("Arm.after"), world: outside, std: "channels"},
 		"Receiver.receive_within": {fn: channelHost("Receiver.receive_within"), world: outside, std: "channels"},
 
-		// Feeding a channel from the process's signals (signals.go).
-		"signals/host.subscribe": {fn: signalSubscribeHost, world: outside, std: "signals::host"},
-
 		// The two traps of a failed `must` (unwrap.go).
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},
 		"vm.bang_none":   {fn: bangNoneHost, pure: true},
