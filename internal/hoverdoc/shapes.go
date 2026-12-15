@@ -87,8 +87,8 @@ type shapeSearch struct {
 	// literalSources are what expected each unnamed collection literal's
 	// type (literal_kinds.go).
 	literalSources map[ast.Node]literalSource
-	// positions names the field or key each `..` belongs to, built on
-	// the first hover of a `..` operand (currentPositions).
+	// positions names the field or key each current value belongs to,
+	// built on the first hover of an `old` (currentPositions).
 	positions map[*ast.CurrentValue]string
 }
 

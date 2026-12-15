@@ -3007,21 +3007,22 @@ func (n *Tap) Fn() Node {
 func (*Tap) NodeType() string { return "Tap" }
 func (n *Tap) LineNum() int   { return n.Line }
 
-// CurrentValue is a bare `..`: the value already at the field or key of an
-// update that it is written in. As the spread of an update literal,
+// CurrentValue is the value already at the field or key of an update that
+// it is written in. As a bare `..`, the spread of an update literal,
 // `{.., city: "NYC"}`, `{.., "k" => v}`, `[.., x]` or `[t, ..]`, it is the
 // value the literal updates, so `{..user, address: {.., city: "NYC"}}`
 // changes only `address.city`; it is then the Spread of a StructLit or the
-// head of a Spread of a list, vector, set or map literal. As an operand
-// (Operand), `{..user, visits: .. + 1}` or `street: rename(..)`, it is that
-// value itself. Either way it belongs to the innermost field or key whose
-// value holds it (CurrentValuesOf); the checker decides whether that
-// position has a current value.
+// head of a Spread of a list, vector, set or map literal. As the
+// contextual word `old` (Operand), `{..user, visits: old + 1}` or
+// `street: rename(old)`, it is that value itself; the parser makes one for
+// an `old` in the value of a field or key of a literal with a spread.
+// Either way it belongs to the innermost field or key whose value holds it
+// (CurrentValuesOf); the checker decides whether that position has a
+// current value.
 type CurrentValue struct {
 	TriviaCarrier
 	SpanCarrier
-	// Operand is set for a `..` written where an operand goes, not as the
-	// spread of a literal.
+	// Operand is set for the word `old`; a bare `..` spread has none.
 	Operand bool
 	Line    int
 	Col     int
@@ -3034,8 +3035,8 @@ func (n *CurrentValue) LineNum() int   { return n.Line }
 // of an update whose value is value: every node in it, a lambda's body
 // included, except those in the value of a field or key of an update nested
 // in it, which belong to that field or key. A nested update is a struct
-// literal with a spread (in `{.., street: rename(..)}` the first `..` is
-// value's and the one in `rename(..)` is `street`'s), a map literal's
+// literal with a spread (in `{.., street: rename(old)}` the `..` is
+// value's and the `old` is `street`'s), a map literal's
 // entries after its first spread, or the literal patch of a `Struct.update`
 // call. f is not called for a nested update itself.
 func InspectPosition(value Node, f func(Node) bool) {
@@ -3088,9 +3089,9 @@ func InspectPosition(value Node, f func(Node) bool) {
 	walk(value)
 }
 
-// CurrentValuesOf returns the bare `..`s that belong to the field or key of
+// CurrentValuesOf returns the current values that belong to the field or key of
 // an update whose value is value (InspectPosition): the spread of an update
-// literal written there, and each `..` operand in it.
+// literal written there, and each `old` in it.
 func CurrentValuesOf(value Node) []*CurrentValue {
 	var out []*CurrentValue
 	InspectPosition(value, func(n Node) bool {

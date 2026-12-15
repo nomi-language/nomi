@@ -11,7 +11,7 @@ import (
 )
 
 // An operand in a field's new value that reads the field's current value by
-// its path is a hint over the path that `..` writes it. A path to another
+// its path is a hint over the path that `old` writes it. A path to another
 // field, or to the same field of another value, is no hint.
 func TestRestatedPathHint(t *testing.T) {
 	src := "struct A\n    street: String\n    city: String\nend\n\nstruct P\n    address: A\nend\n\n" +
@@ -34,7 +34,7 @@ func TestRestatedPathHint(t *testing.T) {
 		t.Fatalf("want one hint, got %+v", diags)
 	}
 	d := diags[0]
-	if d.Message != "this reads the value `street` already holds here, which `..` writes" || *d.Severity != protocol.DiagnosticSeverityHint {
+	if d.Message != "this reads the value `street` already holds here, which `old` writes" || *d.Severity != protocol.DiagnosticSeverityHint {
 		t.Errorf("hint = %q severity %v", d.Message, *d.Severity)
 	}
 	if d.Range.Start.Line != 12 || d.Range.Start.Character != 42 || d.Range.End.Character != 60 {

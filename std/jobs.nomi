@@ -934,7 +934,7 @@ fn next_day(w: Wall) -> Wall
     if w.day >= days_in(w.year, w.month) then
         next_month(w)
     else
-        {..w, day: .. + 1, hour: 0, minute: 0}
+        {..w, day: old + 1, hour: 0, minute: 0}
     end
 end
 
@@ -942,7 +942,7 @@ fn next_hour(w: Wall) -> Wall
     if w.hour == 23 then
         next_day(w)
     else
-        {..w, hour: .. + 1, minute: 0}
+        {..w, hour: old + 1, minute: 0}
     end
 end
 
@@ -950,7 +950,7 @@ fn next_minute(w: Wall) -> Wall
     if w.minute == 59 then
         next_hour(w)
     else
-        {..w, minute: .. + 1}
+        {..w, minute: old + 1}
     end
 end
 

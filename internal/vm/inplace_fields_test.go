@@ -60,7 +60,7 @@ fn fresh() -> S
 end
 
 fn bump_inner(s: S) -> S
-    {..s, inner: {.., x: .. + 100}}
+    {..s, inner: {.., x: old + 100}}
 end
 
 fn set_v(s: S) -> S

@@ -43,7 +43,7 @@ struct Ball
     fn bounce(ball: Ball) -> (Ball, Bool)
         x_limit = 500
         y_limit = 500
-        ball = {..ball, x: .. + ball.x_vel, y: .. + ball.y_vel}
+        ball = {..ball, x: old + ball.x_vel, y: old + ball.y_vel}
 
         (ball, bounced) =
             if ball.x > x_limit then

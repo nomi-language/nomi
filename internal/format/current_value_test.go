@@ -18,20 +18,30 @@ end
 `)
 }
 
-// A `..` operand writes its `..` as an operand: spaced around a binary
-// operator and a pipe, bare in an argument list.
-func TestFormat_CurrentValueOperand(t *testing.T) {
+// An `old` writes the word, spaced around a binary operator and a pipe,
+// bare in an argument list, at any depth, a lambda's body and a map key's
+// value included; a spread of a nested update keeps its `..`.
+func TestFormat_CurrentValueOld(t *testing.T) {
 	roundTrip(t, `fn main()
-    a = {..user, visits: .. + 1, name: String.trim(..), tags: .. |> List.reverse()}
-    b = {..user, address: {.., street: Option.map(m, fn s -> s + ..)}}
-    c = {..counts, "a" => .. - 1}
+    a = {..user, visits: old + 1, name: String.trim(old), tags: old |> List.reverse()}
+    b = {..user, address: {.., street: Option.map(m, fn s -> s + old)}}
+    c = {..counts, "a" => old - 1}
+
+    d = {
+        ..person,
+        born:   {.., at: {.., street: rename(old)}},
+        visits: old + 1,
+    }
+
+    old = 1
+    e = {old: old + 1}
 end
 `)
 	migrates(t, `fn main()
-    a = {..user, visits: ..+1, name: String.trim( .. ), n: ..-1}
+    a = {..user, visits: old+1, name: String.trim( old ), n: old-1}
 end
 `, `fn main()
-    a = {..user, visits: .. + 1, name: String.trim(..), n: .. - 1}
+    a = {..user, visits: old + 1, name: String.trim(old), n: old - 1}
 end
 `)
 }

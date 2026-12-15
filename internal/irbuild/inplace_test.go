@@ -77,7 +77,7 @@ end
 // leave it eligible.
 fn field_reads_yes(i: Int) -> P
     p = P{x: i, y: 1}
-    {..p, x: .. + p.y, y: p.x}
+    {..p, x: old + p.y, y: p.x}
 end
 
 // Captured by a lambda.
@@ -142,7 +142,7 @@ end
 fn loop_yes(n: Int) -> P
     Iter.loop(P{x: 0, y: 0}, fn s ->
         if s.x >= n then break s
-        {..s, x: .. + 1}
+        {..s, x: old + 1}
     end)
 end
 

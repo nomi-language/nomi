@@ -65,7 +65,7 @@ pub opaque struct Game
             .Lose                               -> Err(.AlreadyLost)
             .Ongoing when hidden?(game, letter) -> Ok(reveal(game, letter))
             .Ongoing when game.remaining_failures == 0 -> Ok({..game, state: .Lose})
-            .Ongoing -> Ok({..game, remaining_failures: .. - 1})
+            .Ongoing -> Ok({..game, remaining_failures: old - 1})
         end
     end
 

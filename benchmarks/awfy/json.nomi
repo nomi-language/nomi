@@ -434,7 +434,7 @@ struct Parser
                 _                         -> return Err(expected(p, "valid escape sequence"))
             end
 
-        Ok(read({..p, capture_buffer: .. + escaped}))
+        Ok(read({..p, capture_buffer: old + escaped}))
     end
 
     fn read_number(p: Parser) -> Result<(JsonValue, Parser), ParseException>
@@ -523,7 +523,7 @@ struct Parser
 
     fn pause_capture(p: Parser) -> Parser
         end_index = if p.current == None then p.index else p.index - 1
-        {..p, capture_buffer: .. + substring(p, p.capture_start, end_index + 1), capture_start: -1}
+        {..p, capture_buffer: old + substring(p, p.capture_start, end_index + 1), capture_start: -1}
     end
 
     fn end_capture(p: Parser) -> (String, Parser)

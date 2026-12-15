@@ -71,7 +71,7 @@ func FileHints(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 				out = append(out, TypeError{
 					Line: id.Line, Col: id.Col, EndLine: id.Line, EndCol: p.Field.Col + len(p.Field.Name),
 					Code:    HintRestatedValue,
-					Message: fmt.Sprintf("this reads the value `%s` already holds here, which `..` writes", name),
+					Message: fmt.Sprintf("this reads the value `%s` already holds here, which `old` writes", name),
 				})
 				return false
 			})

@@ -298,7 +298,7 @@ type FileBodies struct {
 	// RestatedPaths holds each operand in the new value of a field of an
 	// update that reads the field's current value by its path,
 	// `street: rename(ada.address.street)`, with the field's name
-	// (noteRestatedPaths). The editor shows a hint that `..` writes it.
+	// (noteRestatedPaths). The editor shows a hint that `old` writes it.
 	// Nil until the first record.
 	RestatedPaths map[*ast.FieldAccess]string
 	// PlainCounterparts holds each call whose Option result the value's

@@ -10,10 +10,10 @@ import (
 // The `..` of a literal's spread: a struct update's `{..alice, age: 31}`,
 // and each spread of a list, vector, set or map literal, `[..xs, 1]`. Both
 // characters answer with what the spread puts into the literal and the
-// type it spreads; the head after the `..` answers as its symbol, as it
-// always did. A bare `..` names the value already at the field or key the
-// literal updates, and a `..` operand (`visits: .. + 1`) answers as the
-// current value of the field or key it belongs to.
+// type it spreads; the head after the `..` answers as its symbol. A bare
+// `..` names the value already at the field or key the literal updates,
+// and an `old` (`visits: old + 1`) answers as the current value of the
+// field or key it belongs to.
 
 // structSpread claims the `..` of a struct update.
 func (s *shapeSearch) structSpread(n *ast.StructLit) {
@@ -69,13 +69,13 @@ func (s *shapeSearch) collectionSpreads(n ast.Node, kind string, spreads []ast.S
 	}
 }
 
-// currentValue claims a `..` written as an operand, `visits: .. + 1`: the
-// current value of the field or key it belongs to (ast.CurrentValuesOf).
+// currentValue claims an `old`, `visits: old + 1`: the current value of
+// the field or key it belongs to (ast.CurrentValuesOf).
 func (s *shapeSearch) currentValue(n *ast.CurrentValue) {
 	if !n.Operand {
 		return
 	}
-	s.claim(n.Line, n.Col, 2, 2, func() string {
+	s.claim(n.Line, n.Col, len("old"), len("old"), func() string {
 		ty := s.fa.ExprTypes[n]
 		if ty == nil {
 			return ""
@@ -88,9 +88,9 @@ func (s *shapeSearch) currentValue(n *ast.CurrentValue) {
 	})
 }
 
-// currentPositions names the field or key each `..` of the file belongs
-// to, through the path its update's base reads when that base is a name
-// or a field path: "`request.body`" for a field, "the key `"home"` of
+// currentPositions names the field or key each current value of the file
+// belongs to, through the path its update's base reads when that base is a
+// name or a field path: "`request.body`" for a field, "the key `"home"` of
 // `m`" for a map key, and the field alone ("`age`") under any other base.
 func (s *shapeSearch) currentPositions() map[*ast.CurrentValue]string {
 	if s.positions != nil {

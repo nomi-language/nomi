@@ -655,7 +655,7 @@ fn frames_from(held: Io, done: List<Message>) -> (Io, Result<List<Message>, sql.
 
                 Ok(.NotificationResponse{process: _, channel:, payload:}) ->
                     frames_from(
-                        joined_bytes({..rest, heard: .. + [Heard{channel:, payload:}]}),
+                        joined_bytes({..rest, heard: old + [Heard{channel:, payload:}]}),
                         done,
                     )
 

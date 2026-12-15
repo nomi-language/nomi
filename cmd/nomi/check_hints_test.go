@@ -33,7 +33,7 @@ func TestCheckHints_ReportedOnlyWithTheFlag(t *testing.T) {
 	cache := t.TempDir()
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, entry, hintsProgram)
-	const restated = "hint: this reads the value `street` already holds here, which `..` writes"
+	const restated = "hint: this reads the value `street` already holds here, which `old` writes"
 	const ascription = "hint: `as Int` is redundant: the value already has type `Int`"
 
 	plain := runNomiIn(t, dir, "off", "check", entry)

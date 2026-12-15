@@ -29,7 +29,7 @@ struct Storage
 end
 
 fn build_tree_depth(state: Storage, depth: Int) -> (Tree, Storage)
-    state = {..state, count: .. + 1}
+    state = {..state, count: old + 1}
 
     if depth == 1 then
         (n, random) = Random.next(state.random)

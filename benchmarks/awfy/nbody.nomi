@@ -134,16 +134,16 @@ fn pull(bodies: List<Body>, dt: Float) -> List<Body>
 
                 i_body = {
                     ..i_body,
-                    vx: .. - dx * j_body.mass * mag,
-                    vy: .. - dy * j_body.mass * mag,
-                    vz: .. - dz * j_body.mass * mag,
+                    vx: old - dx * j_body.mass * mag,
+                    vy: old - dy * j_body.mass * mag,
+                    vz: old - dz * j_body.mass * mag,
                 }
 
                 j_body = {
                     ..j_body,
-                    vx: .. + dx * i_body.mass * mag,
-                    vy: .. + dy * i_body.mass * mag,
-                    vz: .. + dz * i_body.mass * mag,
+                    vx: old + dx * i_body.mass * mag,
+                    vy: old + dy * i_body.mass * mag,
+                    vz: old + dz * i_body.mass * mag,
                 }
 
                 (i_body, j_body)
@@ -157,9 +157,9 @@ fn advance(bodies: List<Body>, dt: Float) -> List<Body>
     pull(bodies, dt)
     |> Iter.map(fn body -> {
         ..body,
-        x: .. + dt * body.vx,
-        y: .. + dt * body.vy,
-        z: .. + dt * body.vz,
+        x: old + dt * body.vx,
+        y: old + dt * body.vy,
+        z: old + dt * body.vz,
     })
     |> Iter.to_list()
 end

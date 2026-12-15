@@ -135,9 +135,9 @@ end
 
 fn add(found: Territories, territory: Territory) -> Territories
     case territory.owner
-        .Black   -> {..found, black: Set.union(.., territory.points)}
-        .White   -> {..found, white: Set.union(.., territory.points)}
-        .Neither -> {..found, neither: Set.union(.., territory.points)}
+        .Black   -> {..found, black: Set.union(old, territory.points)}
+        .White   -> {..found, white: Set.union(old, territory.points)}
+        .Neither -> {..found, neither: Set.union(old, territory.points)}
     end
 end
 

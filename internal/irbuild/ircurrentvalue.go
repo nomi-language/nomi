@@ -1,28 +1,29 @@
 package irbuild
 
-// A bare `..` (*ast.CurrentValue) in an update literal: the value already at
-// the field or key the literal is written at.
+// A current value (*ast.CurrentValue) in an update literal: the value
+// already at the field or key the literal is written at, written as a bare
+// `..` spread or as the word `old`.
 //
-//	.{..user, address: .{.., city: "NYC"}}
+//	{..user, address: {.., city: "NYC"}}
 //	{..team, "address" => {.., "city" => "Atlanta"}}
-//	.{..account, transactions: [t, ..]}
+//	{..account, transactions: [t, ..]}
 //
 // The update that owns the position reads the old value there and records it
-// for the `..` (bl.current) before it lowers the literal, which then lowers as
+// for each current value (bl.current) before it lowers the literal, which then lowers as
 // the update it is: a struct spread (structSpread), a map spread (mapUpdate),
 // a set spread (setUpdate) or a list spread (listMakeOf), each with the old
-// value as its base. There is no second lowering of any of them. A `..`
-// operand in the value (`visits: .. + 1`, `street: rename(..)`) reads the
-// same record, so the base is evaluated once however many `..`s there are;
-// each `..` belongs to the innermost field or key whose value holds it
-// (ast.CurrentValuesOf), whose update records it later and so wins. A `..`
+// value as its base. There is no second lowering of any of them. An `old`
+// in the value (`visits: old + 1`, `street: rename(old)`) reads the
+// same record, so the base is evaluated once however many reads there are;
+// each belongs to the innermost field or key whose value holds it
+// (ast.CurrentValuesOf), whose update records it later and so wins. An `old`
 // in a lambda written in the value is captured from the builder that holds
 // it, as a captured name is (captureCurrent).
 //
 // A struct field always has an old value, projected from the base. A map key
 // may not: the old value is `Map.get(base, key)`, and the literal is lowered
-// on both edges of a test of it. Where the key is present the `..` is the
-// value found; where it is missing the `..` stands for nothing, which the
+// on both edges of a test of it. Where the key is present the current value
+// is the value found; where it is missing it stands for nothing, which the
 // literal builds from: an empty collection, or, for a struct, the fields it
 // writes and the struct's field defaults (updateBuild). The checker refused a
 // struct with an unwritten field that has no default, so a missing key never
@@ -35,7 +36,7 @@ import (
 	"github.com/nomi-language/nomi/internal/ir"
 )
 
-// irCurrent is what one bare `..` stands for while its literal is lowered.
+// irCurrent is what one current value stands for while its literal is lowered.
 type irCurrent struct {
 	v ir.Temp
 	k kind
@@ -44,9 +45,9 @@ type irCurrent struct {
 	missing bool
 }
 
-// setCurrent records what each bare `..` that belongs to the field or key
-// whose value is value stands for (ast.CurrentValuesOf): the spread of an
-// update literal there, and every `..` operand in it.
+// setCurrent records what each current value that belongs to the field or
+// key whose value is value stands for (ast.CurrentValuesOf): the bare `..`
+// of an update literal there, and every `old` in it.
 func (bl *irScalarBuilder) setCurrent(value ast.Node, c irCurrent) {
 	for _, cv := range ast.CurrentValuesOf(value) {
 		if bl.current == nil {
@@ -57,7 +58,7 @@ func (bl *irScalarBuilder) setCurrent(value ast.Node, c irCurrent) {
 }
 
 // readsCurrent reports whether value, written at a field or key of an
-// update, holds a bare `..` of its own, so the update reads the old value
+// update, holds a current value of its own, so the update reads the old value
 // there before lowering it.
 func readsCurrent(value ast.Node) bool {
 	return len(ast.CurrentValuesOf(value)) > 0
@@ -74,7 +75,7 @@ func (bl *irScalarBuilder) currentMissing(spread ast.Node) (irCurrent, bool) {
 	return c, ok && c.missing
 }
 
-// currentValue lowers a bare `..`: the old value at its position, or, where
+// currentValue lowers a bare `..` or an `old`: the old value at its position, or, where
 // the position holds none, the empty collection of its kind.
 func (bl *irScalarBuilder) currentValue(t *ast.CurrentValue) (ir.Temp, kind, bool, bool) {
 	c, ok := bl.current[t]
@@ -91,10 +92,10 @@ func (bl *irScalarBuilder) currentValue(t *ast.CurrentValue) (ir.Temp, kind, boo
 	return bl.emptyOf(t, c.k)
 }
 
-// captureCurrent lowers a `..` written in a lambda inside a field's value
-// (`street: Option.map(m, fn s -> s + ..)`): the value the enclosing builder
-// holds for it, made a parameter of this closure as a captured name is
-// (capture), once per `..`.
+// captureCurrent lowers an `old` written in a lambda inside a field's value
+// (`street: Option.map(m, fn s -> s + old)`): the value the enclosing
+// builder holds for it, made a parameter of this closure as a captured name
+// is (capture), once per `old`.
 func (bl *irScalarBuilder) captureCurrent(t *ast.CurrentValue) (ir.Temp, kind, bool, bool) {
 	if held, ok := bl.capturedCurrent[t]; ok {
 		return held.temp, held.k, true, true

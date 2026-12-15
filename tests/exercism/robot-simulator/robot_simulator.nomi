@@ -54,9 +54,9 @@ end
 
 fn step(robot: Robot, letter: String) -> Result<Robot, Error>
     case letter
-        "R" -> Ok({..robot, direction: Direction.right(..)})
-        "L" -> Ok({..robot, direction: Direction.left(..)})
-        "A" -> Ok({..robot, position: advance(.., robot.direction)})
+        "R" -> Ok({..robot, direction: Direction.right(old)})
+        "L" -> Ok({..robot, direction: Direction.left(old)})
+        "A" -> Ok({..robot, position: advance(old, robot.direction)})
         _   -> Err(.UnknownInstruction(letter))
     end
 end

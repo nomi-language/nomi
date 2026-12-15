@@ -546,7 +546,7 @@ end
 fn multipart_of(flat: List<Bytes>, form: MultipartForm) -> MultipartForm
     case flat
         [kind, name, value, ..rest] when text_of(kind) == "v" ->
-            multipart_of(rest, {..form, values: Query.add(.., text_of(name), text_of(value))})
+            multipart_of(rest, {..form, values: Query.add(old, text_of(name), text_of(value))})
 
         [_, field, filename, count, ..rest] ->
             n =
@@ -985,7 +985,7 @@ pub struct Request
     pub fn add_cookie(request: Request, cookie: Cookie) -> Request
         existing = Headers.get(request.headers, "Cookie") |> Option.with_default("")
         line = http_host.add_cookie(existing, Cookie.parts(cookie))
-        {..request, headers: Headers.set(.., "Cookie", line)}
+        {..request, headers: Headers.set(old, "Cookie", line)}
     end
 
     /// The request with a body that fails past `max` bytes: reading it then
@@ -1002,7 +1002,7 @@ pub struct Request
 
         {
             ..request,
-            body:       Body.Stream(http_host.limit_body(Body.reader(..), max)),
+            body:       Body.Stream(http_host.limit_body(Body.reader(old), max)),
             body_limit: Some(body_limit),
         }
     end
@@ -1045,7 +1045,7 @@ pub struct Request
     /// `password`.
     pub fn with_basic_auth(request: Request, user: String, password: Secret) -> Request
         token = base64.encode(String.to_bytes("${user}:${Secret.expose(password)}"))
-        {..request, headers: Headers.set(.., "Authorization", "Basic ${token}")}
+        {..request, headers: Headers.set(old, "Authorization", "Basic ${token}")}
     end
 
     /// Lets the client take until `by` from now to send the rest of the
@@ -1176,7 +1176,7 @@ pub struct Request
 
     /// The request with the wildcard `name` matched as `value`.
     pub fn with_path_value(request: Request, name: String, value: String) -> Request
-        {..request, path_values: Map.put(.., name, value)}
+        {..request, path_values: Map.put(old, name, value)}
     end
 end
 
@@ -1297,7 +1297,7 @@ pub struct Response
     pub fn set_cookie(response: Response, cookie: Cookie) -> Response
         text = "${cookie}"
         if text == "" then return response
-        {..response, headers: Headers.add(.., "Set-Cookie", text)}
+        {..response, headers: Headers.add(old, "Set-Cookie", text)}
     end
 
     /// A page or a fragment of one: a 200 whose body is `page`, sent as
@@ -1406,7 +1406,7 @@ pub struct Response
     //! import std::http::testing
     //!
     //! request = testing.request(Method.Get, "/f")
-    //! ranged = {..request, headers: Headers.set(.., "Range", "bytes=1-2")}
+    //! ranged = {..request, headers: Headers.set(old, "Range", "bytes=1-2")}
     //! r = Response.content(ranged, "f.txt", None, String.to_bytes("hello"))
     //! assert r.status == Status.partial_content
     //! assert Response.text(r) == Ok("el")
@@ -1415,7 +1415,7 @@ pub struct Response
     //! assert Response.content(head, "f.txt", None, String.to_bytes("hello")).content_length == Some(5)
     //!
     //! tagged = Headers[("ETag", "\"v1\"")]
-    //! again = {..request, headers: Headers.set(.., "If-None-Match", "\"v1\"")}
+    //! again = {..request, headers: Headers.set(old, "If-None-Match", "\"v1\"")}
     //!
     //! assert Response.content(again, "f.txt", None, String.to_bytes("hello"), headers: tagged).status
     //!     == Status.not_modified
@@ -2438,8 +2438,8 @@ fn redirected(request: Request, response: Response) -> Result<Option<Request>, E
             method: next_method,
             url:    target,
             headers:,
-            body:           if keeps_body then .. else Body.Empty,
-            content_length: if keeps_body then .. else None,
+            body:           if keeps_body then old else Body.Empty,
+            content_length: if keeps_body then old else None,
             host:           None,
         }))
 end
@@ -3985,7 +3985,7 @@ end
 //!
 //! asking = from(Method.Options, "https://app.example.com")
 //!
-//! preflight = app({..asking, headers: Headers.set(.., "Access-Control-Request-Method", "DELETE")})
+//! preflight = app({..asking, headers: Headers.set(old, "Access-Control-Request-Method", "DELETE")})
 //!
 //! assert preflight.status == Status.no_content
 //!
@@ -4284,7 +4284,7 @@ pub fn request_id(
 
         case id
             Some(text) ->
-                tagged = {..request, headers: Headers.set(.., header, text)}
+                tagged = {..request, headers: Headers.set(old, header, text)}
                 Response.with_headers(handler(tagged), Headers[(header, text)])
 
             None ->
@@ -4373,7 +4373,7 @@ end
 fn compressed(request: Request, response: Response, options: Compress) -> Response
     code = Status.code(response.status)
     if code < 200 then return response
-    varied = {..response, headers: vary_on(.., "Accept-Encoding")}
+    varied = {..response, headers: vary_on(old, "Accept-Encoding")}
 
     no_transform =
         Headers.values(response.headers, "Cache-Control")
@@ -4816,7 +4816,7 @@ end
 //!
 //! site = file_server("site", single_page: True)
 //! page = http_testing.request(Method.Get, "/settings")
-//! page = {..page, headers: Headers.set(.., "Accept", "text/html")}
+//! page = {..page, headers: Headers.set(old, "Accept", "text/html")}
 //!
 //! ran = fs_testing.run(Sandbox{files: {"site/index.html" => "<div id=root></div>"}}, fn ->
 //!     (site(page), site(http_testing.request(Method.Get, "/app.js")))
@@ -4888,7 +4888,7 @@ end
 //! assert Headers.get(js.headers, "Vary") == Some("Accept-Encoding")
 //! assert Response.text(js) == Ok("go()")
 //!
-//! gzip = {..get, headers: Headers.set(.., "Accept-Encoding", "gzip, deflate")}
+//! gzip = {..get, headers: Headers.set(old, "Accept-Encoding", "gzip, deflate")}
 //! zipped = serve_embedded(gzip, files, "assets/app-3f9a1b2c.js")
 //! assert Headers.get(zipped.headers, "Content-Encoding") == Some("gzip")
 //! assert Headers.get(zipped.headers, "Content-Type") == Some("text/javascript; charset=utf-8")
@@ -4899,7 +4899,7 @@ end
 //! assert Headers.get(home.headers, "Cache-Control") == Some("no-cache")
 //!
 //! again = testing.request(Method.Get, "/")
-//! again = {..again, headers: Headers.set(.., "If-None-Match", etag)}
+//! again = {..again, headers: Headers.set(old, "If-None-Match", etag)}
 //! assert serve_embedded(again, files, ".").status == Status.not_modified
 //!
 //! pages = Files.from_bytes([
@@ -4913,7 +4913,7 @@ end
 //! assert Headers.get(about.headers, "Vary") == Some("Accept-Encoding")
 //!
 //! brotli = testing.request(Method.Get, "/about")
-//! brotli = {..brotli, headers: Headers.set(.., "Accept-Encoding", "br")}
+//! brotli = {..brotli, headers: Headers.set(old, "Accept-Encoding", "br")}
 //! squeezed = serve_embedded(brotli, pages, "about")
 //! assert Headers.get(squeezed.headers, "Content-Encoding") == Some("br")
 //! assert Response.text(squeezed) == Ok("squeezed")
@@ -5008,7 +5008,7 @@ end
 //! visit =
 //!     fn target: String ->
 //!         r = testing.request(Method.Get, target)
-//!         {..r, headers: Headers.set(.., "Accept", "text/html,*/*;q=0.8")}
+//!         {..r, headers: Headers.set(old, "Accept", "text/html,*/*;q=0.8")}
 //!     end
 //!
 //! assert Response.text(app(visit("/settings/profile"))) == Ok("<div id=root></div>")
@@ -5026,7 +5026,7 @@ end
 //! assert Response.text(app(visit("/users/jane.doe"))) == Ok("<div id=root></div>")
 //!
 //! missing = testing.request(Method.Get, "/assets/gone-0a1b2c3d.js")
-//! missing = {..missing, headers: Headers.set(.., "Accept", "*/*")}
+//! missing = {..missing, headers: Headers.set(old, "Accept", "*/*")}
 //! assert app(missing).status == Status.not_found
 //
 pub fn file_server_embedded(
@@ -5061,7 +5061,7 @@ end
 //! asked =
 //!     fn method: Method, target: String, accept: String ->
 //!         r = testing.request(method, target)
-//!         {..r, headers: Headers.set(.., "Accept", accept)}
+//!         {..r, headers: Headers.set(old, "Accept", accept)}
 //!     end
 //!
 //! html = "text/html,application/xhtml+xml,*/*;q=0.8"
@@ -5566,7 +5566,7 @@ pub struct ProxyRequest
             ..incoming_url,
             scheme:   target.scheme,
             host:     target.host,
-            path:     join_paths(target.path, ..),
+            path:     join_paths(target.path, old),
             raw_path: None,
             query:,
         }
@@ -5690,7 +5690,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response
     fn request ->
         outgoing = {
             ..request,
-            headers:     forwarded_headers(..),
+            headers:     forwarded_headers(old),
             request_uri: "",
         }
 
@@ -5698,7 +5698,7 @@ pub fn reverse_proxy(options: ReverseProxy) -> (Request) -> Response
 
         answered =
             forward(options, rewritten.outgoing)
-            |> Result.map(fn r -> {..r, headers: without_hop_headers(..)})
+            |> Result.map(fn r -> {..r, headers: without_hop_headers(old)})
             |> Result.flat_map(fn r ->
                 case options.modify_response
                     Some(modify) -> modify(r)
