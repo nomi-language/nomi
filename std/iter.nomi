@@ -530,16 +530,17 @@ impl Iter<T>
     end
 
     /// The elements as a List, sorted by the `Comparable` key that `key`
-    /// returns for each: `Iter.sort_by(people, .age)` is the people from
-    /// youngest to oldest. `.Descending` sorts from the greatest key to the
-    /// least. The sort is stable: elements with equal keys keep their order.
+    /// returns for each: `Iter.sort_by(people, fn person -> person.age)` is
+    /// the people from youngest to oldest. `.Descending` sorts from the
+    /// greatest key to the least. The sort is stable: elements with equal
+    /// keys keep their order.
     ///
     /// `direction` comes before `key`. A call may leave it out when `key` is
-    /// a lambda, a field accessor or a function's name
-    /// (`Iter.sort_by(xs, .k)`, `Iter.sort_by(xs, String.length)`).
+    /// a lambda or a function's name (`Iter.sort_by(xs, fn x -> x.k)`,
+    /// `Iter.sort_by(xs, String.length)`).
     //
     //! assert Iter.sort_by(["bb", "a", "ccc"], String.length) == ["a", "bb", "ccc"]
-    //! assert Iter.sort_by([{k: 2}, {k: 1}], .k) == [{k: 1}, {k: 2}]
+    //! assert Iter.sort_by([{k: 2}, {k: 1}], fn item -> item.k) == [{k: 1}, {k: 2}]
     //! assert Iter.sort_by(["bb", "a", "ccc"], .Descending, String.length) == ["ccc", "bb", "a"]
     //
     pub fn sort_by<T, K>(
@@ -1377,14 +1378,14 @@ impl Iter<T>
     end
 
     /// The sum of `key` of each element, added with `+`, left to right:
-    /// `Iter.sum_by(orders, .total)` is the sum of the orders' totals. An
-    /// empty source sums to `N.empty_sum()`.
+    /// `Iter.sum_by(orders, fn order -> order.total)` is the sum of the
+    /// orders' totals. An empty source sums to `N.empty_sum()`.
     ///
     /// `Iter.sum_by(xs, key)` is exactly `Iter.map(xs, key) |> Iter.sum()`.
     /// It reads the whole source, so it traps on an infinite one.
     //
     //! orders = [{id: 1, total: 5}, {id: 2, total: 7}]
-    //! assert Iter.sum_by(orders, .total) == 12
+    //! assert Iter.sum_by(orders, fn order -> order.total) == 12
     //! assert Iter.sum_by(["ab", "c"], String.length) == 3
     //! assert Iter.sum_by([1.5, 2.5], fn x -> x * 2.0) == 8.0
     //! none: List<Int> = []
@@ -1423,12 +1424,13 @@ impl Iter<T>
     end
 
     /// The arithmetic mean of `key` of each element, or `None` for an empty
-    /// source: `Iter.mean_by(orders, .total)` is the orders' mean total.
-    /// `Iter.mean_by(xs, key)` is exactly `Iter.map(xs, key) |> Iter.mean()`,
-    /// and rounds as `Iter.mean` does. Calls `key` once per element.
+    /// source: `Iter.mean_by(orders, fn order -> order.total)` is the
+    /// orders' mean total. `Iter.mean_by(xs, key)` is exactly
+    /// `Iter.map(xs, key) |> Iter.mean()`, and rounds as `Iter.mean` does.
+    /// Calls `key` once per element.
     //
     //! orders = [{id: 1, total: 5}, {id: 2, total: 8}]
-    //! assert Iter.mean_by(orders, .total) == Some(6.5)
+    //! assert Iter.mean_by(orders, fn order -> order.total) == Some(6.5)
     //! assert Iter.mean_by(["ab", "c"], String.length) == Some(1.5)
     //! assert Iter.mean_by([1.5d, 2.5d], fn x -> x * 2d) == Some(4d)
     //! none: List<String> = []
@@ -1471,7 +1473,7 @@ impl Iter<T>
     /// it traps on an infinite one.
     //
     //! sides = [{w: 2, h: 3}, {w: 4, h: 1}]
-    //! assert Iter.product_by(sides, .w) == 8
+    //! assert Iter.product_by(sides, fn side -> side.w) == 8
     //! assert Iter.product_by(1..=3, fn n -> n + 1) == 24
     //! none: List<Int> = []
     //! assert Iter.product_by(none, fn n -> n * 2) == 1

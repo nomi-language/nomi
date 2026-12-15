@@ -5,8 +5,8 @@
 pub fn encode(message: String, rails: Int) -> String
     message
     |> Iter.zip(zigzag(rails))
-    |> Iter.sort_by(.second)
-    |> Iter.map(.first)
+    |> Iter.sort_by(fn (_, rail) -> rail)
+    |> Iter.map(fn (letter, _) -> letter)
     |> String.join()
 end
 
@@ -15,13 +15,13 @@ pub fn decode(ciphertext: String, rails: Int) -> String
     positions =
         0..String.length(ciphertext)
         |> Iter.zip(zigzag(rails))
-        |> Iter.sort_by(.second)
-        |> Iter.map(.first)
+        |> Iter.sort_by(fn (_, rail) -> rail)
+        |> Iter.map(fn (position, _) -> position)
 
     positions
     |> Iter.zip(ciphertext)
-    |> Iter.sort_by(.first)
-    |> Iter.map(.second)
+    |> Iter.sort_by(fn (position, _) -> position)
+    |> Iter.map(fn (_, letter) -> letter)
     |> String.join()
 end
 

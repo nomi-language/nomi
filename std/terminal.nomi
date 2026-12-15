@@ -110,7 +110,7 @@ derive Equatable for Size
 /// asks again at each arrival. Windows sends no such signal.
 ///
 /// ```nomi
-/// width = terminal.size() |> Option.map(.columns) |> Option.with_default(80)
+/// width = terminal.size() |> Option.map(fn size -> size.columns) |> Option.with_default(80)
 /// ```
 //! import std::terminal
 //!

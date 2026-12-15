@@ -241,7 +241,7 @@ pub host type Task<T>
             runners
             |> Iter.with_index()
             |> Iter.reject(fn (index, _) -> index == first)
-            |> Iter.map(.second)
+            |> Iter.map(fn (_, runner) -> runner)
             |> stop_all()
 
             Task.await(must Iter.get(runners, first))

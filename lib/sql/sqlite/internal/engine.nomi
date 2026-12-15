@@ -314,8 +314,8 @@ fn columns(data: Bytes, at: Int) -> (Columns, Int)
         (pos, (name, declared))
     end)
 
-    names = pairs |> Iter.map(.first) |> Iter.to_list()
-    types = pairs |> Iter.map(.second) |> Iter.to_list()
+    names = pairs |> Iter.map(fn (name, _) -> name) |> Iter.to_list()
+    types = pairs |> Iter.map(fn (_, declared) -> declared) |> Iter.to_list()
     (Columns{names:, types:}, next)
 end
 

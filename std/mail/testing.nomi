@@ -83,9 +83,8 @@ end
 //!     assert Mailer.send(memory, message) == Ok(Unit)
 //!     assert Memory.sent(memory) == [message]
 //!
-//!     assert Iter.map(Memory.received(memory), .recipients) |> Iter.to_list() == [
-//!         ["b@example.com"],
-//!     ]
+//!     recipients = Iter.map(Memory.received(memory), fn received -> received.recipients)
+//!     assert Iter.to_list(recipients) == [["b@example.com"]]
 //!
 //!     Ok(Unit)
 //! end

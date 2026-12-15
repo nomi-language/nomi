@@ -574,11 +574,11 @@ MIT license, Copyright (c) 2014, 2019, 2021 Exercism.
 <td>Place two queens on a chessboard and say whether they can attack each other.</td>
 <td><a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/structs-enums-distinct/">Structs, Enums, Distinct Types</a>, <a href="/pattern-matching/">Pattern Matching</a></td>
 </tr>
-<tr data-subject="encoding-and-ciphers" data-chapters="pipes scalars-and-strings collections iteration-and-loops">
+<tr data-subject="encoding-and-ciphers" data-chapters="functions-and-lambdas pipes scalars-and-strings collections iteration-and-loops">
 <td><a href="/examples/rail-fence-cipher/">Rail Fence Cipher</a></td>
 <td>Encoding &amp; Ciphers</td>
 <td>Encode a message by writing it in a zig-zag across a number of rails and reading the rails off in turn, and decode it back.</td>
-<td><a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
+<td><a href="/functions-and-lambdas/">Functions &amp; Lambdas</a>, <a href="/pipes/">Pipes</a>, <a href="/scalars-and-strings/">Scalars &amp; Strings</a>, <a href="/collections/">Collections</a>, <a href="/iteration-and-loops/">Iteration &amp; Loops</a></td>
 </tr>
 <tr data-subject="numbers-and-math" data-chapters="bindings-and-expressions functions-and-lambdas pipes scalars-and-strings iteration-and-loops">
 <td><a href="/examples/raindrops/">Raindrops</a></td>

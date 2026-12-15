@@ -73,8 +73,8 @@ fn next_hit(beam: Laser, from: Option<Int>, prisms: List<Prism>) -> Option<Prism
         {prism:, along: dx * across + dy * up, off: Float.abs(dx * up - dy * across)}
     end)
     |> Iter.filter(fn hit -> hit.along > 0.0 and hit.off < hit.along * tolerance)
-    |> Iter.min_by(.along)
-    |> Option.map(.prism)
+    |> Iter.min_by(fn hit -> hit.along)
+    |> Option.map(fn hit -> hit.prism)
 end
 
 // FILE: prism_test.nomi
