@@ -153,12 +153,6 @@ module.exports = grammar({
     // `if [.., z] = xs` and `if [.., z] == xs`: a bare `..` is a list
     // pattern's rest or a list literal's spread until the `=` or `==` decides.
     [$.list_pattern, $._collection_items],
-    // A `..` at the start of a bracket literal's element is its spread or,
-    // before an operator, the value at the field the literal is written at
-    // (`[.. |> List.reverse()]`), until what follows it decides; the spread
-    // wins where both read (current_value's dynamic precedence).
-    [$.current_value, $.list_pattern, $._collection_items],
-    [$.current_value, $._collection_items],
     // `if a or b then` is the boolean `or` of two names, and `if A or B = v`
     // an or pattern, until the `=` or the `then` decides.
     [$._case_pattern, $._expression],
@@ -1284,7 +1278,6 @@ module.exports = grammar({
 
     _lambda_body_expression: $ => choice(
       $.identifier,
-      $.current_value,
       $.type_identifier,
       $.dot_variant,
       $.integer,
@@ -1396,7 +1389,10 @@ module.exports = grammar({
     map_update_spread: $ => prec.right(seq('..', optional(field('head', $._expression)))),
 
     // A field in an update, shaped like `struct_construction`'s field: it may
-    // be punned, `{..base, x:}` meaning `x: x`.
+    // be punned, `{..base, x:}` meaning `x: x`. The contextual word `old`
+    // in its value (`visits: old + 1`) is an identifier here: what makes it
+    // the keyword is the update around it, at any depth, which no token
+    // sees. The highlight query colors it.
     struct_update_field: $ => seq(field('field_name', $._field_identifier), ':', optional($._expression)),
 
     // Expression / statement catch-all for function bodies
@@ -1673,7 +1669,6 @@ module.exports = grammar({
     // Expressions
     _expression: $ => choice(
       $.identifier,
-      $.current_value,
       alias($._full_module_path, $.module_path),
       $.self_expression,
       $.type_identifier,
@@ -1869,13 +1864,6 @@ module.exports = grammar({
     escape_sequence: $ => token.immediate(seq('\\', choice('n', 'r', 't', '\\', '"', '${', /u\{[0-9a-fA-F]+\}/))),
 
     boolean: $ => choice('true', 'false'),
-
-    // A `..` where an operand goes, followed by no operand: the value
-    // already at the field or key of an update it is written in
-    // (`visits: .. + 1`, `street: rename(..)`). A bare `..` at the start of
-    // a literal's element is its spread instead, so this one ranks below
-    // every spread.
-    current_value: $ => prec.dynamic(-1, prec(-1, '..')),
 
     // A `..` with no tail (`[t, ..]`) is the bare spread: the list already at
     // the field or key the literal is written at.
