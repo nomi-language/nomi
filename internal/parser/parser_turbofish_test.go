@@ -22,7 +22,7 @@ func TestTurbofish_Ident(t *testing.T) {
 
 // Turbofish on a module-qualified callee, `mod.f<Int>(x)`.
 func TestTurbofish_Qualified(t *testing.T) {
-	expr := parseExpr(t, "channel.new<Int>(capacity)")
+	expr := parseExpr(t, "io.inspect<Int>(value)")
 	c, ok := expr.(*ast.Call)
 	if !ok {
 		t.Fatalf("expected *ast.Call, got %T", expr)

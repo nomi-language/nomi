@@ -198,15 +198,15 @@ impl HasName for Watcher end
 
 // A host type with sibling host functions and a sibling interface impl round-trips.
 func TestFormat_ExternTypeBody(t *testing.T) {
-	src := `pub host type Channel<T> end
+	src := `pub host type Queue<T> end
 
-pub fn label<T>(_c: Channel<T>) -> String
-    "channel"
+pub fn label<T>(_q: Queue<T>) -> String
+    "queue"
 end
 
-host fn next<T>(s: Channel<T>) -> Option<(T, Channel<T>)>
+host fn next<T>(s: Queue<T>) -> Option<(T, Queue<T>)>
 
-impl iter for Channel<T> end
+impl iter for Queue<T> end
 
 `
 	roundTrip(t, src)

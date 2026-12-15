@@ -2,7 +2,7 @@
 Turbofish call with a named argument
 ==========
 
-once c = Channel.new<Int>(capacity: 4)
+once c = Iter.repeat<Int>(x: 4)
 
 ---
 
