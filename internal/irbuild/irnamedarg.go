@@ -404,7 +404,9 @@ func (bl *irScalarBuilder) ownerMemberHome(t *ast.Call, fd *ast.FuncDef) ([]kind
 
 // instanceMemberHome is the parameter kinds and default home of fd when it
 // is another file's impl function of a generic type's instance, the one
-// the checker's signature for the call t names.
+// the checker's signature for the call t names, or the instance that file
+// builds of it at t's type arguments when fd has type parameters of its
+// own (a withheld member, siblingMethodInstance).
 func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]kind, defaultHome, bool) {
 	g := bl.g
 	ft := g.checkedCallSignature(t)
@@ -421,13 +423,31 @@ func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]k
 			src = k.def
 		}
 		owner, d := g.instanceImplAnywhere(src, "", fd.Name)
-		if d == nil || d.items[fd.Name] == nil || irImplSource(d.items[fd.Name]) != fd {
+		if d == nil {
+			continue
+		}
+		it := d.items[fd.Name]
+		w, withheld := d.withheldMember(fd.Name)
+		if (it == nil || irImplSource(it) != fd) && (!withheld || w.decl != fd) {
 			continue
 		}
 		if owner == nil || owner == g {
 			return nil, defaultHome{}, false
 		}
-		it := d.items[fd.Name]
+		var home defaultHome
+		if withheld {
+			// A function with type parameters of its own
+			// (`Actor.new<S>`): the instance the owner builds at the
+			// call's type arguments, whose accessors fill the slots as
+			// they fill the same call written positionally
+			// (siblingMethodPlan).
+			if it = g.siblingMethodInstance(t, owner, d, fd.Name, w); it == nil || !it.lowerable {
+				return nil, defaultHome{}, false
+			}
+			home = owner.methodInstHome(it)
+		} else {
+			home = owner.instImplHome(d, it)
+		}
 		params := make([]kind, len(it.params))
 		for i, p := range it.params {
 			ip, imported := g.importKind(p)
@@ -436,7 +456,7 @@ func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]k
 			}
 			params[i] = ip
 		}
-		return params, owner.instImplHome(d, it), true
+		return params, home, true
 	}
 	return nil, defaultHome{}, false
 }
