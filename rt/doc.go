@@ -203,7 +203,7 @@
 //
 // A wait could end from outside the tasks, and nothing is reported while
 // one exists, when it has a timer of its own (`Arm.after`,
-// `Receiver.receive_within`, a flush's bound); when its context has a
+// `Receiver.receive_within`, a flush's bound, std/timer's `slept?`); when its context has a
 // deadline or has ended already (a `with` deadline, an embedder's deadline,
 // a task whose cancel will wake it, a cleanup's final stop; a cleanup's
 // wait does not answer its task's cancel); when it is on a channel something
