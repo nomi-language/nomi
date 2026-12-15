@@ -274,8 +274,8 @@ type instance struct {
 	dropped bool
 	// imports answers the module's function imports, index for index, and
 	// stopping holds, for an import that declares them, the values it
-	// answers without running once the calling frame has ended (nil for
-	// one that runs then too).
+	// answers once the calling frame has ended (nil for one that runs to
+	// its end then too, on rt.Unstoppable's frame).
 	imports  []Import
 	stopping [][]uint64
 	// exports is each export a call named, as the engine answered it once.
@@ -301,23 +301,26 @@ type instance struct {
 // give yet): it calls the Nomi function the instance was given for it
 // with the instance's state, keeps the state it returns, and answers false
 // when that failed, which stops the wasm. A call into an instance is one
-// call into the host, which a stop does not interrupt, so once the calling
-// frame has ended the function runs to its end, as a deferred call does
-// (rt.Unstoppable), and the task stops once the instance's call returns;
-// an import that declares an answer for that time answers it instead,
-// without running. A deferred call's frame is rt.Unstoppable's already,
-// which ends only at its final stop, so its imports run as written until
-// then.
+// call into the host, which a stop does not interrupt. An import that
+// declares no answer for a stopping task runs on rt.Unstoppable's frame,
+// as a deferred call does, whether the calling frame ended before it was
+// called or ends while it runs, so it runs to its end and the task stops
+// once the instance's call returns. An import that declares an answer runs
+// on the calling frame: once that frame has ended it answers without
+// running, and when the stop unwinds its function partway it answers the
+// same. A deferred call's frame is rt.Unstoppable's already, which ends
+// only at its final stop, so its imports run as written until then.
 func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 	imp := inst.module.info.imports[i]
 	full := imp.module + "." + imp.name
 	fr := inst.fr
-	if fr.Ended() {
-		if answer := inst.stopping[i]; answer != nil {
-			copy(stack, answer)
-			return true
-		}
+	answer := inst.stopping[i]
+	switch {
+	case answer == nil:
 		fr = rt.Unstoppable(fr)
+	case fr.Ended():
+		copy(stack, answer)
+		return true
 	}
 	var args *rt.List[int64]
 	for j := len(imp.typ.params) - 1; j >= 0; j-- {
@@ -326,15 +329,26 @@ func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 	}
 	view := &memory{mem: mem, live: true}
 	var res rt.Result[Answer, string]
+	stopped := false
 	func() {
 		defer func() {
 			view.mem, view.live = nil, false
 			if r := recover(); r != nil {
+				if answer != nil && rt.Unwound(r) && fr.Ended() {
+					stopped = true
+					return
+				}
 				inst.unwind = r
 			}
 		}()
 		res = inst.imports[i](fr, rt.NewWasmMemory(view), inst.state, args)
 	}()
+	if stopped {
+		// The stop the answer is for unwound the function: the task stops at
+		// its next safe point once the instance's call returns.
+		copy(stack, answer)
+		return true
+	}
 	if inst.unwind != nil {
 		// The trap a later operation reports the instance died of.
 		inst.failed = &trap{kind: "import_failed", name: full, message: "its function trapped"}

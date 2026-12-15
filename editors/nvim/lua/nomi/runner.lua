@@ -32,17 +32,33 @@ local function field_text(node, field, source)
   return child and vim.treesitter.get_node_text(child, source) or nil
 end
 
--- The owner an attached test is reported under: the declaration its prompt
--- decorates, prefixed by the types and impl blocks around it, as `nomi test`
--- names it (`impl / buffered`). An impl block is reported as `impl`; a type
--- by its name.
-local owner_scopes = {
-  impl_block = 'impl',
+-- The owner an attached test is reported under, as `nomi test` names it
+-- (frontend.AttachedTestName): the declaration its prompt decorates, and for
+-- a function of a type, in the type's body or in an impl block, the type and
+-- the function (`Place.toward`). A prompt on an impl block itself is
+-- reported under `impl`.
+local type_scopes = {
   struct_definition = true,
   enum_definition = true,
   type_definition = true,
   extern_type_definition = true,
 }
+
+-- The type an impl block's functions belong to: its receiver without type
+-- arguments, and without a module that is not a type's name, as
+-- analysis.TypeExprBaseName gives it.
+local function receiver_name(impl, source)
+  local text = field_text(impl, 'receiver', source)
+  if not text then
+    return nil
+  end
+  local base = text:match('^[^<%s]+')
+  local module, member = base:match('^(.-)%.([^.]+)$')
+  if module and not module:match('^%u') then
+    return member
+  end
+  return base
+end
 
 function M.attached_owner(prompt, source)
   -- The first following sibling with a name: other prompts and doc
@@ -50,21 +66,21 @@ function M.attached_owner(prompt, source)
   local owner
   local sibling = prompt:next_named_sibling()
   while sibling and not owner do
-    owner = field_text(sibling, 'name', source)
+    owner = sibling:type() == 'impl_block' and 'impl' or field_text(sibling, 'name', source)
     sibling = sibling:next_named_sibling()
   end
-  local parts = { owner or '?' }
+  owner = owner or '?'
   local node = prompt:parent()
   while node do
-    local scope = owner_scopes[node:type()]
-    if type(scope) == 'string' then
-      table.insert(parts, 1, scope)
-    elseif scope then
-      table.insert(parts, 1, field_text(node, 'name', source) or node:type())
+    local t = node:type()
+    local scope = (type_scopes[t] and field_text(node, 'name', source))
+      or (t == 'impl_block' and receiver_name(node, source))
+    if scope then
+      return scope .. '.' .. owner
     end
     node = node:parent()
   end
-  return table.concat(parts, ' / ')
+  return owner
 end
 
 -- The syntax tree of file: its loaded buffer's, else the file on disk's.

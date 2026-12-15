@@ -56,6 +56,7 @@ struct Narwhal
     stroke: Int
     facing: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -66,7 +67,7 @@ struct Narwhal
         }
     end
 
-    // One tick of swimming on its own. At a wall the narwhal turns back.
+    /// One tick of swimming on its own. At a wall the narwhal turns back.
     fn swum(narwhal: Narwhal) -> Narwhal
         // The walls. The screen is 400 wide and 300 high, and the narwhal
         // keeps its nose and tail inside it.
@@ -103,7 +104,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -137,6 +139,11 @@ struct Drift
     up:     Float
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -147,6 +154,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -154,6 +166,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -227,31 +242,12 @@ test "the narwhal swims its drift, and turns back at a wall"
     assert turned.drift == Drift{across: -1.5, up: 0.5}
     assert turned.facing == -1
 end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
 ```
 <!-- expect
+ok swing //! test lines 98-101
+ok blinking? //! test lines 113-116
+ok curl //! test lines 125-126
 ok the narwhal swims its drift, and turns back at a wall
-ok the swing starts at -10, reaches 10 halfway round and comes back
-ok the narwhal blinks for 6 ticks of every 60
-ok the nose does not curl and the tail end curls the whole pull
 test result: ok. 4 passed, 0 failed
 first frame:
 Stage{width: 400, height: 300}
@@ -419,6 +415,7 @@ struct Narwhal
     stroke: Int
     facing: Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -429,7 +426,7 @@ struct Narwhal
         }
     end
 
-    // One tick of swimming on its own. At a wall the narwhal turns back.
+    /// One tick of swimming on its own. At a wall the narwhal turns back.
     fn swum(narwhal: Narwhal) -> Narwhal
         // The walls. The screen is 400 wide and 300 high, and the narwhal
         // keeps its nose and tail inside it.
@@ -466,7 +463,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -489,6 +487,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -500,6 +499,11 @@ struct Drift
     up:     Float
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -510,6 +514,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -517,6 +526,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -589,25 +601,6 @@ test "the narwhal swims its drift, and turns back at a wall"
     assert free.facing == 1
     assert turned.drift == Drift{across: -1.5, up: 0.5}
     assert turned.facing == -1
-end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
 end
 ```
 
@@ -690,6 +683,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -706,6 +700,7 @@ Last, replace `swum` with `steered`, which moves the narwhal by the keys.
 Delete the test of `swum` too: a test of code that is gone goes with it.
 
 ```nomi
+    /// One tick of swimming the way the player steers.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The keys say how fast to go.
         across = axis(
@@ -816,6 +811,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -827,6 +823,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The keys say how fast to go.
         across = axis(
@@ -854,7 +851,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -877,6 +875,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -904,6 +903,11 @@ fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -914,6 +918,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -921,6 +930,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -992,25 +1004,6 @@ test "a held arrow or letter key moves the narwhal its speed that way"
     assert right.place == Place{x: 2.5, y: 0}
     assert up.place == Place{x: 0, y: 2.5}
 end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
-end
 ```
 
 Press **Play**, click the picture, and steer with the arrows or with W, A,
@@ -1026,6 +1019,7 @@ Two things are not right yet. The narwhal swims out past the edges, and
 its tail beats even while it stays still. Change `steered` to this:
 
 ```nomi
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The walls. The screen is 400 wide and 300 high. The narwhal keeps
         // its nose and tail inside it, and leaves the top row for the words.
@@ -1154,6 +1148,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -1165,6 +1160,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The walls. The screen is 400 wide and 300 high. The narwhal keeps
         // its nose and tail inside it, and leaves the top row for the words.
@@ -1207,7 +1203,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -1230,6 +1227,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -1257,6 +1255,11 @@ fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -1267,6 +1270,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -1274,6 +1282,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -1352,25 +1363,6 @@ test "the narwhal stays in the arena"
     far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
 
     assert far.place.x == 188
-end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
 end
 
 test "the tail beats only while the narwhal moves"
@@ -1448,6 +1440,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -1459,6 +1452,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The walls. The screen is 400 wide and 300 high. The narwhal keeps
         // its nose and tail inside it, and leaves the top row for the words.
@@ -1501,7 +1495,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -1524,6 +1519,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -1551,6 +1547,11 @@ fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -1561,6 +1562,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -1568,6 +1574,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -1646,25 +1655,6 @@ test "the narwhal stays in the arena"
     far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
 
     assert far.place.x == 188
-end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
 end
 
 test "the tail beats only while the narwhal moves"
@@ -1888,6 +1878,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -1899,6 +1890,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The walls. The screen is 400 wide and 300 high. The narwhal keeps
         // its nose and tail inside it, and leaves the top row for the words.
@@ -1941,7 +1933,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -1964,6 +1957,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -1991,6 +1985,11 @@ fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -2001,6 +2000,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -2008,6 +2012,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -2086,25 +2093,6 @@ test "the narwhal stays in the arena"
     far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
 
     assert far.place.x == 188
-end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
 end
 
 test "the tail beats only while the narwhal moves"
@@ -2297,6 +2285,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -2308,6 +2297,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The walls. The screen is 400 wide and 300 high. The narwhal keeps
         // its nose and tail inside it, and leaves the top row for the words.
@@ -2350,7 +2340,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -2373,6 +2364,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -2400,6 +2392,11 @@ fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -2410,6 +2407,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -2417,6 +2419,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -2495,25 +2500,6 @@ test "the narwhal stays in the arena"
     far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
 
     assert far.place.x == 188
-end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
 end
 
 test "the tail beats only while the narwhal moves"
@@ -2674,6 +2660,7 @@ struct Narwhal
     facing: Float
     speed:  Float
 
+    /// A narwhal in the middle of the arena, as a game starts.
     fn new() -> Narwhal
         Narwhal{
             place:  Place{x: 0, y: 0},
@@ -2685,6 +2672,7 @@ struct Narwhal
         }
     end
 
+    /// One tick of swimming the way the player steers, kept inside the walls.
     fn steered(narwhal: Narwhal, input: Input) -> Narwhal
         // The walls. The screen is 400 wide and 300 high. The narwhal keeps
         // its nose and tail inside it, and leaves the top row for the words.
@@ -2727,7 +2715,8 @@ struct Narwhal
         }
     end
 
-    // The narwhal faces the way it last swam across: right or left.
+    /// The narwhal at its place, its tail moving with its strokes.
+    /// The narwhal faces the way it last swam across: right or left.
     fn draw(narwhal: Narwhal) -> Picture
         shape =
             [
@@ -2750,6 +2739,7 @@ struct Place
     x: Float
     y: Float
 
+    /// `shape`, moved from the middle of the arena to `place`.
     fn moved_to(shape: Picture, place: Place) -> Picture
         picture.move(shape, place.x, place.y)
     end
@@ -2777,6 +2767,11 @@ fn down?(input: Input, key: Key) -> Bool
     Set.contains?(input.keys, key)
 end
 
+//! assert swing(0) == -10
+//! assert swing(20) == 10
+//! assert swing(40) == swing(0)
+//! assert Float.equal_within?(swing(10), 0, 0.001)
+//
 fn swing(tick: Int) -> Float
     step = Int.remainder(tick, 40)
 
@@ -2787,6 +2782,11 @@ fn swing(tick: Int) -> Float
     end
 end
 
+//! assert blinking?(0)
+//! assert blinking?(5)
+//! assert not blinking?(6)
+//! assert blinking?(60)
+//
 fn blinking?(tick: Int) -> Bool
     Int.remainder(tick, 60) < 6
 end
@@ -2794,6 +2794,9 @@ end
 // How far the body is pulled sideways at `x`, when its tail end is pulled by
 // `pull`. The nose, at 11, stays put, and the pull grows toward the tail, at
 // -23, so the body bends in one smooth curl.
+//! assert curl(11, 9) == 0
+//! assert curl(-23, 9) == 9
+//
 fn curl(x: Float, pull: Float) -> Float
     along = (11 - x) / 34
 
@@ -2872,25 +2875,6 @@ test "the narwhal stays in the arena"
     far = Narwhal.steered({..Narwhal.new(), place: Place{x: 500, y: 0}}, right)
 
     assert far.place.x == 188
-end
-
-test "the swing starts at -10, reaches 10 halfway round and comes back"
-    assert swing(0) == -10
-    assert swing(20) == 10
-    assert swing(40) == swing(0)
-    assert Float.equal_within?(swing(10), 0, 0.001)
-end
-
-test "the narwhal blinks for 6 ticks of every 60"
-    assert blinking?(0)
-    assert blinking?(5)
-    assert not blinking?(6)
-    assert blinking?(60)
-end
-
-test "the nose does not curl and the tail end curls the whole pull"
-    assert curl(11, 9) == 0
-    assert curl(-23, 9) == 9
 end
 
 test "the tail beats only while the narwhal moves"

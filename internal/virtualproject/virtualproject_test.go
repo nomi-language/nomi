@@ -123,6 +123,41 @@ end
 	}
 }
 
+// A file whose only tests are attached `//!` tests declares tests, as it
+// does for `nomi test`: it is a test file beside the entry, and the entry of
+// a block with no `fn main`.
+func TestFromMarkedSourceCountsAttachedTests(t *testing.T) {
+	const narwhal = `// FILE: narwhal.nomi
+//! assert tusks(2) == 2
+pub fn tusks(n: Int) -> Int
+    n
+end
+`
+	withMain, err := FromMarkedSource("// FILE: main.nomi\nimport narwhal\n\nfn main()\n    narwhal.tusks(1)\nend\n\n" + narwhal)
+	if err != nil {
+		t.Fatalf("FromMarkedSource: %v", err)
+	}
+	if got := strings.Join(withMain.TestFiles, " "); got != "narwhal.nomi" {
+		t.Errorf("TestFiles = %q, want narwhal.nomi", got)
+	}
+	noMain, err := FromMarkedSource("// FILE: helper.nomi\npub fn one() -> Int\n    1\nend\n\n" + narwhal)
+	if err != nil {
+		t.Fatalf("FromMarkedSource: %v", err)
+	}
+	if noMain.EntryName != "narwhal" || len(noMain.TestFiles) != 0 {
+		t.Errorf("EntryName %q, TestFiles %q; want narwhal and none", noMain.EntryName, noMain.TestFiles)
+	}
+	// A file that does not parse counts as declaring tests, so the block
+	// loads it and reports its syntax error.
+	broken, err := FromMarkedSource("// FILE: main.nomi\nfn main() end\n\n// FILE: broken.nomi\nfn (\n")
+	if err != nil {
+		t.Fatalf("FromMarkedSource: %v", err)
+	}
+	if got := strings.Join(broken.TestFiles, " "); got != "broken.nomi" {
+		t.Errorf("TestFiles = %q, want broken.nomi", got)
+	}
+}
+
 // A block's phrase catalogs are virtual files by their path, `.toml`
 // included; any other kind of file is a data file the program reads at run
 // time.
