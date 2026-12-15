@@ -5781,30 +5781,17 @@
           "value": "then"
         },
         {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "lambda",
-              "content": {
-                "type": "ALIAS",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_then_lambda"
-                },
-                "named": true,
-                "value": "lambda"
-              }
+          "type": "FIELD",
+          "name": "lambda",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_then_lambda"
             },
-            {
-              "type": "FIELD",
-              "name": "capture",
-              "content": {
-                "type": "SYMBOL",
-                "name": "capture"
-              }
-            }
-          ]
+            "named": true,
+            "value": "lambda"
+          }
         }
       ]
     },
@@ -5829,14 +5816,6 @@
                 },
                 "named": true,
                 "value": "lambda"
-              }
-            },
-            {
-              "type": "FIELD",
-              "name": "capture",
-              "content": {
-                "type": "SYMBOL",
-                "name": "capture"
               }
             },
             {
@@ -8202,14 +8181,6 @@
           },
           "named": true,
           "value": "module_path"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "placeholder"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "capture"
         },
         {
           "type": "SYMBOL",
@@ -13849,108 +13820,6 @@
     "_name": {
       "type": "PATTERN",
       "value": "[a-z_][a-zA-Z0-9_]*"
-    },
-    "placeholder": {
-      "type": "PATTERN",
-      "value": "&[1-9][0-9]*"
-    },
-    "capture": {
-      "type": "PREC",
-      "value": 10,
-      "content": {
-        "type": "SEQ",
-        "members": [
-          {
-            "type": "STRING",
-            "value": "&"
-          },
-          {
-            "type": "FIELD",
-            "name": "body",
-            "content": {
-              "type": "SYMBOL",
-              "name": "_capture_body"
-            }
-          }
-        ]
-      }
-    },
-    "_capture_body": {
-      "type": "PREC",
-      "value": 10,
-      "content": {
-        "type": "CHOICE",
-        "members": [
-          {
-            "type": "SYMBOL",
-            "name": "call_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "unwrap_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "try_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "paren_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "struct_construction"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "anon_struct"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "struct_update"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "tuple_expression"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "list"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "typed_list"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "map_construction"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "triple_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "raw_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "tagged_type_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "tagged_type_triple_string"
-          },
-          {
-            "type": "SYMBOL",
-            "name": "raw_tagged_string"
-          }
-        ]
-      }
     },
     "type_identifier": {
       "type": "PATTERN",

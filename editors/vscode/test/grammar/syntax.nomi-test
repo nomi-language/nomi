@@ -179,11 +179,6 @@ case shape
 end
 span = 0..=10
 // <~~~~~~~~--- keyword.operator.range.nomi
-big = Iter.filter(xs, &(&1 > 2))
-// <~~~~~~~~~~~~~~~~~~~~~~- keyword.other.capture.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~-- variable.parameter.placeholder.nomi
-odd = Iter.filter(xs, &!keep(&1))
-// <~~~~~~~~~~~~~~~~~~~~~~- keyword.other.capture.nomi
 import std::test.Thing
 // <------ keyword.declaration.nomi
 // <~~~~~~~--- entity.name.namespace.nomi
