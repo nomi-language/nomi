@@ -793,3 +793,45 @@ func TestSenderCloseOnDrain_EndsAParkedReaderAtTheDrain(t *testing.T) {
 		t.Fatal("a channel registered after the drain began is still open")
 	}
 }
+
+// `slept?` answers true for a sleep the drain does not cut short, ends a
+// supervised task sleeping in it when the drain starts, answering false, so
+// the drain does not wait out the grace period for it, and answers false at
+// once after the drain began.
+func TestTimerSlept_EndsAtTheDrain(t *testing.T) {
+	ResetSupervisors()
+	fr, cleanup := supervisorFixture(t)
+	defer cleanup()
+	sup := newTestSupervisor(fr, 1, Duration(3*time.Second))
+
+	if !TimerSlept(fr, Duration(time.Millisecond)) {
+		t.Fatal("a sleep before the drain answered false")
+	}
+
+	slept := make(chan bool, 1)
+	asleep := make(chan struct{})
+	SupervisorSpawn(fr, Site{}, sup, func(f *Frame) Unit {
+		close(asleep)
+		slept <- TimerSlept(f, Duration(time.Hour))
+		return Unit{}
+	})
+	<-asleep
+
+	start := time.Now()
+	DrainSupervisors()
+	select {
+	case got := <-slept:
+		if got {
+			t.Fatal("a sleep the drain ended answered true")
+		}
+	default:
+		t.Fatal("the task sleeping in slept? did not end at the drain")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("the drain took %v: it waited for the sleeping task", elapsed)
+	}
+
+	if TimerSlept(fr, Duration(time.Hour)) {
+		t.Fatal("a sleep after the drain began answered true")
+	}
+}

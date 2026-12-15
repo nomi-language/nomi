@@ -41,8 +41,7 @@ import
     sql.{self, Conn}
     sql::testing.Fake
     strings.String
-    supervisors.Supervisor
-    tasks.Task
+    tasks.{Owner, Task}
     timer
     unit.Unit
 end
@@ -116,7 +115,7 @@ end
 struct State
     next_id:  Int
     jobs:     List<StoredJob>
-    watchers: List<Sender<Unit>>
+    watchers: List<() -> Unit>
     ticks:    Map<String, Instant>
 end
 
@@ -304,8 +303,8 @@ impl Queue for Inline
         Ok(Iter.count(state.jobs) - Iter.count(kept))
     end
 
-    fn watch(inline: Inline, supervisor: Supervisor, wake: Sender<Unit>) -> Unit
-        _ = supervisor
+    fn watch(inline: Inline, owner: Owner, wake: () -> Unit) -> Unit
+        _ = owner
         state = take(inline)
         put(inline, {..state, watchers: .. + [wake]})
     end
@@ -375,7 +374,7 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
             }
 
             put(inline, {..state, next_id: .. + 1, jobs: .. + [stored]})
-            Iter.each(state.watchers, &jobs.wake(&1))
+            Iter.each(state.watchers, fn wake -> wake())
             Enqueued{id: stored.id, duplicate: False}
     end
 end

@@ -1,7 +1,8 @@
-//# A counter held by an actor, for actor_test.nomi.
+//# A counter held by an actor, for actor_test.nomi and lifecycle_test.nomi.
 
 import
     std::actors.{Actor, CallError, Reply}
+    std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::io
     std::supervisors.{Backoff, Restart, Supervisor}
@@ -24,6 +25,10 @@ pub struct App
     unrestarted: Actor<Counter>
     // The same counter under a supervisor that restarts it once.
     once_restarted: Actor<Counter>
+    // The same counter under a supervisor that restarts it, which reports
+    // the count it stops with on `stops`.
+    reporting: Actor<Counter>
+    stops:     Receiver<Int>
 end
 
 fn handle(count: Int, message: Counter) -> Int
@@ -62,12 +67,21 @@ pub fn boot() -> Result<App, String>
         backoff:     Backoff.Exponential{max_restarts: 1},
     )
 
+    restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    stops = Channel.buffered<Int>(4)
+
     Ok(App{
         context:        Context.root(),
         counter:        Actor.new(workers, 0, handle),
         unrestarted:    Actor.new(temporary, 0, handle),
         once_restarted: Actor.new(restarts_once, 0, handle),
+        reporting:      Actor.new(restarts, 0, stopped: &report(stops.sender, &1), handle),
+        stops:          stops.receiver,
     })
+end
+
+fn report(stops: Sender<Int>, count: Int) -> Unit
+    _ = Sender.send(stops, count)
 end
 
 pub fn get() -> Result<Int, CallError>

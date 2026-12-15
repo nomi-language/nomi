@@ -4,10 +4,11 @@
 
 import
     std::actors.Agent
-    std::channels.{Channel, Receiver, Sender}
-    std::supervisors.Supervisor
+    std::duration.Duration
+    std::instant.Monotonic
     std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
+    std::timer
     app.{self, Config, report}
 end
 
@@ -25,35 +26,12 @@ end
 test "a helper that takes an Owner starts its task in the caller's block"
     received =
         concurrent scope
-            numbers = Channel.buffered<Int>(1)
-            report(scope, numbers.sender, 5)
-            Receiver.receive(numbers.receiver)
+            seen = Agent.new(scope, 0)
+            Task.await(report(scope, seen, 5))
+            Agent.get(seen, fn n -> n)
         end
 
-    assert received == Some(5)
-end
-
-test "a task spawned on the outer scope outlives the inner block"
-    received =
-        concurrent outer
-            numbers = Channel.buffered<Int>(1)
-            gate = Channel.buffered<Unit>(1)
-
-            handle =
-                concurrent _inner
-                    Owner.spawn(outer, fn ->
-                        _ = Receiver.receive(gate.receiver)
-                        _ = Sender.send(numbers.sender, 8)
-                    end)
-                end
-
-            // The inner block has ended, and its task still waits.
-            _ = Sender.send(gate.sender, Unit)
-            _ = Task.await(handle)
-            Receiver.receive(numbers.receiver)
-        end
-
-    assert received == Some(8)
+    assert received == Ok(5)
 end
 
 test "an Owner kept past its block starts nothing"
@@ -79,17 +57,42 @@ test "an agent in a named block works as in a bare one"
     assert total == Ok(4)
 end
 
+group "on a virtual clock"
+    clock Clock.Virtual
+
+    test "a task spawned on the outer scope outlives the inner block"
+        start = Monotonic.now()
+
+        (inner_ended, outcome) =
+            concurrent outer
+                handle =
+                    concurrent _inner
+                        Owner.spawn(outer, &timer.sleep(Duration.seconds(1)))
+                    end
+
+                // The inner block has ended without waiting for the task or
+                // canceling it.
+                inner_ended = Monotonic.elapsed(start)
+                (inner_ended, Task.outcome(handle))
+            end
+
+        expected: Outcome<Unit> = .Completed(Unit)
+        assert inner_ended == Duration.seconds(0)
+        assert outcome == expected
+        assert Monotonic.elapsed(start) == Duration.seconds(1)
+    end
+end
+
 group "under a supervisor"
     clock Clock.Virtual
 
     boot app.boot()
 
     test "the same helper starts its task under the app's supervisor"
-        numbers = Channel.buffered<Int>(1)
-        report(Config.workers, numbers.sender, 6)
-        _ = Supervisor.flush(Config.workers)
+        seen = Agent.new(Config.workers, 0)
+        Task.await(report(Config.workers, seen, 6))
 
-        assert Receiver.receive(numbers.receiver) == Some(6)
+        assert Agent.get(seen, fn n -> n) == Ok(6)
     end
 end
 

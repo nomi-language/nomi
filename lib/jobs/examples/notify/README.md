@@ -11,8 +11,8 @@ both.
 - Each email job skips a notification already sent, so a job that runs
   twice sends once.
 - The worker runs one job at a time and starts at most four a second,
-  burst two, as the app's Mailgun limiter did. Deliveries go to a channel
-  in place of Mailgun.
+  burst two, as the app's Mailgun limiter did. Deliveries are recorded in
+  an agent in place of Mailgun.
 
 `nomi run app.nomi` and `nomi test .` start a scratch Postgres server
 (`postgres.scratch()`), which needs `initdb` and `postgres` on `PATH`.

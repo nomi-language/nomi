@@ -1,0 +1,156 @@
+// std/actors: an actor's `stopped`, with the state it ends with.
+import
+    std::actors.{Actor, CallError}
+    std::channels.{Channel, Receiver, Sender, TimedOut}
+    std::duration.Duration
+    std::instant.Monotonic
+    std::tasks.{Outcome, Owner, Task}
+    std::testing.Clock
+    std::timer
+    counter_actor.{self, App}
+end
+
+fn add(sum: Int, n: Int) -> Int
+    sum + n
+end
+
+fn report(to: Sender<Int>, sum: Int) -> Unit
+    _ = Sender.send(to, sum)
+end
+
+// Reports `sum` once `wait` has passed.
+fn report_after(to: Sender<Int>, wait: Duration, sum: Int) -> Unit
+    timer.sleep(wait)
+    report(to, sum)
+end
+
+fn keep(owner: Owner) -> Owner
+    owner
+end
+
+group "an actor's end"
+    clock Clock.Virtual
+
+    test "stopped sees the last state, and the block waits for it"
+        closed = Channel.buffered<Int>(1)
+        start = Monotonic.now()
+
+        concurrent scope
+            total = Actor.new(
+                scope,
+                0,
+                stopped: &report_after(closed.sender, Duration.seconds(1), &1),
+                add,
+            )
+
+            _ = Actor.cast(total, 5)
+            _ = Actor.cast(total, 7)
+        end
+
+        assert Monotonic.elapsed(start) == Duration.seconds(1)
+        assert Receiver.receive_within(closed.receiver, Duration.seconds(0)) == Ok(Some(12))
+    end
+
+    test "stopped runs after Actor.stop"
+        closed = Channel.buffered<Int>(1)
+
+        (seen, late) =
+            concurrent scope
+                total = Actor.new(scope, 0, stopped: &report(closed.sender, &1), add)
+                _ = Actor.cast(total, 3)
+                Actor.stop(total)
+                // The actor ends while the block's body still runs.
+                (Receiver.receive(closed.receiver), Actor.cast(total, 4))
+            end
+
+        assert seen == Some(3)
+        assert late == Err(CallError.Stopped)
+    end
+
+    test "a cast that traps ends a block's actor without stopped"
+        closed = Channel.buffered<Int>(1)
+
+        outcome =
+            concurrent scope
+                work = Task.spawn(scope, fn ->
+                    concurrent inner
+                        total = Actor.new(inner, 0, stopped: &report(
+                            closed.sender,
+                            &1,
+                        ), fn sum, text: String ->
+                            sum + must String.to_int(text)
+                        end)
+
+                        _ = Actor.cast(total, "1")
+                        _ = Actor.cast(total, "none")
+                    end
+                end)
+
+                Task.outcome(work)
+            end
+
+        assert Outcome.Failed(_) = outcome
+        Sender.close(closed.sender)
+        assert Receiver.receive(closed.receiver) == None
+    end
+
+    test "an actor on an owner that has ended never starts, and stopped never runs"
+        closed = Channel.buffered<Int>(1)
+
+        kept =
+            concurrent scope
+                keep(scope)
+            end
+
+        total = Actor.new(kept, 0, stopped: &report(closed.sender, &1), add)
+        assert Actor.cast(total, 1) == Err(CallError.Stopped)
+        Sender.close(closed.sender)
+        assert Receiver.receive(closed.receiver) == None
+    end
+
+    test "a trap in stopped is a trap of the actor's task"
+        closed = Channel.buffered<Int>(1)
+
+        outcome =
+            concurrent scope
+                work = Task.spawn(scope, fn ->
+                    concurrent inner
+                        total = Actor.new(
+                            inner,
+                            0,
+                            stopped: fn sum ->
+                                report(closed.sender, sum)
+                                _ = must String.to_int("none")
+                            end,
+                            add,
+                        )
+
+                        _ = Actor.cast(total, 5)
+                    end
+                end)
+
+                Task.outcome(work)
+            end
+
+        assert Receiver.receive(closed.receiver) == Some(5)
+        assert Outcome.Failed(_) = outcome
+    end
+end
+
+group "an actor its supervisor restarts"
+    clock Clock.Virtual
+
+    boot counter_actor.boot()
+
+    test "stopped runs once, at the end of the last start"
+        _ = Actor.cast(App.reporting, .Add(3))
+        // The trap ends this start with no state to hand over, and the
+        // supervisor starts the actor again from 0.
+        _ = Actor.cast(App.reporting, .Boom)
+        _ = Actor.cast(App.reporting, .Add(4))
+        Actor.stop(App.reporting)
+
+        assert Receiver.receive(App.stops) == Some(4)
+        assert Receiver.receive_within(App.stops, Duration.minutes(1)) == Err(TimedOut)
+    end
+end

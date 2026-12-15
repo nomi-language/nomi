@@ -1,0 +1,41 @@
+// A type may carry a reply of itself: a struct whose field holds the
+// `Reply` its own answer goes back on, and an enum whose variant does.
+import std::actors.{Actor, Reply}
+
+struct Req
+    reply: Reply<Req>
+    n:     Int
+end
+
+enum Msg
+    Ask Reply<Msg>
+    Stop
+end
+
+fn answer(_: Unit, message: Msg) -> Unit
+    case message
+        .Ask(reply) -> Reply.send(reply, Msg.Stop)
+        .Stop       -> Unit
+    end
+end
+
+test "a struct field holds a reply of its own struct"
+    got =
+        concurrent scope
+            bumps = Actor.new(scope, Unit, fn _, req: Req -> Reply.send(req.reply, {..req, n: 7}))
+            Actor.call(bumps, fn reply -> Req{reply:, n: 1})
+        end
+
+    assert Ok(req) = got
+    assert req.n == 7
+end
+
+test "a variant carries a reply of its own enum"
+    got =
+        concurrent scope
+            answers = Actor.new(scope, Unit, answer)
+            Actor.call(answers, fn reply -> Msg.Ask(reply))
+        end
+
+    assert got is Ok(.Stop)
+end

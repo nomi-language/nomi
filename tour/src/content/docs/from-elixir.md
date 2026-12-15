@@ -48,7 +48,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Supervisor` | `Supervisor.new` in `boot` |
 | `Task.yield_many(tasks, timeout)`, or racing tasks | `Task.within(wait, f)`, `Err(TimedOut)` when the wait runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running. |
 | `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Agent.new(supervisor, 0)` in `boot`, `Agent.update`, `Agent.get`, from `std::actors`. The owner is an argument, a supervisor or a block's `scope`, not the calling process. |
-| `GenServer`, with `call` and `cast` | `Actor.new`, `Actor.call` and `Actor.cast` from `std::actors`: one task that folds each message into its state |
+| `GenServer`, with `call`, `cast` and `terminate` | `Actor.new`, `Actor.call` and `Actor.cast` from `std::actors`: one task that folds each message into its state, and `Actor.new`'s `stopped:` function, which gets the last state |
 | The application callback, `start/2`, which starts the supervision tree; settings read with `Application.get_env` | `fn boot() -> Result<App, String>` builds an `App` struct, and starts any supervisors, before `main` runs. Any function reads a field as `App.repo`. A test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
 | `ExUnit` | `test "name"` ... `end` |
 | Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |

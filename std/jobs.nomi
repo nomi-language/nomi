@@ -135,7 +135,7 @@
 //# the `Queue` interface and the values it takes and returns (`NewJob`,
 //# `Claimed`, `Settle`), `Handler`, which a worker runs, and the pieces a
 //# worker is built from (`run_one`, `settle_for`, `backoff`,
-//# `handlers_by_kind`, `wake`, `enqueue_due`).
+//# `handlers_by_kind`, `enqueue_due`).
 
 import
     bool.Bool.{self, False, True}
@@ -160,7 +160,8 @@ import
     sql.{self, Conn}
     strings.String
     supervisors.{Supervisor, Wait}
-    tasks.{Outcome, Owner, Task}
+    tasks.{Owner, Task}
+    timer
     unit.Unit
     uuid.Uuid
 end
@@ -1142,7 +1143,7 @@ pub opaque struct Worker
         _ = try schedules_by_name(schedules)
         kinds = Map.keys(by_kind) |> Iter.to_list()
         Sender.close_on_drain(worker.wake.sender)
-        Queue.watch(worker.queue, worker.loops, worker.wake.sender)
+        Queue.watch(worker.queue, worker.loops, &wake_now(worker.wake.sender))
 
         _ = Owner.spawn(worker.loops, fn ->
             claim_loop(worker, by_kind, kinds, Instant.from_seconds(0))
@@ -1212,10 +1213,10 @@ pub interface Queue
     /// Deletes finished jobs older than the queue keeps them. Returns how
     /// many.
     fn prune(queue: self) -> Result<Int, sql.Error>
-    /// Sends `Unit` on `wake` when a job may have become due, from a task
-    /// under `supervisor`. A queue with no way to know does nothing; the
-    /// worker also claims on a timer.
-    fn watch(queue: self, supervisor: Supervisor, wake: Sender<Unit>) -> Unit
+    /// Calls `wake` when a job may have become due, from a task under
+    /// `owner`. `wake` never waits. A queue with no way to know does
+    /// nothing; the worker also claims on a timer.
+    fn watch(queue: self, owner: Owner, wake: () -> Unit) -> Unit
     /// The latest instant `record_tick` recorded for the schedule named
     /// `schedule`, or `None` when it recorded none.
     fn last_tick(queue: self, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -1307,15 +1308,6 @@ impl Handler for Job<A> where A: FromJson
     end
 end
 
-/// Wakes a worker whose wake channel is `wake` without waiting: a wake
-/// already pending absorbs this one. A queue's `watch` calls it.
-pub fn wake(wake: Sender<Unit>)
-    Channel.select([
-        Arm.send(wake, Unit, fn _ -> Unit),
-        Arm.after(Duration.seconds(0), fn -> Unit),
-    ])
-end
-
 /// Runs `handler` on `args` under the handler's timeout. The handler runs
 /// in a task of its own: a trap returns `Retry` with the trap's message at
 /// once, and running past the timeout cancels the task and returns
@@ -1326,29 +1318,17 @@ end
 //
 pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
     concurrent scope
-        done = Channel.buffered<Outcome<Result<Unit, Failure>>>(1)
         task = Task.spawn(scope, &Handler.run(handler, args))
-
-        watcher = Task.spawn(scope, fn ->
-            _ = Sender.send(done.sender, Task.outcome(task))
-        end)
-
-        answer = Channel.select([
-            Arm.receive(done.receiver, fn got ->
-                case got
-                    Some(.Completed(result))          -> result
-                    Some(.Failed(.Panicked(message))) -> Err(Failure.Retry("trapped: ${message}"))
-                    Some(.Failed(.Errored(message)))  -> Err(Failure.Retry("trapped: ${message}"))
-                    Some(.Canceled)                   -> Err(Failure.Retry("canceled"))
-                    None                              -> Err(Failure.Retry("canceled"))
-                end
-            end),
-            Arm.after(Handler.timeout(handler), fn -> Err(Failure.Retry("timed out"))),
-        ])
-
+        outcome = Task.within(Handler.timeout(handler), &Task.outcome(task))
         Task.cancel(task)
-        _ = Task.outcome(watcher)
-        answer
+
+        case outcome
+            Ok(.Completed(result))          -> result
+            Ok(.Failed(.Panicked(message))) -> Err(Failure.Retry("trapped: ${message}"))
+            Ok(.Failed(.Errored(message)))  -> Err(Failure.Retry("trapped: ${message}"))
+            Ok(.Canceled)                   -> Err(Failure.Retry("canceled"))
+            Err(_)                          -> Err(Failure.Retry("timed out"))
+        end
     end
 end
 
@@ -1775,29 +1755,27 @@ fn run_claimed(worker: Worker, handlers: Map<String, Handler>, claimed: Claimed)
 end
 
 // Run `body` while a second task renews the job's lease every third of
-// it, until the body returns.
+// it, until the body returns and the renewer is canceled.
 fn renewing(
     worker:  Worker,
     claimed: Claimed,
     body:    () -> Result<Unit, Failure>,
 ) -> Result<Unit, Failure>
     concurrent scope
-        stop: Channel<Unit> = Channel.buffered(1)
-        renewer = Task.spawn(scope, &renew_until(worker, claimed, stop.receiver))
+        renewer = Task.spawn(scope, &renew_every(worker, claimed))
         answer = body()
-        Sender.close(stop.sender)
-        _ = Task.outcome(renewer)
+        Task.cancel(renewer)
         answer
     end
 end
 
-fn renew_until(worker: Worker, claimed: Claimed, stop: Receiver<Unit>)
-    go_on = Channel.select([
-        Arm.receive(stop, fn _ -> False),
-        Arm.after(worker.lease / 3, fn -> True),
-    ])
+// Renew the job's lease every third of it, the first a third after the
+// claim, which took the lease, until the run cancels this task. It goes
+// on through a shutdown's grace period, while the job may still finish.
+fn renew_every(worker: Worker, claimed: Claimed)
+    Iter.loop(fn ->
+        timer.sleep(worker.lease / 3)
 
-    if go_on then
         case Queue.renew(worker.queue, worker.id, claimed, worker.lease)
             Ok(_) ->
                 Unit
@@ -1809,9 +1787,7 @@ fn renew_until(worker: Worker, claimed: Claimed, stop: Receiver<Unit>)
                     fields(claimed) + [log.string("error", "${error}")],
                 )
         end
-
-        renew_until(worker, claimed, stop)
-    end
+    end)
 end
 
 fn report(worker: Worker, claimed: Claimed, how: Settle, took: Duration)
@@ -1861,6 +1837,15 @@ fn rfc3339(at: Instant) -> String
         .String(text) -> text
         _             -> "${Instant.as_nanos(at)}"
     end
+end
+
+// Wake the claim loop without waiting: a wake already pending absorbs
+// this one.
+fn wake_now(wake: Sender<Unit>)
+    Channel.select([
+        Arm.send(wake, Unit, fn _ -> Unit),
+        Arm.after(Duration.seconds(0), fn -> Unit),
+    ])
 end
 
 fn free_slot(worker: Worker)

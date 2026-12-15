@@ -1,27 +1,10 @@
 import
-    std::channels.{Channel, Receiver, Sender}
     std::compiler
     std::duration.Duration
     std::instant.Instant
     std::tasks.Task
     std::testing.Clock
     std::timer
-end
-
-fn produce(ch: Channel<Int>, n: Int) -> Unit
-    case Sender.send(ch.sender, n)
-        Ok(u)  -> u
-        Err(_) -> Unit
-    end
-end
-
-fn consume(ch: Channel<Int>) -> Int
-    Iter.loop(0, fn sum ->
-        case Receiver.receive(ch.receiver)
-            Some(v) -> sum + v
-            None    -> break sum
-        end
-    end)
 end
 
 fn long_sleep() -> Result<Int, String>
@@ -42,42 +25,6 @@ fn nested_outer_body() -> Result<Int, String>
         Task.await(inner_b)
         Ok(42)
     end
-end
-
-// An unbuffered send does not return until somebody receives, so this
-// round-trips only because the two halves are in different tasks.
-test "unbuffered send and receive meet across two tasks"
-    ch: Channel<Int> = Channel.unbuffered()
-
-    got =
-        concurrent scope
-            w = Task.spawn(scope, &Sender.send(ch.sender, 7))
-            v = Receiver.receive(ch.receiver)
-            _ = Task.await(w)
-            v
-        end
-
-    assert got == Some(7)
-end
-
-test "producer consumer pipeline drains after channel close"
-    ch = Channel.buffered<Int>(4)
-
-    total =
-        concurrent scope
-            p1 = Task.spawn(scope, &produce(ch, 10))
-            p2 = Task.spawn(scope, &produce(ch, 20))
-            p3 = Task.spawn(scope, &produce(ch, 30))
-            cons = Task.spawn(scope, &consume(ch))
-
-            Task.await(p1)
-            Task.await(p2)
-            Task.await(p3)
-            Sender.close(ch.sender)
-            Task.await(cons)
-        end
-
-    assert total == 60
 end
 
 test "parallel sleepers complete inside concurrent block"
@@ -122,19 +69,20 @@ test "nested concurrent blocks observe parent cancellation"
     assert e == "boom"
 end
 
-// The deadline unblocks both receives, and it is not a value the block
+// The deadline unblocks both reads, and it is not a value the block
 // hands back: the rest of its region unwinds with the work, so the print
 // after the block never runs (spec §16, "Exceeding that deadline is not a
 // value the block hands back"). `compiler.run` answers the fault `nomi run`
 // reports, as in 15-app-and-defer/deadline_floor/deadline_floor_test.
-test "env context timeout cancels blocked channel receives"
+test "env context timeout cancels tasks waiting on a stream"
     result = compiler.run(
         """
         import
-          std::channels.{Channel, Receiver}
           std::duration.Duration
           std::io
+          std::streams.Stream
           std::tasks.Task
+          std::timer
         end
 
         struct Config
@@ -150,13 +98,13 @@ test "env context timeout cancels blocked channel receives"
         end
 
         fn main()
-          ch: Channel<Int> = Channel.unbuffered()
-
           with Config.context = Context.with_timeout(Config.context, Duration.milliseconds(50))
           io.print("entered")
           concurrent scope
-            r1 = Task.spawn(scope, &Receiver.receive(ch.receiver))
-            r2 = Task.spawn(scope, &Receiver.receive(ch.receiver))
+            // The producer emits nothing for an hour.
+            stream: Stream<Int> = Stream.new(scope, fn _ -> timer.sleep(Duration.hours(1)))
+            r1 = Task.spawn(scope, &Stream.next(stream))
+            r2 = Task.spawn(scope, &Stream.next(stream))
             _v1 = Task.await(r1)
             _v2 = Task.await(r2)
           end

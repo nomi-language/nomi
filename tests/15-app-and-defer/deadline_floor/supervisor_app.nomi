@@ -1,5 +1,5 @@
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -11,21 +11,22 @@ pub struct Config
     context: Context
 
     audit: Supervisor
-    done:  Channel<Int>
+    // How many background runs finished. It is held under a supervisor of
+    // its own, so flushing `audit` waits for the background work alone.
+    done: Agent<Int>
 end
 
 pub fn boot() -> Result<Config, String>
     Ok(Config{
         context: Context.root(),
         audit:   Supervisor.new(max_running: 4),
-        done:    Channel.buffered<Int>(4),
+        done:    Agent.new(Supervisor.new(max_running: 1), 0),
     })
 end
 
 fn background() -> Unit
     timer.sleep(Duration.milliseconds(150))
-    _ = Sender.send(Config.done.sender, 1)
-    Unit
+    _ = Agent.update(Config.done, &(&1 + 1))
 end
 
 /// Bounds itself to 20ms, as request work does, and hands background work
@@ -40,8 +41,8 @@ fn main()
     handler()
     _ = Supervisor.flush(Config.audit)
 
-    case Receiver.receive(Config.done.receiver)
-        Some(n) -> io.print("background work finished: ${n}")
-        None    -> io.print("background work vanished")
+    case Agent.get(Config.done, fn n -> n)
+        Ok(0) or Err(_) -> io.print("background work vanished")
+        Ok(n)           -> io.print("background work finished: ${n}")
     end
 end

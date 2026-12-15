@@ -7,6 +7,7 @@
 //# savepoints above all, and names each rule a driver breaks.
 
 import
+    actors.Agent
     bool.Bool.{self, False, True}
     channels.{Channel, Receiver, Sender}
     display.Display
@@ -733,27 +734,20 @@ fn within(conn: Conn, check: (Conn) -> Result<Unit, String>) -> Result<Unit, Str
     checked
 end
 
-// A body that hands its Conn to `handles` and then runs `body`, so the rule
+// A body that adds its Conn to `handles` and then runs `body`, so the rule
 // can use the Conn after its transaction has returned.
-fn keeping<T>(handles: Sender<Conn>, body: (Conn) -> Result<T, sql.Error>) -> (
+fn keeping<T>(handles: Agent<List<Conn>>, body: (Conn) -> Result<T, sql.Error>) -> (
     Conn
 ) -> Result<T, sql.Error>
     fn tx ->
-        _ = Sender.send(handles, tx)
+        _ = Agent.update(handles, &(&1 + [tx]))
         body(tx)
     end
 end
 
-// The Conns the bodies handed to `handles`, in order.
-fn handed(handles: Channel<Conn>) -> List<Conn>
-    Sender.close(handles.sender)
-
-    Iter.loop([], fn conns ->
-        case Receiver.receive(handles.receiver)
-            Some(conn) -> conns + [conn]
-            None       -> break conns
-        end
-    end)
+// The Conns the bodies added to `handles`, in order.
+fn handed(handles: Agent<List<Conn>>) -> List<Conn>
+    Agent.get(handles, fn conns -> conns) |> Result.with_default([])
 end
 
 // Runs body on conn as a function that holds a connection does: the close
@@ -931,23 +925,25 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
                 try add(conn, 1)
                 try add(conn, 2)
                 try add(conn, 3)
-                calls: Channel<Unit> = Channel.buffered(3)
 
-                stop =
-                    fn _: Row ->
-                        _ = Sender.send(calls.sender, Unit)
-                        False
+                counted =
+                    concurrent scope
+                        calls = Agent.new(scope, 0)
+
+                        stop =
+                            fn _: Row ->
+                                _ = Agent.update(calls, &(&1 + 1))
+                                False
+                            end
+
+                        ran = Conn.each_row(conn, read_all(), stop)
+
+                        Result.map(ran, fn _ ->
+                            Agent.get(calls, fn n -> n) |> Result.with_default(0)
+                        end)
                     end
 
-                try step(Conn.each_row(conn, read_all(), stop), "each_row")
-                Sender.close(calls.sender)
-
-                count = Iter.loop(0, fn count ->
-                    case Receiver.receive(calls.receiver)
-                        Some(_) -> count + 1
-                        None    -> break count
-                    end
-                end)
+                count = try step(counted, "each_row")
 
                 if count == 1 then
                     Ok(Unit)
@@ -1070,37 +1066,39 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "a transaction's Conn kept after its body returns is Finished",
             fn conn ->
-                handles: Channel<Conn> = Channel.buffered(2)
-                failed: Result<Unit, sql.Error> = Err(sql.Error.Timeout)
-                committed = Conn.transaction(conn, keeping(handles.sender, fn _ -> Ok(Unit)))
-                try step(committed, "the committed transaction")
-                _ = Conn.transaction(conn, keeping(handles.sender, fn _ -> failed))
+                concurrent scope
+                    handles: Agent<List<Conn>> = Agent.new(scope, [])
+                    failed: Result<Unit, sql.Error> = Err(sql.Error.Timeout)
+                    committed = Conn.transaction(conn, keeping(handles, fn _ -> Ok(Unit)))
+                    try step(committed, "the committed transaction")
+                    _ = Conn.transaction(conn, keeping(handles, fn _ -> failed))
 
-                [after_commit, after_rollback] = handed(handles) else
-                    _ -> return Err("a transaction's body did not run")
+                    [after_commit, after_rollback] = handed(handles) else
+                        _ -> return Err("a transaction's body did not run")
+                    end
+
+                    try expect_finished(
+                        Conn.exec(after_commit, insert(1, None)),
+                        "an insert after commit",
+                    )
+
+                    try expect_finished(
+                        Conn.transaction(after_commit, fn _ -> Ok(Unit)),
+                        "a transaction after commit",
+                    )
+
+                    try expect_finished(
+                        Conn.exec(after_rollback, insert(2, None)),
+                        "an insert after rollback",
+                    )
+
+                    try expect_finished(
+                        Conn.transaction(after_rollback, fn _ -> Ok(Unit)),
+                        "a transaction after rollback",
+                    )
+
+                    expect_ns(conn, [])
                 end
-
-                try expect_finished(
-                    Conn.exec(after_commit, insert(1, None)),
-                    "an insert after commit",
-                )
-
-                try expect_finished(
-                    Conn.transaction(after_commit, fn _ -> Ok(Unit)),
-                    "a transaction after commit",
-                )
-
-                try expect_finished(
-                    Conn.exec(after_rollback, insert(2, None)),
-                    "an insert after rollback",
-                )
-
-                try expect_finished(
-                    Conn.transaction(after_rollback, fn _ -> Ok(Unit)),
-                    "a transaction after rollback",
-                )
-
-                expect_ns(conn, [])
             end,
         ),
         (
@@ -1120,47 +1118,51 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
         (
             "closing a transaction closes its connection",
             fn conn ->
-                handles: Channel<Conn> = Channel.buffered(1)
+                concurrent scope
+                    handles: Agent<List<Conn>> = Agent.new(scope, [])
 
-                answer = Conn.transaction(
-                    conn,
-                    keeping(handles.sender, fn tx ->
-                        _ = try Conn.exec(tx, insert(1, None))
-                        Conn.close(tx)
-                    end),
-                )
+                    answer = Conn.transaction(
+                        conn,
+                        keeping(handles, fn tx ->
+                            _ = try Conn.exec(tx, insert(1, None))
+                            Conn.close(tx)
+                        end),
+                    )
 
-                try expect_closed(answer, "the transaction")
+                    try expect_closed(answer, "the transaction")
 
-                [tx] = handed(handles) else
-                    _ -> return Err("the transaction's body did not run")
+                    [tx] = handed(handles) else
+                        _ -> return Err("the transaction's body did not run")
+                    end
+
+                    try expect_all_closed(tx, "the transaction's")
+                    expect_all_closed(conn, "the connection's")
                 end
-
-                try expect_all_closed(tx, "the transaction's")
-                expect_all_closed(conn, "the connection's")
             end,
         ),
         (
             "closing a connection ends its transaction",
             fn conn ->
-                handles: Channel<Conn> = Channel.buffered(2)
+                concurrent scope
+                    handles: Agent<List<Conn>> = Agent.new(scope, [])
 
-                answer = Conn.transaction(
-                    conn,
-                    keeping(handles.sender, fn tx ->
-                        _ = try Conn.exec(tx, insert(1, None))
-                        Conn.transaction(tx, keeping(handles.sender, fn _ -> Conn.close(conn)))
-                    end),
-                )
+                    answer = Conn.transaction(
+                        conn,
+                        keeping(handles, fn tx ->
+                            _ = try Conn.exec(tx, insert(1, None))
+                            Conn.transaction(tx, keeping(handles, fn _ -> Conn.close(conn)))
+                        end),
+                    )
 
-                try expect_closed(answer, "the transaction")
+                    try expect_closed(answer, "the transaction")
 
-                [tx, savepoint] = handed(handles) else
-                    _ -> return Err("a transaction's body did not run")
+                    [tx, savepoint] = handed(handles) else
+                        _ -> return Err("a transaction's body did not run")
+                    end
+
+                    try expect_all_closed(tx, "the transaction's")
+                    expect_all_closed(savepoint, "the savepoint's")
                 end
-
-                try expect_all_closed(tx, "the transaction's")
-                expect_all_closed(savepoint, "the savepoint's")
             end,
         ),
         (
