@@ -175,8 +175,9 @@
 // blocks its record.
 //
 // Every wait that can block a task forever is a wait object with its own
-// waiter list (wait.go): a channel's receivers and senders (channel.go), a
-// select over several channels (channelselect.go), a task's end (latch),
+// waiter list (wait.go): a channel's receivers and senders (channel.go),
+// which std::streams' queue is too (streamqueue.go, the channel under
+// entry points of its own), a select over several channels (channelselect.go), a task's end (latch),
 // which `Task.await`, `Task.outcome` and `Task.await_all` wait for, and
 // std/tasks' internal `first_ended` and `ended_within?` (TasksFirstEnded,
 // TaskEndedWithin, which tell the order tasks ended in by a count each end

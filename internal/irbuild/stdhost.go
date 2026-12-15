@@ -351,6 +351,10 @@ var stdHostSpecs = []stdHostSpec{
 	// `Slot`, std/actors/host's one-shot answer to a call, for the reason
 	// `Child` is: rt's struct over the slot (rt/replyslot.go).
 	{origin: "std/actors/host", nomi: "Slot", goType: reflect.TypeFor[rt.ReplySlot]()},
+	// `Queue`, std/streams/host's queue a stream's values wait in, for the
+	// reason `Child` is: rt's struct over a bounded queue
+	// (rt/streamqueue.go).
+	{origin: "std/streams/host", nomi: "Queue", goType: reflect.TypeFor[rt.StreamQueue]()},
 	{origin: "std/xml/host", nomi: "Tokens", goType: reflect.TypeFor[rt.XmlTokens]()},
 	// `Compiled`, `Live` and `Memory`, std/wasm/host's module, instance and
 	// an instance's memory during an import, for the reason `Child` is:

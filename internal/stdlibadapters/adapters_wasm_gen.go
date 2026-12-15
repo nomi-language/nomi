@@ -12,29 +12,29 @@ import (
 	"github.com/nomi-language/nomi/rt"
 )
 
-// fn1313Regs is wasm/host.compile over slots.
-func (b *bound) fn1313Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+// fn1329Regs is wasm/host.compile over slots.
+func (b *bound) fn1329Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	a0 := rt.Bytes(rt.Bytes(s.S[0]))
 	r0 := stdwasm.Compile(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1314(r0)
+		rec, err := b.out1330(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.compile", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1317, err := b.out1315(r0.Ok)
+	w1333, err := b.out1331(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("wasm/host.compile", err)
 	}
-	s.R[0] = w1317
+	s.R[0] = w1333
 	return true, nil
 }
 
-// fn1318Regs is wasm/host.run over slots.
-func (b *bound) fn1318Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1319(fr, s.R[0])
+// fn1334Regs is wasm/host.run over slots.
+func (b *bound) fn1334Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1335(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.run", 0, "wasm/host.run", "module", err)
 	}
@@ -43,7 +43,7 @@ func (b *bound) fn1318Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a3 := s.Int(3)
 	r0 := stdwasm.Run(a0, a1, a2, a3)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1320(r0)
+		rec, err := b.out1336(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.run", err)
 		}
@@ -54,12 +54,12 @@ func (b *bound) fn1318Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1322 adapts wasm/host.instantiate: instantiate(module: Compiled, modules: List<String>, names: List<String>, params: List<List<Int64>>, results: List<List<Int64>>, stops: List<List<Int64>>, fns: List<(Memory, S, List<Int64>) -> Result<(List<Int64>, S), String>>, state: S, limit: Int) -> Result<Live, List<String>>
-func (b *bound) fn1322(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+// fn1338 adapts wasm/host.instantiate: instantiate(module: Compiled, modules: List<String>, names: List<String>, params: List<List<Int64>>, results: List<List<Int64>>, stops: List<List<Int64>>, fns: List<(Memory, S, List<Int64>) -> Result<(List<Int64>, S), String>>, state: S, limit: Int) -> Result<Live, List<String>>
+func (b *bound) fn1338(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if len(args) != 9 {
 		return nil, hostadapt.Arity("wasm/host.instantiate", 9, len(args))
 	}
-	a0, err := b.in1319(fr, args[0])
+	a0, err := b.in1335(fr, args[0])
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 0, "wasm/host.instantiate", "module", err)
 	}
@@ -71,23 +71,23 @@ func (b *bound) fn1322(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 2, "wasm/host.instantiate", "names", err)
 	}
-	a3, err := b.in1323(fr, args[3])
+	a3, err := b.in1339(fr, args[3])
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 3, "wasm/host.instantiate", "params", err)
 	}
-	a4, err := b.in1323(fr, args[4])
+	a4, err := b.in1339(fr, args[4])
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 4, "wasm/host.instantiate", "results", err)
 	}
-	a5, err := b.in1323(fr, args[5])
+	a5, err := b.in1339(fr, args[5])
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 5, "wasm/host.instantiate", "stops", err)
 	}
-	a6, err := b.in1325(fr, args[6])
+	a6, err := b.in1341(fr, args[6])
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 6, "wasm/host.instantiate", "fns", err)
 	}
-	a7, err := b.in1331(fr, args[7])
+	a7, err := b.in1347(fr, args[7])
 	if err != nil {
 		return nil, hostadapt.Param("wasm/host.instantiate", 7, "wasm/host.instantiate", "state", err)
 	}
@@ -96,44 +96,44 @@ func (b *bound) fn1322(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 		return nil, hostadapt.Param("wasm/host.instantiate", 8, "wasm/host.instantiate", "limit", err)
 	}
 	r0 := stdwasm.Instantiate(fr, a0, a1, a2, a3, a4, a5, a6, a7, a8)
-	v0, err := b.out1332(r0)
+	v0, err := b.out1348(r0)
 	if err != nil {
 		return nil, hostadapt.Returned("wasm/host.instantiate", err)
 	}
 	return v0, nil
 }
 
-// fn1336Regs is wasm/host.call over slots.
-func (b *bound) fn1336Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1337(fr, s.R[0])
+// fn1352Regs is wasm/host.call over slots.
+func (b *bound) fn1352Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1353(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.call", 0, "wasm/host.call", "instance", err)
 	}
 	a1 := string(s.S[1])
-	a2, err := b.in1324(fr, s.R[2])
+	a2, err := b.in1340(fr, s.R[2])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.call", 2, "wasm/host.call", "args", err)
 	}
 	r0 := stdwasm.Call(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1338(r0)
+		rec, err := b.out1354(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.call", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1341, err := b.out904(r0.Ok)
+	w1357, err := b.out920(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("wasm/host.call", err)
 	}
-	s.R[0] = w1341
+	s.R[0] = w1357
 	return true, nil
 }
 
-// fn1342Regs is wasm/host.run_on over slots.
-func (b *bound) fn1342Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1337(fr, s.R[0])
+// fn1358Regs is wasm/host.run_on over slots.
+func (b *bound) fn1358Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1353(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.run_on", 0, "wasm/host.run_on", "instance", err)
 	}
@@ -141,7 +141,7 @@ func (b *bound) fn1342Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a2 := rt.Bytes(rt.Bytes(s.S[2]))
 	r0 := stdwasm.RunOn(fr, a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1320(r0)
+		rec, err := b.out1336(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.run_on", err)
 		}
@@ -152,9 +152,9 @@ func (b *bound) fn1342Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1343Regs is wasm/host.read over slots.
-func (b *bound) fn1343Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1337(fr, s.R[0])
+// fn1359Regs is wasm/host.read over slots.
+func (b *bound) fn1359Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1353(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.read", 0, "wasm/host.read", "instance", err)
 	}
@@ -162,7 +162,7 @@ func (b *bound) fn1343Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a2 := s.Int(2)
 	r0 := stdwasm.Read(a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1320(r0)
+		rec, err := b.out1336(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.read", err)
 		}
@@ -173,9 +173,9 @@ func (b *bound) fn1343Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1344Regs is wasm/host.write over slots.
-func (b *bound) fn1344Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1337(fr, s.R[0])
+// fn1360Regs is wasm/host.write over slots.
+func (b *bound) fn1360Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1353(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.write", 0, "wasm/host.write", "instance", err)
 	}
@@ -183,30 +183,30 @@ func (b *bound) fn1344Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a2 := rt.Bytes(rt.Bytes(s.S[2]))
 	r0 := stdwasm.Write(a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out995(r0)
+		rec, err := b.out1011(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.write", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1345, err := b.out301(r0.Ok)
+	w1361, err := b.out301(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("wasm/host.write", err)
 	}
-	s.R[0] = w1345
+	s.R[0] = w1361
 	return true, nil
 }
 
-// fn1346Regs is wasm/host.size over slots.
-func (b *bound) fn1346Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1337(fr, s.R[0])
+// fn1362Regs is wasm/host.size over slots.
+func (b *bound) fn1362Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1353(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.size", 0, "wasm/host.size", "instance", err)
 	}
 	r0 := stdwasm.Size(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1347(r0)
+		rec, err := b.out1363(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.size", err)
 		}
@@ -217,24 +217,24 @@ func (b *bound) fn1346Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1349Regs is wasm/host.drop over slots.
-func (b *bound) fn1349Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1337(fr, s.R[0])
+// fn1365Regs is wasm/host.drop over slots.
+func (b *bound) fn1365Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1353(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.drop", 0, "wasm/host.drop", "instance", err)
 	}
 	r0 := stdwasm.Drop(a0)
-	w1350, err := b.out1328(r0)
+	w1366, err := b.out1344(r0)
 	if err != nil {
 		return false, hostadapt.Returned("wasm/host.drop", err)
 	}
-	s.R[0] = w1350
+	s.R[0] = w1366
 	return true, nil
 }
 
-// fn1351Regs is wasm/host.memory_read over slots.
-func (b *bound) fn1351Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1352(fr, s.R[0])
+// fn1367Regs is wasm/host.memory_read over slots.
+func (b *bound) fn1367Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1368(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.memory_read", 0, "wasm/host.memory_read", "memory", err)
 	}
@@ -242,7 +242,7 @@ func (b *bound) fn1351Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a2 := s.Int(2)
 	r0 := stdwasm.MemoryRead(a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1320(r0)
+		rec, err := b.out1336(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.memory_read", err)
 		}
@@ -253,9 +253,9 @@ func (b *bound) fn1351Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return true, nil
 }
 
-// fn1353Regs is wasm/host.memory_write over slots.
-func (b *bound) fn1353Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1352(fr, s.R[0])
+// fn1369Regs is wasm/host.memory_write over slots.
+func (b *bound) fn1369Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1368(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.memory_write", 0, "wasm/host.memory_write", "memory", err)
 	}
@@ -263,30 +263,30 @@ func (b *bound) fn1353Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	a2 := rt.Bytes(rt.Bytes(s.S[2]))
 	r0 := stdwasm.MemoryWrite(a0, a1, a2)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out995(r0)
+		rec, err := b.out1011(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.memory_write", err)
 		}
 		s.R[0] = rec
 		return false, nil
 	}
-	w1354, err := b.out301(r0.Ok)
+	w1370, err := b.out301(r0.Ok)
 	if err != nil {
 		return false, hostadapt.Returned("wasm/host.memory_write", err)
 	}
-	s.R[0] = w1354
+	s.R[0] = w1370
 	return true, nil
 }
 
-// fn1355Regs is wasm/host.memory_size over slots.
-func (b *bound) fn1355Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	a0, err := b.in1352(fr, s.R[0])
+// fn1371Regs is wasm/host.memory_size over slots.
+func (b *bound) fn1371Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	a0, err := b.in1368(fr, s.R[0])
 	if err != nil {
 		return false, hostadapt.Param("wasm/host.memory_size", 0, "wasm/host.memory_size", "memory", err)
 	}
 	r0 := stdwasm.MemorySize(a0)
 	if r0.Tag != rt.TagOk {
-		rec, err := b.out1347(r0)
+		rec, err := b.out1363(r0)
 		if err != nil {
 			return false, hostadapt.Returned("wasm/host.memory_size", err)
 		}

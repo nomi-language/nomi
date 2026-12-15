@@ -47,6 +47,7 @@ var hostTypeNames = map[reflect.Type]StdHostType{
 	reflect.TypeFor[Scope]():          {"std/tasks", "Scope"},
 	reflect.TypeFor[Closer]():         {"std/channels", "Closer"},
 	reflect.TypeFor[ReplySlot]():      {"std/actors/host", "Slot"},
+	reflect.TypeFor[StreamQueue]():    {"std/streams/host", "Queue"},
 	reflect.TypeFor[Regex]():          {"std/regex", "Regex"},
 	reflect.TypeFor[BoolTrue]():       {"std/bool", "True"},
 	reflect.TypeFor[BoolFalse]():      {"std/bool", "False"},

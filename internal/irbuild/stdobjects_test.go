@@ -184,6 +184,7 @@ var sharedModuleHolds = map[string]string{
 	"results":           "host type",
 	"sets":              "host fn",
 	"signals/host":      "host fn",
+	"streams/host":      "host fn",
 	"signatures":        "process-wide type",
 	"signatures/host":   "host fn",
 	"startup":           "process-wide type",

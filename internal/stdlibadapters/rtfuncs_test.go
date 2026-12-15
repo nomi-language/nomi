@@ -852,6 +852,12 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "answer?", "refuse", "wait?", "value", "withdraw?"} {
 		elsewhere["actors/host.Slot."+k] = true
 	}
+	// std/streams/host's queue rows hold a queue between calls;
+	// TestRtFuncs_StreamQueues runs each row, and std/streams' attached
+	// tests run them through Nomi programs.
+	for _, k := range []string{"new", "put?", "take", "close", "closed?", "closer"} {
+		elsewhere["streams/host.Queue."+k] = true
+	}
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,

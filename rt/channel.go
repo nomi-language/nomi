@@ -433,17 +433,23 @@ func SenderSendAfter[T any](s Sender[T], wait Duration, v T) Unit {
 // documents ("after close, any remaining buffered values are delivered to
 // subsequent `receive` calls").
 func ReceiverReceive[T any](fr *Frame, site Site, r Receiver[T]) Option[T] {
-	c := r.c
+	v, ok := r.c.receive(fr, site)
+	if !ok {
+		return None[T]()
+	}
+	return Some(valueOf[T](v))
+}
+
+// receive is ReceiverReceive on the channel itself: the value received, or
+// false once c is closed and drained.
+func (c *channel) receive(fr *Frame, site Site) (any, bool) {
 	c.mu.Lock()
 	if v, ok, woke, ready := c.tryReceiveLocked(); ready {
 		c.mu.Unlock()
 		if woke != nil {
 			woke.p.release()
 		}
-		if !ok {
-			return None[T]()
-		}
-		return Some(valueOf[T](v))
+		return v, ok
 	}
 	p := parkerOf(fr)
 	defer p.close()
@@ -455,10 +461,7 @@ func ReceiverReceive[T any](fr *Frame, site Site, r Receiver[T]) Option[T] {
 	c.mu.Unlock()
 	won := p.sleep(w)
 	if won == 0 {
-		if !e.ok {
-			return None[T]()
-		}
-		return Some(valueOf[T](e.v))
+		return e.v, e.ok
 	}
 	c.mu.Lock()
 	c.recvq.remove(e)
