@@ -7904,10 +7904,10 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if err := c.unify(left, right, nil); err != nil && !TypesEqual(left, right) && !isBoolVariantPair(left, right) {
 				c.addError(n.Line, n.Col, c.typef(
 					"equality type mismatch: %s vs %s", left, right))
-			} else if msg := c.noEqualityMessage(left, n.Op); msg != "" {
-				// A function value or an Iter, directly or inside the
-				// operand (equality_domain.go).
-				c.addError(n.Line, n.Col, msg)
+			} else if e, ok := c.noEqualityError(n, left, right); ok {
+				// A function value or an Iter, directly or inside
+				// either operand (equality_domain.go).
+				c.report(e)
 			}
 		}
 		// Record (T, Equatable) demand so the manifest carries the
@@ -12020,7 +12020,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// each parameter at itself (selfCallAtOwnParams). A self call at a
 	// larger type is polymorphic recursion, which instantiation_cycle.go
 	// rejects, and records nothing here.
-	c.openLeakedCalleeParams(ft, subs, instArgs, opened)
+	c.openLeakedParams(collectOrderedTypeParams(ft), subs, instArgs, opened)
 	attached := false
 	if len(subs) > 0 || c.selfCallAtOwnParams(ft, instArgs) {
 		instParams := make([]Type, len(ft.Params))
@@ -13762,6 +13762,12 @@ func (c *checker) checkStructLitAgainstStruct(lit *ast.StructLit, st *StructType
 	// (embedsWidenedSubs).
 	if canInferArgs && len(hints) > 0 {
 		subs = embedsWidenedSubs(subs, hints, fieldVals)
+	}
+	// A parameter no field solved that unification wrote into a value's
+	// variable (`B{v: None}` with `v: Option<List<T>>`) becomes the
+	// variable the literal's type holds for it, as a call's does.
+	if canInferArgs {
+		c.openLeakedParams(st.TypeParamDefs, subs, fieldVals, map[*TypeParam_]Type{})
 	}
 
 	for _, f := range lit.Fields {
@@ -19601,27 +19607,33 @@ func (c *checker) openCalleeParams(t Type, opened map[*TypeParam_]Type) Type {
 	return Substitute(t, opened)
 }
 
-// openLeakedCalleeParams opens a callee type parameter that nothing solved
-// and that unification wrote into an argument's own inference variable.
+// openLeakedParams opens a type parameter of a generic construction, a
+// called function's or a struct literal's, that nothing solved and that
+// unification wrote into a value's own inference variable. values pairs
+// each parameter or field type with the type of the value given for it.
 // `Option.flatten(None)` checks None, an `Option<?a>`, against
 // `Option<Option<T>>`: unify binds ?a to `Option<T>` and T to nothing, so the
 // argument's type holds the callee's T, a type parameter of another
 // declaration, and the call's instantiation names it and is not recorded.
+// `B{v: None}` for `struct B<T>` with `v: Option<List<T>>` binds None's ?a to
+// `List<T>` the same way, whatever type the literal is expected to have.
 // Each such parameter becomes a variable (the one the result was opened to,
 // when it was), entered in subs and written in place of the parameter
-// inside the arguments' variables. The call is then recorded at that
+// inside the values' variables. The call is then recorded at that
 // variable, as `Option.none?(None)` is at its unsolved T, and
-// checkUndeterminedTypeArgs judges it as any unsolved type argument.
-func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type, instArgs [][2]Type, opened map[*TypeParam_]Type) {
+// checkUndeterminedTypeArgs judges it as any unsolved type argument; the
+// literal's type holds the variable, which the type it is expected to have
+// solves.
+func (c *checker) openLeakedParams(params []*TypeParam_, subs map[*TypeParam_]Type, values [][2]Type, opened map[*TypeParam_]Type) {
 	leaked := map[*TypeParam_]Type{}
-	for _, tp := range collectOrderedTypeParams(ft) {
+	for _, tp := range params {
 		if _, solved := subs[tp]; solved {
 			continue
 		}
 		if existing, ok := c.fnTypeParams[tp.Name_]; ok && existing == tp {
 			continue
 		}
-		for _, pa := range instArgs {
+		for _, pa := range values {
 			if varsHoldTypeParam(pa[1], tp) {
 				v, ok := opened[tp]
 				if !ok {
@@ -19640,7 +19652,7 @@ func (c *checker) openLeakedCalleeParams(ft *FuncType, subs map[*TypeParam_]Type
 		subs[tp] = v
 	}
 	seen := map[*TypeVar]bool{}
-	for _, pa := range instArgs {
+	for _, pa := range values {
 		rewriteLeakedParams(pa[1], leaked, seen)
 	}
 }

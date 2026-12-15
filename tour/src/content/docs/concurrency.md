@@ -30,9 +30,9 @@ number of CPU cores.
 
 Most concurrent code needs only the task functions on this page: run a few
 things at once, run a batch, stop at the first error, take the first answer,
-or give up after a wait. Those functions, agents and actors are written in
-Nomi over channels, which you rarely name yourself;
-[Channels](/channels/) has a page of its own.
+or give up after a wait. State that tasks share goes to an agent or an
+actor, and values one task makes for another go through a stream, both near
+the end of this page.
 
 ## `concurrent`, `Task.spawn`, `Task.await`
 
@@ -348,7 +348,6 @@ out first, after canceling it. Each owns its own tasks, so neither needs a
 
 ```nomi-run
 import
-    std::channels.TimedOut
     std::duration.Duration
     std::tasks.Task
     std::testing.Clock
@@ -378,7 +377,7 @@ group "the first to answer"
         assert Task.within(Duration.seconds(2), &ask("us", Duration.seconds(1))) == Ok("us")
 
         late = Task.within(Duration.seconds(2), &ask("eu", Duration.seconds(3)))
-        assert late == Err(TimedOut)
+        assert late is Err(_)
     end
 end
 ```
@@ -390,6 +389,20 @@ test result: ok. 2 passed, 0 failed
 
 The waits count on the clock in force. In `main` the same `Task.within`
 waits two real seconds at most.
+
+To wait for whichever of several different things happens first, race a
+body for each. The bodies answer one type, so things of different types
+come wrapped in an enum of your own:
+
+```nomi
+next = Task.race([
+    fn -> Arrived.Order(Stream.next(orders)),
+    fn -> Arrived.Refund(Stream.next(refunds)),
+])
+```
+
+The losing [`Stream.next`](#a-stream-of-values) is canceled while it
+waits, and a canceled `next` takes no value, so the next read still gets it.
 
 ## A task's own context
 
@@ -747,7 +760,8 @@ In a running service a [`timer.every`](/reference/timer/#timerevery) job
 under the same supervisor would send `Refill` each second.
 [`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does. A `stopped:` function, if it is given one, runs once with the last state when the actor ends, to release what the state holds.
 
-`Actor.cast` returns once its message is queued, and waits while the inbox is full. `Actor.cast_now` never waits: it answers `Ok(False)` then.
+`Actor.cast` returns once its message is queued, and waits while the inbox is full, so a sender can't get far ahead of the handler. `Actor.cast_now` never waits: it answers `Ok(False)` then.
+Many tasks may cast to one actor. Its inbox keeps their messages in the order they arrived, and the handler takes them one at a time, so an actor is also where values from several tasks come together.
 `Actor.cast_after(actor, delay, message)` sends a message later, with no task waiting for it.
 `Actor.call` builds its message around a new `Reply`, which the handler answers with `Reply.send`,
 and waits until it is answered. Each call has its own `Reply`, so callers can't get each other's
@@ -809,19 +823,17 @@ end
 [30, 31]
 -->
 
-The producer runs at most `buffer` values ahead of the reader, then waits.
-`Stream.stop` cancels it, and so does the end of its block, so a reader
-that wants only the first few values does not wait for the rest.
-`Task.within(Duration.seconds(5), &Stream.next(pages))` waits for the next
-value with a limit, and a value that comes as the limit runs out stays in
-the stream.
+The producer runs at most `buffer` values ahead of the reader, then waits,
+so a slow reader slows the producer down. With `buffer: 1` it hands over one
+value at a time. `Stream.stop` cancels it, and so does the end of its block,
+so a reader that wants only the first few values does not wait for the
+rest. `Task.within(Duration.seconds(5), &Stream.next(pages))` waits for the
+next value with a limit, and a value that comes as the limit runs out stays
+in the stream.
 
-## Channels
+std hands out streams too: [`signals.stream`](/reference/signals/) for
+signals, and a file watcher's `Watcher.events` for changes to files. Each
+ends when its owner does.
 
-All of the above is written in Nomi over channels: `Task.race`,
-`Task.await_all_ok`, `timer.every`, agents and actors. Most programs need
-no channel of their own. [Channels](/channels/) covers the cases that do,
-such as waiting on several different things at once.
-
-[Generating Code](/generating-code/) is next. It shows how a tool writes
-Nomi code from data, as sqlkit does in [Databases](/databases/).
+[Background Work](/background-work/) is next. It keeps work running after
+the call that started it, under supervisors.
