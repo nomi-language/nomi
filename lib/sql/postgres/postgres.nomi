@@ -1,9 +1,8 @@
 //# Postgres for `std::sql`, written in Nomi over std::net and std::tls:
 //# `postgres.pool(owner, url)` returns a `Conn` over a pool of
 //# connections, and `postgres.connect(owner, url)` one over a single
-//# connection, each connection an agent under `owner`: a `concurrent`
-//# block's scope, where it ends with the block, or a supervisor, which an
-//# app's `boot` makes. `postgres.scratch()` makes a fresh empty database
+//# connection, under `owner`: a `concurrent` block's scope, where it ends
+//# with the block, or a supervisor, which an app's `boot` makes. `postgres.scratch()` makes a fresh empty database
 //# on a throwaway server, for tests, and `postgres.listen(owner, url,
 //# channel)` hears `NOTIFY`, one notification at a time or as a stream.
 //#
@@ -53,7 +52,10 @@ end
 /// `url` that does not parse, is `Err(.Connection)` from the first
 /// statement, so a program that must fail early calls `Conn.ping` on it.
 /// Statements run on any connection of the pool, and a transaction on one
-/// it holds until it ends.
+/// it holds until it ends. The pool opens its connections under itself
+/// (`Actor.owner`), so as its owner ends they close just before the pool,
+/// after every actor started before them: a worker's `stopped` function
+/// can still run statements on it.
 pub fn pool(owner: Owner, url: String) -> Conn
     PgConn{db: pooled.pool(owner, config.parse(url)), level: None}
 end

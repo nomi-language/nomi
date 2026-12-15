@@ -514,10 +514,11 @@ enum Watch
     Lost
 end
 
-// The watcher's state: the table it listens for, the owner its listener
-// and the listener's reader run under, the worker's wake, the listener
-// while it is connected, and the actor itself, which the reader tells of a
-// failed connection and which sends itself the next try.
+// The watcher's state: the table it listens for, the owner the listener's
+// reader runs under, the worker's wake, the listener while it is
+// connected, and the actor itself, which the reader tells of a failed
+// connection, which sends itself the next try, and which its listener runs
+// under (`Actor.owner`), so the listener closes just before it.
 struct Watching
     table:    Table
     owner:    Owner
@@ -539,7 +540,7 @@ end
 fn heed(w: Watching, message: Watch) -> Watching
     case message
         .Connect ->
-            case postgres.listen(w.owner, w.table.url, w.table.table)
+            case postgres.listen(Actor.owner(w.watcher), w.table.url, w.table.table)
                 Ok(listener) ->
                     notes = Listener.stream(w.owner, listener)
                     _ = Owner.spawn(w.owner, fn -> hear(notes, w.wake, w.watcher))
