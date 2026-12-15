@@ -156,6 +156,75 @@ func sameNodes(a, b []ast.Node) bool {
 	return len(a) > 0 && len(a) == len(b) && a[0] == b[0]
 }
 
+// DeclarationOf is the declaration of p's own files or of std whose
+// function or `once` link names (ir.Symbol.Link), with the file that
+// declares it: the declaration of that name, or the function of an impl
+// block its block's name and the function's own name spell (implItemLink),
+// at any receiver and type arguments. ok is false for a name that spells
+// neither, such as a default accessor's or a dispatch symbol's.
+func (p *Program) DeclarationOf(link string) (file string, decl ast.Node, ok bool) {
+	if link == "" {
+		return "", nil, false
+	}
+	program := map[string]declName{}
+	nodes := map[string]ast.Node{}
+	for n, d := range programLinkNames(p) {
+		program[d.String()], nodes[d.String()] = d, n
+	}
+	named := func(name string) (string, ast.Node, bool) {
+		if n, own := nodes[name]; own {
+			return program[name].file, n, true
+		}
+		if n := stdDeclsByName()[name]; n != nil {
+			return stdLinkNames()[n].file, n, true
+		}
+		return "", nil, false
+	}
+	if file, n, found := named(link); found {
+		return file, n, true
+	}
+	// An impl block's function: the block's name, its receiver and
+	// interface arguments in brackets, `.`, the function's name, and an
+	// instance's type arguments.
+	open := strings.IndexByte(link, '[')
+	if open < 0 {
+		return "", nil, false
+	}
+	depth := 0
+	for i := open; i < len(link); i++ {
+		switch link[i] {
+		case '[':
+			depth++
+		case ']':
+			depth--
+		}
+		if depth > 0 {
+			continue
+		}
+		fn, isItem := strings.CutPrefix(link[i+1:], ".")
+		fn, _, _ = strings.Cut(fn, "<")
+		file, n, found := named(link[:open])
+		block, isBlock := n.(*ast.ImplBlock)
+		if !isItem || !found || !isBlock {
+			return "", nil, false
+		}
+		for _, item := range block.Items {
+			switch it := item.(type) {
+			case *ast.FuncDef:
+				if it.Name == fn {
+					return file, it, true
+				}
+			case *ast.ExternFunc:
+				if it.Name == fn {
+					return file, it, true
+				}
+			}
+		}
+		return "", nil, false
+	}
+	return "", nil, false
+}
+
 // declLink is the linkage path of a declaration node, or "" for a node no
 // module declares at its top level or in a body (a lambda).
 func (g *gen) declLink(n ast.Node) string {

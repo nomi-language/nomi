@@ -1037,8 +1037,10 @@ func (g *gen) declareTypes() {
 	g.buildTypes(g.nodes)
 
 	// Interface SIGNATURES after types, for the mirror-image reason: an
-	// interface function's parameter may name a declared struct.
-	g.resolveIfaces()
+	// interface function's parameter may name a declared struct. Then the
+	// methods of each mirror another file made of one while the types were
+	// built (typecycle.go).
+	g.building.resolveIfaces([]*gen{g})
 
 	// Runtime identities last, once lowerability is settled. Eager, because a
 	// sibling file's erasure of one of these types is discovered while that

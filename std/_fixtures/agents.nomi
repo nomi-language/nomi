@@ -1,0 +1,46 @@
+//# Test-only. An agent whose state holds a value of an interface this
+//# module declares and the program implements, kept in a struct this module
+//# declares: the agent's type is std::actors' generic `Agent` at a type that
+//# holds the interface. Loaded only by a test binary with
+//# NOMI_STD_FIXTURES=1 (std.FixturesLoaded).
+
+import
+    actors.Agent
+    int.Int
+    results.Result.{Err, Ok}
+    strings.String
+end
+
+/// A name the program gives.
+pub interface Named
+    fn name(named: self) -> String
+end
+
+/// An agent that holds a name and how many times it was counted.
+pub struct Counter
+    agent: Agent<(Named, Int)>
+end
+
+/// Counts `named` `times` times in an agent, then answers its name and the
+/// count.
+pub fn count(named: Named, times: Int) -> String
+    got =
+        concurrent scope
+            counter = Counter{agent: Agent.new(scope, (named, 0))}
+            bump(counter, times)
+            Agent.get(counter.agent, fn held -> "${Named.name(held.first)} ${held.second}")
+        end
+
+    case got
+        Ok(text) -> text
+        Err(_)   -> "stopped"
+    end
+end
+
+// Counts `times` more in `counter`'s agent.
+fn bump(counter: Counter, times: Int)
+    if times > 0 then
+        _ = Agent.update(counter.agent, fn (named, n) -> (named, n + 1))
+        bump(counter, times - 1)
+    end
+end

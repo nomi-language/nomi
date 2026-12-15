@@ -1206,8 +1206,11 @@
 // [StdlibDeclines] lowers the callee's module afresh with a census of each
 // body's decline, and the report follows calls to unlowered std functions
 // to the innermost construct. A program-std module's declines reach the
-// program's hooks; a diagnostic in a stdlib file is worded from its
-// module's nodes (`stdModuleAt`). Before a module's embedded cases are
+// program's hooks when the program lowers it; a body the kept lowering
+// declined (programstdlink.go) has no decline in the program, and vmhost
+// places its diagnostic at the declaration its linkage name names
+// ([Program.DeclarationOf]). A diagnostic in a stdlib file is worded from
+// its module's nodes (`stdModuleAt`). Before a module's embedded cases are
 // built, [frontend.StdlibErrors] reports every check error the shared
 // analysis recorded, so a case fails with the error rather than blocking.
 //
