@@ -481,37 +481,24 @@ case that stringifies before printing is feeding `+` concatenation
 is the parallel shorthand for the Debug rendering and returns `Unit`. Use
 `dbg` (§8) to inspect a value without breaking an expression or pipeline.
 
-### 10. Read a field with `.name`, not `fn x -> x.name`
+### 10. Pass a function by its name, and anything else as a lambda
 
-Where a function only reads a field, pass the field accessor (spec §7 *Field
-Accessors*; tour: [Structs, Enums & Distinct Types](/structs-enums-distinct/#field-accessors)).
-It says the one thing the lambda says, without a parameter name
-to invent:
-
-```nomi
-names = users |> Iter.map(.name) |> Iter.to_list()
-
-youngest_first = Iter.sort_by(users, .age)
-
-cities = users |> Iter.map(.address.city) |> Iter.to_list()
-```
-
-Keep the lambda when its body does more than read fields: a computation
-(`fn u -> u.age + 1`), a call (`fn u -> String.uppercase(u.name)`), or a condition
-(`fn u -> u.age > 18`). Don't pipe into an accessor; read the field from the
-value: `user.name`, not `user |> .name`.
-
-A tuple's items are read the same way, `.first` and `.second`, when the
-tuple was built a line or two above, where the reader can see what each part
-is:
+Where a function already does the job, pass its name. A lambda that only
+calls it adds a parameter name to invent:
+`Iter.map(words, String.length)`, not `Iter.map(words, fn w -> String.length(w))`.
+Anything else, a field read included, is a lambda, its parameter named for
+the element:
 
 ```nomi
-message |> Iter.zip(zigzag(rails)) |> Iter.sort_by(.second) |> Iter.map(.first)
+names = users |> Iter.map(fn user -> user.name) |> Iter.to_list()
+
+youngest_first = Iter.sort_by(users, fn user -> user.age)
+
+cities = users |> Iter.map(fn user -> user.address.city) |> Iter.to_list()
 ```
 
-When the tuple was built far from where it is read, such as in another
-function or a `once`, take it apart in the lambda instead, so the names say
-what the parts are: `Iter.map(roster, fn (name, _grade) -> name)`.
+Take a tuple apart in the lambda, so the names say what the parts are:
+`Iter.map(roster, fn (name, _grade) -> name)`.
 
 ### 11. Pass a constructor, not `fn x -> Some(x)`
 
@@ -523,7 +510,7 @@ Where a function only wraps its argument, pass the constructor itself (spec
 invent:
 
 ```nomi
-ids = rows |> Iter.map(.id) |> Iter.map(UserId) |> Iter.to_list()
+ids = rows |> Iter.map(fn row -> row.id) |> Iter.map(UserId) |> Iter.to_list()
 
 somes: List<Option<Int>> = Iter.map(ns, Some) |> Iter.to_list()
 
@@ -1403,7 +1390,7 @@ rows and columns by index, as a matrix does.
 fold that starts from the empty sum and adds each element is `Iter.sum`:
 
 ```nomi
-total = prices |> Iter.map(.cents) |> Iter.sum()
+total = prices |> Iter.map(fn price -> price.cents) |> Iter.sum()
 ```
 
 not `Iter.reduce(0, fn total, n -> total + n)`, which spells out the starting
@@ -1557,8 +1544,8 @@ arithmetic:
 table = Iter.sort_by(standings, fn s -> (Reverse.of(s.points), s.team))
 ```
 
-Don't chain stable sorts, `|> Iter.sort_by(.team)` and then
-`|> Iter.sort_by(Direction.Descending, .points)`: the reader has to know the
+Don't chain stable sorts, `|> Iter.sort_by(fn s -> s.team)` and then
+`|> Iter.sort_by(Direction.Descending, fn s -> s.points)`: the reader has to know the
 sort is stable and read the keys bottom up. To sort a whole list descending,
 pass `Direction.Descending` (`std::comparable`). `Iter.sort_with` and `Ordering.chain` remain for
 a comparator that is not a key, such as one that compares by a function of
