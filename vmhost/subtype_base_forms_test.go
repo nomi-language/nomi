@@ -8,7 +8,7 @@ import (
 
 // A value of a subtype is its base's value for reads and patterns (spec §4
 // *Subtypes*, *Subtype patterns*). Every form the checker admits runs: a
-// field read, a field accessor, a struct, variant, tuple and string prefix
+// field read, a struct, variant, tuple and string prefix
 // pattern, the base distinct type's own pattern, a struct update, a
 // subtype of a collection named in front of a bracket or brace pattern,
 // and a type over a subtype of a collection taken apart by its own name.
@@ -111,10 +111,6 @@ end
 
 fn parameter(Point{x:, y:}: Right) -> Int
     x * y
-end
-
-fn accessor(rs: List<Right>) -> List<Int>
-    Iter.map(rs, .x) |> Iter.to_list()
 end
 
 fn update(r: Right) -> Point
@@ -254,7 +250,6 @@ fn main()
     io.inspect(struct_pattern(r))
     io.inspect(record_pattern(r))
     io.inspect(parameter(r))
-    io.inspect(accessor([r]))
     io.inspect(update(r))
     io.inspect(variant(must Round.option_from(Circle{radius: 2.0})))
     io.inspect(variant(must Round.option_from(Shape.Dot)))
@@ -293,7 +288,6 @@ end
 		`3`,
 		`1`,
 		`2`,
-		`[1]`,
 		`Point{x: 9, y: 2}`,
 		`4.0`,
 		`0.0`,

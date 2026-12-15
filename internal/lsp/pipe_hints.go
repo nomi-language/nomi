@@ -18,9 +18,9 @@ import (
 // the type that stage produces, when it is new.
 //
 //	active = users
-//	|> Iter.filter(.is_active)    Iter<User>
-//	|> Iter.map(.name)          Iter<String>
-//	|> Iter.to_list()           List<String>
+//	|> Iter.filter(fn u -> u.is_active)    Iter<User>
+//	|> Iter.map(fn u -> u.name)          Iter<String>
+//	|> Iter.to_list()                    List<String>
 //
 // The rules:
 //

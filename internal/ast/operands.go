@@ -100,7 +100,6 @@ var operandFields = map[string]map[string]operandRule{
 	"ConcurrentBlock":  {"Scope": evalNames, "Body": evalLater},
 	"Dbg":              {"Expr": evalNow},
 	"FieldAccess":      {"Object": evalNow, "Field": evalNames},
-	"FieldAccessor":    {"Path": evalNames},
 	"GroupedExpr":      {"Expr": evalNow},
 	"If":               {"Cond": evalNow, "CondPattern": evalNames, "Then": evalLater, "Else": evalLater},
 	"Is":               {"Value": evalNow, "Pattern": evalNames},

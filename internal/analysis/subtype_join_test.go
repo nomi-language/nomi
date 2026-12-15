@@ -56,7 +56,7 @@ end
 		{"options in branches", "    _ = option_ints([if c then Some(nn) else Some(-1)])"},
 		{"anonymous structs in a list literal", "    rs = [{n: nn}, {n: int(-1)}]\n    _ = records(rs)"},
 		{"anonymous structs in branches", "    r = if c then {n: nn} else {n: int(-1)}\n    _ = records([r])"},
-		{"anonymous structs in tuples", "    rs = [({n: nn}, 1), ({n: int(-1)}, 2)]\n    _ = records(Iter.map(rs, .first) |> Iter.to_list())"},
+		{"anonymous structs in tuples", "    rs = [({n: nn}, 1), ({n: int(-1)}, 2)]\n    _ = records(Iter.map(rs, fn r -> r.first) |> Iter.to_list())"},
 		{"vectors in a list literal", "    vs = [Vector[nn], Vector[int(-1)]]\n    _ = vectors(vs)"},
 		{"two arguments of one type parameter", "    _ = int(pick(c, List.length(xs), -1))"},
 		{"the ancestor first", "    _ = int(pick(c, -1, List.length(xs)))"},

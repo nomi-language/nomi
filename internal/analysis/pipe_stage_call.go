@@ -17,10 +17,8 @@ import (
 //
 // The stages that are not calls are the keyword stages (`|> dbg`,
 // a `try` stage, `|> todo`, `|> if`, `|> case`, `|> then fn v -> ...`), which
-// checkBinary recognizes before it reaches reportBarePipeStage. A field
-// accessor (`user |> .name`) has its own error
-// (fieldAccessorPipeStageMessage), and so does a bare lambda
-// (`x |> fn v -> ...`, reportLambdaPipeStage): a lambda's body runs to the end
+// checkBinary recognizes before it reaches reportBarePipeStage. A bare
+// lambda (`x |> fn v -> ...`) has its own error (reportLambdaPipeStage): a lambda's body runs to the end
 // of its expression, so `then` is what applies one to the piped value.
 
 // isPipeKeywordStage reports the keyword stages checkBinary judges after

@@ -251,9 +251,9 @@ type DollarRef struct {
 
 // AmpersandProblem is the error for a `&` in code that starts no `&&&`
 // (bitwise and) and no `&&` (which has its own error), `&1` among them: a
-// function is passed by its name, a field accessor or a lambda (spec §7
-// *Lambdas*). The lexer reads it as an ILLEGAL token with AmpersandCode.
-const AmpersandProblem = "Nomi has no `&` operator: to pass a function, write its name, a field accessor such as `.name`, or a lambda such as `fn x -> f(x)`"
+// function is passed by its name or a lambda (spec §7 *Lambdas*). The
+// lexer reads it as an ILLEGAL token with AmpersandCode.
+const AmpersandProblem = "Nomi has no `&` operator: to pass a function, write its name or a lambda such as `fn x -> f(x)`"
 
 // AmpersandCode is the diagnostic code of AmpersandProblem.
 const AmpersandCode = "ampersand"

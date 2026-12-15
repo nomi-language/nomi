@@ -822,8 +822,7 @@ impl Greets for Robot end`
 
 // TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields: an interface
 // declares functions only, so `x.name` on a value of interface type or of a
-// bounded type parameter is the ordinary "no field" error, and so is the
-// accessor `.name` over a type parameter. Each source has a positive twin that
+// bounded type parameter is the ordinary "no field" error. Each source has a positive twin that
 // reads the same value through the function requirement and must type-check
 // clean, so a checker that refused everything would fail.
 func TestFieldAccess_InterfaceValuesAndTypeParametersHaveNoFields(t *testing.T) {
@@ -853,10 +852,6 @@ end
 			"fn read<T>(x: T) -> String where T: HasName\n    x.name\nend",
 			"type parameter `T` has no field 'name'",
 			"fn read<T>(x: T) -> String where T: HasName\n    T.name(x)\nend"},
-		{"a field accessor over a bounded type parameter",
-			"fn apply<T>(x: T, f: (T) -> String) -> String\n    f(x)\nend\nfn read<T>(x: T) -> String where T: HasName\n    apply(x, .name)\nend",
-			"`.name` reads a field of a struct, an enum, a record or a tuple, and T is none of those",
-			"fn apply<T>(x: T, f: (T) -> String) -> String\n    f(x)\nend\nfn read<T>(x: T) -> String where T: HasName\n    apply(x, fn y -> T.name(y))\nend"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, all := buildAndCheckFromSource(decls + tc.bad)

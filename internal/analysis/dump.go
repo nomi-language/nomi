@@ -57,9 +57,8 @@ func dumpErrors(b *strings.Builder, prefix string, errs []TypeError, path func(s
 // the checker gave every expression (by position and node kind), every
 // definition's type, what every reference resolves to and the type, call,
 // dispatch and `try` conversion it carries, every other fact the checker
-// records about a body node (expected types, target structs, field
-// accessors, lambda patterns,
-// subtests rows, application-field reads, punned labels, inferred bounds,
+// records about a body node (expected types, target structs, lambda
+// patterns, subtests rows, application-field reads, punned labels, inferred bounds,
 // type-method modules, block imports), the file's own impls and demands, its
 // imports, and its scopes from the module scope down. Two analyses of one file
 // that dump alike hold
@@ -134,9 +133,6 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	}
 	for n, st := range fa.TargetStructs {
 		lines = append(lines, fmt.Sprintf("target %s = %s", at(n), typ(st)))
-	}
-	for n, t := range fa.FieldAccessors {
-		lines = append(lines, fmt.Sprintf("accessor %s = %s", at(n), typ(t)))
 	}
 	for n, i := range fa.TupleItems {
 		lines = append(lines, fmt.Sprintf("tuple item %s = %d", at(n), i))

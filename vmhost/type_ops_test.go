@@ -306,7 +306,7 @@ var toTypes = []toType{
 	{name: "list subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two([3, 4])",
 		obs: "Debug.inspect(Iter.map($v, fn x -> x * 10) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true, json: true, badJSON: "[1]"},
 	{name: "map subtype", subtype: true, inspect: `{"a" => 1}`, decls: "subtype Some1 Map<String, Int>\n    when fn m -> Map.size(m) > 0\nend", typ: "Some1", expr: `Some1({"a" => 1})`,
-		obs: "Debug.inspect(Iter.map($v, .second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}", json: true, badJSON: "{}"},
+		obs: "Debug.inspect(Iter.map($v, fn p -> p.second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}", json: true, badJSON: "{}"},
 	{name: "vector subtype", subtype: true, inspect: "Vector[1, 2]", decls: "subtype Row Vector<Int>\n    when fn v -> Vector.length(v) > 0\nend", typ: "Row", expr: "Row([1, 2])",
 		obs: "Debug.inspect(Iter.sum($v))", want: "3", shown: "Vector[1, 2]", json: true, badJSON: "[]"},
 	{name: "set subtype", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int>\n    when fn s -> Set.size(s) > 0\nend", typ: "Few", expr: "Few([1, 2])",
@@ -511,7 +511,6 @@ var toOps = []toOp{
 	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = must List.first(must List.first(ll))"},
 	{name: "list of option", body: "out = must (must List.first([Some($E), None]))"},
 	{name: "capture", body: "f: ($T) -> ($T, Int) = fn x -> (x, 1)\n(out, _) = f($E)"},
-	{name: "accessor", body: "out = [($E, 1)] |> Iter.map(.first) |> Iter.to_list() |> must List.first()"},
 	// Iter stages and terminals carrying the value.
 	{name: "Iter.concat", body: "ys = Iter.concat([$E], [$E]) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = must List.first(ys)", core: true},
 	{name: "Iter.reverse", body: "out = must List.first(Iter.reverse([$E, $E]))"},

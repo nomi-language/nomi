@@ -523,7 +523,7 @@ func (g *gen) refuseDuplicateTestNames(cases []testCaseDecl) {
 // transcript lines from it (internal/vm's replayDiff).
 func skipAssertionArg(arg ast.Node, includeLiterals bool) bool {
 	switch a := arg.(type) {
-	case *ast.Lambda, *ast.Block, *ast.FieldAccessor, *ast.TypeIdent:
+	case *ast.Lambda, *ast.Block, *ast.TypeIdent:
 		return true
 	case *ast.StringLit:
 		return !includeLiterals && !(a.Triple && !a.Raw)

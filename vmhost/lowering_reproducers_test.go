@@ -455,7 +455,7 @@ end
 `,
 	},
 	{
-		name: "gapFieldAccessorRecordExistential",
+		name: "gapRecordExistentialFieldRead",
 		src: `import std::io
 
 fn main()
@@ -464,7 +464,7 @@ fn main()
 
     io.inspect(
         rs
-        |> Iter.map(.x)
+        |> Iter.map(fn r -> r.x)
         |> Iter.to_list()
     )
 end
