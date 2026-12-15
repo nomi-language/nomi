@@ -4641,6 +4641,16 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 			b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
 		}
 
+	case *ast.CurrentValue:
+		// An `old` in an update's field value is the value already there,
+		// and a name `old` in scope there would read the same word: the
+		// checker reports the reference recorded here (OldBindingCode).
+		if n.Operand {
+			if sym := scope.Lookup("old"); sym != nil {
+				b.file.References[Pos{Line: n.Line, Col: n.Col}] = sym
+			}
+		}
+
 	case *ast.FilePath:
 		b.walkFilePath(n, scope, "")
 

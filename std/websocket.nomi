@@ -503,7 +503,7 @@ pub fn connect(url: Url, options: ConnectOptions = ConnectOptions{}) -> Result<W
         if secure then
             named = {
                 ..options.tls,
-                server_name: Some(Option.with_default(.., host)),
+                server_name: Some(Option.with_default(old, host)),
             }
 
             tls.dial(address, named, options.dial)

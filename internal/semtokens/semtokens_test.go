@@ -559,3 +559,37 @@ end
 		}
 	}
 }
+
+// An `old` in an update's field value is the keyword for the value the
+// field holds; a binding named `old` elsewhere is a variable.
+func TestCollect_OldInAnUpdateIsAKeyword(t *testing.T) {
+	src := `struct P
+  n: Int
+end
+
+fn f(p: P) -> P
+  {..p, n: old + 1}
+end
+
+fn g() -> Int
+  old = 1
+  old
+end
+`
+	fa := highlight.Analyze(src, std.Load())
+	if fa == nil {
+		t.Fatal("Analyze returned nil")
+	}
+	types := map[analysis.Pos]string{}
+	for _, tok := range semtokens.Collect(fa) {
+		types[analysis.Pos{Line: tok.Line, Col: tok.Col}] = tok.Type
+	}
+	if got := types[analysis.Pos{Line: 6, Col: 12}]; got != "keyword" {
+		t.Errorf("`old` in the update is %q, want keyword", got)
+	}
+	for _, pos := range []analysis.Pos{{Line: 10, Col: 3}, {Line: 11, Col: 3}} {
+		if got := types[pos]; got != "variable" {
+			t.Errorf("the binding `old` at %d:%d is %q, want variable", pos.Line, pos.Col, got)
+		}
+	}
+}

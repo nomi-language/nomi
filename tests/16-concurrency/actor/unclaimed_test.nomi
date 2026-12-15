@@ -51,7 +51,7 @@ fn handle(pool: Pool, message: Message) -> Pool
             end
 
         .Return(_) ->
-            {..pool, lent: .. - 1}
+            {..pool, lent: old - 1}
 
         .Lent{reply:} ->
             Reply.send(reply, pool.lent)
@@ -61,7 +61,7 @@ end
 
 fn lend(pool: Pool, reply: Reply<Int>) -> Pool
     Reply.send(reply, pool.lent + 1)
-    {..pool, lent: .. + 1}
+    {..pool, lent: old + 1}
 end
 
 fn start(owner: Scope, inbox: PositiveInt = 64) -> Actor<Message>

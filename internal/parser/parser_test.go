@@ -5231,15 +5231,12 @@ func TestParseRange_NoEndRejected(t *testing.T) {
 	}
 }
 
-// `(..)` is no full range: a `..` with no operand after it is the value
-// already at a field of an update, which the checker refuses outside one.
-func TestParseRange_FullFormIsTheCurrentValue(t *testing.T) {
-	g, ok := parseExpr(t, "(..)").(*ast.GroupedExpr)
-	if !ok {
-		t.Fatalf("`(..)` parsed as %T, want *ast.GroupedExpr", parseExpr(t, "(..)"))
-	}
-	if cv, ok := g.Expr.(*ast.CurrentValue); !ok || !cv.Operand {
-		t.Fatalf("`(..)` holds %T, want an operand *ast.CurrentValue", g.Expr)
+// `(..)` is no full range: a `..` with no operand after it stands where a
+// value goes, which a `..` never is.
+func TestParseRange_FullFormIsNoValue(t *testing.T) {
+	err := parseError(t, "(..)")
+	if pe, ok := err.(ParseError); !ok || pe.Code != DotDotOperandCode {
+		t.Fatalf("`(..)`: %v, want the %s error", err, DotDotOperandCode)
 	}
 }
 

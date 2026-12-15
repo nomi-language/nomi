@@ -279,6 +279,9 @@ var keywordDocs = []keywordDoc{
 	{word: "noun", form: "noun name `MessageFormat 2 text`",
 		text: "Declares a noun that phrases agree with, a `Noun` value. Its body is its form in the source locale, over an implicit `$count: Int`.",
 		link: "/translating-text/#nouns"},
+	{word: "old", form: "{..base, field: f(old)}",
+		text: "The value already at the field or key of an update whose new value holds it: `visits: old + 1`, `address: {.., street: rename(old)}`. Anywhere else `old` is an ordinary name.",
+		link: "/structs-enums-distinct/#updating-a-struct", existing: typedKeyword},
 	{word: "open", form: "open fn name(value: self) -> Result\n    body\nend",
 		text: "An open default of an interface: every implementor gets it, and an impl may write its own. A default without `open` is final.",
 		link: "/spec/interfaces-implementations-and-derive/#item-kinds"},
@@ -689,6 +692,15 @@ func (k *keywordSite) context() (context, extra string, isKeyword bool) {
 		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
 			if d, ok := n.(*ast.ConcurrentBlock); ok {
 				return d.Line, d.Col
+			}
+			return 0, 0
+		})
+	case "old":
+		// The value a field holds; `old` read as a name gets the name's
+		// hover.
+		return "", "", k.declaredAt(func(n ast.Node) (int, int) {
+			if cv, ok := n.(*ast.CurrentValue); ok && cv.Operand {
+				return cv.Line, cv.Col
 			}
 			return 0, 0
 		})

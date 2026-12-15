@@ -34,8 +34,8 @@ pub opaque struct Reactor
 
         Ok({
             ..reactor,
-            values: Map.put(.., name, value),
-            inputs: Set.insert(.., name),
+            values: Map.put(old, name, value),
+            inputs: Set.insert(old, name),
         })
     end
 
@@ -57,7 +57,7 @@ pub opaque struct Reactor
 
         Ok({
             ..reactor,
-            values:   Map.put(.., name, value_of(cell, ..)),
+            values:   Map.put(old, name, value_of(cell, old)),
             computed: [.., cell],
         })
     end
@@ -100,14 +100,14 @@ pub opaque struct Reactor
     pub fn add_callback(reactor: Reactor, cell: String, callback: String) -> Result<Reactor, Error>
         if not cell in reactor.values then return Err(.UnknownCell(cell))
 
-        Ok({..reactor, callbacks: Map.put(.., callback, cell)})
+        Ok({..reactor, callbacks: Map.put(old, callback, cell)})
     end
 
     /// `reactor` without the callback `callback` on `cell`; the same
     /// reactor when it is not there.
     pub fn remove_callback(reactor: Reactor, cell: String, callback: String) -> Reactor
         if Map.get(reactor.callbacks, callback) == Some(cell) then
-            {..reactor, callbacks: Map.remove(.., callback)}
+            {..reactor, callbacks: Map.remove(old, callback)}
         else
             reactor
         end

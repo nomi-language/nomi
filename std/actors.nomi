@@ -257,7 +257,7 @@ pub opaque struct Actor<M>
     //!     case message
     //!         .Tick ->
     //!             if ticker.ticks < 2 then Actor.cast_after(ticker.me, Duration.milliseconds(1), .Tick)
-    //!             {..ticker, ticks: .. + 1}
+    //!             {..ticker, ticks: old + 1}
     //!
     //!         .Count{reply:} ->
     //!             Reply.send(reply, ticker.ticks)

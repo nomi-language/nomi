@@ -196,8 +196,8 @@ func TestParseVectorNamedSpread(t *testing.T) {
 	}
 }
 
-// operandDots is the `..` operands of n.
-func operandDots(n ast.Node) []*ast.CurrentValue {
+// olds is the `old`s of n that are the value already at a field or key.
+func olds(n ast.Node) []*ast.CurrentValue {
 	var out []*ast.CurrentValue
 	ast.Inspect(n, func(n ast.Node) bool {
 		if cv, ok := n.(*ast.CurrentValue); ok && cv.Operand {
@@ -208,43 +208,121 @@ func operandDots(n ast.Node) []*ast.CurrentValue {
 	return out
 }
 
-// A `..` followed by no operand, where an operand goes, is one: the value
-// already at the field or key of an update it is written in. What follows
-// it decides: a closing bracket, a comma, a binary operator, a pipe or a
-// line end.
-func TestParseCurrentValue_Operand(t *testing.T) {
+// oldNames is the identifiers named `old` in n.
+func oldNames(n ast.Node) int {
+	count := 0
+	ast.Inspect(n, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Name == "old" {
+			count++
+		}
+		return true
+	})
+	return count
+}
+
+// `old` in the value of a field or key of a literal with a spread, at any
+// depth, a lambda's body and a nested literal without a spread included,
+// is the value already there: an *ast.CurrentValue at the word.
+func TestParseOld_InAnUpdateValue(t *testing.T) {
 	for _, tc := range []struct {
 		src  string
 		want int
 	}{
-		{`{..p, visits: .. + 1}`, 1},
-		{`{..p, visits: .. - 1}`, 1},
-		{`{..p, visits: ..-1}`, 1},
-		{`{..p, name: String.trim(..)}`, 1},
-		{`{..p, tags: .. |> List.reverse()}`, 1},
-		{`{..p, ok: .. == 1 or .. > 9}`, 2},
-		{`{..p, address: {.., street: rename(..)}}`, 1},
-		{`{..p, street: Option.map(m, fn s -> s + ..)}`, 1},
-		{`{..p, n: ..}`, 1},
-		{"{..p, n: f(\n  ..\n)}", 1},
-		{`{..m, "k" => .. + 1}`, 1},
-		{`[.. |> List.reverse()]`, 1},
-		{`[f(..), ..]`, 1},
+		{`{..p, visits: old + 1}`, 1},
+		{`{..p, name: String.trim(old)}`, 1},
+		{`{..p, tags: old |> List.reverse()}`, 1},
+		{`{..p, ok: old == 1 or old > 9}`, 2},
+		{`{..p, address: {.., street: rename(old)}}`, 1},
+		{`{..p, born: {.., at: {.., street: rename(old)}}}`, 1},
+		{`{..p, street: Option.map(m, fn s -> s + old)}`, 1},
+		{`{..p, at: Point{x: old.x, y: 0}}`, 1},
+		{`{..p, n: old}`, 1},
+		{"{..p, n: f(\n  old\n)}", 1},
+		{`{..m, "k" => old + 1}`, 1},
+		{`{.., "k" => [..old, 1]}`, 1},
+		{`{..p, a: {..old, b: 1}}`, 1},
 	} {
 		t.Run(tc.src, func(t *testing.T) {
-			if got := operandDots(parseExpr(t, tc.src)); len(got) != tc.want {
-				t.Fatalf("%d operand `..`s, want %d", len(got), tc.want)
+			n := parseExpr(t, tc.src)
+			got := olds(n)
+			if len(got) != tc.want || oldNames(n) != 0 {
+				t.Fatalf("%d `old` values and %d names `old`, want %d and 0", len(got), oldNames(n), tc.want)
+			}
+			if got[0].Line == 0 || got[0].Col == 0 {
+				t.Errorf("`old` at %d:%d", got[0].Line, got[0].Col)
 			}
 		})
 	}
 }
 
-// A `..` followed by an operand keeps its old meanings: a literal's spread,
+// Anywhere else `old` is an ordinary name: outside any literal, in a
+// literal with no spread, in a spread's head at the top, in a map entry
+// before the literal's first spread or a key, a punned field and a named
+// argument.
+func TestParseOld_ANameElsewhere(t *testing.T) {
+	for _, tc := range []struct {
+		src   string
+		names int
+	}{
+		{`old + 1`, 1},
+		{`{a: old}`, 1},
+		{`Point{x: old}`, 1},
+		{`[old, ..xs]`, 1},
+		{`{..old, a: 1}`, 1},
+		{`{"k" => old, ..m}`, 1},
+		{`{..m, old => 1}`, 1},
+		{`{..p, old:}`, 1},
+		{`f(old: 1)`, 0},
+	} {
+		t.Run(tc.src, func(t *testing.T) {
+			n := parseExpr(t, tc.src)
+			if got := olds(n); len(got) != 0 || oldNames(n) != tc.names {
+				t.Fatalf("%d `old` values and %d names `old`, want 0 and %d", len(got), oldNames(n), tc.names)
+			}
+		})
+	}
+}
+
+// A `..` where an operand goes is no value: the error, with its code,
+// says to write `old`, and its fix does.
+func TestParseDotDotOperand_IsAnError(t *testing.T) {
+	for _, tc := range []struct {
+		src string
+		col int
+	}{
+		{`{..p, visits: .. + 1}`, 15},
+		{`{..p, visits: ..-1}`, 15},
+		{`{..p, name: String.trim(..)}`, 25},
+		{`{..p, tags: .. |> List.reverse()}`, 13},
+		{`{..p, n: ..}`, 10},
+		{`{..m, "k" => .. + 1}`, 14},
+		{`[.. |> List.reverse()]`, 2},
+		{`f(..)`, 3},
+		{`x = .. + 1`, 5},
+	} {
+		t.Run(tc.src, func(t *testing.T) {
+			err := parseError(t, tc.src)
+			pe, ok := err.(ParseError)
+			if !ok {
+				t.Fatalf("%T %v, want a ParseError", err, err)
+			}
+			want := "`..` is not a value: write `old` for the value this field holds"
+			if pe.Code != DotDotOperandCode || pe.Message != want || pe.Line != 1 || pe.Col != tc.col {
+				t.Fatalf("%d:%d [%s] %q, want 1:%d [%s] %q", pe.Line, pe.Col, pe.Code, pe.Message, tc.col, DotDotOperandCode, want)
+			}
+			if pe.Fix == nil || len(pe.Fix.Edits) != 1 || pe.Fix.Edits[0].Text != "old" {
+				t.Errorf("fix = %+v, want one edit writing `old`", pe.Fix)
+			}
+		})
+	}
+}
+
+// A `..` followed by an operand keeps its meanings: a literal's spread,
 // a range's operator, and no open range.
 func TestParseCurrentValue_NotAnOperand(t *testing.T) {
 	for _, src := range []string{`[..xs, 1]`, `[..-1]`, `[1, ..]`, `{..p, a: 1}`, `{.., a: 1}`} {
-		if got := operandDots(parseExpr(t, src)); len(got) != 0 {
-			t.Errorf("%q: parsed %d operand `..`s", src, len(got))
+		if got := olds(parseExpr(t, src)); len(got) != 0 {
+			t.Errorf("%q: parsed %d `old` values", src, len(got))
 		}
 	}
 	if _, ok := parseExpr(t, `a..b`).(*ast.RangeLit); !ok {

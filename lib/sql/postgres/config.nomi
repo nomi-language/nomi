@@ -272,7 +272,7 @@ fn set(config: Config, key: String, value: String) -> Result<Config, String>
             Ok({..config, max_idle: try duration(key, value)})
 
         _ ->
-            Ok({..config, settings: .. + [(key, value)]})
+            Ok({..config, settings: old + [(key, value)]})
     end
 end
 

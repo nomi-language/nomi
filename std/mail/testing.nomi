@@ -396,7 +396,7 @@ fn converse(peer: Peer, rules: Rules)
                 else if String.starts_with?(to, "reject") then
                     answer(peer, "550 no such user ${to}")
                 else
-                    answer({..peer, recipients: List.concat(.., [to])}, "250 recipient ok")
+                    answer({..peer, recipients: List.concat(old, [to])}, "250 recipient ok")
                 end
 
             "DATA" ->

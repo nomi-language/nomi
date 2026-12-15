@@ -66,8 +66,8 @@ end
 pub fn rename_streets(person: Person, rename: (String) -> String) -> Person
     {
         ..person,
-        born:    {.., at: {.., street: rename(..)}},
-        address: {.., street: rename(..)},
+        born:    {.., at: {.., street: rename(old)}},
+        address: {.., street: rename(old)},
     }
 end
 

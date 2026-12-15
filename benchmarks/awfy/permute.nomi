@@ -24,7 +24,7 @@ struct Permute
 end
 
 fn permute(state: Permute, n: Int) -> Permute
-    state = {..state, count: .. + 1}
+    state = {..state, count: old + 1}
 
     if n == 0 then
         state
