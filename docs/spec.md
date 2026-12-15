@@ -5314,9 +5314,14 @@ end
 ```
 
 The parameter list decides the routing, not how the argument is written. A
-lambda and a field accessor (`Iter.sort_by(users, .age)`) route on sight. A bare name routes when the last parameter takes a function and
-the slot it would otherwise fill does not; where both take functions, the
-written order wins. A trailing positional after named arguments skips the
+lambda and a field accessor (`Iter.sort_by(users, .age)`) route on sight. A
+name routes when the last parameter takes a function and the slot it would
+otherwise fill does not, whether it is bare (`double`) or names a function
+through a type, an interface, a type parameter or a file
+(`Iter.sort_by(words, String.length)`, `Shape.area`, `T.show`,
+`io.print`); where both take functions, the written order wins. A field of
+a value (`config.level`) is no name and fills the slot it is written
+in. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
 slot it sits in.
 

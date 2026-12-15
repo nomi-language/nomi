@@ -88,9 +88,10 @@ func (rc *ResolvedCall) ArgSlots(args int) []int {
 //     `add(1, a: 2)` gives `a` two values.
 //   - A final positional lambda or field accessor goes to the
 //     last parameter when no name claims it, and so does a function
-//     passed by name when the last parameter takes a function and the
-//     slot the name would otherwise fill does not (routesAsTrailingFunc).
-func placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
+//     passed by name, bare or qualified, when the last parameter takes a
+//     function and the slot the name would otherwise fill does not
+//     (routesAsTrailingFunc).
+func (fa *FileAnalysis) placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) []int {
 	out := make([]int, len(args))
 	claimed := make([]bool, len(params))
 	for i, arg := range args {
@@ -128,7 +129,7 @@ func placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) [
 	if claimed[lastParam] || out[last] == lastParam {
 		return out
 	}
-	if isLambdaArg(args[last]) || routesAsTrailingFunc(args[last], params, out[last]) {
+	if isLambdaArg(args[last]) || fa.routesAsTrailingFunc(args[last], params, out[last]) {
 		out[last] = lastParam
 	}
 	return out
@@ -136,8 +137,8 @@ func placeArgs(args []ast.Node, piped int, paramNames []string, params []Type) [
 
 // positionalSlots is placeArgs with a named argument's entry -1, for the
 // callers that route a named argument by its name themselves.
-func positionalSlots(args []ast.Node, piped int, paramNames []string, params []Type) []int {
-	out := placeArgs(args, piped, paramNames, params)
+func (fa *FileAnalysis) positionalSlots(args []ast.Node, piped int, paramNames []string, params []Type) []int {
+	out := fa.placeArgs(args, piped, paramNames, params)
 	for i, arg := range args {
 		if _, isNamed := arg.(*ast.NamedArg); isNamed {
 			out[i] = -1
@@ -257,7 +258,7 @@ func (c *checker) recordPositional(call *ast.Call, piped bool) {
 	if piped {
 		rc.Slots[0] = CallSlot{Fill: SlotPiped}
 	}
-	for i, slot := range placeArgs(call.Args, shift, nil, params) {
+	for i, slot := range c.fa.placeArgs(call.Args, shift, nil, params) {
 		rc.Order[i] = i
 		if slot < 0 {
 			continue

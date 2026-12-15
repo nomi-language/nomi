@@ -102,9 +102,9 @@ func (fa *FileAnalysis) solveCallShape(ft *FuncType, call CallShape, skip int) (
 		if !bind(0, call.PipedType) {
 			return nil, nil, false
 		}
-		slots = positionalSlots(call.Args, 1, call.ParamNames, ft.Params)
+		slots = fa.positionalSlots(call.Args, 1, call.ParamNames, ft.Params)
 	} else {
-		slots = positionalSlots(call.Args, 0, call.ParamNames, ft.Params)
+		slots = fa.positionalSlots(call.Args, 0, call.ParamNames, ft.Params)
 	}
 	for i, arg := range call.Args {
 		if i == skip {

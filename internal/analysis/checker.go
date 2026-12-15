@@ -8769,7 +8769,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 				"expected %s, got %d (counting the piped value)", argumentCount(fewest), got)))
 		}
 	}
-	pipeSlots := positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
+	pipeSlots := c.fa.positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
 	c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
 	if !isDispatch {
 		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
@@ -9579,14 +9579,10 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			}
 		}
 
-		// Pre-compute the positional → param slot mapping. The base
-		// mapping is identity (positional i → param i), with the runtime's
-		// trailing-lambda routing applied: if the last positional is a
-		// lambda and the last param slot would be empty under straight
-		// positional fill (and isn't claimed by a named arg), route the
-		// lambda to the last slot so its callback type drives lambda
-		// inference.
-		posSlots = positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
+		// Place the arguments before checking them (placeArgs): a trailing
+		// callback goes to the last parameter, so its callback type drives
+		// a lambda's inference.
+		posSlots = c.fa.positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
 		c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
 		if !isDispatch {
 			for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
@@ -10304,7 +10300,7 @@ func (c *checker) tooFewSuffix(call *ast.Call, minArgs int, params []Type) strin
 	if len(call.Args) >= minArgs {
 		return ""
 	}
-	slots := positionalSlots(call.Args, 0, c.callDefParams(call.Func), params)
+	slots := c.fa.positionalSlots(call.Args, 0, c.callDefParams(call.Func), params)
 	if m, ok := c.firstMissingParam(call, call.Args, slots, -1, params); ok {
 		return ": missing " + m.what
 	}
@@ -10380,22 +10376,19 @@ func positionalNamedConflicts(args []ast.Node, slots []int, paramNames []string,
 }
 
 // routesAsTrailingFunc extends trailing-lambda routing to a function passed
-// by name. `Iter.map(xs, fn n -> n * 2)` and `Iter.map(xs, double)` mean the same
-// thing, so routing that depends on which one you wrote is a rule about
-// syntax where the reader expects a rule about arguments.
+// by name. `Iter.sort_by(xs, fn s -> String.length(s))` and
+// `Iter.sort_by(xs, String.length)` mean the same thing, so routing that
+// depends on which one you wrote is a rule about syntax where the reader
+// expects a rule about arguments.
 //
-// A bare name is not self-evidently a function the way `fn n -> ...` is, and
-// inferring its type here would be circular for the lambda case. The
-// parameter shapes settle it instead: route only when the last parameter
-// takes a function and the slot the name would otherwise fill does not.
-// Where both take functions, there is a real choice between them, and
-// left-to-right order is the one the call already states.
-//
-// The runtime applies the same rule in resolveArgs. The two must agree —
-// when they disagree, the analyzer checks the argument against one
-// parameter and the call passes it to another.
-func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
-	if _, ok := ungroupedArg(arg).(*ast.Ident); !ok {
+// A name is not self-evidently a function the way `fn n -> ...` is, and
+// its type is not known before the argument is checked against the slot it
+// fills. The parameter shapes settle it instead: route only when the last
+// parameter takes a function and the slot the name would otherwise fill
+// does not. Where both take functions, there is a real choice between
+// them, and left-to-right order is the one the call already states.
+func (fa *FileAnalysis) routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
+	if !fa.isNameArg(arg) {
 		return false
 	}
 	if len(params) == 0 {
@@ -10409,6 +10402,21 @@ func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
 	}
 	_, currentTakesFunc := params[currentSlot].(*FuncType)
 	return !currentTakesFunc
+}
+
+// isNameArg reports whether arg, a call argument, is a name: a bare one
+// (`double`), or a member named through a type, an interface, a type
+// parameter or a file (`String.length`, `Shape.area`, `T.show`,
+// `io.print`), as the reference recorded at the qualifier says
+// (qualifierOf). A field of a value (`config.level`) is no name.
+func (fa *FileAnalysis) isNameArg(arg ast.Node) bool {
+	switch a := ungroupedArg(arg).(type) {
+	case *ast.Ident:
+		return true
+	case *ast.FieldAccess:
+		return fa != nil && a.Field != nil && fa.qualifierOf(a.Object).Kind != QualNone
+	}
+	return false
 }
 
 // ungroupedArg is a call argument without the parentheses around it.
@@ -11272,7 +11280,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// against the parameter at its written position rejected
 	// `spread(1, twice: True)` as "argument 2: expected List<Int>, got Bool".
 	if head == nil {
-		posSlots = positionalSlots(n.Args, 0, defParams, ft.Params)
+		posSlots = c.fa.positionalSlots(n.Args, 0, defParams, ft.Params)
 		c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
 		c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
 		for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
