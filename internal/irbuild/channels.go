@@ -112,7 +112,6 @@ var channelFuncs = map[string]channelFn{
 	"Sender.hand_back":        {owner: "Sender", args: 2},
 	"Sender.send_now":         {owner: "Sender", args: 2},
 	"Sender.send_after":       {owner: "Sender", args: 3},
-	"Closer.close_on_drain":   {owner: "Closer", args: 1},
 	"Receiver.receive":        {owner: "Receiver", args: 1},
 	"Receiver.receive_within": {owner: "Receiver", args: 2},
 	// `Channel.select` and its three arm constructors.
@@ -184,11 +183,6 @@ func channelElem(k kind) (elem kind, owner string, ok bool) {
 // produce a wrong call.
 func (g *gen) channelSignature(t *ast.Call, fn channelFn) (*analysis.FuncType, bool) {
 	sig := g.checkedCallSignature(t)
-	if sig == nil {
-		// `Closer.close_on_drain`, the one function here with no type
-		// parameter, has no instantiation, only its declared signature.
-		sig = g.declaredCallSignature(t)
-	}
 	if sig == nil || len(sig.Params) != fn.args || sig.Return == nil {
 		return nil, false
 	}

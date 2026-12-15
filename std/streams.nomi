@@ -25,11 +25,10 @@ end
 /// as an `Agent` may. Once its owner has ended it is stopped, and `next`
 /// answers `None`.
 pub opaque struct Stream<T>
-    // The values, each a `T`.
-    values: Queue
+    values: Queue<T>
     // Closed when the stream is stopped: by `stop`, or by the owner as it
     // ends. Nothing is put on it.
-    halt: Queue
+    halt: Queue<Unit>
 
     /// Runs `produce` as a task under `owner`, a supervisor or a
     /// `concurrent` block's scope, and returns the stream at once.
@@ -141,8 +140,7 @@ end
 
 /// What a stream's producer hands values over with.
 pub opaque struct Emit<T>
-    // The stream's values, each a `T`.
-    values: Queue
+    values: Queue<T>
 
     /// Hands `value` to the stream, waiting while `buffer` values are
     /// unread. On a stream that has been stopped it drops `value` and
@@ -165,8 +163,8 @@ fn run<T>(stream: Stream<T>, produce: (Emit<T>) -> Unit) -> Unit
 end
 
 // Waits until the stream is stopped.
-fn halted(halt: Queue) -> Unit
-    _ = Queue.take<Unit>(halt)
+fn halted(halt: Queue<Unit>) -> Unit
+    _ = Queue.take(halt)
 end
 
 // The producer will not run again: the stream ends after its values, or at

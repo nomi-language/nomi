@@ -4,11 +4,10 @@
 
 import
     bool.Bool
-    channels.Closer
     duration.Duration
     int.PositiveInt
     option.Option
-    tasks.Outcome
+    tasks.{Closer, Outcome}
     unit.Unit
 end
 

@@ -13,7 +13,7 @@ end
 /// signal `names[i]` names, until the calling task ends or the program
 /// drains, which close it. On a system with no signals it is closed at
 /// once.
-host fn subscribe<T>(values: List<T>, names: List<String>) -> Queue
+host fn subscribe<T>(values: List<T>, names: List<String>) -> Queue<T>
 
 /// `Some` of why this system delivers no signals to a program.
 host fn unsupported() -> Option<String>

@@ -58,7 +58,7 @@ var rtHeld = map[string]string{
 	"actors/host.Slot":       typeIdentity(reflect.TypeFor[rt.ReplySlot]()),
 	"streams/host.Queue":     typeIdentity(reflect.TypeFor[rt.StreamQueue]()),
 	"actors/host.Inbox":      typeIdentity(reflect.TypeFor[rt.ActorInbox]()),
-	"channels.Closer":        typeIdentity(reflect.TypeFor[rt.Closer]()),
+	"tasks.Closer":           typeIdentity(reflect.TypeFor[rt.Closer]()),
 	"xml/host.Tokens":        typeIdentity(reflect.TypeFor[rt.XmlTokens]()),
 	"wasm/host.Compiled":     typeIdentity(reflect.TypeFor[rt.WasmModule]()),
 	"wasm/host.Live":         typeIdentity(reflect.TypeFor[rt.WasmInstance]()),

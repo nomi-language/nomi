@@ -61,7 +61,7 @@ import
     lists.NonEmptyList
     option.Option.{self, None, Some}
     results.Result
-    tasks.{Task, TimedOut}
+    tasks.{Closer, Task, TimedOut}
     unit.Unit
 end
 
@@ -205,9 +205,9 @@ pub host type Sender<T>
     //
     pub host fn close_on_drain<T>(sender: Sender<T>) -> Unit
 
-    /// The `Closer` of the sender's channel: what `Owner.serve` takes, to
-    /// close an inbox without naming its element type.
-    pub host fn closer<T>(sender: Sender<T>) -> Closer
+    // The `Closer` of the sender's channel: what `Owner.serve` takes, to
+    // close an inbox without naming its element type.
+    host fn closer<T>(sender: Sender<T>) -> Closer
 
     // Queues `value` at once and never waits: past the channel's capacity
     // when it is full, and on a closed channel too, where a reader still
@@ -227,16 +227,6 @@ pub host type Sender<T>
     // nothing waits for it to fire. std's own: std::actors'
     // `Actor.cast_after` sends with it.
     host fn send_after<T>(sender: Sender<T>, wait: Duration, value: T) -> Unit
-end
-
-/// A channel's closing end with its element type left out, made from the
-/// channel's `Sender` with `Sender.closer`. It is for code that builds an
-/// actor-like type: `Owner.serve` takes one, and its owner closes the
-/// channel when the owner begins to end. Nothing else can be done with it.
-pub host type Closer
-    // `Sender.close_on_drain` on the Closer's channel: `Owner.serve` for a
-    // Supervisor closes a server's inbox with it.
-    host fn close_on_drain(closer: Closer) -> Unit
 end
 
 /// The reading half of a `Channel<T>`. A consumer holding one can receive

@@ -652,6 +652,7 @@ func RtFuncs() []Binding {
 		{Name: "actors/host.Slot.wait?", Fn: rt.ReplySlotWait, World: Inside, Held: true},
 		{Name: "actors/host.Slot.value", Fn: rt.ReplySlotValue, World: Inside, Held: true},
 		{Name: "actors/host.Slot.withdraw?", Fn: rt.ReplySlotWithdraw, World: Inside, Held: true},
+		{Name: "tasks.Closer.close_on_drain", Fn: rt.CloserCloseOnDrain, World: Inside, Held: true},
 		{Name: "streams/host.Queue.new", Fn: rt.StreamQueueNew, World: Inside},
 		{Name: "streams/host.Queue.put?", Fn: rt.StreamQueuePut, World: Inside, Held: true},
 		{Name: "streams/host.Queue.take", Fn: rt.StreamQueueTake, World: Inside, Held: true},

@@ -8,10 +8,9 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
-    channels.Closer
     duration.Duration
     int.PositiveInt
-    tasks.{Owner, Task}
+    tasks.{Closer, Owner, Task}
     unit.Unit
 end
 

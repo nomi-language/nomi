@@ -2,13 +2,13 @@ package rt
 
 import "fmt"
 
-// StreamQueue is std/streams/host's `Queue`: the values a std::streams
+// StreamQueue is std/streams/host's `Queue<T>`: the values a std::streams
 // `Stream` holds between its producer and its reader, in the order they
 // were put. It is the channel of channel.go under named entry points, one
 // implementation of a bounded queue with its waits, its close and its
 // deadlock reports: a put waits while the queue is full, a take while it is
-// empty, and closing it wakes both. A queue holds values of any type; the
-// Nomi code over it reads back the type it put in.
+// empty, and closing it wakes both. A value is held as the machine's own,
+// so the queue has no Go type parameter.
 //
 // Its waits pass no Site, since a host call's adapter has none to give, so
 // a deadlock report names what a stream's task waits for and not where.

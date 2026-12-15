@@ -108,10 +108,12 @@ type Sender[T any] struct {
 	c *channel
 }
 
-// Closer is Nomi's `std/channels.Closer`: a channel's closing end with its
+// Closer is std/tasks' internal `Closer`: a channel's closing end with its
 // element type left out, so code that only closes a channel, an owner
 // ending an inbox it serves, needs no type parameter for it. One is made
-// from a Sender (SenderCloser) and closes the same channel.
+// from an actor's inbox (ActorInboxCloser), a stream's queue
+// (StreamQueueCloser) or a Sender (SenderCloser) and closes the same
+// channel.
 type Closer struct {
 	c *channel
 }

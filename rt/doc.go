@@ -182,13 +182,13 @@
 //
 // Every wait that can block a task forever is a wait object with its own
 // waiter list (wait.go): a channel's receivers and senders (channel.go),
-// which std::streams' queue is too (streamqueue.go, the channel under
-// entry points of its own), a select over several channels (channelselect.go), a task's end (latch),
-// which `Task.await`, `Task.outcome` and `Task.await_all` wait for, and
+// which an actor's inbox and std::streams' queue are too (actorinbox.go,
+// streamqueue.go: the channel under entry points of their own), a select
+// over several channels (channelselect.go), a task's end (latch), which
+// `Task.await`, `Task.outcome` and `Task.await_all` wait for, and
 // std/tasks' internal `first_ended` and `ended_within?` (TasksFirstEnded,
 // TaskEndedWithin, which tell the order tasks ended in by a count each end
-// takes), a
-// block's first failure, which `await_all` also waits for, a block's
+// takes), a block's first failure, which `await_all` also waits for, a block's
 // running tasks, which its end waits for, a `max_running` slot (semaphore)
 // of a `spawn_all` batch or a supervisor, a `once` another task forces
 // (once.go), and a supervisor's enrolled work, which `Supervisor.flush`

@@ -939,7 +939,6 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Closer"}, armChannel, nil},
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
 	// `Owner.spawn` and `Owner.serve` for a Supervisor.

@@ -173,17 +173,17 @@ end
 // race below takes no value.
 fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
     names = wanted |> Iter.map(&Display.to_string(&1)) |> Iter.to_list()
-    live = Queue.new(1)
-    go = Queue.new(1)
+    live: Queue<Unit> = Queue.new(1)
+    go: Queue<Unit> = Queue.new(1)
 
     arrivals = Stream.new(owner, buffer: 1, fn emit ->
         feed = host.subscribe(wanted, names)
         _ = Queue.put?(live, Unit)
-        _ = Queue.take<Unit>(go)
+        _ = Queue.take(go)
 
         Iter.repeat(feed)
         |> Iter.map(fn from ->
-            case List.first(Queue.take<Signal>(from))
+            case List.first(Queue.take(from))
                 Some(signal) -> signal
                 None         -> break
             end
@@ -198,8 +198,8 @@ fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
     arrivals
 end
 
-fn wait(live: Queue) -> Unit
-    _ = Queue.take<Unit>(live)
+fn wait(live: Queue<Unit>) -> Unit
+    _ = Queue.take(live)
 end
 
 fn ended(arrivals: Stream<Signal>) -> Unit
