@@ -440,18 +440,6 @@
           }
         },
         {
-          "comment": "Field accessor shorthand: `.name`, `.admin?`, the function `|x| x.name`.",
-          "match": "(?<![A-Za-z0-9_)\\]])(\\.)([a-z_][A-Za-z0-9_]*\\??)",
-          "captures": {
-            "1": {
-              "name": "punctuation.accessor.nomi"
-            },
-            "2": {
-              "name": "variable.other.property.nomi"
-            }
-          }
-        },
-        {
           "comment": "A qualified function called: `Int.to_string(n)`, `io.print(x)`, `List.empty?(xs)`.",
           "match": "(\\.)([a-z_][A-Za-z0-9_]*\\??(?=\\s*\\())",
           "captures": {

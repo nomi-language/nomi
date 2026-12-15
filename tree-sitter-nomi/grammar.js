@@ -1287,7 +1287,6 @@ module.exports = grammar({
       $.current_value,
       $.type_identifier,
       $.dot_variant,
-      $.field_accessor,
       $.integer,
       $.float,
       $.decimal,
@@ -1679,7 +1678,6 @@ module.exports = grammar({
       $.self_expression,
       $.type_identifier,
       $.dot_variant,
-      $.field_accessor,
       $.integer,
       $.float,
       $.decimal,
@@ -2359,16 +2357,6 @@ module.exports = grammar({
     // matched via _case_pattern / struct_pattern / enum_pattern's
     // dot-leading alternatives.
     dot_variant: $ => prec(11, seq('.', $.type_identifier)),
-
-    // Field accessor shorthand: `.name`, `.address.city`, `.first`. A
-    // function that reads the field(s) from its argument; a lower-case name
-    // after the leading dot is a field (a tuple's items are the ordinals
-    // `first`, `second`, ...), an upper-case one a `dot_variant`.
-    field_accessor: $ => prec.right(11, seq(
-      '.',
-      $._field_identifier,
-      repeat(seq(token.immediate('.'), $._field_identifier)),
-    )),
 
     call_expression: $ => prec.dynamic(5, prec(10, seq(
       field('function', $._callable_expression),
