@@ -21,6 +21,7 @@ const stdDispatchProgram = `import
     std::io
     std::sql.{self, Conn, Dialect, Row, Sql, Statement}
     std::sql::testing.{self, Fake}
+    std::tasks.Owner
 end
 
 struct Wrapped
@@ -57,19 +58,23 @@ impl Conn for Wrapped
     end
 end
 
-fn opened() -> Result<Wrapped, sql.Error>
-    Ok(Wrapped{inner: Fake.new(answer: testing.conformance_answer)})
+fn opened(owner: Owner) -> Result<Wrapped, sql.Error>
+    Ok(Wrapped{inner: Fake.new(owner, answer: testing.conformance_answer)})
 end
 
 fn main()
-    io.print(Debug.inspect(testing.conformance(opened)))
+    concurrent scope
+        io.print(Debug.inspect(testing.conformance(&opened(scope))))
 
-    io.print(
-        Debug.inspect(Conn.transaction(Fake.new(), fn tx -> Conn.exec(tx, Sql"DELETE FROM t")))
-    )
+        io.print(
+            Debug.inspect(
+                Conn.transaction(Fake.new(scope), fn tx -> Conn.exec(tx, Sql"DELETE FROM t"))
+            )
+        )
 
-    w: Conn = Wrapped{inner: Fake.new()}
-    io.print(Debug.inspect(Conn.transaction(w, fn _ -> Ok(4.5))))
+        w: Conn = Wrapped{inner: Fake.new(scope)}
+        io.print(Debug.inspect(Conn.transaction(w, fn _ -> Ok(4.5))))
+    end
 end
 `
 
@@ -125,15 +130,18 @@ func TestDispatchInst_AStdModulesAskReachesAnImplementorInAFileLoweredOnItsOwn(t
     std::io
     std::sql
     std::sql::testing.{self, Fake}
+    std::tasks.Owner
     wrapped.Wrapped
 end
 
-fn opened() -> Result<Wrapped, sql.Error>
-    Ok(Wrapped{inner: Fake.new(answer: testing.conformance_answer)})
+fn opened(owner: Owner) -> Result<Wrapped, sql.Error>
+    Ok(Wrapped{inner: Fake.new(owner, answer: testing.conformance_answer)})
 end
 
 fn main()
-    io.print(Debug.inspect(testing.conformance(opened)))
+    concurrent scope
+        io.print(Debug.inspect(testing.conformance(&opened(scope))))
+    end
 end
 `,
 		"wrapped.nomi": `import std::sql.{self, Conn, Dialect, Row, Statement}

@@ -138,9 +138,9 @@
 //# `handlers_by_kind`, `enqueue_due`).
 
 import
+    actors.Actor
     bool.Bool.{self, False, True}
     calendar.{self, Anchored, DateParts, DateTime, Disambiguation, NaiveDateTime, TimeParts}
-    channels.{Arm, Channel, Receiver, Sender}
     code_points.Codepoint
     debug.Debug
     display.Display
@@ -271,12 +271,17 @@ end
 //! import std::sql::testing.Fake
 //! import std::jobs::testing.Inline
 //!
-//! queue = Inline.new()
 //! job = Job.new("greet", fn _: Int -> Ok(Unit))
-//! first = try enqueue(queue, Fake.new(), job, 1, unique: Some(Unique{key: "ada"}))
-//! again = try enqueue(queue, Fake.new(), job, 2, unique: Some(Unique{key: "ada"}))
-//! assert not first.duplicate
-//! assert again == Enqueued{id: first.id, duplicate: True}
+//!
+//! (first, again) =
+//!     concurrent scope
+//!         queue = Inline.new(scope)
+//!         first = enqueue(queue, Fake.new(scope), job, 1, unique: Some(Unique{key: "ada"}))
+//!         (first, enqueue(queue, Fake.new(scope), job, 2, unique: Some(Unique{key: "ada"})))
+//!     end
+//!
+//! assert Ok(Enqueued{id:, duplicate: False}) = first
+//! assert again == Ok(Enqueued{id:, duplicate: True})
 //
 pub fn enqueue<A>(
     queue:    Queue,
@@ -1052,23 +1057,22 @@ derive Debug for Rate
 /// once. Build one with `Worker.new` while boot builds the app value, and
 /// start it in `main` with `Worker.start`.
 pub opaque struct Worker
-    queue:  Queue
-    id:     String
-    queues: List<String>
-    rate:   Option<Rate>
-    poll:   Duration
-    lease:  Duration
-    grace:  Duration
-    logger: Logger
-    loops:  Supervisor
-    runs:   Supervisor
-    wake:   Channel<Unit>
-    slots:  Channel<Unit>
+    queue:       Queue
+    id:          String
+    queues:      List<String>
+    max_running: PositiveInt
+    rate:        Option<Rate>
+    poll:        Duration
+    lease:       Duration
+    grace:       Duration
+    logger:      Logger
+    loops:       Supervisor
+    runs:        Supervisor
 
     /// A worker for `queue`'s queues `queues`, running up to `max_running`
     /// jobs at once. Call it while boot builds the app value, since it
-    /// creates the worker's two supervisors: one for its claim loop and
-    /// the queue's watcher, one for the jobs.
+    /// creates the worker's two supervisors: one for the actors that claim
+    /// and schedule jobs and for the queue's watcher, one for the jobs.
     ///
     /// - `rate` holds back claims to a start rate.
     /// - `poll` is how often an idle worker looks for due jobs when the
@@ -1090,12 +1094,6 @@ pub opaque struct Worker
         shutdown_timeout: Duration = Duration.seconds(10),
         logger:           Logger = Logger.discard(),
     ) -> Worker
-        slots: Channel<Unit> = Channel.buffered(max_running)
-
-        Iter.each(1..=max_running, fn _ ->
-            _ = Sender.send(slots.sender, Unit)
-        end)
-
         id =
             case Uuid.v4()
                 Ok(uuid) -> "${uuid}"
@@ -1106,19 +1104,21 @@ pub opaque struct Worker
             queue:,
             id:,
             queues:,
+            max_running:,
             rate:,
             poll:,
             lease:,
             grace: shutdown_timeout,
             logger:,
+            // The claimer, the scheduler and what a queue's watcher starts,
+            // which for a Postgres queue is an actor, a stream, the task
+            // that reads it and the listening connection's agents.
             loops: Supervisor.new(
-                max_running:      4,
+                max_running:      16,
                 shutdown_timeout: shutdown_timeout + Duration.seconds(2),
                 restart:          .Transient,
             ),
             runs: Supervisor.new(max_running:, shutdown_timeout:),
-            wake: Channel.buffered(1),
-            slots:,
         }
     end
 
@@ -1142,31 +1142,22 @@ pub opaque struct Worker
         by_kind = try handlers_by_kind(handlers)
         _ = try schedules_by_name(schedules)
         kinds = Map.keys(by_kind) |> Iter.to_list()
-        Sender.close_on_drain(worker.wake.sender)
-        Queue.watch(worker.queue, worker.loops, &wake_now(worker.wake.sender))
 
-        _ = Owner.spawn(worker.loops, fn ->
-            claim_loop(worker, by_kind, kinds, Instant.from_seconds(0))
-        end)
+        claimer = Actor.build(
+            worker.loops,
+            &claiming(worker, by_kind, kinds, &1),
+            stopped: shut_down,
+            claim,
+        )
+
+        Queue.watch(worker.queue, worker.loops, fn -> _ = Actor.cast_now(claimer, .Woken))
 
         if not Iter.empty?(schedules) then
-            stop: Channel<Unit> = Channel.buffered(1)
-            Sender.close_on_drain(stop.sender)
-
-            _ = Owner.spawn(worker.loops, fn ->
-                schedule_loop(worker, schedules, stop.receiver)
-            end)
+            _ = Actor.build(worker.loops, &scheduling(worker, schedules, &1), schedule_due)
         end
 
         Ok(Unit)
     end
-end
-
-// What the claim loop does next.
-enum Next
-    Claim
-    Wait
-    Stop
 end
 
 /// Where jobs are stored. `lib/jobs/postgres` and `std::jobs::testing.Inline`
@@ -1423,14 +1414,21 @@ end
 //! import std::sql::testing.Fake
 //! import std::jobs::testing.Inline
 //!
-//! queue = Inline.new()
 //! sweep = Schedule.every("sweep", Duration"1h", Job.new("sweep", fn _: Int -> Ok(Unit)), 0)
 //! nine = Instant.from_seconds(9 * 3_600)
-//! assert enqueue_due(queue, sweep, nine) == Ok(None)
 //!
-//! // Down from 09:00 to 12:30: one job, for 12:00.
-//! assert enqueue_due(queue, sweep, nine + Duration.minutes(210)) is Ok(Some(_))
-//! assert Iter.map(Inline.jobs(queue), &(&1.run_at)) |> Iter.to_list() == [nine + Duration.hours(3)]
+//! (first, later, due) =
+//!     concurrent scope
+//!         queue = Inline.new(scope)
+//!         first = enqueue_due(queue, sweep, nine)
+//!         // Down from 09:00 to 12:30: one job, for 12:00.
+//!         later = enqueue_due(queue, sweep, nine + Duration.minutes(210))
+//!         (first, later, Iter.map(Inline.jobs(queue), &(&1.run_at)) |> Iter.to_list())
+//!     end
+//!
+//! assert first == Ok(None)
+//! assert later is Ok(Some(_))
+//! assert due == [nine + Duration.hours(3)]
 //
 pub fn enqueue_due(
     queue:    Queue,
@@ -1540,24 +1538,35 @@ fn schedules_by_name(schedules: List<Schedule>) -> Result<Set<String>, String>
     end)
 end
 
-// Enqueue each schedule's due tick, then wait for the next tick of any of
-// them, until the drain closes `stop`.
-fn schedule_loop(worker: Worker, schedules: List<Schedule>, stop: Receiver<Unit>)
+// The scheduler: the worker it enqueues for, its schedules, and the actor
+// itself, which sends itself a message at the next tick of any of them.
+struct Scheduling
+    scheduler: Actor<Unit>
+    worker:    Worker
+    schedules: List<Schedule>
+end
+
+// The scheduler's first state, on each start, with its first look at once.
+fn scheduling(worker: Worker, schedules: List<Schedule>, scheduler: Actor<Unit>) -> Scheduling
+    Actor.cast_after(scheduler, Duration.seconds(0), Unit)
+    Scheduling{scheduler:, worker:, schedules:}
+end
+
+// Enqueue each schedule's due tick, then look again at the next tick of any
+// of them.
+fn schedule_due(scheduling: Scheduling, due: Unit) -> Scheduling
+    _ = due
     now = Instant.now()
-    Iter.each(schedules, fn schedule -> schedule_one(worker, schedule, now))
+    Iter.each(scheduling.schedules, fn schedule -> schedule_one(scheduling.worker, schedule, now))
 
     next =
-        schedules
+        scheduling.schedules
         |> Iter.map(&Schedule.next_after(&1, now))
         |> Iter.min_by(&Instant.as_nanos(&1))
         |> Option.with_default(now + Duration.minutes(1))
 
-    go_on = Channel.select([
-        Arm.receive(stop, fn _ -> False),
-        Arm.after(Instant.between(Instant.now(), next), fn -> True),
-    ])
-
-    if go_on then schedule_loop(worker, schedules, stop)
+    Actor.cast_after(scheduling.scheduler, Instant.between(Instant.now(), next), Unit)
+    scheduling
 end
 
 fn schedule_one(worker: Worker, schedule: Schedule, now: Instant)
@@ -1581,108 +1590,124 @@ fn schedule_one(worker: Worker, schedule: Schedule, now: Instant)
     end
 end
 
-// Claim and start one job at a time while slots are free, and wait for a
-// wake or the poll when none is due. `tat` is the rate's theoretical
-// arrival time: the next claim may go at `tat` less the burst's slack.
-fn claim_loop(worker: Worker, handlers: Map<String, Handler>, kinds: List<String>, tat: Instant)
-    next = Channel.select([
-        Arm.receive(worker.slots.receiver, fn got ->
-            if Option.some?(got) then Next.Claim else Next.Stop
-        end),
-        Arm.receive(worker.wake.receiver, fn got ->
-            if Option.some?(got) then Next.Wait else Next.Stop
-        end),
-    ])
+// What the claimer hears: a job may be due, a run ended and freed its
+// slot, or the timer it armed came due.
+enum Event
+    Woken
+    SlotFreed
+    TimerDue Instant
+end
 
-    case next
-        .Stop ->
-            shut_down(worker)
+// The claimer's state: the run slots not in use, when the rate allows the
+// next claim, the one timer armed, if any, and the actor itself, which the
+// timer and each run send to.
+struct Claiming
+    claimer:      Actor<Event>
+    worker:       Worker
+    handlers:     Map<String, Handler>
+    kinds:        List<String>
+    free:         Int
+    next_allowed: Instant
+    timer_at:     Option<Instant>
+end
 
-        .Wait ->
-            claim_loop(worker, handlers, kinds, tat)
+// The claimer's first state, on each start, with its first claim at once.
+fn claiming(
+    worker:   Worker,
+    handlers: Map<String, Handler>,
+    kinds:    List<String>,
+    claimer:  Actor<Event>,
+) -> Claiming
+    Actor.cast_after(claimer, Duration.seconds(0), Event.Woken)
 
-        .Claim ->
-            if not hold_for_rate?(worker, tat) then
-                free_slot(worker)
-                return shut_down(worker)
-            end
+    Claiming{
+        claimer:,
+        worker:,
+        handlers:,
+        kinds:,
+        free:         worker.max_running,
+        next_allowed: Instant.from_seconds(0),
+        timer_at:     None,
+    }
+end
 
-            case Queue.claim(worker.queue, worker.id, worker.queues, kinds, 1, worker.lease)
-                Ok([claimed, ..]) ->
-                    log.debug(worker.logger, "jobs: claimed", fields(claimed))
-                    _ = Owner.spawn(worker.runs, &run_claimed(worker, handlers, claimed))
-                    claim_loop(worker, handlers, kinds, charge(worker.rate, tat))
-
-                Ok([]) ->
-                    free_slot(worker)
-                    tidy(worker)
-
-                    if idle?(worker) then
-                        claim_loop(worker, handlers, kinds, tat)
-                    else
-                        shut_down(worker)
-                    end
-
-                Err(error) ->
-                    free_slot(worker)
-                    log.warn(worker.logger, "jobs: claim failed", [log.string("error", "${error}")])
-
-                    if idle?(worker) then
-                        claim_loop(worker, handlers, kinds, tat)
-                    else
-                        shut_down(worker)
-                    end
-            end
+// Claim while a slot is free and the rate allows. A freed slot is a reason
+// to claim only when the claimer stopped for want of one; otherwise its
+// last claim found nothing, or the rate or an error made it wait, and a
+// wake or its timer comes next. A timer that came due is forgotten first.
+fn claim(claiming: Claiming, event: Event) -> Claiming
+    case event
+        .SlotFreed when claiming.free > 0 -> {..claiming, free: .. + 1}
+        .SlotFreed                        -> claim_due({..claiming, free: 1})
+        .TimerDue(at) when claiming.timer_at == Some(at) -> claim_due({..claiming, timer_at: None})
+        _ -> claim_due(claiming)
     end
 end
 
-// Wait for a wake or the poll interval. False when the drain closed the
-// wake channel.
-fn idle?(worker: Worker) -> Bool
-    Channel.select([
-        Arm.receive(worker.wake.receiver, fn got -> Option.some?(got)),
-        Arm.after(worker.poll, fn -> True),
-    ])
-end
+// Claim and start one job at a time while a slot is free. When the rate
+// says wait, or nothing is due, arm a tick for then; with no slot free,
+// wait for a run to end.
+fn claim_due(claiming: Claiming) -> Claiming
+    if claiming.free <= 0 then return claiming
+    worker = claiming.worker
+    now = Instant.now()
+    if Instant.before?(now, claiming.next_allowed) then return arm(claiming, claiming.next_allowed)
 
-// Hold the next claim until the rate allows it. False when the drain
-// closed the wake channel meanwhile.
-fn hold_for_rate?(worker: Worker, tat: Instant) -> Bool
-    case worker.rate
-        None ->
-            True
+    case Queue.claim(worker.queue, worker.id, worker.queues, claiming.kinds, 1, worker.lease)
+        Ok([claimed, ..]) ->
+            log.debug(worker.logger, "jobs: claimed", fields(claimed))
 
-        Some(rate) ->
-            allowed = tat - interval(rate) * (rate.burst - 1)
-            now = Instant.now()
+            _ = Owner.spawn(
+                worker.runs,
+                &run_claimed(claiming.claimer, worker, claiming.handlers, claimed),
+            )
 
-            if not Instant.before?(now, allowed) then return True
+            claim_due({
+                ..claiming,
+                free:         .. - 1,
+                next_allowed: charge(worker.rate, claiming.next_allowed, now),
+            })
 
-            keep_waiting = Channel.select([
-                Arm.receive(worker.wake.receiver, fn got ->
-                    if Option.some?(got) then Next.Wait else Next.Stop
-                end),
-                Arm.after(Instant.between(now, allowed), fn -> Next.Claim),
-            ])
+        Ok([]) ->
+            tidy(worker)
+            arm(claiming, Instant.now() + worker.poll)
 
-            case keep_waiting
-                .Claim -> True
-                .Wait  -> hold_for_rate?(worker, tat)
-                .Stop  -> False
-            end
+        Err(error) ->
+            log.warn(worker.logger, "jobs: claim failed", [log.string("error", "${error}")])
+            arm(claiming, Instant.now() + worker.poll)
     end
 end
 
-// The rate's next theoretical arrival time once a job has started.
-fn charge(rate: Option<Rate>, tat: Instant) -> Instant
+// Arm a tick at `at`, unless the one armed comes no later. A tick that a
+// sooner one replaced still arrives, as one more reason to claim.
+fn arm(claiming: Claiming, at: Instant) -> Claiming
+    case claiming.timer_at
+        Some(armed) when not Instant.before?(at, armed) ->
+            claiming
+
+        _ ->
+            Actor.cast_after(
+                claiming.claimer,
+                Instant.between(Instant.now(), at),
+                Event.TimerDue(at),
+            )
+
+            {..claiming, timer_at: Some(at)}
+    end
+end
+
+// When the rate allows the next claim after one at `now`: an interval past
+// `next_allowed`, or past `now` less the burst's slack when the worker has
+// been idle longer than that, so up to `burst` claims go at once.
+fn charge(rate: Option<Rate>, next_allowed: Instant, now: Instant) -> Instant
     case rate
         None ->
-            tat
+            next_allowed
 
         Some(r) ->
-            now = Instant.now()
+            slack_start = now - interval(r) * (r.burst - 1)
 
-            from = if Instant.before?(tat, now) then now else tat
+            from = if Instant.before?(next_allowed, slack_start) then slack_start else next_allowed
 
             from + interval(r)
     end
@@ -1715,9 +1740,15 @@ fn tidy(worker: Worker)
     end
 end
 
-// Run one claimed job with its lease renewed, then settle it.
-fn run_claimed(worker: Worker, handlers: Map<String, Handler>, claimed: Claimed)
-    defer free_slot(worker)
+// Run one claimed job with its lease renewed, then settle it, and tell the
+// claimer its slot is free.
+fn run_claimed(
+    claimer:  Actor<Event>,
+    worker:   Worker,
+    handlers: Map<String, Handler>,
+    claimed:  Claimed,
+)
+    defer free_slot(claimer)
     started = Instant.now()
 
     answer =
@@ -1839,24 +1870,18 @@ fn rfc3339(at: Instant) -> String
     end
 end
 
-// Wake the claim loop without waiting: a wake already pending absorbs
-// this one.
-fn wake_now(wake: Sender<Unit>)
-    Channel.select([
-        Arm.send(wake, Unit, fn _ -> Unit),
-        Arm.after(Duration.seconds(0), fn -> Unit),
-    ])
+// A run ended. A claimer that has stopped, at shutdown, is told nothing.
+fn free_slot(claimer: Actor<Event>)
+    _ = Actor.cast(claimer, .SlotFreed)
 end
 
-fn free_slot(worker: Worker)
-    _ = Sender.send(worker.slots.sender, Unit)
-end
-
-// At the drain: give running jobs the grace period, then hand back what
-// is still running, so another worker takes it at once. The jobs' own
-// supervisor cancels them after the same grace period; this loop's
+// The claimer's end, once the drain closed its inbox and it handled what
+// was queued: give running jobs the grace period, then hand back what is
+// still running, so another worker takes it at once. The jobs' own
+// supervisor cancels them after the same grace period; the claimer's
 // supervisor waits longer, so the release runs after the cancel.
-fn shut_down(worker: Worker)
+fn shut_down(claiming: Claiming)
+    worker = claiming.worker
     _ = Supervisor.flush(worker.runs, Wait.UpTo(worker.grace))
 
     case Queue.release(worker.queue, worker.id)

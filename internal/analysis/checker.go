@@ -9709,10 +9709,10 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 		if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
 			if ft.DefaultCount > 0 {
 				c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-					"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
+					"expected %d to %d arguments, got %d%s", minArgs, len(ft.Params), len(n.Args), c.tooFewSuffix(n, minArgs, ft.Params))))
 			} else {
 				c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-					"expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))))
+					"expected %s, got %d%s", argumentCount(len(ft.Params)), len(n.Args), c.tooFewSuffix(n, minArgs, ft.Params))))
 			}
 		}
 
@@ -10539,11 +10539,46 @@ func (c *checker) callDefParamHasDefault(funcNode ast.Node) []bool {
 // order, so 2 lands in `b` and `c` gets nothing. slots is the positional
 // routing (positionalSlots); pipedSlot is the slot a pipe fills, or -1.
 func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slots []int, pipedSlot int, params []Type) {
+	m, ok := c.firstMissingParam(call, args, slots, pipedSlot, params)
+	if !ok {
+		return
+	}
+	msg := "missing argument for parameter '" + m.name + "'"
+	if !m.named {
+		msg = "missing " + m.what
+	}
+	if m.skipped != "" {
+		msg += fmt.Sprintf("; positional arguments fill parameters in order and cannot skip "+
+			"the defaulted '%s', so pass this one by name (%s: ...)", m.skipped, m.name)
+	}
+	c.report(errAt(call, msg))
+}
+
+// missingParam is the first parameter without a default that a call
+// leaves empty (firstMissingParam).
+type missingParam struct {
+	// name is the parameter's name, and named whether it has one to quote.
+	name  string
+	named bool
+	// what names it in a message: 'name', or for a pattern or type-only
+	// parameter, which has no name, its position and the signature's text.
+	what string
+	// skipped is the defaulted parameter before it that a positional
+	// argument filled, so the missing one could only have come by name, or
+	// "".
+	skipped string
+}
+
+// firstMissingParam is the first parameter without a default that call
+// leaves empty, by the routing slots (positionalSlots) and the slot a pipe
+// fills, pipedSlot, or -1. ok is false when every such parameter has a
+// value, or when the callee's parameters are not known by name.
+func (c *checker) firstMissingParam(call *ast.Call, args []ast.Node, slots []int, pipedSlot int, params []Type) (missingParam, bool) {
 	nParams := len(params)
 	names := c.callDefParams(call.Func)
 	defaults := c.callDefParamHasDefault(call.Func)
 	if nParams == 0 || len(names) != nParams || len(defaults) != nParams {
-		return
+		return missingParam{}, false
 	}
 	filled, positional := filledSlots(args, slots, pipedSlot, params, names)
 	seed := c.statelessLoopSlot(call)
@@ -10555,23 +10590,37 @@ func (c *checker) checkRequiredSlotsFilled(call *ast.Call, args []ast.Node, slot
 		if len(decls) != nParams {
 			decls = nil
 		}
-		named := decls == nil || paramNamed(decls[j])
-		msg := fmt.Sprintf("missing argument for parameter '%s'", names[j])
-		if !named {
-			// A pattern or type-only parameter has no name to quote: it
-			// is named by its position and as the signature writes it.
-			msg = fmt.Sprintf("missing argument %d, `%s`", j+1, paramWritten(decls[j]))
+		m := missingParam{name: names[j], named: decls == nil || paramNamed(decls[j])}
+		m.what = "'" + m.name + "'"
+		if !m.named {
+			m.what = fmt.Sprintf("argument %d, `%s`", j+1, paramWritten(decls[j]))
+			return m, true
 		}
-		for k := 0; k < j && named; k++ {
+		for k := 0; k < j; k++ {
 			if defaults[k] && positional[k] {
-				msg += fmt.Sprintf("; positional arguments fill parameters in order and cannot skip "+
-					"the defaulted '%s', so pass this one by name (%s: ...)", names[k], names[j])
+				m.skipped = names[k]
 				break
 			}
 		}
-		c.report(errAt(call, msg))
-		return
+		return m, true
 	}
+	return missingParam{}, false
+}
+
+// tooFewSuffix is what an argument-count message adds when call passes
+// fewer than minArgs arguments: the first parameter it leaves empty, as
+// in "expected 1 to 2 arguments, got 0: missing 'owner'". It is "" when
+// the call passes too many, or its callee's parameters are not known by
+// name.
+func (c *checker) tooFewSuffix(call *ast.Call, minArgs int, params []Type) string {
+	if len(call.Args) >= minArgs {
+		return ""
+	}
+	slots := positionalSlots(call.Args, 0, c.callDefParams(call.Func), params)
+	if m, ok := c.firstMissingParam(call, call.Args, slots, -1, params); ok {
+		return ": missing " + m.what
+	}
+	return ""
 }
 
 // filledSlots is which of a call's parameter slots its arguments fill, and
@@ -11439,10 +11488,10 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	if head == nil && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
 		if ft.DefaultCount > 0 {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-				"expected %d to %d arguments, got %d", minArgs, len(ft.Params), len(n.Args))))
+				"expected %d to %d arguments, got %d%s", minArgs, len(ft.Params), len(n.Args), c.tooFewSuffix(n, minArgs, ft.Params))))
 		} else {
 			c.report(arityError(n, n.Args, len(ft.Params), 0, fmt.Sprintf(
-				"expected %s, got %d", argumentCount(len(ft.Params)), len(n.Args))))
+				"expected %s, got %d%s", argumentCount(len(ft.Params)), len(n.Args), c.tooFewSuffix(n, minArgs, ft.Params))))
 		}
 	}
 

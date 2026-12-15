@@ -3150,8 +3150,8 @@ would otherwise trap or be ignored takes one: `Int.pow`'s exponent,
 `Float.format_percent` and `Duration.clock` are `NonNegativeInt`s, so
 `Int.pow(2, -1)` and `Iter.take(xs, -1)` are
 ``-1 is not a NonNegativeInt: `fn n -> n >= 0` is false``; a size
-that must hold something is a `PositiveInt` (`Channel.buffered`'s
-capacity, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
+that must hold something is a `PositiveInt` (`Stream.new`'s
+`buffer`, `Reader.read`'s `max`, `Iter.chunks` and `Iter.windows`); and
 the divisor of a named function that divides is a `NonZeroInt`
 (`Int.modulo`, `Int.floor_div`) or a `NonZeroDecimal` (`Decimal.divide`,
 `Decimal.divide_exact`). Two bounds that must agree are one range of the
@@ -4367,8 +4367,6 @@ xs = [] // error: List<?>
 m = {} // error: Map<?, ?>
 
 x = None // error: Option<?>
-
-ch = Channel.buffered(4) // error: Channel<?>
 ```
 
 `xs = []` is
@@ -4379,8 +4377,6 @@ writes them:
 
 ```nomi
 xs: List<Int> = []
-
-ch = Channel.buffered<Int>(4)
 
 f1 = Some<Int>(42)
 ```
@@ -4477,7 +4473,7 @@ and the arguments before it left open:
 
 A type parameter the result holds below its top comes from the arguments
 by the same rule, and the result converts (*Covariant conversion*):
-`Ok(Memory.new())` where a `Result<Store, Error>` is expected builds a
+`Ok(Memory.new(scope))` where a `Result<Store, Error>` is expected builds a
 `Result<Memory, Error>`, which converts to the `Result<Store, Error>`, and
 with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> = boxed(1)` builds a
 `Box<Int>` and converts it. Only a type parameter the result holds at an
@@ -4673,7 +4669,7 @@ that type, so a witness can be a `Set` element or a `Map` key.
 
 These have no equality: a function, an `Iter`, and a handle to running state
 or to a resource outside the program. The handles are std's `Task`, `Scope`,
-`Sender`, `Closer`, `Receiver`, `Arm`, `Context` and `Supervisor`; std::io's
+`Actor`, `Agent`, `Reply`, `Stream`, `Emit`, `Context` and `Supervisor`; std::io's
 `Reader`, `Writer` and `File`; std::fs's `FileSystem`; std::process's `Child`
 and `Fake`; std::http's `Client`, `Exchange`, `Listener`, `Incoming`, `Mux`,
 `Jar` and `Handle`, and std::tls, std::net and std::udp's `Certificate`,
@@ -4683,7 +4679,7 @@ over its source, and a handle names something running or held outside the
 program. `==` or `!=` on one is a compile error:
 
 - `` `==` cannot compare `(Int) -> Int`: a function value has no equality ``;
-- `` `==` cannot compare `Sender<Int>`: a handle to running state has no equality ``.
+- `` `==` cannot compare `Task<Int>`: a handle to running state has no equality ``.
 
 A value that holds one, in a field, a tuple or record part, an element or a
 payload, has no equality either:
@@ -5381,7 +5377,7 @@ anything else after `fn` starts a lambda. `|x| x + 1` is not a lambda
 
 A body on the `->`'s line is one expression, and runs to the end of the
 enclosing expression. It may also be a discard of one,
-`fn i -> _ = Sender.send(out, i)`, which is the body below the `->` that
+`fn i -> _ = Actor.cast(log, i)`, which is the body below the `->` that
 holds that one statement, and has type `Unit`
 (§9 *Statements and the Unit rule*). No other statement stands on the
 `->`'s line: a binding of a name, a destructure, `return` and `break` go in
@@ -5571,7 +5567,7 @@ and a call evaluates the whole body, as the equivalent lambda does.
 `&(&1 > limit())` calls `limit` on every call. A partial capture's written
 arguments run in its call's order. A capture routes to a trailing callback as
 a lambda does, and it carries no starting value: `Iter.reduce(xs, &(&1 + &2))`
-is `expected 3 arguments, got 2`.
+is `expected 3 arguments, got 2: missing 'from'`.
 In `&(&1 > 2) and ready`, nothing expects a function of the capture; the
 function of the whole condition is `&(&1 > 2 and ready)`.
 
@@ -9845,7 +9841,7 @@ type with neither.
 | `host type` | an impl | the bare type name, `T` |
 | interface value | the held value's | the held value's |
 | function or builtin value | none | `<function>` |
-| `Task`, `Sender`, `Receiver`, `Arm` | none | `<task>`, `<channel>`, `<arm>` |
+| `Task` | none | `<task>` |
 | `Context` | none | `<context>` |
 | `Type<T>` witness | none | `Type<T>` with the type as its declaration names it, `Type<TraceId>` |
 | lazy `Iter` (an adapter or constructor result, before materializing) | none | `<iter>` |
@@ -10327,7 +10323,8 @@ end
   (§9 *`break` and `continue`*).
 - **The starting state** is `from`, written before the callback:
   `Iter.loop(5, fn n -> ...)`, `Iter.loop(5, step)`. It fixes `S`. A loop
-  with state and no starting state is `expected 2 arguments, got 1`.
+  with state and no starting state is
+  `expected 2 arguments, got 1: missing 'from'`.
 - **`break value`** ends the loop with `value`, which has type `S`: `break
   "hello"` in `Iter.loop(5, fn n -> ...)` is `break value type mismatch:
   expected Int, got String`.
@@ -11035,7 +11032,7 @@ The functions of `Context` are in [std::context](/reference/context/).
 
 ## 16. Concurrency
 
-Every task has an owner, a `concurrent` block or a supervisor, and the call that starts a task names it. There is no task without an owner. Values are immutable, so tasks share no mutable state, and channels pass immutable values.
+Every task has an owner, a `concurrent` block or a supervisor, and the call that starts a task names it. There is no task without an owner. Values are immutable, so tasks share no mutable state. Tasks pass values to each other as a task's result, as messages to an actor or an agent (`std::actors`), and through a stream (*Streams*).
 
 ### `concurrent` and tasks
 
@@ -11094,7 +11091,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
-3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be sent on a channel, alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A scope passed where an `Owner` is expected may be kept, and so may a function that captures the scope; a task started on either after the block has ended runs nothing (*`concurrent` and tasks* above).
+3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value or be returned from the block, alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A scope passed where an `Owner` is expected may be kept, and so may a function that captures the scope; a task started on either after the block has ended runs nothing (*`concurrent` and tasks* above).
 
 Under rule 2, the first three functions below settle each handle, and the other three are errors:
 
@@ -11173,6 +11170,8 @@ An answer to an actor's call is not lost when its caller stops before reading it
 
 `Actor.cast_after(actor, delay, message)` sends `message` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and a supervisor's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. `Actor.cast_now(actor, message)` never waits: it sends when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
+`Actor.build(owner, state, handle)` is `Actor.new` with a first state built from the actor itself: `state` runs in the actor's task before the first message, and again at each restart, so an actor can keep its own address and send itself messages with `cast_after` and `cast_now`. A trap in `state` is a trap of the actor's task.
+
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
@@ -11195,7 +11194,7 @@ end
 
 ### Safe points
 
-A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`, a read of standard input). Waiting operations also wait on the context, so cancellation and deadlines reach a task blocked in one.
+A **safe point** is every function call, tail calls included; every loop iteration (an `Iter.loop` step, and each element an iteration passes along, including one with no callback); and every operation that waits (`timer.sleep`, `Task.await`, `Actor.call`, `Emit.emit`, `Stream.next`, a read of standard input). Waiting operations also wait on the context, so cancellation and deadlines reach a task blocked in one.
 
 A task that was canceled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
@@ -11203,12 +11202,17 @@ The deferred calls a stopped task runs as it unwinds have no safe point, and the
 
 ### Streams
 
+Taught in [Concurrency](/concurrency/#a-stream-of-values).
+
 `Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
 
 - **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
 - **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.within` around it that runs out, has taken no value, which stays for the next read. `Task.within(d, &Stream.next(s))` is how to wait with a limit.
 - **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
 - **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
+- **A stream has one producer.** Values from several tasks meet as messages to one actor or agent (`std::actors`), whose inbox holds them in the order they arrived and whose handler takes them one at a time. A cast waits while the inbox is full, as `Emit.emit` waits on a full buffer.
+
+std hands out a stream for each source of events outside the program: `signals.stream` for signals (*Flushing and shutdown*), `Watcher.events` for the changes `fs.watch` finds. Each ends when its owner ends, so a supervisor's drain at shutdown ends it.
 
 ```nomi
 import
@@ -11236,89 +11240,6 @@ fn main()
 end
 ```
 
-### Channels
-
-Taught in [Channels](/channels/).
-
-A channel is a typed FIFO queue between tasks, held as two halves. `std::channels` declares `Channel<T>`, a struct of a `Sender<T>` (`ch.sender`) and a `Receiver<T>` (`ch.receiver`). A function that takes one half can use only that direction; nothing at run time keeps the halves apart.
-
-- `Sender.send` returns an `Err` once the channel is closed, including a send waiting for room when it closes, and `Receiver.receive` returns `None` once it is closed and drained. `Receiver.iter` reads a channel's values as an `Iter` until then. Only a `Sender` closes it, and closing a closed channel does nothing. [std::channels](/reference/channels/) has the functions.
-- A `send`, `receive` or `select` blocked when its context is canceled unwinds like any canceled wait.
-- A channel belongs to no block. It may be made in one block, returned, and used in a later one, and its memory is reclaimed when nothing refers to it.
-
-```nomi
-import
-    std::channels.{Channel, Receiver, Sender}
-    std::io
-    std::tasks.Task
-end
-
-fn main() -> Unit
-    ch: Channel<Int> = Channel.buffered(4)
-
-    total =
-        concurrent scope
-            p1 = Task.spawn(scope, fn -> produce(ch.sender, 10))
-            p2 = Task.spawn(scope, fn -> produce(ch.sender, 20))
-            cons = Task.spawn(scope, fn -> consume(ch.receiver))
-            Task.await(p1)
-            Task.await(p2)
-            Sender.close(ch.sender)
-            Task.await(cons)
-        end
-
-    io.print("total=${total}") // total=30
-end
-
-fn produce(out: Sender<Int>, n: Int) -> Unit
-    case Sender.send(out, n)
-        Ok(u)  -> u
-        Err(_) -> io.print("send failed")
-    end
-end
-
-fn consume(inbox: Receiver<Int>) -> Int
-    Iter.loop(0, fn sum: Int ->
-        case Receiver.receive(inbox)
-            Some(v) -> sum + v
-            None    -> break sum
-        end
-    end)
-end
-```
-
-#### Waiting on several channels
-
-`Channel.select(arms)` waits until one of a non-empty list of arms can finish, runs that arm's handler and returns its result. An arm is an `Arm<R>`: `Arm.receive(receiver, handle)` passes `handle` the received `Option<T>`, `Arm.send(sender, value, handle)` passes it the send's `Result<Unit, ChannelClosed>`, and `Arm.after(wait, handle)` calls it with nothing once `wait` has passed. The arms may be on channels of different element types; every handler returns the one type `R`.
-
-```nomi
-import
-    std::channels.{Arm, Channel}
-    std::duration.Duration
-end
-
-fn main()
-    inbox = Channel.buffered<String>(1)
-
-    reply = Channel.select([
-        Arm.receive(inbox.receiver, fn message -> Option.with_default(message, "closed")),
-        Arm.after(Duration.seconds(0), fn -> "nothing yet"),
-    ])
-
-    dbg reply // "nothing yet"
-end
-```
-
-- **The first listed ready arm wins.** When several arms can finish as the `select` starts, the first one in the list finishes and the others take and send nothing, so a run repeats exactly. An arm that is always ready therefore starves the arms listed after it; a loop that serves several channels fairly rotates its arms. While the `select` waits, the first arm to become ready wins.
-- **Closed channels are ready.** A receive arm on a closed and drained channel finishes at once with `None`, and a send arm on a closed channel with `Err(ChannelClosed)`. So a `select` whose channels are all closed runs its first listed channel arm.
-- **Timers count on the clock in force** from the start of the `select`: under `clock Clock.Virtual` a timer fires as soon as every task is waiting, with no real wait. A timer of zero or less is ready at once, so `Arm.after` of zero listed last makes a `select` that never waits.
-- **The arms are a `NonEmptyList<Arm<R>>`**, which a list literal of arms is, whatever its arms are (§4 *Subtypes*); a list built while the program runs goes through `NonEmptyList.option_from`.
-- **A waiting `select` is cancellable**: when its context is canceled it unwinds like any canceled wait, and no handler runs.
-
-`Receiver.receive_within(receiver, wait)` is the one-channel case: `Ok(Some(value))`, `Ok(None)` when the channel is closed and drained, or `Err(TimedOut)` when `wait` runs out first. A value already waiting is received even when `wait` is zero.
-
-Fan-in from producers that share one message type needs no `select`: they send on one channel of a tagged enum, as [std::channels](/reference/channels/#multiplexing) shows. `select` is for timeouts, sends that must not block, and channels of different types or owners.
-
 ### Deadlock
 
 When every task of a program waits for another of its tasks, none can run again. The program then stops with a fault at the wait of its main line: `every task is waiting, so none can run again:`, then a line for each task, naming what it waits for and where. The main line is `main`, a test case, or the function an embedder called. A test case that deadlocks fails at once with this report, not at its time limit.
@@ -11326,14 +11247,14 @@ When every task of a program waits for another of its tasks, none can run again.
 ```console
 line 9: every task is waiting, so none can run again:
   main waits for a task to end at shop.nomi:9
-  the task spawned at shop.nomi:7 waits to receive on a channel at shop.nomi:4
+  the task spawned at shop.nomi:7 waits for an actor to answer a call at shop.nomi:4
 ```
 
-The waits it counts are a send, a receive, a `select`, `Task.await`, `Task.outcome` and `Task.await_all`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
+The waits it counts are `Task.await`, `Task.outcome` and `Task.await_all`, an actor's or an agent's call, a cast waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
-- a timer: `Arm.after`, `Receiver.receive_within`, a deadline in force (§15 *Context*);
+- a timer: `Task.within`, a deadline in force (§15 *Context*);
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
-- a channel a signal feed sends on (`std::signals`), one that `Sender.close_on_drain` closes when the program shuts down, or an actor's inbox a pending `Actor.cast_after` sends to;
+- a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.cast_after` sends to;
 - `Supervisor.flush`, and anything while the program shuts down.
 
 ### Supervision

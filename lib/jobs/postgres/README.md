@@ -127,7 +127,8 @@ end
   no process leads. A rescued run counts as an attempt.
 - An enqueue sends `NOTIFY` on the table's name, which Postgres delivers at
   commit. Each worker listens on it, so a job starts at once rather than at
-  the next poll. The listener stops as soon as shutdown starts.
+  the next poll. A listener whose connection fails is opened again five
+  seconds later, and the listener stops as soon as shutdown starts.
 - Finished jobs are deleted once they are older than `retention` (a
   `queue` argument, 7 days unless given), by any worker after a claim
   finds nothing due, 1,000 rows at a time.

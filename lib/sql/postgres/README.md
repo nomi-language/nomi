@@ -52,11 +52,10 @@ A program that uses the driver has the effects of `std::net` (it dials
 the server), `std::tls` (when the connection is TLS), `std::actors` and
 `std::tasks` (the pool, each connection and each transaction is an actor
 or an agent under the owner it is given), `std::streams`
-(`Listener.stream`), `std::channels` (`Listener.forward`), `std::random`
-(the SCRAM nonce) and `std::instant` (the pool's ages and the reads'
-deadlines); `postgres.scratch()` adds
-`std::process` and `std::timer`. `nomi effects --write` writes
-them into a project's `[effects]` tables.
+(`Listener.stream`), `std::random` (the SCRAM nonce) and
+`std::instant` (the pool's ages and the reads' deadlines);
+`postgres.scratch()` adds `std::process` and `std::timer`. `nomi
+effects --write` writes them into a project's `[effects]` tables.
 
 ## What it does
 
@@ -138,13 +137,6 @@ them into a project's `[effects]` tables.
   `None` means the listener was closed or the stream stopped, and `Err`
   means the connection failed. `Stream.stop` ends it at once, and so
   does its owner ending (a block's end, a supervisor's drain).
-- `Listener.forward(listener, sender)` sends the notifications on a
-  channel the program makes, for a reader that waits on it beside other
-  channels in a `Channel.select`. It closes the channel when the
-  listener closes, when its task is canceled, or after a connection
-  failure, which it sends first. While the channel is full it looks
-  every 200 milliseconds at whether the listener was closed, so `close`
-  ends it even when nothing reads the channel.
 - `postgres.scratch()` is the URL of a fresh empty database on a
   throwaway server, for tests. The first call in a process starts the
   server with the `initdb` and `postgres` on `PATH`, in a temporary

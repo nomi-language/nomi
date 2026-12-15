@@ -68,6 +68,10 @@
 //# A handler answers each call it takes, or keeps the `Reply` in its state
 //# to answer later. A call nobody answers waits for good.
 //#
+//# An actor that sends itself messages, such as a tick with
+//# `Actor.cast_after`, is started with `Actor.build`, which builds its
+//# first state from the actor itself.
+//#
 //# `Actor.stop` closes the inbox: the task handles what is already queued
 //# and ends. Start an actor you stop under a `Restart.Transient`
 //# supervisor, which restarts it after a failure and lets a stop end it;
@@ -195,15 +199,81 @@ pub opaque struct Actor<M>
         stopped: (S) -> Unit = fn _ -> Unit,
         handle:  (S, M) -> S,
     ) -> Actor<M>
-        inbox = Channel.buffered<Letter<M>>(inbox)
+        Actor.build(owner, fn _ -> state, inbox, stopped, handle)
+    end
 
-        work = &serve(inbox.receiver, state, stopped, handle)
+    /// Starts an actor whose first state is built from the actor itself, for
+    /// one that sends itself messages (`cast_after`) or hands its own
+    /// address to the tasks it starts. It is `Actor.new` in every other way.
+    ///
+    /// `state` runs once, in the actor's task, before the first message is
+    /// handled, and the state it answers usually keeps the actor in a field.
+    /// A supervisor that starts the actor again runs `state` again. A trap
+    /// in `state` is a trap of the actor's task, as a trap in a cast's
+    /// handler is: the actor handles no message, and its owner's rule
+    /// decides what comes next.
+    ///
+    /// A handler never sends its own actor a message with `cast` or `call`,
+    /// which wait while the inbox is full, and the only task that empties it
+    /// is the one waiting. `cast_after` and `cast_now` never wait.
+    //! import std::timer
+    //!
+    //! enum Tick
+    //!     Tick
+    //!     Count {reply: Reply<Int>}
+    //! end
+    //!
+    //! struct Ticker
+    //!     me:    Actor<Tick>
+    //!     ticks: Int
+    //! end
+    //!
+    //! // Each tick arms the next, until the third.
+    //! fn tick(ticker: Ticker, message: Tick) -> Ticker
+    //!     case message
+    //!         .Tick ->
+    //!             if ticker.ticks < 2 then Actor.cast_after(ticker.me, Duration.milliseconds(1), .Tick)
+    //!             {..ticker, ticks: .. + 1}
+    //!
+    //!         .Count{reply:} ->
+    //!             Reply.send(reply, ticker.ticks)
+    //!             ticker
+    //!     end
+    //! end
+    //!
+    //! counted =
+    //!     concurrent scope
+    //!         ticker = Actor.build(
+    //!             scope,
+    //!             fn me ->
+    //!                 Actor.cast_after(me, Duration.milliseconds(1), Tick.Tick)
+    //!                 Ticker{me:, ticks: 0}
+    //!             end,
+    //!             tick,
+    //!         )
+    //!
+    //!         timer.sleep(Duration.milliseconds(50))
+    //!         Actor.call(ticker, fn reply -> .Count{reply:})
+    //!     end
+    //!
+    //! assert counted == Ok(3)
+    //
+    pub fn build<S>(
+        owner:   Owner,
+        state:   (Actor<M>) -> S,
+        inbox:   PositiveInt = 64,
+        stopped: (S) -> Unit = fn _ -> Unit,
+        handle:  (S, M) -> S,
+    ) -> Actor<M>
+        actor = Actor{inbox: Channel.buffered<Letter<M>>(inbox)}
+
+        work = &serve(actor, state, stopped, handle)
         // Once the task will not run again, nothing more will read its
         // inbox.
-        ended = &shut(inbox)
-        Owner.serve(owner, Sender.closer(inbox.sender), work, ended)
+        ended = &shut(actor.inbox)
+        Owner.serve(owner, Sender.closer(actor.inbox.sender), work, ended)
 
-        Actor{inbox:}
+        actor
     end
 
     /// Sends `message` and returns once it is queued; `Err(Stopped)` when
@@ -521,16 +591,17 @@ fn answering<T, R>(reply: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
     end
 end
 
-// The actor's task: folds its messages, and hands the state it ended with
-// to `stopped`. A trap in a cast's handler leaves `hold` with no state, so
-// `stopped` does not run then.
+// The actor's task, each time its owner starts it: builds the first state,
+// folds its messages, and hands the state it ended with to `stopped`. A
+// trap in `state` or in a cast's handler leaves no state, so `stopped`
+// does not run then.
 fn serve<S, M>(
-    inbox:   Receiver<Letter<M>>,
-    state:   S,
+    actor:   Actor<M>,
+    state:   (Actor<M>) -> S,
     stopped: (S) -> Unit,
     handle:  (S, M) -> S,
 ) -> Unit
-    stopped(hold(inbox, state, handle))
+    stopped(hold(actor.inbox.receiver, state(actor), handle))
 end
 
 // Folds each message on `inbox` into `state` until the inbox is closed and

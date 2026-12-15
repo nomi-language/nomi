@@ -48,13 +48,16 @@ func TestProgramStd_AReferenceEditorRuns(t *testing.T) {
 // bare call does (irbuild's ownModuleCall).
 func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
 	body := "import std::sql.Sql\n" +
-		"failures = testing.conformance(fn -> Ok(Fake.new(answer: conformance_answer)))\n" +
-		"assert failures == []\n" +
-		"assert testing.conformance(fn -> Ok(Fake.new(answer: conformance_answer))) == []\n" +
-		"rules = testing.rules()\n" +
-		"answered = Sql\"SELECT 1\" |> testing.conformance_answer([])\n" +
-		"assert answered == Ok([])\n" +
-		"io.print(\"${Iter.count(rules)} ${failures}\")\n"
+		"concurrent scope\n" +
+		"    failures = testing.conformance(fn -> Ok(Fake.new(scope, answer: conformance_answer)))\n" +
+		"    assert failures == []\n" +
+		"    assert testing.conformance(fn -> Ok(Fake.new(scope, answer: conformance_answer))) == []\n" +
+		"    rules = testing.rules()\n" +
+		"    answered = Sql\"SELECT 1\" |> testing.conformance_answer([])\n" +
+		"    assert answered == Ok([])\n" +
+		"    io.print(\"${Iter.count(rules)} ${failures}\")\n" +
+		"    Ok(Unit)\n" +
+		"end\n"
 	var out strings.Builder
 	cases, err := StdlibReference("sql/testing", "import std::io\n"+body, "", &out)
 	if err != nil {
@@ -77,11 +80,14 @@ func TestProgramStd_AModuleCallsItsOwnFunctionsQualified(t *testing.T) {
 // to Fake.new is not supported. LoadStdlib is `nomi test std/sql.nomi`.
 func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 	body := "import std::sql::testing.Fake\n" +
-		"fake = Fake.new()\n" +
-		"assert Conn.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
-		"sql.close_quietly(fake)\n" +
-		"assert Fake.closed?(fake)\n" +
-		"io.print(\"${Fake.log(fake)}\")\n"
+		"concurrent scope\n" +
+		"    fake = Fake.new(scope)\n" +
+		"    assert Conn.transaction(fake, fn tx -> Conn.exec(tx, Sql\"DELETE FROM t\")) == Ok(0)\n" +
+		"    sql.close_quietly(fake)\n" +
+		"    assert Fake.closed?(fake)\n" +
+		"    io.print(\"${Fake.log(fake)}\")\n" +
+		"    Ok(Unit)\n" +
+		"end\n"
 	var out strings.Builder
 	cases, err := StdlibReference("sql", "import std::io\n"+body, "", &out)
 	if err != nil {
@@ -121,10 +127,13 @@ func TestProgramStd_APromptImportsAnotherProgramStdModule(t *testing.T) {
 // case ran.
 func TestProgramStd_AnEditorsImportCallsTheEditedModulesFunctions(t *testing.T) {
 	body := "import std::storage::testing.Memory\n" +
-		"store = Memory.new()\n" +
-		"assert Store.put(store, \"a/b.txt\", String.to_bytes(\"x\"), \"text/plain\") == Ok(Unit)\n" +
-		"assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{..})\n" +
-		"io.print(\"${Memory.keys(store)}\")\n"
+		"concurrent scope\n" +
+		"    store = Memory.new(scope)\n" +
+		"    assert Store.put(store, \"a/b.txt\", String.to_bytes(\"x\"), \"text/plain\") == Ok(Unit)\n" +
+		"    assert Store.put(store, \"../b\", String.to_bytes(\"x\"), \"text/plain\") is Err(.InvalidKey{..})\n" +
+		"    io.print(\"${Memory.keys(store)}\")\n" +
+		"    Ok(Unit)\n" +
+		"end\n"
 	var out strings.Builder
 	cases, err := StdlibReference("storage", "import std::io\n"+body, "", &out)
 	if err != nil {

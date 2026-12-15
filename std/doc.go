@@ -153,35 +153,42 @@
 // so both dispatch on interface values. `jobs.enqueue<A>` is a free function
 // writing through `Queue.insert` on the caller's `Conn`.
 //
-// `run_one` runs the handler in a task plus a second task that waits on
-// `Task.outcome` and sends it on a channel, so the worker's `select` over
-// that channel and `Arm.after(timeout)` sees a trap at once and a timeout
-// before the handler ends; a timeout calls `Task.cancel`, which reaches a
-// host call in progress through the frame it runs on. A library cannot set `App.context`, so
-// the timeout is the worker's.
+// `run_one` runs the handler in a task and waits for its `Task.outcome`
+// under `Task.within(timeout)`, so it sees a trap at once and a timeout
+// before the handler ends; then it cancels the task, which reaches a host
+// call in progress through the frame it runs on. A library cannot set
+// `App.context`, so the timeout is the worker's.
 //
 // `Worker.new` creates two supervisors, so it can run while boot builds the
 // app value: `loops` (`.Transient`, shutdown timeout two seconds longer than
-// the jobs') holds the claim loop, the queue's watcher and the scheduler;
-// `runs` holds the jobs, with `max_running`. Handlers arrive in
+// the jobs') holds the claimer, the scheduler and what the queue's watcher
+// starts; `runs` holds the jobs, with `max_running`. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
-// handler reads app fields. The claim loop takes a slot (a buffered channel
-// of `max_running` units), claims one job, spawns it under `runs`, and
-// charges the rate's GCRA token bucket; an empty claim returns the slot,
-// runs `rescue` and `prune`, and waits on the wake channel or the poll.
-// Drain closes the wake channel; the loop then flushes `runs` for the grace
-// period, by which time `runs` has canceled the rest, and sends `release`
-// for its worker id. A task beside the handler renews the lease every third
-// of it.
+// handler reads app fields. The claimer is an actor (`Actor.build`) whose
+// messages are `Woken` (from the queue's `watch`, sent with `cast_now`, so a
+// wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
+// (its own, sent with `cast_after`). Each message claims one job at a time
+// while a slot is free and the rate's `next_allowed` has passed, spawning
+// each under `runs`; a freed slot claims only when the claimer had stopped
+// for want of one, since otherwise a wake or its timer comes next. A claim moves `next_allowed` to `max(next_allowed, now - slack) +
+// interval`, with `slack` the burst's `interval * (burst - 1)`. An empty
+// claim runs `rescue` and `prune` and arms a tick a poll later; a rate that
+// says wait arms one at the instant it allows. One tick is armed at a time:
+// one that a sooner one replaced still arrives, as one more claim. The drain
+// closes the claimer's inbox; it handles what was queued, and its `stopped`
+// flushes `runs` for the grace period, by which time `runs` has canceled the
+// rest, and calls `release` for its worker id. A task beside the handler
+// renews the lease every third of it, and is canceled when the run ends.
 //
 // A unique key is resolved in Nomi: `Unique.key_for` writes kind, key and,
 // with a period, the period's start as one JSON array, so no two part lists
 // write one key; `NewJob` carries the string and the states it is held in.
 // A backend compares strings only. Priority orders claims before due time.
 //
-// Schedules. Given any, `Worker.start` runs a loop in `loops` that calls
-// `enqueue_due` per schedule, then waits on a stop channel (closed on
-// drain) or the earliest next tick. `enqueue_due` reads `Queue.last_tick`,
+// Schedules. Given any, `Worker.start` starts a second actor in `loops`,
+// with one message, that calls `enqueue_due` per schedule and sends itself
+// the next with `cast_after` at the earliest next tick; the drain drops
+// that message. `enqueue_due` reads `Queue.last_tick`,
 // finds the latest tick at or before now, and passes its job to
 // `Queue.record_tick`, which records the tick and inserts the job in one
 // transaction. The job's unique key is the schedule's name and the tick,
@@ -203,8 +210,12 @@
 // Postgres. lib/jobs/postgres is Nomi over lib/sql/postgres. Renew, settle
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
-// statement. The watcher relays `Listener.forward` into a `select` with the
-// drain-closed stop channel, so it ends when shutdown starts. A unique key
+// statement. The watcher is an actor whose messages are `Connect` and
+// `Lost`: `Connect` opens a listener under the worker's `loops` and starts a
+// task that reads `Listener.stream` and wakes the worker for each
+// notification, and casts `Lost` when the stream ends with an error; `Lost`
+// closes the listener and sends `Connect` five seconds later with
+// `cast_after`. The drain stops the stream, so the reading task returns. A unique key
 // is a partial unique index over rows that hold one
 // (`unique_states = 'kept' OR state IN ('available', 'running')`); an insert
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of

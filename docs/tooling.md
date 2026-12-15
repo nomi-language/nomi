@@ -679,7 +679,7 @@ Each list holds only the calls written in its own files
 
 An effect is a call that acts on, or reads from, something outside the
 program: files, the network, processes, output and input, the clock,
-entropy, the environment, tasks and channels. Using a handle you were
+entropy, the environment and tasks. Using a handle you were
 given is not one: the call that made the handle is (spec §19 *Effects*).
 
 ### Functions with effects
@@ -693,7 +693,7 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.call`, `Actor.cast_after`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
+| `std::actors` | `Actor.build`, `Actor.call`, `Actor.cast_after`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
@@ -707,14 +707,14 @@ calls](#bold-calls)).
 | `std::instant` | `Instant.now`, `Monotonic.elapsed`, `Monotonic.now` |
 | `std::io` | `Reader.from_bytes`, `Reader.from_chunks`, `Reader.from_fn`, `Reader.from_text`, `Reader.from_text_chunks`, `Writer.collect`, `Writer.from_fn`, `io.eprint`, `io.ewrite`, `io.inspect`, `io.lines`, `io.print`, `io.read_line`, `io.stderr`, `io.stdin`, `io.stdout`, `io.terminal?`, `io.write` |
 | `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one` |
-| `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
+| `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.jobs`, `Inline.last_tick`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `Inline.watch`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
 | `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
 | `std::key_exchange` | `PrivateKey.generate` |
 | `std::locale` | `Locale.load`, `Locale.loaded` |
 | `std::log` | `Logger.json`, `Logger.text`, `log.debug`, `log.error`, `log.info`, `log.log`, `log.warn` |
 | `std::log::testing` | `testing.run` |
 | `std::mail` | `Smtp.send`, `mail.deliver`, `mail.render`, `mail.smtp` |
-| `std::mail::testing` | `Memory.new`, `Memory.send`, `SmtpServer.received`, `testing.with_smtp_server` |
+| `std::mail::testing` | `Memory.new`, `Memory.received`, `Memory.send`, `Memory.sent`, `SmtpServer.received`, `testing.with_smtp_server` |
 | `std::net` | `net.dial`, `net.dial_unix`, `net.inherited_listeners`, `net.listen`, `net.listen_unix`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
 | `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash?`, `passwords.verify` |
 | `std::phrase` | `Catalog.load`, `Noun.localize` |
@@ -725,9 +725,9 @@ calls](#bold-calls)).
 | `std::signals` | `signals.each`, `signals.stream` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
 | `std::sound` | `sound.play` |
-| `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
+| `std::sql::testing` | `Fake.close`, `Fake.closed?`, `Fake.committed`, `Fake.each_row`, `Fake.exec`, `Fake.log`, `Fake.new`, `Fake.ping`, `Fake.query`, `Fake.statements`, `Fake.transaction`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
-| `std::storage::testing` | `Memory.new`, `Memory.put` |
+| `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
 | `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |
@@ -841,19 +841,19 @@ self: github.com/nomi-language/nomi/lib/sql/examples/shop
   effects_in_tests   std::instant
 
 dependencies
-  effects            std::actors, std::calendar, std::channels, std::fs,
-                     std::instant, std::random, std::timer, std::wasm
+  effects            std::actors, std::calendar, std::fs, std::instant,
+                     std::random, std::timer, std::wasm
   effects_in_tests   std::system
   entries
     migrate
-      std::actors, std::calendar, std::channels, std::fs, std::instant,
-      std::random, std::timer, std::wasm
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::timer, std::wasm
     sqlite
       std::actors, std::calendar, std::fs, std::instant, std::random,
       std::timer, std::wasm
     sqlkit
-      std::actors, std::calendar, std::channels, std::fs, std::instant,
-      std::random, std::system (tests only), std::timer, std::wasm
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::system (tests only), std::timer, std::wasm
 
 nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```
@@ -1345,7 +1345,7 @@ test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 
 A test has no effects when nothing it can reach writes output (`dbg`
 included), reads input, the clock, files, the network or the system's
-randomness, makes a channel or a task, starts a process, or reads a
+randomness, starts a task or an actor, starts a process, or reads a
 hash. Its result then depends on its code alone, so unchanged code cannot
 pass one run and fail the next. A test with effects always runs, and so
 does a test that last failed.
@@ -1931,7 +1931,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
   `OffscreenCanvas` the run says so on stderr, and the program stops at
   its first frame.
 
-The clock, `std::random`, tasks, channels and `sleep` work. Tasks share
+The clock, `std::random`, tasks, actors, streams and `sleep` work. Tasks share
 the worker's one thread, so a task that never yields starves the others.
 
 #### Working on it: `nomi run --web`
@@ -2501,7 +2501,7 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   launch sets `justMyCode` to false.
 - **Step back and reverse continue.** Going back replays the program from
   its start, with the input, clock, randomness and files the session
-  recorded. A program that starts a task or makes a channel cannot go
+  recorded. A program that starts a task cannot go
   back, and says why.
 - **Inspecting.** The call stack shows a callback under the operation
   that called it, and each frame's locals appear by their Nomi names. A

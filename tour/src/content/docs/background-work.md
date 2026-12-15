@@ -28,8 +28,8 @@ Make one supervisor for each set of rules your app needs. Build them in
 
 ```nomi
 import
-    std::channels.Channel
     std::duration.Duration
+    std::log.Logger
     std::supervisors.Supervisor
 end
 
@@ -39,7 +39,7 @@ struct Config
     audit:  Supervisor
     notify: Supervisor
     // Where background work reports failures nobody is awaiting.
-    alerts: Channel<String>
+    alerts: Logger
 end
 
 fn boot() -> Result<Config, String>
@@ -47,7 +47,7 @@ fn boot() -> Result<Config, String>
         context: Context.root(),
         audit:   Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
         notify:  Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
-        alerts:  Channel.buffered<String>(16),
+        alerts:  Logger.text(),
     })
 end
 ```
@@ -125,7 +125,7 @@ every task under the supervisor has finished:
 
 ```nomi-run
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
     std::duration.Duration
     std::supervisors.Supervisor
     std::tasks.Owner
@@ -136,15 +136,19 @@ struct Config
     context: Context
 
     audit: Supervisor
-    // Where the audit tasks put what they wrote, so `main` can look.
-    written: Channel<Int>
+    // Adds up what the audit tasks wrote, so `main` can look.
+    written: Agent<Int>
 end
 
 fn boot() -> Result<Config, String>
+    // The agent runs until shutdown, so it has a supervisor of its own,
+    // and flushing `audit` waits only for the audit tasks.
+    books = Supervisor.new(max_running: 1)
+
     Ok(Config{
         context: Context.root(),
         audit:   Supervisor.new(max_running: 4),
-        written: Channel.buffered<Int>(8),
+        written: Agent.new(books, 0),
     })
 end
 
@@ -165,20 +169,18 @@ end
 fn record_audit(id: Int) -> Unit
     // Stands in for the slow part: a write or an API call.
     timer.sleep(Duration.milliseconds(50))
-    _ = Sender.send(Config.written.sender, id)
+    _ = Agent.update(Config.written, &(&1 + id))
 end
 
-// The two ids arrive in either order, so this sums them.
+// The two ids arrive in either order, so the agent sums them.
 fn audited_total() -> Int
-    first = must Receiver.receive(Config.written.receiver)
-    second = must Receiver.receive(Config.written.receiver)
-    first + second
+    must Agent.get(Config.written, fn total -> total)
 end
 ```
 <!-- expect
-dbg line 26: handle_order(1) = "order 1 accepted"
-dbg line 27: handle_order(2) = "order 2 accepted"
-dbg line 31: audited_total() = 3
+dbg line 30: handle_order(1) = "order 1 accepted"
+dbg line 31: handle_order(2) = "order 2 accepted"
+dbg line 35: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may
@@ -275,14 +277,8 @@ fn send_welcome(user: User) -> Unit
     // The decision. Both branches end in Unit, so nothing is left unhandled.
     case sent
         Ok(_)  -> Unit
-        Err(e) -> report(Config.alerts, "welcome to ${user.email} failed: ${e}")
+        Err(e) -> log.error(Config.alerts, "welcome to ${user.email} failed: ${e}")
     end
-end
-
-// Failures nobody is awaiting go on a channel, for a long-lived consumer
-// to drain. A full alerts queue at shutdown is not worth crashing over.
-fn report(ch: Channel<String>, msg: String) -> Unit
-    _ = Sender.send(ch.sender, msg)
 end
 ```
 
@@ -481,10 +477,13 @@ end
 once receipt_job = Job.new("receipt", send_receipt)
 
 test "a receipt job runs once it is enqueued"
-    queue = Inline.new()
-    _ = try jobs.enqueue(queue, Fake.new(), receipt_job, 42)
-    ran = testing.run_queued(queue, [receipt_job])
-    assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+    concurrent scope
+        queue = Inline.new(scope)
+        _ = must jobs.enqueue(queue, Fake.new(scope), receipt_job, 42)
+        ran = testing.run_queued(queue, [receipt_job])
+        assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+        Ok(Unit)
+    end
 end
 ```
 <!-- expect
@@ -522,9 +521,14 @@ fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.
 end
 
 test "the receipt goes to the customer"
-    memory = Memory.new()
-    try send_receipt(memory, "ana@example.com", 42)
-    assert [message] = Memory.sent(memory)
+    sent =
+        concurrent scope
+            memory = Memory.new(scope)
+            must send_receipt(memory, "ana@example.com", 42)
+            Memory.sent(memory)
+        end
+
+    assert [message] = sent
     assert message.subject == "Receipt for order 42"
 end
 ```
@@ -533,5 +537,5 @@ ok the receipt goes to the customer
 test result: ok. 1 passed, 0 failed
 -->
 
-[Channels](/channels/) is next: the streams of values that tasks, agents
-and actors are built on.
+[Generating Code](/generating-code/) is next. It shows how a tool writes
+Nomi code from data, as sqlkit does in [Databases](/databases/).

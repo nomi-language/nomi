@@ -2,7 +2,8 @@
 // agent each job reports to, from which a test takes the reports as they
 // come. `rated` starts at most two jobs a second. `first` and
 // `second` are two workers over one queue, as two processes would be, for
-// the schedule tests.
+// the schedule tests. `fakes` owns the fake connections jobs are enqueued
+// on.
 import
     std::actors.Agent
     std::duration.Duration
@@ -33,12 +34,14 @@ pub struct App
     first:       Worker
     second:      Worker
     done:        Agent<List<String>>
+    fakes:       Supervisor
 end
 
 pub fn boot() -> Result<App, String>
-    queue = Inline.new()
-    rated_queue = Inline.new()
-    shared = Inline.new()
+    queues = Supervisor.new(max_running: 3)
+    queue = Inline.new(queues)
+    rated_queue = Inline.new(queues)
+    shared = Inline.new(queues)
     reports = Supervisor.new(max_running: 1)
 
     Ok(App{
@@ -56,6 +59,7 @@ pub fn boot() -> Result<App, String>
         first:  Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         done:   Agent.new(reports, []),
+        fakes:  Supervisor.new(max_running: 1),
     })
 end
 
@@ -120,6 +124,6 @@ end
 
 fn main()
     must Worker.start(App.worker, [greet_job, slow_job])
-    _ = jobs.enqueue(App.queue, Fake.new(), greet_job, Greeting{name: "Ada"})
+    _ = jobs.enqueue(App.queue, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
     io.print(next_report())
 end

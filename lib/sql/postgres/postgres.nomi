@@ -26,8 +26,6 @@
 
 import
     std::actors.{Agent, CallError}
-    std::channels.{Arm, Channel, Sender}
-    std::duration.Duration
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::streams.{Emit, Stream}
     std::tasks.Owner
@@ -126,41 +124,17 @@ pub opaque struct Listener
         listener: Listener,
         buffer:   PositiveInt = 16,
     ) -> Stream<Result<Notification, sql.Error>>
-        Stream.new(owner, buffer, fn emit ->
-            relay(listener, fn note ->
-                Emit.emit(emit, note)
-                True
-            end)
-        end)
-    end
-
-    /// Waits for each notification and sends it on `sender`, until the
-    /// listener closes, the calling task is canceled (as a supervisor's
-    /// drain does at shutdown), or the connection fails. Then it closes
-    /// `sender` and returns. A failure is sent first, as the last value,
-    /// `Err(e)`: a reader that receives `None` knows the listener was
-    /// closed or the task was stopped, and one that receives `Err` knows
-    /// the connection failed. `forward` must be `sender`'s only sender,
-    /// since it closes the channel. While the channel is full it looks
-    /// every 200 milliseconds at whether the listener was closed, so
-    /// `close` ends it even when nothing reads the channel. Two tasks
-    /// forwarding one listener take turns, and each notification goes to
-    /// one of them. It is for a reader that waits on the channel beside
-    /// others in a `Channel.select`; `stream` is the listener's
-    /// notifications for any other reader.
-    pub fn forward(listener: Listener, sender: Sender<Result<Notification, sql.Error>>)
-        relay(listener, &deliver?(listener, sender, &1))
-        Sender.close(sender)
+        Stream.new(owner, buffer, &relay(listener, &1))
     end
 end
 
-// Hands each notification to `hand` until the listener closes, the task is
-// stopped, the connection fails, whose error goes to `hand` last, or
-// `hand` answers False.
-fn relay(listener: Listener, hand: (Result<Notification, sql.Error>) -> Bool)
+// Emits each notification until the listener closes, the task is stopped,
+// or the connection fails, whose error is emitted last.
+fn relay(listener: Listener, emit: Emit<Result<Notification, sql.Error>>)
     case Listener.wait(listener)
         Ok(notification) ->
-            if hand(Ok(notification)) then relay(listener, hand)
+            Emit.emit(emit, Ok(notification))
+            relay(listener, emit)
 
         Err(.Closed) ->
             Unit
@@ -169,7 +143,7 @@ fn relay(listener: Listener, hand: (Result<Notification, sql.Error>) -> Bool)
             Unit
 
         Err(e) ->
-            _ = hand(Err(e))
+            Emit.emit(emit, Err(e))
     end
 end
 
@@ -183,9 +157,8 @@ struct ListenHandle
 end
 
 struct ListenState
-    closing:  Bool
-    waiting:  Bool
-    received: Int
+    closing: Bool
+    waiting: Bool
 end
 
 /// A notification: the channel it was sent on and its payload, as
@@ -211,11 +184,8 @@ pub fn listen(owner: Owner, url: String, channel: String) -> Result<Listener, sq
                 Listener{
                     handle: ListenHandle{
                         link:,
-                        turn: Agent.new(owner, Unit),
-                        state: Agent.new(
-                            owner,
-                            ListenState{closing: False, waiting: False, received: 0},
-                        ),
+                        turn:  Agent.new(owner, Unit),
+                        state: Agent.new(owner, ListenState{closing: False, waiting: False}),
                     },
                 }
             )
@@ -247,12 +217,8 @@ fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
     defer mark_waiting(h, False)
 
     case try wire.hear(h.link, fn -> closing?(h))
-        Some(note) ->
-            _ = Agent.cast(h.state, fn state -> {..state, received: state.received + 1})
-            Ok(Notification{channel: note.channel, payload: note.payload})
-
-        None ->
-            Err(sql.Error.Closed)
+        Some(note) -> Ok(Notification{channel: note.channel, payload: note.payload})
+        None       -> Err(sql.Error.Closed)
     end
 end
 
@@ -269,41 +235,6 @@ end
 // Whether a `wait` is waiting on the server now; for this module's tests.
 fn listener_waiting?(listener: Listener) -> Bool
     Agent.get(listener.handle.state, fn state -> state.waiting) == Ok(True)
-end
-
-// How many notifications `wait` has returned; for this module's tests.
-fn listener_received(listener: Listener) -> Int
-    Agent.get(listener.handle.state, fn state -> state.received) |> Result.with_default(0)
-end
-
-// How often a send blocked on a full channel looks again at whether its
-// listener was closed. A closed listener otherwise keeps the task until
-// the reader takes a value or the program stops.
-once forward_recheck = Duration.milliseconds(200)
-
-// Sends `value`, looking again every `forward_recheck` at whether the
-// listener was closed while the channel stays full. False when it was.
-fn deliver?(
-    listener: Listener,
-    sender:   Sender<Result<Notification, sql.Error>>,
-    value:    Result<Notification, sql.Error>,
-) -> Bool
-    sent = Channel.select([
-        Arm.send(sender, value, fn _ -> Some(True)),
-        Arm.after(forward_recheck, fn -> None),
-    ])
-
-    case sent
-        Some(_) ->
-            True
-
-        None ->
-            if closing?(listener.handle) then
-                False
-            else
-                deliver?(listener, sender, value)
-            end
-    end
 end
 
 impl Conn for PgConn

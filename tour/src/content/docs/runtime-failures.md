@@ -73,8 +73,8 @@ The whole list. Each of these fails to compile, or answers with a value instead 
   time goes through a check such as `option_from`, which returns an `Option`.
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
-- `Sender.send` on a closed channel returns an `Err`
-  ([Channels](/channels/)).
+- A call to an actor that has stopped returns `Err(CallError.Stopped)`
+  ([Shared state](/concurrency/#shared-state-agents-and-actors)).
 - Nothing mutates. Bindings, structs and collections never change, so tasks
   share no mutable state.
 
