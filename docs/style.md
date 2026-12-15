@@ -2480,24 +2480,25 @@ once (tour: [Running a batch](/concurrency/#running-a-batch)):
 Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
 ```
 
-### 60. Use a channel for a stream of events or for `select`
+### 60. Read values that arrive over time from a stream
 
-A channel is for values that arrive over time, such as file changes or a
-websocket's messages, and for waiting on several different things with
-`Channel.select` (spec §16 *Channels*):
+Values that arrive over time, such as file changes, come as a `Stream`,
+which is read with `Stream.iter` (spec §16 *Streams*). A channel is for
+waiting on several different things with `Channel.select`
+(spec §16 *Channels*):
 
 ```nomi
 Watcher.events(watcher)
-|> Receiver.iter()
+|> Stream.iter()
 |> Iter.each(&rebuild(&1))
 ```
 
 ### 61. Let std own the close
 
 Read a channel with `Receiver.iter`, which ends at the close, rather than a
-loop that receives and breaks on `None`. Where std made the channel, as a
-file watcher does, std closes it, and a channel of your own that should end
-at shutdown takes `Sender.close_on_drain`:
+loop that receives and breaks on `None`. Where std made the channel, std
+closes it, and a channel of your own that should end at shutdown takes
+`Sender.close_on_drain`:
 
 ```nomi
 total = Receiver.iter(inbox) |> Iter.sum()
