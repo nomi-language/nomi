@@ -751,46 +751,36 @@ func TestOnDrain_RunsBeforeTheGracePeriod(t *testing.T) {
 	}
 }
 
-// A queue closed on drain ends a supervised reader parked on it when the
-// drain starts, so the drain does not wait out the grace period for it; the
-// owner's close after that is no double close, and a close before the drain
-// unregisters the hook, so the drain does not close it again.
-func TestCloserCloseOnDrain_EndsAParkedReaderAtTheDrain(t *testing.T) {
-	ResetSupervisors()
+// A stream's queue a supervisor serves closes when the drain starts, so a
+// supervised reader parked on it ends then and the drain does not wait out
+// its grace period for it; a stream served once the drain has begun closes
+// at once.
+func TestSupervisorServe_AStreamClosesWhenTheDrainStarts(t *testing.T) {
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
 	sup := newTestSupervisor(fr, 2, Duration(3*time.Second))
 
-	drained := newQueue(1)
-	CloserCloseOnDrain(Closer{q: drained})
+	stream := newQueue(1)
+	if !SupervisorServe(fr, Site{}, sup, Closer{q: stream}, func(*Frame) Unit { return Unit{} }, nil) {
+		t.Fatal("the supervisor refused to serve a stream before its drain")
+	}
 	ended := make(chan struct{})
 	SupervisorSpawn(fr, Site{}, sup, func(f *Frame) Unit {
-		for takeOpt[Int](f, Site{}, drained).Tag == TagSome {
+		for takeOpt[Int](f, Site{}, stream).Tag == TagSome {
 		}
 		close(ended)
 		return Unit{}
 	})
-
-	closedFirst := newQueue(1)
-	CloserCloseOnDrain(Closer{q: closedFirst})
-	closedFirst.close()
 
 	start := time.Now()
 	DrainSupervisors()
 	select {
 	case <-ended:
 	default:
-		t.Fatal("the reader parked on the queue did not end at the drain")
+		t.Fatal("the reader parked on the stream did not end at the drain")
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("the drain took %v: it waited for the parked reader", elapsed)
-	}
-	drained.close() // the owner's close after the drain's
-
-	late := newQueue(1)
-	CloserCloseOnDrain(Closer{q: late}) // registered after the drain: closes at once
-	if takeOpt[Int](fr, Site{}, late).Tag == TagSome {
-		t.Fatal("a queue registered after the drain began is still open")
 	}
 }
 

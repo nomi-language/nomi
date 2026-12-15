@@ -131,34 +131,30 @@ type blockScope struct {
 	failures []*taskEnd
 	failed   latch
 
-	// atEndMu guards atEnd: the tasks the block's normal end waits for, in
-	// the order they were started: each task ScopeStart started, and each
-	// ScopeServe started, whose inbox the end closes first. ScopeFinish
-	// reads it.
-	atEndMu sync.Mutex
-	atEnd   []atBlockEnd
+	// startedMu guards started: the tasks ScopeStart started, in the
+	// order they were started, which the block's normal end waits for
+	// (ScopeFinish).
+	startedMu sync.Mutex
+	started   []*taskEnd
+
+	// served is the tasks ScopeServe started, which the block's normal end
+	// closes and waits for after the started ones (served.go).
+	served servers
 }
 
-// atBlockEnd is one task the end of its block waits for. inbox is the task's
-// inbox, which the end closes before it waits, or nil for a task
-// `Owner.spawn` started, which the end waits for as it runs.
-type atBlockEnd struct {
-	task  *taskEnd
-	inbox *queue
+// addStarted adds a task ScopeStart started to those the block's normal end
+// waits for.
+func (s *blockScope) addStarted(t *taskEnd) {
+	s.startedMu.Lock()
+	s.started = append(s.started, t)
+	s.startedMu.Unlock()
 }
 
-// registerAtEnd adds one request to the block's normal end.
-func (s *blockScope) registerAtEnd(e atBlockEnd) {
-	s.atEndMu.Lock()
-	s.atEnd = append(s.atEnd, e)
-	s.atEndMu.Unlock()
-}
-
-// atEndFrom answers the requests from the i-th on.
-func (s *blockScope) atEndFrom(i int) []atBlockEnd {
-	s.atEndMu.Lock()
-	defer s.atEndMu.Unlock()
-	return s.atEnd[i:]
+// startedFrom answers the tasks ScopeStart started, from the i-th on.
+func (s *blockScope) startedFrom(i int) []*taskEnd {
+	s.startedMu.Lock()
+	defer s.startedMu.Unlock()
+	return s.started[i:]
 }
 
 // Context is the scope's cancellation carrier, for a caller that holds the
@@ -215,16 +211,18 @@ func EnterScope(parent *Frame) *Frame {
 
 // ScopeFinish is the normal end of a `concurrent { }` block, before its
 // ScopeExit. First the block waits for each task ScopeStart started, so
-// `Owner.spawn`'s work runs to its end. Then each task ScopeServe started
-// has its inbox closed, and the block waits for the task, so a task
-// reading that inbox until it closes handles what is queued and ends.
-// The spawned tasks go first, so one that calls an actor of the block
-// finds it still serving. Then the block cancels the tasks still running
-// and waits for them, as ScopeExit does. Last, a task that failed before that cancel and that no code
-// observed (taskEnd.observed: no await or outcome took it) fails the block,
-// the first such failure, as if the block had awaited the task there. A
-// failure is never dropped, and it surfaces at the block's end, not when it
-// happens.
+// `Owner.spawn`'s work runs to its end. Then it ends the tasks ScopeServe
+// started, as the supervisors' drain ends theirs (served.go): it closes each
+// stream's queue and waits for its task, then closes each actor's inbox,
+// the one started last first, and waits for that actor to handle what is
+// queued, run its `stopped` function and end before it closes the next. So
+// a spawned task that calls an actor finds it serving, and so does an actor
+// that calls one started before it. Then the block cancels the tasks still
+// running and waits for them, as ScopeExit does. Last, a task that failed
+// before that cancel and that no code observed (taskEnd.observed: no await
+// or outcome took it) fails the block, the first such failure, as if the
+// block had awaited the task there. A failure is never dropped, and it
+// surfaces at the block's end, not when it happens.
 //
 // Called only when the body returned, never while one unwinds: a trap, a
 // cancellation from outside or a fault in the body ends the block by
@@ -233,46 +231,38 @@ func EnterScope(parent *Frame) *Frame {
 // ScopeExit runs on every path and cannot tell the two apart. ScopeExit
 // then finds nothing left to cancel or wait for.
 //
-// A task started while the block waits (one an earlier task's work
-// started) is waited for in a later round, a spawned one before any inbox
-// of its round is closed. A task its starter canceled is waited for only
-// as long as it takes to stop. The waits end with the block's context,
-// which only an ancestor's cancellation or a deadline ends before the
-// cancel here.
+// A task Owner.spawn starts while the block ends (one an actor's handler
+// started) is waited for before the next actor closes. Once the first actor
+// closes, the block serves nothing new: `Owner.serve` answers as on a block
+// that has ended. A task its starter canceled is waited for only as long as
+// it takes to stop. The waits end with the block's context, which only an
+// ancestor's cancellation or a deadline ends before the cancel here.
 func ScopeFinish(fr *Frame, site Site) {
 	s := fr.scope
 	if s == nil {
 		Trap("concurrent: ScopeFinish outside a block")
 	}
-	// The requests before spawned have had their spawned tasks waited for,
-	// and those before served have had their inboxes closed and their
-	// tasks waited for too.
-	spawned, served := 0, 0
+	waited, streams := 0, false
 	for {
-		if ends := s.atEndFrom(spawned); len(ends) > 0 {
-			for _, e := range ends {
-				if e.inbox == nil {
-					s.waitAtEnd(fr, site, e)
-				}
+		if started := s.startedFrom(waited); len(started) > 0 {
+			for _, t := range started {
+				s.waitAtEnd(fr, site, &t.end)
 			}
-			spawned += len(ends)
+			waited += len(started)
 			continue
 		}
-		ends := s.atEndFrom(served)[:spawned-served]
-		if len(ends) == 0 {
+		if !streams {
+			streams = true
+			for _, e := range s.served.closeStreams() {
+				s.waitAtEnd(fr, site, &e.task.end)
+			}
+			continue
+		}
+		e := s.served.closeNext()
+		if e == nil {
 			break
 		}
-		for _, e := range ends {
-			if e.inbox != nil {
-				e.inbox.close()
-			}
-		}
-		for _, e := range ends {
-			if e.inbox != nil {
-				s.waitAtEnd(fr, site, e)
-			}
-		}
-		served = spawned
+		s.waitAtEnd(fr, site, &e.task.end)
 	}
 	failed := s.failuresSoFar()
 	s.cancel()
@@ -287,11 +277,11 @@ func ScopeFinish(fr *Frame, site Site) {
 	}
 }
 
-// waitAtEnd waits, at the block's end at site, for e's task to end. A
+// waitAtEnd waits, at the block's end at site, for a task's end. A
 // cancellation of the block's frame unwinds it, and a wait no task can end
 // is the deadlock fault.
-func (s *blockScope) waitAtEnd(fr *Frame, site Site, e atBlockEnd) {
-	switch waitLatches(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, &e.task.end) {
+func (s *blockScope) waitAtEnd(fr *Frame, site Site, end *latch) {
+	switch waitLatches(fr, wait{kind: waitBlock, site: site, ctx: fr.ctx}, end) {
 	case wonCanceled:
 		raiseCanceled(fr)
 	case wonDeadlock:
@@ -480,8 +470,7 @@ type task[T any] struct {
 
 // taskEnd is the part of a task's state that names no type: whether and how
 // it ended. The block's end waits on it for a task ScopeStart or ScopeServe
-// started, and
-// reads how a task ended without its handle.
+// started, and reads how a task ended without its handle.
 type taskEnd struct {
 	// end holds a count of 1 until the task settles.
 	end    latch
@@ -577,29 +566,36 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 		return canceledTask[T]()
 	}
 	h := spawnScopeTask(fr, site, sc.s, nil, body)
-	sc.s.registerAtEnd(atBlockEnd{task: &h.t.taskEnd})
+	sc.s.addStarted(&h.t.taskEnd)
 	return h
 }
 
 // ScopeServe is std's internal `Scope.start_serving?(scope, inbox, body)`,
-// under std::tasks' `Owner.serve` for a Scope: body runs as a task
-// of the block sc names, as ScopeSpawn runs one, and the block's normal end
-// first closes inbox and waits for the task (ScopeFinish), so a task that
-// reads inbox until it closes handles what is queued and ends. The request
-// is registered before the call returns, so the block's body cannot finish
+// under std::tasks' `Owner.serve` for a Scope: body runs as a task of the
+// block sc names, as ScopeSpawn runs one, and the block's normal end closes
+// inbox and waits for the task (ScopeFinish), so a task that reads inbox
+// until it closes handles what is queued and ends. The request is
+// registered before the call returns, so the block's body cannot finish
 // first. It reports false, starting nothing, when the block's context has
-// ended. A block that unwinds closes nothing and cancels the task.
+// ended or its actors have begun to close. A block that unwinds closes
+// nothing and cancels the task.
 //
-// No feed is counted on inbox, as CloserCloseOnDrain counts one: the close
+// No feed is counted on inbox, as a supervisor's task counts one: the close
 // comes from the block's own frame, a task of the program, so a program
 // whose every task waits, that frame among them, is deadlocked.
 func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) Unit) bool {
-	if !sc.s.enroll() {
-		return false
-	}
-	h := spawnScopeTask(fr, site, sc.s, nil, body)
-	sc.s.registerAtEnd(atBlockEnd{task: &h.t.taskEnd, inbox: inbox.q})
-	return true
+	s := sc.s
+	return s.served.start(inbox.q, inbox.actor, func(e *server) bool {
+		if !s.enroll() {
+			return false
+		}
+		h := spawnScopeTask(fr, site, s, nil, func(taskFr *Frame) Unit {
+			defer s.served.remove(e)
+			return body(taskFr)
+		})
+		e.task = &h.t.taskEnd
+		return true
+	})
 }
 
 // canceledTask is a task that never ran, settled Canceled: what a spawn on

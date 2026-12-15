@@ -401,8 +401,8 @@ func handleType(t Type) (handle, many bool) {
 // isUnawaitedSpawnSymbol reports whether sym is one of std's functions that
 // start a task nobody need await: `Owner.spawn`, the interface's function
 // or an impl's, `Task.spawn_each`, and std's internal
-// `Supervisor.spawn_with_end`, which the supervisor's `Owner.serve`
-// calls. A block waits for or cancels such a task at its end, and a
+// `Supervisor.spawn_with_end`, which std::jobs starts its runs with. A
+// block waits for or cancels such a task at its end, and a
 // supervisor drains it, so its handle may be dropped.
 func isUnawaitedSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
 	if sym == nil || sym.Kind != SymbolFunction && sym.Kind != SymbolInterfaceMethod {

@@ -8,7 +8,8 @@ package irbuild
 // `Owner.spawn` for a supervisor, is a host crossing to
 // `rt.SupervisorSpawn`, and `Supervisor.spawn_with_end(sup, body, ended)`
 // one to `rt.SupervisorSpawnWithEnd`, answering supervised `Task<Unit>`
-// handles. A block's spawns lower the same way, with the block's Scope as the owner:
+// handles; `Supervisor.start_serving?(sup, inbox, body, ended)`, under
+// `Owner.serve` for a supervisor, is one to `rt.SupervisorServe`. A block's spawns lower the same way, with the block's Scope as the owner:
 // `Task.spawn(scope, body)` to `rt.ScopeSpawn`, `Task.spawn_all(scope,
 // source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
 // `Scope.start(scope, body)` to `rt.ScopeStart` and
@@ -86,10 +87,10 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 // ownerSpawn lowers a spawn on a task owner, id the std function t calls
 // (intrinsicArm): `Task.spawn(scope, body)`, std's internal
 // `Supervisor.start(sup, body)`, `Supervisor.spawn_with_end(sup, body, ended)`,
-// `Scope.start(scope, body)` and `Scope.start_serving?(scope, inbox,
-// body)`, the two owners' halves of
-// `Owner.spawn` and `Owner.serve`. The owner, a Scope or a Supervisor,
-// comes first, start_serving?'s inbox, a Closer, next, and each operand
+// `Supervisor.start_serving?(sup, inbox, body, ended)`, `Scope.start(scope,
+// body)` and `Scope.start_serving?(scope, inbox, body)`, the two owners'
+// halves of `Owner.spawn` and `Owner.serve`. The owner, a Scope or a
+// Supervisor, comes first, start_serving?'s inbox, a Closer, next, and each operand
 // after them is a zero-parameter function (a lambda literal or any other
 // function value). Task.spawn's body answers any value, and the call a
 // `Task` of it; every other body answers Unit, start_serving? whether it
@@ -105,6 +106,8 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 		arity = 3
 	case "Scope.start_serving?":
 		arity, inbox = 3, true
+	case "Supervisor.start_serving?":
+		arity, inbox = 4, true
 	}
 	bl.mustBePlacedIntrinsic(t, arity, host)
 	args := bl.irQualLowerArgs(t)
@@ -114,7 +117,7 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	bodies := args.kinds[1:]
 	if inbox {
 		if bodies[0] != stdHostOriginKind("std/tasks", "Closer") {
-			panic("irbuild: Scope.start_serving?'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
+			panic("irbuild: " + host + "'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
 		}
 		bodies = bodies[1:]
 	}

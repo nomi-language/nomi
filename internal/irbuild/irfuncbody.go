@@ -904,7 +904,8 @@ const (
 	armTask
 	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on a task owner,
 	// Task.spawn and Task.spawn_all on a block's Scope, a Supervisor's
-	// start and spawn_with_end, and a Scope's start and start_serving?.
+	// start, spawn_with_end and start_serving?, and a Scope's start and
+	// start_serving?.
 	armOwner
 	// armReader is readerFromChunks.
 	armReader
@@ -927,7 +928,7 @@ var stdIntrinsicOwners = []struct {
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
 	// `Owner.spawn` and `Owner.serve` for a Supervisor.
-	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start", "spawn_with_end"}},
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start", "spawn_with_end", "start_serving?"}},
 	// `Owner.spawn` and `Owner.serve` for a block's Scope.
 	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start", "start_serving?"}},
 	// Every other Reader function takes the ordinary route.

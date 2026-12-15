@@ -77,7 +77,10 @@ import (
 // could not. `boot()` is the language's only child spec and the process is the
 // unit of restart — which is exactly why per-task restart is expressible here
 // and group-level restart is not. The drain below is therefore one concurrent
-// pass rather than a recursion.
+// pass over the ordinary tasks rather than a recursion, and then one pass
+// over every supervisor's actors, in reverse order of start (served.go). With
+// no tree, "draining together" is every supervisor, so the order of start
+// is the program's.
 //
 // # The registry is process-wide
 //
@@ -150,6 +153,12 @@ type supervisor struct {
 	// supervisor to go idle sees at once that it is.
 	idle latch
 
+	// ordinary counts the enrolled tasks that serve no actor's inbox, as
+	// idle counts every task: what the drain gives a grace period and then
+	// cancels. An actor's task closes later, with every supervisor's actors
+	// (served.go).
+	ordinary latch
+
 	// unfinished counts enrolled tasks that have not finished for good:
 	// added with idle, and taken away once the task's last attempt has let
 	// its `max_running` slot go, before its ended function runs
@@ -218,6 +227,11 @@ type supervisorRegistry struct {
 	drainHooks map[int]func()
 	nextHook   int
 
+	// served is the tasks every supervisor serves a queue with: their
+	// streams close when the drain starts, and their actors after every
+	// supervisor's other tasks have ended (served.go).
+	served servers
+
 	// fatal is set when a supervisor with `on_give_up: GiveUp.Exit` gave up.
 	// The program has to fail, but the failure happens on a background
 	// goroutine with no caller to return it to, so it is recorded and the
@@ -236,7 +250,7 @@ func supervisors() *supervisorRegistry {
 	defer supervisorMu.Unlock()
 	if supervisorReg == nil {
 		ctx, cancel := context.WithCancel(context.Background())
-		supervisorReg = &supervisorRegistry{root: ctx, cancelRoot: cancel}
+		supervisorReg = &supervisorRegistry{root: ctx, cancelRoot: cancel, served: servers{fed: true}}
 	}
 	return supervisorReg
 }
@@ -349,35 +363,57 @@ func SupervisorNewExact(
 //
 // site is the spawn, which names the task in a deadlock's report.
 func SupervisorSpawn(fr *Frame, site Site, sup Supervisor, body func(*Frame) Unit) Task[Unit] {
-	return supervisorEnroll(fr, site, sup, body, nil)
+	return supervisorEnroll(fr, site, sup, body, nil, nil)
 }
 
 // SupervisorSpawnWithEnd is std's internal `Supervisor.spawn_with_end(
 // supervisor, body, ended)`: SupervisorSpawn, and ended run once in the
-// task when it has ended for good (supervisorEnroll). std::tasks'
-// `Owner.serve` for a Supervisor starts a server with it, and an actor
-// shuts its inbox in ended, so the calls queued for an actor its
-// supervisor gave up on answer `Stopped`. The restart policy stays here;
-// ended learns only that the task will not run again.
+// task when it has ended for good (supervisorEnroll). std::jobs starts each
+// run with it, whose ended tells the claimer a slot is free. The restart
+// policy stays here; ended learns only that the task will not run again.
 func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended func(*Frame) Unit) Task[Unit] {
-	return supervisorEnroll(fr, site, sup, body, ended)
+	return supervisorEnroll(fr, site, sup, body, ended, nil)
 }
 
-// supervisorEnroll is the shared half of `start` and `spawn_with_end`: one
-// task, enrolled and running under the supervisor's policy.
+// SupervisorServe is std's internal `Supervisor.start_serving?(supervisor,
+// inbox, body, ended)`, under std::tasks' `Owner.serve` for a Supervisor:
+// SupervisorSpawnWithEnd for a task that reads inbox until it closes. The
+// drain closes inbox (served.go): a stream's when it starts, and an actor's
+// after every supervisor's other tasks have ended, the actor started last
+// first. An actor's task is no ordinary task of its supervisor: the
+// supervisor's grace period does not wait for it and its cancel does not
+// stop it. It answers false, starting nothing, once the drain has begun to
+// close the actors, and std then runs ended itself. An actor shuts its inbox
+// in ended, so the calls queued for an actor its supervisor gave up on
+// answer `Stopped`.
+func SupervisorServe(fr *Frame, site Site, sup Supervisor, inbox Closer, body, ended func(*Frame) Unit) bool {
+	if sup.s == nil {
+		Trap("Supervisor.start_serving?: supervisor has no runtime state")
+	}
+	return sup.s.reg.served.start(inbox.q, inbox.actor, func(e *server) bool {
+		supervisorEnroll(fr, site, sup, body, ended, e)
+		return true
+	})
+}
+
+// supervisorEnroll is the shared half of `start`, `spawn_with_end` and
+// `start_serving?`: one task, enrolled and running under the supervisor's
+// policy. served is the task's entry when it serves a queue
+// (SupervisorServe), which it fills and which the task removes when it ends
+// for good, and nil otherwise.
 //
 // ended, when not nil, runs once the task has ended for good: its body
 // returned and the policy does not restart it, or it failed and the
 // supervisor gave up on it. A task canceled, by a drain or `Task.cancel`,
 // whether while it ran, while it waited out a backoff or before it had a
-// slot, does not run it: a drain stops what the task served by other means
-// (an actor's inbox closes on drain). It runs in the task, after the last
+// slot, does not run it: the drain closed what the task served before it
+// canceled the task (served.go). It runs in the task, after the last
 // attempt's body has unwound and its `max_running` slot is let go, and
 // before the task counts as ended, so a flush and a drain wait for it and a
 // task awaiting the handle sees what it did. Between restarts nothing runs:
 // a restarted task keeps what its body served. A trap in ended is reported
 // on the supervisor's diagnostic output and goes no further.
-func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Frame) Unit) Task[Unit] {
+func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Frame) Unit, served *server) Task[Unit] {
 	g := sup.s
 	if g == nil {
 		// Not reachable from lowered Nomi: a Supervisor value exists only
@@ -405,14 +441,27 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 	// the drain ends: the spawner's final stop, which values carries, is
 	// not the task's, since the task outlives the spawner.
 	taskCtx = withFinalStop(taskCtx, g.reg.root)
-	stopWithSupervisor := context.AfterFunc(g.ctx, taskCancel)
+	// An actor's task is not stopped with its supervisor's other work: the
+	// drain stops it once its time is up (closeActors), or with the root.
+	actor := served != nil && served.actor
+	stopsWith := g.ctx
+	if actor {
+		stopsWith = g.reg.root
+	}
+	stopWithSupervisor := context.AfterFunc(stopsWith, taskCancel)
 	t := newTaskState[Unit](taskCancel)
+	if served != nil {
+		served.task, served.cancel, served.group = &t.taskEnd, taskCancel, g
+	}
 	// Recorded by the spawner, which runs, as a block's task is
 	// (spawnScopeTask).
 	rec := newTask(fr, site, g)
 
 	// Enroll before returning. See supervisor.idle.
 	g.idle.add(1)
+	if !actor {
+		g.ordinary.add(1)
+	}
 	g.unfinished.Add(1)
 
 	// The frame each attempt's body runs on.
@@ -441,14 +490,20 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		// and its supervisor's flush (spawnScopeTask's order).
 		defer tasks.remove(rec)
 		defer g.idle.add(-1)
+		if !actor {
+			defer g.ordinary.add(-1)
+		}
 		defer taskEnded()
 		defer t.settle()
+		if served != nil {
+			defer g.reg.served.remove(served)
+		}
 		defer stopWithSupervisor()
 		defer taskCancel()
 
 		func() {
 			defer g.unfinished.Add(-1)
-			g.runInSlot(t, body, base, site, rec)
+			g.runInSlot(t, body, base, site, rec, served)
 		}()
 		if ended != nil && t.tag != TagCanceled && taskCtx.Err() == nil {
 			g.runEnded(ended, base)
@@ -459,8 +514,9 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 }
 
 // runInSlot runs a task's body under the restart policy while it holds one
-// of the supervisor's `max_running` slots, and lets the slot go.
-func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Frame, site Site, rec *taskRec) {
+// of the supervisor's `max_running` slots, and lets the slot go. served is
+// the task's entry when it serves a queue.
+func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Frame, site Site, rec *taskRec, served *server) {
 	// Wait for a slot. A task queued behind `max_running` that is still
 	// waiting when the supervisor drains never runs at all, which is the
 	// right answer: the alternative is starting work during shutdown that
@@ -471,10 +527,14 @@ func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Fram
 	}
 	defer g.sem.release()
 
-	tasks.inBody(rec, true)
-	defer tasks.inBody(rec, false)
+	// An actor's task is no work the grace period waits for, so it does not
+	// count toward the supervisor having settled (taskRegistry.settled).
+	if served == nil || !served.actor {
+		tasks.inBody(rec, true)
+		defer tasks.inBody(rec, false)
+	}
 
-	g.runWithRestarts(t, body, base)
+	g.runWithRestarts(t, body, base, served)
 }
 
 // runEnded runs a task's ended function (supervisorEnroll) on a copy of
@@ -497,7 +557,8 @@ func (g *supervisor) runEnded(ended func(*Frame) Unit, base *Frame) {
 //
 // Only a failure re-enters the loop. A task that returned normally is done, and
 // a canceled one is being shut down; restarting either would fight the thing
-// that stopped it.
+// that stopped it. So is a task whose queue the drain closed (served): it
+// is not restarted, whatever its policy, and its return is no failure.
 //
 // Every restart runs on a copy of base, with the spawn site's fields and
 // detached Context, so it reads the same configuration as the first
@@ -507,7 +568,7 @@ func (g *supervisor) runEnded(ended func(*Frame) Unit, base *Frame) {
 // on t says why: Completed, Failed when the policy gave up, Canceled. That
 // return is the one place a task is known to have ended for good, which
 // supervisorEnroll's ended reads.
-func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base *Frame) {
+func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base *Frame, served *server) {
 	taskCtx := base.ctx
 	// attempt counts failures across the task's whole life and is what
 	// `max_restarts` refers to.
@@ -536,7 +597,7 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 			t.tag = TagCanceled
 			return
 		case supervisedReturned:
-			if restartsOnReturn(g.restart) && taskCtx.Err() == nil {
+			if restartsOnReturn(g.restart) && taskCtx.Err() == nil && !served.closedByOwner() {
 				// A permanent task returning is the failure the disposition
 				// exists to name — nothing else can tell it apart from a
 				// one-shot task finishing, so without it a worker whose loop
@@ -578,6 +639,7 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 		}
 
 		delay, again := g.decideRestart(attempt, backoffStep, time.Since(troubleStarted))
+		again = again && !served.closedByOwner()
 
 		// Report before acting, and report every failure rather than only the
 		// give-up. See the file header, item 4.
@@ -828,14 +890,20 @@ func SupervisorUnfinished(sup Supervisor) int64 {
 	return g.unfinished.Load()
 }
 
-// DrainSupervisors shuts every supervisor down: give each one up to its own
-// budget to finish what it is doing, then cancel the rest and give it
-// unwindBudget to unwind (drainOnce).
+// DrainSupervisors shuts every supervisor down, in two phases. First each
+// one's ordinary tasks get up to its own budget to finish what they are
+// doing, and are then canceled and given unwindBudget to unwind
+// (drainOnce). Then the actors of every supervisor close one at a time, the
+// one started last first, each awaited before the next, within the longest
+// budget among their supervisors (closeActors). Streams close when the
+// drain starts (served.go).
 //
-// They drain concurrently, so a 30-second budget and a 200-millisecond one do
-// not queue behind each other — the whole shutdown takes as long as the longest
-// single budget, plus the unwind, not their sum. That is what the flat set
-// buys.
+// The ordinary tasks drain concurrently, so a 30-second budget and a
+// 200-millisecond one do not queue behind each other: the first phase takes
+// as long as the longest single budget, plus the unwind, not their sum.
+// That is what the flat set buys. The actors go after it, so an ordinary
+// task's last call to an actor is answered, and an actor's `stopped`
+// function finds what it calls still open.
 //
 // A task that did not unwind within unwindBudget is abandoned, and may still
 // write after this returns. That is the direct consequence of not waiting for
@@ -894,10 +962,12 @@ func drainSupervisors(status int) {
 	reg.mu.Unlock()
 
 	// What must stop taking new work stops now, so each grace period below
-	// is spent on work already accepted.
+	// is spent on work already accepted, and a task reading a stream does
+	// not wait out its grace period for it.
 	for _, h := range hooks {
 		h()
 	}
+	reg.served.closeStreams()
 
 	var wg sync.WaitGroup
 	for _, g := range groups {
@@ -909,9 +979,54 @@ func drainSupervisors(status int) {
 	}
 	wg.Wait()
 
+	reg.closeActors()
+
 	// Release the root last. Its only remaining job was to parent the
-	// supervisor contexts, which are all canceled by this point.
+	// supervisor contexts, which are all canceled by this point, and to stop
+	// an actor still running.
 	cancelRoot()
+}
+
+// closeActors closes the actors every supervisor serves, the one started
+// last first, and waits for each to handle what is queued, run its
+// `stopped` function and end before it closes the next (served.go). The
+// whole phase has the longest shutdown budget among the actors'
+// supervisors. When it runs out, every actor left has its inbox closed and
+// is canceled, and the drain waits up to unwindBudget for them to unwind,
+// as it does for ordinary tasks.
+//
+// Each step is one close and one wait for one task's end, so N actors that
+// sit idle take N steps in a row where an inbox closed at the drain's start
+// took one step for all of them.
+func (reg *supervisorRegistry) closeActors() {
+	var bound Duration
+	for _, e := range reg.served.actors() {
+		bound = max(bound, e.group.shutdownTimeout)
+	}
+	deadline := time.Now().Add(time.Duration(bound))
+	for {
+		e := reg.served.closeNext()
+		if e == nil {
+			return
+		}
+		left := Duration(time.Until(deadline))
+		if left > 0 && waitLatches(nil, wait{timed: true, after: left, afterWon: 1}, &e.task.end) == 0 {
+			continue
+		}
+		break
+	}
+	rest := reg.served.actors()
+	for _, e := range rest {
+		e.closeQueue()
+		e.cancel()
+	}
+	unwound := time.Now().Add(unwindBudget)
+	for _, e := range rest {
+		left := Duration(time.Until(unwound))
+		if left <= 0 || waitLatches(nil, wait{timed: true, after: left, afterWon: 1}, &e.task.end) != 0 {
+			return
+		}
+	}
 }
 
 // OnDrain registers f to run when the program starts draining its
@@ -959,9 +1074,10 @@ func onDrain(f func()) (unregister func(), began bool) {
 	}, false
 }
 
-// drainOnce gives one supervisor its grace period, then stops it: it cancels
-// what is left and waits, up to unwindBudget, for the canceled work to
-// unwind.
+// drainOnce gives one supervisor's ordinary tasks, those that serve no
+// actor's inbox, their grace period, then stops them: it cancels what is
+// left and waits, up to unwindBudget, for the canceled work to unwind. Its
+// actors close later, with every supervisor's (closeActors).
 //
 // The wait after the cancel is what orders shutdown. A canceled task leaves
 // at its next safe point and runs its deferred calls on its own goroutine, so
@@ -977,16 +1093,18 @@ func (g *supervisor) drainOnce() {
 	// own: the context is a child of the registry root and would otherwise stay
 	// registered on it.
 	g.cancel()
-	g.awaitIdle(Duration(unwindBudget))
+	g.awaitOrdinary(Duration(unwindBudget))
 }
 
-// awaitIdle waits for g to go idle, for at most d, and reports whether it
-// did. The drain's goroutines are no tasks, so the wait is recorded nowhere.
-func (g *supervisor) awaitIdle(d Duration) bool {
-	return waitLatches(nil, wait{timed: true, after: d, afterWon: 1}, &g.idle) == 0
+// awaitOrdinary waits for g's ordinary tasks to end, for at most d, and
+// reports whether they did. The drain's goroutines are no tasks, so the
+// wait is recorded nowhere.
+func (g *supervisor) awaitOrdinary(d Duration) bool {
+	return waitLatches(nil, wait{timed: true, after: d, afterWon: 1}, &g.ordinary) == 0
 }
 
-// grace waits for g's work to finish, for at most its shutdown budget.
+// grace waits for g's ordinary tasks to finish, for at most its shutdown
+// budget.
 func (g *supervisor) grace() {
 	if g.shutdownTimeout <= 0 {
 		// A zero budget is a legitimate choice: cancel now, with no grace
@@ -1022,7 +1140,7 @@ func (g *supervisor) grace() {
 		if permanent && left > Duration(settleCheckInterval) {
 			left = Duration(settleCheckInterval)
 		}
-		if g.awaitIdle(left) {
+		if g.awaitOrdinary(left) {
 			// Everything finished inside the budget — the good case, and the
 			// one that keeps shutdown fast rather than always costing the full
 			// grace period.

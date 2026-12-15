@@ -76,8 +76,8 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and what `Owner.serve` calls: `Scope.start_serving?`,
-// `Closer.close_on_drain` and `Supervisor.spawn_with_end`. A
+// and what `Owner.serve` calls: `Scope.start_serving?` and
+// `Supervisor.start_serving?`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -137,20 +137,24 @@
 // element type left out, so `Owner` stays non-generic and std's impls of
 // it are lowered once for the process) and `shut` as
 // the function to run once the task will not run again. A Scope serves
-// with `Scope.start_serving?` (rt's ScopeServe), which asks the block's
-// normal end to close the inbox and wait for the task before it cancels
-// the rest, once the tasks `Owner.spawn` started there (`Scope.start`,
-// rt's ScopeStart) have ended; the task runs `ended` as it ends, on a trap or a cancel
-// among other ways, and on a block that has ended nothing starts and
-// `ended` runs at once. A Supervisor serves with `Closer.close_on_drain`
-// and `Supervisor.spawn_with_end`, `host fn`s std declares without `pub`
-// (rt's CloserCloseOnDrain and SupervisorSpawnWithEnd), and the
-// supervisor runs `ended` once the task has ended for good: it completed,
-// or it failed and the restart rule gave up. It never runs between
-// restarts, so a restarted actor keeps its queue. A completed actor's
-// inbox is already closed and empty, so `shut` does nothing there; a task
-// the drain cancels runs nothing, since the drain closed its inbox when it
-// began.
+// with `Scope.start_serving?` (rt's ScopeServe) and a Supervisor with
+// `Supervisor.start_serving?` (rt's SupervisorServe), `host fn`s std
+// declares without `pub`. Both owners end what they serve by one rule (rt
+// package doc, "Ending what an owner serves"): a stream's queue closes when
+// the owner begins to end, and the actors' inboxes close after the owner's
+// other tasks have ended (a block's spawned tasks, `Scope.start`, or every
+// supervisor's ordinary tasks after their grace period), one at a time,
+// the actor started last first, each ended before the next closes. So an
+// actor's `stopped` function finds the actors started before it open,
+// whichever owner holds them. A block's task runs `ended` as it ends, on a
+// trap or a cancel among other ways; a supervisor runs `ended` once the
+// task has ended for good: it completed, or it failed and the restart rule
+// gave up. It never runs between restarts, so a restarted actor keeps its
+// queue and its place in the order. A task the drain closed is not
+// restarted. An owner that has ended, or whose actors have begun to close,
+// starts nothing, and `ended` runs at once. A completed actor's inbox is
+// already closed and empty, so `shut` does nothing there; a task the drain
+// cancels runs nothing, and its inbox is already closed.
 //
 // # Background jobs
 //
@@ -168,9 +172,9 @@
 // `App.context`, so the timeout is the worker's.
 //
 // `Worker.new` creates two supervisors, so it can run while boot builds the
-// app value: `loops` (`.Transient`, shutdown timeout two seconds longer than
-// the jobs') holds the claimer, the scheduler and what the queue's watcher
-// starts; `runs` holds the jobs, with `max_running`. Handlers arrive in
+// app value: `loops` (`.Transient`) holds the claimer, the scheduler and
+// what the queue's watcher starts; `runs` holds the jobs, with
+// `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
 // handler reads app fields. The claimer is an actor (`Actor.build`) whose
 // messages are `Woken` (from the queue's `watch`, sent with `cast_now`, so a
@@ -188,10 +192,12 @@
 // interval`, with `slack` the burst's `interval * (burst - 1)`. An empty
 // claim runs `rescue` and `prune` and arms a tick a poll later; a rate that
 // says wait arms one at the instant it allows. One tick is armed at a time:
-// one that a sooner one replaced still arrives, as one more claim. The drain
-// closes the claimer's inbox; it handles what was queued, and its `stopped`
-// flushes `runs` for the grace period, by which time `runs` has canceled the
-// rest, and calls `release` for its worker id. A task beside the handler
+// one that a sooner one replaced still arrives, as one more claim. Once the
+// program starts shutting down the claimer claims nothing (`timer.slept?`
+// of no time answers `False`). The drain gives `runs` its grace period and
+// cancels what is left, then closes the claimer's inbox before the queue's
+// agents, which were started before it: it handles what was queued, and
+// its `stopped` calls `release` for its worker id. A task beside the handler
 // renews the lease every third of it, and is canceled when the run ends.
 //
 // A unique key is resolved in Nomi: `Unique.key_for` writes kind, key and,

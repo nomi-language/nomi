@@ -349,7 +349,7 @@
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
 // functions, std's internal
 // `Supervisor.start`, `Scope.start`
-// and `Scope.start_serving?`, and `Reader.from_chunks`; a std
+// and both owners' `start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own

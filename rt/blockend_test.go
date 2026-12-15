@@ -26,8 +26,8 @@ func reader(fr *Frame, ch *queue, after func()) (*taskEnd, *int) {
 	}) {
 		panic("ScopeServe refused a block that has not ended")
 	}
-	ends := fr.scope.atEndFrom(0)
-	return ends[len(ends)-1].task, got
+	served := fr.scope.served.list
+	return served[len(served)-1].task, got
 }
 
 // TestScopeFinish_DrainsARegisteredTaskBeforeTheCancel: three messages
@@ -169,8 +169,8 @@ func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 	}) {
 		t.Error("ScopeServe started a task on a block that had ended")
 	}
-	if ran || len(kept.s.atEndFrom(0)) != 0 {
-		t.Errorf("ran %v, %d requests registered", ran, len(kept.s.atEndFrom(0)))
+	if ran || len(kept.s.served.list) != 0 {
+		t.Errorf("ran %v, %d requests registered", ran, len(kept.s.served.list))
 	}
 }
 

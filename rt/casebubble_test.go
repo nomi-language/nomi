@@ -32,7 +32,7 @@ func TestRunBubbled_AHookRegisteredAfterTheCleanupStaysInItsCase(t *testing.T) {
 	var lateClosed bool
 	err := RunBubbled(bubbleThen(func() {
 		late := newQueue(1)
-		CloserCloseOnDrain(Closer{q: late})
+		OnDrain(late.close)
 		_, open := testTake(NewFrame(context.Background()), Site{}, late)
 		lateClosed = !open
 	}), func() error { return nil }, nil)

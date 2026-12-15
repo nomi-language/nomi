@@ -77,6 +77,19 @@
 //# supervisor, which restarts it after a failure and lets a stop end it;
 //# `Restart.Permanent` would start it again on its closed inbox.
 //#
+//# ## Shutting down
+//#
+//# When its owner ends, an actor's inbox closes after the owner's other
+//# tasks have ended: a block's after the tasks `Owner.spawn` started, and a
+//# supervisor's after every supervisor's tasks have had their
+//# `shutdown_timeout` and been canceled. So a task's last calls are
+//# answered. The actors then close one at a time, the one started last
+//# first, each handling what is queued and running `stopped` before the
+//# next closes, so an actor's `stopped` can call the actors started before
+//# it, whichever owner holds them. Start an actor after what it calls: a
+//# queue in `boot`, the worker that calls it in `main`. A call to an actor
+//# that has closed answers `Err(Stopped)` at once.
+//#
 //# ## In one block
 //#
 //# An actor or an agent whose owner is a `concurrent` block's scope lives
@@ -171,8 +184,10 @@ pub opaque struct Actor<M>
     /// `stopped` runs once, in the actor's task, with the last state, after
     /// the inbox has closed and every message queued is handled: when the
     /// owner begins to end, or after `Actor.stop`. It is where an actor
-    /// releases what its state holds. It runs inside the owner's ending, so
-    /// a block waits for it and a supervisor's shutdown timeout bounds it. A
+    /// releases what its state holds, and it can call the actors started
+    /// before this one, which close after it. It runs inside the owner's
+    /// ending, so a block waits for it and the longest shutdown timeout
+    /// among the supervisors' bounds the actors' close. A
     /// trap in it is a trap of the actor's task. When a cast's trap ends the
     /// task, the state is gone and `stopped` does not run; a supervisor that
     /// starts the actor again runs it at the end of the last start. An actor

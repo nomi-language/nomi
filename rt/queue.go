@@ -49,15 +49,14 @@ type queue struct {
 	takeq  waitq
 	putq   waitq
 	// fed counts what outside the tasks may put on the queue or close it: a
-	// signal's feed, a close_on_drain hook, a pending enqueueAfter. Guarded
+	// signal's feed, a supervisor's drain, a pending enqueueAfter. Guarded
 	// by the task registry's lock (taskRegistry.feed), since it is read when
 	// the registry decides whether a wait could end.
 	fed int
-	// drainHook says a close_on_drain hook is registered and counted in
-	// fed; unhookDrain unregisters it, and the owner's close calls it, so
-	// a closed queue is not closed again at shutdown.
-	drainHook   bool
-	unhookDrain func()
+	// ownerFeeds says the drain of the supervisor whose task serves the
+	// queue will close it, which is counted in fed until the queue closes
+	// (feedUntilClosed).
+	ownerFeeds bool
 }
 
 // newQueue is an open, empty queue that holds capacity values before a put
@@ -74,9 +73,11 @@ func newQueue(capacity int64) *queue {
 // element type left out, so code that only closes a queue, an owner ending
 // an inbox it serves, needs no type parameter for it. One is made from an
 // actor's inbox (ActorInboxCloser) or a stream's queue (StreamQueueCloser)
-// and closes that queue.
+// and closes that queue; actor says which, since an owner closes the two at
+// different points as it ends (served.go).
 type Closer struct {
-	q *queue
+	q     *queue
+	actor bool
 }
 
 // --- the operations under the lock -------------------------------------------
@@ -321,14 +322,10 @@ func (q *queue) take(fr *Frame, kind waitKind, site Site) (any, bool) {
 }
 
 // close closes q: every waiting take answers closed and every waiting put
-// false, and a close_on_drain hook no longer feeds it. A second close does
+// false, and a supervisor's drain no longer feeds it. A second close does
 // nothing.
 func (q *queue) close() {
 	q.mu.Lock()
-	if q.unhookDrain != nil {
-		q.unhookDrain()
-		q.unhookDrain = nil
-	}
 	q.shutLocked()
 	q.mu.Unlock()
 }
@@ -341,7 +338,7 @@ func (q *queue) isClosed() bool {
 }
 
 // shutLocked closes q, with q.mu held, waking its waiters. A wake is
-// recorded before the hook's feed is let go, so the registry never finds a
+// recorded before the owner's feed is let go, so the registry never finds a
 // woken waiter unaccounted for.
 func (q *queue) shutLocked() {
 	if q.closed {
@@ -356,48 +353,33 @@ func (q *queue) shutLocked() {
 		e.ok = false
 		e.p.release()
 	}
-	if q.drainHook {
-		q.drainHook = false
+	if q.ownerFeeds {
+		q.ownerFeeds = false
 		tasks.feed(q, -1)
 	}
 }
 
-// CloserCloseOnDrain is std's internal `Closer.close_on_drain(closer)`: the
-// Closer's queue closes when the program starts draining its supervisors
-// (OnDrain), so a task that reads it until it closes finishes what is
-// queued and ends, and the drain does not wait out its grace period for a
-// reader parked on an empty queue. A close by the owner first unregisters
-// it; one after it does nothing, as any second close does. While the hook
-// is registered the queue is fed: a shutdown signal may close it, so a wait
-// on it is not a deadlock.
-func CloserCloseOnDrain(cl Closer) Unit {
-	q := cl.q
-	q.mu.Lock()
-	if q.closed || q.drainHook {
-		q.mu.Unlock()
-		return Unit{}
-	}
-	// Counted before the lock is let go, so a reader that waits from now
-	// on is never one the registry thinks nothing can wake.
-	q.drainHook = true
-	q.unhookDrain = func() {}
-	tasks.feed(q, 1)
-	q.mu.Unlock()
-	// Registered outside the lock: when the drain has already started,
-	// OnDrain runs the hook at once, and the hook takes the lock.
-	unhook := OnDrain(func() {
-		q.mu.Lock()
-		defer q.mu.Unlock()
-		q.shutLocked()
-	})
+// feedUntilClosed counts q as fed from outside the tasks until it closes:
+// it serves a task of a supervisor, whose drain, which a shutdown signal may
+// start, closes it (servers.start). A closed queue counts nothing.
+func (q *queue) feedUntilClosed() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if q.closed {
-		// The owner closed it, or the hook already ran: nothing is left
-		// for the hook to do.
-		unhook()
-	} else {
-		q.unhookDrain = unhook
+	if q.closed || q.ownerFeeds {
+		return
 	}
-	return Unit{}
+	// Counted with q.mu held, so the close that lets it go comes after.
+	q.ownerFeeds = true
+	tasks.feed(q, 1)
+}
+
+// stopFeeding lets go of feedUntilClosed's count: the task the drain would
+// have closed q for has ended.
+func (q *queue) stopFeeding() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.ownerFeeds {
+		q.ownerFeeds = false
+		tasks.feed(q, -1)
+	}
 }
