@@ -239,7 +239,7 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 10: rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list() = [Some("36")]
+dbg line 10: rows |> Iter.map(fn row -> csv.Row.get(row, "age")) |> Iter.to_list() = [Some("36")]
 dbg line 13: Element.child_text(doc, "title") = Some("News & notes")
 dbg line 14: csv.decode("a,\"b") = Err(Syntax{message: "a quoted field is not closed, or has a quote in it that is not doubled", line: 1, column: 5})
 dbg line 16: Toml.decode_as<{name: String, due: Date}>("name = 'launch'\ndue = 2026-05-04") = Ok({due: 2026-05-04, name: "launch"})

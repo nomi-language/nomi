@@ -108,7 +108,7 @@ end
 <!-- expect
 dbg line 8:
   xs
-  |> Iter.filter(&(&1 > 2))
+  |> Iter.filter(fn n -> n > 2)
   |> Iter.map(fn n -> n * n)
   |> Iter.sum()
   = 50

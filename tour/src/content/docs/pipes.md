@@ -89,10 +89,10 @@ fn main()
 end
 ```
 <!-- expect
-dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &(&1 > 2))) = 3
+dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2)) = 3
 dbg line 9:
   [1, 2, 3, 4, 5]
-  |> Iter.filter(&(&1 > 2))
+  |> Iter.filter(fn n -> n > 2)
   |> Iter.count()
   = 3
 -->
@@ -169,8 +169,14 @@ fn subtract(x: Int, y: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 2: 10 |> then &divide(100, &1) = 10
-dbg line 3: 100 |> then &divide(y: 4, x: &1) = 25
+dbg line 4:
+  10
+  |> then fn n -> subtract(100, n)
+  = 90
+dbg line 8:
+  100
+  |> then fn n -> subtract(y: 4, x: n)
+  = 96
 -->
 
 `10 |> then fn n -> subtract(100, n)` is `subtract(100, 10)`, and
