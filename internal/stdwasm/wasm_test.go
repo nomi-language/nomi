@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
@@ -356,6 +358,28 @@ func TestImports_APanicUnwindsThroughTheCall(t *testing.T) {
 	if _, fail := call(inst, "twice", kindI64, 1); !reflect.DeepEqual(fail, want) {
 		t.Errorf("a call after the unwind fails %q, want %q", fail, want)
 	}
+}
+
+// An import runs on the goroutine whose call reached it, in that call's
+// virtual-clock bubble when it has one, for an instance made in the bubble
+// too: a sleep in the import is the bubble's, so the call answers once the
+// bubble's clock has passed it and no real time has gone by.
+func TestImports_RunInTheCallersVirtualClockBubble(t *testing.T) {
+	m := mustCompile(t, "imports")
+	slow := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		time.Sleep(time.Second)
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	synctest.Test(t, func(t *testing.T) {
+		inst := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": slow, "env.twice": slow})
+		start := time.Now()
+		if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 {
+			t.Errorf("twice(21) in a bubble = %v, %q, want 42", got, fail)
+		}
+		if took := time.Since(start); took != time.Second {
+			t.Errorf("the call took %v on the bubble's clock, want the import's 1s sleep", took)
+		}
+	})
 }
 
 // stoppingFrame is the frame of a task whose deadline has passed: it is

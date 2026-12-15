@@ -78,7 +78,11 @@
 // through an export. An import's Go function runs while JavaScript waits in
 // the call into the module, so it must not wait for anything that needs
 // JavaScript's event loop (in Node, a write to the process's output); a
-// channel between tasks or a sleep is fine. engine_js.go has the detail.
+// channel between tasks or a sleep is fine. JavaScript reaches every
+// import of every instance through one Go function made at init, outside
+// any virtual-clock bubble, which finds the instance by a key bound into
+// each trampoline import, so an import called in a bubble runs in it on
+// the caller's goroutine. engine_js.go has the detail.
 //
 // One operation runs on an instance at a time (instance.mu), a call
 // holding the lock for its length, so a task waits while another task's
