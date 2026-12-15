@@ -761,8 +761,8 @@ end
 
 // A write that never ends writes the journal and the database file until
 // its task is canceled: a cache of two pages spills every page it changes.
-// The file layer's imports wait for nothing, so each runs to its end while
-// the task stops, and the statement rolls back from the journal.
+// The file layer's imports declare no answer for a stopping task, so each
+// runs to its end however the cancel falls; the statement rolls back.
 test "a write to a file database stops when its task is canceled, and the connection goes on"
     concurrent scope
         dir = must temp_dir()
