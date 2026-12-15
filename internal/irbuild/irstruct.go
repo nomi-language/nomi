@@ -463,11 +463,15 @@ func irPreludeWrapperOver(k kind, outer []*typeDef) bool {
 	return d.isEnum && d.lowerable && !d.rtOpaque && len(d.variants) != 0
 }
 
-// irFuncFieldKind is a function-typed struct field whose parameters and
-// result are values the VM carries. A struct the signature names is decided
-// co-inductively with `outer`, so a struct that names itself through a
-// field's signature (`struct S { f: (S) -> Int }`) is decided once rather
-// than recursing.
+// irFuncFieldKind is a function-typed struct field or enum payload whose
+// parameters and result are values the VM carries. A struct the signature
+// names is decided co-inductively with `outer`, so a struct that names itself
+// through a field's signature (`struct S { f: (S) -> Int }`) is decided once
+// rather than recursing. Any other part that reaches a type the walk is
+// deciding (`Ask (Msg) -> Int` inside Msg, `give: (T) -> Int` in a
+// `Back<Msg>` that Msg carries) is decided with the walk's stack
+// (irRecursiveFieldKind), never by the stack-less irCallOperandKind, which
+// would restart the walk at a type already on it.
 func irFuncFieldKind(k kind, outer []*typeDef) bool {
 	if k.tag != tagFunc || k.comp == nil || len(k.comp.parts) == 0 {
 		return false
@@ -486,6 +490,8 @@ func irFuncFieldKind(k kind, outer []*typeDef) bool {
 				}
 			}
 			return true
+		case irKindReaches(p, outer):
+			return irRecursiveFieldKind(p, outer)
 		}
 		// Unit among them: `(Unit) -> Unit` takes the one value.
 		return irCallOperandKind(p)
