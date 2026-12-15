@@ -36,39 +36,30 @@ end
 	}
 }
 
-// Turbofish pins a return-only type param: `Channel.buffered<Int>(…)` produces a
-// `Channel<Int>`, so assigning it to a `Channel<String>`-annotated binding
-// conflicts. (Distinguishing test: without turbofish the RHS is `Channel<?>`
+// Turbofish pins a return-only type param: `empty<Int>(…)` produces a
+// `List<Int>`, so assigning it to a `List<String>`-annotated binding
+// conflicts. (Distinguishing test: without turbofish the RHS is `List<?>`
 // and would unify `? = String` with no error.)
 func TestTurbofishChecker_PinsReturnParam_ConflictRejected(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch: Channel<String> = Channel.buffered<Int>(4)
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs: List<String> = empty<Int>(4)
 end`
 	expectErrorContaining(t, checkWithStdlib(src), "type mismatch")
 }
 
 // Turbofish consistent with the binding annotation is clean (guard).
 func TestTurbofishChecker_ConsistentUsage_Clean(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch: Channel<Int> = Channel.buffered<Int>(4)
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs: List<Int> = empty<Int>(4)
 end`
 	expectClean(t, checkWithStdlib(src))
 }
 
 // Too many type args for the callee's declared params is rejected.
 func TestTurbofishChecker_ArityMismatch_Rejected(t *testing.T) {
-	src := `import
-  std::channels.{Channel, Sender}
-end
-fn main() -> Unit
-  ch = Channel.buffered<Int, String>(4)
-  r = Sender.send(ch.sender, 5)
+	src := returnOnlyDecl + `fn main() -> Unit
+  xs = empty<Int, String>(4)
+  r = List.concat(xs, [5])
 end`
 	expectErrorContaining(t, checkWithStdlib(src), "type argument")
 }
