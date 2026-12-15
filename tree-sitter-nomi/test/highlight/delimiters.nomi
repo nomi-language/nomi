@@ -474,13 +474,13 @@ fn function_calls(n: Int) -> String
 end
 
 fn pipe_constructs(n: Int) -> (Option<Int>, Result<Int, String>)
-    pair = (n |> Some(), n |> then fn v -> Ok(v))
+    pair = (n |> Some(), n |> Ok())
     //     ^ type
     //               ^ type
     //                ^ type
-    //                                       ^ type
-    //                                         ^ type
-    //                                          ^ type
+    //                          ^ type
+    //                           ^ type
+    //                            ^ type
     pair
 end
 
