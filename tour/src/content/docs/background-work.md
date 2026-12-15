@@ -105,8 +105,8 @@ pass it as a parameter:
 fn handle_order(id: Int) -> Response
     resp = build_response(id)
 
-    _ = Owner.spawn(Config.audit, &record_audit(id, resp))
-    _ = Owner.spawn(Config.notify, &try_notify(id))
+    _ = Owner.spawn(Config.audit, fn -> record_audit(id, resp))
+    _ = Owner.spawn(Config.notify, fn -> try_notify(id))
 
     resp
 end
@@ -162,14 +162,14 @@ fn main()
 end
 
 fn handle_order(id: Int) -> String
-    _ = Owner.spawn(Config.audit, &record_audit(id))
+    _ = Owner.spawn(Config.audit, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
 fn record_audit(id: Int) -> Unit
     // Stands in for the slow part: a write or an API call.
     timer.sleep(Duration.milliseconds(50))
-    _ = Agent.update(Config.written, &(&1 + id))
+    _ = Agent.update(Config.written, fn total -> total + id)
 end
 
 // The two ids arrive in either order, so the agent sums them.
@@ -211,8 +211,8 @@ fn handle_order(id: Int) -> Response
     // Need both values, right here, to build the response.
     priced =
         concurrent scope
-            validation = Task.spawn(scope, &validate(id))
-            pricing = Task.spawn(scope, &price(id))
+            validation = Task.spawn(scope, fn -> validate(id))
+            pricing = Task.spawn(scope, fn -> price(id))
             Ok((try Task.await(validation), try Task.await(pricing)))
         end
 
@@ -223,7 +223,7 @@ fn handle_order(id: Int) -> Response
         end
 
     // Outlives the call: the response goes back without waiting.
-    _ = Owner.spawn(Config.audit, &record_audit(id, resp))
+    _ = Owner.spawn(Config.audit, fn -> record_audit(id, resp))
     resp
 end
 ```
@@ -258,7 +258,7 @@ Here is a common bug with background work:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
-_ = Owner.spawn(Config.notify, &send_email(user.email, body))
+_ = Owner.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
 Nobody has to await a supervisor's task, so its `Err` would be lost. Nomi
@@ -268,7 +268,7 @@ Instead, the task decides, before it returns, what to do if its work
 failed:
 
 ```nomi
-_ = Owner.spawn(Config.notify, &send_welcome(user))
+_ = Owner.spawn(Config.notify, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     // The work. This is what takes time; the task isn't done until it returns.
@@ -481,7 +481,7 @@ test "a receipt job runs once it is enqueued"
         queue = Inline.new(scope)
         _ = must jobs.enqueue(queue, Fake.new(scope), receipt_job, 42)
         ran = testing.run_queued(queue, [receipt_job])
-        assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+        assert ran |> Iter.map(.answer) |> Iter.to_list() == [Ok(Unit)]
         Ok(Unit)
     end
 end

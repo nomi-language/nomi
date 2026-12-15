@@ -18,7 +18,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Elixir | Nomi |
 |---|---|
 | `def f(x) do .. end` | `fn f(x: Int) -> Int` .. `end`, with parameter types and no `do` |
-| `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, &(&1 * 2))`, lazy until `Iter.to_list` |
+| `Enum.map(xs, &(&1 * 2))` | `Iter.map(xs, fn x -> x * 2)`, lazy until `Iter.to_list`. There is no `&` capture: pass a function by name, or a field as `.field` |
 | `Enum.reduce(xs, 0, fn x, acc -> .. end)` | `Iter.reduce(xs, 0, fn acc, x -> ..)`: the accumulator comes first |
 | `{:ok, v}`, `{:error, e}` | `Ok(v)`, `Err(e)`, and `try` in front of each step instead of `with` |
 | `nil` | `None`, from `Option<T>` |
@@ -119,7 +119,7 @@ end
 
 fn total(orders: List<Order>) -> Int
     orders
-    |> Iter.filter(&(&1.status == .Paid))
+    |> Iter.filter(fn o -> o.status == .Paid)
     |> Iter.sum_by(.amount)
 end
 

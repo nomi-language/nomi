@@ -312,7 +312,7 @@ end
 
 fn main()
     blocks = [Block.Item("milk"), .Text("note"), .Item("eggs")]
-    dbg Iter.count_by(blocks, &(&1 is .Item(_)))
+    dbg Iter.count_by(blocks, fn b -> b is .Item(_))
     dbg closes?(']')
     dbg not Some(3) is None
 end
@@ -322,7 +322,7 @@ fn closes?(c: Codepoint) -> Bool
 end
 ```
 <!-- expect
-dbg line 8: Iter.count_by(blocks, &(&1 is .Item(_))) = 2
+dbg line 8: Iter.count_by(blocks, fn b -> b is .Item(_)) = 2
 dbg line 9: closes?(']') = True
 dbg line 10: not Some(3) is None = True
 -->

@@ -221,7 +221,7 @@ dbg line 7: pair.second = 37
 A tuple groups a fixed number of values by position instead of by name. You
 write one as `(a, b)`, with at least two values, and its type the same way,
 `(String, Int)`. One value in parentheses is only grouped. You read an item by its
-ordinal, `.first`, `.second` and so on, counting from one as `&1` does, or
+ordinal, `.first`, `.second` and so on, counting from one, or
 take the tuple apart with a pattern like `(name, _)`. A named tuple,
 `type Pair (String, Int) end`, reads its items the same way.
 

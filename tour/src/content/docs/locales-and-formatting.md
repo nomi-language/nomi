@@ -494,7 +494,7 @@ fn main()
 
     Iter.each([Locale"de", Locale"sv", Locale"pl"], fn locale ->
         by_name = Collator.new(locale)
-        sorted = Iter.sort_with(customers, &Collator.compare(by_name, &1, &2))
+        sorted = Iter.sort_with(customers, fn a, b -> Collator.compare(by_name, a, b))
         io.print("${locale}: ${String.join(sorted, ", ")}")
     end)
 

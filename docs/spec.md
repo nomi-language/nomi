@@ -192,8 +192,7 @@ and every use of it.
 
 The `?` is written wherever the function is named: a call (`empty?(xs)`), a
 qualified name (`List.empty?(xs)`, `Iter.any_match?`), a function passed by
-name (`Iter.filter(xs, even?)`), a capture's callee
-(`&String.starts_with?(&1, "a")`) and an import (`import std::path.{absolute?}`).
+name (`Iter.filter(xs, even?)`) and an import (`import std::path.{absolute?}`).
 An import alias ends in `?` exactly when the name it renames does.
 
 A name that does not start with an uppercase letter takes the `?` written
@@ -284,7 +283,6 @@ with it always starts a declaration. So `derive + 1` is an error
 | `..` `..=` | ranges (§3); `..` is also a spread and a rest pattern |
 | `.` | field access, `.Variant`, field accessor |
 | `::` | joins the segments of a file's path, with no space around it (§14) |
-| `&` | a capture, and `&1`, `&2`, ... its parameters (§7) |
 | `,` `:` `;` | separators |
 | `(` `)` `[` `]` `{` `}` | brackets |
 
@@ -805,8 +803,8 @@ defaults, `Kvs{}` the empty map of a type over one.
 
 - A struct literal names every value it gives. A value with no name is an
   error, never a field by position, so reordering a struct's fields cannot
-  swap two values of one type: `Student{&1.first, &1.second}` is
-  `` a struct literal names its fields; write `Student{name: &1.first, score: &1.second}` ``,
+  swap two values of one type: `Student{pair.first, pair.second}` is
+  `` a struct literal names its fields; write `Student{name: pair.first, score: pair.second}` ``,
   whose fix writes the names in declaration order. When the values do not
   fit the fields, the error counts them and names the fields instead.
 - A named literal always builds the type it names, never the underlying
@@ -1358,7 +1356,7 @@ Taught in [Structs, Enums & Distinct Types](/structs-enums-distinct/#tuples).
 A tuple is written `(a, b, ...)`: fixed-size, positional, of mixed types,
 with at least two items. Its type is written the same way, `(Int, String)`,
 and so is its pattern. Its items are read by ordinal name, counting from
-one as captures do: `t.first`, `t.second`, `t.third`, ... up to
+one: `t.first`, `t.second`, `t.third`, ... up to
 `t.twentieth`. A tuple type is structural: two tuples of the same item types
 have the same type.
 
@@ -2736,7 +2734,7 @@ derive FromJson for Server
 fn main()
     Json.decode_as<Server>(`{"host": "a", "ports": [80]}`) |> Result.ok?() |> dbg // True
     bad = Json.decode_as<Server>(`{"host": "a", "ports": [80, 0]}`)
-    dbg Result.map_err(bad, &Display.to_string(&1)) // Err("ports.[1]: expected Port, got 0")
+    dbg Result.map_err(bad, Display.to_string) // Err("ports.[1]: expected Port, got 0")
 end
 ```
 
@@ -3413,7 +3411,7 @@ A user-declared subtype gets no arithmetic of its own; its value is a
 value of its ancestors, so with `s` a `subtype Small NonNegativeInt` whose rule is
 `fn n -> n < 10`, `s + s` is a `NonNegativeInt` (0 to 18), not a `Small`.
 
-The elements of some iterables have a range, and a lambda or capture
+The elements of some iterables have a range, and a lambda
 that a std `Iter` function calls with them takes it for the parameter
 that receives one: the element of `Iter.map`, `filter`, `reject`,
 `each`, `find`, `find_map`, `find_index`, `any_match?`, `all_match?`,
@@ -3424,8 +3422,7 @@ that receives one: the element of `Iter.map`, `filter`, `reject`,
 here, and converts where its range proves a subtype, as a binding with
 no type written does. A function passed by name is the same callback:
 with `fn verse(day: PositiveInt) -> String`, `1..=n |> Iter.map(verse)`
-is accepted as `Iter.map(&verse(&1))` and `Iter.map(fn d -> verse(d))`
-are, since every element is 1 or more. The elements with a range are
+is accepted as `Iter.map(fn d -> verse(d))` is, since every element is 1 or more. The elements with a range are
 those of:
 
 - a range literal of Ints: `a..=b` from the lowest value `a`'s range
@@ -3458,7 +3455,7 @@ fn divisors(n: PositiveInt) -> List<Int>
 end
 
 fn bits(byte: Int) -> List<Int>
-    Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
+    Iter.map(0..8, fn i -> byte >>> (7 - i) &&& 1) |> Iter.to_list()
 end
 ```
 
@@ -3760,8 +3757,7 @@ a record are
 `Held.Span(...) takes a literal: Span is a validated struct, and a record computed when the program runs may not satisfy its rule`.
 The call form named as a
 function value is an error as a subtype's is, and so is the embedded
-spelling made a function, `Iter.map(ns, Amount.Percent)` or
-`&Amount.Percent(&1)`:
+spelling made a function, `Iter.map(ns, Amount.Percent)`:
 `` `Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal ``,
 with the help that names `Percent.option_from`. Destructuring,
 `Email(s) = e`, reads the inner value as any distinct type's does, and a
@@ -4970,7 +4966,7 @@ end
   `Type.f`, an interface function called on a value of a concrete type
   (`Display.to_string(money)`), a pipe stage or `tap` naming a function,
   and the lambda a `then` or `tap` stage applies. Every branch counts,
-  whether or not initialization takes it. A lambda, capture or nested `fn`
+  whether or not initialization takes it. A lambda or nested `fn`
   written anywhere else runs when something calls it, so a `once` that
   holds a lambda reading the `once` is no cycle:
   `once retry: () -> Int = fn -> retry() + 1`. Not followed are a call
@@ -4978,8 +4974,8 @@ end
   operator's implementation, and a default argument. A cycle closed through
   one of those traps when the read re-enters, at that read:
   `line 2: cyclic 'once' binding: 'a' depends on itself`.
-- **A function value has no defaults.** A `once` that holds a lambda or a
-  partial capture is a value, and a call through it passes every argument
+- **A function value has no defaults.** A `once` that holds a lambda is a
+  value, and a call through it passes every argument
   (§7 *Default Arguments*).
 
 ### A name declared twice
@@ -5111,8 +5107,7 @@ return and a `case` or `if` arm: where `apply` takes a `(String) ->
 Option<Int>`, `parse |> apply("1")` passes `parse` as `apply(parse, "1")`
 does. A local copy is not the function's name, so after `g = parse`,
 `apply(g, "1")` is
-`` argument 1: expected (String) -> Option<Int>, got (String, Bool) -> Option<Int> ``,
-whose help suggests the capture `&g(&1)`.
+`` argument 1: expected (String) -> Option<Int>, got (String, Bool) -> Option<Int> ``.
 
 ```nomi
 fn main()
@@ -5127,8 +5122,8 @@ end
 ```
 
 A `fn` declaration and a lambda bound to a name are two ways to name a
-function, and one rule covers both. A function's defaults, a lambda's own
-and a partial capture's open defaults stay with the name and the local
+function, and one rule covers both. A function's defaults and a lambda's
+own stay with the name and the local
 names that copy it: after `g = parse`, `g("12")` fills `strict`, and so
 does a copy of a copy, a pipe through it and a closure that captured it,
 as `h()` does after `h = fn x = 1 -> x`. That holds for a module function,
@@ -5138,9 +5133,8 @@ out of a container, bound with a type annotation or reached other than by a
 local name has none, and a call through it that leaves an
 argument out is `expected 2 arguments, got 1`, whose help is
 `a function type's parameters have no defaults; pass every argument`. A
-`once` that holds a lambda or a partial
-capture has none either: after `once ping = &connect(&1, port: &2)`,
-`ping("a")` is `expected 2 arguments, got 1`.
+`once` that holds a lambda has none either: after
+`once ping = fn host, port = 8080 -> connect(host, port:)`, `ping("a")` is `expected 2 arguments, got 1`.
 
 #### Parameter types from defaults
 
@@ -5286,8 +5280,8 @@ A call fills its parameters in this order:
 A named argument for a slot already filled, positionally or by an earlier
 name, is `parameter 'x' already has a value`, at the later one.
 
-A name needs a declaration to name. A declared `fn`, and a lambda or partial
-capture bound to a name, have parameter names. A value whose type is only a
+A name needs a declaration to name. A declared `fn`, and a lambda bound to a
+name, have parameter names. A value whose type is only a
 function type has none: a parameter or field of function type, a copy of a
 function value, a call's result, a value taken out of a container. A named
 argument through such a value is `no parameter named 'port'`, whose help is
@@ -5320,8 +5314,7 @@ end
 ```
 
 The parameter list decides the routing, not how the argument is written. A
-lambda, a field accessor (`Iter.sort_by(users, .age)`) and a capture route
-on sight. A bare name routes when the last parameter takes a function and
+lambda and a field accessor (`Iter.sort_by(users, .age)`) route on sight. A bare name routes when the last parameter takes a function and
 the slot it would otherwise fill does not; where both take functions, the
 written order wins. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
@@ -5330,7 +5323,7 @@ slot it sits in.
 #### No Auto-Currying
 
 A function is not curried: a call passes every argument, and a function of
-some of them is a partial capture (`&add(1, &1)`, *Captures*).
+some of them is a lambda (`fn x -> add(1, x)`).
 
 #### No Overloaded Functions
 
@@ -5437,140 +5430,6 @@ until something needs to know it: after `f = fn x: Int -> Ok(x)`,
 ``Result<Int, _> needs Display (required by `where T: Display`), and nothing names the type its `_` stands for``,
 whose help writes the annotation, `f: (Int) -> Result<Int, String> = fn x -> Ok(x)`.
 
-### Captures
-
-Taught in [Functions & Lambdas](/functions-and-lambdas/#captures).
-
-A capture is a function written in place: `&` and the function's body, in
-which `&1`, `&2`, ... stand for its parameters. The `&` stands against its
-body, which is one of:
-
-- a call: `&Int.max(&1, 0)`, `&Some(&1 + 1)`, `&f(&2, &1)`;
-- a parenthesized expression: `&(&1 > 2)`, `&(&1 * 2 + 1)`, `&(not &1)`;
-- a literal or construction: `&Point{x: &1, y: 0}`, `&(&1, 0)`, `&[&1, 0]`,
-  and a string literal of any form, typed literals among them:
-  `&"id ${&1}"` is `fn x -> "id ${x}"`, and `&Sql"id = ${&1}"` is
-  `fn x -> Sql"id = ${x}"`.
-
-A capture with no `&N` is a function of no parameters: `&apply(url, slow)`
-is `fn -> apply(url, slow)`. Its body runs when the function is called, as
-a lambda's does.
-
-```nomi
-fn main()
-    Iter.filter([1, 3], &(&1 > 2)) |> Iter.to_list() |> dbg       // [3]
-    Iter.map(["ab"], &String.length(&1)) |> Iter.to_list() |> dbg // [2]
-    add: (Int, Int) -> Int = &(&1 + &2)
-    dbg add(1, 2) // 3
-    Iter.map([7], &"id ${&1}") |> Iter.to_list() |> dbg // ["id 7"]
-    later = &String.length("abc")
-    dbg later() // 3
-end
-```
-
-The body is one postfix-level operand, perhaps after a `try` or `must`
-(`&must half(&1)`), so `&f(&1) + 1` adds 1 to a capture;
-the function of the sum is `&(f(&1) + 1)`. A `try` in the body leaves the
-capture, as one in a lambda's body leaves the lambda:
-`&Ok(try half(&1) + 1)` is `fn x -> Ok(try half(x) + 1)`. Anything else after `&` is
-``a capture is `&` and a call, a parenthesized expression or a literal, as in `&f(&1)` or `&(&1 > 2)` ``:
-`&x`, `&f(&1).x` (write `&(f(&1).x)`), `&Int.max` (the function itself is
-`Int.max`), `&'a'`, `&-1`. `&not f(&1)` is the error that asks for
-parentheses, and `& (x)` with a space is
-``a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}` ``.
-
-`&N` is parameter N of the capture around it. `&` and a decimal number from
-1 with no leading zero is one token; `&0` is
-``a capture's parameter is numbered from 1, with no leading zero: write `&1` for the first parameter, `&2` for the second``.
-Captures do not nest: `&f(&1, &g(&1))` is
-``captures do not nest; write the inner one as `fn x -> ...` ``. A lambda
-is a function of its own, so a capture inside a lambda inside a capture is
-not nesting.
-
-An `&N` outside every capture is
-`` `&1` is a capture's parameter: write the function as `&(...)` or `&f(...)` ``,
-whose help writes the capture it most likely belongs to
-(`Iter.map(xs, Int.max(&1, 0))` suggests `&Int.max(&1, 0)`). In the call
-form of a subtype or a validated type, which takes no value the program
-computes, the help writes the type's `option_from`: `Port(&1)` suggests
-`&Port.option_from(&1)`. The expression the `&N` stands in has no type, so
-it is that expression's one error: `ys = Iter.map(xs, Int.max(&1, 0))`
-reports nothing about the call's argument or about `ys`.
-`_` is not a parameter: as an argument, `add(1, _)` is
-`` `_` is a discard name, not a value ``, whose help writes `&add(1, &1)`;
-in a pipe stage, `|> add(100, _)`, the help writes `|> then &add(100, &1)`.
-
-#### Parameters and their types
-
-The function type a capture's position expects fixes its parameter count
-and types, as for an unannotated lambda. Each `&N` must name one of them:
-`Iter.map(xs, &(&2 + 1))` is
-`` `Iter.map` passes one argument; `&2` names a second ``, and against an
-annotation, ``the function expected here takes one argument; `&3` names a third``.
-A parameter no `&N` names is ignored, one `&N` may stand several times
-(`&(&1 * &1)`), and in any order. With no function type expected,
-`f = &(&1 > 2)` is ``cannot infer type for `&1` in `&(&1 > 2)` ``.
-
-A capture with no `&N` takes no parameters. With no function type expected,
-`f = &g(x)` is a `() -> T`. Where the function expected takes parameters,
-`Iter.map(xs, &label(prefix))` is
-``this capture takes no parameters, but `Iter.map` passes one argument``.
-Its help says to read the arguments as `&1`, `&2`, ... When the body is a
-call that leaves exactly that many parameters unfilled at its end, the help
-writes the capture, `&label(prefix, &1)`, and the call's own argument count
-error is not reported.
-`Some(&(&1 + 1))` is an `Option` holding a function; `&Some(&1 + 1)` is a
-function returning an `Option`.
-
-A **partial capture** needs no expected type. It is a capture whose body is
-a call taking each `&N` as one of its own arguments, positional or named,
-numbered in the order written, each once (`&add(1, &1)`,
-`&connect(&1, port: &2)`). It is a partial application: its parameters are
-the callee's at those slots, with their types, names and defaults, and it is
-held to the callee's argument count (`&add(&1, 1, 2)` is
-`expected 2 arguments, got 3`). A generic callee is solved from the expected
-function type when there is one. An expected function type with more
-parameters gives the extra ones, which it ignores. A call whose `&N`s repeat,
-come out of order or stand deeper than its own arguments is not a partial.
-
-```nomi
-fn main()
-    c = &connect(&1, port: &2)
-    dbg c(port: 80, host: "x") // "x:80/30"
-    dbg c("y")                 // "y:8080/30"
-end
-
-fn connect(host: String, port: Int = 8080, timeout: Int = 30) -> String
-    "${host}:${port}/${timeout}"
-end
-```
-
-A partial of an operator's function (`&Int.divide(12, &1)`) takes each open
-operand's type from the expected function type, which picks among the type's
-impls. With nothing expected, an open left operand is the type that
-qualifies the function (`f = &Int.divide(&1, 2)` takes an `Int`, and `f(9)`
-is 4), and an open right operand is the right-hand type of the type's one
-impl (`&Int.divide(12, &1)` takes a `NonZeroInt`); with several it is
-``cannot infer type for `&1` in `&Date.add(day, &1)` ``, whose help names
-the impls.
-
-Any other capture's parameters have no names and no defaults, except a
-struct literal whose `&N`s are its whole fields, each once, which takes the
-fields' names: after `mk: (Int) -> Point = &Point{x: &1, y: 0}`, `mk(x: 3)`
-works, while `big(lhs: 3)` after `big: (Int) -> Bool = &(&1 > 2)` is
-`no parameter named 'lhs'`.
-
-#### Evaluation
-
-A capture is a function value: nothing in its body runs when it is made,
-and a call evaluates the whole body, as the equivalent lambda does.
-`&(&1 > limit())` calls `limit` on every call. A partial capture's written
-arguments run in its call's order. A capture routes to a trailing callback as
-a lambda does, and it carries no starting value: `Iter.reduce(xs, &(&1 + &2))`
-is `expected 3 arguments, got 2: missing 'from'`.
-In `&(&1 > 2) and ready`, nothing expects a function of the capture; the
-function of the whole condition is `&(&1 > 2 and ready)`.
-
 ### Closures
 
 Taught in [Functions & Lambdas](/functions-and-lambdas/#lambdas).
@@ -5642,17 +5501,12 @@ end
   it from, `f = Some` is
   `cannot infer type parameter T of generic constructor 'Some' used as a value: ...`.
 - A variant over a tuple takes the tuple: `Shape.Segment` is a
-  `((Int, Int)) -> Shape`. Its flat call is a call form of the one tuple,
-  and a partial capture leaves one element open
-  (`&Shape.Segment(&1, 0)` is an `(Int) -> Shape`). A distinct over a tuple
-  is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
+  `((Int, Int)) -> Shape`. Its flat call, `Shape.Segment(1, 2)`, is a call
+  form of the one tuple. A distinct over a tuple is the same: `Pair` is a `((Int, String)) -> Pair`, and `Pair(1, "x")`
   builds one from the elements.
-- A distinct type's call form is captured as a variant's is: `&Id(&1)` is
-  the `(Int) -> Id` that `Id` is, `&Ids(&1)` a `(List<Int>) -> Ids`, and
-  `&Pair(&1, "x")` an `(Int) -> Pair`. A subtype and a type with a rule
-  have no constructor function, so `&Port(&1)` is the error `Iter.map(xs,
-  Port)` is (§4 *Literals and `option_from`*), whose help names
-  `Port.option_from`.
+- A subtype and a type with a rule have no constructor function:
+  `Iter.map(xs, Port)` is an error (§4 *Literals and `option_from`*), whose
+  help names `Port.option_from`.
 - A bare variant is a value, not a function: `Shape.Point` is a `Shape`.
 - A struct and a struct-shaped variant are not function values:
   `f = Shape.Rectangle` is
@@ -6028,8 +5882,8 @@ Precedence, from loosest to tightest:
   List<Int>` ascribes the pipeline and `a == b as T` is `a == (b as T)`. It
   does not chain (§5 *Type ascription*).
 
-Other operator tokens: `=` (binding, §6), `.` (field access and
-qualification, *Field access*), and `&` (capture, §7 *Captures*).
+Other operator tokens: `=` (binding, §6) and `.` (field access and
+qualification, *Field access*).
 
 ### Arithmetic operators
 
@@ -6437,8 +6291,7 @@ passing as values (`Iter.reduce(flags, 0, Int.bitwise_or)`).
 - A `not` stands alone, after `and` or `or`, or after another `not`. As the
   operand of a tighter operator it is an error: `a == not b` is `` `not` binds
   looser than comparisons and arithmetic, so it cannot be their operand ``,
-  whose help shows `a == (not b)`. The same holds for `-not x` and a capture
-  body `&not f(&1)` (write `&(not f(&1))`).
+  whose help shows `a == (not b)`. The same holds for `-not x`.
 - `a and b` is `if a then b else False`, and `a or b` is `if a then True
   else b`: the right operand runs only when the left does not decide the
   result. The right operand may leave instead of returning (a block ending in
@@ -6490,7 +6343,7 @@ end
 
 fn main()
     blocks = [Block.Item("milk"), Block.Text("note"), Block.Item("eggs")]
-    blocks |> Iter.filter(&(&1 is .Item(_))) |> Iter.count() |> dbg // 2
+    blocks |> Iter.filter(fn b -> b is .Item(_)) |> Iter.count() |> dbg // 2
     dbg 3 is (1 or 2)                        // False
     dbg (not [1, 2] |> List.first() is None) // True
 end
@@ -6599,7 +6452,7 @@ fn main()
 end
 
 fn all_present?<C, T>(c: C, wanted: List<T>) -> Bool where C: Contains<T>
-    Iter.all_match?(wanted, &(&1 in c))
+    Iter.all_match?(wanted, fn w -> w in c)
 end
 ```
 
@@ -6686,11 +6539,6 @@ stage's.
   reference, so `x |> f`, `x |> io.print`, `x |> Ok` and `x |> Shape.area` are
   errors that name the call to write: `` a pipe stage is a call: write
   `io.print()` ``.
-- **The value fills only the first argument.** An `&N` in a call stage stands
-  outside every capture, so `x |> divide(100, &1)` is two errors: ``expected 2
-  arguments, got 3 (counting the piped value)``, and `` `&1` is a capture's
-  parameter: write the function as `&(...)` or `&f(...)` ``, whose help says
-  `` a pipe fills the first argument; write `|> then &divide(100, &1)` ``.
 - **A stage that does not take the value** is an error at the stage that
   names the argument the value fills, with a note at the value's source:
   `` `String.pad_start` takes a String as its first argument, but the pipe
@@ -6714,9 +6562,8 @@ stage's.
   body: in `Iter.map(xs, fn s -> String.to_int(s) |> Option.with_default(0))`
   the pipe is the lambda's. The exception is the lambda of a `then` or `tap`
   stage.
-- **A lambda or a capture is not a stage** without `then`: `xs |> fn n -> n *
-  2` is `` a lambda is not a pipe stage: write `then fn n -> ...` ``, and `x |>
-  &f(&1)` is `` a capture is not a pipe stage: write `then &f(&1)` ``.
+- **A lambda is not a stage** without `then`: `xs |> fn n -> n * 2` is
+  `` a lambda is not a pipe stage: write `then fn n -> ...` ``.
 
 `then` and `tap` are reserved words. `tap` stands only after `|>`, and
 `then` after `|>` or as an `if`'s (§8 *`if`/`else`*).
@@ -6726,21 +6573,25 @@ stage's.
 Taught in [Pipes](/pipes/#the-then-stage).
 
 `x |> then fn v -> body` applies the lambda to the piped value, as `(fn v ->
-body)(x)` would. `x |> then &f(a, &1)` applies the capture, as `(&f(a,
-&1))(x)` would, and `x` is checked as `f`'s argument at the `&1`.
+body)(x)` would.
 
 ```nomi
 fn main()
-    10 |> then &divide(100, &1) |> dbg // 10
-    3 |> then &add(&1, b: &1) |> dbg   // 6
+    10
+    |> then fn n -> subtract(100, n)
+    |> dbg // 90
+
+    3
+    |> then fn n -> add(n, b: n)
+    |> dbg // 6
 
     (1, 2)
     |> then fn (a, b) -> a + b
     |> dbg // 3
 end
 
-fn divide(a: Int, b: NonZeroInt) -> Int
-    a / b
+fn subtract(a: Int, b: Int) -> Int
+    a - b
 end
 
 fn add(a: Int, b: Int) -> Int
@@ -6748,28 +6599,17 @@ fn add(a: Int, b: Int) -> Int
 end
 ```
 
-- `then` is followed by a lambda or a capture. Anything else is the parse
-  error `` `then` takes a lambda or a capture: write `then fn v -> ...` or
-  `then &f(&1)` ``. For a function by name, `x |> then f` would be `x |> f()`,
+- `then` is followed by a lambda. Anything else is the parse error
+  `` `then` takes a lambda: write `then fn v -> ...` ``. For a function by name, `x |> then f` would be `x |> f()`,
   so it is that error with the help `` write `|> f()` for a function by name
   ``.
-- The function takes one parameter, the piped value. A lambda's parameter may
-  be a destructuring pattern. A capture's is `&1`, which may stand anywhere,
-  positional or named, as often as it is written, and is computed once:
-  `x |> then &connect(port: &1, "localhost")` is `connect("localhost", port:
-  x)`. A second parameter is an error: `then &add(&1, &2)` is `` the function
-  expected here takes one argument; `&2` names a second ``.
-- A capture ends with its body, so `10 |> then &divide(100, &1) |> dbg`
-  divides and then prints.
+- The lambda takes one parameter, the piped value, which may be a
+  destructuring pattern.
 - A bare lambda body ends at the next `|>` of the pipeline, so the stages after
   it stay in the pipeline. A body written below `then fn v ->` and closed by
   `end` keeps a pipe inside it, and so do parentheses: `|> then fn v -> (v |>
   Iter.filter(.is_paid) |> Iter.count())`. A parameter of a bare `then` body
   used in a later stage is an error that says where the body ended.
-- A partial capture that does not take the value at its `&1` is reported at
-  the `&1`, as a call stage is: `` `label` takes a String as its second
-  argument ``, or for a named `&1`, `` `label` takes a String as `text`, but
-  the pipe passes an Int ``.
 - `try then` is a `then` stage whose result is tried: `text |> try then fn t
   -> parse(t, 16)` applies the function and propagates an `Err` or `None` in
   its result. A `try` in the lambda's body belongs to the body and exits the
@@ -6781,7 +6621,7 @@ Taught in [Pipes](/pipes/#the-tap-stage).
 
 `x |> tap fn v -> body` runs the lambda on the piped value for its effect and
 passes the value on unchanged. `x |> tap io.print` does the same with a
-function by name, and `x |> tap &log(level, &1)` with a capture. The value is
+function by name. The value is
 computed once and the function runs once, at that point in the pipeline.
 
 ```nomi
@@ -6821,9 +6661,9 @@ This prints `got 3 words`, then `GO NORTH NOW`, then `12`.
   Int ``, or `` `tap` passes its input on unchanged, so its function must
   return Unit; `double` returns Int ``, whose help says to call it as a
   stage, `|> double()`. A name that holds no function is `` `tap` takes a
-  function, but `count` is an Int ``. Anything after `tap` other than a name,
-  a lambda or a capture is the parse error `` `tap` takes a function: write
-  `tap f`, `tap fn v -> ...` or `tap &f(&1)` ``.
+  function, but `count` is an Int ``. Anything after `tap` other than a name
+  or a lambda is the parse error `` `tap` takes a function: write `tap f` or
+  `tap fn v -> ...` ``.
 - A `try` or `return` in the lambda exits the lambda, so a body that uses
   `try` returns a `Result` or `Option` and is rejected.
 - `try tap` is `` `tap` passes its input on unchanged, so there is no result
@@ -7111,7 +6951,7 @@ it as its source text, and passes the value on.
 fn main()
     total =
         [1, 2, 3]
-        |> Iter.map(&(&1 * 2))
+        |> Iter.map(fn n -> n * 2)
         |> Iter.to_list()
         |> dbg // prints the list and passes it on
         |> Iter.sum()
@@ -7173,7 +7013,7 @@ fn main()
     io.print("computed")
 
     [1, 2, 3]
-    |> Iter.map(&(&1 * total))
+    |> Iter.map(fn n -> n * total)
     |> Iter.to_list()
     |> dbg
 end
@@ -8380,8 +8220,8 @@ end
   then fn v -> ...` the lambda's result, and `|> try case ... end` the
   `case`'s value. `try tap` is an error (§8 *The `tap` stage*). At a
   pipeline's head, `try x |> f()` tries `x` alone.
-- **A boundary** is the enclosing `fn`, lambda, capture or test body, or a
-  `concurrent` block (§16). A `try` in a lambda or a capture returns from it,
+- **A boundary** is the enclosing `fn`, lambda or test body, or a
+  `concurrent` block (§16). A `try` in a lambda returns from it,
   so its result is a `Result` or `Option`. A failing `try` in a test body ends the
   test with a report of the `try` and its value (§17).
 - **Some places have no boundary.** A `try` written directly in a `once`
@@ -8416,7 +8256,7 @@ each checked at the `try`:
      *Foreign Types*). Its help writes the `map_err` stage when one is
      plain: the boundary enum's one variant whose payload is the error
      (`` |> try Result.map_err(AppError.Io) ``), or, for a `String` boundary
-     and an error with a `Display` impl, `` |> try Result.map_err(&"...: ${&1}") ``.
+     and an error with a `Display` impl, `` |> try Result.map_err(fn e -> "...: ${e}") ``.
 
 A domain error type writes one `From` impl for each error it wraps, and each
 `try` converts:
@@ -8473,7 +8313,7 @@ fn main()
 end
 
 fn port(text: String) -> Result<Int, String>
-    n = status(text) |> try Result.map_err(&"error ${&1}")
+    n = status(text) |> try Result.map_err(fn code -> "error ${code}")
     Ok(n)
 end
 
@@ -8483,7 +8323,7 @@ end
 ```
 
 **Inferred boundaries.** At a boundary with no declared result (a `concurrent`
-block, an unannotated lambda or capture) the error type is inferred from the `try` sites in
+block, an unannotated lambda) the error type is inferred from the `try` sites in
 it. A body whose last expression is `Ok(...)` fixes only the success type.
 
 ```nomi
@@ -8532,7 +8372,7 @@ end
   of any form, a field (`must user.nickname`), a name (`must found`), a
   parenthesized expression (`must (a |> b())`). `(must user.address).city`
   reads the payload's `city`. In front of a pipe stage it unwraps the stage's
-  result. In a capture, `&must half(&1)` is `fn x -> must half(x)`. `not must
+  result. `not must
   found` negates the payload, and `must x == y` compares it.
 - **The operand must be a `Result` or an `Option`.** Anything else is an error at
   the `must`: `` `must` unwraps a Result or an Option, and `count(1)` is Int ``,
@@ -8815,7 +8655,7 @@ impl Shape for Dot end
 
 fn main()
     shapes: List<Shape> = [Circle{r: 2}, Dot{}]
-    shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list() |> dbg // [40, 1]
+    shapes |> Iter.map(Shape.area) |> Iter.to_list() |> dbg // [40, 1]
 end
 ```
 - An operation with no `self` that belongs with the interface goes in an
@@ -9463,9 +9303,9 @@ end
   module declares both, and points at the other block.
 - The orphan rule applies to each impl (*Foreign Types*).
 - **A call takes the impl its arguments' types choose,** statically, in every
-  call form: type- or interface-qualified, a pipe stage, a partial capture, an
+  call form: type- or interface-qualified, a pipe stage, an
   operator, and a generic call whose bound the call solves. An argument whose
-  type its parameter decides (`.Variant`, an open `&1`) does not choose.
+  type its parameter decides (`.Variant`) does not choose.
 - **An argument that fits several impls takes the most specific.** A type and
   the enum that embeds it are two instantiations: with `impl From<Circle> for
   F` and `impl From<Shape> for F`, a `Shape` takes the second, and a
@@ -10175,7 +10015,7 @@ end
   the exception: they read the stream as they run
   ([std::io](/reference/io/#standard-streams)).
 - An `Iter<T>` is an ordinary value: a binding, a parameter, a result, a
-  field, a tuple or record part, a payload, a list element and a capture can
+  field, a tuple or record part, a payload, a list element and a closure can
   hold one. Holding it runs nothing, and each consumer runs it from its start.
 - Any source stands where an `Iter<T>` is expected (a `List`, `Vector`, `Set`,
   `Map`, `String`, `Bytes`, `Option`, range, or a type with an `impl Iter`) and
@@ -10295,8 +10135,8 @@ impl Iter for Countdown
 end
 
 fn main()
-    Countdown{remaining: 3} |> Iter.map(&(&1 * 10)) |> Iter.to_list() |> dbg // [30, 20, 10]
-    dbg Iter.sum(Countdown{remaining: 3})                                    // 6
+    Countdown{remaining: 3} |> Iter.map(fn n -> n * 10) |> Iter.to_list() |> dbg // [30, 20, 10]
+    dbg Iter.sum(Countdown{remaining: 3})                                        // 6
 end
 ```
 
@@ -10435,8 +10275,8 @@ A fold or loop takes its starting value before the callback:
 `Iter.reduce(values, 0, sum_valid)`.
 
 - Any call of it is an error at the call, since its signal would cross the
-  caller: as the whole body of a callback lambda (`fn x -> keep(x)`) or capture
-  (`&keep(&1)`), after a binding, in an arm, as an argument or operand, in
+  caller: as the whole body of a callback lambda (`fn x -> keep(x)`),
+  after a binding, in an arm, as an argument or operand, in
   another function, in a `defer` or a `concurrent` block, or outside every
   callback. So is naming it as a value (`f = keep`, `[keep]`).
 - The error suggests passing the function, in a call its parameters fit: the
@@ -10451,7 +10291,7 @@ A fold or loop takes its starting value before the callback:
 
   Inside a callback the help is ``to decide in this callback instead, return an
   `Option` or an enum from `keep` and write `continue` here``.
-- A `break` or `continue` in a lambda or capture that is not itself an
+- A `break` or `continue` in a lambda that is not itself an
   iteration callback, in a nested `fn`, or directly in a `concurrent` block is
   an error (§9 *`break` and `continue`*).
 - An iter-sensitive function may be internal or `pub`. Which of `break` and
@@ -10903,7 +10743,7 @@ An override changes the fields in force; it does not change values already compu
 
 Code runs with the app fields in force where it was written. A call passes them on, and a closure and a task keep them. An app field is an argument the program does not write: a call passes it to the callee, and a closure captures it as it captures any other value in scope (§7 *Closures*).
 
-A lambda, a capture, a nested `fn` and a named function used as a value each keep every field in force where the function value is made, replaced or not. The body runs under those fields wherever and whenever the value is called, and the caller's fields are back in force when it returns, however it leaves. A `with` in the body replaces a field for the rest of its block, as anywhere else. A task's body is a closure, so a task started with `Task.spawn` runs under the fields its body kept.
+A lambda, a nested `fn` and a named function used as a value each keep every field in force where the function value is made, replaced or not. The body runs under those fields wherever and whenever the value is called, and the caller's fields are back in force when it returns, however it leaves. A `with` in the body replaces a field for the rest of its block, as anywhere else. A task's body is a closure, so a task started with `Task.spawn` runs under the fields its body kept.
 
 ```nomi
 import std::io
@@ -11083,11 +10923,11 @@ The compiler enforces three rules, which together rule out leaked tasks.
 1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Task.spawn_each`, `Actor.new`, `Agent.new` and `Stream.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
 2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `handles = Task.spawn_all(...)`, `t = start(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.await_all_ok`, `Task.outcome` or `Task.cancel`;
-    - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
+    - an argument of a call where another argument names one of those functions, or is a lambda that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
     - the left of a `|>` whose stage is such a call, names such a function, or is such a lambda: `handles |> Task.await_all()`, `handles |> Iter.map(Task.outcome)`;
     - in a function's or a lambda's body, the body's value, an item of a tuple or list literal that is the value, or a branch of an `if` or `case` that is: the function returns the handle, and its caller settles what it binds from the call.
 
-    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels the tasks still running in it, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda or capture, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
+    An `if` settles a handle when both branches do, and an `if` with no `else` settles nothing; a `case` settles it when every arm does. A branch that always leaves the region (`return`, `break`, `continue`, `unreachable`, a loop that never ends) needs no settle, and neither does the path a `try` takes out: every exit from a block other than its end cancels the tasks still running in it, and a task a function leaves running is canceled when its block's body ends (*Errors and cancellation* below). What runs only sometimes or later settles nothing outside it: the right of `and` or `or`, and the body of a lambda, which may run many times or never, whether it is passed to a loop, bound to a name or returned. A settle in a nested `concurrent` block counts, since that block runs once in place.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
@@ -11207,7 +11047,7 @@ Taught in [Concurrency](/concurrency/#a-stream-of-values).
 `Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
 
 - **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
-- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.within` around it that runs out, has taken no value, which stays for the next read. `Task.within(d, &Stream.next(s))` is how to wait with a limit.
+- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.within` around it that runs out, has taken no value, which stays for the next read. `Task.within(d, fn -> Stream.next(s))` is how to wait with a limit.
 - **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
 - **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
 - **A stream has one producer.** Values from several tasks meet as messages to one actor or agent (`std::actors`), whose inbox holds them in the order they arrived and whose handler takes them one at a time. A cast waits while the inbox is full, as `Emit.emit` waits on a full buffer.
@@ -11226,13 +11066,13 @@ end
 fn main()
     concurrent scope
         squares = Stream.new(scope, buffer: 2, fn emit ->
-            Iter.each(1..=3, &Emit.emit(emit, &1 * &1))
+            Iter.each(1..=3, fn n -> Emit.emit(emit, n * n))
             timer.sleep(Duration.hours(1))
         end)
 
-        Stream.iter(squares) |> Iter.take(3) |> Iter.each(&io.print("${&1}")) // 1, 4, 9
+        Stream.iter(squares) |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
 
-        case Task.within(Duration.milliseconds(10), &Stream.next(squares))
+        case Task.within(Duration.milliseconds(10), fn -> Stream.next(squares))
             Ok(next) -> io.print("then ${next}")
             Err(_)   -> io.print("nothing more within 10 ms") // printed
         end
@@ -11265,7 +11105,7 @@ Long-lived background work is owned by a `Supervisor`, from `std::supervisors`. 
 
 A supervisor is created only while `boot` builds the application value, in boot or in something boot calls, and is usually kept in an application field. Anywhere else, `Supervisor.new` is the error `` a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls ``.
 
-The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda or capture (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
+The checker follows this across the whole program, std included. A function is *boot-only* when it calls `Supervisor.new` or another boot-only function, directly or through any chain of calls in any module: std::jobs's `Worker.new` is one, and so is an app's function that calls it. Code starts running outside boot in `fn main`, in a test body, in a lambda (wherever it is written, since it runs whenever it is called), and in a private function nothing calls. Each call such code makes to a boot-only function is an error at that call, naming the chain down to `Supervisor.new`: `` `make_worker` creates a supervisor (through `Worker.new` at workers.nomi:4, then `Supervisor.new` at jobs.nomi:483), so it can only be called while `boot` builds the app value ``. A call inside a boot-only function is not itself an error; the call into that function is. A `pub` function nothing calls is not checked from inside: it is another package's to call. `boot`, and a function a test group's `boot` calls, runs inside boot, and so does an entry boot a test calls. A boot-only function named as a value (`f = Worker.new`) is an error where it is named, in boot too, since a function value may be called anywhere. The runtime traps with the same message as a backstop.
 
 ```nomi
 import

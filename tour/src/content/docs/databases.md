@@ -520,7 +520,7 @@ fn main() -> Result<Unit, Error>
     counts = try queries.order_counts(db)
 
     Iter.each(counts, fn c ->
-        last = c.last_order |> Option.map(&"${&1}") |> Option.with_default("none")
+        last = c.last_order |> Option.map(fn day -> "${day}") |> Option.with_default("none")
         io.print("${c.email}: orders ${c.orders}, last order ${last}")
     end)
 

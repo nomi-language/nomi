@@ -39,7 +39,7 @@ When the call takes more arguments, you write the rest in the parentheses.
 - A stage is a call. `5 |> double` is
   ``a pipe stage is a call: write `double()` ``, since a name without
   parentheses is a function value.
-- A lambda or a capture is a stage only after `then` or `tap`.
+- A lambda is a stage only after `then` or `tap`.
   `5 |> fn n -> n * 2` is an error that suggests `then`.
 - A variant stage names its enum: `5 |> Shape.Dot()`. A bare `.Dot()`
   works only where the pipeline's type is expected, as in
@@ -79,20 +79,20 @@ is used. Here is the same calculation written both ways:
 ```nomi-run
 fn main()
     // inside-out
-    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], &(&1 > 2)))
+    dbg Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2))
 
     // pipeline
     [1, 2, 3, 4, 5]
-    |> Iter.filter(&(&1 > 2))
+    |> Iter.filter(fn n -> n > 2)
     |> Iter.count()
     |> dbg
 end
 ```
 <!-- expect
-dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], &(&1 > 2))) = 3
+dbg line 3: Iter.count(Iter.filter([1, 2, 3, 4, 5], fn n -> n > 2)) = 3
 dbg line 9:
   [1, 2, 3, 4, 5]
-  |> Iter.filter(&(&1 > 2))
+  |> Iter.filter(fn n -> n > 2)
   |> Iter.count()
   = 3
 -->
@@ -118,16 +118,14 @@ dbg line 5:
   = "Hello, ada!"
 -->
 
-`then` calls a lambda, or a capture, with the piped value and passes on
-what it returns. Use it for a small step that no named function does. The
+`then` calls a lambda with the piped value and passes on what it
+returns. Use it for a small step that no named function does. The
 lambda's body ends at the next `|>`, so the stages after it are still part
 of the pipeline.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `then` capture may use `&1` more than once, positional or named. The
-  piped value is computed once: `3 |> then &add(&1, b: &1)` is 6.
 - A second parameter is an error: the stage passes one value.
 - A lambda's parameter is out of scope after its body ends. Using it in a
   later stage is an error whose help says to write the body below the `->`,
@@ -138,9 +136,9 @@ fn main()
     total =
         [3, 4]
         |> then fn xs ->
-            xs |> Iter.map(&(&1 * 2)) |> Iter.sum()
+            xs |> Iter.map(fn x -> x * 2) |> Iter.sum()
         end
-        |> then &(&1 + 1)
+        |> then fn n -> n + 1
 
     dbg total // 15
 end
@@ -153,29 +151,36 @@ Spec: [The `then` stage](/spec/expressions/#the-then-stage).
 ## Piping into another argument
 
 A call stage takes the piped value as its first argument. To pass it as
-another argument, write the `then` stage with a
-[capture](/functions-and-lambdas/#captures), whose `&1` is the piped value:
+another argument, write a `then` stage whose lambda names the piped value:
 
 ```nomi-run
 fn main()
-    10 |> then &divide(100, &1) |> dbg
-    100 |> then &divide(y: 4, x: &1) |> dbg
+    10
+    |> then fn n -> subtract(100, n)
+    |> dbg
+
+    100
+    |> then fn n -> subtract(y: 4, x: n)
+    |> dbg
 end
 
-fn divide(x: Int, y: NonZeroInt) -> Int
-    x / y
+fn subtract(x: Int, y: Int) -> Int
+    x - y
 end
 ```
 <!-- expect
-dbg line 2: 10 |> then &divide(100, &1) = 10
-dbg line 3: 100 |> then &divide(y: 4, x: &1) = 25
+dbg line 4:
+  10
+  |> then fn n -> subtract(100, n)
+  = 90
+dbg line 8:
+  100
+  |> then fn n -> subtract(y: 4, x: n)
+  = 96
 -->
 
-`10 |> then &divide(100, &1)` is `divide(100, 10)`. A named argument can
-be `&1` too: `100 |> then &divide(y: 4, x: &1)` is `divide(100, 4)`. The
-stage passes one value, so the capture takes one parameter. A bare `&1` in
-a call stage, as in `10 |> divide(100, &1)`, is an error that suggests the
-`then` stage.
+`10 |> then fn n -> subtract(100, n)` is `subtract(100, 10)`, and
+`100 |> then fn n -> subtract(y: 4, x: n)` is `subtract(100, 4)`.
 
 ## The `tap` stage
 
@@ -243,7 +248,7 @@ fn parse(text: String) -> Option<Int>
     text
     |> String.trim()
     |> try String.to_int()
-    |> then &(&1 * 2)
+    |> then fn n -> n * 2
     |> Some()
 end
 ```
