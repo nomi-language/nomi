@@ -122,13 +122,12 @@ rate = 12.5% + 250%
 // <~~~~~~~~~~~~~~~---- constant.numeric.percent.nomi
 big = 1e20
 // <~~~~~~---- constant.numeric.float.nomi
-names = people |> Iter.map(.name) |> Iter.to_list()
+names = people |> Iter.map(fn p -> p.name) |> Iter.to_list()
 // <~~~~~~~~~~~~~~~-- keyword.operator.pipe.nomi
 // <~~~~~~~~~~~~~~~~~~---- entity.name.type.nomi
 // <~~~~~~~~~~~~~~~~~~~~~~~--- entity.name.function.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~- punctuation.accessor.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~---- variable.other.property.nomi
-// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~------- entity.name.function.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~---- variable.other.property.nomi
+// <~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~------- entity.name.function.nomi
 total = paid |> then fn n -> n * 2
 // <~~~~~~~~~~~~~-- keyword.operator.pipe.nomi
 // <~~~~~~~~~~~~~~~~---- keyword.control.nomi
