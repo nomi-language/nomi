@@ -1,5 +1,7 @@
 //# `Supervisor.flush` waits for a supervisor's tasks and not for the agent
-//# it holds beside them: the agent runs until the program drains.
+//# it holds beside them: the agent runs until the program drains. The agent
+//# takes none of the supervisor's `max_running` slots, so a supervisor of
+//# one slot that holds an agent still runs its tasks.
 
 import
     std::actors.Agent
@@ -8,6 +10,7 @@ import
     std::tasks.Owner
     std::testing.Clock
     std::timer
+    one_slot.{self, OneSlot}
     shared.{self, Shared, record, written}
 end
 
@@ -51,5 +54,19 @@ group "a supervisor that holds an agent"
         assert Supervisor.flush(Shared.audit, Wait.UpTo(Duration.milliseconds(5))) == .TimedOut
         assert Supervisor.flush(Shared.audit) == .Flushed
         assert written() == 6
+    end
+end
+
+group "a supervisor of one slot that holds an agent"
+    clock Clock.Virtual
+
+    boot one_slot.boot()
+
+    test "the agent takes no slot, so the tasks run"
+        _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(1))
+        _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(2))
+
+        assert Supervisor.flush(OneSlot.audit) == .Flushed
+        assert one_slot.written() == Ok(3)
     end
 end

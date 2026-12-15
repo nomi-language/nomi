@@ -139,9 +139,10 @@ end
 /// one of these two owners.
 ///
 /// A supervisor is a set of tasks that share a policy. Its tasks share
-/// one `max_running` limit and wait on each other for a slot,
-/// `Supervisor.flush` waits for all of them but its actors and agents, and
-/// shutdown drains all of them within one `shutdown_timeout`. Tasks under different supervisors
+/// one `max_running` limit and wait on each other for a slot, while its
+/// actors and agents take no slot. `Supervisor.flush` waits for all of
+/// them but its actors and agents, and shutdown drains all of them within
+/// one `shutdown_timeout`. Tasks under different supervisors
 /// do not affect each other. Put work under one supervisor when it
 /// should be treated the same way at shutdown and on failure, not
 /// because it serves the same feature.
@@ -178,7 +179,11 @@ pub host type Supervisor
     /// knows that number. Work reaches a supervisor from call sites all
     /// over the program, so no limit would mean no limit for the whole
     /// run. A supervisor that holds one long-lived worker has
-    /// `max_running: 1`.
+    /// `max_running: 1`. The limit counts tasks only: an actor or agent
+    /// started under the supervisor takes no slot, since it runs for the
+    /// whole program, and starts at once even when every slot is taken. A
+    /// task started on `Actor.owner` or `Agent.owner` is one of the
+    /// supervisor's tasks and takes a slot.
     ///
     /// `shutdown_timeout` is how long shutdown lets this supervisor's work
     /// run before canceling it. Work that finishes within it is never

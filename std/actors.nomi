@@ -172,7 +172,9 @@ pub opaque struct Actor<M>
     ///
     /// The owner is a supervisor, for an actor that lives as long as the
     /// program, or a `concurrent` block's scope, for one that lives until
-    /// the block ends: when the block's body finishes, the block lets it
+    /// the block ends. A supervisor's actor takes none of its `max_running`
+    /// slots and starts at once, even when every slot is taken. When a
+    /// block's body finishes, the block lets it
     /// handle the messages already queued, and then it ends. Read its final
     /// state with a call before the body finishes, or in `stopped`. On an
     /// owner that has ended the actor never starts, and every cast or call
@@ -597,7 +599,8 @@ pub opaque struct Agent<T>
     /// functions from the state to the next one. The inbox holds `inbox`
     /// messages, 64 unless the call says otherwise; a call or cast waits
     /// while it is full. The owner is a supervisor, or a `concurrent`
-    /// block's scope, as for `Actor.new`: a block's agent runs the changes
+    /// block's scope, as for `Actor.new`. A supervisor's agent takes none
+    /// of its `max_running` slots. A block's agent runs the changes
     /// already queued when the block's body finishes, and then it ends, so
     /// read its final value with `Agent.get` before the body finishes. A
     /// change sent with `cast` that traps ends a block's agent, and the
