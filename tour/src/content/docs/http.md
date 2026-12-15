@@ -801,5 +801,44 @@ serves HTTPS, with a [`tls.Certificate`](/reference/tls/) loaded from PEM
 files. `with_server(handler, tls: True, ...)` makes a certificate for the
 test, and `server.client` trusts it.
 
+## Sending email
+
+[`std::mail`](/reference/mail/) sends a `Message` through a `Mailer`. In
+production the mailer is `mail.smtp(...)`, which reaches any SMTP relay or a
+local catcher such as Mailpit. A test passes std::mail::testing's `Memory`,
+which keeps what it is sent:
+
+```nomi-run
+import
+    std::mail.{self, Address, Mailer, Message}
+    std::mail::testing.Memory
+end
+
+fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.Error>
+    Mailer.send(mailer, Message{
+        from:    try Address.parse("Shop <orders@example.com>"),
+        to:      [try Address.new(email)],
+        subject: "Receipt for order ${order}",
+        text:    Some("Thanks for order ${order}."),
+    })
+end
+
+test "the receipt goes to the customer"
+    sent =
+        concurrent scope
+            memory = Memory.new(scope)
+            must send_receipt(memory, "ana@example.com", 42)
+            Memory.sent(memory)
+        end
+
+    assert [message] = sent
+    assert message.subject == "Receipt for order 42"
+end
+```
+<!-- expect
+ok the receipt goes to the customer
+test result: ok. 1 passed, 0 failed
+-->
+
 [Frontends](/frontends/) is next. It shows the ways to build the pages of a
 Nomi web app.

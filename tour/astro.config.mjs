@@ -363,6 +363,7 @@ export default defineConfig({
 						{ label: 'Input & Output', link: '/input-and-output/' },
 						{ label: 'Concurrency', link: '/concurrency/' },
 						{ label: 'Background Work', link: '/background-work/' },
+						{ label: 'Shared State', link: '/shared-state/' },
 						{ label: 'Generating Code', link: '/generating-code/' },
 						{ label: 'Building & Shipping', link: '/building-and-shipping/' },
 						{ label: 'Dates & Times', link: '/dates-and-times/' },
