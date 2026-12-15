@@ -1374,9 +1374,11 @@ function splitPanes(widget, main, bar, editors, panes, first) {
   };
 
   // pairedFiles answers whether the block is a solution and its test: two
-  // Nomi files besides any setup file, one of which declares tests, in a
-  // large view wide enough to show each at about 70 columns. The large view
-  // opens such a block the first time with the solution on the left and the
+  // Nomi files besides any setup file, one of which holds `test` or `group`
+  // blocks, in a large view wide enough to show each at about 70 columns. A
+  // file whose only tests are attached `//!` tests is a solution, not a test
+  // to show beside one. Which files' tests run is the compiler's answer
+  // (vmhost.LoadMarked), not this one. The large view opens such a block the first time with the solution on the left and the
   // test on the right, and the output below them.
   const PAIRED_MIN_WIDTH = 1100;
   const paired = () => {

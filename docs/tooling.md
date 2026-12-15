@@ -1324,6 +1324,7 @@ file that declares tests.
 | a test | `parses a date` |
 | a test in a group | `dates / parses a date` |
 | an attached test | `double //! test line 4` |
+| an attached test on a type's function, in its body or an `impl` | `Place.toward //! test lines 15-16` |
 | a test in a group's `subtests` block | `todo api [sqlite] / creates a todo` |
 
 So `--run '\[sqlite\]'` runs the sqlite row's tests, and `--run '^dates /

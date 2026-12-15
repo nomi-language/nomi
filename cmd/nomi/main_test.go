@@ -1719,12 +1719,12 @@ func TestTestCommand_LineFilterRunsStdlibImplAttachedTests(t *testing.T) {
 		{
 			name:       "extern impl",
 			lineNeedle: "//! assert Duration.to_string(Duration.seconds(5))",
-			outNeedle:  "impl / to_string //! test",
+			outNeedle:  "Duration.to_string //! test",
 		},
 		{
 			name:       "nomi impl",
 			lineNeedle: "//! assert Duration.inspect(Duration.seconds(5))",
-			outNeedle:  "impl / inspect //! test",
+			outNeedle:  "Duration.inspect //! test",
 		},
 	}
 	for _, tc := range cases {
