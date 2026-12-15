@@ -429,6 +429,39 @@ func TestImports_AStoppingTaskGetsTheDeclaredAnswer(t *testing.T) {
 	}
 }
 
+// A deferred call runs as written (rt.Unstoppable): the cancel its task
+// stopped by does not end its frame, so an import it reaches runs even when
+// it declares an answer for a stopping task. The final stop the frame
+// carries, here its host's end, does end it, and from then the import
+// answers its declared values without running.
+func TestImports_ADeferredCallRunsItsImportsUntilTheFinalStop(t *testing.T) {
+	ran := 0
+	twice := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		ran++
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	host, endHost := context.WithCancel(context.Background())
+	defer endHost()
+	stopped, release := rt.EnterDeadline(rt.NewHostFrame(host), rt.ContextWithDeadline(rt.ContextRoot(), rt.Instant(1)))
+	t.Cleanup(release)
+	if !stopped.Ended() {
+		t.Fatal("a frame past its deadline has not ended")
+	}
+	cleanup := rt.Unstoppable(stopped)
+	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 42 || ran != 1 {
+		t.Errorf("twice(21) in a deferred call of a stopped task = %+v after %d runs, want 42 from a run", got, ran)
+	}
+	endHost()
+	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || !reflect.DeepEqual(slice(got.Ok), []int64{kindI64, 7}) || ran != 1 {
+		t.Errorf("twice(21) in a deferred call after the final stop = %+v after %d runs, want the declared 7 and no run", got, ran)
+	}
+}
+
 // An answer for a stopping task must be values of the import's results.
 func TestInstantiate_ChecksTheStoppingAnswer(t *testing.T) {
 	noop := func(*rt.Frame, rt.WasmMemory, *rt.List[int64]) rt.Result[*rt.List[int64], string] {

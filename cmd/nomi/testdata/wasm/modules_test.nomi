@@ -225,9 +225,10 @@ test "run carries a request into a live instance and its answer out"
 end
 
 // A task stopped while it waits runs its deferred call, which calls the
-// instance: the import that declares an answer for a stopping task answers
-// it without running, and the instance stays usable.
-test "an import answers a stopping task without running"
+// instance. A deferred call runs as written, so the import runs, though it
+// declares an answer for a stopping task: that answer is for a call whose
+// task stops while it runs, and for a deferred call once its time is up.
+test "a stopped task's deferred call runs the import"
     answering = {..doubling([.I64]), stopping: Some([.I64(7)])}
     instance = must wasm.instantiate(load("imports"), [answering, shouting()])
     defer Instance.drop(instance)
@@ -247,7 +248,7 @@ test "an import answers a stopping task without running"
         _ = Task.outcome(task)
     end
 
-    assert Receiver.receive(answered.receiver) == Some(Ok([.I64(7)]))
+    assert Receiver.receive(answered.receiver) == Some(Ok([.I64(42)]))
     assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
 end
 

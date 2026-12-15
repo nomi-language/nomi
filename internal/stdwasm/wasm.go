@@ -274,7 +274,7 @@ type instance struct {
 	dropped bool
 	// imports answers the module's function imports, index for index, and
 	// stopping holds, for an import that declares them, the values it
-	// answers without running while the calling task is stopping (nil for
+	// answers without running once the calling frame has ended (nil for
 	// one that runs then too).
 	imports  []Import
 	stopping [][]uint64
@@ -300,11 +300,14 @@ type instance struct {
 // memory (nil while the start function runs on an engine that has none to
 // give yet): it calls the Nomi function the instance was given for it
 // with the instance's state, keeps the state it returns, and answers false
-// when that failed, which stops the wasm. A call into an instance is one call into the host, which a stop does not interrupt, so
-// while the calling task is stopping the function runs to its end, as a
-// deferred call does (rt.Unstoppable), and the task stops once the
-// instance's call returns; an import that declares an answer for that time
-// answers it instead, without running.
+// when that failed, which stops the wasm. A call into an instance is one
+// call into the host, which a stop does not interrupt, so once the calling
+// frame has ended the function runs to its end, as a deferred call does
+// (rt.Unstoppable), and the task stops once the instance's call returns;
+// an import that declares an answer for that time answers it instead,
+// without running. A deferred call's frame is rt.Unstoppable's already,
+// which ends only at its final stop, so its imports run as written until
+// then.
 func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 	imp := inst.module.info.imports[i]
 	full := imp.module + "." + imp.name
@@ -367,7 +370,7 @@ func (inst *instance) serve(i int, mem engineMemory, stack []uint64) bool {
 // whose function imports are answered by fns, each by the import that
 // names its module and name and declares its params and results by kind,
 // with memory limited to limit bytes, in whole pages. stops holds, for
-// each import, what it answers while the calling task is stopping: nothing
+// each import, what it answers once the calling frame has ended: nothing
 // for one that runs then too, else 1 and the values, two Int64s each. An
 // import the module does not name is unused. The module's `_initialize`,
 // if it exports one, runs first, on fr, as a reactor's toolchain expects,
