@@ -2378,7 +2378,7 @@ module.exports = grammar({
 
     call_expression: $ => prec.dynamic(5, prec(10, seq(
       field('function', $._callable_expression),
-      // Optional turbofish type arguments: `f<Int>(x)`, `Channel.new<Int>(4)`.
+      // Optional turbofish type arguments: `f<Int>(x)`, `Iter.repeat<Int>(4)`.
       // The trailing `>(` distinguishes it from a comparison chain
       // (`f < Int > (x)`) — that has no `(` immediately after the `>`.
       optional(field('type_arguments', seq('<', commaSep1($._type), '>'))),
