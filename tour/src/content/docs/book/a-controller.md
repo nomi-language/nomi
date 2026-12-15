@@ -1455,8 +1455,8 @@ end
 
 test "a cue ages each tick, and one at the end of its life is gone"
     young = Cue.new(Place{x: 0, y: 0}, .Ouch)
-    old = {..young, age: 19}
-    fight = {..Fight.new(Wave.at(1)), cues: [young, old]}
+    dying = {..young, age: 19}
+    fight = {..Fight.new(Wave.at(1)), cues: [young, dying]}
 
     assert Fight.ticked(fight).cues == [Cue.aged(young)]
 end
@@ -4998,8 +4998,8 @@ end
 
 test "a cue ages each tick, and one at the end of its life is gone"
     young = Cue.new(Place{x: 0, y: 0}, .Ouch)
-    old = {..young, age: 19}
-    fight = {..Fight.new(Wave.at(1)), cues: [young, old]}
+    dying = {..young, age: 19}
+    fight = {..Fight.new(Wave.at(1)), cues: [young, dying]}
 
     assert Fight.ticked(fight).cues == [Cue.aged(young)]
 end
@@ -8151,8 +8151,8 @@ end
 
 test "a cue ages each tick, and one at the end of its life is gone"
     young = Cue.new(Place{x: 0, y: 0}, .Ouch)
-    old = {..young, age: 19}
-    fight = {..Fight.new(Wave.at(1)), cues: [young, old]}
+    dying = {..young, age: 19}
+    fight = {..Fight.new(Wave.at(1)), cues: [young, dying]}
 
     assert Fight.ticked(fight).cues == [Cue.aged(young)]
 end
@@ -11300,8 +11300,8 @@ end
 
 test "a cue ages each tick, and one at the end of its life is gone"
     young = Cue.new(Place{x: 0, y: 0}, .Ouch)
-    old = {..young, age: 19}
-    fight = {..Fight.new(Wave.at(1)), cues: [young, old]}
+    dying = {..young, age: 19}
+    fight = {..Fight.new(Wave.at(1)), cues: [young, dying]}
 
     assert Fight.ticked(fight).cues == [Cue.aged(young)]
 end
@@ -14429,8 +14429,8 @@ end
 
 test "a cue ages each tick, and one at the end of its life is gone"
     young = Cue.new(Place{x: 0, y: 0}, .Ouch)
-    old = {..young, age: 19}
-    fight = {..Fight.new(Wave.at(1)), cues: [young, old]}
+    dying = {..young, age: 19}
+    fight = {..Fight.new(Wave.at(1)), cues: [young, dying]}
 
     assert Fight.ticked(fight).cues == [Cue.aged(young)]
 end

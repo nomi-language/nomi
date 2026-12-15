@@ -213,7 +213,7 @@ that holds any.
 - `redundant-ascription`: a `value as Type` whose value has the type
   without it;
 - `restated-current-value`: a field's new value that reads the field's
-  current value by its path, which `..` writes;
+  current value by its path, which `old` writes;
 - `plain-counterpart`: a call that returns an `Option` the value's
   subtype answers for sure, such as `List.first` of a `NonEmptyList`.
 

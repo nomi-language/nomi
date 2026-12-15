@@ -327,7 +327,7 @@ a set. A spread can go anywhere in the literal, and a literal can have several:
 replaces `m`'s port, and `{"port" => "9090", ..m}` keeps it. In a list,
 vector or set, a spread can be any `Iter`, such as `[0, ..xs |> Iter.map(f)]`.
 
-In a map you are updating, a `..` with nothing after it means the value
+In a map you are updating, a `..` with nothing after it keeps the value
 already under that key:
 
 ```nomi-run

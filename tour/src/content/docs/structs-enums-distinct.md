@@ -182,10 +182,10 @@ end
 dbg line 13: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: Address{street: "1 Main", city: "NYC"}}
 -->
 
-The `..` means the value the field already holds, so this changes the city and
-keeps the street. Spelling that value out, `{..ada.address, city: "NYC"}`, is
-an error that asks for the `..`. Inside a field's new value, `..` is that
-value too: `{..ada, name: String.trim(..), address: {.., city: .. + "!"}}`.
+The `..` keeps the rest of the value the field already holds, so this changes
+the city and keeps the street. Spelling that value out, `{..ada.address, city: "NYC"}`, is
+an error that asks for the `..`. Inside a field's new value, `old` is that
+value: `{..ada, name: String.trim(old), address: {.., city: old + "!"}}`.
 
 [`Struct.update`](/reference/structs/) does the same as a function call. It
 takes the changes as an argument:
