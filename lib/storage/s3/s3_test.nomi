@@ -1,7 +1,7 @@
 import
+    std::actors.Agent
     std::assertions.AssertionFailure
     std::calendar.OffsetDateTime
-    std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::hash
     std::http.{self, Body, Headers, Method, Request, Response, Status}
@@ -390,23 +390,30 @@ test "network failures are Unavailable and a bad certificate is not"
     assert failing(http.Error.BodyTooLarge{limit: 1}) is Err(.Backend{code: "TooLarge", ..})
 end
 
-// A sender that fails with `first` for its first `failures` requests and
-// succeeds after.
-fn flaky(failures: Int, first: Int) -> (Request) -> Result<Response, http.Error>
-    calls: Channel<Int> = Channel.buffered(1)
-    _ = Sender.send(calls.sender, 0)
+// Deletes `a.txt` through a store of `c` whose server fails with `first`
+// for its first `failures` requests and succeeds after.
+fn delete_from_flaky(
+    c:        Config,
+    failures: Int,
+    first:    Int,
+) -> http_testing.Ran<Result<Unit, storage.Error>>
+    concurrent scope
+        calls = Agent.new(scope, 0)
 
-    fn _request ->
-        n = must Receiver.receive(calls.receiver)
-        _ = Sender.send(calls.sender, n + 1)
-        status = if n < failures then first else 200
+        answer =
+            fn _request: Request ->
+                n = must Agent.get_and_update(calls, fn n -> (n, n + 1))
+                status = if n < failures then first else 200
 
-        Ok(
-            Response{
-                status: Status(status),
-                body:   error_body("SlowDown", "Please reduce your request rate."),
-            }
-        )
+                Ok(
+                    Response{
+                        status: Status(status),
+                        body:   error_body("SlowDown", "Please reduce your request rate."),
+                    }
+                )
+            end
+
+        http_testing.run(answer, &Store.delete(store_of(c), "a.txt"))
     end
 end
 
@@ -414,13 +421,13 @@ group "retries"
     clock Clock.Virtual
 
     test "a 503 is tried again, each attempt signed afresh"
-        ran = http_testing.run(flaky(2, 503), &Store.delete(store_of(config()), "a.txt"))
+        ran = delete_from_flaky(config(), 2, 503)
         assert ran.value == Ok(Unit)
         assert Iter.count(ran.requests) == 3
     end
 
     test "the last failure is answered once the retries run out"
-        ran = http_testing.run(flaky(5, 503), &Store.delete(store_of(config()), "a.txt"))
+        ran = delete_from_flaky(config(), 5, 503)
 
         assert ran.value
             == Err(storage.Error.Unavailable{message: "SlowDown: Please reduce your request rate."})
@@ -429,14 +436,14 @@ group "retries"
     end
 
     test "a 403 is not tried again"
-        ran = http_testing.run(flaky(5, 403), &Store.delete(store_of(config()), "a.txt"))
+        ran = delete_from_flaky(config(), 5, 403)
         assert ran.value is Err(.Denied{..})
         assert Iter.count(ran.requests) == 1
     end
 
     test "retries of 0 calls once"
         c = {..config(), retries: 0}
-        ran = http_testing.run(flaky(5, 500), &Store.delete(store_of(c), "a.txt"))
+        ran = delete_from_flaky(c, 5, 500)
         assert ran.value is Err(.Unavailable{..})
         assert Iter.count(ran.requests) == 1
     end
@@ -735,17 +742,19 @@ test "a listing that is not S3's XML is an InvalidResponse"
 end
 
 test "the store passes the conformance suite against a fake server"
-    buckets: Channel<Int> = Channel.buffered(1)
-    _ = Sender.send(buckets.sender, 0)
+    ran =
+        concurrent scope
+            buckets = Agent.new(scope, 0)
 
-    open =
-        fn ->
-            n = must Receiver.receive(buckets.receiver)
-            _ = Sender.send(buckets.sender, n + 1)
-            s3.store({..config(), bucket: "bucket${n}"})
+            open =
+                fn ->
+                    n = must Agent.get_and_update(buckets, fn n -> (n, n + 1))
+                    s3.store({..config(), bucket: "bucket${n}"})
+                end
+
+            http_testing.run(fake_s3(Memory.new()), &storage_testing.conformance(open))
         end
 
-    ran = http_testing.run(fake_s3(Memory.new()), &storage_testing.conformance(open))
     assert ran.value == []
 end
 
