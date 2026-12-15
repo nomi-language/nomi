@@ -1,11 +1,12 @@
 import
     std::calendar.{Date, NaiveDateTime, Time}
-    std::channels.{Arm, Channel, Receiver}
+    std::channels.{Arm, Channel, Receiver, TimedOut}
     std::duration.Duration
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, ConstraintKind, Dialect, Row, Sql, Value}
     std::sql::testing
+    std::streams.Stream
     std::tasks.{Outcome, Owner, Task}
     std::uuid.Uuid
     postgres.{self, Listener, Notification}
@@ -322,6 +323,44 @@ fn saw_cancel?<T>(outcome: Outcome<Result<T, sql.Error>>) -> Bool
         .Canceled                          -> True
         .Completed(Err(sql.Error.Timeout)) -> True
         _                                  -> False
+    end
+end
+
+test "a listener's stream hands over each notification and ends when it closes"
+    concurrent scope
+        url = must postgres.scratch()
+        listener = must postgres.listen(scope, url, "orders")
+        db = must postgres.connect(scope, url)
+        defer sql.close_quietly(db)
+        notes = Listener.stream(scope, listener)
+
+        _ = must Conn.query(db, Sql"SELECT pg_notify('orders', 'one'), pg_notify('orders', 'two')")
+        first = Task.within(Duration.seconds(30), &Stream.next(notes))
+        second = Stream.next(notes)
+        close_quietly(listener)
+
+        assert first == Ok(Some(Ok(Notification{channel: "orders", payload: "one"})))
+        assert second == Some(Ok(Notification{channel: "orders", payload: "two"}))
+        assert Stream.next(notes) == None
+
+        Ok(Unit)
+    end
+end
+
+test "a listener's stream waits with a limit and stops"
+    concurrent scope
+        url = must postgres.scratch()
+        listener = must postgres.listen(scope, url, "orders")
+        defer close_quietly(listener)
+        notes = Listener.stream(scope, listener, buffer: 1)
+
+        waited = Task.within(Duration.milliseconds(50), &Stream.next(notes))
+        Stream.stop(notes)
+
+        assert waited == Err(TimedOut)
+        assert Stream.next(notes) == None
+
+        Ok(Unit)
     end
 end
 
