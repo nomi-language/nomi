@@ -73,10 +73,9 @@ test result: ok. 1 passed, 0 failed
   `Shape.Circle{radius: 1.0}`, `.Circle{radius: 1.0}`, in an `if` or `case`
   head as anywhere else. A named tuple is its name and its elements:
   `Pair(1, "x")`.
-- A tuple's items are read by ordinal, counting from one as `&1` does:
-  `t.first`, `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads
-  them the same way, and so do accessors and captures: `Iter.map(.second)`,
-  `&(&1.first * 2)`.
+- A tuple's items are read by ordinal, counting from one: `t.first`,
+  `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads them the
+  same way, and so do accessors: `Iter.map(.second)`.
 - A tuple is its parentheses with a comma inside: `(a, b)`; `(x)` only
   groups. Passed as a call's one argument it keeps its own parentheses,
   `f((a, b))`, and a function type taking one tuple is `((A, B)) -> C`.
@@ -308,8 +307,8 @@ test result: ok. 1 passed, 0 failed
   or leaves it out.
 - There are no exceptions. A function that can fail returns `Option<T>`
   (`Some(v)`, `None`) or `Result<T, E>` (`Ok(v)`, `Err(e)`).
-- `try x` returns an `Err` or `None` from the innermost function, lambda,
-  capture or test, as `return` does, and `must x` traps on one. Each
+- `try x` returns an `Err` or `None` from the innermost function, lambda
+  or test, as `return` does, and `must x` traps on one. Each
   binds as prefix `-`: `try load().name` tries the field. `main` may return
   a `Result`.
 - When the `Err`'s type is not the function's declared error type, `try`
@@ -419,8 +418,8 @@ test result: ok. 1 passed, 0 failed
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A capture is a short lambda: `&(&1 * 10)`, `&Map.get(m, &1)`,
-  `&"id ${&1}"`.
+- A callback is a function's name (`Iter.map(xs, String.length)`), a field
+  accessor (`Iter.map(users, .name)`) or a lambda (`fn n -> n * 10`).
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
@@ -432,7 +431,7 @@ test "iteration and pipes"
     evens =
         1..=10
         |> Iter.filter(fn n -> Int.remainder(n, 2) == 0)
-        |> Iter.map(&(&1 * 10))
+        |> Iter.map(fn n -> n * 10)
         |> Iter.to_list()
 
     assert evens == [20, 40, 60, 80, 100]

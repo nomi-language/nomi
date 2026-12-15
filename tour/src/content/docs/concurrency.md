@@ -76,8 +76,8 @@ owns the task, so a function that starts tasks takes the scope as a parameter:
 
 ```nomi
 fn double_both(scope: Scope, a: Int, b: Int) -> (Int, Int)
-    x = Task.spawn(scope, &double(a))
-    y = Task.spawn(scope, &double(b))
+    x = Task.spawn(scope, fn -> double(a))
+    y = Task.spawn(scope, fn -> double(b))
     (Task.await(x), Task.await(y))
 end
 ```
@@ -107,7 +107,7 @@ You could start one task per item:
 concurrent scope
     handles =
         ids
-        |> Iter.map(fn id -> Task.spawn(scope, &fetch_user(id)))
+        |> Iter.map(fn id -> Task.spawn(scope, fn -> fetch_user(id)))
         |> Iter.to_list()
 
     handles
@@ -366,17 +366,17 @@ group "the first to answer"
 
     test "race answers with the fastest and cancels the rest"
         winner = Task.race([
-            &ask("eu", Duration.seconds(3)),
-            &ask("us", Duration.seconds(1)),
+            fn -> ask("eu", Duration.seconds(3)),
+            fn -> ask("us", Duration.seconds(1)),
         ])
 
         assert winner == "us"
     end
 
     test "within gives up on an answer that takes too long"
-        assert Task.within(Duration.seconds(2), &ask("us", Duration.seconds(1))) == Ok("us")
+        assert Task.within(Duration.seconds(2), fn -> ask("us", Duration.seconds(1))) == Ok("us")
 
-        late = Task.within(Duration.seconds(2), &ask("eu", Duration.seconds(3)))
+        late = Task.within(Duration.seconds(2), fn -> ask("eu", Duration.seconds(3)))
         assert late is Err(_)
     end
 end
@@ -418,7 +418,7 @@ again:
 
 ```nomi
 fn outbox_worker()
-    timer.every(Duration.seconds(1), &drain_pending(Config.outbox))
+    timer.every(Duration.seconds(1), fn -> drain_pending(Config.outbox))
 end
 ```
 
@@ -577,7 +577,7 @@ fn main()
             (pages, Agent.get(budget, fn left -> left))
         end
 
-    fetched = pages |> Iter.filter(&(&1 != "skipped")) |> Iter.count()
+    fetched = pages |> Iter.filter(fn page -> page != "skipped") |> Iter.count()
 
     dbg fetched
     dbg left
@@ -646,7 +646,7 @@ fn counter(owner: Owner) -> Agent<Int>
 end
 
 fn main()
-    _ = Agent.update(Config.hits, &(&1 + 2))
+    _ = Agent.update(Config.hits, fn n -> n + 2)
     io.print("hits: ${hits()}")
 end
 
@@ -660,8 +660,8 @@ group "a hit counter"
     boot boot()
 
     test "changes run in order, and a read sees every one sent before it"
-        _ = Agent.cast(Config.hits, &(&1 + 5))
-        _ = Agent.cast(Config.hits, &(&1 + 7))
+        _ = Agent.cast(Config.hits, fn n -> n + 5)
+        _ = Agent.cast(Config.hits, fn n -> n + 7)
         assert hits() == Ok(12)
     end
 
@@ -773,7 +773,7 @@ message still queued is never handled, and a handler already running it is
 stopped. The actor keeps the state it had before that message. A caller can
 also stop after the answer came and before it read it, so a call whose answer
 hands something out, as a pool lends a connection, passes `unclaimed:` to get
-it back as a message: `Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn
+it back as a message: `Actor.call(pool, unclaimed: Some(Pool.Return), fn
 reply -> .Borrow{reply:})`.
 
 A call to an agent or an actor fails with a
@@ -827,7 +827,7 @@ The producer runs at most `buffer` values ahead of the reader, then waits,
 so a slow reader slows the producer down. With `buffer: 1` it hands over one
 value at a time. `Stream.stop` cancels it, and so does the end of its block,
 so a reader that wants only the first few values does not wait for the
-rest. `Task.within(Duration.seconds(5), &Stream.next(pages))` waits for the
+rest. `Task.within(Duration.seconds(5), fn -> Stream.next(pages))` waits for the
 next value with a limit, and a value that comes as the limit runs out stays
 in the stream.
 

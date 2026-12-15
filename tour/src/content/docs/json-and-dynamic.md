@@ -163,10 +163,10 @@ struct User
 end
 
 fn main() -> Result<Unit, String>
-    text = fs.read_text("users.json") |> try Result.map_err(&"${&1}")
-    users = Json.decode(text) |> try Result.map_err(&"${&1}") |> Json.to_dynamic()
+    text = fs.read_text("users.json") |> try Result.map_err(fn e -> "${e}")
+    users = Json.decode(text) |> try Result.map_err(fn e -> "${e}") |> Json.to_dynamic()
 
-    count = Dynamic.as_list(users) |> try Result.map_err(&"${&1}") |> Iter.count()
+    count = Dynamic.as_list(users) |> try Result.map_err(fn e -> "${e}") |> Iter.count()
     print_users(users, count)
     Ok(Unit)
 end
@@ -228,7 +228,7 @@ end
 
 fn main()
     rows = must csv.decode_rows("name,age\nAda,36\n")
-    rows |> Iter.map(&csv.Row.get(&1, "age")) |> Iter.to_list() |> dbg
+    rows |> Iter.map(fn row -> csv.Row.get(row, "age")) |> Iter.to_list() |> dbg
 
     doc = must xml.decode("<feed><title>News &amp; notes</title></feed>")
     dbg Element.child_text(doc, "title")

@@ -354,7 +354,7 @@ Iter.to_set([1, 2, 3])
 - A nested call that is not the first argument stays nested:
   `Map.put(m, k, compute(v))`, `Cipher.decode(cipher, Cipher.encode(cipher, plaintext))`.
   `compute(v)` is a value being stored, not the pipeline subject. Reach for
-  `|> then &f(a, &1)` only when the nested call is the subject and its value
+  `|> then fn v -> f(a, v)` only when the nested call is the subject and its value
   goes elsewhere than the first argument.
 - A recursive call with several arguments may keep a nested first argument
   too, so that its arguments line up with the parameters they replace:
@@ -369,7 +369,7 @@ Iter.to_set([1, 2, 3])
 - A `|>` chain can feed equality or ordering directly:
   `xs |> Iter.to_list() == [1, 2, 3]`.
 - A `|>` chain can be an operand of `and` or `or` directly:
-  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.any_match?(&(&1 == run))`.
+  `Iter.empty?(run) or Iter.windows(list, Iter.count(run)) |> Iter.contains?(run)`.
   Don't bind it first: a binding runs the chain even when the other operand
   already decides the result, and the operator would not.
 - For arithmetic, concatenation and other expression-building operators, bind
@@ -428,7 +428,7 @@ output where a Debug rendering is part of the program's behavior.
 - `|> tap fn v -> ...` is an effect the program keeps, such as a log line or a
   progress message, run on the value without changing it. Its lambda returns
   `Unit`. A function that takes the value as it is goes by name, `|> tap
-  log_line`, not `|> tap &log_line(&1)`.
+  log_line`, not `|> tap fn line -> log_line(line)`.
 - `|> then fn v -> ...` replaces the value with the lambda's result.
 
 ```nomi
@@ -666,7 +666,7 @@ derive Hashable for Nucleotide
 derive Variants for Nucleotide
 
 fn no_counts() -> Map<Nucleotide, Int>
-    Nucleotide.variants() |> Iter.map(&(&1, 0)) |> Iter.to_map()
+    Nucleotide.variants() |> Iter.map(fn n -> (n, 0)) |> Iter.to_map()
 end
 ```
 
@@ -686,7 +686,7 @@ fn code(color: Color) -> Int
 end
 ```
 
-not `Color.variants() |> Iter.find_index(&(&1 == color))`, a search whose
+not `Color.variants() |> Iter.find_index(fn c -> c == color)`, a search whose
 `None` the reader has to prove cannot happen, and whose results change when
 someone reorders the enum.
 
@@ -968,7 +968,7 @@ end
 ```
 
 A predicate that only tests a pattern needs no function of its own: pass a
-capture, `Iter.filter(&(&1 is .Item(_)))`, or `Iter.reject(&(&1 is None))`.
+lambda, `Iter.filter(fn b -> b is .Item(_))`, or `Iter.reject(fn x -> x is None)`.
 An equality test against one value stays `==` (`state == .Open`); `is` reads
 better once the pattern has a payload, a wildcard or an `or`
 (`state is (.Open or .Paused)`).
@@ -1115,14 +1115,13 @@ something is false is `refute x` (spec §17 *Assertions*), not `assert not x`. A
 `Iter.reject`:
 
 ```nomi
-fresh = Iter.reject(candidates, &(&1 in seen))
+fresh = Iter.reject(candidates, fn c -> c in seen)
 ```
 
 not `Iter.filter(fn c -> not c in seen)`. Elsewhere a negated
 call reads well as a `not` pipe stage when the value is already flowing
 through a pipeline (`name |> String.trim() |> not Iter.empty?()`), and as
-a plain `not f(x)` otherwise. When `Iter.reject` does not fit a capture,
-write `&(not f(&1))`.
+a plain `not f(x)` otherwise.
 
 ## Failure
 
@@ -1282,7 +1281,7 @@ default would hide the bug instead:
 ```nomi
 // every student is in Student.variants(), so the search cannot miss
 fn position(student: Student) -> Int
-    Some(i) = Student.variants() |> Iter.find_index(&(&1 == student)) else
+    Some(i) = Student.variants() |> Iter.find_index(fn s -> s == student) else
         unreachable "every student is listed"
     end
     i
@@ -1360,8 +1359,8 @@ end
 not `Iter.any_match?(reserved, fn r -> r == name)`, which spells out the comparison
 `in` makes. Keep `Iter.any_match?` for a predicate other than `==`, and
 `Iter.contains?` for a lazy pipeline, which has no `Contains` impl. A
-predicate that only tests membership needs no lambda:
-`Iter.reject(&(&1 in seen))`. Name the function (`Set.contains?`) only where
+predicate that only tests membership is a lambda over `in`:
+`Iter.reject(fn c -> c in seen)`. Name the function (`Set.contains?`) only where
 a function value is wanted. A `List`, `Vector`, `Bytes` or `Iter` lookup is
 a linear scan, so a value looked up repeatedly belongs in a `Set`: convert
 once with `Iter.to_set` and test that.
@@ -1451,8 +1450,7 @@ total = Iter.reduce(orders, 0, add_order)
 ```
 
 not `Iter.reduce(orders, 0, fn total, o -> add_order(total, o))`, a lambda
-that only passes its parameters on. A capture is passed the same way:
-`Iter.reduce(counts, {}, &Map.merge_with(&1, &2, Int.add))`.
+that only passes its parameters on.
 `Iter.loop` takes a named step the same way, `Iter.loop(start, step)`.
 
 ### 34. Number elements with `Iter.with_index`, not a counter in the state
@@ -1497,7 +1495,7 @@ Each fits a different shape of repetition:
 // a sequence: iterate, then cut it
 fn steps(number: Int) -> Int
     Iter.iterate(number, next)
-    |> Iter.take_while(&(&1 != 1))
+    |> Iter.take_while(fn n -> n != 1)
     |> Iter.count()
 end
 
@@ -2300,7 +2298,7 @@ step, so building n pieces one at a time copies about n²/2 of them.
 ```nomi
 // yes: the lines are joined once
 fn to_csv(rows: List<List<String>>) -> String
-    rows |> Iter.map(&String.join(&1, ",")) |> String.join("\n")
+    rows |> Iter.map(fn row -> String.join(row, ",")) |> String.join("\n")
 end
 
 // no: each step copies the text built so far
@@ -2335,7 +2333,7 @@ difference except by its speed. The proof looks at one function at a time:
   keeps nothing and does not count.
 
 These shapes write in place: a tail call that passes the updated value on;
-`Iter.reduce` and `Iter.map_reduce` whose step is a lambda, a capture or a
+`Iter.reduce` and `Iter.map_reduce` whose step is a lambda or a
 named function passed itself (§33); `Iter.loop`; a pipeline of updates,
 `v |> Vector.push(a) |> Vector.push(b)`; a binding updated again,
 `acc = Map.put(acc, key, n)`; and a field updated through its struct,
@@ -2449,7 +2447,7 @@ make it an `Agent`; when the messages mean different things, an `Actor`
 with a message enum:
 
 ```nomi
-_ = Agent.update(App.hits, &(&1 + 1))
+_ = Agent.update(App.hits, fn n -> n + 1)
 ```
 
 ### 58. Await in the function that spawns
@@ -2461,14 +2459,14 @@ its caller and splits that life across two functions:
 
 ```nomi
 fn priced(scope: Scope, id: Int) -> Result<(Valid, Price), Error>
-    validation = Task.spawn(scope, &validate(id))
-    pricing = Task.spawn(scope, &price(id))
+    validation = Task.spawn(scope, fn -> validate(id))
+    pricing = Task.spawn(scope, fn -> price(id))
     Ok((try Task.await(validation), try Task.await(pricing)))
 end
 ```
 
-A task's body that is one call is a capture, `&price(id)`, as a callback of
-one call is. A body that does more is `fn ->` and its lines.
+A task's body that is one call is a lambda on one line, `fn -> price(id)`.
+A body that does more is `fn ->` and its lines.
 
 ### 59. Give every batch a `max_running`
 
@@ -2490,7 +2488,7 @@ values from several tasks go to one actor's inbox:
 ```nomi
 Watcher.events(watcher)
 |> Stream.iter()
-|> Iter.each(&rebuild(&1))
+|> Iter.each(rebuild)
 ```
 
 ### 61. Let the owner end a stream

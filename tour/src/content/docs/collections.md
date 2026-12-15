@@ -46,7 +46,7 @@ fn main()
             io.print("squaring ${n}")
             n * n
         end)
-        |> Iter.filter(&(&1 > 10))
+        |> Iter.filter(fn n -> n > 10)
         |> Iter.take(2)
         |> Iter.to_list()
 
@@ -99,7 +99,7 @@ fn main()
     xs = [1, 2, 3, 4, 5]
 
     xs
-    |> Iter.filter(&(&1 > 2))
+    |> Iter.filter(fn n -> n > 2)
     |> Iter.map(fn n -> n * n)
     |> Iter.sum()
     |> dbg
