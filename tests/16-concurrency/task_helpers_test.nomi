@@ -30,7 +30,7 @@ fn job(seconds: Int, stopped: Agent<List<Int>>) -> Result<Int, String>
 end
 
 fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.cast(log, fn items -> items + [value])
+    _ = Agent.send(log, fn items -> items + [value])
 end
 
 // Runs `body` with a log that any task may add to, and answers its value

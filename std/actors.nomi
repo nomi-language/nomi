@@ -5,13 +5,11 @@
 //#
 //# Use an `Agent` for state that callers change and ask about, kept in an
 //# opaque type with a function for each thing a caller can do. Use an
-//# `Actor` when an answer has to wait for a later message, when the task
-//# sends itself messages on a timer, or when it takes events nobody waits
-//# on.
+//# `Actor` when its messages read better as a type of your own.
 //#
 //# ## Agents
 //#
-//# `Agent.update` and `Agent.cast` change the value, `Agent.get` reads it,
+//# `Agent.update` and `Agent.send` change the value, `Agent.get` reads it,
 //# and `Agent.get_and_update` does both in one step: its function returns
 //# the answer for the caller and the next value.
 //#
@@ -32,11 +30,17 @@
 //# end
 //# ```
 //#
-//# An agent is an actor whose messages are functions on its state, and
-//# starts, stops and crashes as one does. `update`, `get` and
-//# `get_and_update` are calls, so a change that traps answers its caller
-//# `Err(Crashed(message))` and leaves the value as it was. `cast` is a cast,
-//# so a change that traps ends the agent.
+//# A caller that must wait until the value is ready, such as for a free
+//# connection in a pool, uses `Agent.wait_for`: the agent tries its
+//# function after each change and answers once it finds what it needs.
+//# An agent that sends itself changes on a timer arms the first one from
+//# `on_start` with `Agent.send_after`.
+//#
+//# An agent is an actor whose messages are functions on its value, and
+//# starts, stops and crashes as one does. `update`, `get`,
+//# `get_and_update` and `wait_for` are calls, so a change that traps
+//# answers its caller `Err(Crashed(message))` and leaves the value as it
+//# was. `send` is a cast, so a change that traps ends the agent.
 //#
 //# ## Actors
 //#
@@ -168,17 +172,18 @@
 
 import
     actors::host.{Inbox, Slot}
-    bool.Bool
+    bool.{Bool, False, True}
     display.Display
     duration.Duration
     equatable.Equatable
-    int.PositiveInt
+    int.{Int, PositiveInt}
     iter.Iter
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
     tasks.{Closer, Owner, Task}
     unit.Unit
+    vectors.Vector
 end
 
 /// A running actor that takes messages of type `M`.
@@ -318,15 +323,15 @@ pub opaque struct Actor<M>
         stopped: (S) -> Unit = fn _ -> Unit,
         handle:  (S, M) -> S,
     ) -> Actor<M>
-        actor: Actor<M> = Actor{inbox: Inbox.new(inbox, .Closed)}
-
-        work = fn -> serve(actor, state, stopped, handle)
-        // Once the task will not run again, nothing more will read its
-        // inbox.
-        ended = fn -> shut(actor.inbox)
-        Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
-
-        actor
+        started(
+            owner,
+            state,
+            inbox,
+            stopped,
+            handle,
+            settle: fn current -> current,
+            lost:   fn _ -> Unit,
+        )
     end
 
     /// Sends `message` and returns once it is queued; `Err(Stopped)` when
@@ -619,80 +624,214 @@ impl Display for CallError
     end
 end
 
-/// A running agent that holds a value of type `T`: an actor whose
-/// messages are the changes to make to it.
+/// A running agent that holds a value of type `T`: a task that runs the
+/// changes it is sent on the value, one at a time.
 pub opaque struct Agent<T>
-    actor: Actor<(T) -> T>
+    actor: Actor<(Held<T>) -> Held<T>>
 
-    /// Starts an actor under `owner` that holds `state`, whose messages are
-    /// functions from the state to the next one. The inbox holds `inbox`
-    /// messages, 64 unless the call says otherwise; a call or cast waits
-    /// while it is full. The owner is a supervisor, or a `concurrent`
-    /// block's scope, as for `Actor.new`. A supervisor's agent takes none
-    /// of its `max_running` slots. A block's agent runs the changes
-    /// already queued when the block's body finishes, and then it ends, so
-    /// read its final value with `Agent.get` before the body finishes. A
-    /// change sent with `cast` that traps ends a block's agent, and the
-    /// block fails when its body finishes.
+    /// Starts a task under `owner` that holds `value` and runs the changes
+    /// it is sent on it. The inbox holds `inbox` changes, 64 unless the
+    /// call says otherwise; a call or `send` waits while it is full. The
+    /// owner is a supervisor, or a `concurrent` block's scope, as for
+    /// `Actor.new`. A supervisor's agent takes none of its `max_running`
+    /// slots. A block's agent runs the changes already queued when the
+    /// block's body finishes, and then it ends, so read its final value
+    /// with `Agent.get` before the body finishes, or in `stopped`. A change
+    /// sent with `send` that traps ends the agent. A block's agent then
+    /// fails the block when its body finishes. A supervisor's restart rule
+    /// decides whether its agent starts again, with `value`.
     ///
-    /// ```nomi
-    /// concurrent scope
-    ///     count = Agent.new(scope, 0)
+    /// `stopped` runs once, in the agent's task, with the last value, as it
+    /// does for `Actor.new`.
     ///
-    ///     pages =
-    ///         Task.spawn_all(scope, urls, max_running: 8, fn url ->
-    ///             _ = Agent.cast(count, fn n -> n + 1)
-    ///             fetch(url)
-    ///         end)
-    ///         |> Task.await_all()
-    ///
-    ///     (pages, Agent.get(count, fn n -> n))
-    /// end
-    /// ```
-    pub fn new(owner: Owner, state: T, inbox: PositiveInt = 64) -> Agent<T>
-        Agent{actor: Actor.new(owner, state, inbox, handle: apply)}
+    /// `on_start` runs in the agent's task each time the task starts, a
+    /// restart included, before the first change. It is where an agent
+    /// arms a timer on itself with `send_after`: the change it sends
+    /// captures the agent, so the value needs no field that holds it. A
+    /// restart drops what the earlier start sent itself, so the timer is
+    /// not doubled. A trap in `on_start` is a trap of the agent's task. It
+    /// never sends its own agent a change with `send` or a call, which wait
+    /// on the agent, and the only task that could answer is the one
+    /// waiting.
+    //! import std::timer
+    //!
+    //! // Arms the next tick, until the third.
+    //! fn tick(me: Agent<Int>) -> Unit
+    //!     Agent.send_after(me, Duration.milliseconds(1), fn ticks ->
+    //!         if ticks < 2 then tick(me)
+    //!         ticks + 1
+    //!     end)
+    //! end
+    //!
+    //! counted =
+    //!     concurrent scope
+    //!         ticker = Agent.new(scope, 0, on_start: tick)
+    //!         timer.sleep(Duration.milliseconds(250))
+    //!         Agent.get(ticker, fn ticks -> ticks)
+    //!     end
+    //!
+    //! assert counted == Ok(3)
+    //
+    pub fn new(
+        owner:    Owner,
+        value:    T,
+        stopped:  (T) -> Unit = fn _ -> Unit,
+        on_start: (Agent<T>) -> Unit = fn _ -> Unit,
+        inbox:    PositiveInt = 64,
+    ) -> Agent<T>
+        actor = started(
+            owner,
+            fn actor ->
+                on_start(Agent{actor:})
+                Held{value:, waiting: [], changed: False, prune_at: pruning_at(0)}
+            end,
+            inbox,
+            stopped: fn held: Held<T> -> closing(held, stopped),
+            handle:  fn held: Held<T>, change: (Held<T>) -> Held<T> -> change(held),
+            settle:  fn held: Held<T> -> settled(held),
+            lost:    fn held: Held<T> -> abandoned(held),
+        )
+
+        Agent{actor:}
     end
 
-    /// Asks for the agent's state and returns what `read` makes of it. The
-    /// state is the one the agent holds when it takes the call, after every
+    /// Asks for the agent's value and returns what `read` makes of it. The
+    /// value is the one the agent holds when it takes the call, after every
     /// change sent before it. `read` runs in the caller on the value the
     /// agent answered with, since a value never changes, so a slow `read`
     /// holds up no other caller. `Err(Stopped)` when the agent has stopped.
     /// It is a call, so it waits until it is answered and a caller that
     /// stops waiting withdraws it, as `Actor.call` says.
     pub fn get<R>(agent: Agent<T>, read: (T) -> R) -> Result<R, CallError>
-        exchange(agent, fn state -> (state, state)) |> Result.map(read)
+        Actor.call(agent.actor, reading) |> Result.map(read)
     end
 
-    /// Replaces the agent's state with `change` of it, and returns once
+    /// Replaces the agent's value with `change` of it, and returns once
     /// `change` has run. `change` runs in the agent, one change at a time,
-    /// each on the state the one before it left. A `change` that traps
+    /// each on the value the one before it left. A `change` that traps
     /// answers `Err(Crashed(message))` with the trap's text and leaves the
-    /// state as it was. `Err(Stopped)` when the agent has stopped. It is a
+    /// value as it was. `Err(Stopped)` when the agent has stopped. It is a
     /// call, as `Agent.get` is.
     pub fn update(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
-        exchange(agent, fn state -> (Unit, change(state)))
+        exchange(agent, fn value -> (Unit, change(value)))
     end
 
-    /// Runs `change` on the agent's state in one step: the first part of its
-    /// result goes back to the caller and the second is the next state. For
+    /// Runs `change` on the agent's value in one step: the first part of its
+    /// result goes back to the caller and the second is the next value. For
     /// taking the next id, or a value and its removal together. It runs in
     /// the agent and fails as `Agent.update` does.
     pub fn get_and_update<R>(agent: Agent<T>, change: (T) -> (R, T)) -> Result<R, CallError>
         exchange(agent, change)
     end
 
+    /// Waits until `attempt` answers, and returns its answer. The agent
+    /// runs `attempt` on its value: `Some((answer, next))` answers the
+    /// caller and makes `next` the value, and `None` means not yet. The
+    /// value stays as it was, the caller keeps waiting, and the agent goes
+    /// on with its inbox, so a caller that waits holds up no other change.
+    ///
+    /// The agent tries a caller once when its call arrives, and again after
+    /// each change to the value, on the value that change left. Each change
+    /// tries every caller waiting, the oldest first, so a caller waiting for
+    /// something else does not hold up one that can go on. After a caller
+    /// is answered the trying starts again from the oldest, since the new
+    /// value may suit a caller passed over. A `get`, and a change that
+    /// trapped, leave the value as it was and try nobody. `attempt` may run
+    /// many times, so it only looks at the value and decides. Without a
+    /// limit from `Task.within`, a caller whose attempt never answers waits
+    /// for good.
+    ///
+    /// A caller that stops waiting, canceled or when a `Task.within` around
+    /// it gives up, takes nothing, and its attempt does not run again. An
+    /// attempt that traps answers its own caller `Err(Crashed(message))`
+    /// and leaves the value as it was, whichever change led to it. Callers
+    /// still waiting when the agent stops, or when a change sent with
+    /// `send` traps and ends it, answer `Err(Stopped)`.
+    ///
+    /// A caller can stop after its attempt answered and before it read the
+    /// answer. `unclaimed` is for an answer that records something as
+    /// handed out, such as a pool's lent connection: once an attempt has
+    /// answered `answer`, either this call returns `Ok(answer)` or the agent
+    /// runs `unclaimed(value, answer)` as a change, once, unless it has
+    /// stopped. Its default keeps the value.
+    //! fn borrow(desk: Agent<List<String>>) -> Result<String, CallError>
+    //!     Agent.wait_for(desk, fn keys ->
+    //!         case keys
+    //!             [key, ..rest] -> Some((key, rest))
+    //!             []            -> None
+    //!         end
+    //!     end)
+    //! end
+    //!
+    //! second =
+    //!     concurrent scope
+    //!         desk = Agent.new(scope, ["a"])
+    //!         first = must borrow(desk)
+    //!         // Waits until the key comes back.
+    //!         waiting = Task.spawn(scope, fn -> borrow(desk))
+    //!         _ = Agent.send(desk, fn keys -> [..keys, first])
+    //!         Task.await(waiting)
+    //!     end
+    //!
+    //! assert second == Ok("a")
+    //
+    pub fn wait_for<R>(
+        agent:     Agent<T>,
+        unclaimed: (T, R) -> T = fn value, _ -> value,
+        attempt:   (T) -> Option<(R, T)>,
+    ) -> Result<R, CallError>
+        Actor.call(agent.actor, unclaimed: Some(giving_back(unclaimed)), fn reply_to ->
+            waiter = Waiter{slot: reply_to.slot, attempt: attempting(reply_to, attempt)}
+            fn held: Held<T> -> arrived(held, waiter)
+        end)
+    end
+
     /// Sends `change` and returns once it is queued, without waiting for it
     /// to run; `Err(Stopped)` when the agent has stopped. It runs in the
     /// agent after the changes sent before it. A `change` that traps ends
     /// the agent, which its supervisor's restart rule may start again with
-    /// the state it was started with.
-    pub fn cast(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
-        Actor.cast(agent.actor, change)
+    /// the value it was started with.
+    //! total =
+    //!     concurrent scope
+    //!         sum = Agent.new(scope, 1)
+    //!         _ = Agent.send(sum, fn n -> n + 4)
+    //!         _ = Agent.send(sum, fn n -> n * 2)
+    //!         Agent.get(sum, fn n -> n)
+    //!     end
+    //!
+    //! assert total == Ok(10)
+    //
+    pub fn send(agent: Agent<T>, change: (T) -> T) -> Result<Unit, CallError>
+        Actor.cast(agent.actor, changing(change))
+    end
+
+    /// Sends `change` once `delay` has passed on the clock in force, and
+    /// returns at once, as `Actor.cast_after` sends a message. No task
+    /// waits for it, so a pending change keeps no block open, and an agent
+    /// that has stopped by then drops it. A change the agent sends itself,
+    /// from `on_start` or from a change, belongs to its current start: when
+    /// the agent's task ends, traps or is canceled, the change is dropped,
+    /// pending or queued. There is no cancel: a change ignores a tick it no
+    /// longer wants, which a counter in the value tells it.
+    //! import std::timer
+    //!
+    //! seen =
+    //!     concurrent scope
+    //!         log: Agent<List<String>> = Agent.new(scope, [])
+    //!         Agent.send_after(log, Duration.milliseconds(5), fn texts -> [..texts, "later"])
+    //!         _ = Agent.send(log, fn texts -> [..texts, "now"])
+    //!         timer.sleep(Duration.milliseconds(100))
+    //!         Agent.get(log, fn texts -> texts)
+    //!     end
+    //!
+    //! assert seen == Ok(["now", "later"])
+    //
+    pub fn send_after(agent: Agent<T>, delay: Duration, change: (T) -> T) -> Unit
+        Actor.cast_after(agent.actor, delay, changing(change))
     end
 
     /// Closes the agent's inbox. The agent runs the changes already queued
-    /// and ends; a later call or cast returns `Err(Stopped)`.
+    /// and ends; a later call or `send` returns `Err(Stopped)`.
     pub fn stop(agent: Agent<T>) -> Unit
         Actor.stop(agent.actor)
     end
@@ -715,9 +854,45 @@ pub opaque struct Agent<T>
     end
 end
 
-// An agent's handler: each message is the change to make.
-fn apply<T>(state: T, change: (T) -> T) -> T
-    change(state)
+// What an agent's actor holds: the agent's value; the callers of
+// `wait_for` whose attempts said not yet, the oldest first; whether the
+// message just taken changed the value, so the callers waiting are tried
+// again; and the length past which an arrival drops the callers that left.
+struct Held<T>
+    value:    T
+    waiting:  Vector<Waiter<T>>
+    changed:  Bool
+    prune_at: Int
+end
+
+// A caller of `wait_for`: the slot it waits on, and its attempt, which
+// answers the caller itself. The answer's type is inside the closure, so
+// every waiter of an agent has one type.
+struct Waiter<T>
+    slot:    Slot
+    attempt: (T) -> Tried<T>
+end
+
+// How an attempt went: it answered its caller and gives the next value,
+// its caller waits on, or its caller has gone, because it left or because
+// the attempt trapped.
+enum Tried<T>
+    Answered T
+    Waits
+    Gone
+end
+
+// A change to the value, as a message.
+fn changing<T>(change: (T) -> T) -> (Held<T>) -> Held<T>
+    fn held -> {..held, value: change(held.value), changed: True}
+end
+
+// The message a `get` sends: it replies with the value and changes nothing.
+fn reading<T>(reply_to: Reply<T>) -> (Held<T>) -> Held<T>
+    fn held ->
+        Reply.send(reply_to, held.value)
+        held
+    end
 end
 
 // Sends `change` to run in the agent, and waits for the part of its result
@@ -727,49 +902,181 @@ fn exchange<T, R>(agent: Agent<T>, change: (T) -> (R, T)) -> Result<R, CallError
 end
 
 // The message a call sends: it runs `change`, replies with the first part
-// of its result and keeps the second as the state. The reply's type is
-// inside the closure, so every call's message is a `(T) -> T`.
-fn answering<T, R>(reply_to: Reply<R>, change: (T) -> (R, T)) -> (T) -> T
-    fn state ->
-        (answer, next) = change(state)
+// of its result and keeps the second as the value. The reply's type is
+// inside the closure, so every call's message has one type.
+fn answering<T, R>(reply_to: Reply<R>, change: (T) -> (R, T)) -> (Held<T>) -> Held<T>
+    fn held ->
+        (answer, next) = change(held.value)
         Reply.send(reply_to, answer)
-        next
+        {..held, value: next, changed: True}
     end
 end
 
-// The actor's task, each time its owner starts it: builds the first state,
-// folds its messages, and hands the state it ended with to `stopped`. A
-// trap in `state` or in a cast's handler leaves no state, so `stopped`
-// does not run then.
-fn serve<S, M>(
-    actor:   Actor<M>,
-    state:   (Actor<M>) -> S,
-    stopped: (S) -> Unit,
-    handle:  (S, M) -> S,
-) -> Unit
-    stopped(hold(actor.inbox, state(actor), handle))
+// The change an answer nobody read goes back to the agent as.
+fn giving_back<T, R>(unclaimed: (T, R) -> T) -> (R) -> (Held<T>) -> Held<T>
+    fn answer -> changing(fn value -> unclaimed(value, answer))
 end
 
-// Folds each message on `inbox` into `state` until the inbox is closed and
-// empty, and answers the state it ended with. A cast's handler runs in the
-// actor's own task, so a trap in it ends the actor.
-fn hold<S, M>(inbox: Inbox<Letter<M>>, state: S, handle: (S, M) -> S) -> S
+// A caller's attempt, which answers the caller when `attempt` has an answer.
+fn attempting<T, R>(reply_to: Reply<R>, attempt: (T) -> Option<(R, T)>) -> (T) -> Tried<T>
+    fn value ->
+        case attempt(value)
+            Some((answer, next)) ->
+                Reply.send(reply_to, answer)
+                Tried.Answered(next)
+
+            None ->
+                Tried.Waits
+        end
+    end
+end
+
+// A caller of `wait_for` arrives, and is tried on its own: the others have
+// said not yet for this value already. It runs in the caller's call, so a
+// trap in the attempt answers the caller `Crashed`.
+fn arrived<T>(held: Held<T>, waiter: Waiter<T>) -> Held<T>
+    case waiter.attempt(held.value)
+        .Answered(next) -> {..held, value: next, changed: True}
+        .Waits          -> queued(held, waiter)
+        .Gone           -> held
+    end
+end
+
+// Adds a caller that waits, the newest. A caller that leaves while the
+// value does not change stays in the list until something tries it, so
+// once the list reaches `prune_at` the callers that left are dropped
+// before the new one is added, and `prune_at` becomes twice the callers
+// left. Each arrival costs the same however many wait, counting its share
+// of the drops. The new caller is not probed: this runs in its own call.
+fn queued<T>(held: Held<T>, waiter: Waiter<T>) -> Held<T>
+    if Vector.length(held.waiting) + 1 < held.prune_at then
+        {..held, waiting: Vector.push(held.waiting, waiter)}
+    else
+        left = held.waiting |> Iter.filter(still_waiting?) |> Iter.to_vector()
+        {..held, waiting: Vector.push(left, waiter), prune_at: pruning_at(Vector.length(left) + 1)}
+    end
+end
+
+// Whether the caller still waits. `Slot.run` runs nothing for a caller
+// that left, and answers `Canceled`.
+fn still_waiting?<T>(waiter: Waiter<T>) -> Bool
+    Slot.run(waiter.slot, fn -> Unit) is .Completed(_)
+end
+
+// The length at which a list of `count` callers is next pruned.
+fn pruning_at(count: Int) -> Int
+    if count < 8 then 16 else 2 * count
+end
+
+// After a message that changed the value, the callers waiting are tried,
+// the oldest first, until none can go on.
+fn settled<T>(held: Held<T>) -> Held<T>
+    if held.changed then
+        (value, waiting) = tried(held.value, held.waiting, 0)
+        Held{value:, waiting:, changed: False, prune_at: pruning_at(Vector.length(waiting))}
+    else
+        held
+    end
+end
+
+// Tries the callers from `at` on. One answered gives the next value, and
+// the trying starts again from the oldest. One gone is dropped: a caller
+// that left (`Slot.run` runs none for it), and one whose attempt trapped,
+// which `answer` answers `Crashed`.
+fn tried<T>(value: T, waiting: Vector<Waiter<T>>, at: Int) -> (T, Vector<Waiter<T>>)
+    case Vector.get(waiting, at)
+        None ->
+            (value, waiting)
+
+        Some(waiter) ->
+            case answer(waiter.slot, Tried.Gone, fn -> waiter.attempt(value))
+                .Answered(next) -> tried(next, without(waiting, at), 0)
+                .Waits          -> tried(value, waiting, at + 1)
+                .Gone           -> tried(value, without(waiting, at), at)
+            end
+    end
+end
+
+fn without<T>(waiting: Vector<Waiter<T>>, at: Int) -> Vector<Waiter<T>>
+    Vector.remove_at(waiting, at) |> Option.with_default(waiting)
+end
+
+// The run ends with callers waiting, whose attempts it held: each is told
+// the agent stopped.
+fn abandoned<T>(held: Held<T>) -> Unit
+    Iter.each(held.waiting, fn waiter -> Slot.refuse(waiter.slot, CallError.Stopped))
+end
+
+// The agent's end: the callers still waiting are told it stopped, and
+// `stopped` gets the value.
+fn closing<T>(held: Held<T>, stopped: (T) -> Unit) -> Unit
+    abandoned(held)
+    stopped(held.value)
+end
+
+// Starts an actor, as `Actor.build` says, whose task folds each message
+// into its state with `handle` and then `settle`, and hands the state to
+// `lost` when its run ends with a trap or a cancellation. An actor's
+// `settle` and `lost` do nothing; an agent's try its waiting callers and
+// tell them it stopped. `state` builds the first state as each run starts;
+// a trap in it leaves no state, and neither `lost` nor `stopped` runs.
+fn started<S, M>(
+    owner:   Owner,
+    state:   (Actor<M>) -> S,
+    inbox:   PositiveInt,
+    stopped: (S) -> Unit,
+    handle:  (S, M) -> S,
+    settle:  (S) -> S,
+    lost:    (S) -> Unit,
+) -> Actor<M>
+    actor: Actor<M> = Actor{inbox: Inbox.new(inbox, .Closed)}
+
+    work = fn -> stopped(hold(actor.inbox, state(actor), handle, settle, lost))
+    // Once the task will not run again, nothing more will read its
+    // inbox.
+    ended = fn -> shut(actor.inbox)
+    Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
+
+    actor
+end
+
+// Folds each message on `inbox` into `state`, then `settle`s it, until the
+// inbox is closed and empty, and answers the state it ended with. `settle`
+// runs outside the call that brought the message, so its caller leaving
+// does not stop it. A cast's handler runs in the actor's own task, so a
+// trap in it ends the run, and so does the task's cancellation: `lost` then
+// gets the state from before the message.
+fn hold<S, M>(
+    inbox:  Inbox<Letter<M>>,
+    state:  S,
+    handle: (S, M) -> S,
+    settle: (S) -> S,
+    lost:   (S) -> Unit,
+) -> S
     Iter.loop(state, fn current ->
+        defer on error lost(current)
+
         case Inbox.take(inbox)
-            .Cast(message)           -> handle(current, message)
-            .Call{message:, caller:} -> answer(caller, current, fn -> handle(current, message))
-            .Closed                  -> break current
+            .Cast(message) ->
+                settle(handle(current, message))
+
+            .Call{message:, caller:} ->
+                settle(answer(caller, current, fn -> handle(current, message)))
+
+            .Closed ->
+                break current
         end
     end)
 end
 
-// Runs a call's handler for its caller, in the actor's own task, and
-// answers the next state: the handler's, or `state` when the caller
-// withdrew the message (`Slot.run` stops a handler running when its
-// caller withdraws, and runs none when it withdrew first) or the handler
-// trapped. Taking the trap as a value means it fails no block.
+// Runs `work` for the caller waiting on `slot`, in the actor's own task,
+// and answers what it gave: a call's next state, or an agent's attempt for
+// a caller of `Agent.wait_for`. It answers `state` when the caller
+// withdrew (`Slot.run` stops `work` running when its caller withdraws, and
+// runs none when it withdrew first) or `work` trapped, which answers the
+// caller `Crashed`. Taking the trap as a value means it fails no block.
 fn answer<S>(slot: Slot, state: S, work: () -> S) -> S
-    // The actor stopping while the handler runs ends the call.
+    // The actor stopping while `work` runs ends the call.
     defer on error Slot.refuse(slot, CallError.Stopped)
 
     case Slot.run(slot, work)
@@ -797,4 +1104,39 @@ fn shut<M>(inbox: Inbox<Letter<M>>) -> Unit
             .Closed                    -> break
         end
     end)
+end
+
+test "callers that give up while the value stays the same do not pile up"
+    (tried, waiting) =
+        concurrent scope
+            desk = Agent.new(scope, 0)
+            seen = Agent.new(scope, 0)
+
+            Iter.each(1..=200, fn n ->
+                caller = Task.spawn(scope, fn ->
+                    Agent.wait_for(desk, fn _ ->
+                        _ = Agent.send(seen, fn k -> k + 1)
+                        None as Option<(Unit, Int)>
+                    end)
+                end)
+
+                // The caller has arrived once its attempt is counted.
+                _ = Agent.wait_for(seen, fn k -> if k >= n then Some((Unit, k)) else None)
+                Task.cancel(caller)
+                _ = Task.outcome(caller)
+            end)
+
+            waiting = Actor.call(desk.actor, fn reply_to ->
+                fn held: Held<Int> ->
+                    Reply.send(reply_to, Vector.length(held.waiting))
+                    held
+                end
+            end)
+
+            (Agent.get(seen, fn k -> k), waiting)
+        end
+
+    assert tried == Ok(200)
+    assert Ok(count) = waiting
+    assert count < 16
 end

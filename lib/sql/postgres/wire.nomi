@@ -468,7 +468,7 @@ end
 /// sending task ends, and the sender waits for no answer: a write that
 /// fails breaks the link, which the `receive` after it answers.
 pub fn send(link: Link, bytes: Bytes, owed: Int) -> Result<Unit, sql.Error>
-    Agent.cast(link.io, fn held -> delivered(link, held, bytes, owed))
+    Agent.send(link.io, fn held -> delivered(link, held, bytes, owed))
     |> Result.map_err(fn _ -> sql.Error.Connection{message: gone})
 end
 
@@ -572,7 +572,7 @@ end
 // holds a whole message: a cast, so what the read takes from the
 // connection is kept however this task ends.
 fn pull(link: Link)
-    _ = Agent.cast(link.io, fn held -> absorbed(link, held))
+    _ = Agent.send(link.io, fn held -> absorbed(link, held))
 end
 
 // In the link's agent: one read, with what it took added to the Io, when
@@ -702,7 +702,7 @@ end
 /// reads the task sent before it, sending the cancel request on a
 /// connection of its own.
 pub fn abandon(link: Link)
-    _ = Agent.cast(link.io, fn held -> abandoned(link, held))
+    _ = Agent.send(link.io, fn held -> abandoned(link, held))
 end
 
 // In the link's agent: the cancel request for an exchange still owed, once.
@@ -763,7 +763,7 @@ end
 /// Ends the session, closes the connection and stops the link's agent,
 /// after the reads and writes already sent to it.
 pub fn close(link: Link)
-    _ = Agent.cast(link.io, fn held -> closed(link, held))
+    _ = Agent.send(link.io, fn held -> closed(link, held))
     Agent.stop(link.io)
 end
 
@@ -803,7 +803,7 @@ end
 
 /// Keeps `prepared` as the statement for `sql` on the link.
 pub fn remember(link: Link, sql: String, prepared: Prepared)
-    _ = Agent.cast(link.io, fn held -> {
+    _ = Agent.send(link.io, fn held -> {
         ..held,
         statements: Map.put(held.statements, sql, prepared),
     })
@@ -812,7 +812,7 @@ end
 /// Forgets the statement for `sql`, which the server no longer runs as
 /// prepared.
 pub fn forget(link: Link, sql: String)
-    _ = Agent.cast(link.io, fn held -> {..held, statements: Map.remove(held.statements, sql)})
+    _ = Agent.send(link.io, fn held -> {..held, statements: Map.remove(held.statements, sql)})
 end
 
 /// What the link's last `ReadyForQuery` said.

@@ -1,0 +1,275 @@
+// std/actors: `Agent.wait_for`. A caller waits until its attempt finds
+// what it needs in the agent's value. Each change tries every caller
+// waiting, the oldest first, and starts again from the oldest after one is
+// answered.
+import
+    std::actors.{Agent, CallError}
+    std::duration.Duration
+    std::tasks.{Scope, Task}
+    std::testing.Clock
+    std::timer
+end
+
+// Waits until `key` is in the desk and takes it. Each attempt is counted
+// in `tries`, and each caller answered is logged in `served`.
+fn take(
+    desk:   Agent<List<String>>,
+    key:    String,
+    tries:  Agent<Int>,
+    served: Agent<List<String>>,
+    name:   String,
+) -> Result<String, CallError>
+    got = Agent.wait_for(desk, fn keys ->
+        _ = Agent.send(tries, fn n -> n + 1)
+        if List.contains?(keys, key) then Some((key, List.remove(keys, key))) else None
+    end)
+
+    _ = Agent.update(served, fn names -> [..names, name])
+    got
+end
+
+// The agents a test reads: the desk of keys, the count of attempts and the
+// callers answered, in order.
+struct Desk
+    keys:   Agent<List<String>>
+    tries:  Agent<Int>
+    served: Agent<List<String>>
+end
+
+fn desk(scope: Scope, keys: List<String>) -> Desk
+    Desk{keys: Agent.new(scope, keys), tries: Agent.new(scope, 0), served: Agent.new(scope, [])}
+end
+
+// Starts a caller that waits for `key`, and lets it arrive.
+fn waiting(scope: Scope, at: Desk, key: String, name: String) -> Task<Result<String, CallError>>
+    caller = Task.spawn(scope, fn -> take(at.keys, key, at.tries, at.served, name))
+    // A sleep ends once every task waits, so the call has arrived.
+    timer.sleep(Duration.milliseconds(1))
+    caller
+end
+
+// The attempts run so far. The desk has run what was sent before, and the
+// attempts' counts were sent to `tries` before it answered.
+fn tries(at: Desk) -> Result<Int, CallError>
+    _ = Agent.get(at.keys, fn _ -> Unit)
+    Agent.get(at.tries, fn n -> n)
+end
+
+fn served(at: Desk) -> Result<List<String>, CallError>
+    Agent.get(at.served, fn names -> names)
+end
+
+group "callers that wait"
+    clock Clock.Virtual
+
+    test "a caller whose value is ready is answered at once"
+        got =
+            concurrent scope
+                at = desk(scope, ["a"])
+                take(at.keys, "a", at.tries, at.served, "first")
+            end
+
+        assert got == Ok("a")
+    end
+
+    test "a caller waits until a change makes its value ready"
+        (got, left) =
+            concurrent scope
+                at = desk(scope, [])
+                caller = waiting(scope, at, "a", "first")
+                _ = Agent.send(at.keys, fn keys -> [..keys, "b", "a"])
+                (Task.await(caller), Agent.get(at.keys, fn keys -> keys))
+            end
+
+        assert got == Ok("a")
+        assert left == Ok(["b"])
+    end
+
+    test "a newer caller whose key arrives is answered while an older one waits"
+        (older, newer, order) =
+            concurrent scope
+                at = desk(scope, [])
+                older = waiting(scope, at, "a", "older")
+                newer = waiting(scope, at, "b", "newer")
+                _ = Agent.send(at.keys, fn keys -> [..keys, "b"])
+                newer_got = Task.await(newer)
+                order = served(at)
+                _ = Agent.send(at.keys, fn keys -> [..keys, "a"])
+                (Task.await(older), newer_got, order)
+            end
+
+        assert newer == Ok("b")
+        assert order == Ok(["newer"])
+        assert older == Ok("a")
+    end
+
+    test "after a caller is answered the oldest is tried again first"
+        (swapped, first, waited, last) =
+            concurrent scope
+                at = desk(scope, [])
+                first = waiting(scope, at, "x", "first")
+
+                // Takes "y" and leaves an "x" in its place.
+                swapper = Task.spawn(scope, fn ->
+                    Agent.wait_for(at.keys, fn keys ->
+                        if List.contains?(keys, "y") then
+                            Some((Unit, [..List.remove(keys, "y"), "x"]))
+                        else
+                            None
+                        end
+                    end)
+                end)
+
+                timer.sleep(Duration.milliseconds(1))
+                last = waiting(scope, at, "x", "last")
+                _ = Agent.send(at.keys, fn keys -> [..keys, "y"])
+                swapped = Task.await(swapper)
+                first_got = Task.await(first)
+                waited = served(at)
+                _ = Agent.send(at.keys, fn keys -> [..keys, "x"])
+                (swapped, first_got, waited, Task.await(last))
+            end
+
+        assert swapped == Ok(Unit)
+        assert first == Ok("x")
+        // The swapper's "x" went to the oldest caller, so the newest still
+        // waited.
+        assert waited == Ok(["first"])
+        assert last == Ok("x")
+    end
+
+    test "a new caller is tried on its own, and a get or a trapped change tries nobody"
+        counts =
+            concurrent scope
+                at = desk(scope, [])
+                first = waiting(scope, at, "a", "first")
+                second = waiting(scope, at, "b", "second")
+                arrived = tries(at)
+                third = waiting(scope, at, "c", "third")
+                one_more = tries(at)
+                _ = Agent.get(at.keys, fn keys -> keys)
+                after_get = tries(at)
+
+                _ = Agent.update(at.keys, fn keys ->
+                    [..keys, must String.to_int("none") |> Int.to_string()]
+                end)
+
+                after_trap = tries(at)
+                _ = Agent.send(at.keys, fn keys -> keys)
+                after_change = tries(at)
+                _ = Agent.send(at.keys, fn _ -> ["a", "b", "c"])
+                _ = (Task.await(first), Task.await(second), Task.await(third))
+                [arrived, one_more, after_get, after_trap, after_change]
+            end
+
+        // Each change tries every caller waiting, the newer ones too.
+        assert counts == [Ok(2), Ok(3), Ok(3), Ok(3), Ok(6)]
+    end
+
+    test "a caller that gives up takes nothing"
+        (gave_up, left) =
+            concurrent scope
+                at = desk(scope, [])
+
+                gave_up = Task.within(Duration.seconds(1), fn ->
+                    take(at.keys, "a", at.tries, at.served, "gave up")
+                end)
+
+                _ = Agent.send(at.keys, fn keys -> [..keys, "a"])
+                (gave_up, Agent.get(at.keys, fn keys -> keys))
+            end
+
+        assert gave_up is Err(_)
+        assert left == Ok(["a"])
+    end
+
+    test "callers that give up take no turn after a change"
+        (count, last) =
+            concurrent scope
+                at = desk(scope, [])
+
+                Iter.each(1..=200, fn _ ->
+                    _ = Task.within(Duration.milliseconds(5), fn ->
+                        take(at.keys, "a", at.tries, at.served, "gave up")
+                    end)
+                end)
+
+                arrived = tries(at)
+                _ = Agent.send(at.keys, fn keys -> [..keys, "b"])
+                last = waiting(scope, at, "b", "last")
+                ((arrived, tries(at)), Task.await(last))
+            end
+
+        // Each caller was tried once, as it arrived. The change tried none
+        // of them, and the last caller once.
+        assert count == (Ok(200), Ok(201))
+        assert last == Ok("b")
+    end
+
+    test "an attempt that traps answers only its own caller"
+        (broken, fine, sender, left) =
+            concurrent scope
+                at = desk(scope, [])
+
+                broken = Task.spawn(scope, fn ->
+                    Agent.wait_for(at.keys, fn keys ->
+                        if keys == ["a"] then Some((must String.to_int("none"), keys)) else None
+                    end)
+                end)
+
+                timer.sleep(Duration.milliseconds(1))
+                fine = waiting(scope, at, "a", "fine")
+                sender = Agent.update(at.keys, fn _ -> ["a"])
+                (Task.await(broken), Task.await(fine), sender, Agent.get(at.keys, fn keys -> keys))
+            end
+
+        assert Err(CallError.Crashed(_)) = broken
+        assert fine == Ok("a")
+        assert sender == Ok(Unit)
+        assert left == Ok([])
+    end
+
+    test "callers still waiting when the agent stops answer Stopped"
+        (first, second) =
+            concurrent scope
+                at = desk(scope, [])
+                first = waiting(scope, at, "a", "first")
+                second = waiting(scope, at, "b", "second")
+                Agent.stop(at.keys)
+                (Task.await(first), Task.await(second))
+            end
+
+        assert first == Err(CallError.Stopped)
+        assert second == Err(CallError.Stopped)
+    end
+
+    test "an attempt that calls another agent waits for it on every run"
+        got =
+            concurrent scope
+                keys: Agent<List<String>> = Agent.new(scope, [])
+                open = Agent.new(scope, False)
+
+                caller = Task.spawn(scope, fn ->
+                    Task.within(Duration.seconds(30), fn ->
+                        Agent.wait_for(keys, fn held ->
+                            // The open agent answers after a second, so the
+                            // attempt waits for it each time it runs.
+                            open? = must Agent.get_and_update(open, fn flag ->
+                                timer.sleep(Duration.seconds(1))
+                                (flag, flag)
+                            end)
+
+                            if open? then Some((held, held)) else None
+                        end)
+                    end)
+                end)
+
+                timer.sleep(Duration.seconds(5))
+                _ = Agent.update(open, fn _ -> True)
+                _ = Agent.send(keys, fn _ -> ["a"])
+                Task.await(caller)
+            end
+
+        assert got == Ok(Ok(["a"]))
+    end
+end

@@ -420,7 +420,7 @@ end
 /// stopped: a cast, since a stopped task's cleanup cannot wait for an
 /// answer.
 fn abandon_savepoint(c: Connection, inner: Level)
-    _ = Agent.cast(inner.levels, fn levels ->
+    _ = Agent.send(inner.levels, fn levels ->
         ended(c, inner, levels, False).second
     end)
 end

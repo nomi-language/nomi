@@ -59,7 +59,7 @@ fn stuck(count: Int, log: Agent<List<String>>, reply_to: Reply<Int>) -> Int
 end
 
 fn note(log: Agent<List<String>>, line: String) -> Unit
-    _ = Agent.cast(log, fn texts -> [..texts, line])
+    _ = Agent.send(log, fn texts -> [..texts, line])
 end
 
 fn closed() -> Result<Int, String>

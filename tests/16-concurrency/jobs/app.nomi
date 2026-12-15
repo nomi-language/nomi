@@ -187,7 +187,7 @@ impl Queue for Crashing
 end
 
 fn report(text: String)
-    _ = Agent.cast(App.done, fn texts -> texts + [text])
+    _ = Agent.send(App.done, fn texts -> texts + [text])
 end
 
 // The next report from a job, looking every 10 ms, or "nothing" after

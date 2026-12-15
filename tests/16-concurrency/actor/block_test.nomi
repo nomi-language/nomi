@@ -39,7 +39,7 @@ group "for the length of one block"
 
                 results =
                     Task.spawn_all(scope, 1..=100, max_running: 16, fn n ->
-                        _ = Agent.cast(tally, fn total -> total + n)
+                        _ = Agent.send(tally, fn total -> total + n)
                         n * 2
                     end)
                     |> Task.await_all()
@@ -118,7 +118,7 @@ group "for the length of one block"
                     concurrent inner_scope
                         tally = Agent.new(inner_scope, 0)
                         // A text that is no number traps the change.
-                        _ = Agent.cast(tally, fn n -> n + must String.to_int("none"))
+                        _ = Agent.send(tally, fn n -> n + must String.to_int("none"))
                         answer = Agent.update(tally, fn m -> m + 1)
                         _ = Agent.update(seen, fn _ -> Some(answer))
                     end
@@ -137,7 +137,7 @@ group "for the length of one block"
                 Agent.new(scope, 0)
             end
 
-        assert Agent.cast(tally, fn m -> m + 1) == Err(CallError.Stopped)
+        assert Agent.send(tally, fn m -> m + 1) == Err(CallError.Stopped)
         assert Agent.get(tally, fn n -> n) == Err(CallError.Stopped)
     end
 end

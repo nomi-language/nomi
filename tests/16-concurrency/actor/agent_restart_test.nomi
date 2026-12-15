@@ -1,0 +1,74 @@
+// std/actors: an agent its supervisor starts again. `on_start` runs at
+// each start, and what a start sent itself with `send_after` ends with it,
+// so the timer `on_start` arms is not doubled. Callers waiting with
+// `wait_for` when a sent change traps answer Stopped.
+import
+    std::actors.{Agent, CallError}
+    std::duration.Duration
+    std::tasks.Task
+    std::testing.Clock
+    std::timer
+    ticker_agent.{self, App}
+end
+
+group "an agent its supervisor starts again"
+    clock Clock.Virtual
+
+    boot ticker_agent.boot()
+
+    test "on_start arms the timer again, once"
+        // It ticks at 10s, and the next tick is pending for 20s when it
+        // crashes at 15s.
+        timer.sleep(Duration.seconds(15))
+        ticker_agent.crash(App.ticker)
+        // The supervisor starts it again within a second, and on_start
+        // arms a tick every ten seconds from about 26s.
+        timer.sleep(Duration.seconds(80))
+        assert ticker_agent.ticks() == Ok(7)
+        timer.sleep(Duration.seconds(100))
+        assert ticker_agent.ticks() == Ok(17)
+    end
+
+    test "a tick queued behind the change that crashes the agent is dropped"
+        timer.sleep(Duration.seconds(15))
+
+        // The agent naps until 25s, the crash waits behind the nap, and the
+        // tick due at 20s is queued behind the crash.
+        _ = Agent.send(App.ticker, fn ticks ->
+            timer.sleep(Duration.seconds(10))
+            ticks
+        end)
+
+        ticker_agent.crash(App.ticker)
+        timer.sleep(Duration.seconds(85))
+        assert ticker_agent.ticks() == Ok(7)
+        timer.sleep(Duration.seconds(100))
+        assert ticker_agent.ticks() == Ok(17)
+    end
+
+    test "a change another task sent with send_after arrives after the crash"
+        Agent.send_after(App.ticker, Duration.seconds(20), fn ticks -> ticks + 100)
+        timer.sleep(Duration.seconds(15))
+        ticker_agent.crash(App.ticker)
+        timer.sleep(Duration.seconds(10))
+        // The new start has not ticked yet, so only the change counts.
+        assert ticker_agent.ticks() == Ok(100)
+    end
+
+    test "callers waiting when a sent change traps answer Stopped"
+        (first, second, after) =
+            concurrent scope
+                first = Task.spawn(scope, fn -> ticker_agent.take("a"))
+                second = Task.spawn(scope, fn -> ticker_agent.take("b"))
+                timer.sleep(Duration.seconds(1))
+                ticker_agent.crash(App.keys)
+                (Task.await(first), Task.await(second), Agent.update(App.keys, fn _ -> ["a"]))
+            end
+
+        assert first == Err(CallError.Stopped)
+        assert second == Err(CallError.Stopped)
+        // The agent started again, and takes changes and callers.
+        assert after == Ok(Unit)
+        assert ticker_agent.take("a") == Ok("a")
+    end
+end

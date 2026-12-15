@@ -104,7 +104,7 @@ Asking and changing are one step, so two callers never take the same token.
 
 - `Agent.get` reads the value.
 - `Agent.update` changes it, and returns once the change has run.
-- `Agent.cast` returns once the change is queued. It waits only while the
+- `Agent.send` returns once the change is queued. It waits only while the
   inbox is full.
 
 An agent runs any function it is sent, so whoever holds it can change the
@@ -192,7 +192,7 @@ keeps the value it had before that message.
 A call fails with a [`CallError`](/reference/actors/#enum-callerror):
 
 - `Crashed(message)`, at once, when the function it sent traps, with the
-  trap's text. The agent keeps its value and goes on. A trap on a cast ends
+  trap's text. The agent keeps its value and goes on. A trap on a send ends
   the agent instead, and a supervisor's restart rule decides whether it
   starts again, with the value it was started with.
 - `Stopped`, when the agent has stopped, or its owner has ended.

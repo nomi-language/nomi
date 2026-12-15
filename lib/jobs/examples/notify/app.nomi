@@ -223,7 +223,7 @@ fn deliver(args: EmailArgs)
             None      -> "?"
         end
 
-    _ = Agent.cast(App.sent, fn texts -> texts + [email])
+    _ = Agent.send(App.sent, fn texts -> texts + [email])
 end
 
 /// Add a user, returning its id.

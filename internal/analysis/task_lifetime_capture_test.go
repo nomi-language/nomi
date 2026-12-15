@@ -284,7 +284,7 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 	}{
 		{"Actor.call's message", "out: Actor<Msg>", "Actor.call(out, fn reply -> Msg.Run{reply:, task: t})",
 			"Task<T>", "t", "fn reply"},
-		{"Agent.cast's change", "a: Agent<Int>", "Agent.cast(a, fn n -> n + Task.await(t))",
+		{"Agent.send's change", "a: Agent<Int>", "Agent.send(a, fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
 		{"Agent.update's change", "a: Agent<Option<Task<Int>>>", "Agent.update(a, fn _ -> Some(t))",
 			"Task<T>", "t", "fn _"},
@@ -294,8 +294,14 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 			"Task<T>", "t", "fn -> Task.cancel"},
 		{"Actor.build's state", "owner: Owner", "Actor.build(owner, fn _me -> Owner.spawn(scope, fn -> Unit), fn s, _m: Int -> s)",
 			"Scope", "scope", "fn _me"},
-		{"Agent.new's state", "owner: Owner", "Agent.new(owner, state: fn -> Owner.spawn(scope, fn -> Unit))",
+		{"Agent.new's value", "owner: Owner", "Agent.new(owner, value: fn -> Owner.spawn(scope, fn -> Unit))",
 			"Scope", "scope", "fn -> Owner.spawn(scope, fn -> Unit))"},
+		{"Agent.new's on_start", "owner: Owner", "Agent.new(owner, 0, on_start: fn _me -> Task.cancel(t))",
+			"Task<T>", "t", "fn _me"},
+		{"Agent.send_after's change", "a: Agent<Int>", "Agent.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
+			"Task<T>", "t", "fn n"},
+		{"Agent.wait_for's attempt", "a: Agent<Int>", "Agent.wait_for(a, fn n -> Some((Task.await(t), n)))",
+			"Task<T>", "t", "fn n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `enum Msg
@@ -319,7 +325,7 @@ end`
 // fills the parameter that stays.
 func TestTaskLifetime_AHandleAHandOffRowTakesLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, params, call, at string }{
-		{"Agent.new's state", "owner: Owner", "Agent.new(owner, t)", "t)\n"},
+		{"Agent.new's value", "owner: Owner", "Agent.new(owner, t)", "t)\n"},
 		{"Actor.new's state", "owner: Owner", "Actor.new(owner, t, fn s, _m: Int -> s)", "t, fn s"},
 		{"a cast through a pipe", "out: Actor<Task<Int>>", "out |> Actor.cast(t)", "t)\n"},
 	} {
