@@ -62,6 +62,10 @@ type Unretained struct {
 	Kind UnretainedKind
 	// Name is the declaration as the IR names it.
 	Name string
+	// Link is the declaration's linkage name (ir.Symbol.Link), which names
+	// it by its module and its path there, or "" for one only its own
+	// module names.
+	Link string
 	// Impl is the impl block a function is declared in, the zero ImplFunc
 	// for any other declaration (ir.Symbol.Impl).
 	Impl ir.ImplFunc
@@ -570,10 +574,10 @@ func (w *reachWalk) push(f *ir.Func, kind EdgeKind) {
 	w.queue = append(w.queue, f)
 }
 
-func (w *reachWalk) report(kind UnretainedKind, name, from string, impl ir.ImplFunc) {
+func (w *reachWalk) report(kind UnretainedKind, name, link, from string, impl ir.ImplFunc) {
 	key := name + "\x00" + string(rune('0'+kind))
 	if _, dup := w.found[key]; !dup {
-		w.found[key] = Unretained{Kind: kind, Name: name, Impl: impl, From: from, Chain: w.chain(from)}
+		w.found[key] = Unretained{Kind: kind, Name: name, Link: link, Impl: impl, From: from, Chain: w.chain(from)}
 	}
 }
 
@@ -598,7 +602,7 @@ func (w *reachWalk) symbol(sym *ir.Symbol, from string, kind UnretainedKind, edg
 	f, err := w.m.resolveFunc(sym, from)
 	if err != nil {
 		impl, _ := sym.Impl()
-		w.report(kind, sym.Name(), from, impl)
+		w.report(kind, sym.Name(), sym.Link(), from, impl)
 		return
 	}
 	w.push(f, edge)
@@ -640,7 +644,7 @@ func (w *reachWalk) visit(f *ir.Func) {
 				case ir.RefOnce:
 					cell, found := w.m.onces[n.Sym()]
 					if !found || cell == nil {
-						w.report(OnceNotRetained, n.Sym().Name(), f.Name(), ir.ImplFunc{})
+						w.report(OnceNotRetained, n.Sym().Name(), n.Sym().Link(), f.Name(), ir.ImplFunc{})
 						continue
 					}
 					w.push(cell.body, EdgeOnce)
@@ -692,7 +696,7 @@ func (w *reachWalk) call(n *ir.Call, from string) {
 		if n.Crosses() {
 			name := n.Callee().Name()
 			if fn, _ := w.m.adapter(name); fn == nil && w.m.hosts[name].fn == nil {
-				w.report(NoBinding, name, from, ir.ImplFunc{})
+				w.report(NoBinding, name, "", from, ir.ImplFunc{})
 			}
 			return
 		}
@@ -712,7 +716,7 @@ func (w *reachWalk) call(n *ir.Call, from string) {
 			// reached over none (a dispatch over an empty list). Were it
 			// reached, it stops with a DispatchMiss.
 			if w.m.unretainedImpls[n.Callee()] {
-				w.report(NoImplementation, n.Callee().Name(), from, ir.ImplFunc{})
+				w.report(NoImplementation, n.Callee().Name(), n.Callee().Link(), from, ir.ImplFunc{})
 			}
 			return
 		}

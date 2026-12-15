@@ -299,6 +299,94 @@ end
 	}
 }
 
+// A struct's field may hold another file's generic type at a type that
+// holds this file's interface: std/_fixtures/agents' `Counter` holds an
+// `Agent<(Named, Int)>`, whose instance std/actors builds while agents'
+// types are being built, over agents' `Named`, which the program
+// implements. So does a program's own struct over its own interface. The
+// instance's gen takes a mirror of the interface that gets its methods once
+// the declaring file's are resolved (internal/irbuild's typecycle.go),
+// where it took one refused as a type cycle, and every body that held the
+// struct declined.
+//
+// The fixture is in the stdlib only for a test binary run with
+// NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
+// it set.
+func TestProgramStd_AStructHoldsAnAgentOverItsFilesInterface(t *testing.T) {
+	const name = "TestProgramStd_AStructHoldsAnAgentOverItsFilesInterface"
+	if !std.FixturesLoaded() {
+		cmd := exec.Command(os.Args[0], "-test.run=^"+name+"$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), "NOMI_STD_FIXTURES=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "--- PASS: "+name) {
+			t.Fatalf("the child with std's fixtures failed: %v\n%s", err, out)
+		}
+		return
+	}
+	const src = `import
+    std::actors.Agent
+    std::io
+    std::_fixtures::agents.{self, Named}
+end
+
+struct Ada
+    n: Int
+end
+
+impl Named for Ada
+    fn name(ada: Ada) -> String
+        "ada ${ada.n}"
+    end
+end
+
+interface Labeled
+    fn label(labeled: self) -> String
+end
+
+impl Labeled for Ada
+    fn label(ada: Ada) -> String
+        "label ${ada.n}"
+    end
+end
+
+struct Holder
+    agent: Agent<(Labeled, Int)>
+end
+
+fn held(labeled: Labeled) -> String
+    got =
+        concurrent scope
+            holder = Holder{agent: Agent.new(scope, (labeled, 2))}
+            Agent.get(holder.agent, fn pair -> "${Labeled.label(pair.first)} ${pair.second}")
+        end
+
+    case got
+        Ok(text) -> text
+        Err(_)   -> "stopped"
+    end
+end
+
+fn main()
+    io.print(agents.count(Ada{n: 1}, 3))
+    io.print(held(Ada{n: 2}))
+end
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
+	}
+	if err := p.Unsupported(); err != nil {
+		t.Fatalf("the program does not lower: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	if want := "ada 1 3\nlabel 2 2\n"; out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
 // A generic function of a std module lowered with the program fills a
 // parameter default that is a function value over its own type parameter
 // from the module that declares it, whether the call writes its arguments
