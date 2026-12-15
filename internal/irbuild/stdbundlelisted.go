@@ -556,13 +556,9 @@ func stdDeclaredType(origin, name string) analysis.Type {
 
 // stdDeclsByName is every std declaration by its name: stdLinkNames
 // inverted.
-var stdDeclsByName = perStd(func() map[string]ast.Node {
-	out := map[string]ast.Node{}
-	for n, d := range stdLinkNames() {
-		out[d.String()] = n
-	}
-	return out
-})
+func stdDeclsByName() map[string]ast.Node {
+	return stdNames().byName()
+}
 
 // sortedModules is the index's modules in package order: the order GenerateIR
 // links them in.
