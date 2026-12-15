@@ -776,13 +776,52 @@ switches between tasks. If the state is mostly read, ask whether it
 needs to live in the program and change at all. A value you can compute
 again, or a row in a database you already query, needs none of this.
 
+## A stream of values
+
+Sometimes one task makes values and another reads them as they come: pages
+of results, lines of a log, notifications from a database. A
+[`Stream`](/reference/streams/) runs its producer as a task under an owner,
+and the reader takes each value with `Stream.next` or `Stream.iter`:
+
+```nomi-run
+import
+    std::io
+    std::streams.{Emit, Stream}
+end
+
+// Hands over each page of results as it fetches it.
+fn fetch_pages(emit: Emit<List<Int>>)
+    Iter.each(1..=3, fn page ->
+        Emit.emit(emit, [page * 10, page * 10 + 1])
+    end)
+end
+
+fn main()
+    concurrent scope
+        pages = Stream.new(scope, buffer: 1, fetch_pages)
+        Stream.iter(pages) |> Iter.each(fn page -> io.print("${page}"))
+    end
+end
+```
+<!-- expect
+[10, 11]
+[20, 21]
+[30, 31]
+-->
+
+The producer runs at most `buffer` values ahead of the reader, then waits.
+`Stream.stop` cancels it, and so does the end of its block, so a reader
+that wants only the first few values does not wait for the rest.
+`Task.within(Duration.seconds(5), &Stream.next(pages))` waits for the next
+value with a limit, and a value that comes as the limit runs out stays in
+the stream.
+
 ## Channels
 
 All of the above is written in Nomi over channels: `Task.race`,
 `Task.await_all_ok`, `timer.every`, agents and actors. Most programs need
-no channel of their own. [Channels](/channels/) covers the two cases that
-do: a stream of events that one task makes and another reads, and waiting
-on several different things at once.
+no channel of their own. [Channels](/channels/) covers the cases that do,
+such as waiting on several different things at once.
 
 [Generating Code](/generating-code/) is next. It shows how a tool writes
 Nomi code from data, as sqlkit does in [Databases](/databases/).

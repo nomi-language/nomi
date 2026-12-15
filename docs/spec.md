@@ -11051,7 +11051,7 @@ A task belongs to the block whose scope started it, wherever the call is written
 
 `Owner`, from `std::tasks`, is the interface of what owns a task. `Scope` and `Supervisor` (*Supervision* below) implement it. `Owner.spawn(owner, body)` starts `body`, a function of no parameters returning `Unit`, as a task of `owner` and returns its `Task<Unit>` at once, a handle nobody has to await. `Actor.new` and `Agent.new` (`std::actors`) take an owner too, so one function that takes an `owner: Owner` starts its work in a block when given the block's scope and under a supervisor when given one. `Owner.serve`, for code that builds an actor-like type, is in [std::tasks](/reference/tasks/).
 
-An owner that has ended starts nothing: a block's scope after the block's end, reached as an `Owner` or through a function that captured it, or a supervisor after the program drains it. A task started on it is `Canceled` before it runs, and an actor or agent made on it answers every call and cast `Err(Stopped)`.
+An owner that has ended starts nothing: a block's scope after the block's end, reached as an `Owner` or through a function that captured it, or a supervisor after the program drains it. A task started on it is `Canceled` before it runs, an actor or agent made on it answers every call and cast `Err(Stopped)`, and a stream made on it is empty.
 
 ```nomi
 import
@@ -11083,7 +11083,7 @@ A task body is a lambda, and an assertion in a lambda is an error (§17 *Asserti
 
 The compiler enforces three rules, which together rule out leaked tasks.
 
-1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Task.spawn_each`, `Actor.new` and `Agent.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
+1. **Nothing starts a task without an owner.** This holds by the signatures: `Task.spawn` and `Task.spawn_all` take a `Scope`, and `Owner.spawn`, `Task.spawn_each`, `Actor.new`, `Agent.new` and `Stream.new` take an owner. A function that starts a task takes its owner as a parameter, `scope: Scope` or `owner: Owner`, and its caller passes a block's scope or a supervisor. Such a function is an ordinary function: it may be used as a value and may be an interface's impl function. Code with no supervisor at hand, such as `main` or a test, opens a `concurrent` block to get a scope.
 2. **Every task is awaited or canceled.** A handle is a name bound from a call whose result is a `Task<T>` or a `List<Task<T>>`, or a name a tuple pattern binds to one in such a call's result: `t = Task.spawn(scope, body)`, `handles = Task.spawn_all(...)`, `t = start(scope)`, `(a, b) = start_two(scope)`. It is settled on every path from its binding to the end of the region that binds it: a `concurrent` block's body, or a function's, a lambda's or a test's body. A reference settles it in these positions:
     - an argument of a call of `Task.await`, `Task.await_all`, `Task.await_all_ok`, `Task.outcome` or `Task.cancel`;
     - an argument of a call where another argument names one of those functions, or is a lambda or capture that calls one on its parameter on every path through its body: `Iter.each(handles, Task.cancel)`, `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
@@ -11196,6 +11196,41 @@ A **safe point** is every function call, tail calls included; every loop iterati
 A task that was canceled, or whose deadline has passed, stops at the first safe point it reaches, so pure computation stops too. A single call to a host function is not interrupted; the work stops at the next safe point after it returns. A program must not depend on which safe point a stop lands on.
 
 The deferred calls a stopped task runs as it unwinds have no safe point, and their waits do not wake for the cancellation, deadline or withdrawn call that is unwinding the task, so a cleanup that sends a reply, waits for an actor or sleeps finishes. Time running out still ends them: the end of the drain of the task's supervisor (*Flushing and shutdown*), the embedder ending the run, a test's time limit, the process exiting on a signal, and a deadlock (*Deadlock*).
+
+### Streams
+
+`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
+
+- **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
+- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.within` around it that runs out, has taken no value, which stays for the next read. `Task.within(d, &Stream.next(s))` is how to wait with a limit.
+- **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
+- **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
+
+```nomi
+import
+    std::duration.Duration
+    std::io
+    std::streams.{Emit, Stream}
+    std::tasks.Task
+    std::timer
+end
+
+fn main()
+    concurrent scope
+        squares = Stream.new(scope, buffer: 2, fn emit ->
+            Iter.each(1..=3, &Emit.emit(emit, &1 * &1))
+            timer.sleep(Duration.hours(1))
+        end)
+
+        Stream.iter(squares) |> Iter.take(3) |> Iter.each(&io.print("${&1}")) // 1, 4, 9
+
+        case Task.within(Duration.milliseconds(10), &Stream.next(squares))
+            Ok(next) -> io.print("then ${next}")
+            Err(_)   -> io.print("nothing more within 10 ms") // printed
+        end
+    end // the block's end stops the sleeping producer
+end
+```
 
 ### Channels
 

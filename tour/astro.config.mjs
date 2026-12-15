@@ -125,6 +125,7 @@ const referenceItems = [
 		'steppable',
 		'storage',
 		'storage/testing',
+		'streams',
 		'strings',
 		'structs',
 		'subtract',
