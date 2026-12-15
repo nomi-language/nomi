@@ -680,6 +680,14 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 			{args: args(hBigDur("100000000000000000000000000000")), frame: canceled},
 		},
+		// No case drains the process's supervisors, so each sleep that
+		// ends answers True.
+		"timer.slept?": {
+			{args: args(hDur(0))}, {args: args(hDur(int64(time.Millisecond)))}, {args: args(hDur(-5))},
+			{args: args(hDur(int64(time.Hour))), frame: canceled},
+			{args: args(hDur(int64(time.Hour))), frame: inTask},
+			{args: args(hBigDur("-100000000000000000000000000000"))},
+		},
 		"context.Context.root": cases(args()),
 		"context.Context.with_timeout": cases(
 			args(root, hDur(int64(time.Second))), args(root, hDur(0)), args(root, hDur(-1)),

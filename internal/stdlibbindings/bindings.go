@@ -643,6 +643,7 @@ func RtFuncs() []Binding {
 		{Name: "json.Json.decode", Fn: rt.JsonDecode, Pure: true},
 		{Name: "json.Json.encode", Fn: rt.JsonEncode, Pure: true},
 		{Name: "timer.sleep", Fn: rt.TimerSleep, World: Outside},
+		{Name: "timer.slept?", Fn: rt.TimerSlept, World: Outside},
 		{Name: "supervisors.Supervisor.new_exact", Fn: rt.SupervisorNewExact, World: Inside},
 		{Name: "supervisors.Supervisor.flush_bounded", Fn: rt.SupervisorFlushBounded, World: Outside},
 		{Name: "actors/host.Slot.new", Fn: rt.ReplySlotNew, World: Inside},
