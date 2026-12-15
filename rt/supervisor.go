@@ -145,18 +145,17 @@ type supervisor struct {
 	// record the program-level failure it implies.
 	reg *supervisorRegistry
 
-	// idle counts enrolled tasks: incremented by the spawning goroutine
-	// before its worker starts, so a `Supervisor.flush` that begins after the
-	// spawn returned always sees the task. Adding inside the goroutine would
-	// leave a window where the supervisor looks idle and a flush silently
-	// misses work. It is open while the count is 0, so whoever waits for the
-	// supervisor to go idle sees at once that it is.
-	idle latch
-
-	// ordinary counts the enrolled tasks that serve no actor's inbox, as
-	// idle counts every task: what the drain gives a grace period and then
-	// cancels. An actor's task closes later, with every supervisor's actors
-	// (served.go).
+	// ordinary counts the enrolled tasks that serve no actor's inbox: what
+	// `Supervisor.flush` waits for, and what the drain gives a grace period
+	// and then cancels. An actor's task, an agent's among them, runs until
+	// its inbox closes, and that closes with every supervisor's actors
+	// (served.go), so neither waits for it.
+	//
+	// The spawning goroutine adds before the worker starts, so a flush
+	// that begins after the spawn returned always sees the task. Adding
+	// inside the goroutine would leave a window where the supervisor looks
+	// done and a flush silently misses work. It is open while the count is
+	// 0, so a flush of a supervisor with no ordinary task returns at once.
 	ordinary latch
 
 	// unfinished counts enrolled tasks that have not finished for good:
@@ -463,8 +462,7 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 	// (spawnScopeTask).
 	rec := newTask(fr, site, g)
 
-	// Enroll before returning. See supervisor.idle.
-	g.idle.add(1)
+	// Enroll before returning. See supervisor.ordinary.
 	if !actor {
 		g.ordinary.add(1)
 	}
@@ -495,7 +493,6 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		// Outermost, after every wake the task's end makes: its awaiters
 		// and its supervisor's flush (spawnScopeTask's order).
 		defer tasks.remove(rec)
-		defer g.idle.add(-1)
 		if !actor {
 			defer g.ordinary.add(-1)
 		}
@@ -838,8 +835,16 @@ func (g *supervisor) recordFatal(err error) {
 }
 
 // SupervisorFlushBounded is `std/supervisors`' module-private `flush_bounded`:
-// block until every task outstanding under the supervisor has finished, or
-// until the bound runs out.
+// block until every ordinary task outstanding under the supervisor has
+// finished, or until the bound runs out.
+//
+// The tasks it waits for are the ones the drain gives a grace period
+// (supervisor.ordinary): those `Owner.spawn` and `Task.spawn_each` start,
+// a stream's producer, and a task `Owner.spawn` starts on `Actor.owner`,
+// which is an ordinary task of the actor's supervisor. An actor's task, an
+// agent's among them, and an actor's helper are not waited for: each runs
+// until the drain closes its inbox, so a flush of a supervisor that holds
+// one would never end.
 //
 // It does not cancel, and that is the whole distinction from the
 // `shutdown_timeout:` budget: shutdown cancels what is left when it expires,
@@ -847,7 +852,7 @@ func (g *supervisor) recordFatal(err error) {
 //
 // "Outstanding" means enrolled by the time you call: `spawn` enrolls before it
 // returns, so work started on an earlier line is always included, and work a
-// flushed task spawns is waited for too. Work that arrives afterward is not —
+// flushed task spawns is waited for too. Work that arrives afterward is not:
 // this is a checkpoint, not a barrier that closes the supervisor.
 //
 // The bound and the ambient deadline end differently and that asymmetry is
@@ -865,14 +870,14 @@ func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome 
 
 	// A wait object's wait, so a task blocked here counts as waiting for its
 	// own supervisor's drain (taskRegistry.settled). Never part of a
-	// deadlock's report: a flush always could end (wait.couldWake). An idle
-	// supervisor is Flushed whatever the bound, a bound of 0 too, since the
-	// latch is read before the timer starts.
+	// deadlock's report: a flush always could end (wait.couldWake). A
+	// supervisor with no ordinary task is Flushed whatever the bound, a bound
+	// of 0 too, since the latch is read before the timer starts.
 	w := wait{kind: waitFlush, timed: bound.Tag == TagUpTo, after: bound.UpTo, afterWon: 1}
 	if fr != nil {
 		w.ctx = fr.ctx
 	}
-	switch waitLatches(fr, w, &g.idle) {
+	switch waitLatches(fr, w, &g.ordinary) {
 	case 0:
 		return FlushOutcome{Tag: TagFlushed}
 	case 1:

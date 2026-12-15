@@ -1,0 +1,55 @@
+//# `Supervisor.flush` waits for a supervisor's tasks and not for the agent
+//# it holds beside them: the agent runs until the program drains.
+
+import
+    std::actors.Agent
+    std::duration.Duration
+    std::supervisors.{Supervisor, Wait}
+    std::tasks.Owner
+    std::testing.Clock
+    std::timer
+    shared.{self, Shared, record, written}
+end
+
+group "a supervisor that holds an agent"
+    clock Clock.Virtual
+
+    boot shared.boot()
+
+    test "flush waits for the tasks and not for the agent"
+        _ = Owner.spawn(Shared.audit, fn -> record(1))
+        _ = Owner.spawn(Shared.audit, fn -> record(2))
+
+        assert Supervisor.flush(Shared.audit) == .Flushed
+        assert written() == 3
+    end
+
+    test "with only the agent, flush returns at once"
+        assert Supervisor.flush(Shared.audit, Wait.UpTo(Duration.seconds(0))) == .Flushed
+    end
+
+    test "a task started on the agent's owner is waited for"
+        _ = Owner.spawn(Agent.owner(Shared.written), fn -> record(5))
+
+        assert Supervisor.flush(Shared.audit) == .Flushed
+        assert written() == 5
+    end
+
+    test "work a flushed task spawns is waited for"
+        _ = Owner.spawn(Shared.audit, fn ->
+            timer.sleep(Duration.milliseconds(10))
+            _ = Owner.spawn(Shared.audit, fn -> record(4))
+        end)
+
+        assert Supervisor.flush(Shared.audit) == .Flushed
+        assert written() == 4
+    end
+
+    test "a bound reports TimedOut and cancels nothing"
+        _ = Owner.spawn(Shared.audit, fn -> record(6))
+
+        assert Supervisor.flush(Shared.audit, Wait.UpTo(Duration.milliseconds(5))) == .TimedOut
+        assert Supervisor.flush(Shared.audit) == .Flushed
+        assert written() == 6
+    end
+end
