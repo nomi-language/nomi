@@ -714,7 +714,7 @@ calls](#bold-calls)).
 | `std::log` | `Logger.json`, `Logger.text`, `log.debug`, `log.error`, `log.info`, `log.log`, `log.warn` |
 | `std::log::testing` | `testing.run` |
 | `std::mail` | `Smtp.send`, `mail.deliver`, `mail.render`, `mail.smtp` |
-| `std::mail::testing` | `Memory.new`, `Memory.send`, `SmtpServer.received`, `testing.with_smtp_server` |
+| `std::mail::testing` | `Memory.new`, `Memory.received`, `Memory.send`, `Memory.sent`, `SmtpServer.received`, `testing.with_smtp_server` |
 | `std::net` | `net.dial`, `net.dial_unix`, `net.inherited_listeners`, `net.listen`, `net.listen_unix`, `net.lookup_address`, `net.lookup_cname`, `net.lookup_host`, `net.lookup_ip`, `net.lookup_mx`, `net.lookup_ns`, `net.lookup_port`, `net.lookup_srv`, `net.lookup_txt`, `net.pipe`, `net.serve` |
 | `std::passwords` | `Argon2id.hash`, `Bcrypt.hash`, `Pbkdf2.hash`, `Scrypt.hash`, `passwords.hash`, `passwords.needs_rehash?`, `passwords.verify` |
 | `std::phrase` | `Catalog.load`, `Noun.localize` |
@@ -725,9 +725,9 @@ calls](#bold-calls)).
 | `std::signals` | `signals.each`, `signals.stream` |
 | `std::signatures` | `PrivateKey.generate_ecdsa_p256`, `PrivateKey.generate_ecdsa_p384`, `PrivateKey.generate_ecdsa_p521`, `PrivateKey.generate_ed25519`, `PrivateKey.generate_rsa`, `signatures.encrypt`, `signatures.sign`, `signatures.sign_with` |
 | `std::sound` | `sound.play` |
-| `std::sql::testing` | `Fake.new`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
+| `std::sql::testing` | `Fake.close`, `Fake.closed?`, `Fake.committed`, `Fake.each_row`, `Fake.exec`, `Fake.log`, `Fake.new`, `Fake.ping`, `Fake.query`, `Fake.statements`, `Fake.transaction`, `testing.conformance`, `testing.conformance_answer`, `testing.rules` |
 | `std::storage` | `storage.handler`, `storage.local`, `storage.local_dir` |
-| `std::storage::testing` | `Memory.new`, `Memory.put` |
+| `std::storage::testing` | `Memory.delete`, `Memory.get`, `Memory.info`, `Memory.keys`, `Memory.list`, `Memory.new`, `Memory.put` |
 | `std::streams` | `Stream.new` |
 | `std::supervisors` | `Supervisor.flush`, `Supervisor.new`, `Supervisor.serve`, `Supervisor.spawn` |
 | `std::system` | `system.arch`, `system.cache_dir`, `system.config_dir`, `system.cpu_count`, `system.data_dir`, `system.executable`, `system.home_dir`, `system.hostname`, `system.memory`, `system.nomi_release`, `system.os`, `system.runtime`, `system.user` |

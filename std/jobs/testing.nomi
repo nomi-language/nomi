@@ -6,7 +6,7 @@
 //# test "a batch job emails each subscriber"
 //#     concurrent scope
 //#         queue = Inline.new(scope)
-//#         _ = try jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})
+//#         _ = try jobs.enqueue(queue, Fake.new(scope), batch_job, BatchArgs{post_id: 7})
 //#         // The post has two subscribers, so batch_job enqueues two email
 //#         // jobs, which run in the same call.
 //#         ran = run_queued(queue, [batch_job, email_job])
@@ -97,7 +97,7 @@ derive Equatable for StoredJob
 //! (enqueued, kinds) =
 //!     concurrent scope
 //!         queue = Inline.new(scope)
-//!         enqueued = jobs.enqueue(queue, Fake.new(), job, 3)
+//!         enqueued = jobs.enqueue(queue, Fake.new(scope), job, 3)
 //!         (enqueued, Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list())
 //!     end
 //!
@@ -457,8 +457,8 @@ derive Equatable for Ran
 //! (ran, states) =
 //!     concurrent scope
 //!         queue = Inline.new(scope)
-//!         _ = jobs.enqueue(queue, Fake.new(), double, 2)
-//!         _ = jobs.enqueue(queue, Fake.new(), double, -1)
+//!         _ = jobs.enqueue(queue, Fake.new(scope), double, 2)
+//!         _ = jobs.enqueue(queue, Fake.new(scope), double, -1)
 //!         ran = run_queued(queue, [double])
 //!         (ran, Iter.map(Inline.jobs(queue), &(&1.state)) |> Iter.to_list())
 //!     end
@@ -561,7 +561,7 @@ end
 //! broken =
 //!     concurrent scope
 //!         conformance(transactional: False, fn ->
-//!             Ok(Opened{queue: Inline.new(scope), conn: Fake.new()})
+//!             Ok(Opened{queue: Inline.new(scope), conn: Fake.new(scope)})
 //!         end)
 //!     end
 //!

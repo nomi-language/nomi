@@ -483,7 +483,7 @@ once receipt_job = Job.new("receipt", send_receipt)
 test "a receipt job runs once it is enqueued"
     concurrent scope
         queue = Inline.new(scope)
-        _ = must jobs.enqueue(queue, Fake.new(), receipt_job, 42)
+        _ = must jobs.enqueue(queue, Fake.new(scope), receipt_job, 42)
         ran = testing.run_queued(queue, [receipt_job])
         assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
         Ok(Unit)
@@ -525,9 +525,14 @@ fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.
 end
 
 test "the receipt goes to the customer"
-    memory = Memory.new()
-    try send_receipt(memory, "ana@example.com", 42)
-    assert [message] = Memory.sent(memory)
+    sent =
+        concurrent scope
+            memory = Memory.new(scope)
+            must send_receipt(memory, "ana@example.com", 42)
+            Memory.sent(memory)
+        end
+
+    assert [message] = sent
     assert message.subject == "Receipt for order 42"
 end
 ```

@@ -219,8 +219,8 @@ test "a unique enqueue with a period stores one job per period"
     concurrent scope
         queue = Inline.new(scope)
         unique = Unique{key: "digest", period: Some(Duration"1h")}
-        first = must jobs.enqueue(queue, Fake.new(), tick_job, 1, unique: Some(unique))
-        again = must jobs.enqueue(queue, Fake.new(), tick_job, 2, unique: Some(unique))
+        first = must jobs.enqueue(queue, Fake.new(scope), tick_job, 1, unique: Some(unique))
+        again = must jobs.enqueue(queue, Fake.new(scope), tick_job, 2, unique: Some(unique))
         assert again == Enqueued{id: first.id, duplicate: True}
         assert Iter.count(Inline.jobs(queue)) == 1
 
@@ -231,10 +231,10 @@ end
 test "run_queued runs the highest priority first, then the oldest"
     concurrent scope
         queue = Inline.new(scope)
-        _ = must jobs.enqueue(queue, Fake.new(), tick_job, 1)
-        _ = must jobs.enqueue(queue, Fake.new(), tick_job, 2, priority: Some(3))
-        _ = must jobs.enqueue(queue, Fake.new(), tick_job, 3, priority: Some(-1))
-        _ = must jobs.enqueue(queue, Fake.new(), tick_job, 4, priority: Some(3))
+        _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 1)
+        _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 2, priority: Some(3))
+        _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 3, priority: Some(-1))
+        _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 4, priority: Some(3))
         ran = testing.run_queued(queue, [tick_job])
         assert Iter.map(ran, &(&1.args)) |> Iter.to_list() == [.Int(2), .Int(4), .Int(1), .Int(3)]
 
@@ -246,18 +246,18 @@ test "a kept key outlives its job, and a live one does not"
     concurrent scope
         queue = Inline.new(scope)
         kept = Unique{key: "k", across: UniqueStates.Kept}
-        _ = must jobs.enqueue(queue, Fake.new(), tick_job, 1, unique: Some(kept))
-        _ = must jobs.enqueue(queue, Fake.new(), tick_job, 2, unique: Some(Unique{key: "l"}))
+        _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 1, unique: Some(kept))
+        _ = must jobs.enqueue(queue, Fake.new(scope), tick_job, 2, unique: Some(Unique{key: "l"}))
         assert Iter.count(testing.run_queued(queue, [tick_job])) == 2
 
-        assert jobs.enqueue(queue, Fake.new(), tick_job, 3, unique: Some(kept)) is Ok(Enqueued{
+        assert jobs.enqueue(queue, Fake.new(scope), tick_job, 3, unique: Some(kept)) is Ok(Enqueued{
             duplicate: True,
             ..,
         })
 
         assert jobs.enqueue(
             queue,
-            Fake.new(),
+            Fake.new(scope),
             tick_job,
             4,
             unique: Some(Unique{key: "l"}),

@@ -618,12 +618,16 @@ import
 end
 
 fn main()
-    store = Memory.new(public_base: Url"/files/")
-    dbg "${must save_avatar(store, 7, String.to_bytes("png"))}"
+    response =
+        concurrent scope
+            store = Memory.new(scope, public_base: Url"/files/")
+            dbg "${must save_avatar(store, 7, String.to_bytes("png"))}"
 
-    files = storage.handler(store)
-    router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
-    response = Router.serve(router, testing.request(.Get, "/files/avatars/7.png"))
+            files = storage.handler(store)
+            router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
+            Router.serve(router, testing.request(.Get, "/files/avatars/7.png"))
+        end
+
     dbg Headers.get(response.headers, "Content-Type")
 end
 

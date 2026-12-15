@@ -220,10 +220,13 @@ derive Debug for Listing
 ///   `page` is that rule over a list of entries.
 //! import std::storage::testing.Memory
 //!
-//! store: Store = Memory.new()
-//! assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
-//! assert (must Store.get(store, "notes/a.txt")).data == String.to_bytes("hi")
-//! assert Store.exists(store, "notes/b.txt") == Ok(False)
+//! concurrent scope
+//!     store: Store = Memory.new(scope)
+//!     assert Store.put(store, "notes/a.txt", String.to_bytes("hi"), "text/plain") == Ok(Unit)
+//!     assert (must Store.get(store, "notes/a.txt")).data == String.to_bytes("hi")
+//!     assert Store.exists(store, "notes/b.txt") == Ok(False)
+//!     Ok(Unit)
+//! end
 //
 pub interface Store
     /// Stores `data` under `key` with `content_type`, replacing any object
@@ -401,13 +404,16 @@ end
 /// `next` to the last page.
 //! import std::storage::testing.Memory
 //!
-//! store = Memory.new()
-//! _ = Store.put(store, "a/1", String.to_bytes("x"), "text/plain")
-//! _ = Store.put(store, "a/2/z", String.to_bytes("y"), "text/plain")
-//! all = must list_all(store, prefix: "a/", delimiter: "/", page_size: 1)
-//! assert all.objects |> Iter.map(fn e -> e.key) |> Iter.to_list() == ["a/1"]
-//! assert all.prefixes == ["a/2/"]
-//! assert all.next == None
+//! concurrent scope
+//!     store = Memory.new(scope)
+//!     _ = Store.put(store, "a/1", String.to_bytes("x"), "text/plain")
+//!     _ = Store.put(store, "a/2/z", String.to_bytes("y"), "text/plain")
+//!     all = must list_all(store, prefix: "a/", delimiter: "/", page_size: 1)
+//!     assert all.objects |> Iter.map(fn e -> e.key) |> Iter.to_list() == ["a/1"]
+//!     assert all.prefixes == ["a/2/"]
+//!     assert all.next == None
+//!     Ok(Unit)
+//! end
 //
 pub fn list_all(
     store:     Store,
@@ -937,20 +943,23 @@ end
 //! import std::http::testing
 //! import std::storage::testing.Memory
 //!
-//! store = Memory.new()
-//! _ = Store.put(store, "a/b.css", String.to_bytes("p{}"), "text/css")
-//! serve = handler(store)
+//! concurrent scope
+//!     store = Memory.new(scope)
+//!     _ = Store.put(store, "a/b.css", String.to_bytes("p{}"), "text/css")
+//!     serve = handler(store)
 //!
-//! found = serve(
-//!     Request.with_path_value(testing.request(Method.Get, "/files/a/b.css"), "key", "a/b.css")
-//! )
+//!     found = serve(
+//!         Request.with_path_value(testing.request(Method.Get, "/files/a/b.css"), "key", "a/b.css")
+//!     )
 //!
-//! assert found.status == Status.ok
-//! assert Headers.get(found.headers, "Content-Type") == Some("text/css")
-//! assert Response.text(found) == Ok("p{}")
+//!     assert found.status == Status.ok
+//!     assert Headers.get(found.headers, "Content-Type") == Some("text/css")
+//!     assert Response.text(found) == Ok("p{}")
 //!
-//! missing = serve(Request.with_path_value(testing.request(Method.Get, "/files/x"), "key", "x"))
-//! assert missing.status == Status.not_found
+//!     missing = serve(Request.with_path_value(testing.request(Method.Get, "/files/x"), "key", "x"))
+//!     assert missing.status == Status.not_found
+//!     Ok(Unit)
+//! end
 //
 pub fn handler(store: Store, param: String = "key") -> (Request) -> Response
     fn request ->

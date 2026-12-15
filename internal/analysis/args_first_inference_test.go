@@ -63,7 +63,7 @@ end`
 // *Covariant conversion*): each lambda sees an Int, not a Display, and
 // `Ok(Mem{})` builds a Result<Mem, String> that converts to a
 // Result<Store, String>, as std/storage_testing's
-// `conformance(fn -> Ok(Memory.new()))` does.
+// `conformance(fn -> Ok(Memory.new(scope)))` does.
 func TestArgsFirst_NestedParameterComesFromTheArguments(t *testing.T) {
 	src := `interface Store
     fn size(s: self) -> Int

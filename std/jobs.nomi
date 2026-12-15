@@ -276,8 +276,8 @@ end
 //! (first, again) =
 //!     concurrent scope
 //!         queue = Inline.new(scope)
-//!         first = enqueue(queue, Fake.new(), job, 1, unique: Some(Unique{key: "ada"}))
-//!         (first, enqueue(queue, Fake.new(), job, 2, unique: Some(Unique{key: "ada"})))
+//!         first = enqueue(queue, Fake.new(scope), job, 1, unique: Some(Unique{key: "ada"}))
+//!         (first, enqueue(queue, Fake.new(scope), job, 2, unique: Some(Unique{key: "ada"})))
 //!     end
 //!
 //! assert Ok(Enqueued{id:, duplicate: False}) = first

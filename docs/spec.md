@@ -4477,7 +4477,7 @@ and the arguments before it left open:
 
 A type parameter the result holds below its top comes from the arguments
 by the same rule, and the result converts (*Covariant conversion*):
-`Ok(Memory.new())` where a `Result<Store, Error>` is expected builds a
+`Ok(Memory.new(scope))` where a `Result<Store, Error>` is expected builds a
 `Result<Memory, Error>`, which converts to the `Result<Store, Error>`, and
 with `fn boxed<T>(v: T) -> Box<T>`, `b: Box<Display> = boxed(1)` builds a
 `Box<Int>` and converts it. Only a type parameter the result holds at an
@@ -5571,7 +5571,7 @@ and a call evaluates the whole body, as the equivalent lambda does.
 `&(&1 > limit())` calls `limit` on every call. A partial capture's written
 arguments run in its call's order. A capture routes to a trailing callback as
 a lambda does, and it carries no starting value: `Iter.reduce(xs, &(&1 + &2))`
-is `expected 3 arguments, got 2`.
+is `expected 3 arguments, got 2: missing 'from'`.
 In `&(&1 > 2) and ready`, nothing expects a function of the capture; the
 function of the whole condition is `&(&1 > 2 and ready)`.
 
@@ -10327,7 +10327,8 @@ end
   (§9 *`break` and `continue`*).
 - **The starting state** is `from`, written before the callback:
   `Iter.loop(5, fn n -> ...)`, `Iter.loop(5, step)`. It fixes `S`. A loop
-  with state and no starting state is `expected 2 arguments, got 1`.
+  with state and no starting state is
+  `expected 2 arguments, got 1: missing 'from'`.
 - **`break value`** ends the loop with `value`, which has type `S`: `break
   "hello"` in `Iter.loop(5, fn n -> ...)` is `break value type mismatch:
   expected Int, got String`.
