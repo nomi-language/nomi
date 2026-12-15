@@ -386,11 +386,17 @@ func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended fu
 // close the actors, and std then runs ended itself. An actor shuts its inbox
 // in ended, so the calls queued for an actor its supervisor gave up on
 // answer `Stopped`.
-func SupervisorServe(fr *Frame, site Site, sup Supervisor, inbox Closer, body, ended func(*Frame) Unit) bool {
+//
+// of is the actor the task belongs to, for `Owner.serve` on
+// `Actor.owner(actor)`, an actor of sup; a zero Closer for one of the
+// supervisor's own. The drain closes such a helper just before that actor,
+// and starts one while the actors close as long as that actor is open; the
+// helper ends with the actor's run (served.go).
+func SupervisorServe(fr *Frame, site Site, sup Supervisor, of, inbox Closer, body, ended func(*Frame) Unit) bool {
 	if sup.s == nil {
 		Trap("Supervisor.start_serving?: supervisor has no runtime state")
 	}
-	return sup.s.reg.served.start(inbox.q, inbox.actor, func(e *server) bool {
+	return sup.s.reg.served.start(inbox.q, inbox.actor, of.server(), func(e *server) bool {
 		supervisorEnroll(fr, site, sup, body, ended, e)
 		return true
 	})
@@ -588,6 +594,10 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 		taskFrame := *base
 		outcome, failure := runSupervisedBody(body, &taskFrame)
 		ranFor := Duration(time.Since(runStart))
+		if served != nil {
+			// The helpers this run started end with it (served.go).
+			g.reg.served.endRun(served)
+		}
 
 		switch outcome {
 		case supervisedCanceled:

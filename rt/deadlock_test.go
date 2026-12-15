@@ -283,7 +283,7 @@ func TestDeadlock_AQueueTheDrainClosesIsNotReported(t *testing.T) {
 	ResetSupervisors()
 	defer ResetSupervisors()
 	ch := newQueue(1)
-	supervisors().served.start(ch, false, func(*server) bool { return true })
+	supervisors().served.start(ch, false, nil, func(*server) bool { return true })
 	var got Option[int64]
 	r := startMainLine(t, func(fr *Frame) {
 		got = takeOpt[int64](fr, at(9), ch)

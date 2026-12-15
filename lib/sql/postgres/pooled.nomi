@@ -48,8 +48,9 @@ once idle_check = Duration.seconds(1)
 /// The connections of one pool, or the one of a single connection.
 pub opaque struct Db
     config: Result<Config, String>
-    /// What the pool's actor, each transaction's agent and the agent of
-    /// each link the pool opens run under.
+    /// What the pool's actor runs under, and a single connection's link.
+    /// The links the pool opens and each transaction's agent run under
+    /// the pool's actor (`Actor.owner`), so they close just before it.
     owner: Owner
     /// Whether this is one connection, which keeps its link for good.
     single: Bool
@@ -433,7 +434,7 @@ end
 // the link is open still hands it over, and the pool closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
-    link = try wire.open(db.owner, config)
+    link = try wire.open(Actor.owner(db.pool), config)
     defer swap(db, turn, Some(link))
     Ok(link)
 end
@@ -491,14 +492,19 @@ fn fit(db: Db, link: Link) -> Result<Unit, sql.Error>
 end
 
 /// Begins a transaction on a link the pool lends it until the transaction
-/// ends. Its state is an agent under the pool's owner, which its end
+/// ends. Its state is an agent under the pool's actor, which its end
 /// stops.
 pub fn start(db: Db) -> Result<Level, sql.Error>
     asked_for = ask_turn(db)
     defer on error give_back(db, asked_for)
     (turn, link) = try lent(db, asked_for)
     _ = try session.simple(link, "BEGIN")
-    state = Agent.new(db.owner, TxState{open: True, closed: False, tokens: [1], next_token: 2})
+
+    state = Agent.new(
+        Actor.owner(db.pool),
+        TxState{open: True, closed: False, tokens: [1], next_token: 2},
+    )
+
     defer on error Agent.stop(state)
     tx = Tx{turn:, state:, link:}
 

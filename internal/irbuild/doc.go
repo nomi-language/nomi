@@ -347,8 +347,8 @@
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
 // functions, std's internal
-// `Supervisor.start`, `Scope.start`
-// and both owners' `start_serving?`, and `Reader.from_chunks`; a std
+// `Supervisor.start`, `Scope.start`, `Closer.start`
+// and each owner's `start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own

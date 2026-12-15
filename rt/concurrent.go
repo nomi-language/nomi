@@ -583,9 +583,15 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 // No feed is counted on inbox, as a supervisor's task counts one: the close
 // comes from the block's own frame, a task of the program, so a program
 // whose every task waits, that frame among them, is deadlocked.
-func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) Unit) bool {
+//
+// of is the actor the task belongs to, for `Owner.serve` on
+// `Actor.owner(actor)`, an actor of this block; a zero Closer for one of
+// the block's own. The block closes such a helper just before that actor
+// (served.go), and starts one while its actors close as long as that actor
+// is open.
+func ScopeServe(fr *Frame, site Site, sc Scope, of, inbox Closer, body func(*Frame) Unit) bool {
 	s := sc.s
-	return s.served.start(inbox.q, inbox.actor, func(e *server) bool {
+	return s.served.start(inbox.q, inbox.actor, of.server(), func(e *server) bool {
 		if !s.enroll() {
 			return false
 		}
@@ -593,9 +599,16 @@ func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) 
 			defer s.served.remove(e)
 			return body(taskFr)
 		})
-		e.task = &h.t.taskEnd
+		e.task, e.scope = &h.t.taskEnd, s
 		return true
 	})
+}
+
+// CanceledTask is a task that never ran, settled Canceled: what
+// `Owner.spawn` on `Actor.owner(actor)` answers once the actor has closed
+// or ended, as a spawn on a block that has ended answers.
+func CanceledTask[T any]() Task[T] {
+	return canceledTask[T]()
 }
 
 // canceledTask is a task that never ran, settled Canceled: what a spawn on

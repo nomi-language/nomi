@@ -761,7 +761,7 @@ func TestSupervisorServe_AStreamClosesWhenTheDrainStarts(t *testing.T) {
 	sup := newTestSupervisor(fr, 2, Duration(3*time.Second))
 
 	stream := newQueue(1)
-	if !SupervisorServe(fr, Site{}, sup, Closer{q: stream}, func(*Frame) Unit { return Unit{} }, nil) {
+	if !SupervisorServe(fr, Site{}, sup, Closer{}, Closer{q: stream}, func(*Frame) Unit { return Unit{} }, nil) {
 		t.Fatal("the supervisor refused to serve a stream before its drain")
 	}
 	ended := make(chan struct{})

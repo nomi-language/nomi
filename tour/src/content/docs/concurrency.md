@@ -758,7 +758,7 @@ test result: ok. 1 passed, 0 failed
 
 In a running service a [`timer.every`](/reference/timer/#timerevery) job
 under the same supervisor would send `Refill` each second.
-[`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does. A `stopped:` function, if it is given one, runs once with the last state when the actor ends, to release what the state holds.
+[`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does. A `stopped:` function, if it is given one, runs once with the last state when the actor ends, to release what the state holds. Actors close in reverse order of start, so a `stopped:` function can call the actors started before its own. What an actor starts for itself later, as a pool opens its connections, goes under [`Actor.owner(actor)`](/reference/actors/#actorowner) and closes just before that actor.
 
 `Actor.cast` returns once its message is queued, and waits while the inbox is full, so a sender can't get far ahead of the handler. `Actor.cast_now` never waits: it answers `Ok(False)` then.
 Many tasks may cast to one actor. Its inbox keeps their messages in the order they arrived, and the handler takes them one at a time, so an actor is also where values from several tasks come together.

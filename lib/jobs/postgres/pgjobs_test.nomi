@@ -1,5 +1,6 @@
 import
     std::calendar.{Anchored, DateTime}
+    std::compiler
     std::duration.Duration
     std::fs
     std::instant.Instant
@@ -413,4 +414,103 @@ end
 
 fn close_quietly(listener: Listener)
     _ = Listener.close(listener)
+end
+
+// A program whose worker claims a job that runs past shutdown, from a
+// queue over a pool of connections to the database at `url`. The pool
+// keeps an idle connection half a second, and `main` waits longer than
+// that before it starts the worker, so the connection `boot` opened is
+// replaced and every connection the worker uses is opened during `main`,
+// after the worker's claimer started.
+fn shutdown_program(url: String) -> String
+    pooled = "${url}&pool_max_conn_idle_time=500ms"
+
+    """
+    import
+      std::duration.Duration
+      std::io
+      std::jobs.{self, Failure, Job, Queue, Worker}
+      std::json.{FromJson, ToJson}
+      std::log.Logger
+      std::sql.{self, Conn, Row, Sql}
+      std::supervisors.Supervisor
+      std::timer
+      pgjobs
+      postgres
+    end
+
+    struct Nap
+      name: String
+    end
+
+    derive ToJson for Nap
+    derive FromJson for Nap
+
+    fn nap(n: Nap) -> Result<Unit, Failure>
+      io.print(n.name)
+      timer.sleep(Duration.minutes(10))
+      Ok(Unit)
+    end
+
+    once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
+
+    struct App
+      db:     Conn
+      queue:  Queue
+      worker: Worker
+    end
+
+    fn boot() -> Result<App, String>
+      db = postgres.pool(Supervisor.new(max_running: 16), "${pooled}")
+      defer on error sql.close_quietly(db)
+      queue = pgjobs.queue(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
+      Ok(App{
+        db:,
+        queue:,
+        worker: Worker.new(
+          queue,
+          max_running:      1,
+          poll:             Duration.milliseconds(10),
+          shutdown_timeout: Duration.milliseconds(50),
+          logger:           Logger.text(io.stdout),
+        ),
+      })
+    end
+
+    // Whether the table holds a running job, looking every 10 ms, at most
+    // `checks` times.
+    fn running?(checks: Int) -> Bool
+      running =
+        case Conn.query(App.db, Sql"SELECT count(*) AS n FROM nomi_jobs WHERE state = 'running'")
+          Ok([row, ..]) -> Row.get<Int>(row, "n") == Ok(1)
+          _             -> False
+        end
+      if running or checks == 0 then return running
+      timer.sleep(Duration.milliseconds(10))
+      running?(checks - 1)
+    end
+
+    fn main()
+      timer.sleep(Duration.milliseconds(600))
+      must Worker.start(App.worker, [nap_job])
+      _ = must jobs.enqueue(App.queue, App.db, nap_job, Nap{name: "Sloth"})
+      if not running?(500) then io.print("the job never started")
+    end
+    """
+end
+
+test "a job running at shutdown is released through a connection opened during main"
+    concurrent scope
+        (db, _, url) = must fresh(scope)
+        out = must compiler.run(shutdown_program(url))
+        assert "Sloth" in out
+        assert "msg=\"jobs: released\" count=1" in out
+        assert not ("release failed" in out)
+        assert not ("never started" in out)
+
+        assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs WHERE state = 'available'")
+            == Ok(1)
+
+        Ok(Unit)
+    end
 end

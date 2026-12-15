@@ -17,7 +17,7 @@ import (
 // the task writes before it settles.
 func reader(fr *Frame, ch *queue, after func()) (*taskEnd, *int) {
 	got := new(int)
-	if !ScopeServe(fr, Site{}, ScopeOf(fr), Closer{q: ch}, func(task *Frame) Unit {
+	if !ScopeServe(fr, Site{}, ScopeOf(fr), Closer{}, Closer{q: ch}, func(task *Frame) Unit {
 		for takeOpt[int64](task, Site{}, ch).Tag == TagSome {
 			*got++
 		}
@@ -163,7 +163,7 @@ func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 	ScopeExit(block, Site{})
 	ch := newQueue(1)
 	ran := false
-	if ScopeServe(main, Site{}, kept, Closer{q: ch}, func(*Frame) Unit {
+	if ScopeServe(main, Site{}, kept, Closer{}, Closer{q: ch}, func(*Frame) Unit {
 		ran = true
 		return Unit{}
 	}) {

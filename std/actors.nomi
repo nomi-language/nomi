@@ -90,6 +90,11 @@
 //# queue in `boot`, the worker that calls it in `main`. A call to an actor
 //# that has closed answers `Err(Stopped)` at once.
 //#
+//# What an actor starts for itself later, such as a pool's connections,
+//# goes under `Actor.owner(actor)`: those tasks close just before the
+//# actor, whenever they were started, so an actor started before them that
+//# calls this one still finds them open.
+//#
 //# ## In one block
 //#
 //# An actor or an agent whose owner is a `concurrent` block's scope lives
@@ -152,7 +157,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.Owner
+    tasks.{Closer, Owner, Task}
     unit.Unit
 end
 
@@ -445,6 +450,68 @@ pub opaque struct Actor<M>
     pub fn stop(actor: Actor<M>) -> Unit
         Inbox.close(actor.inbox)
     end
+
+    /// An owner whose tasks belong to `actor`, its helpers: what an actor
+    /// starts for itself on a caller's task, long after it started, such as
+    /// the connections a pool opens when a caller first needs one.
+    ///
+    /// When the actor's owner ends, the helpers close just before the
+    /// actor, the one started last first, whenever they were started. So
+    /// an actor started before a helper, whose `stopped` function calls
+    /// this actor, finds the helper open too. A helper's own helpers close
+    /// before it. A helper may start while the owner's actors close, as
+    /// long as `actor` has not closed, so a `stopped` function's call can
+    /// open a fresh connection; the owner's time bound still holds it.
+    ///
+    /// On an actor that has closed or ended nothing starts, as on an owner
+    /// that has ended. When the actor ends, closed by its owner, stopped or
+    /// crashed, its helpers end with it: each handles what is queued and
+    /// ends. A supervisor that starts the actor again starts it with no
+    /// helpers, and those started from then on belong to the new start.
+    /// A task `Owner.spawn` starts on it is an ordinary task of the actor's
+    /// own owner.
+    //! fn report(to: Agent<List<String>>, name: String) -> Unit
+    //!     _ = Agent.update(to, fn names -> [..names, name])
+    //! end
+    //!
+    //! fn idle(state: Unit, _message: Unit) -> Unit
+    //!     state
+    //! end
+    //!
+    //! closed =
+    //!     concurrent outer
+    //!         log = Agent.new(outer, [])
+    //!
+    //!         concurrent scope
+    //!             pool = Actor.new(scope, Unit, stopped: fn _ -> report(log, "pool"), idle)
+    //!             _ = Actor.new(scope, Unit, stopped: fn _ -> report(log, "worker"), idle)
+    //!             // Started last, and closed just before the pool.
+    //!             _ = Actor.new(Actor.owner(pool), Unit, stopped: fn _ -> report(log, "link"), idle)
+    //!         end
+    //!
+    //!         Agent.get(log, fn names -> names)
+    //!     end
+    //!
+    //! assert closed == Ok(["worker", "link", "pool"])
+    //
+    pub fn owner(actor: Actor<M>) -> Owner
+        ActorOwner{actor: Inbox.closer(actor.inbox)}
+    end
+end
+
+// The owner `Actor.owner` answers: the actor whose inbox `actor` closes.
+struct ActorOwner
+    actor: Closer
+end
+
+impl Owner for ActorOwner
+    fn spawn(owner: ActorOwner, body: () -> Unit) -> Task<Unit>
+        Closer.start(owner.actor, body)
+    end
+
+    fn serve(owner: ActorOwner, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+        if not Closer.start_serving?(owner.actor, inbox, body, ended) then ended()
+    end
 end
 
 // What an actor's inbox holds: a cast's message, a call's with the slot
@@ -596,6 +663,23 @@ pub opaque struct Agent<T>
     /// and ends; a later call or cast returns `Err(Stopped)`.
     pub fn stop(agent: Agent<T>) -> Unit
         Actor.stop(agent.actor)
+    end
+
+    /// An owner whose tasks belong to `agent`, as `Actor.owner` gives for
+    /// an actor: they close just before the agent, whenever they were
+    /// started, and end when it ends.
+    //! hits =
+    //!     concurrent scope
+    //!         cache = Agent.new(scope, 0)
+    //!         counter = Agent.new(Agent.owner(cache), 0)
+    //!         _ = Agent.update(counter, fn n -> n + 1)
+    //!         Agent.get(counter, fn n -> n)
+    //!     end
+    //!
+    //! assert hits == Ok(1)
+    //
+    pub fn owner(agent: Agent<T>) -> Owner
+        Actor.owner(agent.actor)
     end
 end
 

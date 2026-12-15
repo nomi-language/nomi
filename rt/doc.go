@@ -109,7 +109,17 @@
 // ordinary task of its supervisor: the grace period does not wait for it,
 // the supervisor's cancel does not stop it, and once the drain has closed
 // its inbox the supervisor does not restart it. Once the actors begin to
-// close, an owner serves nothing new (servers.start answers false).
+// close, an owner serves nothing new of its own (servers.start answers
+// false).
+//
+// A task served with an actor as its parent (the `of` Closer, from
+// std::actors' `Actor.owner`, which ActorOwnerOf resolves to the actor's
+// owner) is that actor's helper, listed in the same set. It closes just
+// before its parent, the helper started last first, whenever it started,
+// and a helper's own helpers before it (closeNext goes down from the actor
+// started last to its newest open helper). It may start while the actors
+// close, as long as its parent is open, and it ends with its parent's run:
+// a supervisor that restarts the parent starts it with none (endRun).
 //
 // ScopeSpawn is `Task.spawn(scope, body)` on a block's Scope, the value a
 // `concurrent scope` block hands its body (ScopeOf): the task starts in the
