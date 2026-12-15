@@ -11173,6 +11173,8 @@ An answer to an actor's call is not lost when its caller stops before reading it
 
 `Actor.cast_after(actor, delay, message)` sends `message` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and a supervisor's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. `Actor.cast_now(actor, message)` never waits: it sends when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
 
+`Actor.build(owner, state, handle)` is `Actor.new` with a first state built from the actor itself: `state` runs in the actor's task before the first message, and again at each restart, so an actor can keep its own address and send itself messages with `cast_after` and `cast_now`. A trap in `state` is a trap of the actor's task.
+
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
