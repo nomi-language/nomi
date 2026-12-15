@@ -53,9 +53,9 @@ end
 ```
 
 - `max_running:` is required. It is how many of this supervisor's tasks can
-  run at once. A supervisor for one long-lived worker uses
-  `max_running: 1`. For anything else, choose it as for
-  [a batch](/concurrency/#running-a-batch).
+  run at once. Agents and actors take no slot. A supervisor for one
+  long-lived worker uses `max_running: 1`. For anything else, choose it as
+  for [a batch](/concurrency/#running-a-batch).
 - `shutdown_timeout:` is how long the program waits for this supervisor's
   work when it shuts down. The default is five seconds. Set it when the
   work is slow, like a large upload, or when it doesn't matter much if it is
@@ -132,14 +132,12 @@ struct Config
 end
 
 fn boot() -> Result<Config, String>
-    // The agent runs until shutdown and holds one of its supervisor's
-    // slots all that time, so it has a supervisor of its own.
-    books = Supervisor.new(max_running: 1)
+    audit = Supervisor.new(max_running: 4)
 
     Ok(Config{
         context: Context.root(),
-        audit:   Supervisor.new(max_running: 4),
-        written: Agent.new(books, 0),
+        audit:,
+        written: Agent.new(audit, 0),
     })
 end
 
@@ -169,9 +167,9 @@ fn audited_total() -> Int
 end
 ```
 <!-- expect
-dbg line 30: handle_order(1) = "order 1 accepted"
-dbg line 31: handle_order(2) = "order 2 accepted"
-dbg line 35: audited_total() = 3
+dbg line 28: handle_order(1) = "order 1 accepted"
+dbg line 29: handle_order(2) = "order 2 accepted"
+dbg line 33: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may

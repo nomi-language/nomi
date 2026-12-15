@@ -36,7 +36,9 @@ import (
 //     so an omitted bound would mean unbounded forever rather than unbounded
 //     for one call. std declares it a PositiveInt, so zero does not compile: a
 //     supervisor that accepts work and never runs it is a deadlock dressed as
-//     configuration.
+//     configuration. The bound counts the supervisor's tasks and not its
+//     actors: an actor runs for the whole program, so a slot it held would
+//     shrink the bound for good (runInSlot).
 //
 //  2. **The `shutdown_timeout:` budget is a grace period, not an unwind
 //     window.** In-flight work runs to completion; only at expiry is the
@@ -145,11 +147,12 @@ type supervisor struct {
 	// record the program-level failure it implies.
 	reg *supervisorRegistry
 
-	// ordinary counts the enrolled tasks that serve no actor's inbox: what
-	// `Supervisor.flush` waits for, and what the drain gives a grace period
-	// and then cancels. An actor's task, an agent's among them, runs until
-	// its inbox closes, and that closes with every supervisor's actors
-	// (served.go), so neither waits for it.
+	// ordinary counts the enrolled tasks that serve no actor's inbox
+	// (server.servesActor): what `Supervisor.flush` waits for, what the
+	// drain gives a grace period and then cancels, and what takes a
+	// `max_running` slot (runInSlot). An actor's task, an agent's among
+	// them, runs until its inbox closes, and that closes with every
+	// supervisor's actors (served.go), so none of the three counts it.
 	//
 	// The spawning goroutine adds before the worker starts, so a flush
 	// that begins after the spawn returned always sees the task. Adding
@@ -167,7 +170,7 @@ type supervisor struct {
 	unfinished atomic.Int64
 
 	// sem is the `max_running` semaphore, one slot per permitted concurrent
-	// task, held by a worker for the duration of its body. A wait object
+	// ordinary task, held by a worker for the duration of its body. A wait object
 	// (wait.go) rather than a worker pool: a worker waiting for a slot waits
 	// on a channel of its own goroutine, which is precisely what
 	// testing/synctest counts as durably blocked — the property that makes
@@ -379,9 +382,9 @@ func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended fu
 // SupervisorSpawnWithEnd for a task that reads inbox until it closes. The
 // drain closes inbox (served.go): a stream's when it starts, and an actor's
 // after every supervisor's other tasks have ended, the actor started last
-// first. An actor's task is no ordinary task of its supervisor: the
-// supervisor's grace period does not wait for it and its cancel does not
-// stop it. It answers false, starting nothing, once the drain has begun to
+// first. An actor's task is no ordinary task of its supervisor: it takes no
+// `max_running` slot, the supervisor's grace period does not wait for it
+// and its cancel does not stop it. It answers false, starting nothing, once the drain has begun to
 // close the actors, and std then runs ended itself. An actor shuts its inbox
 // in ended, so the calls queued for an actor its supervisor gave up on
 // answer `Stopped`.
@@ -448,7 +451,7 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 	taskCtx = withFinalStop(taskCtx, g.reg.root)
 	// An actor's task is not stopped with its supervisor's other work: the
 	// drain stops it once its time is up (closeActors), or with the root.
-	actor := served != nil && served.actor
+	actor := served.servesActor()
 	stopsWith := g.ctx
 	if actor {
 		stopsWith = g.reg.root
@@ -516,10 +519,28 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 	return Task[Unit]{t: t}
 }
 
-// runInSlot runs a task's body under the restart policy while it holds one
-// of the supervisor's `max_running` slots, and lets the slot go. served is
-// the task's entry when it serves a queue.
+// runInSlot runs a task's body under the restart policy. An ordinary task
+// (supervisor.ordinary) runs it while it holds one of the supervisor's
+// `max_running` slots, its restarts included, and then lets the slot go.
+// An actor's task, an agent's among them, takes no slot: `max_running`
+// limits the supervisor's tasks, and an actor runs until the drain closes
+// its inbox, so a slot it held would be gone from the tasks for the whole
+// run, and a one-slot supervisor holding an agent would run none. A task
+// `Owner.spawn` starts on `Actor.owner` is ordinary and takes a slot, as a
+// stream's producer does. served is the task's entry when it serves a
+// queue.
 func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Frame, site Site, rec *taskRec, served *server) {
+	if served.servesActor() {
+		// What acquire answers for a stopped context: a task whose
+		// supervisors have all stopped never runs.
+		if base.ctx.Err() != nil {
+			t.tag = TagCanceled
+			return
+		}
+		g.runWithRestarts(t, body, base, served)
+		return
+	}
+
 	// Wait for a slot. A task queued behind `max_running` that is still
 	// waiting when the supervisor drains never runs at all, which is the
 	// right answer: the alternative is starting work during shutdown that
@@ -530,12 +551,11 @@ func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Fram
 	}
 	defer g.sem.release()
 
-	// An actor's task is no work the grace period waits for, so it does not
-	// count toward the supervisor having settled (taskRegistry.settled).
-	if served == nil || !served.actor {
-		tasks.inBody(rec, true)
-		defer tasks.inBody(rec, false)
-	}
+	// An ordinary task counts toward the supervisor having settled
+	// (taskRegistry.settled) while its body runs. An actor's task is no work
+	// the grace period waits for, so it never does.
+	tasks.inBody(rec, true)
+	defer tasks.inBody(rec, false)
 
 	g.runWithRestarts(t, body, base, served)
 }

@@ -1,0 +1,41 @@
+//# An app whose supervisor has one slot and holds an agent, for
+//# flush_test.nomi. The agent takes no slot, so the one slot runs the
+//# tasks that write to it. Its main flushes the supervisor and prints the
+//# total the tasks wrote.
+
+import
+    std::actors.{Agent, CallError}
+    std::duration.Duration
+    std::supervisors.Supervisor
+    std::tasks.Owner
+    std::timer
+end
+
+pub struct OneSlot
+    context: Context
+    audit:   Supervisor
+    written: Agent<Int>
+end
+
+pub fn boot() -> Result<OneSlot, String>
+    audit = Supervisor.new(max_running: 1)
+    Ok(OneSlot{context: Context.root(), audit:, written: Agent.new(audit, 0)})
+end
+
+// Adds `id` to the total after a while, and returns once the agent has
+// run the change.
+pub fn record(id: Int) -> Unit
+    timer.sleep(Duration.milliseconds(20))
+    _ = Agent.update(OneSlot.written, fn total -> total + id)
+end
+
+pub fn written() -> Result<Int, CallError>
+    Agent.get(OneSlot.written, fn total -> total)
+end
+
+fn main()
+    _ = Owner.spawn(OneSlot.audit, fn -> record(1))
+    _ = Owner.spawn(OneSlot.audit, fn -> record(2))
+    dbg Supervisor.flush(OneSlot.audit)
+    dbg written()
+end

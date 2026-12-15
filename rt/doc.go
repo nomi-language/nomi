@@ -106,9 +106,13 @@
 // cancel and unwind), then closes the actors of all of them in that order
 // within the longest shutdown_timeout among their supervisors, and cancels
 // the actors left when it passes (closeActors). An actor's task is no
-// ordinary task of its supervisor: the grace period does not wait for it,
-// the supervisor's cancel does not stop it, and once the drain has closed
-// its inbox the supervisor does not restart it. Once the actors begin to
+// ordinary task of its supervisor (server.servesActor): it takes no
+// `max_running` slot, before or after a restart (runInSlot), so the limit
+// counts the supervisor's tasks alone; the grace period and
+// `Supervisor.flush` do not wait for it; the supervisor's cancel does not
+// stop it; and once the drain has closed its inbox the supervisor does not
+// restart it. A task `Owner.spawn` starts on `Actor.owner` and a stream's
+// producer are ordinary tasks and take a slot. Once the actors begin to
 // close, an owner serves nothing new of its own (servers.start answers
 // false).
 //
@@ -235,7 +239,7 @@
 // TaskEndedWithin, which tell the order tasks ended in by a count each end
 // takes), a block's first failure, which `await_all` also waits for, a block's
 // running tasks, which its end waits for, a `max_running` slot (semaphore)
-// of a `spawn_all` batch or a supervisor, a `once` another task forces
+// of a `spawn_all` batch or of a supervisor's ordinary tasks, a `once` another task forces
 // (once.go), and a supervisor's ordinary tasks, those that serve no actor's
 // inbox, which `Supervisor.flush` and the drain's grace period wait for. A Go channel or WaitGroup would wake some goroutine without
 // saying which; a wait object's waker knows exactly whom it wakes.

@@ -107,6 +107,15 @@ type server struct {
 	ended bool
 }
 
+// servesActor reports whether e's task serves an actor's inbox, an agent's
+// among them. Such a task is no ordinary task of its supervisor: it takes
+// no `max_running` slot, and a flush and the drain's grace period do not
+// wait for it (supervisor.ordinary). A nil e, a task that serves no queue,
+// never does.
+func (e *server) servesActor() bool {
+	return e != nil && e.actor
+}
+
 // closedByOwner reports whether e's owner closed its queue as it ended. A
 // nil e, a task that serves no queue, never is.
 func (e *server) closedByOwner() bool {
