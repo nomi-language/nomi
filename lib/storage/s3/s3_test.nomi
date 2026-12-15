@@ -752,7 +752,7 @@ test "the store passes the conformance suite against a fake server"
                     s3.store({..config(), bucket: "bucket${n}"})
                 end
 
-            http_testing.run(fake_s3(Memory.new()), &storage_testing.conformance(open))
+            http_testing.run(fake_s3(Memory.new(scope)), &storage_testing.conformance(open))
         end
 
     assert ran.value == []

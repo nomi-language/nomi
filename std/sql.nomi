@@ -90,21 +90,24 @@ end
 /// own transaction.
 //! import std::sql::testing.Fake
 //!
-//! fake = Fake.new()
+//! concurrent scope
+//!     fake = Fake.new(scope)
 //!
-//! answer = Conn.transaction(fake, fn tx ->
-//!     _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
+//!     answer = Conn.transaction(fake, fn tx ->
+//!         _ = try Conn.exec(tx, Sql"INSERT INTO users (name) VALUES (${"Ada"})")
 //!
-//!     inner: Result<Unit, Error> = Conn.transaction(tx, fn sp ->
-//!         _ = try Conn.exec(sp, Sql"INSERT INTO users (name) VALUES (${"Grace"})")
-//!         Err(Error.Timeout)
+//!         inner: Result<Unit, Error> = Conn.transaction(tx, fn sp ->
+//!             _ = try Conn.exec(sp, Sql"INSERT INTO users (name) VALUES (${"Grace"})")
+//!             Err(Error.Timeout)
+//!         end)
+//!
+//!         Ok(inner)
 //!     end)
 //!
-//!     Ok(inner)
-//! end)
-//!
-//! assert answer == Ok(Err(Error.Timeout))
-//! assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
+//!     assert answer == Ok(Err(Error.Timeout))
+//!     assert Fake.committed(fake) == [Sql"INSERT INTO users (name) VALUES (${"Ada"})"]
+//!     Ok(Unit)
+//! end
 //
 pub interface Conn
     fn query(conn: self, statement: Statement) -> Result<List<Row>, Error>
@@ -1047,18 +1050,6 @@ end
 /// ```
 //! import std::sql::testing.Fake
 //!
-//! fake = Fake.new()
-//!
-//! begin
-//!     defer close_quietly(fake)
-//!     refute Fake.closed?(fake)
-//!     _ = Conn.exec(fake, Sql"DELETE FROM t")
-//! end
-//!
-//! assert Fake.closed?(fake)
-//! close_quietly(fake)
-//! assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
-//!
 //! fn purge(conn: Fake) -> Result<Int, Error>
 //!     defer close_quietly(conn)
 //!     count = try Conn.exec(conn, Sql"DELETE FROM sessions WHERE expired")
@@ -1066,10 +1057,24 @@ end
 //!     Ok(count)
 //! end
 //!
-//! purged = Fake.new()
+//! concurrent scope
+//!     fake = Fake.new(scope)
 //!
-//! assert purge(purged) == Ok(0)
-//! assert Fake.log(purged) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+//!     begin
+//!         defer close_quietly(fake)
+//!         refute Fake.closed?(fake)
+//!         _ = Conn.exec(fake, Sql"DELETE FROM t")
+//!     end
+//!
+//!     assert Fake.closed?(fake)
+//!     close_quietly(fake)
+//!     assert Fake.log(fake) == ["DELETE FROM t", "CLOSE"]
+//!
+//!     purged = Fake.new(scope)
+//!     assert purge(purged) == Ok(0)
+//!     assert Fake.log(purged) == ["DELETE FROM sessions WHERE expired", "CLOSE"]
+//!     Ok(Unit)
+//! end
 //
 pub fn close_quietly(conn: Conn)
     _ = Conn.close(conn)

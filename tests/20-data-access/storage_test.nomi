@@ -24,7 +24,11 @@ fn fresh_local(root: String) -> Result<Store, storage.Error>
 end
 
 test "Memory passes the conformance suite"
-    assert storage_testing.conformance(fn -> Ok(Memory.new())) == []
+    concurrent scope
+        assert storage_testing.conformance(fn -> Ok(Memory.new(scope))) == []
+
+        Ok(Unit)
+    end
 end
 
 test "the local store passes the conformance suite in a sandbox"
@@ -118,46 +122,64 @@ fn serve(
 end
 
 test "the handler serves an object with its stored type"
-    store = Memory.new()
-    _ = Store.put(store, "img/a.webp", String.to_bytes("RIFF....WEBP"), "image/webp")
-    response = serve(store, Method.Get, "img/a.webp")
-    assert response.status == Status.ok
-    assert Headers.get(response.headers, "Content-Type") == Some("image/webp")
-    assert Headers.get(response.headers, "Cache-Control") == None
-    assert Response.text(response) == Ok("RIFF....WEBP")
+    concurrent scope
+        store = Memory.new(scope)
+        _ = Store.put(store, "img/a.webp", String.to_bytes("RIFF....WEBP"), "image/webp")
+        response = serve(store, Method.Get, "img/a.webp")
+        assert response.status == Status.ok
+        assert Headers.get(response.headers, "Content-Type") == Some("image/webp")
+        assert Headers.get(response.headers, "Cache-Control") == None
+        assert Response.text(response) == Ok("RIFF....WEBP")
+
+        Ok(Unit)
+    end
 end
 
 test "the handler answers a range, a HEAD and a conditional request"
-    store = Memory.new()
-    _ = Store.put(store, "a.txt", String.to_bytes("hello"), "text/plain")
-    ranged = serve(store, Method.Get, "a.txt", headers: [("Range", "bytes=1-3")])
-    assert ranged.status == Status.partial_content
-    assert Response.text(ranged) == Ok("ell")
-    assert Headers.get(ranged.headers, "Content-Type") == Some("text/plain")
+    concurrent scope
+        store = Memory.new(scope)
+        _ = Store.put(store, "a.txt", String.to_bytes("hello"), "text/plain")
+        ranged = serve(store, Method.Get, "a.txt", headers: [("Range", "bytes=1-3")])
+        assert ranged.status == Status.partial_content
+        assert Response.text(ranged) == Ok("ell")
+        assert Headers.get(ranged.headers, "Content-Type") == Some("text/plain")
 
-    head = serve(store, Method.Head, "a.txt")
-    assert head.status == Status.ok
-    assert Response.text(head) == Ok("")
+        head = serve(store, Method.Head, "a.txt")
+        assert head.status == Status.ok
+        assert Response.text(head) == Ok("")
 
-    later = http.format_time(Instant.now() + Duration.hours(1))
-    unchanged = serve(store, Method.Get, "a.txt", headers: [("If-Modified-Since", later)])
-    assert unchanged.status == Status.not_modified
+        later = http.format_time(Instant.now() + Duration.hours(1))
+        unchanged = serve(store, Method.Get, "a.txt", headers: [("If-Modified-Since", later)])
+        assert unchanged.status == Status.not_modified
+
+        Ok(Unit)
+    end
 end
 
 test "the handler maps store errors to statuses"
-    assert serve(Memory.new(), Method.Get, "missing.txt").status == Status.not_found
-    assert serve(Memory.new(), Method.Get, "../x").status == Status.not_found
+    concurrent scope
+        assert serve(Memory.new(scope), Method.Get, "missing.txt").status == Status.not_found
+        assert serve(Memory.new(scope), Method.Get, "../x").status == Status.not_found
 
-    statuses =
-        [
-            storage.Error.Denied{message: "no"},
-            storage.Error.Unavailable{message: "down"},
-            storage.Error.Backend{code: "X", message: "x"},
+        statuses =
+            [
+                storage.Error.Denied{message: "no"},
+                storage.Error.Unavailable{message: "down"},
+                storage.Error.Backend{code: "X", message: "x"},
+            ]
+            |> Iter.map(fn error ->
+                serve(storage_testing.Failing{error:}, Method.Get, "a.txt").status
+            end)
+            |> Iter.to_list()
+
+        assert statuses == [
+            Status.forbidden,
+            Status.service_unavailable,
+            Status.internal_server_error,
         ]
-        |> Iter.map(fn error -> serve(storage_testing.Failing{error:}, Method.Get, "a.txt").status)
-        |> Iter.to_list()
 
-    assert statuses == [Status.forbidden, Status.service_unavailable, Status.internal_server_error]
+        Ok(Unit)
+    end
 end
 
 test "the local store writes the characters a file name cannot hold as escapes"
@@ -184,22 +206,26 @@ test "the local store writes the characters a file name cannot hold as escapes"
 end
 
 test "a key's URL routes back to its object"
-    store = Memory.new(public_base: Url"http://app.test/files/")
-    files = storage.handler(store)
-    router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
-    keys = ["a(1) b.jpg", "50%25/#x?y.txt", "café/日本.png"]
+    concurrent scope
+        store = Memory.new(scope, public_base: Url"http://app.test/files/")
+        files = storage.handler(store)
+        router = must Router.new([Route.to_with("GET /files/{key...}", fn r, _ -> files(r))])
+        keys = ["a(1) b.jpg", "50%25/#x?y.txt", "café/日本.png"]
 
-    served =
-        keys
-        |> Iter.map(fn key ->
-            _ = Store.put(store, key, String.to_bytes(key), "text/plain")
-            u = must Store.url(store, key)
-            response = Router.serve(router, Request{method: Method.Get, url: u})
-            (u.path, Response.text(response))
-        end)
-        |> Iter.to_list()
+        served =
+            keys
+            |> Iter.map(fn key ->
+                _ = Store.put(store, key, String.to_bytes(key), "text/plain")
+                u = must Store.url(store, key)
+                response = Router.serve(router, Request{method: Method.Get, url: u})
+                (u.path, Response.text(response))
+            end)
+            |> Iter.to_list()
 
-    assert served == keys |> Iter.map(fn key -> ("/files/${key}", Ok(key))) |> Iter.to_list()
+        assert served == keys |> Iter.map(fn key -> ("/files/${key}", Ok(key))) |> Iter.to_list()
+
+        Ok(Unit)
+    end
 end
 
 test "the local store lists keys as written, not as their file names"
