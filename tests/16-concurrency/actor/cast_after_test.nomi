@@ -1,8 +1,7 @@
 // std/actors: a message sent later with `cast_after`, and one sent only
 // when the inbox has room with `cast_now`.
 import
-    std::actors.{Actor, CallError}
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.{Actor, Agent, CallError, Reply}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Owner
@@ -10,134 +9,187 @@ import
     std::timer
 end
 
-fn report(to: Sender<Int>, n: Int) -> Unit
-    _ = Sender.send(to, n)
+fn report(to: Agent<List<Int>>, n: Int) -> Unit
+    _ = Agent.update(to, &[..&1, n])
 end
 
-// An actor that sends each message it handles on `seen`.
-fn echo(owner: Owner, seen: Sender<Int>) -> Actor<Int>
+// An actor that adds each message it handles to `seen`.
+fn echo(owner: Owner, seen: Agent<List<Int>>) -> Actor<Int>
     Actor.new(owner, Unit, fn _, n: Int -> report(seen, n))
 end
 
-// What `seen` holds once nothing sends on it.
-fn all_of(seen: Channel<Int>) -> List<Int>
-    Sender.close(seen.sender)
-    Receiver.iter(seen.receiver) |> Iter.to_list()
+// What `seen` holds.
+fn all_of(seen: Agent<List<Int>>) -> Result<List<Int>, CallError>
+    Agent.get(seen, fn ns -> ns)
+end
+
+enum Stamp
+    // A message sent at `from`.
+    Sent Monotonic
+    // Answers how long after its start the next message not yet read
+    // arrived, once one has.
+    Next {reply: Reply<Duration>}
+end
+
+// The times of the messages that arrived and nobody has read, and the
+// caller that waits for the next.
+struct Stamps
+    arrived: List<Duration>
+    waiting: Option<Reply<Duration>>
+end
+
+fn stamp(stamps: Stamps, message: Stamp) -> Stamps
+    case message
+        .Sent(from)   -> hand_over({..stamps, arrived: [..stamps.arrived, Monotonic.elapsed(from)]})
+        .Next{reply:} -> hand_over({..stamps, waiting: Some(reply)})
+    end
+end
+
+fn hand_over(stamps: Stamps) -> Stamps
+    case (stamps.arrived, stamps.waiting)
+        ([first, ..rest], Some(reply)) ->
+            Reply.send(reply, first)
+            Stamps{arrived: rest, waiting: None}
+
+        _ ->
+            stamps
+    end
 end
 
 group "a message sent later"
     clock Clock.Virtual
 
     test "cast_after sends at its time and not before"
-        arrived = Channel.buffered<Duration>(2)
         start = Monotonic.now()
 
         (now, later) =
             concurrent scope
-                stamp = Actor.new(scope, Unit, fn _, from: Monotonic ->
-                    _ = Sender.send(arrived.sender, Monotonic.elapsed(from))
-                end)
-
-                Actor.cast_after(stamp, Duration.seconds(5), start)
-                Actor.cast_after(stamp, Duration.seconds(0), start)
-                now = Receiver.receive(arrived.receiver)
+                stamps = Actor.new(scope, Stamps{arrived: [], waiting: None}, stamp)
+                Actor.cast_after(stamps, Duration.seconds(5), .Sent(start))
+                Actor.cast_after(stamps, Duration.seconds(0), .Sent(start))
+                now = Actor.call(stamps, fn reply -> .Next{reply:})
                 // Every task waits now, and only the pending cast_after can
                 // end the wait, which is no deadlock.
-                (now, Receiver.receive(arrived.receiver))
+                (now, Actor.call(stamps, fn reply -> .Next{reply:}))
             end
 
-        assert now == Some(Duration.seconds(0))
-        assert later == Some(Duration.seconds(5))
+        assert now == Ok(Duration.seconds(0))
+        assert later == Ok(Duration.seconds(5))
     end
 
     test "cast_after to an actor that has stopped is dropped"
-        seen = Channel.buffered<Int>(4)
+        seen =
+            concurrent outer
+                seen = Agent.new(outer, [])
 
-        concurrent scope
-            echoes = echo(scope, seen.sender)
-            Actor.cast_after(echoes, Duration.seconds(1), 5)
-            Actor.stop(echoes)
-            Actor.cast_after(echoes, Duration.seconds(0), 7)
-            Actor.cast_after(echoes, Duration.seconds(1), 9)
-            // The timers fire on the closed inbox.
-            timer.sleep(Duration.seconds(2))
-        end
+                concurrent scope
+                    echoes = echo(scope, seen)
+                    Actor.cast_after(echoes, Duration.seconds(1), 5)
+                    Actor.stop(echoes)
+                    Actor.cast_after(echoes, Duration.seconds(0), 7)
+                    Actor.cast_after(echoes, Duration.seconds(1), 9)
+                    // The timers fire on the closed inbox.
+                    timer.sleep(Duration.seconds(2))
+                end
 
-        assert all_of(seen) == []
+                all_of(seen)
+            end
+
+        assert seen == Ok([])
     end
 
     test "a block ends with a cast_after still pending"
-        seen = Channel.buffered<Int>(4)
         start = Monotonic.now()
 
-        concurrent scope
-            echoes = echo(scope, seen.sender)
-            Actor.cast_after(echoes, Duration.hours(1), 5)
-            _ = Actor.cast(echoes, 1)
-        end
+        (ended, seen) =
+            concurrent outer
+                seen = Agent.new(outer, [])
 
-        assert Monotonic.elapsed(start) == Duration.seconds(0)
-        assert all_of(seen) == [1]
+                concurrent scope
+                    echoes = echo(scope, seen)
+                    Actor.cast_after(echoes, Duration.hours(1), 5)
+                    _ = Actor.cast(echoes, 1)
+                end
+
+                (Monotonic.elapsed(start), all_of(seen))
+            end
+
+        assert ended == Duration.seconds(0)
+        assert seen == Ok([1])
     end
 
     test "cast_after on a full inbox queues past its size"
-        gate = Channel.buffered<Unit>(1)
-        seen = Channel.buffered<Int>(4)
+        start = Monotonic.now()
 
-        concurrent scope
-            echoes = Actor.new(scope, Unit, inbox: 1, fn _, n: Int ->
-                // Each message waits for the gate, which opens when it
-                // closes.
-                _ = Receiver.receive(gate.receiver)
-                report(seen.sender, n)
-            end)
+        (ended, seen) =
+            concurrent outer
+                seen = Agent.new(outer, [])
 
-            _ = Actor.cast(echoes, 1)
-            // The actor takes 1 and waits at the gate; 2 fills the inbox.
-            timer.sleep(Duration.seconds(1))
-            _ = Actor.cast(echoes, 2)
-            Actor.cast_after(echoes, Duration.seconds(1), 3)
-            timer.sleep(Duration.seconds(2))
-            Sender.close(gate.sender)
-        end
+                concurrent scope
+                    echoes = Actor.new(scope, Unit, inbox: 1, fn _, n: Int ->
+                        // Each message takes five seconds.
+                        timer.sleep(Duration.seconds(5))
+                        report(seen, n)
+                    end)
 
-        assert all_of(seen) == [1, 2, 3]
+                    _ = Actor.cast(echoes, 1)
+                    // The actor takes 1 and sleeps; 2 fills the inbox, and 3
+                    // arrives a second later.
+                    timer.sleep(Duration.seconds(1))
+                    _ = Actor.cast(echoes, 2)
+                    Actor.cast_after(echoes, Duration.seconds(1), 3)
+                    timer.sleep(Duration.seconds(2))
+                end
+
+                (Monotonic.elapsed(start), all_of(seen))
+            end
+
+        assert ended == Duration.seconds(15)
+        assert seen == Ok([1, 2, 3])
     end
 
     test "cast_now answers Ok(False) on a full inbox, and what it queued is handled"
-        gate = Channel.buffered<Unit>(1)
-        seen = Channel.buffered<Int>(4)
+        (answers, seen) =
+            concurrent outer
+                seen = Agent.new(outer, [])
 
-        answers =
-            concurrent scope
-                echoes = Actor.new(scope, Unit, inbox: 2, fn _, n: Int ->
-                    _ = Receiver.receive(gate.receiver)
-                    report(seen.sender, n)
-                end)
+                answers =
+                    concurrent scope
+                        echoes = Actor.new(scope, Unit, inbox: 2, fn _, n: Int ->
+                            timer.sleep(Duration.seconds(5))
+                            report(seen, n)
+                        end)
 
-                first = Actor.cast_now(echoes, 1)
-                // The actor takes 1 and waits at the gate.
-                timer.sleep(Duration.seconds(1))
-                rest = [2, 4, 8] |> Iter.map(&Actor.cast_now(echoes, &1)) |> Iter.to_list()
-                Sender.close(gate.sender)
-                [first, ..rest]
+                        first = Actor.cast_now(echoes, 1)
+                        // The actor takes 1 and sleeps.
+                        timer.sleep(Duration.seconds(1))
+                        rest = [2, 4, 8] |> Iter.map(&Actor.cast_now(echoes, &1)) |> Iter.to_list()
+                        [first, ..rest]
+                    end
+
+                (answers, all_of(seen))
             end
 
         assert answers == [Ok(True), Ok(True), Ok(True), Ok(False)]
-        assert all_of(seen) == [1, 2, 4]
+        assert seen == Ok([1, 2, 4])
     end
 
     test "cast_now to an actor that has stopped answers Stopped"
-        seen = Channel.buffered<Int>(1)
+        (answer, seen) =
+            concurrent outer
+                seen = Agent.new(outer, [])
 
-        answer =
-            concurrent scope
-                echoes = echo(scope, seen.sender)
-                Actor.stop(echoes)
-                Actor.cast_now(echoes, 1)
+                answer =
+                    concurrent scope
+                        echoes = echo(scope, seen)
+                        Actor.stop(echoes)
+                        Actor.cast_now(echoes, 1)
+                    end
+
+                (answer, all_of(seen))
             end
 
         assert answer == Err(CallError.Stopped)
-        assert all_of(seen) == []
+        assert seen == Ok([])
     end
 end

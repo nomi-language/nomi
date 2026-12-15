@@ -142,11 +142,13 @@ type stdHostSpec struct {
 	// Regex as the typed literal that builds it.
 	handle bool
 	// phantom names the declaration's type parameters when every one is
-	// PHANTOM: no value of the type stores anything of it, so the
-	// representation is one leaf whatever the arguments are. std/regex's
+	// PHANTOM to the representation: the value is one rt handle whatever the
+	// arguments are, so its layout reads none of them. std/regex's
 	// `Regex<C>` is the row: C is the shape the checker gives a match's
 	// capture groups (`String.captures`), and the compiled pattern the handle
-	// holds is the same for every C. Each channel reads `Regex<X>` as the
+	// holds is the same for every C. std/actors/host's `Inbox<M>` is another:
+	// the messages it queues are the machine's own values, which its
+	// functions that name M cross as a generic host function's. Each channel reads `Regex<X>` as the
 	// row's one kind and drops X (typeOf, projectPhantomHost), a std function whose type parameters stand only
 	// there is not generic to the builder (stdrecvgeneric.go's phantomOnly),
 	// and a generic function of a program's is instantiated at X from the
@@ -355,6 +357,9 @@ var stdHostSpecs = []stdHostSpec{
 	// reason `Child` is: rt's struct over a bounded queue
 	// (rt/streamqueue.go).
 	{origin: "std/streams/host", nomi: "Queue", goType: reflect.TypeFor[rt.StreamQueue]()},
+	// `Inbox`, std/actors/host's queue of an actor's messages, for the
+	// reason `Child` is: rt's struct over the queue (rt/actorinbox.go).
+	{origin: "std/actors/host", nomi: "Inbox", goType: reflect.TypeFor[rt.ActorInbox](), phantom: []string{"M"}},
 	{origin: "std/xml/host", nomi: "Tokens", goType: reflect.TypeFor[rt.XmlTokens]()},
 	// `Compiled`, `Live` and `Memory`, std/wasm/host's module, instance and
 	// an instance's memory during an import, for the reason `Child` is:

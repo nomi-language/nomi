@@ -56,3 +56,47 @@ func TestRtFuncs_ReplySlots(t *testing.T) {
 	want("a withdrawal with no answer", text(call("actors/host.Slot.withdraw?", early)), `Bool(false)`)
 	want("an answer after it", text(call("actors/host.Slot.answer?", early, int64(1))), `Bool(false)`)
 }
+
+// TestRtFuncs_ActorInboxes holds std/actors/host's inbox rows to what they
+// do through the generated adapters: messages are taken in order, a put
+// with no room answers it never waited, a hand-back and a delay of zero
+// queue past the size, and a closed inbox answers a put closed and a take
+// the closed message it was made with once drained. rt's TestActorInbox_*
+// hold the waits, timers and feeders.
+func TestRtFuncs_ActorInboxes(t *testing.T) {
+	table, err := Bind(&hostadapt.Env{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fr := rt.NewFrame(context.Background())
+	call := func(key string, args ...any) any {
+		t.Helper()
+		v, err := table[key](fr, args)
+		if err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+		return v
+	}
+	text := func(v any) string { return canonText(v, false) }
+	want := func(what, got, want string) {
+		t.Helper()
+		if got != want {
+			t.Errorf("%s is %s, want %s", what, got, want)
+		}
+	}
+
+	inbox := call("actors/host.Inbox.new", int64(1), "closed")
+	want("a put with room", text(call("actors/host.Inbox.put?", inbox, int64(1))), `Bool(true)`)
+	want("a put now to a full inbox", text(call("actors/host.Inbox.put_now", inbox, int64(2))), `option.Option/4.Some{0=Bool(false)}`)
+	want("a hand-back", text(call("actors/host.Inbox.hand_back", inbox, int64(3))), `Unit`)
+	want("a put after no delay", text(call("actors/host.Inbox.put_after", inbox, hDur(0), int64(4))), `Unit`)
+	if _, ok := call("actors/host.Inbox.closer", inbox).(rt.Closer); !ok {
+		t.Error("the closer is not an rt.Closer")
+	}
+	want("the close", text(call("actors/host.Inbox.close", inbox)), `Unit`)
+	want("a put to a closed inbox", text(call("actors/host.Inbox.put?", inbox, int64(5))), `Bool(false)`)
+	want("a put now to a closed inbox", text(call("actors/host.Inbox.put_now", inbox, int64(6))), `option.Option/4.None{}`)
+	for _, v := range []string{`Int(1)`, `Int(3)`, `Int(4)`, `String("closed")`, `String("closed")`} {
+		want("the next take", text(call("actors/host.Inbox.take", inbox)), v)
+	}
+}

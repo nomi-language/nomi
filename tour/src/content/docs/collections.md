@@ -215,8 +215,8 @@ replace a few entries, use a spread, shown [below](#spreads).
 
 - A key can be any value with equality, at any depth: a tuple, a list, a
   struct, a distinct value. Keys match by `==`.
-- A function, an `Iter` and a handle to running state (a `Task`, a
-  `Sender`) have no equality, so they can't be keys or set elements:
+- A function, an `Iter` and a handle to running state (a `Task`, an
+  `Actor`) have no equality, so they can't be keys or set elements:
   `` `Iter<Int>` cannot be a Map key: an Iter has no equality or hashing ``.
 - Map keys in a literal are expressions: `{key => 1}` reads the binding
   `key`. A string key is quoted.

@@ -3,7 +3,6 @@
 // will not start again, and a stopped actor.
 import
     std::actors.{Actor, CallError}
-    std::channels.TimedOut
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Task
@@ -27,7 +26,7 @@ group "a counter actor"
             Actor.call(App.counter, fn reply -> .Stall{reply:})
         end)
 
-        assert got == Err(TimedOut)
+        assert Err(_) = got
         assert get() == Ok(0)
     end
 

@@ -224,7 +224,7 @@ func SubscribeSignals[T any](fr *Frame, s Sender[T], wanted map[os.Signal]func()
 				case <-stopped:
 					return
 				}
-				if !c.send(detachedFrame, Site{}, value(), &p.pending) {
+				if !c.send(detachedFrame, waitSend, Site{}, value(), &p.pending) {
 					return
 				}
 			}

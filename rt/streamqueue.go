@@ -29,7 +29,7 @@ func StreamQueueNew(capacity Int) StreamQueue {
 // queue is closed, or closes while the put waits. The wait is a
 // cancellation point, as every wait is.
 func StreamQueuePut(fr *Frame, q StreamQueue, v Value) bool {
-	return q.c.send(fr, Site{}, v, nil)
+	return q.c.send(fr, waitSend, Site{}, v, nil)
 }
 
 // StreamQueueTake is `Queue.take(queue)`: a list of the first value queued,
@@ -37,7 +37,7 @@ func StreamQueuePut(fr *Frame, q StreamQueue, v Value) bool {
 // value in it taken. A list, since an adapter cannot build an Option of a
 // type parameter. A take its cancellation stops has taken nothing.
 func StreamQueueTake(fr *Frame, q StreamQueue) *List[Value] {
-	v, ok := q.c.receive(fr, Site{})
+	v, ok := q.c.receive(fr, waitReceive, Site{})
 	if !ok {
 		return nil
 	}

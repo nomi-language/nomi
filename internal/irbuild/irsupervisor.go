@@ -51,8 +51,8 @@ func irSupervisorKind(k kind) bool {
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go), or
-// std/actors/host's Slot (rt/replyslot.go), or std/streams/host's Queue
-// (rt/streamqueue.go).
+// std/actors/host's Slot and Inbox (rt/replyslot.go, rt/actorinbox.go), or
+// std/streams/host's Queue (rt/streamqueue.go).
 func irStreamKind(k kind) bool {
 	if k.tag != tagNamed {
 		return false
@@ -78,7 +78,8 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
 		stdHostOriginKind("std/tasks", "Scope"), stdHostOriginKind("std/channels", "Closer"),
-		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/streams/host", "Queue"),
+		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/actors/host", "Inbox"),
+		stdHostOriginKind("std/streams/host", "Queue"),
 	}
 })
 

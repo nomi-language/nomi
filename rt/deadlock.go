@@ -55,6 +55,12 @@ const (
 	// waitFlush is `Supervisor.flush`, which always could wake: see
 	// couldWake.
 	waitFlush
+	// waitMessage is an actor waiting for a message on its inbox
+	// (actorinbox.go).
+	waitMessage
+	// waitInboxRoom is a cast or a call waiting for room on an actor's full
+	// inbox.
+	waitInboxRoom
 	// waitKinds ends the kinds, for the test that each one reads in a
 	// report.
 	waitKinds
@@ -80,6 +86,10 @@ func (k waitKind) text() string {
 		return "waits for an actor to answer a call"
 	case waitFlush:
 		return "waits for a supervisor's work to finish"
+	case waitMessage:
+		return "waits for a message to its actor"
+	case waitInboxRoom:
+		return "waits for room in an actor's inbox"
 	}
 	return ""
 }

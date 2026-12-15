@@ -2345,7 +2345,7 @@ A value the function neither built nor was handed is copied by its first
 update, and the copy is the function's own, so the updates after it write
 in place, in this function and in the functions it hands the copy to.
 Such a value is an app field, a `once`, an element taken out of a
-collection, a channel's message, a closure's capture, or a parameter whose
+collection, a value read from a stream, a closure's capture, or a parameter whose
 caller keeps the value or calls through a function value or an interface.
 A `Map.remove` or `Set.remove` of an element the value lacks answers the
 value it was given, so the update after it copies again.
@@ -2429,12 +2429,12 @@ step measures as the lambda does.
 
 ## Concurrency
 
-### 56. Reach for a task function before a channel
+### 56. Reach for a task function before building one
 
 Running a few things at once, a batch, a race or a wait with a limit is a
 call to `std::tasks` (spec §16 *`concurrent` and tasks*; tour:
-[Concurrency](/concurrency/)). Built by hand from a channel, each is a
-close, a timer and a cancel that std already gets right:
+[Concurrency](/concurrency/)). Built by hand from tasks, an agent and a
+timer, each is a cancel and a wait that std already gets right:
 
 ```nomi
 quote = Task.within(Duration.seconds(2), fetch_quote)
@@ -2483,9 +2483,9 @@ Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
 ### 60. Read values that arrive over time from a stream
 
 Values that arrive over time, such as file changes, come as a `Stream`,
-which is read with `Stream.iter` (spec §16 *Streams*). A channel is for
-waiting on several different things with `Channel.select`
-(spec §16 *Channels*):
+which is read with `Stream.iter` (spec §16 *Streams*). Values one task
+makes for another go through a stream of your own, `Stream.new`, and
+values from several tasks go to one actor's inbox:
 
 ```nomi
 Watcher.events(watcher)
@@ -2493,15 +2493,15 @@ Watcher.events(watcher)
 |> Iter.each(&rebuild(&1))
 ```
 
-### 61. Let std own the close
+### 61. Let the owner end a stream
 
-Read a channel with `Receiver.iter`, which ends at the close, rather than a
-loop that receives and breaks on `None`. Where std made the channel, std
-closes it, and a channel of your own that should end at shutdown takes
-`Sender.close_on_drain`:
+Read a stream with `Stream.iter`, which ends when the producer returns,
+rather than a loop that calls `Stream.next` and breaks on `None`. A stream
+ends with its owner, so one that should end at shutdown is made on a
+supervisor, and nothing closes it by hand:
 
 ```nomi
-total = Receiver.iter(inbox) |> Iter.sum()
+total = Stream.iter(readings) |> Iter.sum()
 ```
 
 ## Visibility
