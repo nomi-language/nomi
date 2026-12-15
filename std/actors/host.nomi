@@ -1,10 +1,64 @@
-//# The rt-backed half of std::actors: the slot a call's answer arrives in
-//# (rt's ReplySlot). It is internal; a program imports std::actors.
+//# The rt-backed half of std::actors: an actor's inbox (rt's ActorInbox)
+//# and the slot a call's answer arrives in (rt's ReplySlot). It is
+//# internal; a program imports std::actors.
 
 import
     bool.Bool
+    channels.Closer
+    duration.Duration
+    int.PositiveInt
+    option.Option
     tasks.Outcome
     unit.Unit
+end
+
+/// An actor's queue of messages, of type `M`: the actor's task takes them
+/// in the order they were put, and closing it tells the task that no more
+/// will come. A put waits while it holds `size` messages; `hand_back` and
+/// `put_after` never wait and queue past the size. A wait on it is a wait
+/// like any other: the waiting task's cancellation ends it, and a wait no
+/// task can end is a deadlock.
+host type Inbox<M>
+    /// An empty inbox that holds `size` messages before a put waits.
+    /// `take` answers `closed` once the inbox is closed and every message
+    /// queued is taken.
+    host fn new(size: PositiveInt, closed: M) -> Inbox<M>
+
+    /// Queues `message`, waiting while the inbox is full. False when the
+    /// inbox is closed, before the put or while it waits.
+    host fn put?(inbox: Inbox<M>, message: M) -> Bool
+
+    /// Queues `message` when the inbox has room, and never waits:
+    /// `Some(True)` when it is queued, `Some(False)` when the inbox is full
+    /// and it is dropped, and `None` when the inbox is closed.
+    host fn put_now(inbox: Inbox<M>, message: M) -> Option<Bool>
+
+    /// Queues `message` once `delay` has passed on the clock in force, at
+    /// once for a `delay` of zero or less, past the inbox's size when it is
+    /// full, and drops it when the inbox has closed by then. No task waits
+    /// for it, so a block's end and a supervisor's drain leave it pending.
+    host fn put_after(inbox: Inbox<M>, delay: Duration, message: M) -> Unit
+
+    /// Queues `message` at once and never waits: past the inbox's size when
+    /// it is full, and on a closed inbox too, where the actor still taking
+    /// what was queued takes it. An answer nobody read goes back to its
+    /// actor with it, from the actor's own task too, where a put on its own
+    /// full inbox would wait for good.
+    host fn hand_back(inbox: Inbox<M>, message: M) -> Unit
+
+    /// The next message, waiting while the inbox is open and empty, and the
+    /// inbox's `closed` message once it is closed and every message queued
+    /// is taken.
+    host fn take(inbox: Inbox<M>) -> M
+
+    /// Closes the inbox: a later put answers False, and so does one waiting
+    /// for room. The messages queued stay for `take`. A second close does
+    /// nothing.
+    host fn close(inbox: Inbox<M>) -> Unit
+
+    /// What `Owner.serve` takes to close the inbox when the owner begins to
+    /// end, or a supervisor's drain starts.
+    host fn closer(inbox: Inbox<M>) -> Closer
 end
 
 /// One call's answer, or the refusal that says why none will come. The

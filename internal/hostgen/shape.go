@@ -3,6 +3,7 @@ package hostgen
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -526,16 +527,20 @@ func identName(n ast.Node) string {
 type HostFunc struct {
 	Module   *Module
 	Receiver string
-	Decl     *ast.ExternFunc
-	Keys     []string
+	// ReceiverParams are the type parameters of the block the declaration
+	// is in: a generic type's own, for a function in its body
+	// (`host type Inbox<M>`), whose signature names them as its own.
+	ReceiverParams []ast.TypeParam
+	Decl           *ast.ExternFunc
+	Keys           []string
 }
 
 // HostFuncs enumerates a module's `host fn` declarations, top level and in
 // `impl` blocks.
 func HostFuncs(mod *Module) []HostFunc {
 	var out []HostFunc
-	var walk func(receiver, iface string, nodes []ast.Node)
-	walk = func(receiver, iface string, nodes []ast.Node) {
+	var walk func(receiver, iface string, params []ast.TypeParam, nodes []ast.Node)
+	walk = func(receiver, iface string, params []ast.TypeParam, nodes []ast.Node) {
 		for _, n := range nodes {
 			switch d := n.(type) {
 			case *ast.ImplBlock:
@@ -547,14 +552,29 @@ func HostFuncs(mod *Module) []HostFunc {
 				if g, ok := d.Interface.(*ast.GenericType); ok {
 					inst = g.TypeString()
 				}
-				walk(recv, inst, d.Items)
+				walk(recv, inst, blockParams(d), d.Items)
 			case *ast.ExternFunc:
-				out = append(out, HostFunc{Module: mod, Receiver: receiver, Decl: d, Keys: keys(mod.Name, receiver, iface, d.Name)})
+				out = append(out, HostFunc{Module: mod, Receiver: receiver, ReceiverParams: params, Decl: d, Keys: keys(mod.Name, receiver, iface, d.Name)})
 			}
 		}
 	}
-	walk("", "", mod.Nodes)
+	walk("", "", nil, mod.Nodes)
 	return out
+}
+
+// blockParams are the type parameters an impl block's items may name: its
+// own, and for a type's body (ast.TypeBodyBlock) the type's, which its
+// receiver applies by name.
+func blockParams(d *ast.ImplBlock) []ast.TypeParam {
+	params := slices.Clone(d.Generics)
+	if g, ok := d.Receiver.(*ast.GenericType); ok && d.TypeBody {
+		for _, p := range g.Params {
+			if s, ok := p.(*ast.SimpleType); ok {
+				params = append(params, ast.TypeParam{Name: s.Name})
+			}
+		}
+	}
+	return params
 }
 
 // keys is hostpair.Pairing.Keys: every spelling a binding table may register

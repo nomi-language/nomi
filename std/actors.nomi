@@ -129,9 +129,8 @@
 //# was, and `cast` is a cast, so a change that traps ends the agent.
 
 import
-    actors::host.Slot
+    actors::host.{Inbox, Slot}
     bool.Bool
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
@@ -146,7 +145,7 @@ end
 
 /// A running actor that takes messages of type `M`.
 pub opaque struct Actor<M>
-    inbox: Channel<Letter<M>>
+    inbox: Inbox<Letter<M>>
 
     /// Starts a task under `owner` that holds `state` and folds each message
     /// into it with `handle`, whose result is the next state. The inbox
@@ -178,19 +177,24 @@ pub opaque struct Actor<M>
     /// task, the state is gone and `stopped` does not run; a supervisor that
     /// starts the actor again runs it at the end of the last start. An actor
     /// on an owner that has ended never starts, and `stopped` never runs.
-    //! fn report(to: Sender<Int>, sum: Int) -> Unit
-    //!     _ = Sender.send(to, sum)
+    //! fn report(to: Agent<Int>, sum: Int) -> Unit
+    //!     _ = Agent.update(to, fn _ -> sum)
     //! end
     //!
-    //! closed = Channel.buffered<Int>(1)
+    //! last =
+    //!     concurrent outer
+    //!         closed = Agent.new(outer, 0)
     //!
-    //! concurrent scope
-    //!     total = Actor.new(scope, 0, stopped: &report(closed.sender, &1), fn sum, n: Int -> sum + n)
-    //!     _ = Actor.cast(total, 5)
-    //!     _ = Actor.cast(total, 7)
-    //! end
+    //!         concurrent scope
+    //!             total = Actor.new(scope, 0, stopped: &report(closed, &1), fn sum, n: Int -> sum + n)
+    //!             _ = Actor.cast(total, 5)
+    //!             _ = Actor.cast(total, 7)
+    //!         end
     //!
-    //! assert Receiver.receive(closed.receiver) == Some(12)
+    //!         Agent.get(closed, fn n -> n)
+    //!     end
+    //!
+    //! assert last == Ok(12)
     //
     pub fn new<S>(
         owner:   Owner,
@@ -265,13 +269,13 @@ pub opaque struct Actor<M>
         stopped: (S) -> Unit = fn _ -> Unit,
         handle:  (S, M) -> S,
     ) -> Actor<M>
-        actor = Actor{inbox: Channel.buffered<Letter<M>>(inbox)}
+        actor: Actor<M> = Actor{inbox: Inbox.new(inbox, .Closed)}
 
         work = &serve(actor, state, stopped, handle)
         // Once the task will not run again, nothing more will read its
         // inbox.
         ended = &shut(actor.inbox)
-        Owner.serve(owner, Sender.closer(actor.inbox.sender), work, ended)
+        Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
 
         actor
     end
@@ -279,8 +283,11 @@ pub opaque struct Actor<M>
     /// Sends `message` and returns once it is queued; `Err(Stopped)` when
     /// the actor has stopped. A handler that traps on it ends the actor.
     pub fn cast(actor: Actor<M>, message: M) -> Result<Unit, CallError>
-        Sender.send(actor.inbox.sender, Letter{message:, caller: None})
-        |> Result.map_err(fn _ -> CallError.Stopped)
+        if Inbox.put?(actor.inbox, .Cast(message)) then
+            Ok(Unit)
+        else
+            Err(CallError.Stopped)
+        end
     end
 
     /// Sends `message` when the inbox has room and never waits: `Ok(True)`
@@ -301,8 +308,8 @@ pub opaque struct Actor<M>
     //! assert after_stop == Err(CallError.Stopped)
     //
     pub fn cast_now(actor: Actor<M>, message: M) -> Result<Bool, CallError>
-        Sender.send_now(actor.inbox.sender, Letter{message:, caller: None})
-        |> Result.map_err(fn _ -> CallError.Stopped)
+        Inbox.put_now(actor.inbox, .Cast(message))
+        |> Option.to_result(CallError.Stopped)
     end
 
     /// Sends `message` once `delay` has passed on the clock in force, and
@@ -313,23 +320,28 @@ pub opaque struct Actor<M>
     /// that has stopped by then drops it. There is no cancel: a handler
     /// ignores a message it no longer wants, which a counter or an instant
     /// in its state tells it.
-    //! fn echo(to: Sender<Int>, n: Int) -> Unit
-    //!     _ = Sender.send(to, n)
+    //! fn echo(to: Agent<Int>, n: Int) -> Unit
+    //!     _ = Agent.update(to, fn sum -> sum + n)
     //! end
     //!
-    //! seen = Channel.buffered<Int>(1)
+    //! seen =
+    //!     concurrent outer
+    //!         sum = Agent.new(outer, 0)
     //!
-    //! concurrent scope
-    //!     echoes = Actor.new(scope, Unit, fn _, n: Int -> echo(seen.sender, n))
-    //!     Actor.cast_after(echoes, Duration.seconds(0), 5)
-    //!     // Still pending when the block ends, so the actor never gets it.
-    //!     Actor.cast_after(echoes, Duration.hours(1), 7)
-    //! end
+    //!         concurrent scope
+    //!             echoes = Actor.new(scope, Unit, fn _, n: Int -> echo(sum, n))
+    //!             Actor.cast_after(echoes, Duration.seconds(0), 5)
+    //!             // Still pending when the block ends, so the actor never gets it.
+    //!             Actor.cast_after(echoes, Duration.hours(1), 7)
+    //!         end
     //!
-    //! assert Receiver.receive(seen.receiver) == Some(5)
+    //!         Agent.get(sum, fn n -> n)
+    //!     end
+    //!
+    //! assert seen == Ok(5)
     //
     pub fn cast_after(actor: Actor<M>, delay: Duration, message: M) -> Unit
-        Sender.send_after(actor.inbox.sender, delay, Letter{message:, caller: None})
+        Inbox.put_after(actor.inbox, delay, .Cast(message))
     end
 
     /// Sends the message `message` builds around a fresh `Reply`, and waits
@@ -392,38 +404,36 @@ pub opaque struct Actor<M>
         message:   (Reply<R>) -> M,
     ) -> Result<R, CallError>
         slot = Slot.new()
-        back = Option.map(unclaimed, &handing_back(actor.inbox.sender, &1))
+        back = Option.map(unclaimed, &handing_back(actor.inbox, &1))
         // A deferred call does not wait, so it runs to its end however the
         // caller is stopped.
         defer on error withdraw(slot, back)
 
-        letter = Letter{message: message(Reply{slot:, back:}), caller: Some(slot)}
+        letter = Letter.Call{message: message(Reply{slot:, back:}), caller: slot}
 
-        case Sender.send(actor.inbox.sender, letter)
-            Err(_) ->
-                Err(CallError.Stopped)
-
-            Ok(_) ->
-                if Slot.wait?(slot) then
-                    Ok(Slot.value<R>(slot))
-                else
-                    Err(Slot.value<CallError>(slot))
-                end
+        if not Inbox.put?(actor.inbox, letter) then
+            Err(CallError.Stopped)
+        else if Slot.wait?(slot) then
+            Ok(Slot.value<R>(slot))
+        else
+            Err(Slot.value<CallError>(slot))
         end
     end
 
     /// Closes the actor's inbox. The task handles the messages already
     /// queued and ends; a later cast or call returns `Err(Stopped)`.
     pub fn stop(actor: Actor<M>) -> Unit
-        Sender.close(actor.inbox.sender)
+        Inbox.close(actor.inbox)
     end
 end
 
-// A message on an actor's inbox, and for a call, the slot its caller
-// waits on.
-struct Letter<M>
-    message: M
-    caller:  Option<Slot>
+// What an actor's inbox holds: a cast's message, a call's with the slot
+// its caller waits on, and the end, which the inbox answers once it is
+// closed and every letter queued is taken.
+enum Letter<M>
+    Cast M
+    Call {message: M, caller: Slot}
+    Closed
 end
 
 // The caller leaves without returning its answer: a handler running for
@@ -435,8 +445,8 @@ end
 
 // What gives an answer nobody read back to the actor, as a cast that never
 // waits: it may run in the actor's own task, whose inbox may be full.
-fn handing_back<M, R>(inbox: Sender<Letter<M>>, unclaimed: (R) -> M) -> (R) -> Unit
-    fn value -> Sender.hand_back(inbox, Letter{message: unclaimed(value), caller: None})
+fn handing_back<M, R>(inbox: Inbox<Letter<M>>, unclaimed: (R) -> M) -> (R) -> Unit
+    fn value -> Inbox.hand_back(inbox, .Cast(unclaimed(value)))
 end
 
 fn hand_back<R>(back: Option<(R) -> Unit>, value: R) -> Unit
@@ -601,23 +611,18 @@ fn serve<S, M>(
     stopped: (S) -> Unit,
     handle:  (S, M) -> S,
 ) -> Unit
-    stopped(hold(actor.inbox.receiver, state(actor), handle))
+    stopped(hold(actor.inbox, state(actor), handle))
 end
 
 // Folds each message on `inbox` into `state` until the inbox is closed and
 // empty, and answers the state it ended with. A cast's handler runs in the
 // actor's own task, so a trap in it ends the actor.
-fn hold<S, M>(inbox: Receiver<Letter<M>>, state: S, handle: (S, M) -> S) -> S
+fn hold<S, M>(inbox: Inbox<Letter<M>>, state: S, handle: (S, M) -> S) -> S
     Iter.loop(state, fn current ->
-        case Receiver.receive(inbox)
-            Some(Letter{message:, caller: None}) ->
-                handle(current, message)
-
-            Some(Letter{message:, caller: Some(slot)}) ->
-                answer(slot, current, &handle(current, message))
-
-            None ->
-                break current
+        case Inbox.take(inbox)
+            .Cast(message)           -> handle(current, message)
+            .Call{message:, caller:} -> answer(caller, current, &handle(current, message))
+            .Closed                  -> break current
         end
     end)
 end
@@ -646,14 +651,14 @@ end
 
 // Closes an inbox that nothing will read again, and tells the caller of
 // each call still queued that the actor stopped.
-fn shut<M>(inbox: Channel<Letter<M>>) -> Unit
-    Sender.close(inbox.sender)
+fn shut<M>(inbox: Inbox<Letter<M>>) -> Unit
+    Inbox.close(inbox)
 
-    Receiver.iter(inbox.receiver)
-    |> Iter.each(fn letter ->
-        case letter.caller
-            Some(slot) -> Slot.refuse(slot, CallError.Stopped)
-            None       -> Unit
+    Iter.loop(fn ->
+        case Inbox.take(inbox)
+            .Call{message: _, caller:} -> Slot.refuse(caller, CallError.Stopped)
+            .Cast(_)                   -> Unit
+            .Closed                    -> break
         end
     end)
 end

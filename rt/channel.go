@@ -274,14 +274,15 @@ func (c *channel) takeSendLocked() *waitEntry {
 // closes (Err) or the frame's context ends (the unwind). When a close lands
 // while it waits, the send answers Err.
 func SenderSend[T any](fr *Frame, site Site, s Sender[T], v T) Result[Unit, ChannelClosed] {
-	if s.c.send(fr, site, v, nil) {
+	if s.c.send(fr, waitSend, site, v, nil) {
 		return Ok[Unit, ChannelClosed](Unit{})
 	}
 	return Err[Unit, ChannelClosed](ChannelClosed{})
 }
 
 // send is SenderSend on the channel itself: whether v was sent, false when
-// c is closed.
+// c is closed. A send that must wait waits as kind says (waitSend, or an
+// actor's inbox's waitInboxRoom), at site.
 //
 // unsent, when not nil, is a flag the caller set to say v still waits. It is
 // cleared with c.mu held, in the step that hands v to a receive or puts it
@@ -291,7 +292,7 @@ func SenderSend[T any](fr *Frame, site Site, s Sender[T], v T) Result[Unit, Chan
 // the receive, and a signal's feed, which drops an arrival while its flag
 // is set (signals.go, "Coalescing"), would drop one that came after the
 // program received the last.
-func (c *channel) send(fr *Frame, site Site, v any, unsent *atomic.Bool) bool {
+func (c *channel) send(fr *Frame, kind waitKind, site Site, v any, unsent *atomic.Bool) bool {
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
@@ -313,7 +314,7 @@ func (c *channel) send(fr *Frame, site Site, v any, unsent *atomic.Bool) bool {
 	e.reset(p, 0)
 	e.v, e.unsent = v, unsent
 	c.sendq.push(e)
-	w := wait{kind: waitSend, site: site, ctx: fr.Context(), ch: c}
+	w := wait{kind: kind, site: site, ctx: fr.Context(), ch: c}
 	p.block(w)
 	c.mu.Unlock()
 	won := p.sleep(w)
@@ -374,18 +375,27 @@ func (c *channel) queue(v any, closedToo bool) bool {
 // is full, and Err(ChannelClosed) when it is closed. It never waits. It is
 // std's own: std::actors' `Actor.cast_now` sends with it.
 func SenderSendNow[T any](s Sender[T], v T) Result[bool, ChannelClosed] {
-	c := s.c
+	sent, open := s.c.sendNow(v)
+	if !open {
+		return Err[bool, ChannelClosed](ChannelClosed{})
+	}
+	return Ok[bool, ChannelClosed](sent)
+}
+
+// sendNow is SenderSendNow on the channel itself: whether v was sent, and
+// whether c was open.
+func (c *channel) sendNow(v any) (sent, open bool) {
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		return Err[bool, ChannelClosed](ChannelClosed{})
+		return false, false
 	}
-	woke, ready := c.trySendLocked(any(v))
+	woke, ready := c.trySendLocked(v)
 	c.mu.Unlock()
 	if woke != nil {
 		woke.p.release()
 	}
-	return Ok[bool, ChannelClosed](ready)
+	return ready, true
 }
 
 // SenderSendAfter is std/channels' `Sender.send_after(sender, wait, value)`:
@@ -404,16 +414,21 @@ func SenderSendNow[T any](s Sender[T], v T) Result[bool, ChannelClosed] {
 // one something outside the tasks may wake, and no deadlock is reported
 // for it.
 func SenderSendAfter[T any](s Sender[T], wait Duration, v T) Unit {
-	c := s.c
+	s.c.queueAfter(wait, v)
+	return Unit{}
+}
+
+// queueAfter is SenderSendAfter on the channel itself.
+func (c *channel) queueAfter(wait Duration, v any) {
 	if wait <= 0 {
 		c.queue(v, false)
-		return Unit{}
+		return
 	}
 	c.mu.Lock()
 	closed := c.closed
 	c.mu.Unlock()
 	if closed {
-		return Unit{}
+		return
 	}
 	tasks.feed(c, 1)
 	time.AfterFunc(time.Duration(wait), func() {
@@ -422,7 +437,6 @@ func SenderSendAfter[T any](s Sender[T], wait Duration, v T) Unit {
 		c.queue(v, false)
 		tasks.feed(c, -1)
 	})
-	return Unit{}
 }
 
 // ReceiverReceive is `Receiver.receive(receiver)`, waiting at site when it
@@ -433,32 +447,36 @@ func SenderSendAfter[T any](s Sender[T], wait Duration, v T) Unit {
 // documents ("after close, any remaining buffered values are delivered to
 // subsequent `receive` calls").
 func ReceiverReceive[T any](fr *Frame, site Site, r Receiver[T]) Option[T] {
-	c := r.c
+	v, ok := r.c.receive(fr, waitReceive, site)
+	if !ok {
+		return None[T]()
+	}
+	return Some(valueOf[T](v))
+}
+
+// receive is ReceiverReceive on the channel itself: the value received, or
+// ok false once c is closed and drained. A receive that must wait waits as
+// kind says (waitReceive, or an actor's inbox's waitMessage), at site.
+func (c *channel) receive(fr *Frame, kind waitKind, site Site) (any, bool) {
 	c.mu.Lock()
 	if v, ok, woke, ready := c.tryReceiveLocked(); ready {
 		c.mu.Unlock()
 		if woke != nil {
 			woke.p.release()
 		}
-		if !ok {
-			return None[T]()
-		}
-		return Some(valueOf[T](v))
+		return v, ok
 	}
 	p := parkerOf(fr)
 	defer p.close()
 	e := &p.ents[0]
 	e.reset(p, 0)
 	c.recvq.push(e)
-	w := wait{kind: waitReceive, site: site, ctx: fr.Context(), ch: c}
+	w := wait{kind: kind, site: site, ctx: fr.Context(), ch: c}
 	p.block(w)
 	c.mu.Unlock()
 	won := p.sleep(w)
 	if won == 0 {
-		if !e.ok {
-			return None[T]()
-		}
-		return Some(valueOf[T](e.v))
+		return e.v, e.ok
 	}
 	c.mu.Lock()
 	c.recvq.remove(e)

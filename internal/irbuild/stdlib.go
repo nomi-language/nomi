@@ -2174,11 +2174,16 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 						implGeneric || own || namesBlockParam(it, recvTP),
 						blocked || len(it.Decorators) > 0, it, fa))
 				case *ast.ExternFunc:
+					sig := stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses}
 					own := (len(it.TypeParams) > 0 || len(it.WhereClauses) > 0) &&
-						!phantomOnly(typeParamNames(it.TypeParams), fa, nil, stdSig{it.Params, it.ReturnTypeExpr, it.WhereClauses})
+						!phantomOnly(typeParamNames(it.TypeParams), fa, nil, sig)
+					// A receiver's parameter that this signature names only
+					// as a phantom host type's argument (`close(inbox:
+					// Inbox<M>)`, beside `take(inbox: Inbox<M>) -> M`) leaves
+					// it one function, as phantomOnly does for a block.
+					recvGeneric := sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP) && !phantomOnly(recvTP, fa, nil, sig)
 					out = append(out, stdCandidateFor(module, recv, iface, ifaceKey, it.Name, it.Params, it.ReturnTypeExpr,
-						implGeneric || own ||
-							sigNamesTypeParam(it.Params, it.ReturnTypeExpr, recvTP), blocked, it, fa))
+						implGeneric || own || recvGeneric, blocked, it, fa))
 				}
 			}
 		case *ast.InterfaceDef:

@@ -258,9 +258,10 @@ func (g *Generator) boxed(b Binding, name string) (regCall, []byte, error) {
 		return regCall{}, nil, fmt.Errorf("a variadic Go function has no Nomi projection")
 	}
 	decl := b.Decl.Decl
-	// A generic declaration's type parameters cross as the machine's own
-	// values (SParam).
-	defer g.res.TypeParams(decl.TypeParams)()
+	// A generic declaration's type parameters, and those of the generic
+	// type whose body declares it, cross as the machine's own values
+	// (SParam).
+	defer g.res.TypeParams(append(slices.Clone(b.Decl.ReceiverParams), decl.TypeParams...))()
 	// A Go function whose first parameter is *rt.Frame is handed the
 	// caller's frame: it is a cancellation point or reads the activation,
 	// which is read off the signature rather than declared, as irbuild's

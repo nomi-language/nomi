@@ -51,9 +51,15 @@
 // (ReplySlotAnswer answers false), and a withdrawal from a slot answered says
 // the caller did not return the answer (ReplySlotWithdraw answers true).
 // Either side then hands the answer back to the actor, as std/actors'
-// `unclaimed` asks, with SenderHandBack (channel.go): it queues the message
-// past the inbox's capacity and never waits, so an actor handing back from
-// its own task does not wait on its own full inbox.
+// `unclaimed` asks, with ActorInboxHandBack (actorinbox.go): it queues the
+// message past the inbox's size and never waits, so an actor handing back
+// from its own task does not wait on its own full inbox.
+//
+// An actor's inbox is an ActorInbox: the channel's queue (channel.go)
+// under entry points of its own, so a put, a take, a timer's put and the
+// close a supervisor's drain makes are a channel's, with its feeders and
+// its waits, and a wait on an inbox reads in a deadlock's report as an
+// actor's (waitMessage, waitInboxRoom).
 //
 // ReplySlotRun runs the call's handler on the actor's own goroutine, on a
 // frame whose context is the actor's and also ends when the caller
@@ -218,9 +224,9 @@
 // What feeds a Nomi channel from outside the tasks, found in the code: a
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,
 // a `close_on_drain` hook (SenderCloseOnDrain, CloserCloseOnDrain), which
-// a shutdown signal's drain runs, and a pending SenderSendAfter
-// (std::actors' `Actor.cast_after`), whose timer sends from a goroutine of
-// its own. Each counts itself on its channel while it can send or close
+// a shutdown signal's drain runs, and a pending SenderSendAfter or
+// ActorInboxPutAfter (std::actors' `Actor.cast_after`), whose timer sends
+// from a goroutine of its own. Each counts itself on its channel while it can send or close
 // (taskRegistry.feed). A block's request to close an inbox at
 // its end (ScopeServe) counts nothing: its block's own frame closes the
 // channel when the body returns, and a frame that waits cannot. Every other

@@ -852,6 +852,12 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "answer?", "refuse", "wait?", "value", "withdraw?"} {
 		elsewhere["actors/host.Slot."+k] = true
 	}
+	// Its inbox rows hold an inbox between calls; TestRtFuncs_ActorInboxes
+	// runs each row, and std/actors' attached tests run them through Nomi
+	// programs.
+	for _, k := range []string{"new", "put?", "put_now", "put_after", "hand_back", "take", "close", "closer"} {
+		elsewhere["actors/host.Inbox."+k] = true
+	}
 	// std/wasm/host's rows hold a compiled module and an instance in
 	// handles, and its memory rows need a Nomi import to be handed the
 	// memory; TestRtFuncs_WasmModules runs the module and instance rows,

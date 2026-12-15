@@ -46,7 +46,9 @@ func paramInt(x int64) int64 { return x }
 // TestTypeParametersCrossAsTheMachinesValue holds where a generic host
 // function's type parameter may cross: as a parameter or the result, as a
 // callback's argument or result, and anywhere in a value the program built
-// and the adapter reads, each as rt.Value untouched. Inside a tuple, a
+// and the adapter reads, each as rt.Value untouched. A type parameter of
+// the generic host type whose body declares the function crosses as one of
+// the function's own. Inside a tuple, a
 // struct or an Option or Result the adapter builds, generation refuses it
 // and says why: such a record's layout differs per instance.
 func TestTypeParametersCrossAsTheMachinesValue(t *testing.T) {
@@ -58,6 +60,10 @@ pub host fn step<S>(state: S, f: (S) -> Result<(Int, S), String>) -> S
 pub host fn pair<T>(x: T) -> (Int, T)
 pub host fn wrap<T>(x: T) -> Option<T>
 pub host fn give<T>(f: ((Int, T)) -> Int) -> Int
+
+pub host type Box<T>
+    host fn peek(fallback: T) -> T
+end
 `
 	table := func(rows ...FuncRow) Table {
 		return Table{
@@ -78,6 +84,7 @@ pub host fn give<T>(f: ((Int, T)) -> Int) -> Int
 		{Name: "t.apply", Fn: paramApply},
 		{Name: "t.read_pair", Fn: paramReadPair},
 		{Name: "t.step", Fn: paramStep},
+		{Name: "t.Box.peek", Fn: paramID},
 	}
 	src, err := Generate(table(allowed...))
 	if err != nil {
