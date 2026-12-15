@@ -99,7 +99,7 @@ func WithUnusedBindingsAllowed() Option {
 // Evaluate calls the entry's function name, which takes no parameters, the
 // way an editor evaluates a constant: the program is not booted, a function
 // that can reach an effect (output, files, the network, the clock, tasks,
-// channels) is refused with *Effectful before anything runs, one that
+// actors) is refused with *Effectful before anything runs, one that
 // reads an app field, which exists only while the program runs, with
 // *ReadsApp, one that can call a function whose cost grows with an
 // argument's value (`String.repeat`) with *Unbounded, and the call runs

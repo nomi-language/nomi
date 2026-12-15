@@ -19,16 +19,15 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// safePointTask is a program whose task signals that it is running, then
-// computes body, with a deferred call that runs a function of its own. Main
-// cancels it once it is running and prints its outcome.
+// safePointTask is a program whose task, a stream's producer, signals
+// that it is running by emitting, then computes body, with a deferred call
+// that runs a function of its own. Main stops the stream once its task is
+// running, which cancels the task, and prints "stopped" once the block has
+// waited for the task to unwind.
 func safePointTask(decls, body string) string {
 	return `import
-    std::channels.Channel
-    std::channels.Receiver
-    std::channels.Sender
     std::io
-    std::tasks.Task
+    std::streams.{Emit, Stream}
 end
 
 fn note(text: String)
@@ -38,20 +37,17 @@ end
 ` + decls + `
 
 fn main()
-    started = Channel.buffered<Int>(1)
-    outcome = concurrent scope
-        t = Task.spawn(scope, fn ->
+    concurrent scope
+        started = Stream.new(scope, fn emit ->
             defer note("cleanup ran")
-            _ = Sender.send(started.sender, 1)
+            Emit.emit(emit, 1)
             n = ` + body + `
-            io.print("finished")
-            n
+            io.print("finished ${n}")
         end)
-        _ = Receiver.receive(started.receiver)
-        Task.cancel(t)
-        Task.outcome(t)
+        _ = Stream.next(started)
+        Stream.stop(started)
     end
-    dbg outcome
+    io.print("stopped")
 end
 `
 }
@@ -75,10 +71,10 @@ func assertCanceledMidWork(t *testing.T, src string) {
 	if err != nil {
 		t.Fatalf("run: %v\noutput: %q", err, out)
 	}
-	if strings.Contains(out, "finished") || !strings.Contains(out, "outcome = Canceled") {
+	if strings.Contains(out, "finished") || !strings.Contains(out, "stopped") {
 		t.Fatalf("the canceled task ran its work to the end instead of stopping at a safe point; output: %q", out)
 	}
-	if !strings.Contains(out, "cleanup ran") {
+	if !strings.Contains(out, "cleanup ran\nstopped") {
 		t.Fatalf("the task stopped without running its deferred call; output: %q", out)
 	}
 }

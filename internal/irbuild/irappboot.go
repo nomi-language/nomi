@@ -58,7 +58,7 @@ func irDynamicKind(k kind) bool {
 }
 
 // irBootStructKind is a boot result declaration: a struct whose fields hold
-// retained values, including the Context, task and channel handles and
+// retained values, including the Context and task handles and
 // supervisors, an interface's existential, or a function value
 // (irAppFieldKind).
 func irBootStructKind(d *typeDef) bool {

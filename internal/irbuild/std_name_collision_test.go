@@ -10,11 +10,10 @@ import (
 // and its name, so each is the program's own type: its struct literal, field
 // read, inherent function, Display impl and synthesized Debug are the
 // program's, including functions that carry a std function's name
-// (`Task.spawn`, `Sender.send`, `Supervisor.new`).
+// (`Task.spawn`, `Scope.start`, `Supervisor.new`).
 //
-// Before the fix the builder lowered `Task.*`, `Channel.*`, `Sender.*`,
-// `Receiver.*` and `Supervisor.spawn*` by spelling as the std concurrency
-// intrinsics, which declined (`BLOCKED ... qualified call, Type.method:
+// Before the fix the builder lowered `Task.*`, `Scope.*`, `Slot.*`,
+// `Reader.*` and `Supervisor.spawn*` by spelling as the std intrinsics, which declined (`BLOCKED ... qualified call, Type.method:
 // Task.value`), and the checker applied std/tasks' concurrent-block rule to a
 // user `Task.spawn` and std/supervisors' boot rule to a user `Supervisor.new`.
 // If the front end starts rejecting the fixture again, stdout is empty and
@@ -25,7 +24,7 @@ func TestPinned_StdNameCollision(t *testing.T) {
 	}
 	var want strings.Builder
 	for _, n := range []string{"Duration", "Date", "Request", "Response", "Header", "Json", "Seed",
-		"Task", "Sender", "Receiver", "Channel", "Supervisor"} {
+		"Task", "Scope", "Slot", "Reader", "Supervisor"} {
 		// Inherent function, field read, Display.to_string, interpolation
 		// (Display), Debug.inspect.
 		want.WriteString("3\n3\n" + n + "(3)\n" + n + "(3)\n" + n + "{n: 3}\n")
@@ -34,9 +33,9 @@ func TestPinned_StdNameCollision(t *testing.T) {
 		"Task(40)\n" + // Task.spawn(4), a constructor
 		"5\n" + // Task.spawn_all
 		"5\n" + // Task.await
-		"5\n" + // Sender.send
-		"5\n" + // Receiver.receive
-		"Channel(40)\n" + // Channel.buffered(4)
+		"5\n" + // Scope.start
+		"5\n" + // Slot.run
+		"Reader(40)\n" + // Reader.from_chunks(4)
 		"Supervisor(40)\n" + // Supervisor.new(4)
 		"Supervisor(40)\n" + // Supervisor.spawn(4)
 		"5\n") // Supervisor.spawn_all

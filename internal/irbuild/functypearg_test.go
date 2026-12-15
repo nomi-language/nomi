@@ -10,34 +10,34 @@ import (
 )
 
 // A function type is a type argument like any other: an actor whose
-// message is a function (`Actor<(Int) -> Int>`), a channel, sender, task,
-// Option, Result, List or Map of functions lowers and runs, in boot, in main
-// and in a test group's boot.
+// message is a function (`Actor<(Int) -> Int>`), a stream, an emitter, a
+// task, Option, Result, List or Map of functions lowers and runs, in boot, in
+// main and in a test group's boot.
 
 const funcTypeArgActorImports = `import
-    std::actors.Actor
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.{Actor, Reply}
     std::io
     std::supervisors.{Restart, Supervisor}
 end
 `
 
-const funcTypeArgChannelImports = `import
-    std::channels.{Channel, Receiver, Sender}
+const funcTypeArgStreamImports = `import
     std::io
+    std::streams.{Emit, Stream}
 end
 `
 
-// funcTypeArgRead casts a message that sends the actor's state back, and
-// waits for it.
+// funcTypeArgRead calls the actor with a message that replies with its
+// state and leaves it as it is.
 const funcTypeArgRead = `
 fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
-    back = Channel.buffered<Int>(1)
-    _ = Actor.cast(actor, fn n ->
-        _ = Sender.send(back.sender, n)
-        n
+    answer = Actor.call(actor, fn reply ->
+        fn n ->
+            Reply.send(reply, n)
+            n
+        end
     end)
-    Receiver.receive(back.receiver)
+    Result.to_option(answer)
 end
 `
 
@@ -71,43 +71,47 @@ fn main()
     io.print("${read(local)}")
 end
 `, "Some(30)\n"},
-		{"channel", funcTypeArgChannelImports + `
+		{"stream", funcTypeArgStreamImports + `
 fn main()
-    ch = Channel.buffered<(Int) -> Int>(2)
-    _ = Sender.send(ch.sender, fn n -> n + 5)
-    io.print("${Receiver.receive(ch.receiver) |> Option.map(fn f -> f(1))}")
+    got = concurrent scope
+        s: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> Emit.emit(emit, fn n -> n + 5))
+        Stream.next(s) |> Option.map(fn f -> f(1))
+    end
+    io.print("${got}")
 end
 `, "Some(6)\n"},
-		{"channel in a struct field", funcTypeArgChannelImports + `
+		{"stream in a struct field", funcTypeArgStreamImports + `
 struct Box
-    inbox: Channel<(Int) -> Int>
+    inbox: Stream<(Int) -> Int>
 end
 
 fn main()
-    b = Box{inbox: Channel.buffered<(Int) -> Int>(1)}
-    _ = Sender.send(b.inbox.sender, fn n -> n - 1)
-    io.print("${Receiver.receive(b.inbox.receiver) |> Option.map(fn f -> f(10))}")
+    got = concurrent scope
+        b = Box{inbox: Stream.new(scope, fn emit -> Emit.emit(emit, fn n -> n - 1))}
+        Stream.next(b.inbox) |> Option.map(fn f -> f(10))
+    end
+    io.print("${got}")
 end
 `, "Some(9)\n"},
-		{"sender in a variant", funcTypeArgChannelImports + `
+		{"emitter in a variant", funcTypeArgStreamImports + `
 enum Msg
     Run (Int) -> Int
-    Back {reply: Sender<(Int) -> Int>}
+    Back {reply: Emit<(Int) -> Int>}
 end
 
 fn answer(m: Msg) -> Unit
     case m
-        .Back{reply:} ->
-            _ = Sender.send(reply, fn n -> n * 100)
-
-        .Run(_) -> Unit
+        .Back{reply:} -> Emit.emit(reply, fn n -> n * 100)
+        .Run(_)       -> Unit
     end
 end
 
 fn main()
-    replies = Channel.buffered<(Int) -> Int>(1)
-    answer(Msg.Back{reply: replies.sender})
-    io.print("${Receiver.receive(replies.receiver) |> Option.map(fn f -> f(2))}")
+    got = concurrent scope
+        replies: Stream<(Int) -> Int> = Stream.new(scope, fn emit -> answer(Msg.Back{reply: emit}))
+        Stream.next(replies) |> Option.map(fn f -> f(2))
+    end
+    io.print("${got}")
 end
 `, "Some(200)\n"},
 		{"task", `import
@@ -206,8 +210,7 @@ func requireFuncTypeArgLowers(t *testing.T, src string) {
 func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
 	src := `import
-    std::actors.Actor
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.{Actor, Reply}
     std::supervisors.{Restart, Supervisor}
 end
 ` + funcTypeArgApp + funcTypeArgRead + `

@@ -43,7 +43,7 @@ pub enum Restart
     ///
     /// For work with no end, such as a worker draining a queue or a server
     /// reading an inbox. Such a task returning on its own is a bug: its loop
-    /// took a branch it should not have, or the channel it read was closed.
+    /// took a branch it should not have, or the stream it read ended.
     /// Under `Permanent` that is reported and the task restarted. Under the
     /// other two values the worker would stop with no report.
     Permanent

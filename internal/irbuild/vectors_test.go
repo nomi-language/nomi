@@ -28,17 +28,11 @@ func TestVector_TheOwnerNameIsReserved(t *testing.T) {
 	}
 }
 
-// `Vector<T>` IS THE FIRST NON-CHANNEL ROW IN stdGenHostSpecs, and this pins the
-// property that made the family's guard wrong when it arrived.
-//
-// `TestChannelSpecsMatchStdSource` resolved EVERY row of that table against
-// `std/channels`'s FileAnalysis, which was correct while every row was a channel
-// half and became a FALSE FAILURE the moment a `std/vectors` row joined. That is
-// rule (6) from the other direction: a loop is only as correct as the table is
-// homogeneous, and the guard read a constant where the table varies.
-//
-// Asserted here rather than only fixed there, because the fix is invisible: the
-// widened loop passes on a one-module table too.
+// stdGenHostSpecs holds rows of more than one module (`std/vectors`'s Vector
+// beside `std/tasks`' Task and `std/type`'s Type), so a guard over the table
+// must resolve each row in the module its own `origin` names.
+// TestStdGenHostSpecsMatchStdSource does; this pins the property that makes
+// that widening reachable, since it passes on a one-module table too.
 func TestVector_SpecTableIsNoLongerOneModule(t *testing.T) {
 	origins := map[string]int{}
 	for i := range stdGenHostSpecs {
@@ -48,7 +42,7 @@ func TestVector_SpecTableIsNoLongerOneModule(t *testing.T) {
 		t.Fatalf("stdGenHostSpecs covers %d module(s) (%v). This test exists because a "+
 			"guard over that table hard-coded ONE module; with the table back to one "+
 			"module that guard's bug is unreachable and the widening in "+
-			"TestChannelSpecsMatchStdSource is unexercised — say which row was removed "+
+			"TestStdGenHostSpecsMatchStdSource is unexercised — say which row was removed "+
 			"and whether the widening should stay", len(origins), origins)
 	}
 	if origins["std/vectors"] != 1 {

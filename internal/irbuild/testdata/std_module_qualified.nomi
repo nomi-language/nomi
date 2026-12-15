@@ -1,9 +1,9 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Channel`, `Supervisor` and `Error`. The qualifier
+// declares its own `Task`, `Agent`, `Supervisor` and `Error`. The qualifier
 // is the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
-    std::channels
+    std::actors
     std::duration.Duration
     std::io
     std::json
@@ -20,7 +20,7 @@ struct Task
     end
 end
 
-struct Channel
+struct Agent
     id: Int
 end
 
@@ -65,7 +65,7 @@ end
 
 fn main()
     io.print(Task.label(Task{name: "mine"}))
-    io.print(Channel{id: 3}.id)
+    io.print(Agent{id: 3}.id)
     io.print(Supervisor{name: "local"}.name)
     io.print(mine(Error.Mine))
 
@@ -76,9 +76,14 @@ fn main()
         end
 
     io.print(n)
-    ch: channels.Channel<String> = channels.Channel.buffered<String>(1)
-    _ = channels.Sender.send(ch.sender, "hi")
-    io.print(channels.Receiver.receive(ch.receiver))
+
+    greeting =
+        concurrent scope
+            a: actors.Agent<String> = actors.Agent.new(scope, "hi")
+            must actors.Agent.get(a, fn s -> Some(s))
+        end
+
+    io.print(greeting)
 
     audited: tasks.Task<Unit> = tasks.Owner.spawn(App.audit, fn ->
         io.print("supervised")

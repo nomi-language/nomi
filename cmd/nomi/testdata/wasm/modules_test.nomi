@@ -1,7 +1,9 @@
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
+    std::duration.Duration
     std::embed.Files
-    std::tasks.Task
+    std::streams.{Emit, Stream}
+    std::timer
     std::wasm.{self, Error, Import, Instance, Memory, Trap, Value}
 end
 
@@ -232,26 +234,32 @@ test "a stopped task's deferred call runs the import"
     answering = {..doubling([.I64]), stopping: Some([.I64(7)])}
     instance = must wasm.instantiate(load("imports"), [answering, shouting()])
     defer Instance.drop(instance)
-    started: Channel<Unit> = Channel.buffered(1)
-    waiting: Channel<Unit> = Channel.buffered(1)
-    answered: Channel<Result<List<Value>, Error>> = Channel.buffered(1)
 
-    concurrent scope
-        task = Task.spawn(scope, fn ->
-            defer report(answered.sender, instance)
-            _ = Sender.send(started.sender, Unit)
-            _ = Receiver.receive(waiting.receiver)
-        end)
+    // The stream's producer is the task: Stream.stop cancels it while it
+    // sleeps, and the inner block waits for it to unwind.
+    answered =
+        concurrent outer
+            answer: Agent<Option<Result<List<Value>, Error>>> = Agent.new(outer, None)
 
-        _ = Receiver.receive(started.receiver)
-        Task.cancel(task)
-        _ = Task.outcome(task)
-    end
+            concurrent scope
+                started = Stream.new(scope, fn emit ->
+                    defer report(answer, instance)
+                    Emit.emit(emit, Unit)
+                    timer.sleep(Duration.seconds(600))
+                end)
 
-    assert Receiver.receive(answered.receiver) == Some(Ok([.I64(42)]))
+                _ = Stream.next(started)
+                Stream.stop(started)
+            end
+
+            Agent.get(answer, fn a -> a)
+        end
+
+    assert answered == Ok(Some(Ok([.I64(42)])))
     assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
 end
 
-fn report(to: Sender<Result<List<Value>, Error>>, instance: Instance)
-    _ = Sender.send(to, Instance.call(instance, "twice", [.I64(21)]))
+fn report(to: Agent<Option<Result<List<Value>, Error>>>, instance: Instance)
+    answer = Instance.call(instance, "twice", [.I64(21)])
+    _ = Agent.update(to, fn _ -> Some(answer))
 end

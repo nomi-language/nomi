@@ -133,18 +133,18 @@ type blockScope struct {
 
 	// atEndMu guards atEnd: the tasks the block's normal end waits for, in
 	// the order they were started: each task ScopeStart started, and each
-	// ScopeServe started, whose channel the end closes first. ScopeFinish
+	// ScopeServe started, whose inbox the end closes first. ScopeFinish
 	// reads it.
 	atEndMu sync.Mutex
 	atEnd   []atBlockEnd
 }
 
-// atBlockEnd is one task the end of its block waits for. ch is the task's
+// atBlockEnd is one task the end of its block waits for. inbox is the task's
 // inbox, which the end closes before it waits, or nil for a task
 // `Owner.spawn` started, which the end waits for as it runs.
 type atBlockEnd struct {
-	task *taskEnd
-	ch   *channel
+	task  *taskEnd
+	inbox *queue
 }
 
 // registerAtEnd adds one request to the block's normal end.
@@ -216,8 +216,8 @@ func EnterScope(parent *Frame) *Frame {
 // ScopeFinish is the normal end of a `concurrent { }` block, before its
 // ScopeExit. First the block waits for each task ScopeStart started, so
 // `Owner.spawn`'s work runs to its end. Then each task ScopeServe started
-// has its channel closed, and the block waits for the task, so a task
-// reading that channel until it closes handles what is queued and ends.
+// has its inbox closed, and the block waits for the task, so a task
+// reading that inbox until it closes handles what is queued and ends.
 // The spawned tasks go first, so one that calls an actor of the block
 // finds it still serving. Then the block cancels the tasks still running
 // and waits for them, as ScopeExit does. Last, a task that failed before that cancel and that no code
@@ -251,7 +251,7 @@ func ScopeFinish(fr *Frame, site Site) {
 	for {
 		if ends := s.atEndFrom(spawned); len(ends) > 0 {
 			for _, e := range ends {
-				if e.ch == nil {
+				if e.inbox == nil {
 					s.waitAtEnd(fr, site, e)
 				}
 			}
@@ -263,12 +263,12 @@ func ScopeFinish(fr *Frame, site Site) {
 			break
 		}
 		for _, e := range ends {
-			if e.ch != nil {
-				e.ch.close()
+			if e.inbox != nil {
+				e.inbox.close()
 			}
 		}
 		for _, e := range ends {
-			if e.ch != nil {
+			if e.inbox != nil {
 				s.waitAtEnd(fr, site, e)
 			}
 		}
@@ -452,7 +452,7 @@ func raiseAwaitedCancel(fr *Frame) {
 // ended, and does nothing otherwise.
 //
 // Every blocking operation calls it after a wait its frame's context ended:
-// `TimerSleep` in opaque.go, the channel pair in channel.go, std's adapters
+// `TimerSleep` in opaque.go, the queue's waits in queue.go, std's adapters
 // (internal/stdprocess's wait), and an embedder's host function that waits
 // on rt.Frame.Context and should stop its task rather than answer a value.
 // So the raise has one implementation and its guard cannot be forgotten.
@@ -520,11 +520,10 @@ func newTaskState[T any](cancel context.CancelFunc) *task[T] {
 // Task is Nomi's `std/tasks.Task<T>`: a handle on work running in the enclosing
 // `concurrent { }` block.
 //
-// A one-field struct over an unexported pointer, which is `Sender[T]`'s
-// arrangement and is chosen for its two reasons: the field stays unreachable
-// from another package, and the value is copyable so `rt.Task[int64]` can be
-// the Go type a `stdGenHostSpecs` row names without every position having to
-// spell a pointer.
+// A one-field struct over an unexported pointer, for two reasons: the field
+// stays unreachable from another package, and the value is copyable so
+// `rt.Task[int64]` can be the Go type a `stdGenHostSpecs` row names without
+// every position having to spell a pointer.
 type Task[T any] struct {
 	t *task[T]
 }
@@ -591,7 +590,7 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 // first. It reports false, starting nothing, when the block's context has
 // ended. A block that unwinds closes nothing and cancels the task.
 //
-// No feed is counted on inbox, as SenderCloseOnDrain counts one: the close
+// No feed is counted on inbox, as CloserCloseOnDrain counts one: the close
 // comes from the block's own frame, a task of the program, so a program
 // whose every task waits, that frame among them, is deadlocked.
 func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) Unit) bool {
@@ -599,7 +598,7 @@ func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) 
 		return false
 	}
 	h := spawnScopeTask(fr, site, sc.s, nil, body)
-	sc.s.registerAtEnd(atBlockEnd{task: &h.t.taskEnd, ch: inbox.c})
+	sc.s.registerAtEnd(atBlockEnd{task: &h.t.taskEnd, inbox: inbox.q})
 	return true
 }
 

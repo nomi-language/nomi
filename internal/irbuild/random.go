@@ -13,24 +13,24 @@ import (
 //
 // It supplies `Generator<T>`'s kind and nothing else. There is no owner-keyed
 // operation arm here — no Generator arm beside `setCallPlan`, `rangeCall` and
-// `channelCall` — and that absence is the design decision this file exists to
+// `taskCall` — and that absence is the design decision this file exists to
 // record, because the shape of the surrounding family invites the opposite.
 //
-// sets.go, ranges.go, channels.go and vectors.go each pair a generic std type's
-// kind with a hand-written arm that intercepts its qualified calls before the
-// stdlib index refuses them. channels.go's header states why the interception is
-// needed and it is exactly true of `Generator` too:
+// sets.go, ranges.go, concurrent.go and vectors.go each pair a generic std
+// type's kind with a hand-written arm that intercepts its qualified calls
+// before the stdlib index refuses them. concurrent.go's header states why the
+// interception is needed and it is exactly true of `Generator` too:
 //
-//	EVERY channel declaration is a `pub host fn ...<T>` — so `stdCandidateFor`
-//	short-circuits at `case generic:` before it asks anything about a
-//	signature, and the index carries a refusal for all five.
+//	every declaration in std/tasks is a `pub host fn ...<T>` — so
+//	`stdCandidateFor` short-circuits at `case generic:` before it asks
+//	anything about a signature, and the index carries a refusal for all.
 //
 // `random.Generator.step`, `.list`, `.uniform`, `.flat_map`, `.weighted`,
 // `.map` and `.constant` all carry that same `stdlib generic function`
 // refusal for that same reason, so the mechanism matches.
 //
 // It still must not be copied, and the reason is a property of `std/random`
-// rather than of the pattern. Channel's, Set's, Range's and Vector's operations
+// rather than of the pattern. Task's, Set's, Range's and Vector's operations
 // are `pub host fn`: declarations with NO Nomi body, for which an rt
 // implementation is the only possible answer. `Generator`'s operations are
 // ordinary Nomi source whose entire content is threading a seed through

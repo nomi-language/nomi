@@ -53,7 +53,7 @@ func (d *Debugger) RestartFrame(frameID int) (string, error) {
 	case d.killed:
 		return "", errors.New("the program has ended")
 	case th == nil || th.at == nil:
-		return "", errors.New("this thread is inside a call into the runtime (waiting for input, a channel or a task), " +
+		return "", errors.New("this thread is inside a call into the runtime (waiting for input, an actor or a task), " +
 			"which cannot be unwound; restart it once it stops at a statement")
 	case !th.restartable:
 		return "", errors.New("`main` has returned, so its frame cannot run again")

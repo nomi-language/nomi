@@ -59,7 +59,7 @@ import "github.com/nomi-language/nomi/internal/ir"
 //	                about a representation nothing here inspects. THE ANCHORED
 //	                `Decimal` IS THE EXCEPTION, because it is the one such leaf
 //	                a condition names — `ir.DomainDecimal`'s operands.
-//	a generic std   `Set<Int>`, `Vector<Int>`, `Sender<T>`. TWO READINGS
+//	a generic std   `Set<Int>`, `Vector<Int>`, `Task<T>`. TWO READINGS
 //	instance        DISAGREE and neither is obviously the graph's: this
 //	                builder's def for a `genStructOf` instance carries FIELDS,
 //	                which reads as `ValStruct`, and a Nomi `[1, 2]` lowers to
@@ -134,11 +134,6 @@ func irNamedParamShape(k kind) ir.ValShape {
 	}
 	if k.def.rtOpaque {
 		return ir.ValUnknown
-	}
-	if _, owner, isChannel := channelElem(k); isChannel && owner == "Channel" {
-		// std's Channel, whose two halves `ProjField` reads: the VM holds it
-		// as a struct of them.
-		return ir.ValStruct
 	}
 	if _, _, isGenStruct := genStructOf(k); isGenStruct {
 		return ir.ValUnknown

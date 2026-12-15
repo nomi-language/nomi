@@ -115,8 +115,8 @@
 //
 // A list names every effect but a pure call, a held one, which acts
 // only through a value its operand already holds and is named where that
-// value was made (internal/vm's effects.go): making a channel is
-// `std::channels`, and sending on one is nothing; a dispatch into a std
+// value was made (internal/vm's effects.go): starting a task is
+// `std::tasks`, and awaiting it is nothing; a dispatch into a std
 // implementation of a type only std code makes is named where std makes
 // the value, so `storage.local` is `std::storage` and `Store.put` on its
 // store is nothing; and a `dbg`. A `dbg`
@@ -592,7 +592,7 @@
 // reported passed with the cases its pass counted (CaseResult.Decided,
 // rt.DecidedUnchanged), when it has no effects: no crossing its declaration
 // does not mark pure (Machine.Effects' sense: output and `dbg`, input, the
-// clock, entropy, files, the network, processes, tasks, channels, Go), and
+// clock, entropy, files, the network, processes, tasks, actors, Go), and
 // no hash keyed by the seed each process draws (Effects.Seeded), which
 // counts as one here (vm.CaseReach.Pure). Its
 // result is then a function of its code alone. An app field it reads is no

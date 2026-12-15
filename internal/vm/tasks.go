@@ -451,3 +451,17 @@ func taskAwaitAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	}
 	return listOf(out), nil
 }
+
+// durationOperand reads a `Duration`, std/duration's record over its
+// nanoseconds, saturating one past int64's range.
+func durationOperand(v any) (rt.Duration, bool) {
+	r, ok := v.(*rt.Record)
+	if !ok || r.NumFields() != 1 {
+		return 0, false
+	}
+	n := r.Field(0)
+	if !rt.IsInt(n) {
+		return 0, false
+	}
+	return rt.Duration(rt.IntSaturated(n)), true
+}

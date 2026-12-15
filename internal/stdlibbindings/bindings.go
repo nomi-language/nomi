@@ -51,7 +51,7 @@ type Binding struct {
 	Class string
 	// Pure marks a function that computes its answer from its operands
 	// alone and acts on nothing outside the machine: no output, files,
-	// network, clock, the system's entropy, tasks or channels. A crossing
+	// network, clock, the system's entropy, tasks or actors. A crossing
 	// into it may run where an effect may not (a subtype rule, a typed
 	// literal's handler, a `check`, a debugger's evaluation; the vm package
 	// doc, "Effects"). Unset, the crossing is an effect. What a call costs

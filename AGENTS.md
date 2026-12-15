@@ -252,7 +252,7 @@ corpus by default and every input under the variable
   rejected as expected or runs: `TestFeatureContextMatrix`,
   `NOMI_MATRIX=full`, `NOMI_MATRIX_ONLY` (`vmhost/feature_matrix_test.go`).
 - Every value type under every operation (a tuple, a field, a collection,
-  a pattern, `==`, a channel, a generic call) is rejected as expected or
+  a pattern, `==`, a task handle, a generic call) is rejected as expected or
   runs: `TestTypeOperationGrid`, `knownTypeOpGaps`, `TestKnownTypeOpGaps`,
   `NOMI_TYPE_OPS=full`, `NOMI_TYPE_OPS_ONLY` (`vmhost/type_ops_test.go`).
 - Load order does not change a program: `TestLoadOrderDoesNotChangeAProgram`,

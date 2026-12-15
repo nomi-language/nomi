@@ -13,10 +13,9 @@ import (
 // TestContextValue_StdDeclaresTheShapeThisArmAssumes is the guard the arm's use
 // of std's DECLARATION rests on.
 //
-// The result shape and the receiver's position are read from std
-// rather than from the checker, which is channelCtorFromTarget's safe direction
-// — but only because a std edit fails HERE instead of being silently coerced to
-// the wrong kind there. Two things are asserted per row: the parameter list this
+// The result shape and the receiver's position are read from std rather than
+// from the checker, which is the safe direction, but only because a std edit
+// fails HERE instead of being silently coerced to the wrong kind there. Two things are asserted per row: the parameter list this
 // arm indexes by position, and the result shape it takes from the row.
 func TestContextValue_StdDeclaresTheShapeThisArmAssumes(t *testing.T) {
 	// std's ANALYZED nodes, which is the tree the builder itself lowers — not a

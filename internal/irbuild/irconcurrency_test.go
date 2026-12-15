@@ -28,22 +28,18 @@ fn main()
   dbg total
 end
 `, "dbg line 14: total = 120\n"},
-		{"concurrency.md:L79", `import
-  std::channels.{Channel, Receiver, Sender}
-  std::io
+		{"a stream's producer and a consuming task", `import
+  std::streams.{Emit, Stream}
   std::tasks.Task
 end
 
-fn produce(out: Sender<Int>, n: Int) -> Unit
-  case Sender.send(out, n)
-    Ok(_) -> Unit
-    Err(_) -> io.print("send failed")
-  end
+fn produce(out: Emit<Int>) -> Unit
+  Iter.each([10, 20, 30], fn n -> Emit.emit(out, n))
 end
 
-fn consume(inbox: Receiver<Int>) -> Int
+fn consume(numbers: Stream<Int>) -> Int
   Iter.loop(0, fn sum ->
-    case Receiver.receive(inbox)
+    case Stream.next(numbers)
       Some(v) -> sum + v
       None -> break sum
     end
@@ -52,25 +48,15 @@ fn consume(inbox: Receiver<Int>) -> Int
 end
 
 fn main()
-  ch = Channel.buffered<Int>(4)
-
   total = concurrent scope
-    p1 = Task.spawn(scope, fn -> produce(ch.sender, 10))
-    p2 = Task.spawn(scope, fn -> produce(ch.sender, 20))
-    p3 = Task.spawn(scope, fn -> produce(ch.sender, 30))
-    cons = Task.spawn(scope, fn -> consume(ch.receiver))
-
-    // Drain the producers, close so the consumer's loop ends on None.
-    Task.await(p1)
-    Task.await(p2)
-    Task.await(p3)
-    Sender.close(ch.sender)
+    numbers = Stream.new(scope, buffer: 4, produce)
+    cons = Task.spawn(scope, fn -> consume(numbers))
     Task.await(cons)
   end
 
   dbg total
 end
-`, "dbg line 41: total = 60\n"},
+`, "dbg line 27: total = 60\n"},
 		{"concurrency.md:L159", `import
   std::tasks.Task
   std::duration.Duration
@@ -235,34 +221,6 @@ fn main()
   Unit
 end
 `, "dbg line 10: results = [110, 120, 130, 140]\n"},
-		{"an unbuffered channel, a send after close and a drained receive", `import
-  std::channels.{Channel, ChannelClosed, Receiver, Sender}
-  std::io
-  std::tasks.Task
-end
-
-fn report(r: Result<Unit, ChannelClosed>) -> String
-  case r
-    Ok(_) -> "sent"
-    Err(_) -> "closed"
-  end
-end
-
-fn main()
-  ch = Channel.unbuffered<String>()
-  got = concurrent scope
-    t = Task.spawn(scope, fn -> Receiver.receive(ch.receiver))
-    first = report(Sender.send(ch.sender, "hi"))
-    Sender.close(ch.sender)
-    io.print(first)
-    Task.await(t)
-  end
-  dbg got
-  io.print(report(Sender.send(ch.sender, "late")))
-  dbg Receiver.receive(ch.receiver)
-  Unit
-end
-`, "sent\ndbg line 23: got = Some(\"hi\")\nclosed\ndbg line 25: Receiver.receive(ch.receiver) = None\n"},
 		{"loop case tails with guards and a wildcard break", `fn pick(limit: Int) -> Int
   Iter.loop(0, fn n ->
     if n > limit then break n * 10
@@ -399,37 +357,35 @@ end
 }
 
 // A task canceled while it sleeps unwinds through rt, and the VM runs the
-// deferred calls of the activations it leaves. The cancellation can land
-// while `Duration.seconds(30)` is being evaluated as the sleep's argument,
-// which must not surface as a failed task ("timer.sleep: argument must be a
+// deferred calls of the activations it leaves: a stream's producer, stopped
+// after its first value. The cancellation can land while
+// `Duration.seconds(30)` is being evaluated as the sleep's argument, which
+// must not surface as a failed task ("timer.sleep: argument must be a
 // Duration").
 func TestIRConcurrency_ACanceledTaskRunsItsDeferredCalls(t *testing.T) {
-	const want = "cleanup\ndbg line 24: outcome = Canceled\n"
+	const want = "cleanup\ndbg line 21: first = Some(1)\n"
 	path := filepath.Join(t.TempDir(), "main.nomi")
 	src := `import
-  std::channels.{Channel, Receiver, Sender}
   std::io
-  std::tasks.Task
+  std::streams.{Emit, Stream}
   std::duration.Duration
   std::timer
 end
 
-fn work(started: Sender<Int>) -> Int
+fn work(emit: Emit<Int>) -> Unit
   defer io.print("cleanup")
-  _ = Sender.send(started, 1)
+  Emit.emit(emit, 1)
   timer.sleep(Duration.seconds(30))
-  1
 end
 
 fn main()
-  ch = Channel.buffered<Int>(1)
-  outcome = concurrent scope
-    t = Task.spawn(scope, fn -> work(ch.sender))
-    _ = Receiver.receive(ch.receiver)
-    Task.cancel(t)
-    Task.outcome(t)
+  first = concurrent scope
+    s = Stream.new(scope, work)
+    got = Stream.next(s)
+    Stream.stop(s)
+    got
   end
-  dbg outcome
+  dbg first
   Unit
 end
 `

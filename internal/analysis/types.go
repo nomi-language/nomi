@@ -307,7 +307,7 @@ type DistinctType struct {
 	OwningSourceFile string
 	// TypeParams / TypeParamDefs / TypeArgs carry generic-type-parameter
 	// information for generic opaque externs (`host type Task<T>`,
-	// `host type Channel<T>`). Empty on the non-generic case.
+	// `host type Vector<T>`). Empty on the non-generic case.
 	// TypeParams is the name list ["T"]; TypeParamDefs is the parallel
 	// list of TypeParam_ pointers shared between the declaration and
 	// every annotation site so unification through `Task<T>` actually

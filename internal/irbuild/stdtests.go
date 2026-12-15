@@ -238,8 +238,8 @@ func generateStdlibTestIRWithProgramStd(v *stdModuleView, nodes, cases []ast.Nod
 // stdTestOwnType reports that a test body of a stdlib module is being built.
 // There a type the module declares is the std type itself rather than a
 // declaration shadowing it, so an arm that declines a locally declared
-// `Channel` or `Result` as a possible shadow does not apply. Each arm still
-// checks the operands' identity (the channel spec, the prelude spec).
+// `Task` or `Result` as a possible shadow does not apply. Each arm still
+// checks the operands' identity (the task spec, the prelude spec).
 //
 // A lambda in the test body is built by a child builder, which is not
 // itself a test body (its `return` leaves the lambda), so the test is

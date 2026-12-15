@@ -155,7 +155,7 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 
 // TestSupervisorNewTakesANegativeBudgetAsNone pins a negative shutdown
 // budget as no grace period, the meaning a negative duration has for
-// Context.with_timeout, timer.sleep and Arm.after. A max_running of 0 is
+// Context.with_timeout, timer.sleep and Task.within. A max_running of 0 is
 // not reachable here: std declares it a PositiveInt.
 func TestSupervisorNewTakesANegativeBudgetAsNone(t *testing.T) {
 	fr, done := supervisorFixture(t)
@@ -672,17 +672,17 @@ func TestSupervisorDrainSettlesAPermanentWorkerEarly(t *testing.T) {
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(BackoffDefaultMaxRestarts), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
 
-	ch := ChannelBuffered[int64](1)
+	ch := newQueue(1)
 	parked := make(chan struct{})
 	var once sync.Once
 	_ = SupervisorSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
 		once.Do(func() { close(parked) })
-		// Blocks forever: nothing ever sends, and nothing closes it.
-		_ = ReceiverReceive(taskFr, Site{}, ch.Receiver)
+		// Blocks forever: nothing ever puts, and nothing closes it.
+		_ = takeOpt[int64](taskFr, Site{}, ch)
 		return Unit{}
 	})
 	<-parked
-	// The park is recorded once the receive has actually blocked, which is
+	// The park is recorded once the take has actually blocked, which is
 	// after `parked` closes. A short wait rather than a synchronization point,
 	// because the registry is deliberately not observable from outside rt.
 	time.Sleep(20 * time.Millisecond)
@@ -751,46 +751,46 @@ func TestOnDrain_RunsBeforeTheGracePeriod(t *testing.T) {
 	}
 }
 
-// A channel closed on drain ends a supervised reader parked on it when the
+// A queue closed on drain ends a supervised reader parked on it when the
 // drain starts, so the drain does not wait out the grace period for it; the
 // owner's close after that is no double close, and a close before the drain
 // unregisters the hook, so the drain does not close it again.
-func TestSenderCloseOnDrain_EndsAParkedReaderAtTheDrain(t *testing.T) {
+func TestCloserCloseOnDrain_EndsAParkedReaderAtTheDrain(t *testing.T) {
 	ResetSupervisors()
 	fr, cleanup := supervisorFixture(t)
 	defer cleanup()
 	sup := newTestSupervisor(fr, 2, Duration(3*time.Second))
 
-	drained := ChannelBuffered[Int](1)
-	SenderCloseOnDrain(drained.Sender)
+	drained := newQueue(1)
+	CloserCloseOnDrain(Closer{q: drained})
 	ended := make(chan struct{})
 	SupervisorSpawn(fr, Site{}, sup, func(f *Frame) Unit {
-		for ReceiverReceive(f, Site{}, drained.Receiver).Tag == TagSome {
+		for takeOpt[Int](f, Site{}, drained).Tag == TagSome {
 		}
 		close(ended)
 		return Unit{}
 	})
 
-	closedFirst := ChannelBuffered[Int](1)
-	SenderCloseOnDrain(closedFirst.Sender)
-	SenderClose(closedFirst.Sender)
+	closedFirst := newQueue(1)
+	CloserCloseOnDrain(Closer{q: closedFirst})
+	closedFirst.close()
 
 	start := time.Now()
 	DrainSupervisors()
 	select {
 	case <-ended:
 	default:
-		t.Fatal("the reader parked on the channel did not end at the drain")
+		t.Fatal("the reader parked on the queue did not end at the drain")
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("the drain took %v: it waited for the parked reader", elapsed)
 	}
-	SenderClose(drained.Sender) // the owner's close after the drain's
+	drained.close() // the owner's close after the drain's
 
-	late := ChannelBuffered[Int](1)
-	SenderCloseOnDrain(late.Sender) // registered after the drain: closes at once
-	if ReceiverReceive(fr, Site{}, late.Receiver).Tag == TagSome {
-		t.Fatal("a channel registered after the drain began is still open")
+	late := newQueue(1)
+	CloserCloseOnDrain(Closer{q: late}) // registered after the drain: closes at once
+	if takeOpt[Int](fr, Site{}, late).Tag == TagSome {
+		t.Fatal("a queue registered after the drain began is still open")
 	}
 }
 

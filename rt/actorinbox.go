@@ -1,21 +1,19 @@
 package rt
 
 // ActorInbox is std/actors/host's `Inbox<M>`: an actor's queue of
-// messages (package doc, "Calls to an actor"). It is the bounded queue a
-// channel is (channel.go), the same object with the same waiter lists,
-// feeders and close, so an inbox's waits, its timers and its close on a
-// supervisor's drain are a channel's. Only the names differ: a wait on an
-// inbox reads in a deadlock's report as one on an actor (waitMessage,
-// waitInboxRoom), not on a channel.
+// messages (package doc, "Calls to an actor"). It is the bounded queue of
+// queue.go, so an inbox's waits, its timers and its close on a
+// supervisor's drain are the queue's. A wait on an inbox reads in a
+// deadlock's report as one on an actor (waitMessage, waitInboxRoom).
 //
-// A struct over the channel, so the value is copyable and nothing a
+// A struct over the queue, so the value is copyable and nothing a
 // program lowers reaches inside it. A message is held as the machine's own
 // value, so the inbox has no Go type parameter, and so is closed, the
 // message take answers once the inbox is closed and drained: a take
 // answers a message on its own, never an Option the adapter would build
 // around one (internal/hostgen package doc, "Type parameters").
 type ActorInbox struct {
-	c      *channel
+	c      *queue
 	closed Value
 }
 
@@ -23,21 +21,21 @@ type ActorInbox struct {
 // size messages before a put waits, whose take answers closed once it is
 // closed and drained.
 func ActorInboxNew(size Int, closed Value) ActorInbox {
-	return ActorInbox{c: newChannel(IntSaturated(size.Value())), closed: closed}
+	return ActorInbox{c: newQueue(IntSaturated(size.Value())), closed: closed}
 }
 
 // ActorInboxPut is `Inbox.put?(inbox, message)`: queues v, waiting while
 // the inbox is full, and answers false when the inbox is closed, before or
-// while it waits. The wait is a channel send's (channel.send).
+// while it waits (queue.put).
 func ActorInboxPut(fr *Frame, in ActorInbox, v Value) bool {
-	return in.c.send(fr, waitInboxRoom, Site{}, v, nil)
+	return in.c.put(fr, waitInboxRoom, Site{}, v, nil)
 }
 
 // ActorInboxPutNow is `Inbox.put_now(inbox, message)`: queues v when the
 // inbox has room and never waits. Some(true) when it queued v, Some(false)
 // when the inbox is full and v is dropped, None when it is closed.
 func ActorInboxPutNow(in ActorInbox, v Value) Option[bool] {
-	sent, open := in.c.sendNow(v)
+	sent, open := in.c.putNow(v)
 	if !open {
 		return None[bool]()
 	}
@@ -48,9 +46,9 @@ func ActorInboxPutNow(in ActorInbox, v Value) Option[bool] {
 // once delay has passed on the clock in force, past the inbox's size when
 // it is full, and drops it when the inbox has closed by then. No task
 // waits for it, and while it is pending it feeds the inbox, so an actor
-// waiting for it is not deadlocked (channel.queueAfter).
+// waiting for it is not deadlocked (queue.enqueueAfter).
 func ActorInboxPutAfter(in ActorInbox, delay Duration, v Value) Unit {
-	in.c.queueAfter(delay, v)
+	in.c.enqueueAfter(delay, v)
 	return Unit{}
 }
 
@@ -58,9 +56,9 @@ func ActorInboxPutAfter(in ActorInbox, delay Duration, v Value) Unit {
 // once, past the inbox's size when it is full, and on a closed inbox too,
 // where the actor still draining it takes it before the close. It never
 // waits, so an actor handing an answer nobody read back to itself does not
-// wait on its own full inbox (channel.queue).
+// wait on its own full inbox (queue.enqueue).
 func ActorInboxHandBack(in ActorInbox, v Value) Unit {
-	in.c.queue(v, true)
+	in.c.enqueue(v, true)
 	return Unit{}
 }
 
@@ -68,7 +66,7 @@ func ActorInboxHandBack(in ActorInbox, v Value) Unit {
 // the inbox is open and empty, and the inbox's closed message once it is
 // closed and drained.
 func ActorInboxTake(fr *Frame, in ActorInbox) Value {
-	v, ok := in.c.receive(fr, waitMessage, Site{})
+	v, ok := in.c.take(fr, waitMessage, Site{})
 	if !ok {
 		return in.closed
 	}
@@ -87,5 +85,5 @@ func ActorInboxClose(in ActorInbox) Unit {
 // takes, which closes this inbox when the owner ends or a supervisor's
 // drain starts.
 func ActorInboxCloser(in ActorInbox) Closer {
-	return Closer{c: in.c}
+	return Closer{q: in.c}
 }

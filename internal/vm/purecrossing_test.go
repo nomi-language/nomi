@@ -45,8 +45,8 @@ func TestPureCrossing_ReadsTheDeclarations(t *testing.T) {
 		t.Fatal("no stdlib adapter is marked Pure")
 	}
 	for _, name := range []string{
-		// Output, tasks and channels.
-		"io.print", "Task.spawn", "Sender.send",
+		// Output, tasks and actors.
+		"io.print", "Task.spawn", "actors/host.Inbox.put?",
 		// The clock, randomness and files.
 		"instant.Instant.now", "context.Context.with_timeout", "random.os_state", "fs/host.read",
 		// A project's own `host fn`, which an embedder answers.

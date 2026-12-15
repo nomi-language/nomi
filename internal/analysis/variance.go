@@ -133,7 +133,7 @@ func variantDecl(t Type) ([]*TypeParam_, bool) {
 	case *DistinctType:
 		// A program's generic distinct type, whose variance is its inner
 		// type's, as a newtype's is (`type Ids<T> List<T>` is covariant).
-		// A std or host one (`Task<T>`, `Channel<T>`) has no inner type
+		// A std or host one (`Task<T>`, `Vector<T>`) has no inner type
 		// the program can see.
 		// A generic subtype's, std's among them, is its parents', whose
 		// values its values are (subtype.go).

@@ -64,7 +64,7 @@ func TestStdHostContextAnchorsInStdAndInAnImporter(t *testing.T) {
 	// property a test can reach without editing std — that the row's own
 	// predicate rejects a GENERIC `host type`, which is the other branch of
 	// buildExternTypeShell and a completely different mechanism (a *DistinctType
-	// with TypeParams, which is what std/channels' Sender<T>/Receiver<T> are).
+	// with TypeParams, which is what std/tasks' Task<T> is).
 	var row *stdHostSpec
 	for i := range stdHostSpecs {
 		if stdHostSpecs[i].nomi == "Context" {

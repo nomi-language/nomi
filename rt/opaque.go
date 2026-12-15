@@ -234,7 +234,7 @@ func TimerSleep(fr *Frame, d Duration) Unit {
 // A drain already begun answers false at once.
 //
 // The drain's hook opens a latch, a wait object of rt's own, so the
-// sleeper is woken through its own parker as a channel's waiters are
+// sleeper is woken through its own parker as a queue's waiters are
 // (package doc, "Deadlock").
 func TimerSlept(fr *Frame, d Duration) bool {
 	drain := &latch{count: 1}

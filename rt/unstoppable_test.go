@@ -73,7 +73,7 @@ func TestUnstoppable_AWaitOfACleanupCouldWakeOnlyByItsFinalStop(t *testing.T) {
 	if cleanup.ctx.Done() != nil {
 		t.Error("a cleanup with no final stop has a context that can end")
 	}
-	w := wait{kind: waitReceive, ctx: cleanup.ctx}
+	w := wait{kind: waitStreamValue, ctx: cleanup.ctx}
 	if w.couldWake() {
 		t.Error("a cleanup's wait counts as one its task's cancel could wake")
 	}
@@ -82,7 +82,7 @@ func TestUnstoppable_AWaitOfACleanupCouldWakeOnlyByItsFinalStop(t *testing.T) {
 	defer endHost()
 	under, cancelUnder := context.WithCancel(NewHostFrame(host).ctx)
 	cancelUnder()
-	w = wait{kind: waitReceive, ctx: Unstoppable(&Frame{ctx: under}).ctx}
+	w = wait{kind: waitStreamValue, ctx: Unstoppable(&Frame{ctx: under}).ctx}
 	if !w.couldWake() {
 		t.Error("a cleanup's wait under a final stop with a deadline counts as one nothing could wake")
 	}

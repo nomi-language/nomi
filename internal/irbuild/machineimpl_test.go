@@ -319,9 +319,6 @@ var machineCases = []machineCase{
 	{debugRow("std/context", "Context"), "Context", "Context.inspect",
 		[]string{"Context.root()", "Context.with_value(Context.root(), 1)"}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
-	{debugRow("std/channels", "Sender"), "Sender<Int>", "Sender.inspect", []string{"Channel.buffered<Int>(1).sender"}},
-	{debugRow("std/channels", "Receiver"), "Receiver<String>", "Receiver.inspect", []string{"Channel.buffered<String>(1).receiver"}},
-	{debugRow("std/channels", "Arm"), "Arm<Int>", "Arm.inspect", []string{"Arm.after(Duration.seconds(0), fn -> 1)"}},
 	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(scope, fn -> 1)"}},
 	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
 	{debugRow("std/type", "Type"), "Type<Name>", "Type.inspect", []string{"Name"}},
@@ -360,8 +357,6 @@ func debugRow(module, owner string) machineImpl {
 // Float and a Bool and a marker, each of which derives its Debug, which
 // the machine renders by its shape (TestMachineImpls_ADerivedDebugIsTheShape).
 const machineCaseTypes = `import
-    std::channels.{Arm, Channel, Receiver, Sender}
-    std::duration.Duration
     std::dynamic.Dynamic
     std::io
     std::json.Json

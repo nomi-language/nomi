@@ -696,7 +696,6 @@ calls](#bold-calls)).
 | `std::actors` | `Actor.build`, `Actor.call`, `Actor.cast_after`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
-| `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |
 | `std::compiler` | `compiler.check`, `compiler.check_project`, `compiler.hover`, `compiler.run`, `compiler.run_file` |
 | `std::context` | `Context.deadline`, `Context.deadline_remaining`, `Context.with_timeout` |

@@ -336,7 +336,7 @@ func hookBoxFirst(v any, hook DebugHook) (string, bool, error) {
 // declaration order, an enum's variant by its shape (an `embeds` variant as
 // the value it holds), a distinct, and a payload written as a tuple of its
 // parts as those parts (VariantDesc.Spread, TypeDesc.Spread), and the
-// placeholder of an opaque value (a task, a channel half). An opaque type's
+// placeholder of an opaque value (a task, a Context). An opaque type's
 // `<opaque T>` is its synthesized impl's, which the hook owns.
 func DebugText(v any, hook DebugHook) (string, error) {
 	return shapeText(v, hook, false)
@@ -469,7 +469,7 @@ func shapeText(v any, hook DebugHook, display bool) (string, error) {
 		return FunctionInspectText(), nil
 	case Opaque:
 		// A value kind with no declaration to render: a task (`<task>`), a
-		// channel half (`<channel>`), a Supervisor. Its placeholder is the
+		// Context, a Supervisor. Its placeholder is the
 		// one its values: row prints.
 		return t.OpaqueText(), nil
 	}

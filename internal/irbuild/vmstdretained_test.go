@@ -184,21 +184,20 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 }
 
 // TestVMCoverage_TheProbeBoundStopsAWaitAndASpin: vmStdCall stops a body
-// that waits on a channel nothing sends to and a body that loops without
+// that waits for an answer it can never get and a body that loops without
 // end, each after the machine entered it, and leaves a body that answers
 // alone. Without the bound either plant holds the run until the test
 // binary's timeout.
 func TestVMCoverage_TheProbeBoundStopsAWaitAndASpin(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
-	src := `import
-    std::channels.{Channel, Receiver}
-end
+	src := `import std::actors.{Actor, Reply}
 
+// The actor's handler never replies, so the call waits for an answer it
+// can never get.
 fn wait(n: Int) -> Int
-    ch = Channel.buffered<Int>(1)
-    case Receiver.receive(ch.receiver)
-        Some(v) -> v + n
-        None    -> n
+    concurrent scope
+        a: Actor<Reply<Int>> = Actor.new(scope, n, fn s, _reply -> s)
+        must Actor.call(a, fn reply -> reply)
     end
 end
 

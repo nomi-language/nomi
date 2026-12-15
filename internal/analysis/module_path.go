@@ -12,7 +12,7 @@ func ResolveModulePath(projectRoot string, modulePath []string) string {
 // process that finds the stdlib in root (StdlibPath, "" when it finds
 // none): root itself, or with none (the browser, a release installed
 // without the stdlib beside it) the relative directory `std`, so that
-// std/channels is `std/channels.nomi` there. Every std file's path comes
+// std/tasks is `std/tasks.nomi` there. Every std file's path comes
 // from it: a build's (importDest.file), and the stdlib's state and facts
 // read back (std.stdBuildDir), so a module built over the state is named
 // beside the prelude the state holds.

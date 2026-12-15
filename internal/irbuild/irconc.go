@@ -212,7 +212,7 @@ func (bl *irScalarBuilder) slotRun(t *ast.Call) (ir.Temp, kind, bool, bool) {
 	return bl.concHostEmit(t, "Slot.run", result, args.temps...)
 }
 
-// concHostEmit appends one task or channel crossing and records its Go target.
+// concHostEmit appends one task crossing and records its Go target.
 func (bl *irScalarBuilder) concHostEmit(t *ast.Call, name string, result kind, args ...ir.Temp) (ir.Temp, kind, bool, bool) {
 	c := ir.NewHostCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t), bl.g.irCalleeSym(name, name), args...)
 	bl.b.Append(c)

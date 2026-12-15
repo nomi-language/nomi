@@ -12,13 +12,13 @@ import (
 // alone) does neither.
 
 // reader starts a task in fr's block with ScopeServe, whose inbox is ch,
-// that counts what it receives on ch until ch closes. It returns the
+// that counts what it takes from ch until ch closes. It returns the
 // task's handle, found through the block's request, and its count, which
 // the task writes before it settles.
-func reader(fr *Frame, ch Channel[int64], after func()) (*taskEnd, *int) {
+func reader(fr *Frame, ch *queue, after func()) (*taskEnd, *int) {
 	got := new(int)
-	if !ScopeServe(fr, Site{}, ScopeOf(fr), SenderCloser(ch.Sender), func(task *Frame) Unit {
-		for ReceiverReceive(task, Site{}, ch.Receiver).Tag == TagSome {
+	if !ScopeServe(fr, Site{}, ScopeOf(fr), Closer{q: ch}, func(task *Frame) Unit {
+		for takeOpt[int64](task, Site{}, ch).Tag == TagSome {
 			*got++
 		}
 		after()
@@ -35,10 +35,10 @@ func reader(fr *Frame, ch Channel[int64], after func()) (*taskEnd, *int) {
 // its own rather than by the cancel.
 func TestScopeFinish_DrainsARegisteredTaskBeforeTheCancel(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	ch := ChannelBuffered[int64](8)
+	ch := newQueue(8)
 	h, got := reader(fr, ch, func() {})
 	for i := range int64(3) {
-		SenderSend(fr, Site{}, ch.Sender, i)
+		testPut(fr, Site{}, ch, i)
 	}
 	ScopeFinish(fr, Site{})
 	ScopeExit(fr, Site{})
@@ -51,17 +51,17 @@ func TestScopeFinish_DrainsARegisteredTaskBeforeTheCancel(t *testing.T) {
 }
 
 // TestScopeExit_DoesNotDrainWhileUnwinding: ScopeExit alone, the unwinding
-// path, closes nothing, so the task parked on its open channel is canceled.
+// path, closes nothing, so the task parked on its open inbox is canceled.
 func TestScopeExit_DoesNotDrainWhileUnwinding(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	ch := ChannelBuffered[int64](8)
+	ch := newQueue(8)
 	h, _ := reader(fr, ch, func() {})
 	ScopeExit(fr, Site{})
 	if h.tag != TagCanceled {
 		t.Errorf("the task settled as tag %d, want TagCanceled (%d)", h.tag, TagCanceled)
 	}
-	if SenderSend(fr, Site{}, ch.Sender, 1).Tag != TagOk {
-		t.Error("the unwinding block closed the task's channel")
+	if !testPut(fr, Site{}, ch, int64(1)) {
+		t.Error("the unwinding block closed the task's inbox")
 	}
 }
 
@@ -70,7 +70,7 @@ func TestScopeExit_DoesNotDrainWhileUnwinding(t *testing.T) {
 // the task's fault, as an await of the task would.
 func TestScopeFinish_RaisesARegisteredTasksTrap(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	ch := ChannelBuffered[int64](1)
+	ch := newQueue(1)
 	reader(fr, ch, func() { Trap("boom") })
 	err := recoverFault(func() { ScopeFinish(fr, Site{}) })
 	ScopeExit(fr, Site{})
@@ -161,9 +161,9 @@ func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 	block := EnterScope(main)
 	kept := ScopeOf(block)
 	ScopeExit(block, Site{})
-	ch := ChannelBuffered[int64](1)
+	ch := newQueue(1)
 	ran := false
-	if ScopeServe(main, Site{}, kept, SenderCloser(ch.Sender), func(*Frame) Unit {
+	if ScopeServe(main, Site{}, kept, Closer{q: ch}, func(*Frame) Unit {
 		ran = true
 		return Unit{}
 	}) {
@@ -180,12 +180,12 @@ func TestScopeServe_OnAnEndedBlockStartsNothing(t *testing.T) {
 // a server still reading.
 func TestScopeFinish_WaitsForAStartedTask(t *testing.T) {
 	fr := EnterScope(NewFrame(context.Background()))
-	ch := ChannelBuffered[int64](1)
+	ch := newQueue(1)
 	_, got := reader(fr, ch, func() {})
 	gate := make(chan struct{})
 	h := ScopeStart(fr, Site{}, ScopeOf(fr), func(task *Frame) Unit {
 		<-gate
-		SenderSend(task, Site{}, ch.Sender, 1)
+		testPut(task, Site{}, ch, int64(1))
 		return Unit{}
 	})
 	go close(gate)

@@ -349,8 +349,8 @@
 // qualified call is planned from the recorded declaration (below,
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
-// record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's, Channel's,
-// Sender's, Receiver's and Arm's host functions, std's internal
+// record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
+// functions, std's internal
 // `Supervisor.start`, `Scope.start`
 // and `Scope.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
@@ -607,8 +607,8 @@
 // Decimal's `==` among them,
 // Bool's derived Comparable) or by shape (the Equatable of Unit, Byte, Bytes,
 // Dynamic and the collections, and std's Debug of the scalars, the
-// collections, Dynamic, Context, Unit, a channel's halves, an Arm and a
-// Task, which the machine renders, and std's
+// collections, Dynamic, Context, Unit and a Task, which the machine
+// renders, and std's
 // Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
 // `displayCall`, and std's Hashable of List, Vector, Map and Set, which
@@ -764,7 +764,7 @@
 // part's kind decides only how it renders: a container, a tuple and a
 // prelude enum through their parts. A part whose record names an impl the
 // machine renders (`machineImpls`: a scalar's, a collection's, Unit's,
-// Dynamic's, Context's, a channel half's, an arm's and a task's) names
+// Dynamic's, Context's and a task's) names
 // no body of its own, and only its parts are walked (`debugByMachine`); so does a part
 // whose Debug is its shape (`debugByShape`, below).
 // A top-level rendering has one rule, `debugRender`, whatever its
@@ -1307,12 +1307,12 @@
 // joined from operands that differ (a map literal's entries), an instance
 // that may fail to form (genStructInstance, a List function's Option), a probe that
 // takes another route. A
-// marker, std's own (`ChannelClosed`) among them, is a retained leaf
+// marker, std's own (`TimedOut`) among them, is a retained leaf
 // (irRetainedMarker), so it passes each narrower predicate as any leaf
 // does. A container that only carries
 // its elements holds any value of the domain, Unit included: a List or
 // Vector element (irRetainedValueKind), a Map value (irMapValueKind), an
-// `Iter<Unit>` (irSeqKindOf), a channel or a task's payload
+// `Iter<Unit>` (irSeqKindOf), a task's payload
 // (irConcHandleKind), an Option's or Result's payload
 // (irRetainedPreludePayload), a list pattern's subject (irCaseListKind) and
 // a Vector literal's items. What reads an element (equality, hashing,
@@ -2229,9 +2229,7 @@
 // ...)` loops over a Display), through `valueKind`, a lambda's result
 // (`lambdaResultKind`), a `todo` or `unreachable` (`trapKind`), a type name
 // used as a value, the X of the `Type<X>` the checker records for it
-// (`witnessTypeKind`), and a channel constructor whose
-// callee's instantiation is not recorded, the call's type
-// (`channelCtorFromTarget`). A lambda's or a `concurrent` body's result is
+// (`witnessTypeKind`). A lambda's or a `concurrent` body's result is
 // the result every `return` in it is lowered at (`returnKind`), as a
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the
@@ -2457,7 +2455,7 @@
 // accumulator is the lambda's first parameter: the VM hands the
 // accumulator to that body. TestInPlaceUpdates_Eligibility lowers a fixture
 // of each shape (a literal's chain of updates, a parameter, a value handed
-// to a call and returned, a capture, a call, a list, a channel, a branch, a
+// to a call and returned, a capture, a call, a list, a branch, a
 // loop's state, a loop of calls) and checks each update's verdict.
 //
 // # Correctness

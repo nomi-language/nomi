@@ -243,7 +243,7 @@ func FunctionReach(reached []Reached, listed bool) string {
 // HeldLine is the line of Markdown a hover on a call, or on a function or
 // a call of one, shows when it can act and reaches no effect a list names:
 // it acts only through a handle or a function it is given (a Writer, a
-// channel end, a database), whose effect is named where that was made.
+// task, a database), whose effect is named where that was made.
 const HeldLine = "Has effects on what it is passed."
 
 // MayLine is the line of Markdown a hover on a call through an interface

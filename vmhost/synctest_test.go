@@ -136,51 +136,32 @@ end
 	assertVirtualized(t, elapsed, "5 minutes of sequential sleeps")
 }
 
-// A goroutine blocked on a channel receive has to count as durably blocked
-// for the clock to advance: the producers sleep before sending, so the
-// consumer is parked on a receive while virtual time moves.
-func TestSynctestChannelsWorkInABubble(t *testing.T) {
+// A goroutine blocked on a stream's take has to count as durably blocked
+// for the clock to advance: the producer sleeps before emitting, so the
+// reader is parked on a take while virtual time moves.
+func TestSynctestStreamsWorkInABubble(t *testing.T) {
 	src := `
-import std::channels.{Channel, Receiver, Sender}
-import std::tasks.Task
+import std::streams.{Emit, Stream}
 import std::duration.Duration
 import std::io
 import std::timer
 
-fn produce(ch: Channel<Int>, n: Int) -> Unit
+fn produce(emit: Emit<Int>) -> Unit
   timer.sleep(Duration.seconds(30))
-  case Sender.send(ch.sender, n)
-    Ok(u) -> u
-    Err(_) -> Unit
-  end
-end
-
-fn consume(ch: Channel<Int>) -> Int
-  Iter.loop(0, fn sum ->
-    case Receiver.receive(ch.receiver)
-      Some(v) -> sum + v
-      None -> break sum
-    end
-  end
-  )
+  Emit.emit(emit, 10)
+  Emit.emit(emit, 20)
 end
 
 fn main() -> Unit
-  ch = Channel.buffered<Int>(1)
   total = concurrent scope
-    p1 = Task.spawn(scope, fn -> produce(ch, 10))
-    p2 = Task.spawn(scope, fn -> produce(ch, 20))
-    cons = Task.spawn(scope, fn -> consume(ch))
-    Task.await(p1)
-    Task.await(p2)
-    _ = Sender.close(ch.sender)
-    Task.await(cons)
+    values = Stream.new(scope, buffer: 1, produce)
+    Stream.iter(values) |> Iter.sum()
   end
   io.print(Display.to_string(total))
 end
 `
 	_, elapsed := runInBubble(t, src, "30")
-	assertVirtualized(t, elapsed, "channel round-trip behind 30s sleeps")
+	assertVirtualized(t, elapsed, "stream round-trip behind a 30s sleep")
 }
 
 // A failing sibling cancels the others through the same ctx-aware sleeps.

@@ -111,7 +111,7 @@ const settleCheckInterval = 2 * time.Millisecond
 
 // unwindBudget is how long a drain waits, after canceling a supervisor's
 // remaining work, for that work to unwind: to reach a safe point and run its
-// deferred calls. A task asleep or waiting on a channel unwinds at once; the
+// deferred calls. A task asleep or waiting on a queue unwinds at once; the
 // budget bounds a task that never reaches a safe point and a deferred call
 // that waits, which is abandoned when it runs out, its wait ended by the
 // drain's end.
@@ -172,8 +172,8 @@ type supervisor struct {
 
 // Supervisor is Nomi's `std/supervisors.Supervisor`.
 //
-// A one-field struct over an unexported pointer, which is `Task[T]`'s and
-// `Sender[T]`'s arrangement and is chosen for their two reasons: the field
+// A one-field struct over an unexported pointer, which is `Task[T]`'s
+// arrangement and is chosen for its two reasons: the field
 // stays unreachable from outside rt, and the value is copyable, so
 // `rt.Supervisor` is the Go type a `stdHostSpecs` row names without every
 // position — a struct field, a parameter, a `Config{}` literal slot — having to
@@ -272,7 +272,7 @@ func SupervisorNewExact(
 ) Supervisor {
 	if shutdownTimeout < 0 {
 		// A negative budget has already passed, as a negative duration has
-		// for Context.with_timeout, timer.sleep and Arm.after: no grace
+		// for Context.with_timeout, timer.sleep and Task.within: no grace
 		// period.
 		shutdownTimeout = 0
 	}
@@ -850,7 +850,7 @@ func drainSupervisors(status int) {
 	reg.drainEnded = make(chan struct{})
 	reg.signalStatus = status
 	defer close(reg.drainEnded)
-	// The drain is a wake source outside the tasks: it closes channels,
+	// The drain is a wake source outside the tasks: it closes queues,
 	// cancels supervised tasks and stops their waits, on goroutines of its
 	// own, so nothing is reported while it runs (package doc, "Deadlock").
 	tasks.arm()

@@ -530,7 +530,7 @@ func (d *Debugger) Pause() {
 		d.mu.Unlock()
 		return
 	}
-	// Every thread is inside a call into Go (waiting for input, a channel,
+	// Every thread is inside a call into Go (waiting for input, an actor,
 	// Task.await) and reaches no statement until it returns: the program
 	// stops now, each thread shown at its call. A call that returns while
 	// the program is stopped parks its thread at its next statement.

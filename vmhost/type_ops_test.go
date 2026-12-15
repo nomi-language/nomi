@@ -17,7 +17,7 @@ import (
 // The type × operation grid. The fuzzers and the feature matrix
 // (feature_matrix_test.go) vary syntax: what a value is written as and
 // where the expression stands. They rarely vary the value's type, so a
-// valid type in a place the builder does not expect (`(ChannelClosed, 1)`,
+// valid type in a place the builder does not expect (`(TimedOut, 1)`,
 // an Iter inside a List, a function as a Map value) stays unexercised. This
 // test crosses value types with the operations a program does to a value,
 // and checks every program that makes.
@@ -25,8 +25,8 @@ import (
 // Inputs:
 //
 //   - A type (toTypes) is the declarations it needs, any statements that
-//     must run before its value can be written (a captured binding, a
-//     channel), an expression of the type, the type written out, which
+//     must run before its value can be written (a captured binding), an
+//     expression of the type, the type written out, which
 //     interfaces it has (equality, Display, Parse), and an observation that turns
 //     a value of it into text with the text it must print. The type of a
 //     type parameter is one entry: its cell's body runs inside a generic
@@ -83,7 +83,7 @@ type toType struct {
 	name string
 	// decls are its top-level declarations.
 	decls string
-	// imports are the std items it names ("std::channels.ChannelClosed").
+	// imports are the std items it names ("std::tasks.TimedOut").
 	imports []string
 	// pre are statements that run before $E is written.
 	pre string
@@ -157,10 +157,12 @@ const (
 	toColor       = "enum Color\n    Red\n    Green\nend"
 	toPoint       = "struct Point\n    x: Int\n    y: Int\nend"
 	toInc         = "fn inc(n: Int) -> Int\n    n + 1\nend"
-	toProbe       = "fn probe(c: Channel<Int>) -> String\n    _ = Sender.send(c.sender, 5)\n    Debug.inspect(Receiver.receive(c.receiver))\nend"
 	toNamed       = "interface Named\n    fn name(value: self) -> String\nend\n\nstruct Pt\n    x: Int\nend\n\nimpl Named for Pt\n    fn name(p: Pt) -> String\n        \"pt${p.x}\"\n    end\nend"
 	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
-	toChans       = "std::channels.Channel std::channels.Sender std::channels.Receiver"
+	// toStopped is a stream whose owner has ended, so it is stopped and
+	// reads as empty (std::streams).
+	toStopped = "fn stopped() -> Stream<Int>\n    concurrent scope\n        Stream.new(scope, &Emit.emit(&1, 5))\n    end\nend"
+	toStreams = "std::streams.Emit std::streams.Stream"
 	// An `embeds` enum with a written Display: a Ring that holds a Circ is
 	// the Circ at run time, and renders through Ring's impl wherever it
 	// sits.
@@ -197,10 +199,8 @@ var toTypes = []toType{
 	{name: "bool", typ: "Bool", expr: "True", want: "True", shown: "True"},
 	{name: "unit", typ: "Unit", expr: "Unit", want: "Unit", core: true},
 	{name: "bytes", typ: "Bytes", expr: `String.to_bytes("ab")`, want: "<<97, 98>>", shown: "Bytes(2)"},
-	{name: "std marker", typ: "ChannelClosed", expr: "ChannelClosed", want: "ChannelClosed",
-		imports: []string{"std::channels.ChannelClosed"}, core: true},
-	{name: "std marker TimedOut", typ: "TimedOut", expr: "TimedOut", want: "TimedOut",
-		imports: []string{"std::tasks.TimedOut"}},
+	{name: "std marker", typ: "TimedOut", expr: "TimedOut", want: "TimedOut",
+		imports: []string{"std::tasks.TimedOut"}, core: true},
 	{name: "user marker", decls: "type Done end", typ: "Done", expr: "Done", want: "Done", core: true},
 	{name: "plain enum", decls: toColor, typ: "Color", expr: "Color.Green", want: "Green"},
 	{name: "payload enum", decls: toShape, typ: "Shape", expr: "Shape.Rect{w: 1, h: 2}", want: "Rect{w: 1, h: 2}", core: true},
@@ -222,8 +222,8 @@ var toTypes = []toType{
 	{name: "option closure", inspect: "Some(<function>)", pre: "k = 10", typ: "Option<(Int) -> Int>", expr: "Some((fn n: Int -> n + k))", obs: "Debug.inspect(Option.map($v, fn f -> f(1)))", want: "Some(11)", noEq: true},
 	{name: "result int", typ: "Result<Int, String>", expr: "Ok(3)", want: "Ok(3)", core: true, shown: "Ok(3)"},
 	{name: "result err enum", decls: toPoint + "\n\n" + toColor, typ: "Result<Point, Color>", expr: "Err(Color.Red)", want: "Err(Red)"},
-	{name: "result unit marker", typ: "Result<Unit, ChannelClosed>", expr: "Err(ChannelClosed)", want: "Err(ChannelClosed)",
-		imports: []string{"std::channels.ChannelClosed"}},
+	{name: "result unit marker", typ: "Result<Unit, TimedOut>", expr: "Err(TimedOut)", want: "Err(TimedOut)",
+		imports: []string{"std::tasks.TimedOut"}},
 	// A prelude enum with a payload that is no type argument (`Failed
 	// Failure`), whose type has no Debug block, beside one that renders
 	// through a declared type's Debug.
@@ -241,10 +241,8 @@ var toTypes = []toType{
 	{name: "display value", inspect: "7", typ: "Display", expr: "(7 as Display)", obs: "Display.to_string($v)", want: "7", shown: "7", core: true},
 	{name: "type parameter", typ: "T", expr: "seed", want: "42", shown: "42", generic: true, core: true},
 	{name: "distinct", decls: "type Meters Int end", typ: "Meters", expr: "Meters(3)", want: "Meters(3)", core: true},
-	{name: "channel", inspect: "Channel{sender: <channel>, receiver: <channel>}", decls: toProbe, imports: strings.Fields(toChans), typ: "Channel<Int>", expr: "Channel.buffered<Int>(2)",
-		obs: "probe($v)", want: "Some(5)", noEq: true, core: true},
-	{name: "sender", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)", typ: "Sender<Int>", expr: "ch0.sender",
-		obs: "Debug.inspect(Sender.send($v, 6))", want: "Ok(Unit)", noEq: true},
+	{name: "stream", inspect: "<opaque Stream>", decls: toStopped, imports: strings.Fields(toStreams), typ: "Stream<Int>", expr: "stopped()",
+		obs: "Debug.inspect(Stream.next($v))", want: "None", noEq: true, core: true},
 	{name: "instant", inspect: "<opaque Instant>", imports: []string{"std::instant.Instant"}, typ: "Instant", expr: "Instant.from_seconds(5)",
 		obs: "Debug.inspect(Instant.to_seconds($v))", want: "5"},
 	{name: "date", imports: []string{"std::calendar.Date"}, typ: "Date", expr: "Date`2026-01-05`", want: "2026-01-05", shown: "2026-01-05"},
@@ -271,8 +269,6 @@ var toTypes = []toType{
 	{name: "tuple with fn", inspect: "(1, <function>)", decls: toInc, typ: "(Int, (Int) -> Int)", expr: "(1, inc)", obs: "Debug.inspect($v.second(1))", want: "2", noEq: true},
 	{name: "user interface value", inspect: "Pt{x: 1}", decls: toNamed, typ: "Named", expr: "(Pt{x: 1} as Named)", obs: "Named.name($v)", want: "pt1"},
 	{name: "interface conjunction value", inspect: "Pt{x: 1}", decls: toNamedTagged, typ: "Named and Tagged", expr: "(Pt{x: 1} as (Named and Tagged))", obs: "Named.name($v) + Tagged.tag($v)", want: "pt1t1"},
-	{name: "receiver", inspect: "<channel>", imports: strings.Fields(toChans), pre: "ch0 = Channel.buffered<Int>(2)\n_ = Sender.send(ch0.sender, 4)", typ: "Receiver<Int>", expr: "ch0.receiver",
-		obs: "Debug.inspect(Receiver.receive($v))", want: "Some(4)", noEq: true},
 	{name: "reader", inspect: "Reader", imports: []string{"std::io.Reader"}, typ: "Reader", expr: `Reader.from_text("x")`,
 		obs: "Debug.inspect(Reader.read_all_text($v))", want: `Ok("x")`, noEq: true},
 	// Element and payload kinds the builder's narrower predicates once
@@ -356,7 +352,7 @@ var toTypes = []toType{
 		decls: toInc + "\n\nstruct Op\n    f: (Int) -> Int\nend\n\nstruct Ms<P>\n    n: Int\n    u: P\nend\n\nimpl Equatable for Ms<P>\n    fn equal?(a: Ms<P>, b: Ms<P>) -> Bool\n        a.n == b.n\n    end\nend\n\nimpl Hashable for Ms<P>\n    fn hash(m: Ms<P>) -> Int\n        m.n\n    end\nend",
 		typ:   "Ms<Op>", expr: "Ms{n: 1, u: Op{f: inc}}", obs: "Debug.inspect($v.u.f($v.n))", want: "2"},
 	{name: "result unit", typ: "Result<Unit, String>", expr: "Ok(Unit)", want: "Ok(Unit)"},
-	{name: "result marker pair", decls: "type Mk end", typ: "Result<Mk, ChannelClosed>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::channels.ChannelClosed"}},
+	{name: "result marker pair", decls: "type Mk end", typ: "Result<Mk, TimedOut>", expr: "Ok(Mk)", want: "Ok(Mk)", imports: []string{"std::tasks.TimedOut"}},
 }
 
 const (
@@ -446,9 +442,10 @@ var toOps = []toOp{
 	{name: "Iter.to_set", body: "s = [$E, $E] |> Iter.to_set()\nassert Set.size(s) == 1\nout = must List.first(Iter.to_list(s))", needs: needEq},
 	{name: "Iter.to_list of vector", body: "ys = Vector[$E] |> Iter.to_list()\nout = must List.first(ys)"},
 	{name: "Iter.reduce", body: "out = Iter.reduce([$E, $E], $E, fn _, x -> x)"},
-	{name: "channel", imports: strings.Fields(toChans), body: "ch = Channel.buffered<$T>(1)\nassert Ok(_) = Sender.send(ch.sender, $E)\nout = must Receiver.receive(ch.receiver)", core: true},
-	{name: "channel across tasks", imports: append(strings.Fields(toChans), "std::tasks.Task"),
-		body: "ch = Channel.buffered<$T>(1)\nout = concurrent scope\n    t = Task.spawn(scope, fn -> Sender.send(ch.sender, $E))\n    got = must Receiver.receive(ch.receiver)\n    _ = Task.await(t)\n    got\nend"},
+	// The value handed from one task to another: emitted on a stream, and
+	// held as an agent's state and read back.
+	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, &Emit.emit(&1, v))\n    must Stream.next(s)\nend", core: true},
+	{name: "agent", imports: []string{"std::actors.Agent"}, body: "v = $E\nout = concurrent scope\n    a = Agent.new(scope, v)\n    must Agent.get(a, fn s -> s)\nend"},
 	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> $E)\n    Task.await(t)\nend", core: true},
 	// A value whose type holds $T converts where the same type holding
 	// Display is expected, through each covariant position, and a function

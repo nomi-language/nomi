@@ -11,7 +11,7 @@ import (
 // TestRtFuncs_StreamQueues holds std/streams/host's rows to what they do
 // through the generated adapters: values come out in the order they were
 // put, a closed queue still hands out what it holds and then None, and a
-// put on it answers false. rt's channel tests hold the queue's waits, and
+// put on it answers false. rt's queue tests hold the queue's waits, and
 // std/streams' attached tests run each row through Nomi programs.
 func TestRtFuncs_StreamQueues(t *testing.T) {
 	table, err := Bind(&hostadapt.Env{})

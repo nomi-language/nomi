@@ -582,7 +582,7 @@ func unifyIn(m unifyMode, a, b Type, subs map[*TypeParam_]Type, impls []ImplTabl
 			return typeErrorf("cannot unify %s with %s", a, b)
 		}
 		// Recurse into TypeArgs for generic opaque externs
-		// (`host type Task<T>`, `host type Channel<T>`). Non-generic
+		// (`host type Task<T>`, `host type Vector<T>`). Non-generic
 		// distinct types leave TypeArgs nil on both sides, so the loop
 		// is a no-op for them.
 		if len(at.TypeArgs) != len(bt.TypeArgs) {
@@ -1406,7 +1406,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 		return NewConjunction(members)
 	case *DistinctType:
 		// Generic opaque externs (`host type Task<T>`,
-		// `host type Channel<T>`) carry TypeArgs at use sites. Recurse
+		// `host type Vector<T>`) carry TypeArgs at use sites. Recurse
 		// into them so substitution at call sites (`await<T>` solving
 		// T=Int from `Task<T>` vs `Task<Int>`) flows through the
 		// wrapper. Non-generic distinct types leave TypeArgs nil and
@@ -1457,7 +1457,7 @@ func substituteWithNominals(t Type, subs map[*TypeParam_]Type, visiting map[*Typ
 // are read through the args at the use site. Those defs are bound, so an
 // outer substitution that happens to key on the same *TypeParam_ pointer must
 // not reach them — otherwise `Chan<Int>` nested inside a value being
-// substituted comes back as `Chan<Int>{sender: Channel<Whatever>}`, its args
+// substituted comes back as `Chan<Int>{jobs: Task<Whatever>}`, its args
 // and its fields disagreeing about the same parameter. That is variable
 // capture, and it is reachable: substituting a param whose binding is a
 // nominal re-walks that whole nominal with the same subs.

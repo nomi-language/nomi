@@ -524,7 +524,7 @@
 // list names every crossing that is neither pure, held nor unlisted
 // (effects.go, listedCrossing): a held crossing (`intrinsic.held`,
 // `Binding.Held`) acts only through a value its operand already holds, a
-// Reader, a channel end or a task, and the list names the effect where
+// Reader, an actor or a task, and the list names the effect where
 // that value was made, as it does for a dispatch into a std implementation
 // of a type only std code makes (a store from `storage.local`), whose
 // effects are named at the call that makes the value (heldDispatch); the
@@ -615,9 +615,9 @@
 //
 // # Waits and deadlock
 //
-// Each intrinsic that can wait (a channel's send and receive,
-// `Channel.select`, the task waits, the end of a `concurrent` block, the
-// read of a `once` another task forces) hands rt its call's position as
+// Each intrinsic that can wait (the task waits, the end of a `concurrent`
+// block, the read of a `once` another task forces) hands rt its call's
+// position as
 // the wait's rt.Site, and each spawn hands the spawn's, so rt's deadlock
 // report names where every task waits and where it was spawned (rt package
 // doc, "Deadlock"). Main and Call run as a main line of rt's task registry

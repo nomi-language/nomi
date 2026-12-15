@@ -5,6 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
+	"github.com/nomi-language/nomi/internal/lexer"
+	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -51,21 +55,38 @@ func TestHandleEquality_IsRejected(t *testing.T) {
 // Every std handle (rt.StdHandleTypes), a stream, a file, a process, a
 // connection among them, has no equality: `==` over one, alone or held in a
 // List, is rejected with the message a Task's gets. Each is named by a
-// parameter's annotation, so no value of it needs building.
+// parameter's annotation, at Int for each type parameter its declaration
+// has, so no value of it needs building. One internal to std (an actor's
+// Inbox, a stream's Queue) is named from a file inside std.
 func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
-	generic := map[string]string{"Task": "<Int>", "Sender": "<Int>", "Receiver": "<Int>", "Arm": "<Int>"}
+	lib := loadStd()
 	for _, h := range rt.StdHandleTypes() {
 		t.Run(h.Name, func(t *testing.T) {
-			typ := h.Name + generic[h.Name]
+			scope := lib.Modules[strings.TrimPrefix(h.Origin, "std/")]
+			if scope == nil {
+				t.Fatalf("no std module %s", h.Origin)
+			}
+			sym := scope.LookupLocal(h.Name)
+			if sym == nil {
+				t.Fatalf("%s declares no %s", h.Origin, h.Name)
+			}
+			typ := h.Name
+			if d, ok := sym.Type.(*analysis.DistinctType); ok && len(d.TypeParams) > 0 {
+				typ += "<" + strings.TrimSuffix(strings.Repeat("Int, ", len(d.TypeParams)), ", ") + ">"
+			}
 			body := "fn same?(a: " + typ + ", b: " + typ + ") -> Bool\n    a == b\nend\n\n" +
 				"fn both?(a: List<" + typ + ">) -> Bool\n    a == a\nend\n"
 			src := "import " + strings.ReplaceAll(h.Origin, "/", "::") + "." + h.Name + "\n\n" + body
-			_, errs := checkSourceWithStdlib(src)
+			path := ""
+			if sym.Visibility != ast.Public {
+				path = "std/handle_equality_fixture.nomi"
+			}
+			errs := checkSourceAtPathWithStdlib(src, path)
 			for _, e := range errs {
-				if strings.Contains(e.Message, "already in scope from the prelude") {
+				if e.Code == analysis.RedundantPreludeImportCode {
 					// A prelude name (Context, Dynamic) is not imported.
 					src = body
-					_, errs = checkSourceWithStdlib(src)
+					errs = checkSourceAtPathWithStdlib(src, path)
 					break
 				}
 			}
@@ -84,6 +105,19 @@ func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
 			}
 		})
 	}
+}
+
+// checkSourceAtPathWithStdlib checks src as the file at path ("" for none),
+// as checkSourceAsWrittenWithStdlib does, and returns its errors.
+func checkSourceAtPathWithStdlib(src, path string) []analysis.TypeError {
+	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, _ = analysis.LowerDerives(nodes)
+	lib := loadStd()
+	fa := analysis.BuildFileWithStdlibAtPath(nodes, lib.Primitives, lib.Modules, "", nil, path)
+	analysis.AttachStdlibProjectImpls(fa, lib.Files)
+	errs := append([]analysis.TypeError(nil), fa.TypeErrors...)
+	errs = append(errs, analysis.BuildTypes(fa, nodes)...)
+	return append(errs, analysis.CheckTypes(fa, nodes)...)
 }
 
 // A handle is no Set element or Map key, and meets no Hashable bound.

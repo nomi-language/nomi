@@ -1,7 +1,7 @@
 // Package stdlibbindings is the one hand-maintained table of stdlib host
 // functions: which Go function implements each std `host fn`. A std
-// `host fn` is implemented either by a VM intrinsic (tasks, channels,
-// collection kernels, `io.print`) or by an adapter generated from a row
+// `host fn` is implemented either by a VM intrinsic (tasks, actors'
+// inboxes, collection kernels, `io.print`) or by an adapter generated from a row
 // here. The table holds two lists.
 //
 //   - Funcs: the stdlib modules whose implementation is Go (std/calendar,
@@ -128,9 +128,9 @@
 //
 // The VM's intrinsics say the same in their own table (internal/vm's
 // vm.go: `pure` and `held`, held by TestEveryIntrinsicDecidesItsWorld:
-// awaiting a task, sending and receiving on a channel end, a `concurrent`
-// scope and running a body under a fake are held; making a channel and
-// spawning a task are named) and std/compiler's hosts in theirs
+// awaiting a task, putting and taking on an actor's inbox or a stream's
+// queue, a `concurrent` scope and running a body under a fake are held;
+// spawning a task is named) and std/compiler's hosts in theirs
 // (internal/compilerhosts).
 //
 // World is a build fact, not something a user reads: whether a call acts

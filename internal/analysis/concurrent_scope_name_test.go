@@ -8,7 +8,7 @@ import (
 
 // scopeBindingImports is the header of each fixture below: the names a block
 // that binds its Scope is written with.
-const scopeBindingImports = "import\n    std::channels.Sender\n    std::tasks.{Owner, Scope, Task}\nend\n\n"
+const scopeBindingImports = "import\n    std::actors.{Actor, Reply}\n    std::duration.Duration\n    std::streams.Emit\n    std::tasks.{Owner, Scope, Task}\nend\n\n"
 
 // expectEscape requires errs to hold exactly one EscapesBlockCode error,
 // for what, at line:col, with its message, so a fixture that starts being
@@ -33,7 +33,7 @@ func expectEscape(t *testing.T, errs []analysis.TypeError, what string, line, co
 
 // A block's Scope is held to rule 3 as its tasks are: it does not leave the
 // block as the block's value, as a value returned from inside it, as a value
-// sent on a channel or inside a value that leaves.
+// cast to an actor or inside a value that leaves.
 func TestScopeBinding_DoesNotLeaveItsBlock(t *testing.T) {
 	for _, tc := range []struct {
 		name, src string
@@ -43,18 +43,18 @@ func TestScopeBinding_DoesNotLeaveItsBlock(t *testing.T) {
     concurrent scope
         scope
     end
-end`, 8, 9},
+end`, 10, 9},
 		{"returned", `fn f(early: Bool, other: Scope) -> Scope
     concurrent scope
         if early then return scope
         other
     end
-end`, 8, 30},
-		{"sent on a channel", `fn f(out: Sender<Scope>) -> Unit
+end`, 10, 30},
+		{"cast to an actor", `fn f(out: Actor<Scope>) -> Unit
     concurrent scope
-        _ = Sender.send(out, scope)
+        _ = Actor.cast(out, scope)
     end
-end`, 8, 30},
+end`, 10, 29},
 		{"stored in a returned struct", `struct Holder
     scope: Scope
 end
@@ -63,7 +63,7 @@ fn f() -> Holder
     concurrent scope
         Holder{scope:}
     end
-end`, 12, 9},
+end`, 14, 9},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := scopeBindingImports + tc.src
@@ -72,17 +72,52 @@ end`, 12, 9},
 	}
 }
 
-// A Task handle sent on a channel from its block leaves it, as the spec's
-// rule 3 says.
-func TestScopeBinding_TaskSentOnAChannelLeaves(t *testing.T) {
-	src := scopeBindingImports + `fn f(out: Sender<Task<Int>>) -> Unit
+// A Task handle a block hands to another task leaves it, as the spec's rule
+// 3 says: cast to an actor, sent as a call's reply, emitted on a stream.
+// The actor, reply or emitter it goes through stays, whatever argument it
+// is written as.
+func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
+	for _, tc := range []struct {
+		name, params, call string
+		col                int
+	}{
+		{"Actor.cast", "out: Actor<Task<Int>>", "Actor.cast(out, t)", 29},
+		{"named arguments", "out: Actor<Task<Int>>", "Actor.cast(message: t, actor: out)", 33},
+		{"Actor.cast_now", "out: Actor<Task<Int>>", "Actor.cast_now(out, t)", 33},
+		{"Actor.cast_after", "out: Actor<Task<Int>>", "Actor.cast_after(out, Duration.seconds(1), t)", 56},
+		{"Reply.send", "out: Reply<Task<Int>>", "Reply.send(out, t)", 29},
+		{"Emit.emit", "out: Emit<Task<Int>>", "Emit.emit(out, t)", 28},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := scopeBindingImports + `fn f(` + tc.params + `) -> Unit
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
-        _ = Sender.send(out, t)
+        _ = ` + tc.call + `
         _ = Task.await(t)
     end
 end`
-	expectEscape(t, analyzeConcurrentRaw(src), "Task<T>", 9, 30)
+			expectEscape(t, analyzeConcurrentRaw(src), "Task<T>", 11, tc.col)
+		})
+	}
+}
+
+// A function the program declares that takes a task is no hand-off, even
+// one named like std's.
+func TestScopeBinding_ACallOfTheProgramsOwnIsNoHandOff(t *testing.T) {
+	src := scopeBindingImports + `fn cast(_out: Actor<Task<Int>>, _t: Task<Int>) -> Unit
+    Unit
+end
+
+fn f(out: Actor<Task<Int>>) -> Unit
+    concurrent scope
+        t = Task.spawn(scope, fn -> 1)
+        cast(out, t)
+        _ = Task.await(t)
+    end
+end`
+	for _, e := range analyzeConcurrentRaw(src) {
+		t.Errorf("unexpected error: %d:%d %s", e.Line, e.Col, e.Message)
+	}
 }
 
 // The scope passes to a function that takes an Owner, and a task started on

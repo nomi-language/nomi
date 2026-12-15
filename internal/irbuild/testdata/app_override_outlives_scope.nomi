@@ -1,5 +1,5 @@
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -22,7 +22,7 @@ struct Cfg
     context: Context
 
     audit: Supervisor
-    done:  Channel<String>
+    done:  Agent<List<String>>
     tag:   String
 end
 
@@ -30,17 +30,22 @@ fn boot() -> Result<Cfg, String>
     Ok(Cfg{
         context: Context.root(),
         audit:   Supervisor.new(max_running: 4),
-        done:    Channel.buffered<String>(8),
+        done:    Agent.new(Supervisor.new(max_running: 1), []),
         tag:     "root",
     })
+end
+
+// report puts what a producer saw at the end of `Cfg.done`.
+fn report(seen: String) -> Unit
+    _ = Agent.update(Cfg.done, fn all -> all + [seen])
+    Unit
 end
 
 // PRODUCER 1: `Owner.spawn`. The supervisor owns the task, not the call
 // that spawned it, so the task runs after `handler` has returned.
 fn supervised_body() -> Unit
     timer.sleep(Duration.milliseconds(60))
-    _ = Sender.send(Cfg.done.sender, Cfg.tag)
-    Unit
+    report(Cfg.tag)
 end
 
 fn supervisor_spawn() -> Unit
@@ -52,8 +57,7 @@ end
 // PRODUCER 2: `Task.spawn_each`, which is the same enrollment per item.
 fn supervised_each(_n: Int) -> Unit
     timer.sleep(Duration.milliseconds(60))
-    _ = Sender.send(Cfg.done.sender, Cfg.tag)
-    Unit
+    report(Cfg.tag)
 end
 
 fn supervisor_spawn_all() -> Unit
@@ -128,8 +132,7 @@ fn context_body() -> Unit
             None    -> "deadline-detached"
         end
 
-    _ = Sender.send(Cfg.done.sender, "${carried} ${bound}")
-    Unit
+    report("${carried} ${bound}")
 end
 
 fn context_spawn() -> Unit
@@ -162,7 +165,17 @@ fn after_the_scope() -> String
 end
 
 fn drain(label: String) -> Unit
-    case Receiver.receive(Cfg.done.receiver)
+    first =
+        Cfg.done
+        |> Agent.get_and_update(fn all ->
+            case all
+                [seen, ..rest] -> (Some(seen), rest)
+                []             -> (None, [])
+            end
+        end)
+        |> Result.with_default(None)
+
+    case first
         Some(seen) -> io.print("${label} = ${seen}")
         None       -> io.print("${label} = <nothing>")
     end

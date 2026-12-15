@@ -166,7 +166,7 @@ func TestRaiseCanceled_ADeadlineAndAStrayCancellationReportDifferently(t *testin
 // its awaits raise there. EnterScope builds that frame field by field; if it
 // left `underDeadline` out, the block's awaits would see a task-less frame with
 // no deadline and report `no task to unwind` instead of the deadline. The
-// corpus case "env context timeout cancels blocked channel receives" takes this
+// corpus case "env context timeout cancels tasks waiting on a stream" takes this
 // path.
 func TestEnterScope_InheritsDeadline(t *testing.T) {
 	spent := ContextWithDeadline(ContextRoot(), Instant(time.Now().Add(-time.Hour).UnixNano()))

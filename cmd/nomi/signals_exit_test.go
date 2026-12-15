@@ -23,7 +23,7 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
 	dir := t.TempDir()
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, entry, `import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
@@ -42,18 +42,26 @@ fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{work: Supervisor.new(max_running: 1, shutdown_timeout: Duration.milliseconds(200))})
 end
 
-fn work(started: Sender<Unit>) -> Unit
+fn work(started: Agent<Bool>) -> Unit
     defer io.print("work unwound")
-    _ = Sender.send(started, Unit)
+    _ = Agent.update(started, fn _ -> True)
     timer.sleep(Duration.seconds(60))
 end
 
-fn main()
-    started = Channel.unbuffered<Unit>()
-    _ = Owner.spawn(App.work, fn -> work(started.sender))
-    _ = Receiver.receive(started.receiver)
+// wait_until_started returns once work has registered its deferred call.
+fn wait_until_started(started: Agent<Bool>)
+    if not (Agent.get(started, fn s -> s) |> Result.with_default(False)) then
+        timer.sleep(Duration.milliseconds(5))
+        wait_until_started(started)
+    end
+end
 
+fn main()
     concurrent scope
+        started = Agent.new(scope, False)
+        _ = Owner.spawn(App.work, fn -> work(started))
+        wait_until_started(started)
+
         arrivals = must signals.stream(scope, [Signal.Hangup])
         io.print("waiting")
         io.print("main got ${Stream.next(arrivals)}")

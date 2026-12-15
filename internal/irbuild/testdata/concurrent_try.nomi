@@ -13,7 +13,7 @@
 // rather than only the tally. The `after ...` lines are the discriminators: an
 // builder that let a block's `?` end the enclosing function would drop them.
 //
-// Deliberately NO task and NO channel — a task would make the ordering a
+// Deliberately NO task and NO stream — a task would make the ordering a
 // scheduling question, and the subject here is purely where a `return` lands.
 import std::io
 

@@ -31,7 +31,6 @@ var stdlibInventory = []stdModuleRow{
 	{module: "calendar"},
 	{module: "canvas"},
 	{module: "canvas/host"},
-	{module: "channels"},
 	{module: "checksum"},
 	{module: "code_points"},
 	{module: "collation"},

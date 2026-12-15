@@ -261,9 +261,9 @@ func irRecursiveFieldKind(k kind, deciding []*typeDef) bool {
 }
 
 // irHandleOnWalk decides a field or payload that is, or holds in a
-// structural part, a channel or task handle whose element reaches a type
-// the walk is deciding: `reply: Channel<Request>` inside Request, `Ask
-// Channel<Msg>` and `Ask (Channel<Msg>, Int)` inside Msg. The VM holds a
+// structural part, a task handle whose element reaches a type the walk is
+// deciding: `job: Task<Request>` inside Request, `Ask Task<Msg>` and `Ask
+// (Task<Msg>, Int)` inside Msg. The VM holds a
 // handle by reference and never puts its element in the layout, so the
 // element is decided with the walk's stack, co-inductively
 // (irRecursiveFieldKind), as a field that reaches its struct is, and a
@@ -284,11 +284,8 @@ func irHandleOnWalk(k kind, deciding []*typeDef) (on, ok bool) {
 	return true, irComposedFieldKind(k, deciding)
 }
 
-// irWalkHandleElem is the element of a channel or task handle k.
+// irWalkHandleElem is the element of a task handle k.
 func irWalkHandleElem(k kind) (kind, bool) {
-	if elem, owner, isChannel := channelElem(k); isChannel {
-		return elem, owner != ""
-	}
 	return taskElem(k)
 }
 
@@ -351,7 +348,7 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 	var part func(p kind) bool
 	part = func(p kind) bool {
 		if elem, handle := irWalkHandleElem(p); handle && irKindReaches(elem, outer) {
-			// `(Channel<Msg>, Int)` inside Msg (irHandleOnWalk).
+			// `(Task<Msg>, Int)` inside Msg (irHandleOnWalk).
 			return irRecursiveFieldKind(elem, outer)
 		}
 		switch {
@@ -651,7 +648,7 @@ func irLeafStructKind(d *typeDef) bool {
 	return true
 }
 
-// irRetainedFieldKind is a struct field's domain: a leaf, a channel or task
+// irRetainedFieldKind is a struct field's domain: a leaf, a task
 // handle (irHandleFieldKind), a type witness (`trace: Type<TraceId>`), a
 // Dynamic, or a declared struct that is itself retained. An unboxed struct field cannot
 // contain its own declaration, so the recursion ends at the leaves;
@@ -668,7 +665,7 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task and channel handles, the
+// tuples/records of retained values, task handles, the
 // Context, a Supervisor and a Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one

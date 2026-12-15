@@ -64,13 +64,10 @@ var stdHostValueTypes = map[StdHostType]bool{
 }
 
 // stdEngineHandleTypes are std's handles that are not one of rt's plain
-// structs: values the engine holds as an Opaque (a task, a channel half, a
-// select arm, a Context, a Supervisor).
+// structs: values the engine holds as an Opaque (a task, a Context, a
+// Supervisor).
 var stdEngineHandleTypes = []StdHostType{
 	{"std/tasks", "Task"},
-	{"std/channels", "Sender"},
-	{"std/channels", "Receiver"},
-	{"std/channels", "Arm"},
 	{"std/context", "Context"},
 	{"std/supervisors", "Supervisor"},
 }

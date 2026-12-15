@@ -2,10 +2,9 @@
 //
 // `with Run.context = Context.with_timeout(…) { … }` writes the tightened Context into the
 // app-field cell, where `Context.deadline_remaining` reads it. Every BLOCKING
-// operation has to observe it as well. Eight of them select on the frame's Go
-// context: `timer.sleep`, `Sender.send`, `Receiver.receive`, `Task.await`,
-// `Task.outcome`, the `concurrent` scope wait, `Supervisor.flush`, and the
-// `CancelIfDone` safe point. So the rebound Nomi deadline has to reach that
+// operation has to observe it as well. Six of them select on the frame's Go
+// context: `timer.sleep`, `Task.await`, `Task.outcome`, the `concurrent`
+// scope wait, `Supervisor.flush`, and the `CancelIfDone` safe point. So the rebound Nomi deadline has to reach that
 // Go context too.
 //
 // Getting this wrong is invisible to most output comparisons, because a

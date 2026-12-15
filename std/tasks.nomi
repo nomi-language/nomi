@@ -60,7 +60,8 @@ end
 /// the compiler holds it there. A handle that is bound and never awaited or
 /// canceled, by `Task.await`, `Task.await_all`, `Task.outcome` or
 /// `Task.cancel`, in the function that binds it, is an error, and so is one
-/// that leaves its block by being returned or sent on a channel. For a task
+/// that leaves its block by being returned or handed to another task
+/// (cast to an actor, sent as a reply, emitted on a stream). For a task
 /// nobody awaits, use `Owner.spawn`. `_ = Task.await(t)` waits for a task
 /// and discards its value.
 pub host type Task<T>
@@ -388,7 +389,7 @@ end
 /// its end, as it does every task of its own.
 ///
 /// A `Scope` stays in its block: it cannot be the block's value, be
-/// returned from the block, be sent on a channel, or be stored in a value
+/// returned from the block, be handed to another task, or be stored in a value
 /// that leaves it. Passed as an `Owner`, it may be kept, and a task started
 /// on it after its block has ended runs nothing and is `Canceled`. A task
 /// `Owner.spawn` starts on it is one the block waits for when its body

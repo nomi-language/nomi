@@ -8,7 +8,7 @@
 //
 // Every call path routes its arguments through `recordCallArgs`: the
 // user-function path, the stdlib path, lists/maps/sets/ranges, the prelude
-// paths, the channel and concurrency paths, and `directImplCallAt`. A failing
+// paths, the concurrency paths, and `directImplCallAt`. A failing
 // assertion whose subject reaches an impl reports the call's row and each of
 // its arguments' rows.
 //
