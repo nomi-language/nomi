@@ -7904,10 +7904,10 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 			if err := c.unify(left, right, nil); err != nil && !TypesEqual(left, right) && !isBoolVariantPair(left, right) {
 				c.addError(n.Line, n.Col, c.typef(
 					"equality type mismatch: %s vs %s", left, right))
-			} else if msg := c.noEqualityMessage(left, n.Op); msg != "" {
-				// A function value or an Iter, directly or inside the
-				// operand (equality_domain.go).
-				c.addError(n.Line, n.Col, msg)
+			} else if e, ok := c.noEqualityError(n, left, right); ok {
+				// A function value or an Iter, directly or inside
+				// either operand (equality_domain.go).
+				c.report(e)
 			}
 		}
 		// Record (T, Equatable) demand so the manifest carries the
