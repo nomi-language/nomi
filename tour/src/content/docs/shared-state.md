@@ -1,6 +1,6 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in one task that takes messages: an actor with a handler, calls that answer, and an agent for a plain value."
+description: "Keep state that several tasks share and change in one task that takes messages: an agent behind a type of your own, and an actor when the answer has to wait."
 ---
 
 This page builds on tasks ([Concurrency](/concurrency/)) and supervisors
@@ -14,74 +14,77 @@ a hit counter, a cache or a rate limiter's tokens, give it to one task and
 send the task messages. It handles one at a time, so no two changes overlap
 and no locks are needed.
 
-That task is an `Actor` from [`std::actors`](/reference/actors/). An `Agent`
-is the short form for a plain value.
+[`std::actors`](/reference/actors/) has two such tasks. An `Agent` holds a
+value and runs the functions it is sent. It is the one to reach for. An
+`Actor` takes messages of your own design, for the cases
+[at the end of this page](#when-to-use-an-actor).
 
-## An actor
+## An agent behind a type
 
-An `Actor` has a state, a set of messages as an enum of your own, and one
-handler that folds each message into the state. Every rule about the state
-is in that handler. This rate limiter hands out tokens until none are left,
-and a `Refill` message gives it more:
+Put the agent in an opaque type, and write a function for each thing a
+caller can do. This rate limiter hands out tokens until none are left:
 
 ```nomi-run
+// FILE: main.nomi
 import
-    std::actors.{Actor, CallError, Reply}
     std::io
     std::supervisors.{Restart, Supervisor}
-    std::testing.Clock
-end
-
-enum Limiter
-    Take {reply_to: Reply<Bool>}
-    Refill
+    limiter.Limiter
 end
 
 struct Config
     context: Context
-    limiter: Actor<Limiter>
+    limiter: Limiter
 end
 
 fn boot() -> Result<Config, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), limiter: Actor.new(workers, 2, handle)})
-end
-
-fn handle(tokens: Int, message: Limiter) -> Int
-    case message
-        .Take{reply_to:} ->
-            Reply.send(reply_to, tokens > 0)
-            if tokens > 0 then tokens - 1 else 0
-
-        .Refill ->
-            2
-    end
+    Ok(Config{context: Context.root(), limiter: Limiter.new(workers, 2)})
 end
 
 fn main()
-    io.print("first: ${allowed()}")
-    io.print("second: ${allowed()}")
-    io.print("third: ${allowed()}")
-    _ = Actor.cast(Config.limiter, .Refill)
-    io.print("after a refill: ${allowed()}")
+    io.print("first: ${Limiter.take(Config.limiter)}")
+    io.print("second: ${Limiter.take(Config.limiter)}")
+    io.print("third: ${Limiter.take(Config.limiter)}")
+    _ = Limiter.refill(Config.limiter, 2)
+    io.print("after a refill: ${Limiter.take(Config.limiter)}")
 end
 
-fn allowed() -> Result<Bool, CallError>
-    Actor.call(Config.limiter, fn reply_to -> .Take{reply_to:})
+// FILE: limiter.nomi
+import
+    std::actors.{Agent, CallError}
+    std::tasks.Owner
 end
 
-group "a rate limiter"
-    clock Clock.Virtual
+pub opaque struct Limiter
+    tokens: Agent<Int>
 
-    boot boot()
-
-    test "it allows two, then none until a refill"
-        assert allowed() == Ok(True)
-        assert allowed() == Ok(True)
-        assert allowed() == Ok(False)
-        _ = Actor.cast(Config.limiter, .Refill)
-        assert allowed() == Ok(True)
+    pub fn new(owner: Owner, tokens: Int) -> Limiter
+        Limiter{tokens: Agent.new(owner, tokens)}
     end
+
+    // Takes a token, and answers whether there was one.
+    pub fn take(limiter: Limiter) -> Result<Bool, CallError>
+        Agent.get_and_update(limiter.tokens, taken)
+    end
+
+    pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
+        Agent.update(limiter.tokens, fn _ -> tokens)
+    end
+end
+
+// The answer, and the tokens left after it.
+fn taken(tokens: Int) -> (Bool, Int)
+    if tokens > 0 then
+        (True, tokens - 1)
+    else
+        (False, 0)
+    end
+end
+
+test "the last token is the last one taken"
+    assert taken(1) == (True, 0)
+    assert taken(0) == (False, 0)
 end
 ```
 <!-- expect
@@ -89,124 +92,27 @@ first: Ok(True)
 second: Ok(True)
 third: Ok(False)
 after a refill: Ok(True)
-ok a rate limiter / it allows two, then none until a refill
+ok the last token is the last one taken
 test result: ok. 1 passed, 0 failed
 -->
 
-[`Actor.new(owner, state, handler)`](/reference/actors/#actornew) takes any
-owner: a supervisor here, so the limiter lives as long as the program, or a
-block's `scope`. In a running service a
-[`timer.every`](/reference/timer/#timerevery) job under the same supervisor
-would send `Refill` each second.
+`Agent.get_and_update` runs `taken` on the tokens. `taken` returns a pair:
+the answer for the caller, and the value the agent holds next. Asking and
+changing are one step, so two callers never take the same token.
 
-## Calls and casts
+- `Agent.get` reads the value.
+- `Agent.update` changes it, and returns once the change has run.
+- `Agent.cast` returns once the change is queued. It waits only while the
+  inbox is full.
 
-`Actor.cast` returns once its message is queued. It waits while the inbox
-is full, so a sender can't get far ahead of the handler.
+An agent runs any function it is sent, so whoever holds it can change the
+value in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
+other files have `take` and `refill`. The rule is in `taken`, an ordinary
+function that a test calls without starting a task.
 
-`Actor.call` builds its message around a new `Reply`, which the handler
-answers with `Reply.send`, and waits until it is answered. Each call has its
-own `Reply`, so callers can't get each other's replies. To give up after a
-while, wrap the call in
-[`Task.within`](/concurrency/#the-first-answer-and-a-time-limit):
-`Task.within(Duration.seconds(1), fn -> allowed())`.
+A supervisor owns this agent, so it lives as long as the program.
 
-A call belongs to its caller. If the caller stops waiting, because it was
-canceled or a `Task.within` around it ran out, its message is withdrawn: a
-message still queued is never handled, and a handler already running it is
-stopped. The actor keeps the state it had before that message.
-
-## When a call fails
-
-A call to an agent or an actor fails with a
-[`CallError`](/reference/actors/#enum-callerror):
-
-- `Crashed(message)`, at once, when the handler or the change traps on the
-  message, with the trap's text. The actor keeps its state and goes on. A
-  trap on a cast ends the task instead, and a supervisor's restart rule
-  decides whether it starts again, with the state it was started with.
-- `Stopped`, when the agent or actor has stopped, or its owner has ended.
-
-## An agent, for a plain value
-
-An `Agent` is an actor whose messages are functions. Callers send it
-functions on the value, and it runs them one at a time, in the order they
-were sent. It needs no enum and no handler, which suits a value with no
-rules of its own: a counter, a budget, the list a test collects.
-
-`Agent.update` changes the value and returns once the change has run,
-`Agent.cast` returns once it is queued, `Agent.get` reads the value, and
-`Agent.get_and_update` asks and changes in one step. A block's scope and a
-supervisor are both an `Owner`, so `counter` below works with either:
-
-```nomi-run
-import
-    std::actors.{Agent, CallError}
-    std::io
-    std::supervisors.{Restart, Supervisor}
-    std::tasks.Owner
-    std::testing.Clock
-end
-
-struct Config
-    context: Context
-    hits:    Agent<Int>
-end
-
-fn boot() -> Result<Config, String>
-    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), hits: counter(workers)})
-end
-
-// A hit counter, owned by whatever the caller passes.
-fn counter(owner: Owner) -> Agent<Int>
-    Agent.new(owner, 0)
-end
-
-fn main()
-    _ = Agent.update(Config.hits, fn n -> n + 2)
-    io.print("hits: ${hits()}")
-end
-
-fn hits() -> Result<Int, CallError>
-    Agent.get(Config.hits, fn n -> n)
-end
-
-group "a hit counter"
-    clock Clock.Virtual
-
-    boot boot()
-
-    test "changes run in order, and a read sees every one sent before it"
-        _ = Agent.cast(Config.hits, fn n -> n + 5)
-        _ = Agent.cast(Config.hits, fn n -> n + 7)
-        assert hits() == Ok(12)
-    end
-
-    test "a counter a block owns stops with the block"
-        mine =
-            concurrent scope
-                counter(scope)
-            end
-
-        assert Agent.get(mine, fn n -> n) == Err(CallError.Stopped)
-    end
-end
-```
-<!-- expect
-hits: Ok(2)
-ok a hit counter / changes run in order, and a read sees every one sent before it
-ok a hit counter / a counter a block owns stops with the block
-test result: ok. 2 passed, 0 failed
--->
-
-An agent runs whatever function it is sent, so anyone who holds it can
-change the value in any way. Keep an agent private to one file, and give
-other files functions to call, as `hits` is here. When other files need to
-send the changes themselves, use an actor: its enum lists every message
-they can send.
-
-### An agent in a block
+## An agent in a block
 
 [`Agent.new(scope, 5)`](/reference/actors/#agentnew) starts an agent owned
 by a block, as the block's tasks are. Here eight tasks fetch pages and share
@@ -266,6 +172,114 @@ already queued, then stops it, so read its last value inside the block.
 Use an agent in a block when the tasks must see each other's changes while
 they run. For a total at the end, have each task return its part and add
 them up, which costs no messages.
+
+## Giving up on a call
+
+`get`, `update` and `get_and_update` are calls: they wait for the agent. To
+give up after a while, wrap the call in
+[`Task.within`](/concurrency/#the-first-answer-and-a-time-limit):
+`Task.within(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
+
+A call belongs to its caller. If the caller stops waiting, because it was
+canceled or a `Task.within` around it ran out, its message is withdrawn: one
+still queued is never run, and one already running is stopped. The agent
+keeps the value it had before that message.
+
+## When a call fails
+
+A call fails with a [`CallError`](/reference/actors/#enum-callerror):
+
+- `Crashed(message)`, at once, when the function it sent traps, with the
+  trap's text. The agent keeps its value and goes on. A trap on a cast ends
+  the agent instead, and a supervisor's restart rule decides whether it
+  starts again, with the value it was started with.
+- `Stopped`, when the agent has stopped, or its owner has ended.
+
+## When to use an actor
+
+An agent answers as soon as it has run your function. Use an `Actor` when
+that doesn't fit:
+
+- **The answer has to wait.** A pool with nothing free answers once
+  something comes back.
+- **The task runs by itself.** It sends itself messages on a timer, as
+  [`std::jobs`](/reference/jobs/) does to look for work.
+- **Nobody asks it anything.** It takes events as they come, as the
+  [chat room](/http/#websockets) does.
+
+An actor has a state, an enum of the messages it takes, and a handler that
+returns the next state. This desk lends out one key, and whoever asks while
+it is out waits their turn:
+
+```nomi-run
+import
+    std::actors.{Actor, CallError, Reply}
+    std::tasks.Task
+end
+
+enum Desk
+    Borrow {reply_to: Reply<String>}
+    Return String
+end
+
+struct Keys
+    free:    List<String>
+    waiting: List<Reply<String>>
+end
+
+fn handle(keys: Keys, message: Desk) -> Keys
+    case message
+        .Borrow{reply_to:} -> hand_out({..keys, waiting: [..old, reply_to]})
+        .Return(key)       -> hand_out({..keys, free: [..old, key]})
+    end
+end
+
+// Gives a free key, if there is one, to whoever has waited longest.
+fn hand_out(keys: Keys) -> Keys
+    case (keys.free, keys.waiting)
+        ([key, ..free], [first, ..waiting]) ->
+            Reply.send(first, key)
+            {..keys, free:, waiting:}
+
+        _ ->
+            keys
+    end
+end
+
+fn main()
+    visits =
+        concurrent scope
+            desk = Actor.new(scope, Keys{free: ["the key"], waiting: []}, handle)
+
+            Task.spawn_all(scope, ["Ada", "Ben", "Cy"], max_running: 3, fn name ->
+                visit(desk, name)
+            end)
+            |> Task.await_all()
+        end
+
+    dbg visits
+end
+
+fn visit(desk: Actor<Desk>, name: String) -> Result<String, CallError>
+    key = try Actor.call(desk, fn reply_to -> .Borrow{reply_to:})
+    try Actor.cast(desk, .Return(key))
+    Ok("${name} had ${key}")
+end
+```
+<!-- expect
+dbg line 46: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
+-->
+
+`Return` needs no answer, so `Actor.cast` sends it and goes on. `Borrow`
+does, so it carries a `Reply`: the address its answer goes to. The actor can
+send the answer at once or, as here, keep the address and use it later.
+
+`Actor.call` makes that address, so you give it a function that builds the
+message around it. `fn reply_to -> .Borrow{reply_to:}` runs before anything
+is sent. The call then waits until the handler passes the address to
+`Reply.send`. A handler that never does leaves its caller waiting.
+
+A call to an actor is withdrawn and fails as a call to an agent does.
 
 ## What a call costs
 

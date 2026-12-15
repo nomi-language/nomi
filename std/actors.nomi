@@ -1,16 +1,59 @@
-//# State one task owns, changed by the messages it receives.
+//# State one task owns, changed by the messages it receives. The task takes
+//# one message at a time, so nothing else touches the state and no locks
+//# are needed. An `Agent` holds a value and runs the functions it is sent.
+//# An `Actor` takes messages of your own design.
+//#
+//# Use an `Agent` for state that callers change and ask about, kept in an
+//# opaque type with a function for each thing a caller can do. Use an
+//# `Actor` when an answer has to wait for a later message, when the task
+//# sends itself messages on a timer, or when it takes events nobody waits
+//# on.
+//#
+//# ## Agents
+//#
+//# `Agent.update` and `Agent.cast` change the value, `Agent.get` reads it,
+//# and `Agent.get_and_update` does both in one step: its function returns
+//# the answer for the caller and the next value.
+//#
+//# ```nomi
+//# opaque struct Account
+//#     balance: Agent<Int>
+//#
+//#     // Whether the account held enough.
+//#     fn withdraw(account: Account, amount: Int) -> Result<Bool, CallError>
+//#         Agent.get_and_update(account.balance, fn balance -> withdrawn(balance, amount))
+//#     end
+//# end
+//#
+//# // The answer, and the balance after it.
+//# fn withdrawn(balance: Int, amount: Int) -> (Bool, Int)
+//#     if amount <= balance then
+//#         (True, balance - amount)
+//#     else
+//#         (False, balance)
+//#     end
+//# end
+//# ```
+//#
+//# An agent is an actor whose messages are functions on its state, and
+//# starts, stops and crashes as one does. `update`, `get` and
+//# `get_and_update` are calls, so a change that traps answers its caller
+//# `Err(Crashed(message))` and leaves the value as it was. `cast` is a cast,
+//# so a change that traps ends the agent.
+//#
+//# ## Actors
+//#
 //# `Actor.new(owner, state, handle)` starts a task under `owner`, a
 //# supervisor or a `concurrent` block's scope, that folds each message
-//# into its state with `handle`, one message at a time, so nothing else
-//# touches the state and no locks are needed. Its inbox holds 64 messages
-//# unless the call gives another size (`inbox: 256`).
+//# into its state with `handle`. Its inbox holds 64 messages unless the
+//# call gives another size (`inbox: 256`).
 //#
 //# `Actor.cast` sends a message and returns at once. `Actor.call` sends a
 //# message that carries a `Reply`, which the handler answers with
 //# `Reply.send`, and waits until it is answered. A message type is an enum,
-//# and a variant that expects a reply holds the `Reply` for it, so each
-//# kind of call has its own reply type. An account takes a deposit, a
-//# withdrawal it may refuse, and a question:
+//# and a variant that expects an answer holds a `Reply`, the address the
+//# answer goes to, so each kind of call has its own answer type. An account
+//# takes a deposit, a withdrawal it may refuse, and a question:
 //#
 //# ```nomi
 //# enum Account
@@ -41,11 +84,16 @@
 //# left = try Actor.call(account, fn reply_to -> .Balance{reply_to:})
 //# ```
 //#
+//# `Actor.call` makes the address, and the function it is given builds the
+//# message around it, before anything is sent.
+//#
 //# Messages are handled in the order they are sent. A call waits as long
 //# as its handler takes; `Task.within` sets a limit:
 //#
 //# ```nomi
-//# left = Task.within(Duration.seconds(1), fn -> Actor.call(account, fn reply_to -> .Balance{reply_to:}))
+//# left = Task.within(Duration.seconds(1), fn ->
+//#     Actor.call(account, fn reply_to -> .Balance{reply_to:})
+//# end)
 //# ```
 //#
 //# A call belongs to its caller. A caller that stops waiting, because it
@@ -120,31 +168,6 @@
 //# call answer `Err(Stopped)`, and the block fails when its body finishes.
 //# For an actor that lives as long as the program, pass a supervisor. For
 //# a total at the end, have each task return its part and add them up.
-//#
-//# ## Agents
-//#
-//# An `Agent` is an actor whose messages are functions on its state, for a
-//# value with no protocol of its own, such as a counter or a cache. It needs
-//# no message enum and no handler. `Agent.update` and `Agent.cast` change the
-//# state, `Agent.get` reads it, and `Agent.get_and_update` does both in one
-//# step:
-//#
-//# ```nomi
-//# ids = Agent.new(App.workers, 0)
-//#
-//# _ = Agent.update(ids, fn n -> n + 10)
-//#
-//# id = try Agent.get_and_update(ids, fn n -> (n, n + 1))
-//#
-//# next = try Agent.get(ids, fn n -> n)
-//# ```
-//#
-//# Use an `Agent` when every message is a change to one value. Use an
-//# `Actor` when its messages mean different things, or when the task does
-//# work between them. An agent starts, stops and crashes as an actor does:
-//# `update`, `get` and `get_and_update` are calls, so a change that traps
-//# answers its caller `Err(Crashed(message))` and leaves the value as it
-//# was, and `cast` is a cast, so a change that traps ends the agent.
 
 import
     actors::host.{Inbox, Slot}

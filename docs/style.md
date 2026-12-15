@@ -2425,17 +2425,22 @@ timer, each is a cancel and a wait that std already gets right:
 quote = Task.within(Duration.seconds(2), fetch_quote)
 ```
 
-### 57. Use an `Agent` for a value and an `Actor` for a protocol
+### 57. Keep shared state in an `Agent` inside an opaque type
 
 State that several callers change lives in one task from `std::actors`
-(tour: [Shared State](/shared-state/)).
-When every message is a change to one value, such as a counter or a cache,
-make it an `Agent`; when the messages mean different things, an `Actor`
-with a message enum:
+(tour: [Shared State](/shared-state/)). Hold it in an `Agent` that only its
+own file can reach, and give other files a function for each thing they can
+do, so the rules are in one place:
 
 ```nomi
-_ = Agent.update(App.hits, fn n -> n + 1)
+pub fn take(limiter: Limiter) -> Result<Bool, CallError>
+    Agent.get_and_update(limiter.tokens, taken)
+end
 ```
+
+Use an `Actor` when an answer has to wait for a later message, when the
+task sends itself messages on a timer, or when it takes events nobody waits
+on.
 
 ### 58. Await in the function that spawns
 
