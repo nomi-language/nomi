@@ -1478,7 +1478,8 @@
 // name (link.go) built from the analyzer's declaration names
 // ([analysis.DeclarationNames]: `parse`, `Invoice.total`, `impl Display for
 // Invoice.to_string`, `once rates`, `parse/step` for a function inside a
-// body) qualified by the declaring module: `std/http.get`,
+// body, `test "adds"/Point` and `parse/test/Tick` for types a test and an
+// attached test declare) qualified by the declaring module: `std/http.get`,
 // `billing/invoice.impl Display for Invoice[...].to_string`.
 //
 // A generic instance adds its type arguments, spelled by `portableArgsKey`,
@@ -1508,9 +1509,12 @@
 //
 // The name depends on the declaration, not the lowering, so two lowerings
 // of one module name its declarations alike, which lets a program import
-// the kept lowering's symbols. A symbol only its module names (a local, a
-// field's projection, a type's symbol, whose run-time identity is its
-// spelling) has none. A def's run-time spelling is qualified by its
+// the kept lowering's symbols. A std module's bodies and attached tests
+// join the shared analysis when they are checked, and its names are worked
+// out again then (`stdLinkNames`), so a process names them alike whatever
+// it checked first. A symbol only its module names (a local, a field's
+// projection, a type's symbol, whose run-time identity is its spelling)
+// has none. A def's run-time spelling is qualified by its
 // declaring file, so a std instance's gen spells fs's `Entry` as
 // `fs.Entry`.
 //
