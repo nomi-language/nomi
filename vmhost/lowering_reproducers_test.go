@@ -795,35 +795,6 @@ end
 `,
 	},
 	{
-		name: "gapPartialCapturedLambda",
-		src: `import std::io
-
-fn main()
-    f = fn a: Int, b: Int -> a * b
-    g = fn -> &f(2, &1)
-    io.inspect(g()(3))
-end
-`,
-	},
-	{
-		name: "gapPartialOmittedNonliteralDefault",
-		src: `import std::io
-
-fn base() -> Int
-    10
-end
-
-fn conn(host: String, port: Int = base() + 1) -> String
-    "${host}:${port}"
-end
-
-fn main()
-    c = &conn(&1)
-    io.print(c("h"))
-end
-`,
-	},
-	{
 		name: "gapRecordFieldLiteralAttachDistinct",
 		src: `import std::io
 

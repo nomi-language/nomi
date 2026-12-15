@@ -61,7 +61,7 @@ end`,
     3 in xs |> Iter.to_set()
 end`,
 		"in a capture": `fn f(xs: List<Int>, seen: Set<Int>) -> Int
-    xs |> Iter.reject(&(&1 in seen)) |> Iter.count()
+    xs |> Iter.reject(fn x -> x in seen) |> Iter.count()
 end`,
 		"a bound": `fn f?<C, T>(c: C, x: T) -> Bool where C: Contains<T>
     x in c
@@ -190,7 +190,7 @@ end
 
 impl Contains for Bag<T> where T: Comparable
     fn contains?(c: Bag<T>, x: T) -> Bool
-        Iter.any_match?(c.items, &(Comparable.compare(&1, x) == .Equal))
+        Iter.any_match?(c.items, fn v -> Comparable.compare(v, x) == .Equal)
     end
 end
 

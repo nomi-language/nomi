@@ -11,7 +11,7 @@ import (
 // type, Result.equal?, the prelude predicates as variant tests, one prelude
 // wrapper nested in another, a tuple pattern in a variant payload, a bare std
 // variant constructor, literal-attach forms, a user enum's List and Map
-// payloads, user enum map values, partial application, a distinct lambda
+// payloads, user enum map values, a lambda, a distinct lambda
 // parameter pattern and statement, a signaling callback's tail if, sets of
 // tuples, lists of maps, a checked branch binding, an interface-qualified
 // turbofish over a concrete type, the struct call form over a record value and
@@ -109,8 +109,8 @@ test "bare std variants and attached literals"
   assert Map.get(colors, "a") == Some(Color.Red)
 end
 
-test "partial application and lambda patterns"
-  add1 = &add(1, &1)
+test "a lambda and lambda patterns"
+  add1 = fn x: Int -> add(1, x)
   assert add1(9) == 10
   doubled =
     [Dur(1), Dur(2)]
@@ -170,7 +170,7 @@ end
 		"prelude predicates",
 		"nested prelude payloads and tuple payload patterns",
 		"bare std variants and attached literals",
-		"partial application and lambda patterns",
+		"a lambda and lambda patterns",
 		"a filter callback breaks from a tail if",
 		"sets of tuples, lists of maps and branch bindings",
 		"a turbofish names the impl",
@@ -184,7 +184,7 @@ end
 		"prelude predicates",
 		"nested prelude payloads and tuple payload patterns",
 		"bare std variants and attached literals",
-		"partial application and lambda patterns",
+		"a lambda and lambda patterns",
 		"a filter callback breaks from a tail if",
 		"sets of tuples, lists of maps and branch bindings",
 		"a turbofish names the impl",

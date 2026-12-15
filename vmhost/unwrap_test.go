@@ -130,7 +130,7 @@ func TestUnwrap_EveryFormAnswersThePayload(t *testing.T) {
 		{`    io.print("${must first([10])} ${must first<Int>([11])}")`, "10 11\n"},
 		{`    io.print("${must Map.get(m, "a")}")`, "1\n"},
 		{`    io.print("${"12" |> must String.to_int() |> Int.abs()}")`, "12\n"},
-		{`    io.print("${Iter.map([2, 4], &must half(&1)) |> Iter.to_list()}")`, "[1, 2]\n"},
+		{`    io.print("${Iter.map([2, 4], fn x -> must half(x)) |> Iter.to_list()}")`, "[1, 2]\n"},
 		{`    io.print("${must User{name: "a", nickname: Some("b")}.nickname}")`, "b\n"},
 		{`    io.print("${must (8 |> half()) + 1}")`, "5\n"},
 		{`    found = local(3)

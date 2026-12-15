@@ -732,18 +732,6 @@ end`
 	expectNoErrors(t, errs)
 }
 
-func TestCheckPartialApplication(t *testing.T) {
-	src := `fn add(x: Int, y: Int) -> Int
-    x + y
-end
-fn f() -> Int
-  add1 = &add(1, &1)
-  add1(9)
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
 func TestCheckPipeCallSyntax(t *testing.T) {
 	src := `fn double(n: Int) -> Int
     n + n
@@ -3202,8 +3190,8 @@ func TestCheckTooManyArgumentsThroughAPipe(t *testing.T) {
 			src:  "fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> add(2, 3)\nend",
 			want: "expected 2 arguments, got 3 (counting the piped value)",
 		},
-		"a then stage's capture": {
-			src:  "fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> then &add(2, &1, 3)\nend",
+		"a then stage": {
+			src:  "fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> then fn x -> add(2, x, 3)\nend",
 			want: "expected 2 arguments, got 3",
 		},
 		"defaults": {
@@ -3219,7 +3207,7 @@ func TestCheckTooManyArgumentsThroughAPipe(t *testing.T) {
 	}
 	for _, ok := range []string{
 		"fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> add(2)\nend",
-		"fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    2 |> then &add(1, &1)\nend",
+		"fn add(x: Int, y: Int) -> Int\n    x + y\nend\nfn demo() -> Int\n    2 |> then fn x -> add(1, x)\nend",
 		"fn add(x: Int, y: Int = 0) -> Int\n    x + y\nend\nfn demo() -> Int\n    1 |> add()\nend",
 	} {
 		if _, errs := checkSource(ok); len(errs) != 0 {
@@ -3245,17 +3233,6 @@ func TestCheckCorrectArgCount(t *testing.T) {
 end
 fn demo() -> Int
     add(1, 2)
-end`
-	_, errs := checkSource(src)
-	expectNoErrors(t, errs)
-}
-
-func TestCheckPartialApplicationNoCountError(t *testing.T) {
-	src := `fn add(x: Int, y: Int) -> Int
-    x + y
-end
-fn demo() -> (Int) -> Int
-    &add(1, &1)
 end`
 	_, errs := checkSource(src)
 	expectNoErrors(t, errs)

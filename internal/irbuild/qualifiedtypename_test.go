@@ -98,7 +98,7 @@ impl Shape for Square
 end
 
 pub fn total(all: List<Shape>) -> Int
-    Iter.sum_by(all, &Shape.area(&1))
+    Iter.sum_by(all, Shape.area)
 end
 `,
 	}, "13\n")

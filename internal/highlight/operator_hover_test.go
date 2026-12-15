@@ -61,7 +61,7 @@ fn main()
   same = Tag{name: "a"} == Tag{name: "A"}
   origin = Point{x: 0} != Point{x: 1}
   ok = 1 < 2 and not newer or same
-  big = [1, 5] |> Iter.filter(&(&1 > 2)) |> Iter.map(fn n -> n * 2) |> Iter.to_list()
+  big = [1, 5] |> Iter.filter(fn x -> x > 2) |> Iter.map(fn n -> n * 2) |> Iter.to_list()
   io.inspect((m, ok, origin, big, 0..3, 1..=3, later, sizes))
   bad = nope + 1
 end
@@ -97,8 +97,8 @@ end
 		{"and", "  ok = 1", "and", 1, "```nomi\nBool and Bool -> Bool\n```\n\nShort-circuits: the right side runs only when the left is `True`." + logicalLink},
 		{"or", "  ok = 1", "or", 1, "```nomi\nBool or Bool -> Bool\n```\n\nShort-circuits: the right side runs only when the left is `False`." + logicalLink},
 		{"not", "  ok = 1", "not", 1, "```nomi\nnot Bool -> Bool\n```\n\nLogical not." + logicalLink},
-		{"inside a capture", "  big =", "> 2", 1, "```nomi\nInt > Int -> Bool\n```\n\n`impl Comparable for Int` in `std/int`."},
-		{"inside a lambda", "  big =", "*", 1, "```nomi\nInt * Int -> Int\n```\n\nExact at any size: never overflows.\n\n`impl Multiply<Int, Int> for Int` in `std/int`."},
+		{"inside a filter's lambda", "  big =", "> 2", 1, "```nomi\nInt > Int -> Bool\n```\n\n`impl Comparable for Int` in `std/int`."},
+		{"inside a map's lambda", "  big =", "*", 1, "```nomi\nInt * Int -> Int\n```\n\nExact at any size: never overflows.\n\n`impl Multiply<Int, Int> for Int` in `std/int`."},
 		{"..", "  io.inspect(", "..", 1, "```nomi\nRange<Int>\n```\n\nExclusive: from the start up to, not including, the end."},
 		{"..=", "  io.inspect(", "..=", 1, "```nomi\nRange<Int>\n```\n\nInclusive: from the start through the end."},
 		{"an operand that fails to type", "  bad =", "+", 1, "```nomi\n_ + Int\n```"},

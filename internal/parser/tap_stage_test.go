@@ -47,8 +47,8 @@ func TestTap_Errors(t *testing.T) {
 	for src, want := range map[string]string{
 		"x = tap fn v -> v":            "`tap` is a pipe stage: write `value |> tap fn v -> ...`",
 		"tap = 1":                      "`tap` is a keyword (a pipe stage run for its effect), so it can't name a binding",
-		"x = 5 |> tap":                 "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`",
-		"x = 5 |> tap 42":              "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`",
+		"x = 5 |> tap":                 "`tap` takes a function: write `tap f` or `tap fn v -> ...`",
+		"x = 5 |> tap 42":              "`tap` takes a function: write `tap f` or `tap fn v -> ...`",
 		"x = 5 |> try tap f":           "`tap` passes its input on unchanged, so there is no result for `try` to propagate",
 		"x = 5 |> must tap fn v -> v":  "`tap` passes its input on unchanged, so there is no result for `must` to unwrap",
 		"x = 5 |> dbg tap fn v -> v":   "a `dbg` in a pipeline is a stage of its own: write it after the stage whose value you want to see, as in `|> f() |> dbg`",
@@ -77,8 +77,8 @@ func TestTap_FunctionByName(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: stage 1 is %T, want *ast.Tap", src, stages[0])
 		}
-		if tap.Lambda != nil || tap.Capture != nil {
-			t.Errorf("%s: tap holds a lambda or a capture", src)
+		if tap.Lambda != nil {
+			t.Errorf("%s: tap holds a lambda", src)
 		}
 		if got, _ := pipeStageFuncName(tap.Name); got != want || tap.Fn() != tap.Name {
 			t.Errorf("%s: name %q, want %q", src, got, want)
@@ -92,7 +92,7 @@ func TestTap_FunctionByName(t *testing.T) {
 // A function's name may stand in parentheses, as `nomi fmt` writes the name
 // `concurrent`, which ending its line would open a concurrent block. The
 // stage holds the name inside them, as `tap concurrent` does. Parentheses
-// hold only a name: a lambda, a capture or a call in them is refused as
+// hold only a name: a lambda or a call in them is refused as
 // anything else that is no name is.
 func TestTap_FunctionNameInParentheses(t *testing.T) {
 	for src, want := range map[string]string{
@@ -106,7 +106,7 @@ func TestTap_FunctionNameInParentheses(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: stage 1 is %T, want *ast.Tap", src, stages[0])
 		}
-		if _, grouped := tap.Name.(*ast.GroupedExpr); grouped || tap.Lambda != nil || tap.Capture != nil {
+		if _, grouped := tap.Name.(*ast.GroupedExpr); grouped || tap.Lambda != nil {
 			t.Errorf("%s: tap holds %#v, want the name", src, tap.Fn())
 		}
 		if got, _ := pipeStageFuncName(tap.Name); got != want {
@@ -130,7 +130,6 @@ func TestTap_FunctionNameInParentheses(t *testing.T) {
 		"x = 5 |> tap (1)",
 		"x = 5 |> tap (f)(1)",
 		"x = 5 |> tap (fn v -> v)",
-		"x = 5 |> tap (&f(&1))",
 	} {
 		if err := parseError(t, src); !strings.Contains(err.Error(), "`tap` takes a function") {
 			t.Errorf("%s: error %q", src, err)
@@ -146,10 +145,10 @@ func TestTap_CallIsNoName(t *testing.T) {
 	if !errors.As(err, &pe) {
 		t.Fatalf("error %v is no ParseError", err)
 	}
-	if want := "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`"; pe.Message != want {
+	if want := "`tap` takes a function: write `tap f` or `tap fn v -> ...`"; pe.Message != want {
 		t.Errorf("message %q, want %q", pe.Message, want)
 	}
-	if want := "write `tap io.print` to call it with the piped value, or a capture such as `tap &io.print(&1, ...)` to pass more arguments"; len(pe.Hints) != 1 || pe.Hints[0] != want {
+	if want := "write `tap io.print` to call it with the piped value, or a lambda such as `tap fn v -> io.print(v, ...)` to pass more arguments"; len(pe.Hints) != 1 || pe.Hints[0] != want {
 		t.Errorf("hints %q, want %q", pe.Hints, want)
 	}
 }
@@ -166,7 +165,7 @@ func TestTap_BadOperandDoesNotCascade(t *testing.T) {
 	if errs[0].Line != 3 || !strings.Contains(errs[0].Message, "`tap` takes a function") {
 		t.Errorf("first error %v", errs[0])
 	}
-	if errs[1].Line != 6 || !strings.Contains(errs[1].Message, "`then` takes a lambda or a capture") {
+	if errs[1].Line != 6 || !strings.Contains(errs[1].Message, "`then` takes a lambda") {
 		t.Errorf("second error %v", errs[1])
 	}
 }

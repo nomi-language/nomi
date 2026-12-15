@@ -71,7 +71,7 @@ func TestDroppedResult_AResultIsRefused(t *testing.T) {
 	cases := []struct{ name, body, shown string }{
 		{"a lambda at Iter.each", "    Iter.each([1, 2], fn n -> risky(n))", "Result<Int, String>"},
 		{"a named function at Iter.each", "    Iter.each([1, 2], risky)", "Result<Int, String>"},
-		{"a capture at Iter.each", "    Iter.each([1, 2], &add(&1, 1))", "Result<Int, String>"},
+		{"a capture at Iter.each", "    Iter.each([1, 2], fn x -> add(x, 1))", "Result<Int, String>"},
 		{"a function value at Iter.each", "    f = fn n: Int -> risky(n)\n    Iter.each([1, 2], f)", "Result<Int, String>"},
 		{"a pipe into Iter.each", "    [1, 2] |> Iter.each(risky)", "Result<Int, String>"},
 		{"a lambda at Owner.spawn on a scope", "    concurrent scope\n        _ = Owner.spawn(scope, fn -> risky(1))\n        uses(scope, sup)\n    end", "Result<Int, String>"},

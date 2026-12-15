@@ -58,8 +58,8 @@ fn main()
     io.print("piped ${c |> Shape.area(written(2))}")
     io.print("named ${Shape.area(c, tail: written(100))}")
     io.print("named direct ${Circle.area(c, tail: written(100))}")
-    f = &Shape.area(&1)
-    io.print("partial ${f(c)}")
+    f = fn x: Circle -> Shape.area(x)
+    io.print("lambda ${f(c)}")
 end
 `
 
@@ -71,12 +71,12 @@ const ifaceEarlierWant = "written\nextra\ndirect 29\n" +
 	"written\nextra\npiped 29\n" +
 	"written\nscale\nextra\nnamed 116\n" +
 	"written\nscale\nextra\nnamed direct 116\n" +
-	"scale\nextra\npartial 16\n"
+	"scale\nextra\nlambda 16\n"
 
 // A default of an interface function's parameter reads the parameters
 // before it, as a function's does, on every route a call takes: the
 // implementing type, the interface, a type parameter, an erased receiver,
-// a pipe, a named argument past it and a partial.
+// a pipe, a named argument past it and a lambda.
 func TestIfaceDefault_DefaultReadsAnEarlierParameter(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

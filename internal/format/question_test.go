@@ -19,9 +19,8 @@ func TestFormat_TryAndMustArePrefixKeywords(t *testing.T) {
 		"a = must (try f())\n",
 		"a = try (try f())\n",
 		"a = must try f()\n",
-		"a = Iter.map(xs, &must half(&1))\n",
-		"a = Iter.map(xs, &try parse(&1))\n",
-		"a = Iter.map(xs, &try (f(&1)))\n",
+		"a = Iter.map(xs, fn x -> must half(x))\n",
+		"a = Iter.map(xs, fn x -> try parse(x))\n",
 		"a =\n    try case x\n        _ -> f()\n    end\n",
 	} {
 		formatsKeepingMeaning(t, src, src)
@@ -84,8 +83,6 @@ func TestFormat_ATriedStageTakesTheKeyword(t *testing.T) {
 			"a = x |> try then fn v -> parse(v) |> dbg\n",
 			"a =\n    x\n    |> try then fn v -> parse(v)\n    |> dbg\n",
 		},
-		{"a = x |> try then &parse(&1)\n", "a = x |> try then &parse(&1)\n"},
-		{"a = x |> must then &parse(&1)\n", "a = x |> must then &parse(&1)\n"},
 		{
 			"a = x |> try case\n    _ -> f()\nend\n",
 			"a = x |> try case\n    _ -> f()\nend\n",

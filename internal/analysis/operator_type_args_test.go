@@ -17,7 +17,7 @@ func TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"written", "i = 1\n    Add.add<Float>(i, 2.0)", "argument 1: expected Float, got Int"},
 		{"piped", "1 |> Add.add<Float>(2)", "argument 1: expected Float, got Int"},
-		{"partial", "i = 2\n    f = &Add.add<Float>(&1, i)\n    f(1.0)", "argument 2: expected Float, got Int"},
+		{"partial", "i = 2\n    f = fn x: Float -> Add.add<Float>(x, i)\n    f(1.0)", "argument 2: expected Float, got Int"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := "fn run() -> Float\n    " + tc.body + "\nend\n"
@@ -28,8 +28,8 @@ func TestCallTypeArgs_AnOperatorCallsImplementorIsItsLeftOperand(t *testing.T) {
 		})
 	}
 	src := `fn run() -> Float
-    f = &Add.add<Float>(&1, 2.0)
-    g = &Add.add<Float>(&1, 2)
+    f = fn x: Float -> Add.add<Float>(x, 2.0)
+    g = fn x: Float -> Add.add<Float>(x, 2)
     Add.add<Float>(1.5, 2.5) + (1.5 |> Add.add<Float>(2.5)) + f(1.0) + g(1.0) + Add.add<Float>(1, 2)
 end
 `

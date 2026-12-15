@@ -3,7 +3,7 @@ package analysis
 import "testing"
 
 // A tuple and a named tuple read their items by ordinal name, in a field
-// access, an accessor and a capture alike; a struct's `first` is its own
+// access, an accessor and a lambda alike; a struct's `first` is its own
 // field.
 func TestTupleOrdinal_Reads(t *testing.T) {
 	_, errs := checkSource(`type Pair (Int, String) end
@@ -17,13 +17,13 @@ fn apply<A, B>(x: A, f: (A) -> B) -> B
 end
 
 fn main()
-  t = (1, "a", True)
+  t = (1, "a", 1 > 0)
   p = Pair(2, "b")
   n: Int = t.first + p.first
-  s: String = t.second ++ p.second ++ Holder{first: "c"}.first
+  s: String = t.second + p.second + Holder{first: "c"}.first
   b: Bool = t.third
   xs: String = apply(p, .second)
-  ys: Int = apply(t, &(&1.first * 2))
+  ys: Int = apply(t, fn x -> x.first * 2)
   z: Int = ((1, 2), 3).first.second
   _ = n
   _ = s

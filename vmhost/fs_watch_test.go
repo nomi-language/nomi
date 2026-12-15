@@ -28,7 +28,7 @@ fn boot() -> Result<App, String>
 end
 
 fn next(w: Watcher) -> Option<Event>
-    must Task.within(Duration.seconds(5), &Stream.next(Watcher.events(w)))
+    must Task.within(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
 end
 `
 

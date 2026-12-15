@@ -104,18 +104,15 @@ func TestValidatedEmbed_AComputedValueDoesNotCompile(t *testing.T) {
 	}
 }
 
-// The embedded spelling made a function, named as a value or called with
-// an open `&N`, does not compile: it would build the type from any value.
+// The embedded spelling named as a value does not compile: it would build
+// the type from any value.
 // A variant with no rule stays a function and runs.
 func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 	const percent = "`Amount.Percent` builds a Percent, a validated type, and has no constructor function: its call form `Amount.Percent(...)` takes only a literal"
 	for _, tc := range []struct{ name, body, want string }{
 		{"named as a value", "    Iter.map([150], Amount.Percent) |> Iter.to_list() |> dbg\n", percent},
-		{"a partial capture", "    f: (Int) -> Amount = &Amount.Percent(&1)\n    dbg f(150)\n", percent},
 		{"a type over a subtype", "    ps: List<PositiveInt> = [1]\n    Iter.map(ps, Amount.UserId) |> Iter.to_list() |> dbg\n",
 			"`Amount.UserId` builds a UserId, a validated type, and has no constructor function: its call form `Amount.UserId(...)` takes only a literal"},
-		{"a tuple's elements", "    f: (Int, Int) -> Amount = &Amount.Ordered(&1, &2)\n    dbg f(2, 1)\n",
-			"`Amount.Ordered` builds an Ordered, a validated type, and has no constructor function: its call form `Amount.Ordered(...)` takes only a literal"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ds := literalDiagnostics(t, validatedEmbeds+"fn main()\n"+tc.body+"end\n")
@@ -130,7 +127,7 @@ func TestValidatedEmbed_TheCallFormIsNoFunction(t *testing.T) {
 
 	p, err := LoadSource("main", "import std::io\n\n"+validatedEmbeds+`fn main()
     io.inspect(Iter.map([1, 2], Amount.Flat) |> Iter.to_list())
-    io.inspect(Iter.map([50, 150], &Percent.option_from(&1)) |> Iter.to_list())
+    io.inspect(Iter.map([50, 150], Percent.option_from) |> Iter.to_list())
 end
 `)
 	if err != nil {

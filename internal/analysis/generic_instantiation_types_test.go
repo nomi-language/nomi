@@ -190,15 +190,14 @@ end`
 	wantNoTypeParamsBetween(t, fa, 14, 17)
 }
 
-// Owner-qualified generic calls, direct and piped, and a partial
-// application: the open slot and the result share the parameter nothing
-// solved, and the call that fills the slot solves both.
-func TestExprTypes_GenericOwnerCallsAndPartialApplication(t *testing.T) {
+// Owner-qualified generic calls, direct, piped and in a lambda's body: each
+// call's type has every parameter solved.
+func TestExprTypes_GenericOwnerCalls(t *testing.T) {
 	src := `fn demo() -> Int
   xs = List.concat([1], [2])
   m = Map.put({}, "k", 1)
   ys = [3] |> List.concat(xs)
-  f = &Iter.map(xs, &1)
+  f = fn g: (Int) -> String -> Iter.map(xs, g)
   zs = f(fn x -> Int.to_string(x)) |> Iter.to_list()
   Iter.count(ys) + Iter.count(zs) + Map.size(m)
 end`
@@ -207,7 +206,7 @@ end`
 	wantRecorded(t, fa, "Call", 2, "List<Int>")
 	wantRecorded(t, fa, "Call", 3, "NonEmptyMap<String, Int>")
 	wantRecorded(t, fa, "Binary", 4, "List<Int>")
-	wantRecorded(t, fa, "Call", 5, "((Int) -> String) -> Iter<String>")
+	wantRecorded(t, fa, "Call", 5, "Iter<String>")
 	wantRecorded(t, fa, "Binary", 6, "List<String>")
 	wantNoTypeParamsBetween(t, fa, 2, 7)
 }

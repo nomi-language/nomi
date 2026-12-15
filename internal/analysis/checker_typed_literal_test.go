@@ -615,7 +615,7 @@ end
 func TestTypedLiteral_SlotOfAnotherInterfaceTypeIsRefused(t *testing.T) {
 	entry := showTagDecls() + `
 fn main()
-  xs = [1, 2] |> Iter.map(&(&1 + 1))
+  xs = [1, 2] |> Iter.map(fn x -> x + 1)
   _ = ShowTag"values: ${xs}"
 end`
 	errs := checkTypedLiteralProject(t, entry, nil)

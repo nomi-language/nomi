@@ -63,7 +63,7 @@ end
 fn trapped() -> Int
   concurrent scope
     hand_off(scope, "trapped")
-    must Iter.find([1, 2], &(&1 > 5))
+    must Iter.find([1, 2], fn x -> x > 5)
   end
 end
 

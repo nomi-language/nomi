@@ -36,7 +36,7 @@ fn shouting() -> Import
         run: fn memory, args ->
             case args
                 [.I32(at), .I32(length)] ->
-                    text = Memory.read(memory, at, length) |> try Result.map_err(&"${&1}")
+                    text = Memory.read(memory, at, length) |> try Result.map_err(fn x -> "${x}")
 
                     _ = Memory.write(
                         memory,

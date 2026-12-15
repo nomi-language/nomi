@@ -64,7 +64,7 @@ end
 
 fn main()
     concurrent scope
-        io.print(Debug.inspect(testing.conformance(&opened(scope))))
+        io.print(Debug.inspect(testing.conformance(fn -> opened(scope))))
 
         io.print(
             Debug.inspect(
@@ -140,7 +140,7 @@ end
 
 fn main()
     concurrent scope
-        io.print(Debug.inspect(testing.conformance(&opened(scope))))
+        io.print(Debug.inspect(testing.conformance(fn -> opened(scope))))
     end
 end
 `,

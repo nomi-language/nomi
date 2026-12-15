@@ -85,7 +85,7 @@ fn main()
     io.print(Greeter.greet(g))
     io.print(Greeter.greet(g, mark: "?"))
     io.print(g |> Greeter.greet("yo"))
-    io.print(Iter.map(items, &Named.name(&1)) |> String.join(", "))
+    io.print(Iter.map(items, Named.name) |> String.join(", "))
     s: Sized = d
     io.print("${Sized.size(s)}")
     io.print(label(n))

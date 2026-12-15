@@ -250,7 +250,7 @@ end
 
 fn main()
     memory = Memory{label: "memory", rows: [[Value.Number(1)], [Value.Number(2)]]}
-    pool = Pool{conn: memory, log: &("conn " + &1)}
+    pool = Pool{conn: memory, log: fn x -> "conn " + x}
     io.print(Pool.describe(pool))
     ints: Result<List<Int>, conn.Error> = Pool.column(pool, "select")
     io.print(Debug.inspect(ints))
@@ -261,9 +261,9 @@ fn main()
     refused: Result<List<Int>, conn.Error> = Pool.column(pool, "refuse")
     io.print(Debug.inspect(refused))
     conns: List<Conn> = [memory, Closed{name: "closed"}]
-    io.print(Debug.inspect(Pool{conn: Closed{name: "shut"}, log: &(&1)}))
+    io.print(Debug.inspect(Pool{conn: Closed{name: "shut"}, log: fn x -> x}))
     io.print(Debug.inspect(pool))
-    shut: Result<List<Int>, conn.Error> = Pool.column(Pool{conn: Closed{name: "shut"}, log: &(&1)}, "select")
+    shut: Result<List<Int>, conn.Error> = Pool.column(Pool{conn: Closed{name: "shut"}, log: fn x -> x}, "select")
     io.print(Debug.inspect(shut))
     io.print(conn.names(conns))
     io.print(conn.names(conns, " | "))

@@ -38,12 +38,6 @@ func tryShape(n ast.Node) string {
 		return tryShape(v.Func) + "(" + strings.Join(args, ", ") + ")"
 	case *ast.FieldAccess:
 		return tryShape(v.Object) + "." + v.Field.Name
-	case *ast.Capture:
-		return "&" + tryShape(v.Body)
-	case *ast.Placeholder:
-		return fmt.Sprintf("&%d", v.N)
-	case *ast.PlaceholderParam:
-		return fmt.Sprintf("&%d", v.N)
 	case *ast.Dbg:
 		if v.Expr == nil {
 			return "dbg"
@@ -91,7 +85,6 @@ func TestTryMust_BindLikePrefixMinus(t *testing.T) {
 		{"must try f()", "(must (try f()))"},
 		{"try (a |> f())", "(try (a |> f()))"},
 		{"must x == y", "((must x) == y)"},
-		{"&try parse(&1)", "&(try parse(&1))"},
 	} {
 		if got := tryShape(parseExpr(t, c.src)); got != c.want {
 			t.Errorf("%s parses as %s, want %s", c.src, got, c.want)

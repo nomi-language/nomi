@@ -53,7 +53,7 @@ fn main()
     io.print("direct ${shapes.Shape.area(Square{side: 4})}")
     io.print("label direct ${shapes.Shape.label(Square{side: 2})}")
     io.print("fn ${area_of(Square{side: 5})}")
-    io.print("mapped ${[sq] |> Iter.map(&shapes.Shape.area(&1)) |> Iter.to_list()}")
+    io.print("mapped ${[sq] |> Iter.map(shapes.Shape.area) |> Iter.to_list()}")
     io.print("local ${Shape.area(Dot{})}")
 
     concurrent scope

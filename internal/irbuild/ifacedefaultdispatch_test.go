@@ -116,8 +116,8 @@ end
 const ifaceDispatchConcrete = `    io.print("direct ${Circle.area(c)}")
     io.print("qualified ${Shape.area(c)}")
     io.print("type parameter ${via(c)}")
-    f = &Shape.area(&1)
-    io.print("partial ${f(c)}")
+    f = fn x: Circle -> Shape.area(x)
+    io.print("lambda ${f(c)}")
 `
 
 // ifaceDispatchErased are the calls on a Shape value, which choose the
@@ -128,10 +128,10 @@ const ifaceDispatchErased = `    io.print("parameter ${erased(c)}")
     io.print("piped ${s |> Shape.area()}")
     io.print("positional ${Shape.area(s, written(3))}")
     io.print("named ${Shape.area(s, tail: written(100))}")
-    g = &Shape.area(&1)
-    io.print("partial on a Shape ${g(s)}")
+    g = fn x: Shape -> Shape.area(x)
+    io.print("lambda on a Shape ${g(s)}")
     shapes: List<Shape> = [c, Dot{n: 3}, Tri{n: 4}, Box{v: "x", n: 5}, [1, 2, 3]]
-    io.print("each ${shapes |> Iter.map(&Shape.area(&1)) |> Iter.to_list()}")
+    io.print("each ${shapes |> Iter.map(Shape.area) |> Iter.to_list()}")
 `
 
 const ifaceDispatchCircle = "circle scale\ncircle tail\n"
@@ -139,14 +139,14 @@ const ifaceDispatchCircle = "circle scale\ncircle tail\n"
 const ifaceDispatchConcreteWant = ifaceDispatchCircle + "direct 80\n" +
 	ifaceDispatchCircle + "qualified 80\n" +
 	ifaceDispatchCircle + "type parameter 80\n" +
-	ifaceDispatchCircle + "partial 80\n"
+	ifaceDispatchCircle + "lambda 80\n"
 
 const ifaceDispatchErasedWant = ifaceDispatchCircle + "parameter 80\n" +
 	ifaceDispatchCircle + "binding 80\n" +
 	ifaceDispatchCircle + "piped 80\n" +
 	"written\ncircle tail\npositional 12\n" +
 	"written\ncircle scale\nnamed 140\n" +
-	ifaceDispatchCircle + "partial on a Shape 80\n" +
+	ifaceDispatchCircle + "lambda on a Shape 80\n" +
 	ifaceDispatchCircle + "shape scale\nshape tail\nshape scale\nshape tail\nbox scale\nbox tail\nlist scale\nshape tail\n" +
 	"each [80, 7, 1009, 48, 31]\n"
 
@@ -160,7 +160,7 @@ func ifaceDispatchMain(calls string) string {
 // function's when it declares one, else the interface's. On an interface
 // value the impl is chosen when the call runs, and so is the default:
 // a parameter, a binding, a pipe, a written or named argument before or
-// after the slot, a partial and a list of values with five impls.
+// after the slot, a lambda and a list of values with five impls.
 func TestIfaceDefault_DispatchedCallTakesTheImplsDefault(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -239,7 +239,7 @@ impl Holder<String> for Mug end
 
 fn main()
     hs: List<Holder<String>> = [Cup{n: 7}, Mug{n: 1}]
-    io.print(hs |> Iter.map(&Holder.hold(&1, "ab")) |> Iter.to_list())
+    io.print(hs |> Iter.map(fn x -> Holder.hold(x, "ab")) |> Iter.to_list())
 end
 `
 	verifyLambdaProgram(t, src, "cup extra\nholder extra\n[9, 2]\n")

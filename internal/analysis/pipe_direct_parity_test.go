@@ -368,8 +368,6 @@ func pipeParityCall(fa *analysis.FileAnalysis, expr ast.Node, call *ast.Call, sh
 				slots = append(slots, "arg0")
 			case analysis.SlotArg:
 				slots = append(slots, fmt.Sprintf("arg%d", s.Arg+shift))
-			case analysis.SlotHole:
-				slots = append(slots, fmt.Sprintf("hole%d", s.Arg+shift))
 			case analysis.SlotDefault:
 				slots = append(slots, "default")
 			default:

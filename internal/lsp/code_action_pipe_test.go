@@ -77,25 +77,18 @@ func TestToPipe_Refused(t *testing.T) {
 		"lone call": "n = Iter.count‸([1, 2])\nio.inspect(n)\n",
 		// A call in a later argument is a value, not the subject.
 		"later argument": "m = Map.put({\"a\" => 1}, \"k\", Iter.count‸([1]))\nio.inspect(m)\n",
-		// A partial capture's call is the capture's body, not a stage.
-		"capture": "f = &Iter.map‸(Iter.filter([1], fn x -> x > 0), &1)\nio.inspect(f(fn x -> x + 1))\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			refuseRefactor(t, fnMain(body), "Convert to pipe")
 		})
 	}
 	// Inside a stage, the text's first argument is not the call's first.
-	refuseRefactor(t, fnMain("n = [[1]] |> Iter.map‸(&Iter.count(&1))\nio.inspect(n)\n"), "Convert to pipe")
+	refuseRefactor(t, fnMain("n = [[1]] |> Iter.map‸(Iter.count)\nio.inspect(n)\n"), "Convert to pipe")
 }
 
 func TestFromPipe_Stages(t *testing.T) {
 	decls := "fn parse(s: String) -> Result<Int, String>\n    Option.with_default(String.to_int(s), 0) |> Ok()\nend\n\nfn divide(a: Int, b: NonZeroInt) -> Int\n    a / b\nend\n\n"
 	cases := []struct{ name, body, want string }{
-		{
-			"a then stage's partial capture",
-			"fn f() -> Int\n    10 |> then &div‸ide(100, &1)\nend\n",
-			"fn f() -> Int\n    divide(100, 10)\nend\n",
-		},
 		{
 			"a try stage",
 			"fn f() -> Result<Int, String>\n    n = \"4\"\n    |> try parse()‸\n\n    Ok(n)\nend\n",

@@ -92,7 +92,7 @@ fn main()
     refused = Client.fetch(refusing, Request{url:}) |> Result.map(fn _ -> "fetched") |> Result.map_err(fn e -> String.contains?("${e}", "no thanks"))
     io.print("refused ${refused}")
     Listener.shutdown(listener)
-    io.print("hello seen ${Agent.get(hooks, fn es -> Iter.find(es, &String.starts_with?(&1, "hello ")))}")
+    io.print("hello seen ${Agent.get(hooks, fn es -> Iter.find(es, fn x -> String.starts_with?(x, "hello ")))}")
     io.print("shutdown seen ${shut_down?(hooks, 500)}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})

@@ -185,7 +185,7 @@ fn main()
     io.inspect(serve(0))
     io.inspect(serve(7))
     io.inspect(serve(81))
-    io.inspect([1, 2, 3, 4] |> Iter.filter(&(&1 is Even(_))) |> Iter.to_list())
+    io.inspect([1, 2, 3, 4] |> Iter.filter(fn x -> x is Even(_)) |> Iter.to_list())
 end
 `)
 	want := `5

@@ -85,7 +85,7 @@ func TestExampleChaptersComeFromTheCode(t *testing.T) {
 	}{
 		{"pub fn two_fer(name: String = \"you\") -> String\n    \"One for ${name}, one for me.\"\nend\n",
 			"Functions & Lambdas, Scalars & Strings"},
-		{"pub fn total(xs: List<Int>) -> Int\n    xs |> Iter.map(&(&1 * 2)) |> Iter.sum()\nend\n",
+		{"pub fn total(xs: List<Int>) -> Int\n    xs |> Iter.map(fn x -> x * 2) |> Iter.sum()\nend\n",
 			"Functions & Lambdas, Pipes, Iteration & Loops"},
 		{"pub enum Size\n    Small\n    Large\nend\n\nimpl Display for Size\n    fn to_string(size: self) -> String\n        case size\n            .Small -> \"S\"\n            .Large -> \"L\"\n        end\n    end\nend\n",
 			"Structs, Enums, Distinct Types, Pattern Matching, Interfaces & Dispatch"},

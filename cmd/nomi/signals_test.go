@@ -224,7 +224,7 @@ func TestSignals_AWaitWithATimeLimit(t *testing.T) {
 end
 
 fn wait(hups: Stream<Signal>, timeout: Duration) -> String
-    case Task.within(timeout, &Stream.next(hups))
+    case Task.within(timeout, fn -> Stream.next(hups))
         Ok(got) -> show(got)
         Err(_)  -> "tick"
     end

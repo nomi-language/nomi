@@ -46,7 +46,7 @@ struct P
 end
 fn main()
   io.print("${NonEmptyList.sort_by([3, 1, 2], fn n -> n)}")
-  io.print("${NonEmptyList.sort_by(["bb", "a", "ccc"], &String.length(&1))}")
+  io.print("${NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s))}")
   io.inspect(NonEmptyList.sort_by([P{name: "a", age: 3}, P{name: "b", age: 1}], .age))
   io.print("${[3, 1, 2] |> NonEmptyList.sort_by(fn n -> 0 - n)}")
   io.print("${NonEmptyVector.sort_by(["bb", "a", "ccc"], fn s -> String.length(s))}")
@@ -69,7 +69,7 @@ Descending
 func TestStdSkippedDefault_InAnAssertion(t *testing.T) {
 	const src = `test "a positional operand past a generic std function's omitted default"
   assert NonEmptyList.sort_by(["bb", "a", "ccc"], fn s -> String.length(s)) == ["a", "bb", "ccc"]
-  assert (["bb", "a"] |> NonEmptyVector.sort_by(&String.length(&1))) == Vector["a", "bb"]
+  assert (["bb", "a"] |> NonEmptyVector.sort_by(fn s -> String.length(s))) == Vector["a", "bb"]
 end
 
 test "a failing one reports the call's value"

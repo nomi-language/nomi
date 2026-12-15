@@ -59,7 +59,7 @@ end
 
 fn main()
     concurrent scope
-        io.print(Debug.inspect(testing.conformance(&opened(scope))))
+        io.print(Debug.inspect(testing.conformance(fn -> opened(scope))))
 
         io.print(
             Debug.inspect(
@@ -75,7 +75,7 @@ end
 test "a std call on a value held as the interface runs the program's implementor"
     failures =
         concurrent scope
-            testing.conformance(&opened(scope))
+            testing.conformance(fn -> opened(scope))
         end
 
     assert failures == []

@@ -180,7 +180,7 @@ end
 
 test "a std marker value"
   refute Task.within(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
-  assert Task.within(Duration.seconds(0), &timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
+  assert Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
 end
 
 test "Task.spawn_all over a List"

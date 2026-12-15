@@ -347,7 +347,7 @@ var orderEdits = []editStep{
 	restore("body only, type error fixed", "shapes"),
 	replace("body only, drains an infinite iterator", "shapes", "value.radius + Iter.count(Settings.tag)", "value.radius + Iter.count(Iter.repeat(Settings.tag))"),
 	restore("body only, infinite iterator gone", "shapes"),
-	replace("body only, the entry drains an infinite iterator", "main", `io.print(report.title())`, "io.print(report.title())\n    _ = Iter.from(0) |> Iter.map(&(&1 + 1)) |> Iter.to_list()"),
+	replace("body only, the entry drains an infinite iterator", "main", `io.print(report.title())`, "io.print(report.title())\n    _ = Iter.from(0) |> Iter.map(fn x -> x + 1) |> Iter.to_list()"),
 	restore("body only, the entry's infinite iterator gone", "main"),
 	replace("unparseable", "report", "pub fn title() -> String", "pub fn title(: String"),
 	replace("unparseable, typing on", "report", "pub fn title(: String", "pub fn title(n: String"),

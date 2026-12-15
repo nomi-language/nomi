@@ -113,7 +113,6 @@ func TestOpaqueConversion_RefusedOutsideTheDefiningFile(t *testing.T) {
 		{"a validated type", "    dbg Pct.option_from(5)\n", "Pct", "option_from", 13},
 		{"a validated struct", "    dbg Span.option_from({low: 1, high: 2})\n", "Span", "option_from", 14},
 		{"a function value", "    f = Pct.option_from\n    dbg f(5)\n", "Pct", "option_from", 13},
-		{"a capture", "    f = &Pct.option_from(&1)\n    dbg f(5)\n", "Pct", "option_from", 14},
 		{"chosen among the impls", "    dbg Kelvin.option_from(20.0)\n", "Kelvin", "option_from", 16},
 		{"a std type", "    dbg Codepoint.option_from(65)\n", "Codepoint", "option_from", 19},
 	}

@@ -149,8 +149,8 @@ end
 		{"a literal that breaks the rule", "    dbg lib.Percent(150)\n", "Percent"},
 		{"a literal that keeps the rule", "    dbg lib.Percent(5)\n", "Percent"},
 		{"a literal piped into the call form", "    150 |> lib.Percent() |> dbg\n", "Percent"},
-		{"the call form made a function", "    Iter.map([1], &lib.Percent(&1)) |> Iter.to_list() |> dbg\n", "Percent"},
-		{"the call form of a type with no rule made a function", "    Iter.map([1], &lib.Meters(&1)) |> Iter.to_list() |> dbg\n", "Meters"},
+		{"the call form made a function", "    Iter.map([1], lib.Percent) |> Iter.to_list() |> dbg\n", "Percent"},
+		{"the call form of a type with no rule made a function", "    Iter.map([1], lib.Meters) |> Iter.to_list() |> dbg\n", "Meters"},
 		{"a struct literal that breaks the rule", "    dbg lib.Span{low: 3, high: 1}\n", "Span"},
 		{"a struct's call form on a record literal", "    dbg lib.Span({low: 3, high: 1})\n", "Span"},
 	} {

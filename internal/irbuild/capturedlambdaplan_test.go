@@ -5,7 +5,7 @@ import "testing"
 // A lambda captured by another closure keeps its defaults and its
 // parameter names: an omitted defaulted argument calls the lambda's own
 // supplier, captured beside it, once per call; named arguments place by
-// its names; and a partial application sees its parameters. Each declined
+// its names; and a lambda inside another sees its parameters. Each declined
 // with the callee's plan out of sight, at any depth of capture.
 func TestCapturedLambdaPlan_Run(t *testing.T) {
 	if testing.Short() {
@@ -27,7 +27,7 @@ fn main()
     h = fn -> f(y: 1, x: 5)
     io.print(h())
     m = fn x: Int, y: Int = 100 -> x - y
-    p = fn -> &m(2, &1)
+    p = fn -> fn x: Int -> m(2, x)
     q = p()
     io.print(q(3))
     deep = fn ->

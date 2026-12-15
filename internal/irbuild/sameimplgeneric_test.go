@@ -160,7 +160,7 @@ end
 end
 `,
 			main: `    t = Tree.Node(Tree.Node(.Leaf, 1, .Leaf), 2, .Leaf)
-    io.print(Tree.sum(Tree.map(t, &(&1 * 10))))
+    io.print(Tree.sum(Tree.map(t, fn x -> x * 10)))
 `,
 			want: "30\n",
 		},

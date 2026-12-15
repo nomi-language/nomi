@@ -122,7 +122,7 @@ end
 
 // The ascribed form and the annotated form agree where a value of an
 // interface is read: a list of two types iterated with an interface call,
-// Debug.inspect, an argument, a conjunction, and `as` inside a capture.
+// Debug.inspect, an argument, a conjunction, and `as` inside a lambda.
 func TestIRAscriptionAgreesWithTheAnnotation_Runs(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")
@@ -130,8 +130,8 @@ func TestIRAscriptionAgreesWithTheAnnotation_Runs(t *testing.T) {
 	irRunSource(t, ascriptionDecls+`fn main()
     annotated: List<Named> = [Post{title: "x"}, Page{slug: "y"}]
     ascribed = [Post{title: "x"} as Named, Page{slug: "y"} as Named]
-    io.inspect(annotated |> Iter.map(&Named.name(&1)) |> Iter.to_list())
-    io.inspect(ascribed |> Iter.map(&Named.name(&1)) |> Iter.to_list())
+    io.inspect(annotated |> Iter.map(Named.name) |> Iter.to_list())
+    io.inspect(ascribed |> Iter.map(Named.name) |> Iter.to_list())
     io.print(Debug.inspect(ascribed))
 
     p: Named = Post{title: "a"}
@@ -143,8 +143,8 @@ func TestIRAscriptionAgreesWithTheAnnotation_Runs(t *testing.T) {
     io.print("${both(c)} ${both(c2)}")
     io.inspect(c == c2)
 
-    tags = [1, 2] |> Iter.map(&(&1 as Named)) |> Iter.to_list()
-    io.inspect(tags |> Iter.map(&Named.name(&1)) |> Iter.to_list())
+    tags = [1, 2] |> Iter.map(fn x -> x as Named) |> Iter.to_list()
+    io.inspect(tags |> Iter.map(Named.name) |> Iter.to_list())
 end
 `, `["post x", "page y"]
 ["post x", "page y"]
