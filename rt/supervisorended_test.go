@@ -3,6 +3,7 @@ package rt
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -205,6 +206,43 @@ func TestSupervisorEnded_HoldsNoSlot(t *testing.T) {
 	})
 	if out.Tag != TagFlushed {
 		t.Errorf("the flush answered tag %d, want Flushed(%d): the ended function held the slot the second task needed", out.Tag, TagFlushed)
+	}
+}
+
+// A task counts as unfinished from the spawn's return until its last
+// attempt has let its slot go, and has left the count when its ended
+// function runs: a run that tells another task its slot is free in ended
+// is never read as still going. A restart keeps it counted.
+func TestSupervisorEnded_RunsAfterTheTaskLeavesTheUnfinishedCount(t *testing.T) {
+	var seen []int64
+	endedCase(t, func(fr *Frame) {
+		sup := endedSupervisor(fr, TagTransient)
+		attempts := 0
+		failedOnce, release := make(chan struct{}), make(chan struct{})
+		_ = SupervisorSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
+			attempts++
+			if attempts == 1 {
+				close(failedOnce)
+				Trap("deliberate")
+			}
+			<-release
+			return Unit{}
+		}, func(*Frame) Unit {
+			seen = append(seen, SupervisorUnfinished(sup))
+			return Unit{}
+		})
+		seen = append(seen, SupervisorUnfinished(sup))
+		<-failedOnce
+		// Past the first attempt's failure, waiting out its backoff.
+		TimerSleep(fr, Duration(100*time.Millisecond))
+		seen = append(seen, SupervisorUnfinished(sup))
+		close(release)
+		SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+		seen = append(seen, SupervisorUnfinished(sup))
+	})
+	// At the spawn's return, during the backoff, in ended, after the flush.
+	if want := []int64{1, 1, 0, 0}; !slices.Equal(seen, want) {
+		t.Errorf("the unfinished count read %v, want %v", seen, want)
 	}
 }
 

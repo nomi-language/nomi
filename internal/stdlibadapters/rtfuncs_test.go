@@ -708,6 +708,7 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(busy, wait("UpTo", hDur(int64(time.Millisecond))))},
 			{args: args(busy, wait("UpTo", hDur(0)))},
 		},
+		"supervisors.Supervisor.unfinished": cases(args(idle), args(busy)),
 	}
 }
 

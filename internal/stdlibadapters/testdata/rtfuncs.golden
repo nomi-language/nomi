@@ -5898,6 +5898,8 @@
 "supervisors.Supervisor.new_exact#3(1, Duration(-1), Temporary, Exponential{max_elapsed: Duration(900000000000), max_restarts: 10}, Report)"	"value Supervisor"
 "supervisors.Supervisor.new_exact#4(1, Duration(0), Temporary, Exponential{max_elapsed: Duration(900000000000), max_restarts: 10}, Report)"	"fault a supervisor here would be a new one every time this runs, and each is kept for the life of the program with a `max_running` of its own — so the bound would be per call rather than per downstream. Create it while `boot` builds the app value: in boot, or in something boot calls"
 "supervisors.Supervisor.new_exact#5(1, Duration(0), Temporary, Linear, Report)"	"refusal"
+"supervisors.Supervisor.unfinished#0(Supervisor)"	"value Int(0)"
+"supervisors.Supervisor.unfinished#1(<supervisor>)"	"value Int(1)"
 "timer.sleep#0(Duration(0))"	"value Unit"
 "timer.sleep#1(Duration(1000000))"	"value Unit"
 "timer.sleep#2(Duration(-5))"	"value Unit"

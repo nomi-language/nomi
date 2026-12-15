@@ -1598,15 +1598,17 @@ enum Event
     TimerDue Instant
 end
 
-// The claimer's state: the run slots not in use, when the rate allows the
-// next claim, the one timer armed, if any, and the actor itself, which the
-// timer and each run send to.
+// The claimer's state: whether its last claim stopped for want of a free
+// slot, when the rate allows the next claim, the one timer armed, if any,
+// and the actor itself, which the timer and each run send to. The runs
+// still going are `runs`' own count, so a claimer its supervisor starts
+// again after a crash knows them too.
 struct Claiming
     claimer:      Actor<Event>
     worker:       Worker
     handlers:     Map<String, Handler>
     kinds:        List<String>
-    free:         Int
+    full:         Bool
     next_allowed: Instant
     timer_at:     Option<Instant>
 end
@@ -1625,7 +1627,7 @@ fn claiming(
         worker:,
         handlers:,
         kinds:,
-        free:         worker.max_running,
+        full:         False,
         next_allowed: Instant.from_seconds(0),
         timer_at:     None,
     }
@@ -1637,19 +1639,24 @@ end
 // wake or its timer comes next. A timer that came due is forgotten first.
 fn claim(claiming: Claiming, event: Event) -> Claiming
     case event
-        .SlotFreed when claiming.free > 0 -> {..claiming, free: .. + 1}
-        .SlotFreed                        -> claim_due({..claiming, free: 1})
-        .TimerDue(at) when claiming.timer_at == Some(at) -> claim_due({..claiming, timer_at: None})
-        _ -> claim_due(claiming)
+        .SlotFreed when not claiming.full ->
+            claiming
+
+        .TimerDue(at) when claiming.timer_at == Some(at) ->
+            claim_due({..claiming, full: False, timer_at: None})
+
+        _ ->
+            claim_due({..claiming, full: False})
     end
 end
 
-// Claim and start one job at a time while a slot is free. When the rate
+// Claim and start one job at a time while a slot is free: while `runs`
+// has fewer than `max_running` runs that have not ended. When the rate
 // says wait, or nothing is due, arm a tick for then; with no slot free,
 // wait for a run to end.
 fn claim_due(claiming: Claiming) -> Claiming
-    if claiming.free <= 0 then return claiming
     worker = claiming.worker
+    if Supervisor.unfinished(worker.runs) >= worker.max_running then return {..claiming, full: True}
     now = Instant.now()
     if Instant.before?(now, claiming.next_allowed) then return arm(claiming, claiming.next_allowed)
 
@@ -1657,15 +1664,15 @@ fn claim_due(claiming: Claiming) -> Claiming
         Ok([claimed, ..]) ->
             log.debug(worker.logger, "jobs: claimed", fields(claimed))
 
-            _ = Owner.spawn(worker.runs, fn ->
-                run_claimed(claiming.claimer, worker, claiming.handlers, claimed)
+            // A run leaves `runs`' count before `free_slot` runs, so the
+            // claim its message starts does not count it.
+            _ = Supervisor.spawn_with_end(worker.runs, fn ->
+                run_claimed(worker, claiming.handlers, claimed)
+            end, fn ->
+                free_slot(claiming.claimer)
             end)
 
-            claim_due({
-                ..claiming,
-                free:         .. - 1,
-                next_allowed: charge(worker.rate, claiming.next_allowed, now),
-            })
+            claim_due({..claiming, next_allowed: charge(worker.rate, claiming.next_allowed, now)})
 
         Ok([]) ->
             tidy(worker)
@@ -1739,15 +1746,8 @@ fn tidy(worker: Worker)
     end
 end
 
-// Run one claimed job with its lease renewed, then settle it, and tell the
-// claimer its slot is free.
-fn run_claimed(
-    claimer:  Actor<Event>,
-    worker:   Worker,
-    handlers: Map<String, Handler>,
-    claimed:  Claimed,
-)
-    defer free_slot(claimer)
+// Run one claimed job with its lease renewed, then settle it.
+fn run_claimed(worker: Worker, handlers: Map<String, Handler>, claimed: Claimed)
     started = Instant.now()
 
     answer =
@@ -1869,7 +1869,9 @@ fn rfc3339(at: Instant) -> String
     end
 end
 
-// A run ended. A claimer that has stopped, at shutdown, is told nothing.
+// A run ended, on its own or by a trap, and is out of `runs`' count. A run
+// the drain cancels tells nothing, and a claimer that has stopped is told
+// nothing.
 fn free_slot(claimer: Actor<Event>)
     _ = Actor.cast(claimer, .SlotFreed)
 end
