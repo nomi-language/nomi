@@ -31,30 +31,7 @@ type typeOpGap struct {
 
 // knownTypeOpGaps are the grid's failures. A fix removes its entry in the
 // same change.
-var knownTypeOpGaps = []typeOpGap{
-	{
-		name: "an agent holding a Range or a Set",
-		kind: "declines",
-		fix: "internal/irbuild: std::actors' `exchange` passes `answering` a lambda whose parameter is a " +
-			"`Reply<R>`, and at R = Range<Int> or Set<Int> the builder puts that parameter outside the value domain",
-		cells:  regexp.MustCompile(`^(range|set int) × agent$`),
-		detail: regexp.MustCompile(`a lambda parameter outside the domain: Reply`),
-		src: `import
-    std::actors.Agent
-    std::io
-end
-
-fn main()
-    got =
-        concurrent scope
-            a = Agent.new(scope, 1..4)
-            Agent.get(a, fn s -> s)
-        end
-    io.print(Debug.inspect(got))
-end
-`,
-	},
-}
+var knownTypeOpGaps = []typeOpGap{}
 
 // knownTypeOpGapFor is the gap that excuses c's outcome o, or nil.
 func knownTypeOpGapFor(c toCell, o mxOutcome) *typeOpGap {

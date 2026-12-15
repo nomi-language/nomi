@@ -338,6 +338,19 @@ func irStdStructNominal(k kind) bool {
 	return std
 }
 
+// irDeclaredStructKind is a struct a program or std declares, the part a
+// walk over field kinds decides co-inductively (irNominalCoinductive). A
+// std generic struct instance (a Range, a Set), a prelude type and a Vector
+// are not: each is a value whose own predicate decides it
+// (irCallOperandKind), and the struct walk would refuse its fields.
+func irDeclaredStructKind(k kind) bool {
+	if k.tag != tagNamed || k.def == nil || k.def.isEnum || k.def.isDistinct || k.def.genStructOf != nil || k.def.preludeOf != nil {
+		return false
+	}
+	_, vector := vectorElem(k)
+	return !vector
+}
+
 // irComposedFieldKind is a user struct field composed of retained values:
 // a tuple, a List, a Vector, a Set or a Map whose parts are field kinds
 // themselves, a declared struct among them (`items: List<Point>`,
@@ -352,10 +365,8 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 			return irRecursiveFieldKind(elem, outer)
 		}
 		switch {
-		case p.tag == tagNamed && p.def != nil && !p.def.isEnum && !p.def.isDistinct && p.def.genStructOf == nil && p.def.preludeOf == nil:
-			if _, vector := vectorElem(p); !vector {
-				return irNominalCoinductive(p, outer)
-			}
+		case irDeclaredStructKind(p):
+			return irNominalCoinductive(p, outer)
 		case p.tag == tagNamed && p.def != nil && p.def.isEnum && p.def.preludeOf == nil:
 			// A user enum reached through a part (`xs: List<E>` where E
 			// carries this struct): decided with `outer`, so the walk ends
@@ -476,7 +487,7 @@ func irFuncFieldKind(k kind, outer []*typeDef) bool {
 	var ok func(p kind) bool
 	ok = func(p kind) bool {
 		switch {
-		case p.tag == tagNamed && p.def != nil && !p.def.isEnum && !p.def.isDistinct:
+		case irDeclaredStructKind(p):
 			return irNominalCoinductive(p, outer)
 		case p.tag == tagFunc:
 			return irFuncFieldKind(p, outer)
