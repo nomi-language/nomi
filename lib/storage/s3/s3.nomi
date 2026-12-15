@@ -387,7 +387,7 @@ fn listing_of(body: String) -> Result<Listing, storage.Error>
             modified =
                 Element.child_text(contents, "LastModified")
                 |> Option.flat_map(fn text -> OffsetDateTime.parse(text) |> Result.to_option())
-                |> Option.map(&Anchored.to_instant(&1))
+                |> Option.map(Anchored.to_instant)
                 |> try Option.to_result(bad("the listed object ${key} has no LastModified time"))
 
             Ok(Entry{key:, size:, modified:})

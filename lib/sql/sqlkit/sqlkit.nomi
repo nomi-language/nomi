@@ -50,9 +50,9 @@ pub opaque struct Rows<T>
         // each_row hands the rows to a callback, so a task reads them into
         // a stream and this one folds them as they come.
         concurrent scope
-            Stream.new(scope, &emit_rows(rows, &1))
+            Stream.new(scope, fn emit: Emit<Result<T, sql.Error>> -> emit_rows(rows, emit))
             |> Stream.iter()
-            |> Iter.reduce_ok(initial, fn acc, item -> Result.map(item, &f(acc, &1)))
+            |> Iter.reduce_ok(initial, fn acc, item -> Result.map(item, fn row -> f(acc, row)))
         end
     end
 

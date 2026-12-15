@@ -156,8 +156,11 @@ fn described(
 
             {
                 ..none,
-                tables:     built,
-                statements: statements |> Iter.map(&statement(e, db, &1)) |> Iter.to_list(),
+                tables: built,
+
+                statements: statements
+                |> Iter.map(fn sql -> statement(e, db, sql))
+                |> Iter.to_list(),
             }
     end
 end

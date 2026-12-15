@@ -18,7 +18,7 @@ end
 test "the driver passes std/sql/testing's conformance suite"
     failures =
         concurrent scope
-            testing.conformance(&sqlite.memory(scope))
+            testing.conformance(fn -> sqlite.memory(scope))
         end
 
     assert failures == []
@@ -221,7 +221,7 @@ test "the Ints at the ends of the 64-bit range are written and read back"
         )
 
         rows = must Conn.query(db, Sql"SELECT v FROM n ORDER BY v")
-        values = rows |> Iter.map(&Row.value(&1, "v")) |> Iter.to_list()
+        values = rows |> Iter.map(fn row -> Row.value(row, "v")) |> Iter.to_list()
 
         assert values == [
             Ok(Value.Int(-9_223_372_036_854_775_808)),
@@ -620,7 +620,7 @@ group "a connection's turns"
             end)
 
             timer.sleep(Duration.milliseconds(10))
-            waiting = Task.spawn(scope, &Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
+            waiting = Task.spawn(scope, fn -> Conn.exec(db, Sql"INSERT INTO t VALUES (2)"))
             timer.sleep(Duration.milliseconds(10))
             Task.cancel(waiting)
             waited = Task.outcome(waiting)
@@ -739,7 +739,7 @@ test "a statement stops when its task is canceled, and the connection goes on"
         db = must table_db(scope)
         defer sql.close_quietly(db)
         _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
-        assert canceled(&endless(db)) is .Canceled
+        assert canceled(fn -> endless(db)) is .Canceled
         rows = must Conn.query(db, Sql"SELECT 1 AS one")
         assert rows |> Iter.map(Row.values) |> Iter.to_list() == [[Value.Int(1)]]
         Ok(Unit)
@@ -753,7 +753,7 @@ test "a statement on a file database stops when its task is canceled, and the co
         db = must file_db(scope, dir)
         defer sql.close_quietly(db)
         _ = must Conn.exec(db, Sql"INSERT INTO t VALUES (1)")
-        assert canceled(&endless(db)) is .Canceled
+        assert canceled(fn -> endless(db)) is .Canceled
         assert must ns(db, Sql"SELECT n FROM t") == [1]
         Ok(Unit)
     end
@@ -791,7 +791,7 @@ end
 
 /// How many files the sandbox logged opening.
 fn handles(log: List<String>) -> Int
-    log |> Iter.filter(&String.starts_with?(&1, "open ")) |> Iter.count()
+    log |> Iter.filter(fn text -> String.starts_with?(text, "open ")) |> Iter.count()
 end
 
 // The engine's table of files holds the journal a transaction opened, and
@@ -983,7 +983,7 @@ end
 /// a time.
 fn wall(seconds: Int, zone: String) -> String
     DateTime.from_instant_in(Instant.from_seconds(seconds), zone)
-    |> Result.map(&DateTime.to_string_with(&1, DateTimePattern"yyyy-MM-dd HH:mm:ss"))
+    |> Result.map(fn dt -> DateTime.to_string_with(dt, DateTimePattern"yyyy-MM-dd HH:mm:ss"))
     |> Result.with_default("")
 end
 
@@ -991,7 +991,7 @@ end
 /// fullfsync` on when `full`: what the insert answered, and each `sync`,
 /// `sync_data` and `sync_dir` the sandbox logged, in order.
 fn commit_syncs(full: Bool) -> (Result<Int, sql.Error>, List<String>)
-    ran = fs_testing.run(fs_testing.Sandbox{}, &commit_one(full))
+    ran = fs_testing.run(fs_testing.Sandbox{}, fn -> commit_one(full))
 
     syncs =
         ran.log

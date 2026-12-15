@@ -265,8 +265,8 @@ end
 /// I32 when the machine's zone has no name (`DateTime.local_zone`).
 fn local_offset(seconds: Int) -> Int
     DateTime.local_zone()
-    |> Result.flat_map(&DateTime.from_instant_in(Instant.from_seconds(seconds), &1))
-    |> Result.map(&Duration.as_seconds(DateTime.offset(&1)))
+    |> Result.flat_map(fn zone -> DateTime.from_instant_in(Instant.from_seconds(seconds), zone))
+    |> Result.map(fn moment -> Duration.as_seconds(DateTime.offset(moment)))
     |> Result.with_default(-2_147_483_648)
 end
 

@@ -180,7 +180,7 @@ end
 // The bytes of `values`, each 0 to 255.
 fn bytes(values: List<Int>) -> Bytes
     values
-    |> Iter.map(&must Int.to_byte(&1))
+    |> Iter.map(fn value -> must Int.to_byte(value))
     |> Iter.to_list()
     |> Bytes.from_list()
 end
@@ -229,7 +229,7 @@ test "a file cut short anywhere is an Error"
             |> Iter.map(fn n -> image.decode(Bytes.slice(data, 0, n)))
             |> Iter.to_list()
 
-        assert Iter.count_by(answers, &(&1 is Ok(_))) == 0
+        assert Iter.count_by(answers, fn answer -> answer is Ok(_)) == 0
         assert Iter.count_by(answers, trapped?) == 0
     end
 end
@@ -253,7 +253,7 @@ fn damage(name: String) -> Damage
     damaged =
         0..Bytes.length(data)
         |> Iter.flat_map(fn at -> [patched(data, at, bytes([0])), patched(data, at, bytes([255]))])
-        |> Iter.filter(&(&1 != data))
+        |> Iter.filter(fn b -> b != data)
         |> Iter.to_list()
 
     answers =
@@ -263,7 +263,7 @@ fn damage(name: String) -> Damage
 
     Damage{
         copies:  List.length(damaged),
-        decoded: Iter.count_by(answers, &(&1.second is Ok(_))),
+        decoded: Iter.count_by(answers, fn answer -> answer.second is Ok(_)),
         unread:  Iter.count_by(answers, fn (read, decoded) -> decoded is Ok(_) and read is Err(_)),
         trapped: Iter.count_by(answers, fn (read, decoded) -> trapped?(read) or trapped?(decoded)),
     }

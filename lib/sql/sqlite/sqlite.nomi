@@ -219,7 +219,10 @@ impl Conn for SqliteConn
         params = try values.params(statement)
         answer = try run(conn, sql_text(statement.parts), params)
         query = "${statement}"
-        answer.rows |> Iter.map(&values.row(query, answer.columns, &1)) |> Result.collect()
+
+        answer.rows
+        |> Iter.map(fn cells -> values.row(query, answer.columns, cells))
+        |> Result.collect()
     end
 
     fn each_row(conn: SqliteConn, statement: Statement, f: (Row) -> Bool) -> Result<Unit, sql.Error>
@@ -230,7 +233,7 @@ impl Conn for SqliteConn
         entered(conn, fn c ->
             prepared =
                 engine.prepare(c.engine, c.handle, text, params)
-                |> try Result.map_err(&failure(c, &1, text, params))
+                |> try Result.map_err(fn fault -> failure(c, fault, text, params))
 
             if prepared.handle == 0 then return Ok(Unit)
             defer engine.finalize(c.engine, prepared.handle)
@@ -249,7 +252,7 @@ impl Conn for SqliteConn
         body: (Conn) -> Result<T, sql.Error>,
     ) -> Result<T, sql.Error>
         case conn.level
-            None        -> taking_turn(conn, &transact(conn, body))
+            None        -> taking_turn(conn, fn -> transact(conn, body))
             Some(level) -> savepoint(conn, level, body)
         end
     end
@@ -453,7 +456,7 @@ end
 fn run(conn: SqliteConn, text: String, params: List<Cell>) -> Result<engine.Answer, sql.Error>
     entered(conn, fn c ->
         engine.exec(c.engine, c.handle, text, params)
-        |> Result.map_err(&failure(c, &1, text, params))
+        |> Result.map_err(fn fault -> failure(c, fault, text, params))
     end)
 end
 
@@ -461,7 +464,7 @@ end
 fn statement(c: Connection, text: String) -> Result<Unit, sql.Error>
     engine.exec(c.engine, c.handle, text, [])
     |> Result.map(fn _ -> Unit)
-    |> Result.map_err(&failure(c, &1, "", []))
+    |> Result.map_err(fn fault -> failure(c, fault, "", []))
 end
 
 /// Runs `work` where a statement on `conn` runs: on the connection, in its
@@ -470,7 +473,7 @@ end
 fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     case conn.level
         None ->
-            taking_turn(conn, &work(conn.connection))
+            taking_turn(conn, fn -> work(conn.connection))
 
         Some(level) ->
             leveled(conn, level, fn levels ->
@@ -586,7 +589,7 @@ fn batches(
 
     stepped =
         engine.step(c.engine, prepared.handle, batch, width)
-        |> try Result.map_err(&failure(c, &1, "", []))
+        |> try Result.map_err(fn fault -> failure(c, fault, "", []))
 
     more = try each(stepped.rows, query, prepared.columns, f)
 

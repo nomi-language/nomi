@@ -546,13 +546,13 @@ pub fn commit(db: Db, at: Level) -> Result<Unit, sql.Error>
             "RELEASE SAVEPOINT sp${at.depth}"
         end
 
-    in_tx(db, at.tx, &ended_by(db, at, command, &1))
+    in_tx(db, at.tx, fn state -> ended_by(db, at, command, state))
 end
 
 /// Rolls back the transaction `at` names, or to its savepoint. Rolling
 /// back one that has ended does nothing.
 pub fn rollback(db: Db, at: Level) -> Result<Unit, sql.Error>
-    case in_tx(db, at.tx, &ended_by(db, at, rollback_of(at), &1))
+    case in_tx(db, at.tx, fn state -> ended_by(db, at, rollback_of(at), state))
         Err(sql.Error.Finished) -> Ok(Unit)
         other                   -> other
     end
@@ -655,7 +655,7 @@ end
 /// nothing.
 pub fn close(db: Db) -> Result<Unit, sql.Error>
     case asked(Actor.call(db.pool, fn reply -> .Close{reply:}))
-        Ok(Some(open)) -> Iter.each(open, &end_closed(db, &1))
+        Ok(Some(open)) -> Iter.each(open, fn tx -> end_closed(db, tx))
         _              -> Unit
     end
 

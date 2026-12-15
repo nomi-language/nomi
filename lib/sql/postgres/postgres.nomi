@@ -124,7 +124,7 @@ pub opaque struct Listener
         listener: Listener,
         buffer:   PositiveInt = 16,
     ) -> Stream<Result<Notification, sql.Error>>
-        Stream.new(owner, buffer, &relay(listener, &1))
+        Stream.new(owner, buffer, fn emit -> relay(listener, emit))
     end
 end
 

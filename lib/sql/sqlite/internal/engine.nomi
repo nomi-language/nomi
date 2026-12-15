@@ -21,7 +21,7 @@ embed sqlite_wasm `engine/sqlite3.wasm`
 /// after the first process compiles it.
 once compiled: Result<Module, String> =
     case Files.read(sqlite_wasm, "engine/sqlite3.wasm")
-        Ok(bytes) -> wasm.compile(bytes) |> Result.map_err(&"${&1}")
+        Ok(bytes) -> wasm.compile(bytes) |> Result.map_err(fn err -> "${err}")
         Err(e)    -> Err("${e}")
     end
 
@@ -117,7 +117,7 @@ fn start(place: vfs.Place) -> Result<Engine, String>
 
     instance =
         wasm.instantiate_with(module, vfs.imports(place), vfs.Table{})
-        |> try Result.map_err(&"the SQLite engine cannot start: ${&1}")
+        |> try Result.map_err(fn err -> "the SQLite engine cannot start: ${err}")
 
     Ok(Engine{instance:, place:})
 end
