@@ -300,6 +300,8 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 			"Task<T>", "t", "fn _me"},
 		{"Agent.send_after's change", "a: Agent<Int>", "Agent.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
+		{"Agent.send_or_drop's change", "a: Agent<Int>", "Agent.send_or_drop(a, fn n -> n + Task.await(t))",
+			"Task<T>", "t", "fn n"},
 		{"Agent.get_and_update_when_ready's attempt", "a: Agent<Int>", "Agent.get_and_update_when_ready(a, fn n -> Some((Task.await(t), n)))",
 			"Task<T>", "t", "fn n"},
 	} {

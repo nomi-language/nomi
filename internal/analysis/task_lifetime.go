@@ -311,6 +311,7 @@ var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, leaves: []string{"value"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "new"}, leaves: []string{"value", "stopped", "on_start"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send_or_drop"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send_after"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update_when_ready"}, leaves: []string{"attempt", "unclaimed"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "update"}, leaves: []string{"change"}},

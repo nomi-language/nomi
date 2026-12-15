@@ -805,6 +805,27 @@ pub opaque struct Agent<T>
         Actor.cast(agent.actor, changing(change))
     end
 
+    /// Sends `change` when the inbox has room and never waits: `Ok(True)`
+    /// when it is queued, `Ok(False)` when the inbox is full and `change`
+    /// is dropped, and `Err(Stopped)` when the agent has stopped. For a
+    /// change a later one makes redundant, such as "look for work", sent
+    /// from a task the agent may itself be waiting for. It runs and fails
+    /// as a change sent with `send` does.
+    //! (first, after_stop) =
+    //!     concurrent scope
+    //!         count = Agent.new(scope, 0, inbox: 1)
+    //!         first = Agent.send_or_drop(count, fn n -> n + 1)
+    //!         Agent.stop(count)
+    //!         (first, Agent.send_or_drop(count, fn n -> n + 1))
+    //!     end
+    //!
+    //! assert first == Ok(True)
+    //! assert after_stop == Err(CallError.Stopped)
+    //
+    pub fn send_or_drop(agent: Agent<T>, change: (T) -> T) -> Result<Bool, CallError>
+        Actor.cast_now(agent.actor, changing(change))
+    end
+
     /// Sends `change` once `delay` has passed on the clock in force, and
     /// returns at once, as `Actor.cast_after` sends a message. No task
     /// waits for it, so a pending change keeps no block open, and an agent

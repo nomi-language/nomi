@@ -141,7 +141,7 @@
 //# `handlers_by_kind`, `enqueue_due`).
 
 import
-    actors.Actor
+    actors.Agent
     bool.Bool.{self, False, True}
     calendar.{self, Anchored, DateParts, DateTime, Disambiguation, NaiveDateTime, TimeParts}
     code_points.Codepoint
@@ -1069,7 +1069,7 @@ pub opaque struct Worker
 
     /// A worker for `queue`'s queues `queues`, running up to `max_running`
     /// jobs at once. Call it while boot builds the app value, since it
-    /// creates the worker's two supervisors: one for the actors that claim
+    /// creates the worker's two supervisors: one for the agents that claim
     /// and schedule jobs and for the queue's watcher, one for the jobs.
     ///
     /// - `rate` holds back claims to a start rate.
@@ -1108,7 +1108,7 @@ pub opaque struct Worker
             lease:,
             logger:,
             // The claimer, the scheduler and what a queue's watcher starts,
-            // which for a Postgres queue is an actor, a stream, the task
+            // which for a Postgres queue is an agent, a stream, the task
             // that reads it and the listening connection's agents. Its
             // shutdown timeout bounds the actors' close, the claimer's
             // release among them.
@@ -1138,20 +1138,39 @@ pub opaque struct Worker
         _ = try schedules_by_name(schedules)
         kinds = Map.keys(by_kind) |> Iter.to_list()
 
-        claimer = Actor.build(
+        claiming = Claiming{
+            worker:,
+            handlers: by_kind,
+            kinds:,
+            full:         False,
+            next_allowed: Instant.from_seconds(0),
+            timer_at:     None,
+        }
+
+        // Each start claims at once.
+        claimer = Agent.new(
             worker.loops,
-            fn claimer -> claiming(worker, by_kind, kinds, claimer),
+            claiming,
             stopped: shut_down,
-            claim,
+            on_start: fn claimer ->
+                Agent.send_after(claimer, Duration.seconds(0), fn c -> claim(claimer, c, .Woken))
+            end,
         )
 
-        Queue.watch(worker.queue, worker.loops, fn -> _ = Actor.cast_now(claimer, .Woken))
+        // A wake never waits: the queue may call it from a task the
+        // claimer is itself waiting for.
+        Queue.watch(worker.queue, worker.loops, fn ->
+            _ = Agent.send_or_drop(claimer, fn c -> claim(claimer, c, .Woken))
+        end)
 
         if not Iter.empty?(schedules) then
-            _ = Actor.build(
+            // Each start looks at once.
+            _ = Agent.new(
                 worker.loops,
-                fn scheduler -> scheduling(worker, schedules, scheduler),
-                schedule_due,
+                Scheduling{worker:, schedules:},
+                on_start: fn scheduler ->
+                    look_after(scheduler, Duration.seconds(0))
+                end,
             )
         end
 
@@ -1537,24 +1556,20 @@ fn schedules_by_name(schedules: List<Schedule>) -> Result<Set<String>, String>
     end)
 end
 
-// The scheduler: the worker it enqueues for, its schedules, and the actor
-// itself, which sends itself a message at the next tick of any of them.
+// The scheduler's value: the worker it enqueues for and its schedules.
 struct Scheduling
-    scheduler: Actor<Unit>
     worker:    Worker
     schedules: List<Schedule>
 end
 
-// The scheduler's first state, on each start, with its first look at once.
-fn scheduling(worker: Worker, schedules: List<Schedule>, scheduler: Actor<Unit>) -> Scheduling
-    Actor.cast_after(scheduler, Duration.seconds(0), Unit)
-    Scheduling{scheduler:, worker:, schedules:}
+// The scheduler sends itself its next look, after `delay`.
+fn look_after(scheduler: Agent<Scheduling>, delay: Duration)
+    Agent.send_after(scheduler, delay, fn scheduling -> schedule_due(scheduler, scheduling))
 end
 
 // Enqueue each schedule's due tick, then look again at the next tick of any
 // of them.
-fn schedule_due(scheduling: Scheduling, due: Unit) -> Scheduling
-    _ = due
+fn schedule_due(scheduler: Agent<Scheduling>, scheduling: Scheduling) -> Scheduling
     now = Instant.now()
     Iter.each(scheduling.schedules, fn schedule -> schedule_one(scheduling.worker, schedule, now))
 
@@ -1564,7 +1579,7 @@ fn schedule_due(scheduling: Scheduling, due: Unit) -> Scheduling
         |> Iter.min_by(Instant.as_nanos)
         |> Option.with_default(now + Duration.minutes(1))
 
-    Actor.cast_after(scheduling.scheduler, Instant.between(Instant.now(), next), Unit)
+    look_after(scheduler, Instant.between(Instant.now(), next))
     scheduling
 end
 
@@ -1597,13 +1612,11 @@ enum Event
     TimerDue Instant
 end
 
-// The claimer's state: whether its last claim stopped for want of a free
-// slot, when the rate allows the next claim, the one timer armed, if any,
-// and the actor itself, which the timer and each run send to. The runs
-// still going are `runs`' own count, so a claimer its supervisor starts
-// again after a crash knows them too.
+// The claimer's value: whether its last claim stopped for want of a free
+// slot, when the rate allows the next claim, and the one timer armed, if
+// any. The runs still going are `runs`' own count, so a claimer its
+// supervisor starts again after a crash knows them too.
 struct Claiming
-    claimer:      Actor<Event>
     worker:       Worker
     handlers:     Map<String, Handler>
     kinds:        List<String>
@@ -1612,40 +1625,21 @@ struct Claiming
     timer_at:     Option<Instant>
 end
 
-// The claimer's first state, on each start, with its first claim at once.
-fn claiming(
-    worker:   Worker,
-    handlers: Map<String, Handler>,
-    kinds:    List<String>,
-    claimer:  Actor<Event>,
-) -> Claiming
-    Actor.cast_after(claimer, Duration.seconds(0), Event.Woken)
-
-    Claiming{
-        claimer:,
-        worker:,
-        handlers:,
-        kinds:,
-        full:         False,
-        next_allowed: Instant.from_seconds(0),
-        timer_at:     None,
-    }
-end
-
 // Claim while a slot is free and the rate allows. A freed slot is a reason
 // to claim only when the claimer stopped for want of one; otherwise its
 // last claim found nothing, or the rate or an error made it wait, and a
 // wake or its timer comes next. A timer that came due is forgotten first.
-fn claim(claiming: Claiming, event: Event) -> Claiming
+// Each event is a change `claimer` runs on its value.
+fn claim(claimer: Agent<Claiming>, claiming: Claiming, event: Event) -> Claiming
     case event
         .SlotFreed when not claiming.full ->
             claiming
 
         .TimerDue(at) when claiming.timer_at == Some(at) ->
-            claim_due({..claiming, full: False, timer_at: None})
+            claim_due(claimer, {..claiming, full: False, timer_at: None})
 
         _ ->
-            claim_due({..claiming, full: False})
+            claim_due(claimer, {..claiming, full: False})
     end
 end
 
@@ -1655,14 +1649,17 @@ end
 // wait for a run to end.
 //
 // Once the program starts shutting down, claim nothing: the runs have their
-// grace period, and the claimer stays open through it, as every actor does,
+// grace period, and the claimer stays open through it, as every agent does,
 // for the runs that end to tell it so.
-fn claim_due(claiming: Claiming) -> Claiming
+fn claim_due(claimer: Agent<Claiming>, claiming: Claiming) -> Claiming
     worker = claiming.worker
     if not timer.slept?(Duration.seconds(0)) then return claiming
     if Supervisor.unfinished(worker.runs) >= worker.max_running then return {..claiming, full: True}
     now = Instant.now()
-    if Instant.before?(now, claiming.next_allowed) then return arm(claiming, claiming.next_allowed)
+
+    if Instant.before?(now, claiming.next_allowed) then
+        return arm(claimer, claiming, claiming.next_allowed)
+    end
 
     case Queue.claim(worker.queue, worker.id, worker.queues, claiming.kinds, 1, worker.lease)
         Ok([claimed, ..]) ->
@@ -1673,34 +1670,35 @@ fn claim_due(claiming: Claiming) -> Claiming
             _ = Supervisor.spawn_with_end(worker.runs, fn ->
                 run_claimed(worker, claiming.handlers, claimed)
             end, fn ->
-                free_slot(claiming.claimer)
+                free_slot(claimer)
             end)
 
-            claim_due({..claiming, next_allowed: charge(worker.rate, claiming.next_allowed, now)})
+            claim_due(
+                claimer,
+                {..claiming, next_allowed: charge(worker.rate, claiming.next_allowed, now)},
+            )
 
         Ok([]) ->
             tidy(worker)
-            arm(claiming, Instant.now() + worker.poll)
+            arm(claimer, claiming, Instant.now() + worker.poll)
 
         Err(error) ->
             log.warn(worker.logger, "jobs: claim failed", [log.string("error", "${error}")])
-            arm(claiming, Instant.now() + worker.poll)
+            arm(claimer, claiming, Instant.now() + worker.poll)
     end
 end
 
 // Arm a tick at `at`, unless the one armed comes no later. A tick that a
 // sooner one replaced still arrives, as one more reason to claim.
-fn arm(claiming: Claiming, at: Instant) -> Claiming
+fn arm(claimer: Agent<Claiming>, claiming: Claiming, at: Instant) -> Claiming
     case claiming.timer_at
         Some(armed) when not Instant.before?(at, armed) ->
             claiming
 
         _ ->
-            Actor.cast_after(
-                claiming.claimer,
-                Instant.between(Instant.now(), at),
-                Event.TimerDue(at),
-            )
+            Agent.send_after(claimer, Instant.between(Instant.now(), at), fn c ->
+                claim(claimer, c, .TimerDue(at))
+            end)
 
             {..claiming, timer_at: Some(at)}
     end
@@ -1876,8 +1874,8 @@ end
 // A run ended, on its own or by a trap, and is out of `runs`' count. A run
 // the drain cancels tells nothing, and a claimer that has stopped is told
 // nothing.
-fn free_slot(claimer: Actor<Event>)
-    _ = Actor.cast(claimer, .SlotFreed)
+fn free_slot(claimer: Agent<Claiming>)
+    _ = Agent.send(claimer, fn c -> claim(claimer, c, .SlotFreed))
 end
 
 // The claimer's end, once the drain closed its inbox and it handled what
