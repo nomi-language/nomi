@@ -29,7 +29,7 @@ pub enum Planet
     /// The planet named `name`, such as `"Mars"`, or `None` for a name that
     /// is not one of the eight.
     pub fn parse(name: String) -> Option<Planet>
-        Planet.variants() |> Iter.find(&("${&1}" == name))
+        Planet.variants() |> Iter.find(fn planet -> "${planet}" == name)
     end
 
     /// How long the planet takes to orbit the Sun, in Earth years.

@@ -110,15 +110,15 @@ fn spread(
             around =
                 directions
                 |> Iter.map(fn (dx, dy) -> (x + dx, y + dy))
-                |> Iter.filter(&(&1 in points))
+                |> Iter.filter(fn pair -> pair in points)
                 |> Iter.to_list()
 
             (empty, stones) = Iter.partition(around, fn point ->
                 Map.get(points, point) == Some(" ")
             end)
 
-            new = empty |> Iter.reject(&(&1 in area)) |> Iter.to_list()
-            touched = stones |> Iter.map(&must Map.get(points, &1)) |> Iter.to_set()
+            new = empty |> Iter.reject(fn pair -> pair in area) |> Iter.to_list()
+            touched = stones |> Iter.map(fn stone -> must Map.get(points, stone)) |> Iter.to_set()
 
             spread(
                 points,
@@ -130,7 +130,7 @@ fn spread(
 end
 
 fn claimed?(found: Territories, point: Point) -> Bool
-    [found.black, found.white, found.neither] |> Iter.any_match?(&(point in &1))
+    [found.black, found.white, found.neither] |> Iter.any_match?(fn set -> point in set)
 end
 
 fn add(found: Territories, territory: Territory) -> Territories
