@@ -28,7 +28,7 @@ enum Stamp
     Sent Monotonic
     // Answers how long after its start the next message not yet read
     // arrived, once one has.
-    Next {reply: Reply<Duration>}
+    Next {reply_to: Reply<Duration>}
 end
 
 // The times of the messages that arrived and nobody has read, and the
@@ -40,15 +40,15 @@ end
 
 fn stamp(stamps: Stamps, message: Stamp) -> Stamps
     case message
-        .Sent(from)   -> hand_over({..stamps, arrived: [..stamps.arrived, Monotonic.elapsed(from)]})
-        .Next{reply:} -> hand_over({..stamps, waiting: Some(reply)})
+        .Sent(from) -> hand_over({..stamps, arrived: [..stamps.arrived, Monotonic.elapsed(from)]})
+        .Next{reply_to:} -> hand_over({..stamps, waiting: Some(reply_to)})
     end
 end
 
 fn hand_over(stamps: Stamps) -> Stamps
     case (stamps.arrived, stamps.waiting)
-        ([first, ..rest], Some(reply)) ->
-            Reply.send(reply, first)
+        ([first, ..rest], Some(reply_to)) ->
+            Reply.send(reply_to, first)
             Stamps{arrived: rest, waiting: None}
 
         _ ->
@@ -67,10 +67,10 @@ group "a message sent later"
                 stamps = Actor.new(scope, Stamps{arrived: [], waiting: None}, stamp)
                 Actor.cast_after(stamps, Duration.seconds(5), .Sent(start))
                 Actor.cast_after(stamps, Duration.seconds(0), .Sent(start))
-                now = Actor.call(stamps, fn reply -> .Next{reply:})
+                now = Actor.call(stamps, fn reply_to -> .Next{reply_to:})
                 // Every task waits now, and only the pending cast_after can
                 // end the wait, which is no deadlock.
-                (now, Actor.call(stamps, fn reply -> .Next{reply:}))
+                (now, Actor.call(stamps, fn reply_to -> .Next{reply_to:}))
             end
 
         assert now == Ok(Duration.seconds(0))

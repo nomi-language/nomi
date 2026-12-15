@@ -3,8 +3,8 @@
 import std::actors.{Actor, Reply}
 
 struct Req
-    reply: Reply<Req>
-    n:     Int
+    reply_to: Reply<Req>
+    n:        Int
 end
 
 enum Msg
@@ -14,16 +14,19 @@ end
 
 fn answer(_: Unit, message: Msg) -> Unit
     case message
-        .Ask(reply) -> Reply.send(reply, Msg.Stop)
-        .Stop       -> Unit
+        .Ask(reply_to) -> Reply.send(reply_to, Msg.Stop)
+        .Stop          -> Unit
     end
 end
 
 test "a struct field holds a reply of its own struct"
     got =
         concurrent scope
-            bumps = Actor.new(scope, Unit, fn _, req: Req -> Reply.send(req.reply, {..req, n: 7}))
-            Actor.call(bumps, fn reply -> Req{reply:, n: 1})
+            bumps = Actor.new(scope, Unit, fn _, req: Req ->
+                Reply.send(req.reply_to, {..req, n: 7})
+            end)
+
+            Actor.call(bumps, fn reply_to -> Req{reply_to:, n: 1})
         end
 
     assert Ok(req) = got

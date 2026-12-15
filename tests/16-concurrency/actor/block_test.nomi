@@ -10,8 +10,8 @@ import
 end
 
 enum Budget
-    Take {reply: Reply<Bool>}
-    Spent {reply: Reply<Int>}
+    Take {reply_to: Reply<Bool>}
+    Spent {reply_to: Reply<Int>}
 end
 
 // The state is what is left and what was handed out.
@@ -19,12 +19,12 @@ fn handle(state: (Int, Int), message: Budget) -> (Int, Int)
     (left, spent) = state
 
     case message
-        .Take{reply:} ->
-            Reply.send(reply, left > 0)
+        .Take{reply_to:} ->
+            Reply.send(reply_to, left > 0)
             if left > 0 then (left - 1, spent + 1) else state
 
-        .Spent{reply:} ->
-            Reply.send(reply, spent)
+        .Spent{reply_to:} ->
+            Reply.send(reply_to, spent)
             state
     end
 end
@@ -58,11 +58,11 @@ group "for the length of one block"
 
                 answers =
                     Task.spawn_all(scope, 1..=25, max_running: 8, fn _ ->
-                        Actor.call(budget, fn reply -> .Take{reply:})
+                        Actor.call(budget, fn reply_to -> .Take{reply_to:})
                     end)
                     |> Task.await_all()
 
-                (answers, Actor.call(budget, fn reply -> .Spent{reply:}))
+                (answers, Actor.call(budget, fn reply_to -> .Spent{reply_to:}))
             end
 
         assert granted |> Iter.filter(fn result -> result == Ok(True)) |> Iter.count() == 10
@@ -74,8 +74,8 @@ group "for the length of one block"
         seen =
             concurrent scope
                 budget = Actor.new(scope, (3, 0), handle)
-                _ = Actor.call(budget, fn reply -> .Take{reply:})
-                Actor.call(budget, fn reply -> .Spent{reply:})
+                _ = Actor.call(budget, fn reply_to -> .Take{reply_to:})
+                Actor.call(budget, fn reply_to -> .Spent{reply_to:})
             end
 
         assert seen == Ok(1)

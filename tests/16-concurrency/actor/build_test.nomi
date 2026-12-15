@@ -13,7 +13,7 @@ end
 
 enum Tick
     Tick
-    Count {reply: Reply<Int>}
+    Count {reply_to: Reply<Int>}
 end
 
 struct Ticker
@@ -28,8 +28,8 @@ fn tick(ticker: Ticker, message: Tick) -> Ticker
             if ticker.ticks < 2 then Actor.cast_after(ticker.me, Duration.seconds(1), .Tick)
             {..ticker, ticks: old + 1}
 
-        .Count{reply:} ->
-            Reply.send(reply, ticker.ticks)
+        .Count{reply_to:} ->
+            Reply.send(reply_to, ticker.ticks)
             ticker
     end
 end
@@ -52,7 +52,7 @@ group "an actor that ticks itself"
                 )
 
                 timer.sleep(Duration.seconds(10))
-                Actor.call(ticker, fn reply -> .Count{reply:})
+                Actor.call(ticker, fn reply_to -> .Count{reply_to:})
             end
 
         assert counted == Ok(3)
@@ -74,7 +74,7 @@ group "an actor that ticks itself"
                             tick,
                         )
 
-                        got = Actor.call(ticker, fn reply -> .Count{reply:})
+                        got = Actor.call(ticker, fn reply_to -> .Count{reply_to:})
                         _ = Agent.update(answered, fn _ -> Some(got))
                     end
                 end)

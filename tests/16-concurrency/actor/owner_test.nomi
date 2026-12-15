@@ -13,27 +13,27 @@ struct Store
 end
 
 enum Ask
-    Counter {reply: Reply<Agent<Int>>}
+    Counter {reply_to: Reply<Agent<Int>>}
 end
 
 // Answers the counter, which the first ask starts.
 fn keep(store: Store, ask: Ask) -> Store
     case ask
-        .Counter{reply:} ->
+        .Counter{reply_to:} ->
             counter =
                 case store.counter
                     Some(c) -> c
                     None    -> Agent.new(store.owner, 41)
                 end
 
-            Reply.send(reply, counter)
+            Reply.send(reply_to, counter)
             {..store, counter: Some(counter)}
     end
 end
 
 // The counter's value, asked through the store.
 fn count(store: Actor<Ask>) -> Result<Int, CallError>
-    counter = try Actor.call(store, fn reply -> .Counter{reply:})
+    counter = try Actor.call(store, fn reply_to -> .Counter{reply_to:})
     Agent.get(counter, fn n -> n)
 end
 

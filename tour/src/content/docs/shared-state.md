@@ -33,7 +33,7 @@ import
 end
 
 enum Limiter
-    Take {reply: Reply<Bool>}
+    Take {reply_to: Reply<Bool>}
     Refill
 end
 
@@ -49,8 +49,8 @@ end
 
 fn handle(tokens: Int, message: Limiter) -> Int
     case message
-        .Take{reply:} ->
-            Reply.send(reply, tokens > 0)
+        .Take{reply_to:} ->
+            Reply.send(reply_to, tokens > 0)
             if tokens > 0 then tokens - 1 else 0
 
         .Refill ->
@@ -67,7 +67,7 @@ fn main()
 end
 
 fn allowed() -> Result<Bool, CallError>
-    Actor.call(Config.limiter, fn reply -> .Take{reply:})
+    Actor.call(Config.limiter, fn reply_to -> .Take{reply_to:})
 end
 
 group "a rate limiter"
@@ -292,7 +292,7 @@ again, or a row in a database you already query, needs none of this.
 - A caller can stop after the answer came and before it read it. A call
   whose answer hands something out, as a pool lends a connection, passes
   `unclaimed:` to get it back as a message:
-  `Actor.call(pool, unclaimed: Some(Pool.Return), fn reply -> .Borrow{reply:})`.
+  `Actor.call(pool, unclaimed: Some(Pool.Return), fn reply_to -> .Borrow{reply_to:})`.
 - Many tasks may cast to one actor. Its inbox keeps their messages in the
   order they arrived, so an actor is also where values from several tasks
   come together.

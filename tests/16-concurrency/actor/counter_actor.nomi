@@ -11,9 +11,9 @@ end
 
 pub enum Counter
     Add Int
-    Get {reply: Reply<Int>}
-    Stall {reply: Reply<Int>}
-    Crash {reply: Reply<Int>}
+    Get {reply_to: Reply<Int>}
+    Stall {reply_to: Reply<Int>}
+    Crash {reply_to: Reply<Int>}
     Boom
     Nap Duration
 end
@@ -40,16 +40,16 @@ fn handle(count: Int, message: Counter) -> Int
         .Add(n) ->
             count + n
 
-        .Get{reply:} ->
-            Reply.send(reply, count)
+        .Get{reply_to:} ->
+            Reply.send(reply_to, count)
             count
 
-        .Stall{reply: _} ->
+        .Stall{reply_to: _} ->
             count
 
-        .Crash{reply:} ->
+        .Crash{reply_to:} ->
             // A text that is no number traps the handler.
-            Reply.send(reply, must String.to_int("none"))
+            Reply.send(reply_to, must String.to_int("none"))
             count
 
         .Boom ->
@@ -104,7 +104,7 @@ pub fn get() -> Result<Int, CallError>
 end
 
 pub fn count_of(actor: Actor<Counter>) -> Result<Int, CallError>
-    Actor.call(actor, fn reply -> .Get{reply:})
+    Actor.call(actor, fn reply_to -> .Get{reply_to:})
 end
 
 fn main()

@@ -11,7 +11,7 @@ import
 end
 
 pub enum Room
-    Join {ws: WebSocket, reply: Reply<Unit>}
+    Join {ws: WebSocket, reply_to: Reply<Unit>}
     Leave Int
     Say String
 end
@@ -22,8 +22,8 @@ end
 
 fn hold(members: Map<Int, WebSocket>, message: Room) -> Map<Int, WebSocket>
     case message
-        .Join{ws:, reply:} ->
-            Reply.send(reply, Unit)
+        .Join{ws:, reply_to:} ->
+            Reply.send(reply_to, Unit)
             Map.put(members, WebSocket.id(ws), ws)
 
         .Leave(id) ->
@@ -49,7 +49,7 @@ end
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.call(App.room, fn reply -> Room.Join{ws:, reply:})
+        _ = Actor.call(App.room, fn reply_to -> Room.Join{ws:, reply_to:})
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message ->

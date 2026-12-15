@@ -12,35 +12,35 @@ end
 
 // The state counts the messages handled to their end.
 enum Probe
-    Bump {reply: Reply<Int>}
-    Handled {reply: Reply<Int>}
-    Sleep {wait: Duration, reply: Reply<Int>}
-    Stuck {log: Agent<List<String>>, reply: Reply<Int>}
-    Crash {reply: Reply<Int>}
+    Bump {reply_to: Reply<Int>}
+    Handled {reply_to: Reply<Int>}
+    Sleep {wait: Duration, reply_to: Reply<Int>}
+    Stuck {log: Agent<List<String>>, reply_to: Reply<Int>}
+    Crash {reply_to: Reply<Int>}
     Explode
 end
 
 fn handle(count: Int, message: Probe) -> Int
     case message
-        .Bump{reply:} ->
-            Reply.send(reply, count + 1)
+        .Bump{reply_to:} ->
+            Reply.send(reply_to, count + 1)
             count + 1
 
-        .Handled{reply:} ->
-            Reply.send(reply, count)
+        .Handled{reply_to:} ->
+            Reply.send(reply_to, count)
             count
 
-        .Sleep{wait:, reply:} ->
+        .Sleep{wait:, reply_to:} ->
             timer.sleep(wait)
-            Reply.send(reply, count + 1)
+            Reply.send(reply_to, count + 1)
             count + 1
 
-        .Stuck{log:, reply:} ->
-            stuck(count, log, reply)
+        .Stuck{log:, reply_to:} ->
+            stuck(count, log, reply_to)
 
-        .Crash{reply:} ->
+        .Crash{reply_to:} ->
             // An `Err` under `must` traps the handler.
-            Reply.send(reply, must closed())
+            Reply.send(reply_to, must closed())
             count + 1
 
         .Explode ->
@@ -49,12 +49,12 @@ fn handle(count: Int, message: Probe) -> Int
 end
 
 // Says it started, then waits an hour, longer than any test waits for it.
-fn stuck(count: Int, log: Agent<List<String>>, reply: Reply<Int>) -> Int
+fn stuck(count: Int, log: Agent<List<String>>, reply_to: Reply<Int>) -> Int
     defer note(log, "deferred call ran")
     note(log, "started")
     timer.sleep(Duration.hours(1))
     note(log, "went on")
-    Reply.send(reply, count + 1)
+    Reply.send(reply_to, count + 1)
     count + 1
 end
 
@@ -76,19 +76,19 @@ group "a call and its caller"
                 probe = Actor.new(scope, 0, handle)
 
                 first = Task.spawn(scope, fn ->
-                    Actor.call(probe, fn reply -> .Sleep{wait: Duration.seconds(1), reply:})
+                    Actor.call(probe, fn reply_to -> .Sleep{wait: Duration.seconds(1), reply_to:})
                 end)
 
                 timer.sleep(Duration.milliseconds(10))
 
                 // Queued behind the first, which sleeps for a second.
-                second = Task.spawn(scope, fn -> Actor.call(probe, fn reply -> .Bump{reply:}))
+                second = Task.spawn(scope, fn -> Actor.call(probe, fn reply_to -> .Bump{reply_to:}))
                 timer.sleep(Duration.milliseconds(10))
 
                 Task.cancel(second)
                 _ = Task.outcome(second)
                 _ = Task.await(first)
-                Actor.call(probe, fn reply -> .Handled{reply:})
+                Actor.call(probe, fn reply_to -> .Handled{reply_to:})
             end
 
         assert handled == Ok(1)
@@ -102,10 +102,10 @@ group "a call and its caller"
                 handled =
                     concurrent scope
                         probe = Actor.new(scope, 0, handle)
-                        _ = Actor.call(probe, fn reply -> .Bump{reply:})
+                        _ = Actor.call(probe, fn reply_to -> .Bump{reply_to:})
 
                         caller = Task.spawn(scope, fn ->
-                            Actor.call(probe, fn reply -> .Stuck{log:, reply:})
+                            Actor.call(probe, fn reply_to -> .Stuck{log:, reply_to:})
                         end)
 
                         // Once the handler has started.
@@ -113,7 +113,7 @@ group "a call and its caller"
 
                         Task.cancel(caller)
                         _ = Task.outcome(caller)
-                        Actor.call(probe, fn reply -> .Handled{reply:})
+                        Actor.call(probe, fn reply_to -> .Handled{reply_to:})
                     end
 
                 (Agent.get(log, fn lines -> lines), handled)
@@ -127,13 +127,13 @@ group "a call and its caller"
         (late, handled) =
             concurrent scope
                 probe = Actor.new(scope, 0, handle)
-                _ = Actor.call(probe, fn reply -> .Bump{reply:})
+                _ = Actor.call(probe, fn reply_to -> .Bump{reply_to:})
 
                 late = Task.within(Duration.seconds(1), fn ->
-                    Actor.call(probe, fn reply -> .Sleep{wait: Duration.seconds(5), reply:})
+                    Actor.call(probe, fn reply_to -> .Sleep{wait: Duration.seconds(5), reply_to:})
                 end)
 
-                (late, Actor.call(probe, fn reply -> .Handled{reply:}))
+                (late, Actor.call(probe, fn reply_to -> .Handled{reply_to:}))
             end
 
         assert Err(_) = late
@@ -144,9 +144,9 @@ group "a call and its caller"
         (crashed, handled) =
             concurrent scope
                 probe = Actor.new(scope, 0, handle)
-                _ = Actor.call(probe, fn reply -> .Bump{reply:})
-                crashed = Actor.call(probe, fn reply -> .Crash{reply:})
-                (crashed, Actor.call(probe, fn reply -> .Handled{reply:}))
+                _ = Actor.call(probe, fn reply_to -> .Bump{reply_to:})
+                crashed = Actor.call(probe, fn reply_to -> .Crash{reply_to:})
+                (crashed, Actor.call(probe, fn reply_to -> .Handled{reply_to:}))
             end
 
         // The block did not fail at its end, or the test would have.
@@ -163,7 +163,7 @@ group "a call and its caller"
                     concurrent inner_scope
                         probe = Actor.new(inner_scope, 0, handle)
                         _ = Actor.cast(probe, .Explode)
-                        answer = Actor.call(probe, fn reply -> .Handled{reply:})
+                        answer = Actor.call(probe, fn reply_to -> .Handled{reply_to:})
                         _ = Agent.update(seen, fn _ -> Some(answer))
                     end
                 end)
@@ -195,7 +195,7 @@ group "a call and its caller"
             concurrent scope
                 probe = Actor.new(scope, 0, handle)
                 // Longer than any default limit would be.
-                Actor.call(probe, fn reply -> .Sleep{wait: Duration.minutes(10), reply:})
+                Actor.call(probe, fn reply_to -> .Sleep{wait: Duration.minutes(10), reply_to:})
             end
 
         assert answered == Ok(1)

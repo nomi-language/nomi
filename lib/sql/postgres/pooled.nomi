@@ -89,12 +89,12 @@ end
 enum Ask
     /// A turn, now or once one is given back; `Closed` once the pool is
     /// closed.
-    Lend {reply: Reply<Result<Grant, sql.Error>>}
+    Lend {reply_to: Reply<Result<Grant, sql.Error>>}
     /// The turn `turn` has `link` now, and the link it had is closed.
     Swap {turn: Int, link: Option<Link>}
     /// The turn `turn` has the transaction `tx` open on it; `False` once
     /// the pool is closed.
-    Begin {turn: Int, tx: Tx, reply: Reply<Bool>}
+    Begin {turn: Int, tx: Tx, reply_to: Reply<Bool>}
     /// Gives back the turn `turn`; nothing, for a turn already given back.
     Return {turn: Int}
     /// An answer to `Lend` its caller stopped before it read, which gives
@@ -102,11 +102,11 @@ enum Ask
     Unread {answer: Result<Grant, sql.Error>}
     /// An open transaction, if there is one; `Closed` once the pool is
     /// closed.
-    Open {reply: Reply<Result<Option<Tx>, sql.Error>>}
+    Open {reply_to: Reply<Result<Option<Tx>, sql.Error>>}
     /// Closes the pool, and its idle links at once, and answers its open
     /// transactions for the caller to roll back; `None` when it was
     /// already closed.
-    Close {reply: Reply<Option<List<Tx>>>}
+    Close {reply_to: Reply<Option<List<Tx>>>}
 end
 
 /// A transaction, shared by its `Conn` and every savepoint's: the number
@@ -167,14 +167,14 @@ end
 // The pool's actor: each message folded into the pool.
 fn handle(pool: Pool, ask: Ask) -> Pool
     case ask
-        .Lend{reply:} ->
+        .Lend{reply_to:} ->
             if pool.closed then
-                Reply.send(reply, Err(sql.Error.Closed))
+                Reply.send(reply_to, Err(sql.Error.Closed))
                 pool
             else if pool.free > 0 then
-                lend(pool, reply)
+                lend(pool, reply_to)
             else
-                {..pool, waiting: old + [reply]}
+                {..pool, waiting: old + [reply_to]}
             end
 
         .Swap{turn:, link:} ->
@@ -188,14 +188,14 @@ fn handle(pool: Pool, ask: Ask) -> Pool
                     pool
             end
 
-        .Begin{turn:, tx:, reply:} ->
+        .Begin{turn:, tx:, reply_to:} ->
             case Map.get(pool.lent, turn)
                 Some(lent) when not pool.closed ->
-                    Reply.send(reply, True)
+                    Reply.send(reply_to, True)
                     {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})}
 
                 _ ->
-                    Reply.send(reply, False)
+                    Reply.send(reply_to, False)
                     pool
             end
 
@@ -208,22 +208,22 @@ fn handle(pool: Pool, ask: Ask) -> Pool
                 Err(_)    -> pool
             end
 
-        .Open{reply:} ->
+        .Open{reply_to:} ->
             if pool.closed then
-                Reply.send(reply, Err(sql.Error.Closed))
+                Reply.send(reply_to, Err(sql.Error.Closed))
             else
-                Reply.send(reply, Ok(Iter.find_map(Map.values(pool.lent), fn lent -> lent.tx)))
+                Reply.send(reply_to, Ok(Iter.find_map(Map.values(pool.lent), fn lent -> lent.tx)))
             end
 
             pool
 
-        .Close{reply:} ->
+        .Close{reply_to:} ->
             if pool.closed then
-                Reply.send(reply, None)
+                Reply.send(reply_to, None)
                 pool
             else
                 Iter.each(pool.idle, wire.close)
-                Iter.each(pool.waiting, fn reply -> Reply.send(reply, Err(sql.Error.Closed)))
+                Iter.each(pool.waiting, fn reply_to -> Reply.send(reply_to, Err(sql.Error.Closed)))
 
                 open =
                     Map.values(pool.lent)
@@ -231,7 +231,7 @@ fn handle(pool: Pool, ask: Ask) -> Pool
                     |> Option.values()
                     |> Iter.to_list()
 
-                Reply.send(reply, Some(open))
+                Reply.send(reply_to, Some(open))
                 {..pool, closed: True, idle: [], waiting: []}
             end
     end
@@ -244,9 +244,9 @@ fn close_some(link: Option<Link>)
     end
 end
 
-// Lends the caller `reply` answers a turn, with an idle link when there
+// Lends the caller `reply_to` answers a turn, with an idle link when there
 // is one.
-fn lend(pool: Pool, reply: Reply<Result<Grant, sql.Error>>) -> Pool
+fn lend(pool: Pool, reply_to: Reply<Result<Grant, sql.Error>>) -> Pool
     (link, idle) =
         case pool.idle
             [first, ..rest] -> (Some(first), rest)
@@ -254,7 +254,7 @@ fn lend(pool: Pool, reply: Reply<Result<Grant, sql.Error>>) -> Pool
         end
 
     turn = pool.next
-    Reply.send(reply, Ok(Grant{turn:, link:}))
+    Reply.send(reply_to, Ok(Grant{turn:, link:}))
 
     {
         ..pool,
@@ -345,7 +345,7 @@ end
 
 // Why a transaction whose agent has stopped answers nothing.
 fn ended(db: Db) -> sql.Error
-    case asked(Actor.call(db.pool, fn reply -> .Open{reply:}))
+    case asked(Actor.call(db.pool, fn reply_to -> .Open{reply_to:}))
         Ok(Ok(_))  -> sql.Error.Finished
         Ok(Err(e)) -> e
         Err(e)     -> e
@@ -391,7 +391,7 @@ end
 // it back as `Unread`. A caller defers `give_back` on the next line, with
 // no call between, so no stop can land after the answer and before it.
 fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, CallError>
-    Actor.call(db.pool, unclaimed: Some(unread), fn reply -> .Lend{reply:})
+    Actor.call(db.pool, unclaimed: Some(unread), fn reply_to -> .Lend{reply_to:})
 end
 
 fn unread(answer: Result<Grant, sql.Error>) -> Ask
@@ -508,7 +508,7 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     defer on error Agent.stop(state)
     tx = Tx{turn:, state:, link:}
 
-    if not try asked(Actor.call(db.pool, fn reply -> .Begin{turn:, tx:, reply:})) then
+    if not try asked(Actor.call(db.pool, fn reply_to -> .Begin{turn:, tx:, reply_to:})) then
         _ = session.simple(link, "ROLLBACK")
         return Err(sql.Error.Closed)
     end
@@ -651,7 +651,7 @@ end
 
 // A transaction open on the pool; `Closed` once the pool is closed.
 fn open_one(db: Db) -> Result<Option<Tx>, sql.Error>
-    open = try asked(Actor.call(db.pool, fn reply -> .Open{reply:}))
+    open = try asked(Actor.call(db.pool, fn reply_to -> .Open{reply_to:}))
     open
 end
 
@@ -660,7 +660,7 @@ end
 /// one a statement holds when the statement ends. Closing it again does
 /// nothing.
 pub fn close(db: Db) -> Result<Unit, sql.Error>
-    case asked(Actor.call(db.pool, fn reply -> .Close{reply:}))
+    case asked(Actor.call(db.pool, fn reply_to -> .Close{reply_to:}))
         Ok(Some(open)) -> Iter.each(open, fn tx -> end_closed(db, tx))
         _              -> Unit
     end
