@@ -82,7 +82,7 @@ fn add_nations(colors: Order) -> List<(Order, Order)>
     |> Iter.filter(fn (english, _spaniard, _ukrainian, norwegian, _japanese) ->
         english == red and norwegian == 0 and next_to?(norwegian, blue)
     end)
-    |> Iter.map(&(colors, &1))
+    |> Iter.map(fn row -> (colors, row))
     |> Iter.to_list()
 end
 
@@ -95,7 +95,7 @@ fn add_drinks((colors, nations): (Order, Order)) -> List<(Order, Order, Order)>
     |> Iter.filter(fn (coffee, tea, milk, _orange_juice, _water) ->
         coffee == green and tea == ukrainian and milk == 2
     end)
-    |> Iter.map(&(colors, nations, &1))
+    |> Iter.map(fn row -> (colors, nations, row))
     |> Iter.to_list()
 end
 
@@ -111,7 +111,7 @@ fn add_hobbies(
     |> Iter.filter(fn (_dancing, painting, _reading, football, chess) ->
         painting == yellow and football == orange_juice and chess == japanese
     end)
-    |> Iter.map(&(colors, nations, drinks, &1))
+    |> Iter.map(fn row -> (colors, nations, drinks, row))
     |> Iter.to_list()
 end
 

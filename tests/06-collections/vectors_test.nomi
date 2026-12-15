@@ -49,12 +49,12 @@ end
 test "vectors iterate with generic Iter operations"
     doubled =
         Vector[1, 2, 3]
-        |> Iter.map(&(&1 * 2))
+        |> Iter.map(fn n -> n * 2)
         |> Iter.to_list()
 
     found =
         Vector["ada", "grace", "katherine"]
-        |> Iter.find(&String.contains?(&1, "ace"))
+        |> Iter.find(fn text -> String.contains?(text, "ace"))
 
     assert doubled == [2, 4, 6]
     assert found == Some("grace")
@@ -114,7 +114,7 @@ test "Iter.to_vector materializes any iterator into a vector"
     tens =
         Iter.from(1)
         |> Iter.filter(fn x -> Int.remainder(x, 2) == 0)
-        |> Iter.map(&(&1 * 10))
+        |> Iter.map(fn n -> n * 10)
         |> Iter.take(3)
         |> Iter.to_vector()
 

@@ -187,11 +187,16 @@ pub opaque struct Phrase
     /// catalogs.
     pub fn format(phrase: Phrase, locale: Locale, catalogs: List<Catalog> = []) -> String
         arguments = phrase.arguments
-        kinds = arguments |> Iter.map(&argument_kind(&1)) |> Iter.to_list()
-        numbers = arguments |> Iter.map(&argument_number(&1)) |> Iter.to_list()
-        keys = arguments |> Iter.map(&argument_key(&1)) |> Iter.to_list()
-        texts = arguments |> Iter.map(&argument_text(&1, locale, catalogs)) |> Iter.to_list()
-        loaded = catalogs |> Iter.map(&catalog_entries(&1)) |> Iter.to_list()
+        kinds = arguments |> Iter.map(argument_kind) |> Iter.to_list()
+        numbers = arguments |> Iter.map(argument_number) |> Iter.to_list()
+        keys = arguments |> Iter.map(argument_key) |> Iter.to_list()
+
+        texts =
+            arguments
+            |> Iter.map(fn argument -> argument_text(argument, locale, catalogs))
+            |> Iter.to_list()
+
+        loaded = catalogs |> Iter.map(catalog_entries) |> Iter.to_list()
         format.format(phrase.table, locale, loaded, kinds, numbers, keys, texts)
     end
 end
@@ -526,7 +531,7 @@ end
 impl Debug for Phrase
     /// The phrase's name and its arguments.
     fn inspect(phrase: Phrase) -> String
-        arguments = phrase.arguments |> Iter.map(&argument_shown(&1)) |> String.join(", ")
+        arguments = phrase.arguments |> Iter.map(argument_shown) |> String.join(", ")
         "${phrase.name}(${arguments})"
     end
 end

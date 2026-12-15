@@ -72,11 +72,11 @@ test "an enqueue notifies the table's channel at commit, not before"
 
         during = Conn.transaction(db, fn tx ->
             _ = try jobs.enqueue(queue, tx, noop, 1)
-            Ok(Task.within(Duration.milliseconds(200), &Stream.next(heard)))
+            Ok(Task.within(Duration.milliseconds(200), fn -> Stream.next(heard)))
         end)
 
-        after = Task.within(Duration.seconds(5), &Stream.next(heard))
-        assert Result.map(during, &Result.err?(&1)) == Ok(True)
+        after = Task.within(Duration.seconds(5), fn -> Stream.next(heard))
+        assert Result.map(during, Result.err?) == Ok(True)
         assert after == Ok(Some(Ok(Notification{channel: "nomi_jobs", payload: "default"})))
 
         Ok(Unit)
@@ -89,7 +89,7 @@ test "stuck lists jobs no worker has claimed"
         id = must jobs.enqueue(queue, db, noop, 1)
         _ = must Conn.exec(db, Sql"UPDATE nomi_jobs SET run_at = now() - interval '1 hour'")
         stuck = must pgjobs.stuck(db, Duration.minutes(10))
-        assert Iter.map(stuck, &(&1.id)) |> Iter.to_list() == [id.id]
+        assert Iter.map(stuck, .id) |> Iter.to_list() == [id.id]
         assert pgjobs.stuck(db, Duration.hours(2)) == Ok([])
 
         Ok(Unit)
@@ -264,7 +264,7 @@ test "install brings a table made from an earlier schema.sql up to date"
         queue = must pgjobs.queue(db, url)
         _ = must jobs.enqueue(queue, db, noop, 2, priority: Some(1))
         claimed = must Queue.claim(queue, "w1", ["default"], ["noop"], 2, Duration.minutes(1))
-        assert Iter.map(claimed, &(&1.args)) |> Iter.to_list() == [.Int(2), .Int(1)]
+        assert Iter.map(claimed, .args) |> Iter.to_list() == [.Int(2), .Int(1)]
 
         assert count(
             db,
@@ -285,7 +285,7 @@ test "schema_upgrade.sql as a migration brings an earlier table up to date"
         queue = must pgjobs.queue(db, url, table: "app_jobs")
         _ = must jobs.enqueue(queue, db, noop, 2, priority: Some(1))
         claimed = must Queue.claim(queue, "w1", ["default"], ["noop"], 2, Duration.minutes(1))
-        assert Iter.map(claimed, &(&1.args)) |> Iter.to_list() == [.Int(2), .Int(1)]
+        assert Iter.map(claimed, .args) |> Iter.to_list() == [.Int(2), .Int(1)]
 
         Ok(Unit)
     end
@@ -340,7 +340,7 @@ test "two schedulers on their own connections enqueue each tick once"
                 Task.await(first) + Task.await(second)
             end
 
-        assert Iter.all_match?(answers, &Result.ok?(&1))
+        assert Iter.all_match?(answers, Result.ok?)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(5)
         assert count(db, Sql"SELECT count(DISTINCT run_at) AS n FROM nomi_jobs") == Ok(5)
 
@@ -364,7 +364,7 @@ test "a scheduler down across several ticks enqueues one job, for the latest"
         _ = must jobs.enqueue_due(queue, hourly(), nine() + Duration.minutes(220))
         rows = must Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")
 
-        assert Iter.map(rows, &Row.get<Instant>(&1, "run_at")) |> Iter.to_list() == [
+        assert Iter.map(rows, fn row -> Row.get<Instant>(row, "run_at")) |> Iter.to_list() == [
             Ok(nine() + Duration.hours(3)),
         ]
 
@@ -386,7 +386,7 @@ test "a repeated 01:30 in New York is enqueued once across the fall change"
 
         rows = must Conn.query(db, Sql"SELECT run_at FROM nomi_jobs")
 
-        assert Iter.map(rows, &Row.get<Instant>(&1, "run_at")) |> Iter.to_list() == [
+        assert Iter.map(rows, fn row -> Row.get<Instant>(row, "run_at")) |> Iter.to_list() == [
             Ok(Anchored.to_instant(DateTime"2026-11-01T01:30:00-04:00[America/New_York]")),
         ]
 

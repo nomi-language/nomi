@@ -28,7 +28,7 @@ end
 
 fn labeler() -> () -> String
     with App.label = "made"
-    &label()
+    fn -> label()
 end
 
 group "with"

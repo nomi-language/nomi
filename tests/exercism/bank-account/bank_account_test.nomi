@@ -16,7 +16,7 @@ end
 fn replay(steps: List<Step>) -> Result<Int, Error>
     concurrent scope
         account = Account.new(scope)
-        _ = steps |> Iter.map(&run(account, &1)) |> try Result.collect()
+        _ = steps |> Iter.map(fn step -> run(account, step)) |> try Result.collect()
         Account.balance(account)
     end
 end

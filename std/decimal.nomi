@@ -372,7 +372,7 @@ pub host type Decimal
     /// `lenient: True`, as `Int.parse_in` reads an `Int`. The digits typed
     /// after the decimal separator are the scale: `12,50` is `12.50d`.
     //! assert Decimal.parse_in("1.234,5", Locale"de") == Ok(1234.5d)
-    //! assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(&Display.to_string(&1)) == Ok("12.50")
+    //! assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(Display.to_string) == Ok("12.50")
     //!
     //! assert Decimal.parse_in("1.234,5", Locale"en") == Err(NumberParseError.Unexpected{at: 5, text: ","})
     //!

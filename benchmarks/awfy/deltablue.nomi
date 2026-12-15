@@ -244,7 +244,7 @@ struct Variable
     fn remove_constraint(v: Variable, c: Int) -> Variable
         {
             ..v,
-            constraints:   v.constraints |> Iter.reject(&(&1 == c)) |> Iter.to_vector(),
+            constraints:   v.constraints |> Iter.reject(fn n -> n == c) |> Iter.to_vector(),
             determined_by: if v.determined_by == Some(c) then None else v.determined_by,
         }
     end
@@ -358,7 +358,9 @@ struct Planner
         con = constraint(p, c)
 
         Constraint.variables(con)
-        |> Iter.reduce(p, fn p, v -> update_variable(p, v, &Variable.add_constraint(&1, c)))
+        |> Iter.reduce(p, fn p, v ->
+            update_variable(p, v, fn variable -> Variable.add_constraint(variable, c))
+        end)
         |> update_constraint(c, Constraint.mark_unsatisfied)
     end
 
@@ -366,39 +368,33 @@ struct Planner
         con = constraint(p, c)
 
         Constraint.variables(con)
-        |> Iter.reduce(p, fn p, v -> update_variable(p, v, &Variable.remove_constraint(&1, c)))
+        |> Iter.reduce(p, fn p, v ->
+            update_variable(p, v, fn variable -> Variable.remove_constraint(variable, c))
+        end)
         |> update_constraint(c, Constraint.mark_unsatisfied)
     end
 
     fn choose_method(p: Planner, c: Int, mark: Int) -> Planner
         case constraint(p, c)
             .Edit(u) ->
-                update_constraint(
-                    p,
-                    c,
-                    &Constraint.with_satisfied(&1, unary_satisfied?(p, u, mark)),
-                )
+                update_constraint(p, c, fn existing ->
+                    Constraint.with_satisfied(existing, unary_satisfied?(p, u, mark))
+                end)
 
             .Stay(u) ->
-                update_constraint(
-                    p,
-                    c,
-                    &Constraint.with_satisfied(&1, unary_satisfied?(p, u, mark)),
-                )
+                update_constraint(p, c, fn existing ->
+                    Constraint.with_satisfied(existing, unary_satisfied?(p, u, mark))
+                end)
 
             .Equality(b) ->
-                update_constraint(
-                    p,
-                    c,
-                    &Constraint.with_direction(&1, binary_direction(p, b, mark)),
-                )
+                update_constraint(p, c, fn existing ->
+                    Constraint.with_direction(existing, binary_direction(p, b, mark))
+                end)
 
             .Scale(s) ->
-                update_constraint(
-                    p,
-                    c,
-                    &Constraint.with_direction(&1, binary_direction(p, s.binary, mark)),
-                )
+                update_constraint(p, c, fn existing ->
+                    Constraint.with_direction(existing, binary_direction(p, s.binary, mark))
+                end)
         end
     end
 

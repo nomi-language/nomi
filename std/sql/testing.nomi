@@ -454,7 +454,7 @@ end
 /// test "conforms"
 ///     failures =
 ///         concurrent scope
-///             testing.conformance(&sqlite.memory(scope))
+///             testing.conformance(fn -> sqlite.memory(scope))
 ///         end
 ///
 ///     assert failures == []
@@ -745,7 +745,7 @@ fn keeping<T>(handles: Agent<List<Conn>>, body: (Conn) -> Result<T, sql.Error>) 
     Conn
 ) -> Result<T, sql.Error>
     fn tx ->
-        _ = Agent.update(handles, &(&1 + [tx]))
+        _ = Agent.update(handles, fn conns -> conns + [tx])
         body(tx)
     end
 end
@@ -937,7 +937,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
 
                         stop =
                             fn _: Row ->
-                                _ = Agent.update(calls, &(&1 + 1))
+                                _ = Agent.update(calls, fn count -> count + 1)
                                 False
                             end
 

@@ -1,7 +1,7 @@
 import std::collation.Collator
 
 fn sorted(words: List<String>, collator: Collator) -> List<String>
-    Iter.sort_with(words, &Collator.compare(collator, &1, &2))
+    Iter.sort_with(words, fn a, b -> Collator.compare(collator, a, b))
 end
 
 // A program that lists Chinese and Korean carries their tailorings, which

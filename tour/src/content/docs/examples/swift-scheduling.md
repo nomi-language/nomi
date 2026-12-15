@@ -110,8 +110,8 @@ end
 fn next_on(day: Date, weekday: Weekday) -> Date
     Some(found) =
         0..7
-        |> Iter.map(&(day + Days(&1)))
-        |> Iter.find(&(Date.weekday(&1) == weekday))
+        |> Iter.map(fn n -> day + Days(n))
+        |> Iter.find(fn date -> Date.weekday(date) == weekday)
     else
         unreachable "seven days in a row fall on every weekday"
     end
@@ -125,7 +125,7 @@ fn first_workday(year: Int, month: Int) -> Date
 
     Some(found) =
         0..7
-        |> Iter.map(&(first + Days(&1)))
+        |> Iter.map(fn n -> first + Days(n))
         |> Iter.find(workday?)
     else
         unreachable "seven days in a row hold five workdays"
@@ -141,7 +141,7 @@ fn last_workday_of_quarter(year: Int, quarter: Int) -> Date
 
     Some(found) =
         0..7
-        |> Iter.map(&(last_day - Days(&1)))
+        |> Iter.map(fn n -> last_day - Days(n))
         |> Iter.find(workday?)
     else
         unreachable "seven days in a row hold five workdays"

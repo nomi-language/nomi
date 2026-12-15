@@ -14,7 +14,7 @@ fn add(sum: Int, n: Int) -> Int
 end
 
 fn report(to: Agent<List<Int>>, sum: Int) -> Unit
-    _ = Agent.update(to, &[..&1, sum])
+    _ = Agent.update(to, fn list -> [..list, sum])
 end
 
 // Reports `sum` once `wait` has passed.
@@ -41,7 +41,7 @@ group "an actor's end"
                     total = Actor.new(
                         scope,
                         0,
-                        stopped: &report_after(closed, Duration.seconds(1), &1),
+                        stopped: fn sum -> report_after(closed, Duration.seconds(1), sum),
                         add,
                     )
 
@@ -60,7 +60,7 @@ group "an actor's end"
         (seen, late) =
             concurrent scope
                 closed = Agent.new(scope, [])
-                total = Actor.new(scope, 0, stopped: &report(closed, &1), add)
+                total = Actor.new(scope, 0, stopped: fn sum -> report(closed, sum), add)
                 _ = Actor.cast(total, 3)
                 Actor.stop(total)
                 // The actor ends while the block's body still runs: a sleep
@@ -80,10 +80,9 @@ group "an actor's end"
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner
-                        total = Actor.new(inner, 0, stopped: &report(
-                            closed,
-                            &1,
-                        ), fn sum, text: String ->
+                        total = Actor.new(inner, 0, stopped: fn sum ->
+                            report(closed, sum)
+                        end, fn sum, text: String ->
                             sum + must String.to_int(text)
                         end)
 
@@ -108,7 +107,7 @@ group "an actor's end"
         (cast, closed) =
             concurrent outer
                 closed = Agent.new(outer, [])
-                total = Actor.new(kept, 0, stopped: &report(closed, &1), add)
+                total = Actor.new(kept, 0, stopped: fn sum -> report(closed, sum), add)
                 (Actor.cast(total, 1), Agent.get(closed, fn sums -> sums))
             end
 

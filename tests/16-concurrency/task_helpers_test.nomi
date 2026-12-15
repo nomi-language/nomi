@@ -18,7 +18,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Result<Int, String>
     timer.sleep(Duration.seconds(seconds))
-    Ok(must Iter.find([1], &(&1 > 5)))
+    Ok(must Iter.find([1], fn n -> n > 5))
 end
 
 // Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it adds
@@ -30,7 +30,7 @@ fn job(seconds: Int, stopped: Agent<List<Int>>) -> Result<Int, String>
 end
 
 fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.cast(log, &(&1 + [value]))
+    _ = Agent.cast(log, fn items -> items + [value])
 end
 
 // Runs `body` with a log that any task may add to, and answers its value
@@ -120,7 +120,7 @@ group "Task.await_all_ok"
                     concurrent inner_scope
                         Task.spawn_all(
                             inner_scope,
-                            [&trap_after(1), &after(9, Ok(0))],
+                            [fn -> trap_after(1), fn -> after(9, Ok(0))],
                             fn run -> run(),
                             max_running: 2,
                         )
@@ -142,7 +142,7 @@ group "Task.race"
 
     test "the first body to finish answers"
         start = Monotonic.now()
-        winner = Task.race([&after(5, "five"), &after(2, "two"), &after(9, "nine")])
+        winner = Task.race([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
 
         assert winner == "two"
         assert elapsed_seconds(start) == 2
@@ -152,7 +152,7 @@ group "Task.race"
         start = Monotonic.now()
 
         (winner, stopped) = logging(fn stopped ->
-            Task.race([&job(10, stopped), &job(1, stopped), &job(30, stopped)])
+            Task.race([fn -> job(10, stopped), fn -> job(1, stopped), fn -> job(30, stopped)])
         end)
 
         assert winner == Ok(1)
@@ -166,7 +166,7 @@ group "Task.race"
         ended =
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([&trap_after(1), &after(5, Ok(5))])
+                    Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))])
                 end)
 
                 Task.outcome(racer)
@@ -178,7 +178,7 @@ group "Task.race"
     end
 
     test "a loser is canceled before it can trap"
-        winner = Task.race([&trap_after(3), &after(1, Ok(1))])
+        winner = Task.race([fn -> trap_after(3), fn -> after(1, Ok(1))])
 
         assert winner == Ok(1)
     end
@@ -189,7 +189,7 @@ group "Task.race"
         (ended, stopped) = logging(fn stopped ->
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([&job(10, stopped), &job(20, stopped)])
+                    Task.race([fn -> job(10, stopped), fn -> job(20, stopped)])
                 end)
 
                 timer.sleep(Duration.seconds(1))
@@ -210,7 +210,7 @@ group "Task.within"
     test "a body that finishes in time answers Ok"
         start = Monotonic.now()
 
-        assert Task.within(Duration.seconds(5), &after(2, "done")) == Ok("done")
+        assert Task.within(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
         assert elapsed_seconds(start) == 2
     end
 
@@ -218,7 +218,7 @@ group "Task.within"
         start = Monotonic.now()
 
         (got, stopped) = logging(fn stopped ->
-            Task.within(Duration.seconds(3), &job(10, stopped))
+            Task.within(Duration.seconds(3), fn -> job(10, stopped))
         end)
 
         assert got is Err(_)
@@ -230,7 +230,7 @@ group "Task.within"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    Task.within(Duration.seconds(5), &trap_after(1))
+                    Task.within(Duration.seconds(5), fn -> trap_after(1))
                 end)
 
                 Task.outcome(waiter)
@@ -252,7 +252,7 @@ end
 // then cancels it, and answers how it ended.
 fn every_until(interval: Int, stop_at: Int, job: () -> Unit) -> Outcome<Unit>
     concurrent scope
-        ticker = Task.spawn(scope, &timer.every(Duration.seconds(interval), job))
+        ticker = Task.spawn(scope, fn -> timer.every(Duration.seconds(interval), job))
         timer.sleep(Duration.seconds(stop_at))
         Task.cancel(ticker)
         Task.outcome(ticker)
@@ -264,7 +264,7 @@ group "timer.every"
 
     test "a quick job runs on the interval"
         start = Monotonic.now()
-        (ended, runs) = logging(fn runs -> every_until(5, 12, &tick(runs, start, 0)))
+        (ended, runs) = logging(fn runs -> every_until(5, 12, fn -> tick(runs, start, 0)))
 
         assert ended == Outcome.Canceled
         assert runs == [0, 5, 10]
@@ -272,7 +272,7 @@ group "timer.every"
 
     test "the wait starts when the job ends"
         start = Monotonic.now()
-        (ended, runs) = logging(fn runs -> every_until(5, 20, &tick(runs, start, 3)))
+        (ended, runs) = logging(fn runs -> every_until(5, 20, fn -> tick(runs, start, 3)))
 
         assert ended == Outcome.Canceled
         assert runs == [0, 8, 16]

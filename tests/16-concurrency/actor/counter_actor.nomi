@@ -81,9 +81,9 @@ pub fn boot() -> Result<App, String>
         counter:        Actor.new(workers, 0, handle),
         unrestarted:    Actor.new(temporary, 0, handle),
         once_restarted: Actor.new(restarts_once, 0, handle),
-        reporting:      Actor.new(restarts, 0, stopped: &report(stops, &1), handle),
+        reporting:      Actor.new(restarts, 0, stopped: fn count -> report(stops, count), handle),
         stops:,
-        rebuilt: Actor.build(rebuilds, &counted_start(starts, &1), handle),
+        rebuilt: Actor.build(rebuilds, fn actor -> counted_start(starts, actor), handle),
         starts:,
     })
 end
@@ -91,12 +91,12 @@ end
 // The first state of a start, which it counts in `starts`.
 fn counted_start(starts: Agent<Int>, actor: Actor<Counter>) -> Int
     _ = actor
-    _ = Agent.update(starts, &(&1 + 1))
+    _ = Agent.update(starts, fn n -> n + 1)
     0
 end
 
 fn report(stops: Agent<List<Int>>, count: Int) -> Unit
-    _ = Agent.update(stops, &[..&1, count])
+    _ = Agent.update(stops, fn list -> [..list, count])
 end
 
 pub fn get() -> Result<Int, CallError>

@@ -30,7 +30,7 @@ pub opaque struct Matrix
     /// `None` past the last.
     pub fn column(matrix: Matrix, index: Int) -> Option<List<Int>>
         matrix.rows
-        |> Iter.map(&Vector.get(&1, index - 1))
+        |> Iter.map(fn vector -> Vector.get(vector, index - 1))
         |> Option.collect()
     end
 end

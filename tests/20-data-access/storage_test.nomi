@@ -32,7 +32,7 @@ test "Memory passes the conformance suite"
 end
 
 test "the local store passes the conformance suite in a sandbox"
-    ran = fs_testing.run(Sandbox{}, fn -> storage_testing.conformance(&fresh_local("store")))
+    ran = fs_testing.run(Sandbox{}, fn -> storage_testing.conformance(fn -> fresh_local("store")))
     assert ran.value == []
 end
 
@@ -40,7 +40,7 @@ test "the local store passes the conformance suite on disk"
     dir = try fs.make_temp_dir()
     defer fs.remove_all_quietly(dir)
 
-    assert storage_testing.conformance(&fresh_local(dir)) == []
+    assert storage_testing.conformance(fn -> fresh_local(dir)) == []
 end
 
 test "the local store keeps a content type beside each object"
@@ -257,6 +257,6 @@ test "the local store lists keys as written, not as their file names"
 end
 
 test "a local store with no directory yet lists nothing"
-    ran = fs_testing.run(Sandbox{}, &Store.list(storage.local("none"), storage.ListOptions{}))
+    ran = fs_testing.run(Sandbox{}, fn -> Store.list(storage.local("none"), storage.ListOptions{}))
     assert ran.value == Ok(storage.Listing{})
 end

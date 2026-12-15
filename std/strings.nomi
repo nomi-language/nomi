@@ -407,7 +407,7 @@ pub host type String
     //! assert String.join_list(["a", "b"], Locale"en") == "a and b"
     //!
     //! assert [1000, 2000]
-    //! |> Iter.map(&Int.format(&1, Locale"de"))
+    //! |> Iter.map(fn n -> Int.format(n, Locale"de"))
     //! |> Iter.to_list()
     //! |> String.join_list(Locale"de") == "1.000 und 2.000"
     //!
@@ -710,7 +710,7 @@ pub host type String
     //! shifted =
     //!     "abc"
     //!     |> String.to_codepoints()
-    //!     |> Iter.map(&Int.to_codepoint(Codepoint.to_int(&1) + 1))
+    //!     |> Iter.map(fn c -> Int.to_codepoint(Codepoint.to_int(c) + 1))
     //!     |> Option.values()
     //!     |> Iter.to_list()
     //!     |> String.from_codepoints()
@@ -719,7 +719,7 @@ pub host type String
     //
     pub fn from_codepoints(cps: List<Codepoint>) -> String
         cps
-        |> Iter.map(&Codepoint.to_string(&1))
+        |> Iter.map(Codepoint.to_string)
         |> join()
     end
 

@@ -211,7 +211,7 @@ test "SQLite is compiled with what the driver needs"
         "THREADSAFE=0",
     ]
 
-    assert wanted |> Iter.reject(&Set.contains?(options, &1)) |> Iter.to_list() == []
+    assert wanted |> Iter.reject(fn text -> Set.contains?(options, text)) |> Iter.to_list() == []
 
     assert (try engine.exec(
         e,

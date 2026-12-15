@@ -397,7 +397,7 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
 
             proof =
                 Scram.answer(started, try password(config), data)
-                |> try Result.map_err(&refused(config, &1))
+                |> try Result.map_err(fn reason -> refused(config, reason))
 
             try send(link, messages.sasl_response(proof.message), 0)
             Ok({..at, proof: Some(proof)})
@@ -410,7 +410,7 @@ fn answer(link: Link, config: Config, message: Message, at: Opening) -> Result<O
                     )
             end
 
-            Scram.verify(proof, data) |> try Result.map_err(&refused(config, &1))
+            Scram.verify(proof, data) |> try Result.map_err(fn reason -> refused(config, reason))
             Ok(at)
 
         .AuthenticationOther{code:} ->

@@ -113,7 +113,7 @@ pub host type Task<T>
     /// task is spawned, and one that never ends without saying so hangs.
     //! results =
     //!     concurrent scope
-    //!         Task.spawn_all(scope, [1, 2, 3], &(&1 * 2), max_running: 2)
+    //!         Task.spawn_all(scope, [1, 2, 3], fn n -> n * 2, max_running: 2)
     //!         |> Task.await_all()
     //!     end
     //!
@@ -145,7 +145,7 @@ pub host type Task<T>
     pub fn spawn_each<T>(owner: Owner, source: Iter<T>, f: (T) -> Unit) -> List<Task<Unit>>
         source
         |> Iter.to_list()
-        |> Iter.map(fn item -> Owner.spawn(owner, &f(item)))
+        |> Iter.map(fn item -> Owner.spawn(owner, fn -> f(item)))
         |> Iter.to_list()
     end
 
@@ -162,7 +162,7 @@ pub host type Task<T>
     /// that happened first.
     //! results =
     //!     concurrent scope
-    //!         Task.spawn_all(scope, ["a", "b"], &(&1 + "!"), max_running: 2)
+    //!         Task.spawn_all(scope, ["a", "b"], fn text -> text + "!", max_running: 2)
     //!         |> Task.await_all()
     //!     end
     //!
@@ -256,7 +256,7 @@ pub host type Task<T>
     /// the wait runs out ends the call with its fault.
     //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
-    //! late = Task.within(Duration.seconds(0), &timer.sleep(Duration.hours(1)))
+    //! late = Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
     //! assert late == Err(TimedOut)
     //
     pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
@@ -294,14 +294,14 @@ pub host type Task<T>
     /// results before it are read, and with `ordered: False`, once it traps.
     //! doubled =
     //!     [1, 2, 3]
-    //!     |> Task.stream(&(&1 * 2), max_running: 2)
+    //!     |> Task.stream(fn n -> n * 2, max_running: 2)
     //!     |> Iter.to_list()
     //!
     //! assert doubled == [2, 4, 6]
     //!
     //! firsts =
     //!     Iter.from(1)
-    //!     |> Task.stream(&(&1 * 10), max_running: 4)
+    //!     |> Task.stream(fn n -> n * 10, max_running: 4)
     //!     |> Iter.take(2)
     //!     |> Iter.to_list()
     //!
@@ -310,7 +310,7 @@ pub host type Task<T>
     //! // As each call finishes, so the order may differ from run to run.
     //! squares =
     //!     [1, 2, 3]
-    //!     |> Task.stream(&(&1 * &1), ordered: False, max_running: 3)
+    //!     |> Task.stream(fn n -> n * n, ordered: False, max_running: 3)
     //!     |> Iter.to_set()
     //!
     //! assert squares == Set[1, 4, 9]
@@ -344,7 +344,7 @@ pub host type Task<T>
     //! // A body that traps is `Failed`, and the program carries on.
     //! failed =
     //!     concurrent scope
-    //!         task = Task.spawn(scope, fn -> must Iter.find([1, 2], &(&1 > 5)))
+    //!         task = Task.spawn(scope, fn -> must Iter.find([1, 2], fn n -> n > 5))
     //!         Task.outcome(task)
     //!     end
     //!
@@ -523,7 +523,7 @@ impl Iter for Streamed<T, U>
                     end
 
                 if reading then
-                    (List.concat(window, [Task.spawn(scope, &stream.f(item))]), reading)
+                    (List.concat(window, [Task.spawn(scope, fn -> stream.f(item))]), reading)
                 else
                     break (window, reading)
                 end

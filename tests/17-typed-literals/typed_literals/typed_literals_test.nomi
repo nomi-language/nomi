@@ -41,7 +41,7 @@ end
 
 fn param_strings(q: Query) -> List<String>
     q.params
-    |> Iter.map(&Display.to_string(&1))
+    |> Iter.map(Display.to_string)
     |> Iter.to_list()
 end
 

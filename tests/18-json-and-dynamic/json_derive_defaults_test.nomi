@@ -11,7 +11,7 @@ struct Game
     hint:    String = "no ${"hint"}"
     ratio:   Float = -0.5
     hard:    Bool = if 1 > 2 then True else False
-    letters: List<String> = ["a", "b"] |> Iter.map(&String.uppercase(&1)) |> Iter.to_list()
+    letters: List<String> = ["a", "b"] |> Iter.map(String.uppercase) |> Iter.to_list()
 end
 
 derive Equatable for Game

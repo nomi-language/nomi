@@ -223,7 +223,7 @@ fn deliver(args: EmailArgs)
             None      -> "?"
         end
 
-    _ = Agent.cast(App.sent, &(&1 + [email]))
+    _ = Agent.cast(App.sent, fn texts -> texts + [email])
 end
 
 /// Add a user, returning its id.
@@ -279,6 +279,6 @@ fn main() -> Result<Unit, sql.Error>
     _ = try add_user("linus@example.com", False)
     post = try add_post("Cross country")
     try publish(post)
-    Iter.each(deliveries(2), &io.print("emailed ${&1}"))
+    Iter.each(deliveries(2), fn text -> io.print("emailed ${text}"))
     Ok(Unit)
 end

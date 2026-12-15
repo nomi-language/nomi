@@ -27,7 +27,7 @@ end
 fn sum(tree: Tree) -> Int
     case tree
         Tree.Leaf(n)    -> n
-        Tree.Node(kids) -> kids |> Iter.map(&sum(&1)) |> Iter.reduce(0, fn total, n -> total + n)
+        Tree.Node(kids) -> kids |> Iter.map(sum) |> Iter.reduce(0, fn total, n -> total + n)
     end
 end
 
@@ -38,13 +38,13 @@ fn depth(tree: Tree) -> Int
 
         Tree.Node(kids) ->
             1 + (kids
-            |> Iter.map(&depth(&1))
+            |> Iter.map(depth)
             |> Iter.reduce(0, fn deepest, d -> Int.max(deepest, d)))
     end
 end
 
 fn total(dir: Dir) -> Int
-    dir.kids |> Iter.map(&total(&1)) |> Iter.reduce(dir.size, fn sum, n -> sum + n)
+    dir.kids |> Iter.map(total) |> Iter.reduce(dir.size, fn sum, n -> sum + n)
 end
 
 fn eval(expr: Expr) -> Int

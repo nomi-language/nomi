@@ -66,8 +66,8 @@ fn search(
         None ->
             next =
                 frontier
-                |> Iter.flat_map(&actions(&1, sizes))
-                |> Iter.reject(&(&1 in seen))
+                |> Iter.flat_map(fn state -> actions(state, sizes))
+                |> Iter.reject(fn state -> state in seen)
                 |> Iter.to_set()
 
             if Iter.empty?(next) then

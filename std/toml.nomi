@@ -148,10 +148,10 @@ pub type Toml String
     //! due: Result<{due: Date}, Toml.Error> = Toml.decode_as("due = 2026-05-04")
     //! assert due == Ok({due: Date"2026-05-04"})
     //!
-    //! shape = Toml.decode_as<{port: Int}>("port = 'eighty'") |> Result.map_err(&Display.to_string(&1))
+    //! shape = Toml.decode_as<{port: Int}>("port = 'eighty'") |> Result.map_err(Display.to_string)
     //! assert shape == Err("port: expected Int, got string")
     //!
-    //! syntax = Toml.decode_as<{port: Int}>("port = ") |> Result.map_err(&Display.to_string(&1))
+    //! syntax = Toml.decode_as<{port: Int}>("port = ") |> Result.map_err(Display.to_string)
     //! assert syntax == Err("toml decode error at line 1, col 7: unexpected EOF; expected value")
     //
     pub fn decode_as<T>(text: String) -> Result<T, Toml.Error> where T: FromJson
@@ -237,7 +237,7 @@ end
 //!     Toml.DecodeError{message: "expected value but found '=' instead", line: 2, col: 5, offset: 10}
 //! )
 //!
-//! assert Toml.decode("a = 1\na = 2") |> Result.map_err(&Display.to_string(&1)) == Err(
+//! assert Toml.decode("a = 1\na = 2") |> Result.map_err(Display.to_string) == Err(
 //!     "toml decode error at line 2, col 1: Key 'a' has already been defined."
 //! )
 //

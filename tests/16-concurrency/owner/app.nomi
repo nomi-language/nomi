@@ -21,7 +21,7 @@ end
 // handle. It takes an `Owner`, so the caller says whether the task is a
 // block's or a supervisor's.
 pub fn report(owner: Owner, seen: Agent<Int>, n: Int) -> Task<Unit>
-    Owner.spawn(owner, &put(seen, n))
+    Owner.spawn(owner, fn -> put(seen, n))
 end
 
 fn put(seen: Agent<Int>, n: Int) -> Unit

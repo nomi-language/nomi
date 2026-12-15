@@ -17,7 +17,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 /// to `n`, smallest `a` first.
 pub fn triplets_with_sum(n: Int) -> List<(Int, Int, Int)>
     1..n / 3
-    |> Iter.map(&triplet(n, &1))
+    |> Iter.map(fn m -> triplet(n, m))
     |> Option.values()
     |> Iter.to_list()
 end

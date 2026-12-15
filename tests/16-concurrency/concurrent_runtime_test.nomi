@@ -19,8 +19,8 @@ end
 
 fn nested_outer_body() -> Result<Int, String>
     concurrent scope
-        inner_a = Task.spawn(scope, &timer.sleep(Duration.seconds(5)))
-        inner_b = Task.spawn(scope, &timer.sleep(Duration.seconds(5)))
+        inner_a = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(5)))
+        inner_b = Task.spawn(scope, fn -> timer.sleep(Duration.seconds(5)))
         Task.await(inner_a)
         Task.await(inner_b)
         Ok(42)
@@ -29,9 +29,9 @@ end
 
 test "parallel sleepers complete inside concurrent block"
     concurrent scope
-        a = Task.spawn(scope, &timer.sleep(Duration.milliseconds(100)))
-        b = Task.spawn(scope, &timer.sleep(Duration.milliseconds(100)))
-        c = Task.spawn(scope, &timer.sleep(Duration.milliseconds(100)))
+        a = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
+        b = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
+        c = Task.spawn(scope, fn -> timer.sleep(Duration.milliseconds(100)))
         Task.await(a)
         Task.await(b)
         Task.await(c)
@@ -43,9 +43,9 @@ end
 test "failed task cancels long sibling tasks"
     outcome =
         concurrent scope
-            short = Task.spawn(scope, &short_fail())
-            long1 = Task.spawn(scope, &long_sleep())
-            long2 = Task.spawn(scope, &long_sleep())
+            short = Task.spawn(scope, fn -> short_fail())
+            long1 = Task.spawn(scope, fn -> long_sleep())
+            long2 = Task.spawn(scope, fn -> long_sleep())
             result = try Task.await(short)
             _ = try Task.await(long1)
             _ = try Task.await(long2)
@@ -59,8 +59,8 @@ end
 test "nested concurrent blocks observe parent cancellation"
     outcome =
         concurrent scope
-            short = Task.spawn(scope, &short_fail())
-            outer = Task.spawn(scope, &nested_outer_body())
+            short = Task.spawn(scope, fn -> short_fail())
+            outer = Task.spawn(scope, fn -> nested_outer_body())
             first = try Task.await(short)
             Ok(first + try Task.await(outer))
         end
@@ -103,8 +103,8 @@ test "env context timeout cancels tasks waiting on a stream"
           concurrent scope
             // The producer emits nothing for an hour.
             stream: Stream<Int> = Stream.new(scope, fn _ -> timer.sleep(Duration.hours(1)))
-            r1 = Task.spawn(scope, &Stream.next(stream))
-            r2 = Task.spawn(scope, &Stream.next(stream))
+            r1 = Task.spawn(scope, fn -> Stream.next(stream))
+            r2 = Task.spawn(scope, fn -> Stream.next(stream))
             _v1 = Task.await(r1)
             _v2 = Task.await(r2)
           end
@@ -139,9 +139,9 @@ group "sibling cancellation is observable under a virtual clock"
 
         outcome =
             concurrent scope
-                short = Task.spawn(scope, &short_fail())
-                long1 = Task.spawn(scope, &long_sleep())
-                long2 = Task.spawn(scope, &long_sleep())
+                short = Task.spawn(scope, fn -> short_fail())
+                long1 = Task.spawn(scope, fn -> long_sleep())
+                long2 = Task.spawn(scope, fn -> long_sleep())
                 first = try Task.await(short)
                 rest = try Task.await(long1) + try Task.await(long2)
                 Ok(first + rest)
@@ -160,8 +160,8 @@ group "sibling cancellation is observable under a virtual clock"
 
         outcome =
             concurrent scope
-                short = Task.spawn(scope, &short_fail())
-                outer = Task.spawn(scope, &nested_outer_body())
+                short = Task.spawn(scope, fn -> short_fail())
+                outer = Task.spawn(scope, fn -> nested_outer_body())
                 first = try Task.await(short)
                 Ok(first + try Task.await(outer))
             end

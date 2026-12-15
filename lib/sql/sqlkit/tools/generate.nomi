@@ -203,7 +203,7 @@ fn leftovers(dbs: List<Database>, files: List<Generated>) -> Result<List<String>
     Ok(
         (try found)
         |> Iter.flat_map(fn paths -> paths)
-        |> Iter.reject(&Iter.contains?(made, &1))
+        |> Iter.reject(fn s -> Iter.contains?(made, s))
         |> Iter.filter(fn path ->
             fs.read_text(path) |> Result.map(fn text -> codegen.recorded(text) != None) == Ok(True)
         end)

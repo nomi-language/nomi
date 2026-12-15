@@ -51,8 +51,8 @@ fn find(letters: Vector<Vector<String>>, word: String) -> Option<Span>
     ((row, column), (down, across)) =
         letters
         |> Iter.with_index()
-        |> Iter.flat_map(fn (row, line) -> Iter.map(0..Vector.length(line), &(row, &1)))
-        |> Iter.flat_map(fn cell -> Iter.map(directions, &(cell, &1)))
+        |> Iter.flat_map(fn (row, line) -> Iter.map(0..Vector.length(line), fn n -> (row, n)))
+        |> Iter.flat_map(fn cell -> Iter.map(directions, fn direction -> (cell, direction)))
         |> try Iter.find(fn (cell, step) -> reads?(letters, spelling, cell, step))
 
     Some(Span{

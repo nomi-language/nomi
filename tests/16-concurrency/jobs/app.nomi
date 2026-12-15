@@ -96,7 +96,7 @@ end
 pub once slow_job = Job.new("slow", timeout: Duration.seconds(1), slow)
 
 fn report(text: String)
-    _ = Agent.cast(App.done, &(&1 + [text]))
+    _ = Agent.cast(App.done, fn texts -> texts + [text])
 end
 
 // The next report from a job, looking every 10 ms, or "nothing" after

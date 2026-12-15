@@ -186,7 +186,12 @@ pub opaque struct Actor<M>
     //!         closed = Agent.new(outer, 0)
     //!
     //!         concurrent scope
-    //!             total = Actor.new(scope, 0, stopped: &report(closed, &1), fn sum, n: Int -> sum + n)
+    //!             total = Actor.new(scope, 0, stopped: fn state ->
+    //!                 report(closed, state)
+    //!             end, fn sum, n: Int ->
+    //!                 sum + n
+    //!             end)
+    //!
     //!             _ = Actor.cast(total, 5)
     //!             _ = Actor.cast(total, 7)
     //!         end
@@ -271,10 +276,10 @@ pub opaque struct Actor<M>
     ) -> Actor<M>
         actor: Actor<M> = Actor{inbox: Inbox.new(inbox, .Closed)}
 
-        work = &serve(actor, state, stopped, handle)
+        work = fn -> serve(actor, state, stopped, handle)
         // Once the task will not run again, nothing more will read its
         // inbox.
-        ended = &shut(actor.inbox)
+        ended = fn -> shut(actor.inbox)
         Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
 
         actor
@@ -365,7 +370,7 @@ pub opaque struct Actor<M>
     /// stopped.
     ///
     /// ```nomi
-    /// conn = try Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:})
+    /// conn = try Actor.call(pool, unclaimed: Some(Pool.Return), fn reply -> .Borrow{reply:})
     /// ```
     //! enum Pool
     //!     Borrow {reply: Reply<Int>}
@@ -391,7 +396,7 @@ pub opaque struct Actor<M>
     //! lent =
     //!     concurrent scope
     //!         pool = Actor.new(scope, 0, lend)
-    //!         conn = must Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:})
+    //!         conn = must Actor.call(pool, unclaimed: Some(Pool.Return), fn reply -> .Borrow{reply:})
     //!         _ = Actor.cast(pool, .Return(conn))
     //!         Actor.call(pool, fn reply -> .Lent{reply:})
     //!     end
@@ -404,7 +409,7 @@ pub opaque struct Actor<M>
         message:   (Reply<R>) -> M,
     ) -> Result<R, CallError>
         slot = Slot.new()
-        back = Option.map(unclaimed, &handing_back(actor.inbox, &1))
+        back = Option.map(unclaimed, fn to_message -> handing_back(actor.inbox, to_message))
         // A deferred call does not wait, so it runs to its end however the
         // caller is stopped.
         defer on error withdraw(slot, back)
@@ -621,7 +626,7 @@ fn hold<S, M>(inbox: Inbox<Letter<M>>, state: S, handle: (S, M) -> S) -> S
     Iter.loop(state, fn current ->
         case Inbox.take(inbox)
             .Cast(message)           -> handle(current, message)
-            .Call{message:, caller:} -> answer(caller, current, &handle(current, message))
+            .Call{message:, caller:} -> answer(caller, current, fn -> handle(current, message))
             .Closed                  -> break current
         end
     end)
