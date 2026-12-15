@@ -116,10 +116,6 @@ func generatedChildren(n Node, fn func(Node)) bool {
 		if n != nil {
 			childrenOfFieldAccess(n, fn)
 		}
-	case *FieldAccessor:
-		if n != nil {
-			childrenOfFieldAccessor(n, fn)
-		}
 	case *FilePath:
 	case *FloatLit:
 	case *FuncDef:
@@ -407,8 +403,6 @@ func absent(n Node) bool {
 	case *ExternType:
 		return n == nil
 	case *FieldAccess:
-		return n == nil
-	case *FieldAccessor:
 		return n == nil
 	case *FilePath:
 		return n == nil
@@ -940,14 +934,6 @@ func childrenOfFieldAccess(x *FieldAccess, fn func(Node)) {
 	}
 	if x.Field != nil {
 		fn(x.Field)
-	}
-}
-
-func childrenOfFieldAccessor(x *FieldAccessor, fn func(Node)) {
-	for _, e1 := range x.Path {
-		if e1 != nil {
-			fn(e1)
-		}
 	}
 }
 
@@ -1747,7 +1733,6 @@ var generatedTypes = []any{
 	(*ExternFunc)(nil),
 	(*ExternType)(nil),
 	(*FieldAccess)(nil),
-	(*FieldAccessor)(nil),
 	(*FilePath)(nil),
 	(*FloatLit)(nil),
 	(*FuncDef)(nil),

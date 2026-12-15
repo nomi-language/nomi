@@ -41,8 +41,6 @@ func TestConfusion_ParserNamesNomisSpelling(t *testing.T) {
 		{"t.0", "fn main()\n    t = (1, 2)\n    dbg t.0\nend\n", "write `t.first`", "fn main()\n    t = (1, 2)\n    dbg t.first\nend\n"},
 		{"t.1.0", "fn main()\n    dbg t.1.0 + 1\nend\n", "write `t.second.first`", "fn main()\n    dbg t.second.first + 1\nend\n"},
 		{"x.1", "fn main()\n    xs = Iter.map(ps, fn x -> x.1 * 2)\nend\n", "write `x.second`", "fn main()\n    xs = Iter.map(ps, fn x -> x.second * 2)\nend\n"},
-		{"accessor .1", "fn main()\n    xs = Iter.map(ps, .1)\nend\n", "write `.second`", "fn main()\n    xs = Iter.map(ps, .second)\nend\n"},
-		{"accessor .x.2.0", "fn main()\n    xs = Iter.map(ps, .x.2.0)\nend\n", "write `.third.first`", "fn main()\n    xs = Iter.map(ps, .x.third.first)\nend\n"},
 		{"must vec", "fn main()\n    v = vec![1, 2]\nend\n", "Nomi has no macros", "fn main()\n    v = [1, 2]\nend\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

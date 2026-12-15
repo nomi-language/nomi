@@ -732,9 +732,6 @@ func emitNode(n ast.Node) Doc {
 		// wrapping). The leading dot is part of the surface syntax; round-
 		// trips through the formatter verbatim.
 		return Concat(Text("."), Text(v.Name))
-	case *ast.FieldAccessor:
-		// `.name`, `.address.city`: written as one token run, no spaces.
-		return Text(v.Spelling())
 	case *ast.Binding:
 		if v.TypeAnnotation != nil {
 			return emitBindingValue(Concat(Text(v.Name), Text(": "), emitTypeExpr(v.TypeAnnotation)), v.Value)

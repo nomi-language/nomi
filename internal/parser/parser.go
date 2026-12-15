@@ -3367,12 +3367,13 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// be followed by an uppercase variant identifier (TYPE_IDENT).
 		// Resolution against an expected enum type happens in the
 		// analyzer. A struct-payload variant's literal is `.X{...}` and a
-		// map-payload one's `.X{...}`.
-		if next := p.peekAt(1); next.Type == token.IDENT || isTupleIndexToken(next) {
-			return p.parseFieldAccessor()
+		// map-payload one's `.X{...}`. A lower-case name after the dot is
+		// the error that names the lambda reading that field.
+		if p.peekAt(1).Type == token.IDENT {
+			return nil, p.fieldShorthandError()
 		}
 		if p.peekAt(1).Type != token.TYPE_IDENT {
-			return nil, errorAt(tok.Line, tok.Col, "expected a variant or field name after '.'")
+			return nil, errorAt(tok.Line, tok.Col, "expected a variant name after '.'")
 		}
 		p.advance() // consume DOT
 		nameTok := p.peek()
