@@ -19,10 +19,15 @@ var rejectedWords = map[string]bool{
 	"derives": true, "field": true, "implements": true, "mut": true,
 }
 
+// checkerWords are the contextual words the parser reads as ordinary
+// names and the checker gives their meaning: `old`, the value a field or
+// key of an update holds (internal/analysis's current_value.go).
+var checkerWords = map[string]bool{"old": true}
+
 // Every word the parser recognizes by lexeme to start a construct is in
 // lexer.ContextualWords, which the language server's keyword hover and
 // the spec's keyword list are held to, and every listed word is one the
-// parser recognizes. The parser's files are read, and the lexer's, which
+// parser recognizes or one of checkerWords. The parser's files are read, and the lexer's, which
 // answer for both where a word is a modifier (lexer.IsVisibilityModifier)
 // and where a body opens (lexer.IsComplete).
 func TestContextualWordsAreListed(t *testing.T) {
@@ -69,7 +74,7 @@ func TestContextualWordsAreListed(t *testing.T) {
 		}
 	}
 	for w := range listed {
-		if !seen[w] {
+		if !seen[w] && !checkerWords[w] {
 			stale = append(stale, w)
 		}
 	}
