@@ -1,6 +1,6 @@
 ---
 title: "Background Work"
-description: "Keep work running after the call that started it, under supervisors: declare them in boot, spawn into them, restart what fails, shut down cleanly, and test it."
+description: "Keep work running after the call that started it, under supervisors: declare them in boot, spawn into them, restart what fails, shut down cleanly, test it, and store work that must survive a crash as jobs."
 ---
 
 [Concurrency](/concurrency/) showed tasks in a `concurrent` block, which
@@ -9,8 +9,8 @@ responds right away and sends the welcome email afterward. A request
 returns before its audit record is written. A worker processes a queue for
 as long as the program runs.
 
-A `concurrent` block can't do any of these, because it doesn't return until
-every task inside it has finished.
+A `concurrent` block can't do these, since it waits for every task inside
+it.
 
 A `Supervisor` is an owner that lives longer. Your function can return while
 the supervisor's tasks keep running. The supervisor decides what happens
@@ -57,10 +57,9 @@ end
   `max_running: 1`. For anything else, choose it as for
   [a batch](/concurrency/#running-a-batch).
 - `shutdown_timeout:` is how long the program waits for this supervisor's
-  work when it shuts down. Each supervisor has its own. The default is five
-  seconds, so most examples below leave it out. Set it when the work is
-  slow, like a large upload, or when it doesn't matter much if it is lost,
-  like a notification.
+  work when it shuts down. The default is five seconds. Set it when the
+  work is slow, like a large upload, or when it doesn't matter much if it is
+  lost, like a notification.
 - You build supervisors during `boot`. A supervisor is a limit for the whole
   program. If each request built its own `max_running: 8` supervisor, a
   thousand requests at once could run eight thousand tasks against the same
@@ -75,9 +74,8 @@ supervisor handles all outgoing notifications, not one email or one request.
 Its tasks share one `max_running` limit, one shutdown timeout, one restart
 rule, and one `Supervisor.flush`.
 
-That advice is for short tasks you start and don't wait for. A long-lived
-worker is different. Its shutdown timeout and restart rule are about that
-one worker, so it usually gets a supervisor of its own.
+A long-lived worker is different: its shutdown timeout and restart rule are
+about that one worker, so it usually gets a supervisor of its own.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -86,9 +84,7 @@ one worker, so it usually gets a supervisor of its own.
   a `Result` is refused. Its handle may be discarded with `_ =`.
 - A supervised task may open its own `concurrent` block. The block owns the
   tasks it starts, and the supervisor owns the task.
-- At shutdown (`SIGINT`, `SIGTERM` or `main` returning) supervisors drain
-  at once, each within its `shutdown_timeout`, then actors close one at a
-  time, the last started first. A second interrupt exits at once.
+- The order in which the program shuts down is under [Shutdown](#shutdown).
 
 Spec: [Supervision](/spec/concurrency/#supervision),
 [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
@@ -97,8 +93,7 @@ Spec: [Supervision](/spec/concurrency/#supervision),
 
 ## Spawning
 
-Read a supervisor from the app struct by its type name. You don't need to
-pass it as a parameter:
+Read a supervisor from the app struct by its type name, with no parameter:
 
 ```nomi
 fn handle_order(id: Int) -> Response
@@ -111,15 +106,12 @@ fn handle_order(id: Int) -> Response
 end
 ```
 
-`handle_order` returns right away. The audit write and the notification keep
-running under their supervisors.
+`handle_order` returns right away, and the audit write and the notification
+keep running under their supervisors. `Owner.spawn` returns a `Task`, which
+this code throws away with `_ =`.
 
-`Owner.spawn` returns a `Task`. This code doesn't want to await or
-cancel either task, so it throws the handle away with `_ =`.
-
-Here is a complete program. It builds a supervisor in `boot`, starts two
-tasks under it, and the handler returns before either task finishes.
-[`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
+In this complete program the handler returns before either audit task
+finishes. [`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
 every task under the supervisor has finished:
 
 ```nomi-run
@@ -184,17 +176,15 @@ dbg line 35: audited_total() = 3
 
 Both responses come back before either audit is written. Either audit may
 finish first. `max_running` limits how many run at once, not their order.
+`Supervisor.flush` waits for everything the supervisor holds, an agent
+included, which never finishes. That is why the agent has its own.
 
-Each function lives on the type it needs. Creating a supervisor and waiting
-for all its work need the supervisor: `Supervisor.new`, `Supervisor.flush`.
-Starting a task needs an owner: `Owner.spawn`. Awaiting,
-inspecting and canceling one task need only its handle: `Task.await`,
-`Task.outcome`, `Task.cancel`. Those work the same whichever kind of owner
-the task has.
-
-The difference is whether you must use the handle. A task owned by a
-`concurrent` block must be awaited or canceled before the block can end. A
-task owned by a supervisor need not be, because the supervisor waits for it.
+Each function lives on the type it needs. `Supervisor.new` and
+`Supervisor.flush` need the supervisor, `Owner.spawn` needs an owner, and
+`Task.await`, `Task.outcome` and `Task.cancel` need only the handle,
+whichever kind of owner the task has. A block's task must be awaited or
+canceled before the block can end. A supervisor's task need not be, because
+the supervisor waits for it.
 
 For batches, `Task.spawn_each` starts a task per item on any owner. It
 takes no `max_running`, because a supervisor already has one:
@@ -227,30 +217,6 @@ fn handle_order(id: Int) -> Response
 end
 ```
 
-## Shutdown
-
-Shutdown starts when `main` returns, or when the process gets `SIGINT` or
-`SIGTERM`. Pressing Ctrl-C sends `SIGINT`. A container being stopped sends
-`SIGTERM`.
-
-Each supervisor then gets its `shutdown_timeout:` to finish the work it
-already started. The supervisors wait in parallel, so a 30-second timeout
-and a 200 ms timeout don't add up. Shutdown takes as long as the
-slowest supervisor that still has work.
-
-Work that finishes within the timeout finishes normally. When the timeout
-runs out, the remaining work is canceled, and the program waits up to a
-second for it to run its deferred calls before it stops waiting. Boot's
-deferred calls run after that. Anything a canceled task already did stays
-done, so a write with several steps can be left half finished.
-
-A second Ctrl-C skips the wait and exits immediately.
-
-A program can't catch `SIGINT` or `SIGTERM`: it always stops when asked. The
-signals that mean "do something and keep running", such as `SIGHUP` to reread
-configuration, arrive as values of a stream from
-[std::signals](/reference/signals/).
-
 ## Failures can't vanish quietly
 
 Here is a common bug with background work:
@@ -281,9 +247,6 @@ fn send_welcome(user: User) -> Unit
 end
 ```
 
-`Owner.spawn` returns as soon as the task is started. `send_welcome`
-can still take a long time waiting on the mail server.
-
 ## Stopping a task and giving it a deadline
 
 `Task.cancel` stops a supervised task as it stops one in a `concurrent`
@@ -292,25 +255,23 @@ drop a supervised task's handle. The supervisor still owns the task and
 still waits for it at shutdown; the handle only gives you a way to stop
 the task early.
 
-`Owner.spawn` has no `timeout:` argument. A context deadline is how you
-limit how long work can take. The task stops at whichever comes first: the
-deadline, `Task.cancel`, or shutdown.
+`Owner.spawn` has no `timeout:` argument; a context deadline limits how
+long work can take. The task stops at whichever comes first: the deadline,
+`Task.cancel`, or shutdown.
 
 A task under a supervisor doesn't get the deadline of the code that started
-it. Its owner is the supervisor, and the supervisor's limit is its
-`shutdown_timeout:`. Background work is meant to outlast the request that
-started it, and the request's deadline would stop it. The context's values
-do carry
-over. `Context.with_value(Config.context, TraceId("t-1"))` adds a value, and
-`Context.value(Config.context, TraceId)` reads it, in the background task
-too. Only the deadline is dropped.
+it, since background work is meant to outlast the request that started it.
+Its limit is its supervisor's `shutdown_timeout:`. The context's values do
+carry over: a value `Context.with_value(Config.context, TraceId("t-1"))`
+adds, `Context.value(Config.context, TraceId)` reads in the background task
+too.
 
 ## Restarting work that breaks
 
-A supervised task fails when it traps. An `Err` cannot leave it, since its
-body cannot return a `Result`. By default a supervisor restarts nothing. That
-default is `Restart.Temporary`, which only reports failures. Choose another
-restart rule in `boot` when a failed task should run again:
+A supervised task fails when it traps, since its body cannot return a
+`Result`. By default, `Restart.Temporary`, a supervisor restarts nothing and
+only reports failures. Choose another restart rule in `boot` when a failed
+task should run again:
 
 ```nomi
 // One-shot work: the built-in schedule, then give up and report it.
@@ -341,9 +302,26 @@ end on its own. If a task returns, that counts as a failure, so it is
 reported and restarted. Without it, a worker that returned would stay
 stopped and nothing would report it.
 
-Being canceled isn't returning on its own, so shutdown still works. When
-shutdown or `Task.cancel` stops a permanent task, it is canceled, not
-failed.
+When shutdown or `Task.cancel` stops a permanent task, it is canceled, not
+failed, so shutdown still works.
+
+### A worker that runs forever
+
+Write a long-lived worker as if it runs forever. It never checks whether it
+was canceled: the runtime stops it at its next call, loop round or wait.
+[`timer.every`](/reference/timer/#timerevery) runs a job, waits, and runs it
+again:
+
+```nomi
+fn outbox_worker()
+    timer.every(Duration.seconds(1), fn -> drain_pending(Config.outbox))
+end
+```
+
+Canceling it interrupts the wait, ends `timer.every`, and makes
+`Task.outcome` return `Canceled`. When the program starts shutting down,
+`timer.every` returns as soon as the job in progress does. Put cleanup in a
+`defer`, which runs however the work ends.
 
 ### When restarts stop
 
@@ -364,8 +342,8 @@ happens:
   processed.
 
 `GiveUp.Exit` doesn't restart the program; whatever started the process
-decides that. So `Exit` is a poor choice when nothing will restart the
-process, such as a desktop app. Use `GiveUp.Report` there.
+decides that. Where nothing will restart it, such as a desktop app, use
+`GiveUp.Report`.
 
 A task can retry its own `Err` values in a loop. It can't catch a trap in
 its own code. The restart rule is the first thing that sees those.
@@ -374,11 +352,40 @@ To test restart schedules, use
 [`clock Clock.Virtual`](/testing/#virtual-time). The waits are the same as
 in production, but they take no real time.
 
+## Shutdown
+
+Shutdown starts when `main` returns, or when the process gets `SIGINT`
+(Ctrl-C) or `SIGTERM` (a container being stopped).
+
+First, each supervisor's tasks get its `shutdown_timeout:` to finish the
+work they already started. The supervisors wait in parallel, so a 30-second
+timeout and a 200 ms timeout don't add up. Agents and actors stay open
+meanwhile, so these tasks' last calls are answered.
+
+Then agents and actors close one at a time, the last started first,
+whichever supervisor holds them. Each handles the messages already queued
+and runs its `stopped:` function before the next one closes, so it can
+still call those started before it. The longest `shutdown_timeout` among
+their supervisors bounds this step. [Shared State](/shared-state/) covers
+`stopped:` and `Actor.owner`, which holds what an actor starts for itself.
+
+Work still running when its bound runs out is canceled, and the program
+waits up to a second for it to run its deferred calls. Anything a canceled
+task already did stays done, so a write with several steps can be left half
+finished. Boot's deferred calls run last.
+
+A second Ctrl-C skips the wait and exits immediately.
+
+A program can't catch `SIGINT` or `SIGTERM`: it always stops when asked. The
+signals that mean "do something and keep running", such as `SIGHUP` to reread
+configuration, arrive as values of a stream from
+[std::signals](/reference/signals/).
+
 ## Testing background work
 
-A test of background work calls the code, the code returns at once, and
-the work happens somewhere else. A test that sleeps for a while and hopes is
-slow and sometimes fails.
+The code a test of background work calls returns at once, and the work
+happens somewhere else. A test that sleeps and hopes is slow and sometimes
+fails.
 
 `Supervisor.flush` waits until the supervisor's tasks have finished. Without
 a limit it always returns `Flushed`, so the examples assign it to `_`:
@@ -402,49 +409,23 @@ case Supervisor.flush(Config.notify, Wait.UpTo(Duration.seconds(5)))
 end
 ```
 
-The limit is the longest it will wait. It returns as soon as the work is
-done, so a flush that usually takes 3 ms still takes 3 ms. `TimedOut`
-doesn't cancel anything. The work carries on until it finishes or shutdown
-stops it. You only stopped waiting for it.
+It returns as soon as the work is done, so a flush that usually takes 3 ms
+still takes 3 ms. `TimedOut` cancels nothing: the work carries on until it
+finishes or shutdown stops it.
 
-A context deadline around the call is different:
+A context deadline around the call is different: when it passes, it stops
+all the code under it and returns nothing
+([A deadline aborts](/concurrency/#a-deadline-aborts-it-doesnt-return)).
+Use `Wait.UpTo` when you want to find out and then decide.
 
-```nomi
-// Exceeding this deadline aborts the rest of the block.
-with Config.context = Context.with_timeout(Config.context, Duration.seconds(5))
+Outside tests, call flush at a checkpoint, such as before you report that
+the queued notifications went out.
 
-_ = Supervisor.flush(Config.notify)
-```
+## Work that must survive a crash
 
-When a deadline passes, it stops all the code under it. `Wait.UpTo` gives
-you a result either way. Use a deadline when there's nothing worth doing
-after the limit. Use `Wait.UpTo` when you want to find out and then decide.
-
-Outside tests, you can call flush at a checkpoint, for example to make sure
-the queued notifications went out before you report success.
-
-## Where mutable state lives
-
-State that several callers share and change, such as a hit counter or a rate
-limiter's tokens, lives in one supervised task that takes messages one at a
-time: an `Agent` or an `Actor` from [`std::actors`](/reference/actors/).
-[Shared state: agents and actors](/concurrency/#shared-state-agents-and-actors)
-teaches both.
-
-Each takes a supervisor as its owner, `Agent.new(workers, 0)` in `boot`,
-and that supervisor's rules are the ones this page describes. A handler
-that traps on a call answers `Err(CallError.Crashed(message))`, with the
-trap's text. One that traps on a cast ends the task, and the restart rule
-decides whether it starts again, from its first state. At shutdown agents
-and actors close after the supervisors' other work has drained, one at a
-time, the last started first.
-
-## What background work can't promise
-
-Supervised work runs inside your program's process. If the machine dies
-after the response is sent but before the email is sent, that email is lost.
-The shutdown timeout gives work time to finish. It doesn't guarantee that
-the work happens.
+Supervised work runs inside your program's process, so if the machine dies
+before an email goes out, that email is lost. The shutdown timeout gives
+work time to finish, but it doesn't promise that the work happens.
 
 That's fine for a welcome email. It isn't fine for a password reset or a
 receipt. A longer timeout won't fix it. Instead, enqueue a job with
@@ -491,51 +472,15 @@ ok a receipt job runs once it is enqueued
 test result: ok. 1 passed, 0 failed
 -->
 
-An enqueue can carry a `Unique` key, so a second enqueue while the first
-job is waiting stores nothing, and a `priority`. Work that recurs is a
-`Schedule`, such as `must Schedule.cron("nightly", Cron"0 3 * * *", report_job,
-args, zone: "America/New_York")`, passed to `Worker.start` with
-`schedules:`. Both return a `Result`: a zone the time zone database lacks,
-or two handlers of one kind, is an `Err` rather than a crash.
-Every process can run the same schedules, and each tick is enqueued once.
-
 This handler only checks the order. A real one sends the email with
-[`std::mail`](/reference/mail/), which sends a `Message` through a `Mailer`.
-In production the mailer is `mail.smtp(...)`, which reaches any SMTP relay
-or a local catcher such as Mailpit. A test passes std::mail::testing's
-`Memory`, which keeps what it is sent:
+[`std::mail`](/reference/mail/) ([Sending email](/http/#sending-email)).
 
-```nomi-run
-import
-    std::mail.{self, Address, Mailer, Message}
-    std::mail::testing.Memory
-end
+An enqueue can carry a `Unique` key, and a second enqueue while the first
+job waits stores nothing. It can carry a `priority` too. Work that recurs is
+a `Schedule`, such as
+`must Schedule.cron("nightly", Cron"0 3 * * *", report_job, args, zone: "America/New_York")`,
+passed to `Worker.start` with `schedules:`. Every process can run the same
+schedules, and each tick is enqueued once.
 
-fn send_receipt(mailer: Mailer, email: String, order: Int) -> Result<Unit, mail.Error>
-    Mailer.send(mailer, Message{
-        from:    try Address.parse("Shop <orders@example.com>"),
-        to:      [try Address.new(email)],
-        subject: "Receipt for order ${order}",
-        text:    Some("Thanks for order ${order}."),
-    })
-end
-
-test "the receipt goes to the customer"
-    sent =
-        concurrent scope
-            memory = Memory.new(scope)
-            must send_receipt(memory, "ana@example.com", 42)
-            Memory.sent(memory)
-        end
-
-    assert [message] = sent
-    assert message.subject == "Receipt for order 42"
-end
-```
-<!-- expect
-ok the receipt goes to the customer
-test result: ok. 1 passed, 0 failed
--->
-
-[Generating Code](/generating-code/) is next. It shows how a tool writes
-Nomi code from data, as sqlkit does in [Databases](/databases/).
+[Shared State](/shared-state/) is next. It keeps state that several tasks
+share and change in one task that takes messages.

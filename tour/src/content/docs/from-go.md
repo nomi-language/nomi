@@ -35,7 +35,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `time.NewTicker(d)` in a `for` loop | `timer.every(d, fn -> ..)`. The wait starts when a run ends, so runs never overlap. It repeats until the program shuts down or its task is canceled. |
 | `make(chan T)`, `close(ch)`, `for v := range ch` | Nomi has no channel type. Values one task makes for another go through a `Stream`: `Stream.new(owner, fn emit -> ..)` runs the producer, `Emit.emit` hands over a value and waits while `buffer` values are unread, and `Stream.iter` reads until the producer returns. There is nothing to close. A request that wants an answer is an actor's `Actor.call`. |
 | A pool of workers reading jobs from one channel | `Task.spawn_all(scope, jobs, f, max_running: 8)` under a `concurrent` block, or `jobs \|> Task.stream(f, max_running: 8)`, which reads the source only as fast as its results are read. |
-| Several goroutines sending to one reader | Each casts to one actor: `Actor.cast(log, message)`. Its inbox keeps the messages in the order they arrived, and its handler takes them one at a time. See [Shared state](/concurrency/#shared-state-agents-and-actors). |
+| Several goroutines sending to one reader | Each casts to one actor: `Actor.cast(log, message)`. Its inbox keeps the messages in the order they arrived, and its handler takes them one at a time. See [Shared State](/shared-state/). |
 | Dependencies built in `main` and passed to handlers in a struct | `fn boot() -> Result<App, String>` builds an `App` struct before `main` runs, and any function reads a field as `App.db`, with nothing passed down. A test replaces one with `with App.db = ..`. See [App Fields](/app-fields/). |
 
 ## Spelled differently
