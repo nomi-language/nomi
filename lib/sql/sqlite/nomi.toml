@@ -3,10 +3,10 @@ name = "sqlite"
 
 # The driver's public functions have these effects: its engine is a
 # WebAssembly instance (std::wasm), a connection is an agent
-# (std::actors) started under the owner it is passed, a block's scope
-# (std::tasks) or a supervisor (std::supervisors), and its file layer
-# reads the clock and the machine's time zone (std::calendar, for
-# SQLite's localtime), draws entropy and sleeps. sqlite.open and
+# (std::actors) started under the owner it is passed (std::tasks), and
+# its file layer reads the clock and the machine's time zone
+# (std::calendar, for SQLite's localtime), draws entropy and sleeps.
+# sqlite.open and
 # sqlite.memory open their directories themselves (std::fs);
 # sqlite.open_in reaches files only through the Dir it is handed, so a
 # program that opens its databases that way leaves std::fs out of the
@@ -18,7 +18,6 @@ effects = [
     "std::fs",
     "std::instant",
     "std::random",
-    "std::supervisors",
     "std::tasks",
     "std::timer",
     "std::wasm",
