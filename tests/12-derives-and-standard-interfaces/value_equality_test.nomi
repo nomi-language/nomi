@@ -1,6 +1,6 @@
 import
-    std::channels.ChannelClosed
     std::regex.Regex
+    std::sql.Sql
 end
 
 type Done end
@@ -14,7 +14,7 @@ impl Equatable for Never
 end
 
 test "a tuple holding a marker compares by its other parts"
-    assert (ChannelClosed, 1) == (ChannelClosed, 1)
+    assert (Sql, 1) == (Sql, 1)
     assert (Done, 1) != (Done, 2)
     refute (Never, 1) == (Never, 1)
 end
