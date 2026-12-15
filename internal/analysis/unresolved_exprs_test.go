@@ -5,15 +5,13 @@ import (
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/parser"
 )
 
 func checkNodes(t *testing.T, src string) (*FileAnalysis, []ast.Node) {
 	t.Helper()
-	nodes, perrs := parser.ParseWithRecovery(lexer.Lex(src))
-	if len(perrs) > 0 {
-		t.Fatalf("the source does not parse: %v", perrs)
+	nodes, err := ParseTestSource(src)
+	if err != nil {
+		t.Fatalf("%v", err)
 	}
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFile(nodes)

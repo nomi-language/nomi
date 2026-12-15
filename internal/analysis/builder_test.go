@@ -1299,7 +1299,10 @@ func reExportLoader(t *testing.T, modSources map[string]string) func(string, []s
 	t.Helper()
 	parsed := make(map[string][]ast.Node, len(modSources))
 	for name, src := range modSources {
-		nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+		nodes, err := ParseTestSource(src)
+		if err != nil {
+			t.Fatalf("module %s: %v", name, err)
+		}
 		parsed[name] = nodes
 	}
 	return func(_ string, modPath []string) ([]ast.Node, error) {

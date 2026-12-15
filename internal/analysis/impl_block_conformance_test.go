@@ -172,7 +172,7 @@ func TestImplBlock_DestructuredParamNameFree_Allowed(t *testing.T) {
 end
 
 pub type Step Int end
-pub type counter Int
+pub type counter Int end
 
 impl Adder for counter
     fn add(lhs: counter, Step(n)) -> counter

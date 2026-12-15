@@ -85,7 +85,7 @@ func TestSubtypeIntersection_AValueConvertsMemberByMember(t *testing.T) {
 		{"a field", portRange + "    Server{port: even}.port"},
 		{"a list's element", portRange + "    ports: List<Even and Port> = [even, 2]\n    Iter.count(ports)"},
 		{"a map's value", portRange + "    ports: Map<String, Even and Port> = {\"a\" => even}\n    Map.size(ports)"},
-		{"a tuple's part", portRange + "    pair: (Even and Port, Int) = (even, 1)\n    pair.1"},
+		{"a tuple's part", portRange + "    pair: (Even and Port, Int) = (even, 1)\n    pair.second"},
 		{"a declared subtype of the members", portRange + "    named(even)"},
 		{"the call form of a declared subtype", portRange + "    named(EvenPort(even))"},
 		{"three members, two by range", portRange + "    three(even)"},
