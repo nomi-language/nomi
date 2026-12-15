@@ -72,7 +72,7 @@ fn lend(pool: Pool, reply: Reply<Int>) -> Pool
 end
 
 fn start(owner: Scope, inbox: PositiveInt = 64) -> Actor<Message>
-    Actor.new(owner, Pool{lent: 0, waiting: None}, inbox:, handle)
+    Actor.new(owner, Pool{lent: 0, waiting: None}, inbox:, handle:)
 end
 
 // Borrows from a pool that lends at one second, cancels the caller at
