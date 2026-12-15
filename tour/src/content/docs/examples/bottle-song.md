@@ -32,7 +32,7 @@ once numbers = Vector[
 /// with an empty line between two verses.
 pub fn recite(start_bottles: Int, take_down: NonNegativeInt) -> List<String>
     start_bottles
-    |> Iter.iterate(&(&1 - 1))
+    |> Iter.iterate(fn start_bottle -> start_bottle - 1)
     |> Iter.take(take_down)
     |> Iter.map(verse)
     |> Iter.intersperse([""])

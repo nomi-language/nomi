@@ -18,7 +18,7 @@ fn after<T>(seconds: Int, value: T) -> T
 end
 
 fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.cast(log, &(&1 + [value]))
+    _ = Agent.cast(log, fn items -> items + [value])
 end
 
 fn elapsed_seconds(start: Monotonic) -> Int
@@ -49,7 +49,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Int
     timer.sleep(Duration.seconds(seconds))
-    must Iter.find([1], &(&1 > 5))
+    must Iter.find([1], fn n -> n > 5)
 end
 
 // Runs `body` with a log that any task may add to, and answers its value
@@ -111,10 +111,10 @@ group "Task.stream with ordered: False"
         assert elapsed_seconds(start) == 4
     end
 
-    test "a trailing capture is the function"
+    test "a trailing lambda is the function"
         got =
             [1, 2, 3]
-            |> Task.stream(&(&1 * 2), ordered: False, max_running: 2)
+            |> Task.stream(fn n -> n * 2, ordered: False, max_running: 2)
             |> Iter.to_set()
 
         assert got == Set[2, 4, 6]

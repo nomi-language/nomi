@@ -18,6 +18,6 @@ end
 
 // Prints a supervisor's stream.
 fn main()
-    stream = Stream.new(Config.workers, &Emit.emit(&1, "streamed"))
+    stream = Stream.new(Config.workers, fn e -> Emit.emit(e, "streamed"))
     io.print("${Stream.next(stream)}")
 end

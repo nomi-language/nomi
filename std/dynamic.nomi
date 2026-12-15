@@ -155,7 +155,7 @@ pub host type Dynamic
     //! d = Json.to_dynamic(Json.Obj{"user" => Json.Obj{"zip" => Json.String("x")}})
     //! zip = Dynamic.at_field(d, "user", fn user -> Dynamic.at_field(user, "zip", Dynamic.as_int))
     //!
-    //! assert zip |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert zip |> Result.map_err(Display.to_string) == Err(
     //!     "decode error at user.zip: expected Int, got String"
     //! )
     //

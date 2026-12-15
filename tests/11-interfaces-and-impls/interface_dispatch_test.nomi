@@ -127,7 +127,7 @@ fn announce(s: Speech) -> String
 end
 
 test "interface-qualified dispatch works for structs distinct functions and enums"
-    h = Callback(&("handled: " + &1))
+    h = Callback(fn text -> "handled: " + text)
 
     assert Speech.speak(Dog{name: "Rex"}) == "Rex says woof"
     assert Speech.speak(Cat{name: "Whiskers"}) == "Whiskers says meow"

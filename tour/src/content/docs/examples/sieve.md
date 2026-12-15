@@ -26,7 +26,7 @@ pub fn primes(limit: Int) -> List<Int>
     end)
 
     2..=limit
-    |> Iter.reject(&(&1 in composites))
+    |> Iter.reject(fn m -> m in composites)
     |> Iter.to_list()
 end
 

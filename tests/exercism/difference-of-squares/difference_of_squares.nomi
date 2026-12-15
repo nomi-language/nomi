@@ -8,7 +8,7 @@ end
 
 /// The sum of the squares of the numbers from 1 to `n`.
 pub fn sum_of_squares(n: Int) -> Int
-    1..=n |> Iter.map(&Int.pow(&1, 2)) |> Iter.sum()
+    1..=n |> Iter.map(fn k -> Int.pow(k, 2)) |> Iter.sum()
 end
 
 /// How much the square of the sum exceeds the sum of the squares, for the

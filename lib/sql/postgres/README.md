@@ -125,7 +125,7 @@ effects --write` writes them into a project's `[effects]` tables.
   ```nomi
   notes = Listener.stream(App.workers, listener)
 
-  case Task.within(Duration.seconds(30), &Stream.next(notes))
+  case Task.within(Duration.seconds(30), fn -> Stream.next(notes))
       Ok(Some(note)) -> handle(note)
       Ok(None)       -> stop_listening()
       Err(_)         -> poll()

@@ -16,7 +16,7 @@ fn after<T>(seconds: Int, value: T) -> T
 end
 
 fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.cast(log, &(&1 + [value]))
+    _ = Agent.cast(log, fn items -> items + [value])
 end
 
 fn elapsed_seconds(start: Monotonic) -> Int
@@ -47,7 +47,7 @@ end
 // Traps after `seconds` of the clock.
 fn trap_after(seconds: Int) -> Int
     timer.sleep(Duration.seconds(seconds))
-    must Iter.find([1], &(&1 > 5))
+    must Iter.find([1], fn n -> n > 5)
 end
 
 // Runs `body` with a log that any task may add to, and answers its value

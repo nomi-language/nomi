@@ -83,7 +83,7 @@ end
 //!     assert Mailer.send(memory, message) == Ok(Unit)
 //!     assert Memory.sent(memory) == [message]
 //!
-//!     assert Iter.map(Memory.received(memory), &(&1.recipients)) |> Iter.to_list() == [
+//!     assert Iter.map(Memory.received(memory), .recipients) |> Iter.to_list() == [
 //!         ["b@example.com"],
 //!     ]
 //!
@@ -252,7 +252,7 @@ pub fn with_smtp_server<T>(
         received: Agent<List<Received>> = Agent.new(scope, [])
         server = SmtpServer{config:, received:}
         rules = Rules{tls: server_tls, credentials:, received:}
-        serving = Task.spawn(scope, &accept_each(listener, rules))
+        serving = Task.spawn(scope, fn -> accept_each(listener, rules))
         result = body(server)
         Listener.close(listener)
         Task.await(serving)
@@ -415,7 +415,10 @@ fn converse(peer: Peer, rules: Rules)
                                     username: peer.username,
                                 }
 
-                                _ = Agent.update(rules.received, &List.concat(&1, [received]))
+                                _ = Agent.update(rules.received, fn earlier ->
+                                    List.concat(earlier, [received])
+                                end)
+
                                 answer({..peer, from: None, recipients: []}, "250 queued")
 
                             None ->
@@ -575,7 +578,7 @@ end
 //!     concurrent scope
 //!         conformance(fn ->
 //!             m = Memory.new(scope)
-//!             Opened{mailer: m, received: &Memory.received(m)}
+//!             Opened{mailer: m, received: fn -> Memory.received(m)}
 //!         end)
 //!     end
 //!
@@ -810,8 +813,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 try send(o, {..base(), headers: [("X-First", "1"), ("X-Second", "2")]})
                 head = head_of((try one(o)).data)
-                first = Iter.find_index(head, &(&1 == "X-First: 1"))
-                second = Iter.find_index(head, &(&1 == "X-Second: 2"))
+                first = Iter.find_index(head, fn s -> s == "X-First: 1")
+                second = Iter.find_index(head, fn s -> s == "X-Second: 2")
 
                 case (first, second)
                     (Some(a), Some(b)) when a < b -> Ok(Unit)

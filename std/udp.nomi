@@ -444,7 +444,7 @@ fn receive_each(
 ) -> Unit
     case Socket.receive(socket, max:)
         Ok((data, from)) ->
-            _ = Owner.spawn(supervisor, &handler(data, from))
+            _ = Owner.spawn(supervisor, fn -> handler(data, from))
             receive_each(socket, handler, supervisor, max)
 
         // A datagram too long, or (on Windows) the report that an earlier

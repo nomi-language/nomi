@@ -10,7 +10,7 @@
 //# ```nomi
 //# reloads = try signals.stream(scope, [Signal.Hangup])
 //#
-//# case Task.within(Duration.minutes(1), &Stream.next(reloads))
+//# case Task.within(Duration.minutes(1), fn -> Stream.next(reloads))
 //#     Ok(Some(_)) -> reload()
 //#     Ok(None)    -> Unit
 //#     Err(_)      -> flush()
@@ -152,7 +152,7 @@ pub fn each(
     concurrent scope
         case stream(scope, wanted)
             Ok(arrivals) ->
-                Stream.iter(arrivals) |> Iter.each(&start(supervisor, handler, &1))
+                Stream.iter(arrivals) |> Iter.each(fn signal -> start(supervisor, handler, signal))
                 Ok(Unit)
 
             Err(error) ->
@@ -162,7 +162,7 @@ pub fn each(
 end
 
 fn start(supervisor: Supervisor, handler: (Signal) -> Unit, signal: Signal) -> Unit
-    _ = Owner.spawn(supervisor, &handler(signal))
+    _ = Owner.spawn(supervisor, fn -> handler(signal))
 end
 
 // The stream of `wanted`'s arrivals, returned once its producer has
@@ -172,7 +172,7 @@ end
 // producer emits nothing until `stream` has seen it subscribe, so the
 // race below takes no value.
 fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
-    names = wanted |> Iter.map(&Display.to_string(&1)) |> Iter.to_list()
+    names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
     live: Queue<Unit> = Queue.new(1)
     go: Queue<Unit> = Queue.new(1)
 
@@ -188,7 +188,7 @@ fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
                 None         -> break
             end
         end)
-        |> Iter.each(&Emit.emit(emit, &1))
+        |> Iter.each(fn signal -> Emit.emit(emit, signal))
     end)
 
     // On an owner that has ended the producer never runs, and the stream

@@ -2669,7 +2669,7 @@ end
 fn accept(listener: Listener, handler: Handler, supervisor: Supervisor) -> Unit
     case http_host.next(listener.handle)
         Some(incoming) ->
-            _ = Owner.spawn(supervisor, &answer(listener, incoming, handler))
+            _ = Owner.spawn(supervisor, fn -> answer(listener, incoming, handler))
             accept(listener, handler, supervisor)
 
         None ->
@@ -2745,7 +2745,7 @@ end
 // target is never read as a URL with a fragment or, for `//a/b`, a host.
 fn target_url(method: String, target: String) -> Result<Url, url.UrlError>
     if method == "CONNECT" and not String.starts_with?(target, "/") then
-        Url.parse_request_uri("http://${target}") |> Result.map(&{..&1, scheme: ""})
+        Url.parse_request_uri("http://${target}") |> Result.map(fn parsed -> {..parsed, scheme: ""})
     else
         Url.parse_request_uri(target)
     end
@@ -3084,16 +3084,16 @@ fn method_rule(text: String) -> Option<String>
 
     if not String.contains?(spaced, " ") or word == "" or String.contains?(word, "/") then
         None
-    else if Iter.any_match?(route_methods(), &(&1 == word)) then
+    else if Iter.any_match?(route_methods(), fn s -> s == word) then
         None
     else
         upper = String.uppercase(word)
 
         guess =
-            if Iter.any_match?(route_methods(), &(&1 == upper)) then
+            if Iter.any_match?(route_methods(), fn s -> s == upper) then
                 Some(upper)
             else
-                Iter.find(route_methods(), &one_edit_apart?(upper, &1))
+                Iter.find(route_methods(), fn s -> one_edit_apart?(upper, s))
             end
 
         case guess
@@ -3134,7 +3134,7 @@ fn brace_rule(text: String) -> Option<String>
         [prefix, ..segments] ->
             case brace_in_segment(prefix, False)
                 Some(reason) -> Some(reason)
-                None         -> Iter.find_map(segments, &brace_in_segment(&1, True))
+                None -> Iter.find_map(segments, fn segment -> brace_in_segment(segment, True))
             end
 
         [] ->
@@ -3682,7 +3682,7 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        case Task.within(after, &ToResponse.to_response(handler(request)))
+        case Task.within(after, fn -> ToResponse.to_response(handler(request)))
             Ok(response) -> response
             Err(_)       -> Response.error(Status.service_unavailable, message)
         end
@@ -5534,7 +5534,7 @@ fn take_requests(
                 scope,
                 listener,
                 handler,
-                [Task.spawn(scope, &answer(listener, incoming, handler)), ..taken],
+                [Task.spawn(scope, fn -> answer(listener, incoming, handler)), ..taken],
             )
 
         None ->

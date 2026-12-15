@@ -52,8 +52,8 @@ fn main()
 
     long_lived = make(max_depth)
 
-    Iter.iterate(min_depth, &(&1 + 2))
-    |> Iter.take_while(&(&1 <= max_depth))
+    Iter.iterate(min_depth, fn m -> m + 2)
+    |> Iter.take_while(fn m -> m <= max_depth)
     |> Iter.each(fn depth ->
         // depth is at most max_depth.
         iterations = 1 <<< must NonNegativeInt.option_from(max_depth - depth + min_depth)

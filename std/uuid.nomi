@@ -231,7 +231,7 @@ impl FromJson for Uuid
     //! assert Uuid.from_json(ToJson.to_json(id)) == Ok(id)
     //! assert Uuid.from_json(Json.String("6BA7B810-9DAD-11D1-80B4-00C04FD430C8")) == Ok(id)
     //!
-    //! assert Uuid.from_json(Json.String("6ba7b810")) |> Result.map_err(&Display.to_string(&1)) == Err(
+    //! assert Uuid.from_json(Json.String("6ba7b810")) |> Result.map_err(Display.to_string) == Err(
     //!     "expected UUID as 8-4-4-4-12 hex digits, got string \"6ba7b810\""
     //! )
     //

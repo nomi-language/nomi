@@ -127,11 +127,11 @@ end
 /// with a default, which a std module lowered once for the process cannot
 /// declare.
 pub fn names(conns: Iter<Conn>, separator: String = ", ") -> String
-    Iter.map(conns, &Conn.name(&1)) |> String.join(separator)
+    Iter.map(conns, Conn.name) |> String.join(separator)
 end
 
 /// Each value shown, joined: a generic function whose default a call may
 /// leave out.
 pub fn shown<T>(values: Iter<T>, separator: String = ", ") -> String where T: Display
-    Iter.map(values, &Display.to_string(&1)) |> String.join(separator)
+    Iter.map(values, Display.to_string) |> String.join(separator)
 end

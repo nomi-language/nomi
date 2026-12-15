@@ -300,7 +300,7 @@ pub fn enqueue<A>(
         max_attempts:  job.max_attempts,
         priority:      Option.with_default(priority, job.priority),
         unique_key:    Option.map(unique, fn u -> Unique.key_for(u, job.kind, Instant.now())),
-        unique_across: Option.map(unique, &(&1.across)) |> Option.with_default(UniqueStates.Live),
+        unique_across: Option.map(unique, .across) |> Option.with_default(UniqueStates.Live),
     }
 
     Queue.insert(queue, conn, new_job)
@@ -853,11 +853,7 @@ end
 fn digits(text: String) -> Option<Int>
     points = String.to_codepoints(text)
 
-    if points != [] and Iter.all_match?(points, &Codepoint.digit?(&1)) then
-        String.to_int(text)
-    else
-        None
-    end
+    if points != [] and Iter.all_match?(points, Codepoint.digit?) then String.to_int(text) else None
 end
 
 // Whether some day of `days` falls in some month of `months`, in a leap
@@ -1145,7 +1141,7 @@ pub opaque struct Worker
 
         claimer = Actor.build(
             worker.loops,
-            &claiming(worker, by_kind, kinds, &1),
+            fn claimer -> claiming(worker, by_kind, kinds, claimer),
             stopped: shut_down,
             claim,
         )
@@ -1153,7 +1149,11 @@ pub opaque struct Worker
         Queue.watch(worker.queue, worker.loops, fn -> _ = Actor.cast_now(claimer, .Woken))
 
         if not Iter.empty?(schedules) then
-            _ = Actor.build(worker.loops, &scheduling(worker, schedules, &1), schedule_due)
+            _ = Actor.build(
+                worker.loops,
+                fn scheduler -> scheduling(worker, schedules, scheduler),
+                schedule_due,
+            )
         end
 
         Ok(Unit)
@@ -1309,8 +1309,8 @@ end
 //
 pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
     concurrent scope
-        task = Task.spawn(scope, &Handler.run(handler, args))
-        outcome = Task.within(Handler.timeout(handler), &Task.outcome(task))
+        task = Task.spawn(scope, fn -> Handler.run(handler, args))
+        outcome = Task.within(Handler.timeout(handler), fn -> Task.outcome(task))
         Task.cancel(task)
 
         case outcome
@@ -1383,7 +1383,7 @@ end
 /// share.
 //! a = Job.new("a", fn _: Int -> Ok(Unit))
 //! b = Job.new("b", fn _: Int -> Ok(Unit))
-//! assert Result.map(handlers_by_kind([a, b]), &Map.size(&1)) == Ok(2)
+//! assert Result.map(handlers_by_kind([a, b]), Map.size) == Ok(2)
 //! assert handlers_by_kind([a, b, a]) == Err("two handlers for job kind a")
 //
 pub fn handlers_by_kind(handlers: List<Handler>) -> Result<Map<String, Handler>, String>
@@ -1423,7 +1423,7 @@ end
 //!         first = enqueue_due(queue, sweep, nine)
 //!         // Down from 09:00 to 12:30: one job, for 12:00.
 //!         later = enqueue_due(queue, sweep, nine + Duration.minutes(210))
-//!         (first, later, Iter.map(Inline.jobs(queue), &(&1.run_at)) |> Iter.to_list())
+//!         (first, later, Iter.map(Inline.jobs(queue), .run_at) |> Iter.to_list())
 //!     end
 //!
 //! assert first == Ok(None)
@@ -1475,7 +1475,7 @@ fn key_of(parts: List<String>) -> String
     Json.encode(
         Json.Arr(
             parts
-            |> Iter.map(&Json.String(&1))
+            |> Iter.map(Json.String)
             |> Iter.to_list()
         )
     )
@@ -1561,8 +1561,8 @@ fn schedule_due(scheduling: Scheduling, due: Unit) -> Scheduling
 
     next =
         scheduling.schedules
-        |> Iter.map(&Schedule.next_after(&1, now))
-        |> Iter.min_by(&Instant.as_nanos(&1))
+        |> Iter.map(fn schedule -> Schedule.next_after(schedule, now))
+        |> Iter.min_by(Instant.as_nanos)
         |> Option.with_default(now + Duration.minutes(1))
 
     Actor.cast_after(scheduling.scheduler, Instant.between(Instant.now(), next), Unit)
@@ -1657,10 +1657,9 @@ fn claim_due(claiming: Claiming) -> Claiming
         Ok([claimed, ..]) ->
             log.debug(worker.logger, "jobs: claimed", fields(claimed))
 
-            _ = Owner.spawn(
-                worker.runs,
-                &run_claimed(claiming.claimer, worker, claiming.handlers, claimed),
-            )
+            _ = Owner.spawn(worker.runs, fn ->
+                run_claimed(claiming.claimer, worker, claiming.handlers, claimed)
+            end)
 
             claim_due({
                 ..claiming,
@@ -1754,7 +1753,7 @@ fn run_claimed(
     answer =
         case Map.get(handlers, claimed.kind)
             Some(handler) ->
-                renewing(worker, claimed, &run_one(handler, claimed.args))
+                renewing(worker, claimed, fn -> run_one(handler, claimed.args))
 
             None ->
                 Err(
@@ -1793,7 +1792,7 @@ fn renewing(
     body:    () -> Result<Unit, Failure>,
 ) -> Result<Unit, Failure>
     concurrent scope
-        renewer = Task.spawn(scope, &renew_every(worker, claimed))
+        renewer = Task.spawn(scope, fn -> renew_every(worker, claimed))
         answer = body()
         Task.cancel(renewer)
         answer

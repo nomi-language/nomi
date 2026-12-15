@@ -62,18 +62,18 @@ pub opaque type Account Agent<Option<Int>>
 
     /// Adds `amount` to the balance.
     pub fn deposit(account: Account, amount: Int) -> Result<Unit, Error>
-        change(account, &deposited(&1, amount))
+        change(account, fn balance -> deposited(balance, amount))
     end
 
     /// Takes `amount` from the balance, which must hold it.
     pub fn withdraw(account: Account, amount: Int) -> Result<Unit, Error>
-        change(account, &withdrawn(&1, amount))
+        change(account, fn balance -> withdrawn(balance, amount))
     end
 
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
         Account(balance) = account
-        must Agent.get(balance, &Option.to_result(&1, Error.AccountNotOpen))
+        must Agent.get(balance, fn state -> Option.to_result(state, Error.AccountNotOpen))
     end
 end
 
@@ -142,7 +142,7 @@ end
 fn replay(steps: List<Step>) -> Result<Int, Error>
     concurrent scope
         account = Account.new(scope)
-        _ = steps |> Iter.map(&run(account, &1)) |> try Result.collect()
+        _ = steps |> Iter.map(fn step -> run(account, step)) |> try Result.collect()
         Account.balance(account)
     end
 end

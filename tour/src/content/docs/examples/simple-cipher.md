@@ -37,7 +37,7 @@ pub opaque struct Cipher
     pub fn random(seed: Seed) -> (Cipher, Seed)
         (letters, next) =
             Generator.int(0..26)
-            |> Generator.map(&must Vector.get(alphabet, &1))
+            |> Generator.map(fn index -> must Vector.get(alphabet, index))
             |> Generator.list(random_key_length)
             |> Generator.step(seed)
 
@@ -121,7 +121,7 @@ group "random key cipher"
         letters = Cipher.key(cipher) |> String.to_codepoints()
 
         refute Iter.empty?(letters)
-        assert Iter.all_match?(letters, &(&1 in 'a'..='z'))
+        assert Iter.all_match?(letters, fn letter -> letter in 'a'..='z')
     end
 end
 

@@ -82,7 +82,7 @@ end
 /// away at most nine times its size when it is negative.
 fn reachable?(total: Int, rest: List<Letter>) -> Bool
     weights = Iter.map(rest, .weight)
-    gains = weights |> Iter.filter(&(&1 > 0)) |> Iter.sum()
-    losses = weights |> Iter.filter(&(&1 < 0)) |> Iter.sum()
+    gains = weights |> Iter.filter(fn n -> n > 0) |> Iter.sum()
+    losses = weights |> Iter.filter(fn n -> n < 0) |> Iter.sum()
     total + 9 * losses <= 0 and 0 <= total + 9 * gains
 end

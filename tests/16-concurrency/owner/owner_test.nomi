@@ -50,7 +50,7 @@ test "an agent in a named block works as in a bare one"
         concurrent scope
             tally = Agent.new(scope, 0)
             _ = Owner.spawn(scope, fn -> Unit)
-            _ = Agent.cast(tally, &(&1 + 4))
+            _ = Agent.cast(tally, fn m -> m + 4)
             Agent.get(tally, fn n -> n)
         end
 
@@ -67,7 +67,7 @@ group "on a virtual clock"
             concurrent outer
                 handle =
                     concurrent _inner
-                        Owner.spawn(outer, &timer.sleep(Duration.seconds(1)))
+                        Owner.spawn(outer, fn -> timer.sleep(Duration.seconds(1)))
                     end
 
                 // The inner block has ended without waiting for the task or

@@ -78,12 +78,15 @@ test "is binds like =="
     assert 2 + 1 is 3
 end
 
-test "is in lambdas and captures"
+test "is in lambdas"
     blocks = [Block.Item("a"), Block.Text("b"), Block.Item("c")]
-    assert (blocks |> Iter.count_by(&(&1 is .Item(_)))) == 2
-    assert (blocks |> Iter.reject(&(&1 is .Item(_))) |> Iter.count()) == 1
+    assert (blocks |> Iter.count_by(fn block -> block is .Item(_))) == 2
+    assert (blocks |> Iter.reject(fn block -> block is .Item(_)) |> Iter.count()) == 1
     assert (blocks |> Iter.count_by(fn b -> b is .Text(_))) == 1
-    assert ([Some(1), None] |> Iter.reject(&(&1 is None)) |> Iter.to_list()) == [Some(1)]
+
+    assert ([Some(1), None] |> Iter.reject(fn maybe -> maybe is None) |> Iter.to_list()) == [
+        Some(1),
+    ]
 end
 
 test "a name in the pattern is an error"

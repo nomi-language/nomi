@@ -14,7 +14,7 @@ end
 fn frequencies(sequence: List<String>, k: PositiveInt) -> Map<String, Int>
     sequence
     |> Iter.windows(k)
-    |> Iter.map(&String.join(&1))
+    |> Iter.map(String.join)
     |> Iter.frequencies()
 end
 
@@ -55,5 +55,5 @@ fn main()
     percentages(sequence, 2)
 
     ["GGT", "GGTA", "GGTATT", "GGTATTTTAATT", "GGTATTTTAATTTATAGT"]
-    |> Iter.each(&occurrences(sequence, &1))
+    |> Iter.each(fn fragment -> occurrences(sequence, fragment))
 end

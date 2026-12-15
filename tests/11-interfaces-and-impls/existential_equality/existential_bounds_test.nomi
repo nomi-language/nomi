@@ -64,7 +64,7 @@ end
 
 test "Iter.chunk_by keys by interface values"
     xs: List<Show> = [Name{text: "Ada"}, Name{text: "ada"}, 1, 1, Point{x: 0, y: 0}]
-    assert xs |> Iter.chunk_by(&(&1)) |> Iter.count() == 3
+    assert xs |> Iter.chunk_by(fn value -> value) |> Iter.count() == 3
 end
 
 test "a derived Equatable and Hashable compare an interface-typed field by its value"

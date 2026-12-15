@@ -434,5 +434,7 @@ fn benchmark?() -> Bool
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Richards", App.config, fn inner -> harness.repeat?(inner, benchmark?, &(&1)))
+    harness.run("Richards", App.config, fn inner ->
+        harness.repeat?(inner, benchmark?, fn flag -> flag)
+    end)
 end

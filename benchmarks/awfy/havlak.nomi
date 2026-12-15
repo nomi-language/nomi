@@ -195,7 +195,9 @@ struct LoopStructureGraph
     fn set_parent(lsg: LoopStructureGraph, loop: Int, parent: Int) -> LoopStructureGraph
         lsg
         |> LoopStructureGraph.update(loop, fn l -> {..l, parent: Some(parent)})
-        |> LoopStructureGraph.update(parent, &SimpleLoop.add_child_loop(&1, loop))
+        |> LoopStructureGraph.update(parent, fn simple_loop ->
+            SimpleLoop.add_child_loop(simple_loop, loop)
+        end)
     end
 
     fn calculate_nesting_level(lsg: LoopStructureGraph) -> LoopStructureGraph
@@ -258,7 +260,11 @@ struct UnionFindNode
     fn find_set(nodes: Vector<UnionFindNode>, start: Int) -> (Vector<UnionFindNode>, Int)
         target = (must Vector.get(nodes, start)).parent
         (root, node_list) = UnionFindNode.walk(nodes, start, [])
-        (Iter.reduce(node_list, nodes, &UnionFindNode.union(&1, &2, target)), root)
+
+        (
+            Iter.reduce(node_list, nodes, fn acc, node -> UnionFindNode.union(acc, node, target)),
+            root,
+        )
     end
 
     /// The root above `node`, and the nodes to compress, newest first.
@@ -563,11 +569,9 @@ struct HavlakLoopFinder
                 None ->
                     {
                         ..f,
-                        lsg: LoopStructureGraph.update(
-                            f.lsg,
-                            loop,
-                            &SimpleLoop.add_node(&1, must n.bb),
-                        ),
+                        lsg: LoopStructureGraph.update(f.lsg, loop, fn simple_loop ->
+                            SimpleLoop.add_node(simple_loop, must n.bb)
+                        end),
                     }
             end
         end)

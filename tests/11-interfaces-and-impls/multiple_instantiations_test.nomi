@@ -69,7 +69,7 @@ test "a call takes the impl its argument's type chooses"
     refute holds_by?(b, "b")
     assert Box.holds_none?(b, [2, 3])
     refute Holds.holds_none?(b, ["a"])
-    picks = Iter.filter(["a", "b"], &Holds.holds?(b, &1)) |> Iter.to_list()
+    picks = Iter.filter(["a", "b"], fn text -> Holds.holds?(b, text)) |> Iter.to_list()
     assert picks == ["a"]
 end
 
@@ -84,8 +84,8 @@ test "a value held as an instantiation dispatches at its own arguments"
     b = Box{n: 2, s: "two"}
     assert text(b) == "two" and number(b) == 2
     texts: List<Gets<String>> = [b, Box{n: 3, s: "three"}]
-    assert Iter.map(texts, &Gets.got(&1)) |> String.join(",") == "two,three"
-    assert String.join(Iter.map(texts, &Gets.got(&1)), ",") == "two,three"
+    assert Iter.map(texts, Gets.got) |> String.join(",") == "two,three"
+    assert String.join(Iter.map(texts, Gets.got), ",") == "two,three"
 end
 
 test "String contains a String, a Regex and a Codepoint"

@@ -10,7 +10,7 @@ pub fn armstrong?(number: Int) -> Bool
 
     total =
         digits
-        |> Iter.map(&Int.pow(&1, width))
+        |> Iter.map(fn digit -> Int.pow(digit, width))
         |> Iter.sum()
 
     total == number

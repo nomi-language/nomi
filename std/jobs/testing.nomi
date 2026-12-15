@@ -10,7 +10,7 @@
 //#         // The post has two subscribers, so batch_job enqueues two email
 //#         // jobs, which run in the same call.
 //#         ran = run_queued(queue, [batch_job, email_job])
-//#         assert Iter.map(ran, &(&1.kind)) |> Iter.to_list() == ["batch", "email", "email"]
+//#         assert Iter.map(ran, .kind) |> Iter.to_list() == ["batch", "email", "email"]
 //#     end
 //# end
 //# ```
@@ -98,7 +98,7 @@ derive Equatable for StoredJob
 //!     concurrent scope
 //!         queue = Inline.new(scope)
 //!         enqueued = jobs.enqueue(queue, Fake.new(scope), job, 3)
-//!         (enqueued, Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list())
+//!         (enqueued, Iter.map(Inline.jobs(queue), .kind) |> Iter.to_list())
 //!     end
 //!
 //! assert Result.ok?(enqueued)
@@ -121,7 +121,7 @@ pub opaque struct Inline
 
     /// Every job held, in the order they were enqueued.
     pub fn jobs(inline: Inline) -> List<StoredJob>
-        Agent.get(inline.state, &(&1.jobs)) |> Result.with_default([])
+        Agent.get(inline.state, .jobs) |> Result.with_default([])
     end
 end
 
@@ -380,9 +380,9 @@ fn claimed(
                 and Iter.contains?(queues, job.queue)
                 and Iter.contains?(kinds, job.kind)
         end)
-        |> Iter.sort_by(&claim_order(&1))
+        |> Iter.sort_by(claim_order)
         |> Iter.take(Int.max(limit, 0))
-        |> Iter.map(&(&1.id))
+        |> Iter.map(.id)
         |> Iter.to_set()
 
     updated =
@@ -404,7 +404,7 @@ fn claimed(
     claimed =
         updated
         |> Iter.filter(fn job -> Set.contains?(picked, job.id))
-        |> Iter.sort_by(&claim_order(&1))
+        |> Iter.sort_by(claim_order)
         |> Iter.map(fn job -> Claimed{
             id:           job.id,
             queue:        job.queue,
@@ -460,10 +460,10 @@ derive Equatable for Ran
 //!         _ = jobs.enqueue(queue, Fake.new(scope), double, 2)
 //!         _ = jobs.enqueue(queue, Fake.new(scope), double, -1)
 //!         ran = run_queued(queue, [double])
-//!         (ran, Iter.map(Inline.jobs(queue), &(&1.state)) |> Iter.to_list())
+//!         (ran, Iter.map(Inline.jobs(queue), .state) |> Iter.to_list())
 //!     end
 //!
-//! assert Iter.map(ran, &(&1.answer)) |> Iter.to_list() == [
+//! assert Iter.map(ran, .answer) |> Iter.to_list() == [
 //!     Ok(Unit),
 //!     Err(jobs.Failure.Discard("not positive")),
 //! ]
@@ -482,7 +482,7 @@ fn run_due(
     kinds:   List<String>,
     done:    List<Ran>,
 ) -> List<Ran>
-    queues = Inline.jobs(queue) |> Iter.map(&(&1.queue)) |> Iter.to_set() |> Iter.to_list()
+    queues = Inline.jobs(queue) |> Iter.map(.queue) |> Iter.to_set() |> Iter.to_list()
 
     case Queue.claim(queue, "run_queued", queues, kinds, 1, Duration.hours(1))
         Ok([claimed, ..]) ->
@@ -631,7 +631,7 @@ fn put_job(
     priority: Option<Int> = None,
 ) -> Result<JobId, String>
     jobs.enqueue(o.queue, o.conn, job(), n, run_at:, priority:)
-    |> Result.map(&(&1.id))
+    |> Result.map(.id)
     |> Result.map_err(fn e -> "enqueue: ${e}")
 end
 
@@ -813,14 +813,14 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
 
                 ids =
                     concurrent scope
-                        first = Task.spawn(scope, &claim(o, "w1", limit: 6))
-                        second = Task.spawn(scope, &claim(o, "w2", limit: 6))
+                        first = Task.spawn(scope, fn -> claim(o, "w1", limit: 6))
+                        second = Task.spawn(scope, fn -> claim(o, "w2", limit: 6))
                         (Task.await(first), Task.await(second))
                     end
 
                 (one, two) = ids
                 got = try one + try two
-                distinct = got |> Iter.map(&(&1.id)) |> Iter.to_set()
+                distinct = got |> Iter.map(.id) |> Iter.to_set()
 
                 expect(
                     Iter.count(got) == 10 and Set.size(distinct) == 10,
@@ -1095,8 +1095,8 @@ fn checks() -> List<(String, (Opened) -> Result<Unit, String>)>
             fn o ->
                 both =
                     concurrent scope
-                        first = Task.spawn(scope, &put_unique(o, 1, "k"))
-                        second = Task.spawn(scope, &put_unique(o, 2, "k"))
+                        first = Task.spawn(scope, fn -> put_unique(o, 1, "k"))
+                        second = Task.spawn(scope, fn -> put_unique(o, 2, "k"))
                         (Task.await(first), Task.await(second))
                     end
 
@@ -1216,7 +1216,7 @@ fn held(
                 and job.locked_by == Some(worker)
         end
 
-    change_where(inline, holds, edit) |> Result.map(&(&1 == 1))
+    change_where(inline, holds, edit) |> Result.map(fn n -> n == 1)
 end
 
 // Change every job `matches?` picks, and return how many.

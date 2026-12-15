@@ -45,10 +45,10 @@ fn search(min: Int, max: Int, direction: Direction) -> Result<Option<Product>, E
     in_order(digit_count(low), digit_count(high), direction)
     |> Iter.flat_map(fn length ->
         (first, last) = halves(length)
-        in_order(first, last, direction) |> Iter.map(&mirror(&1, length))
+        in_order(first, last, direction) |> Iter.map(fn half -> mirror(half, length))
     end)
     |> Iter.drop_while(outside)
-    |> Iter.take_while(&(not outside(&1)))
+    |> Iter.take_while(fn n -> not outside(n))
     |> first_product(min, max)
     |> Ok()
 end
@@ -84,7 +84,7 @@ fn factors(value: Int, min: Int, max: Int) -> List<(Int, Int)>
     to = Int.min(max, Int.sqrt(must NonNegativeInt.option_from(value)))
 
     from..=to
-    |> Iter.filter(&(Int.remainder(value, &1) == 0))
+    |> Iter.filter(fn n -> Int.remainder(value, n) == 0)
     |> Iter.map(fn a -> (a, value / a))
     |> Iter.to_list()
 end
@@ -105,8 +105,8 @@ fn mirror(half: Int, length: Int) -> Int
     rest = if Int.remainder(length, 2) == 1 then half / 10 else half
 
     rest
-    |> Iter.iterate(&(&1 / 10))
-    |> Iter.take_while(&(&1 > 0))
+    |> Iter.iterate(fn n -> n / 10)
+    |> Iter.take_while(fn n -> n > 0)
     |> Iter.reduce(half, fn palindrome, r -> palindrome * 10 + Int.remainder(r, 10))
 end
 

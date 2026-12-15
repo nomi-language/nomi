@@ -74,7 +74,7 @@ end
 fn node(id: Int, children: Map<Int, List<Record>>) -> Node
     replies = Map.get(children, id) |> Option.with_default([])
 
-    {id:, children: replies |> Iter.map(&node(&1.id, children)) |> Iter.to_list()}
+    {id:, children: replies |> Iter.map(fn reply -> node(reply.id, children)) |> Iter.to_list()}
 end
 
 // FILE: tree_building_test.nomi

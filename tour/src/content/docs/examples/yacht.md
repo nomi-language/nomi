@@ -49,7 +49,7 @@ end
 
 /// The total of the dice showing `face`.
 fn face_total(dice: List<Int>, face: Int) -> Int
-    count = Iter.count_by(dice, &(&1 == face))
+    count = Iter.count_by(dice, fn n -> n == face)
     face * count
 end
 

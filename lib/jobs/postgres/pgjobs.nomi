@@ -413,7 +413,12 @@ impl Queue for Table
     end
 
     fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
-        _ = Actor.build(owner, &watching(t, owner, wake, &1), stopped: unlisten, heed)
+        _ = Actor.build(
+            owner,
+            fn watcher -> watching(t, owner, wake, watcher),
+            stopped: unlisten,
+            heed,
+        )
     end
 
     fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -421,7 +426,7 @@ impl Queue for Table
         rows = try Conn.query(t.db, in_table(t.table, statement))
 
         case rows
-            [row, ..] -> Row.get<Instant>(row, "last_tick") |> Result.map(&Some(&1))
+            [row, ..] -> Row.get<Instant>(row, "last_tick") |> Result.map(Some)
             []        -> Ok(None)
         end
     end
@@ -442,7 +447,7 @@ impl Queue for Table
             _ = try Conn.exec(tx, in_table(t.table, statement))
 
             case job
-                Some(new_job) -> insert_job(t, tx, new_job, 3) |> Result.map(&Some(&1))
+                Some(new_job) -> insert_job(t, tx, new_job, 3) |> Result.map(Some)
                 None          -> Ok(None)
             end
         end)
@@ -537,7 +542,7 @@ fn heed(w: Watching, message: Watch) -> Watching
             case postgres.listen(w.owner, w.table.url, w.table.table)
                 Ok(listener) ->
                     notes = Listener.stream(w.owner, listener)
-                    _ = Owner.spawn(w.owner, &hear(notes, w.wake, w.watcher))
+                    _ = Owner.spawn(w.owner, fn -> hear(notes, w.wake, w.watcher))
                     {..w, listener: Some(listener)}
 
                 Err(_) ->
@@ -608,7 +613,7 @@ fn in_table(table: String, statement: Statement) -> Statement
 
     Statement{
         parts: statement.parts
-        |> Iter.map(&String.replace(&1, "nomi_jobs", table))
+        |> Iter.map(fn text -> String.replace(text, "nomi_jobs", table))
         |> Iter.to_list(),
 
         params: statement.params,

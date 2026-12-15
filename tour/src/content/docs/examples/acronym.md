@@ -20,7 +20,7 @@ import std::regex.Regex
 pub fn abbreviate(phrase: String) -> String
     phrase
     |> String.find_all(Regex"[A-Za-z][A-Za-z']*")
-    |> Iter.map(&String.take(&1, 1))
+    |> Iter.map(fn word -> String.take(word, 1))
     |> String.join()
     |> String.uppercase()
 end
@@ -60,7 +60,6 @@ test result: ok. 9 passed, 0 failed
   `String.find_all`, rather than splitting on spaces and hyphens and then
   stripping punctuation. The regex makes "Halley's" one word and "_Not_" the
   word "Not" without special cases.
-- The first letter of a word is `&String.take(&1, 1)`, a capture rather than
-  `fn word -> ...`. `Iter.first(word)` also works but returns an `Option`, and
+- The first letter of a word is `String.take(word, 1)`. `Iter.first(word)` also works but returns an `Option`, and
   every match has at least one letter.
 - The whole acronym is upper-cased once at the end, not letter by letter.

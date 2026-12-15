@@ -36,7 +36,7 @@ pub opaque struct Reactor
     ) -> Result<Reactor, Error>
         if name in reactor.values then return Err(.Duplicate(name))
 
-        if Some(unknown) = Iter.find(inputs, &(not &1 in reactor.values)) then
+        if Some(unknown) = Iter.find(inputs, fn text -> not text in reactor.values) then
             return Err(.UnknownCell(unknown))
         end
 
@@ -123,7 +123,7 @@ end
 fn value_of(cell: Computed, values: Map<String, Int>) -> Int
     inputs =
         cell.inputs
-        |> Iter.map(&must Map.get(values, &1))
+        |> Iter.map(fn key -> must Map.get(values, key))
         |> Iter.to_vector()
 
     cell.compute(inputs)

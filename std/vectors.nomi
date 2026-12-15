@@ -196,7 +196,7 @@ impl Debug for Vector<T> where T: Debug
     fn inspect(vector: Vector<T>) -> String
         body =
             vector
-            |> Iter.map(&Debug.inspect(&1))
+            |> Iter.map(Debug.inspect)
             |> String.join(", ")
 
         "Vector[" + body + "]"
@@ -413,9 +413,14 @@ pub subtype NonEmptyVector<T> Vector<T>
     /// The elements sorted by the key `key` returns for each, from the
     /// least key to the greatest, or from the greatest with `.Descending`,
     /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
-    /// `direction` out when `key` is written as a lambda, a capture or a
-    /// field accessor.
-    //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], &String.length(&1)) == Vector["a", "bb", "ccc"]
+    /// `direction` out when `key` is written as a lambda or a field
+    /// accessor.
+    //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], fn text -> String.length(text)) == Vector[
+    //!     "a",
+    //!     "bb",
+    //!     "ccc",
+    //! ]
+    //!
     //! assert NonEmptyVector.sort_by([{k: 2}, {k: 1}], .k) == Vector[{k: 1}, {k: 2}]
     //!
     //! longest = NonEmptyVector.sort_by(["bb", "a", "ccc"], .Descending, String.length)

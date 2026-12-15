@@ -26,7 +26,7 @@ pub fn proteins(strand: String) -> Result<List<AminoAcid>, Error>
     |> Iter.chunks(3)
     |> Iter.map(String.join)
     |> Iter.map(translate)
-    |> Iter.take_while(&(&1 != Ok(None)))
+    |> Iter.take_while(fn result -> result != Ok(None))
     |> try Result.collect()
     |> Option.values()
     |> Iter.to_list()

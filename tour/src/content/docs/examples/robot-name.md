@@ -91,7 +91,7 @@ end
 fn well_formed?(name: String) -> Bool
     case String.to_codepoints(name)
         [a, b, c, d, e] ->
-            Iter.all_match?([a, b], &(&1 in 'A'..='Z'))
+            Iter.all_match?([a, b], fn ch -> ch in 'A'..='Z')
                 and Iter.all_match?([c, d, e], Codepoint.digit?)
 
         _ ->

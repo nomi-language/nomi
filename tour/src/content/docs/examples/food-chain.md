@@ -47,7 +47,7 @@ once closing = "I don't know why she swallowed the fly. Perhaps she'll die."
 /// an empty line between two verses.
 pub fn recite(start: PositiveInt, stop: Int) -> List<String>
     start..=stop
-    |> Iter.map(&verse(&1))
+    |> Iter.map(verse)
     |> Iter.intersperse([""])
     |> Iter.flatten()
     |> Iter.to_list()

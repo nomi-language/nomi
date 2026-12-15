@@ -93,5 +93,7 @@ fn benchmark() -> Int
 end
 
 fn main() -> Result<Unit, String>
-    harness.run("Bounce", App.config, fn inner -> harness.repeat?(inner, benchmark, &(&1 == 1331)))
+    harness.run("Bounce", App.config, fn inner ->
+        harness.repeat?(inner, benchmark, fn n -> n == 1331)
+    end)
 end

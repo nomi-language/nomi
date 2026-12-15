@@ -79,7 +79,7 @@ test "each_row stops when the callback answers False"
 
             result = Conn.each_row(fake, Sql"SELECT n", fn row ->
                 n = Row.get<Int>(row, "n") |> Result.with_default(0)
-                _ = Agent.update(seen, &(&1 + [n]))
+                _ = Agent.update(seen, fn list -> list + [n])
                 n < 2
             end)
 
@@ -260,7 +260,7 @@ test "the suite closes every connection it opens"
             open =
                 fn ->
                     fake = Fake.new(scope, answer: testing.conformance_answer)
-                    _ = Agent.update(opened, &(&1 + [fake]))
+                    _ = Agent.update(opened, fn fakes -> fakes + [fake])
                     Ok(fake)
                 end
 
@@ -442,11 +442,11 @@ test "close ends every transaction, refuses everything after, and a second close
         handles: Agent<List<Conn>> = Agent.new(scope, [])
 
         answer = Conn.transaction(fake, fn tx ->
-            _ = Agent.update(handles, &(&1 + [tx]))
+            _ = Agent.update(handles, fn conns -> conns + [tx])
             try insert(tx, "Grace")
 
             Conn.transaction(tx, fn sp ->
-                _ = Agent.update(handles, &(&1 + [sp]))
+                _ = Agent.update(handles, fn conns -> conns + [sp])
                 Conn.close(fake)
             end)
         end)
@@ -544,7 +544,7 @@ test "a deferred close_quietly closes the connection when the body traps"
     (outcome, closed) =
         concurrent scope
             fake = Fake.new(scope)
-            task = Task.spawn(scope, &add_then_trap(fake))
+            task = Task.spawn(scope, fn -> add_then_trap(fake))
             (Task.outcome(task), Fake.closed?(fake))
         end
 

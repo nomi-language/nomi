@@ -24,7 +24,7 @@ pub fn winner(board: List<String>) -> Option<Player>
         |> Iter.map(fn line -> line |> String.trim() |> String.split(" ") |> Iter.to_list())
         |> Iter.to_list()
 
-    Iter.find([.X, .O], &connects?(rows, &1))
+    Iter.find([.X, .O], fn player -> connects?(rows, player))
 end
 
 /// Whether `player`'s stones join their two sides of the board.

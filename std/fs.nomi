@@ -249,7 +249,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! ran = testing.run(Sandbox{binary: {"b.bin" => String.to_bytes("ab")}}, &read("b.bin"))
+//! ran = testing.run(Sandbox{binary: {"b.bin" => String.to_bytes("ab")}}, fn -> read("b.bin"))
 //! assert ran.value == Ok(String.to_bytes("ab"))
 //
 pub fn read(path: String) -> Result<Bytes, Error>
@@ -425,7 +425,7 @@ end
 //!     Reader.read_line(r)
 //! end
 //!
-//! ran = testing.run(Sandbox{files: {"a.txt" => "one\ntwo\n"}}, &first_line("a.txt"))
+//! ran = testing.run(Sandbox{files: {"a.txt" => "one\ntwo\n"}}, fn -> first_line("a.txt"))
 //!
 //! assert ran.value == Ok(Some("one"))
 //! assert ran.open == []
@@ -592,7 +592,7 @@ derive Equatable for Access
 //!     File.sync(f)
 //! end
 //!
-//! saved = testing.run(Sandbox{files: {"db" => "v1"}}, &save("v2"))
+//! saved = testing.run(Sandbox{files: {"db" => "v1"}}, fn -> save("v2"))
 //!
 //! assert saved.value == Ok(Unit)
 //! assert testing.text(saved, "/work/db") == Some("v2")
@@ -602,7 +602,7 @@ derive Equatable for Access
 //! failed = testing.run(Sandbox{
 //!     files:    {"db" => "v1"},
 //!     failures: [Failure{path: "db", operation: Operation.Sync, error: broken}],
-//! }, &save("v2"))
+//! }, fn -> save("v2"))
 //!
 //! assert failed.value == Err(broken)
 //! assert failed.open == []
@@ -936,7 +936,7 @@ end
 //!
 //! assert ran.value == [Ok("d/a"), Ok("d/a/x.txt"), Ok("d/b.txt"), Ok("d/c")]
 //!
-//! assert testing.run(Sandbox{}, &Result.collect(walk("none"))).value
+//! assert testing.run(Sandbox{}, fn -> Result.collect(walk("none"))).value
 //!     == Err(Error.NotFound{path: "none"})
 //
 pub fn walk(root: String) -> Iter<Result<Entry, Error>>
@@ -1195,7 +1195,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! ran = testing.run(Sandbox{files: {"build/a.o" => ""}}, &remove_all_quietly("build"))
+//! ran = testing.run(Sandbox{files: {"build/a.o" => ""}}, fn -> remove_all_quietly("build"))
 //!
 //! assert ran.files == {}
 //
@@ -1266,7 +1266,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! ran = testing.run(Sandbox{files: {"a.txt" => "a"}}, &copy("a.txt", "b.txt"))
+//! ran = testing.run(Sandbox{files: {"a.txt" => "a"}}, fn -> copy("a.txt", "b.txt"))
 //! assert ran.value == Ok(Unit)
 //! assert testing.text(ran, "/work/b.txt") == Some("a")
 //
@@ -1565,7 +1565,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! assert testing.run(Sandbox{}, &user_name(0)).value == None
+//! assert testing.run(Sandbox{}, fn -> user_name(0)).value == None
 //
 pub fn user_name(id: Int) -> Option<String>
     host.owner_name(host.here(), id, False)
@@ -1579,7 +1579,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! assert testing.run(Sandbox{}, &group_name(0)).value == None
+//! assert testing.run(Sandbox{}, fn -> group_name(0)).value == None
 //
 pub fn group_name(id: Int) -> Option<String>
     host.owner_name(host.here(), id, True)
@@ -1596,7 +1596,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! ran = testing.run(Sandbox{files: {"a.txt" => "four"}}, &disk_usage("."))
+//! ran = testing.run(Sandbox{files: {"a.txt" => "four"}}, fn -> disk_usage("."))
 //! gib = 1024 * 1024 * 1024
 //! assert ran.value == Ok(DiskUsage{total: gib, free: gib - 4, available: gib - 4})
 //
@@ -1613,7 +1613,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! ran = testing.run(Sandbox{files: {"a.txt" => "abcdef"}}, &truncate("a.txt", 2))
+//! ran = testing.run(Sandbox{files: {"a.txt" => "abcdef"}}, fn -> truncate("a.txt", 2))
 //! assert ran.value == Ok(Unit)
 //! assert testing.text(ran, "/work/a.txt") == Some("ab")
 //
@@ -1680,7 +1680,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! assert testing.run(Sandbox{}, &temp_dir()).value == "/tmp"
+//! assert testing.run(Sandbox{}, fn -> temp_dir()).value == "/tmp"
 //
 pub fn temp_dir() -> String
     host.temp_dir(host.here())
@@ -1729,7 +1729,7 @@ end
 /// ```
 //! import std::fs::testing.{self, Sandbox}
 //!
-//! assert testing.run(Sandbox{cwd: "/home/ada"}, &current_dir()).value == Ok("/home/ada")
+//! assert testing.run(Sandbox{cwd: "/home/ada"}, fn -> current_dir()).value == Ok("/home/ada")
 //
 pub fn current_dir() -> Result<String, Error>
     host.current_dir(host.here())
@@ -1760,7 +1760,7 @@ end
 //!
 //! assert ran.value == Ok("<p>")
 //!
-//! assert testing.run(Sandbox{}, &Result.map(open_dir("none"), Dir.close)).value
+//! assert testing.run(Sandbox{}, fn -> Result.map(open_dir("none"), Dir.close)).value
 //!     == Err(Error.NotFound{path: "none"})
 //
 pub fn open_dir(path: String) -> Result<Dir, Error>
@@ -2425,7 +2425,7 @@ pub opaque struct Dir
         first = try watching(dir, path, options)
 
         events = Stream.new(owner, fn emit ->
-            watch_loop(first, fn found -> Iter.each(found, &Emit.emit(emit, &1)))
+            watch_loop(first, fn found -> Iter.each(found, fn event -> Emit.emit(emit, event)))
         end)
 
         Ok(Watcher{events:})
@@ -2447,7 +2447,7 @@ pub opaque struct Dir
         handler: (Event) -> Unit,
     ) -> Result<Unit, Error>
         first = try watching(dir, path, options)
-        watch_loop(first, &Iter.each(&1, handler))
+        watch_loop(first, fn source -> Iter.each(source, handler))
         Ok(Unit)
     end
 end
@@ -2738,9 +2738,9 @@ end
 //! d = Sandbox{files: {"d/a.txt" => "a"}}
 //!
 //! assert polls(d, "d", WatchOptions{}, [
-//!     &write_text("d/b.txt", "b"),
-//!     &write_text("d/b.txt", "bigger"),
-//!     &remove("d/b.txt"),
+//!     fn -> write_text("d/b.txt", "b"),
+//!     fn -> write_text("d/b.txt", "bigger"),
+//!     fn -> remove("d/b.txt"),
 //!     fn -> Ok(Unit),
 //! ]) == [
 //!     [Event.Created{path: "d/b.txt"}],
@@ -2751,13 +2751,13 @@ end
 //!
 //! // A rename is a removal, then a creation. A file replaced by renaming
 //! // another over it is changed.
-//! assert polls(d, "d", WatchOptions{}, [&rename("d/a.txt", "d/z.txt")]) == [
+//! assert polls(d, "d", WatchOptions{}, [fn -> rename("d/a.txt", "d/z.txt")]) == [
 //!     [Event.Removed{path: "d/a.txt"}, Event.Created{path: "d/z.txt"}],
 //! ]
 //!
 //! assert polls(d, "d/a.txt", WatchOptions{}, [
-//!     &write_text("d/a.txt", "new text", mode: WriteMode.ReplaceAtomically),
-//!     &write_text("d/b.txt", "b"),
+//!     fn -> write_text("d/a.txt", "new text", mode: WriteMode.ReplaceAtomically),
+//!     fn -> write_text("d/b.txt", "b"),
 //! ]) == [
 //!     [Event.Modified{path: "d/a.txt"}],
 //!     [],
@@ -2783,7 +2783,7 @@ end
 //!         write_text("d/sub/x.txt", "x")
 //!     end
 //!
-//! touch_sub = &write_text("d/sub/x.txt", "xx")
+//! touch_sub = fn -> write_text("d/sub/x.txt", "xx")
 //!
 //! assert polls(d, "d", WatchOptions{}, [make_sub, touch_sub]) == [
 //!     [Event.Created{path: "d/sub"}],
@@ -2796,7 +2796,7 @@ end
 //! ]
 //!
 //! // Permission bits only with `attributes`.
-//! chmod = &set_mode("d/a.txt", 0o600)
+//! chmod = fn -> set_mode("d/a.txt", 0o600)
 //! assert polls(d, "d", WatchOptions{}, [chmod]) == [[]]
 //!
 //! assert polls(d, "d", WatchOptions{attributes: True}, [chmod]) == [
@@ -2807,9 +2807,9 @@ end
 //! quiet: () -> Result<Unit, Error> = fn -> Ok(Unit)
 //!
 //! assert polls(d, "d", WatchOptions{settle: Duration.seconds(2)}, [
-//!     &write_text("d/a.txt", "ab"),
-//!     &write_text("d/a.txt", "abc"),
-//!     &write_text("d/a.txt", "abcd"),
+//!     fn -> write_text("d/a.txt", "ab"),
+//!     fn -> write_text("d/a.txt", "abc"),
+//!     fn -> write_text("d/a.txt", "abcd"),
 //!     quiet,
 //!     quiet,
 //!     quiet,
@@ -2825,13 +2825,13 @@ end
 //! // The root gone and back, and a listing that fails, are a Rescan each
 //! // way, and nothing between.
 //! assert polls(d, "d", WatchOptions{}, [
-//!     &remove_all("d"),
+//!     fn -> remove_all("d"),
 //!     quiet,
 //!     fn ->
 //!         try create_dir("d")
 //!         write_text("d/c.txt", "c")
 //!     end,
-//!     &write_text("d/c.txt", "cc"),
+//!     fn -> write_text("d/c.txt", "cc"),
 //! ]) == [
 //!     [Event.Rescan],
 //!     [],
@@ -2850,7 +2850,7 @@ end
 //!     },
 //!     "d",
 //!     WatchOptions{recursive: True},
-//!     [quiet, &write_text("d/a.txt", "aa")],
+//!     [quiet, fn -> write_text("d/a.txt", "aa")],
 //! ) == [[Event.Rescan], [Event.Rescan]]
 //
 //! import std::fs::testing.{self, Sandbox}
