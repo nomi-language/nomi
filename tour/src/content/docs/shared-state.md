@@ -200,9 +200,11 @@ ok a hit counter / a counter a block owns stops with the block
 test result: ok. 2 passed, 0 failed
 -->
 
-With an agent the rules live in the functions its callers send. Once two
-callers send functions that must agree with each other, make it an actor,
-so the rule is written once.
+An agent runs whatever function it is sent, so anyone who holds it can
+change the value in any way. Keep an agent private to one file, and give
+other files functions to call, as `hits` is here. When other files need to
+send the changes themselves, use an actor: its enum lists every message
+they can send.
 
 ### An agent in a block
 
