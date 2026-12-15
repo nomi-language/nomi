@@ -75,7 +75,9 @@
 // an answer the stopped handler sent is dropped, since nothing was handed
 // out. A cancellation of the actor's own task while the body runs is not
 // the body's answer: it unwinds the actor
-// (TestReplySlotRun_TheActorsOwnCancellationPassesThrough).
+// (TestReplySlotRun_TheActorsOwnCancellationPassesThrough). A slot whose
+// caller still waits runs again, as an agent tries a caller of
+// `Agent.wait_for` after each change, each run on a context of its own.
 //
 // SupervisorSpawnWithEnd and SupervisorServe are how a task a supervisor
 // owns learns that it will not run again. Its ended function runs in the
