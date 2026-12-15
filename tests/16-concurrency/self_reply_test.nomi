@@ -1,0 +1,19 @@
+// A type may carry a reply of itself: a struct whose field holds the
+// `Reply` its own answer goes back on.
+import std::actors.{Actor, Reply}
+
+struct Req
+    reply: Reply<Req>
+    n:     Int
+end
+
+test "a struct field holds a reply of its own struct"
+    got =
+        concurrent scope
+            bumps = Actor.new(scope, Unit, fn _, req: Req -> Reply.send(req.reply, {..req, n: 7}))
+            Actor.call(bumps, fn reply -> Req{reply:, n: 1})
+        end
+
+    assert Ok(req) = got
+    assert req.n == 7
+end
