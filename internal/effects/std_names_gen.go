@@ -103,6 +103,7 @@ var stdNames = []string{
 	"std::steppable",
 	"std::storage",
 	"std::storage::testing",
+	"std::streams",
 	"std::strings",
 	"std::structs",
 	"std::subtract",
