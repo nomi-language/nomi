@@ -184,8 +184,34 @@ dbg line 13: {..ada, address: {.., city: "NYC"}} = Person{name: "Ada", address: 
 
 The `..` keeps the rest of the value the field already holds, so this changes
 the city and keeps the street. Spelling that value out, `{..ada.address, city: "NYC"}`, is
-an error that asks for the `..`. Inside a field's new value, `old` is that
-value: `{..ada, name: String.trim(old), address: {.., city: old + "!"}}`.
+an error that asks for the `..`.
+
+Inside a field's new value, `old` is the value the field already holds:
+
+```nomi-run
+struct Address
+    street: String
+    city:   String
+end
+
+struct Person
+    name:    String
+    visits:  Int
+    address: Address
+end
+
+fn main()
+    ada = Person{name: " Ada ", visits: 3, address: {street: "1 Main", city: "Bath"}}
+    dbg {..ada, name: String.trim(old), visits: old + 1}
+    dbg {..ada, address: {.., city: old + "!"}}
+end
+```
+<!-- expect
+dbg line 14: {..ada, name: String.trim(old), visits: old + 1} = Person{name: "Ada", visits: 4, address: Address{street: "1 Main", city: "Bath"}}
+dbg line 15: {..ada, address: {.., city: old + "!"}} = Person{name: " Ada ", visits: 3, address: Address{street: "1 Main", city: "Bath!"}}
+-->
+
+`old` means this only there. Anywhere else it is an ordinary name.
 
 [`Struct.update`](/reference/structs/) does the same as a function call. It
 takes the changes as an argument:

@@ -342,8 +342,10 @@ dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3], "
 
 `"ada" => [5, ..]` puts 5 in front of Ada's scores. Without the `..`, the new
 list would replace the old one. For a key that is not there yet, `..` starts
-from an empty collection, so `"bob"` gets only `[1]`. A struct field updates
-the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
+from an empty collection, so `"bob"` gets only `[1]`. To use the whole value
+under the key, write `old`: `"ada" => Iter.sort(old)` sorts Ada's scores. A
+struct field updates the same way
+([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -356,6 +358,9 @@ the same way ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
   error: `[..s]` asks you to write `s`.
 - A struct literal takes one spread, and it comes first. That is a struct
   update.
+- Under a map key, `..` and `old` need a collection value, since a key that
+  is missing has to start from something. For a number, as in a counter, use
+  [`Map.update`](/reference/maps/).
 - A [distinct type](/structs-enums-distinct/#distinct-types) over a
   collection writes its name before its literal, and that form takes no
   spread: with `type Kvs Map<String, Int> end`, `Kvs{..base, "a" => 1}` is an
