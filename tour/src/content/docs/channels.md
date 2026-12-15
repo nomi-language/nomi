@@ -11,8 +11,8 @@ sharing state.
 
 Reach for a channel yourself in two cases:
 
-- A stream of events: signals, file changes or messages from a websocket.
-  Values one task makes for another go in a [`Stream`](/concurrency/#a-stream-of-values).
+- A stream of events: file changes or messages from a websocket. Values one
+  task makes for another, and signals, come as a [`Stream`](/concurrency/#a-stream-of-values).
 - Waiting on several different things at once, with `Channel.select`.
 
 ## Sending and receiving
@@ -71,9 +71,9 @@ The summing task gets only the `Receiver<Int>`, so it can't send or close
 the channel. Closing is done with
 [`Sender.close`](/reference/channels/#senderclose). Closing means "nothing
 more is coming", and only the sending side can promise that. Where std makes
-the channel, it closes it for you: a `signals.receiver` closes when the
-block that made it ends or the program shuts down, and a file watcher's
-events close when it stops, so a walk over either ends by itself.
+the channel, it closes it for you: a file watcher's events close when the
+watcher stops or the program shuts down, so a walk over them ends by
+itself.
 
 There are two ways to make a channel:
 
