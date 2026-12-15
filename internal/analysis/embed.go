@@ -136,6 +136,14 @@ func (m MapEmbedFS) Open(name string) (io.ReadCloser, error) {
 // contents by (vmhost's in-memory programs).
 func (m MapEmbedFS) Source(name string) string { return path.Clean(name) }
 
+// ioEmbedFS is the files of an fs.FS, by their paths in it
+// (EmbeddedPaths).
+type ioEmbedFS struct{ fsys fs.FS }
+
+func (f ioEmbedFS) ReadDir(dir string) ([]fs.DirEntry, error) { return fs.ReadDir(f.fsys, dir) }
+func (f ioEmbedFS) Open(name string) (io.ReadCloser, error)   { return f.fsys.Open(name) }
+func (f ioEmbedFS) Source(name string) string                 { return path.Clean(name) }
+
 // memEntry is one of MapEmbedFS's entries, and its own FileInfo.
 type memEntry struct {
 	name string
@@ -388,12 +396,12 @@ func expandEmbed(d *ast.EmbedDecl, site *ExpansionSite, slot int) *ast.OnceBindi
 	return once
 }
 
-// EmbeddedPaths is the paths, from the package root root on disk, of the
-// files d's patterns embed, in path order, as the front end resolves
-// them, or the first error it reports there. The tour's generator carries
-// these files with a package it links (internal/tourpackages/tourpackagesgen).
-func EmbeddedPaths(root string, d *ast.EmbedDecl) ([]string, error) {
-	r := embedResolver{decl: d, site: &ExpansionSite{Root: root, Embed: DiskEmbedFS{Root: root}, SkipEmbedContents: true}}
+// EmbeddedPaths is the paths, from the package root at the root of fsys,
+// of the files d's patterns embed, in path order, as the front end
+// resolves them, or the first error it reports there. The tour carries
+// these files with a package it links (internal/tourpackages).
+func EmbeddedPaths(fsys fs.FS, d *ast.EmbedDecl) ([]string, error) {
+	r := embedResolver{decl: d, site: &ExpansionSite{Embed: ioEmbedFS{fsys}, SkipEmbedContents: true}}
 	files := r.resolve()
 	if len(r.errs) > 0 {
 		return nil, fmt.Errorf("%s (line %d)", r.errs[0].Message, r.errs[0].Line)
