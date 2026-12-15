@@ -182,7 +182,7 @@ func channelHost(name string) hostFn {
 				got := rt.ReceiverReceiveWithin(m.hostFrame, siteOf(nil, pos), r.r, wait)
 				switch {
 				case got.Tag != rt.TagOk:
-					out = errValue(markerValue("channels.TimedOut"))
+					out = errValue(markerValue("tasks.TimedOut"))
 				case got.Ok.Tag == rt.TagSome:
 					out = okValue(some(got.Ok.Some))
 				default:

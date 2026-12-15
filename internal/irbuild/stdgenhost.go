@@ -490,7 +490,7 @@ type stdMarkerSpec struct {
 // (`decl.InnerTypeExpr == nil`) rather than a row with an empty spelling.
 var stdMarkerSpecs = []stdMarkerSpec{
 	{origin: "std/channels", nomi: "ChannelClosed", form: formDistinct},
-	{origin: "std/channels", nomi: "TimedOut", form: formDistinct},
+	{origin: "std/tasks", nomi: "TimedOut", form: formDistinct},
 }
 
 // stdMarkerDefs is the process-wide *typeDef per spec, keyed by spec index.

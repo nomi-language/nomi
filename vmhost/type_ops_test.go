@@ -200,7 +200,7 @@ var toTypes = []toType{
 	{name: "std marker", typ: "ChannelClosed", expr: "ChannelClosed", want: "ChannelClosed",
 		imports: []string{"std::channels.ChannelClosed"}, core: true},
 	{name: "std marker TimedOut", typ: "TimedOut", expr: "TimedOut", want: "TimedOut",
-		imports: []string{"std::channels.TimedOut"}},
+		imports: []string{"std::tasks.TimedOut"}},
 	{name: "user marker", decls: "type Done end", typ: "Done", expr: "Done", want: "Done", core: true},
 	{name: "plain enum", decls: toColor, typ: "Color", expr: "Color.Green", want: "Green"},
 	{name: "payload enum", decls: toShape, typ: "Shape", expr: "Shape.Rect{w: 1, h: 2}", want: "Rect{w: 1, h: 2}", core: true},

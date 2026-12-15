@@ -46,9 +46,8 @@ func (f *finishAnyway) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 
 const withinRaceProgram = `import
     std::actors.{Actor, Reply}
-    std::channels.TimedOut
     std::duration.Duration
-    std::tasks.Task
+    std::tasks.{Task, TimedOut}
     std::timer
 end
 

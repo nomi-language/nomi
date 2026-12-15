@@ -18,7 +18,7 @@
 
 import
     bool.Bool.{self, False, True}
-    channels.{Channel, Closer, Receiver, Sender, TimedOut}
+    channels.{Channel, Closer, Receiver, Sender}
     debug.Debug
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
@@ -429,6 +429,10 @@ impl Owner for Scope
         if not Scope.start_serving?(owner, inbox, work) then ended()
     end
 end
+
+/// Returned by `Task.within` when its wait ran out before the body
+/// finished.
+pub type TimedOut end
 
 impl Debug for Task<T>
     /// `<task>`, with its value left out: reading it would wait for the
