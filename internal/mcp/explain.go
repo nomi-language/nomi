@@ -46,7 +46,7 @@ var explanations = map[string]string{
 		"reader: it reads a subtype at its base and checks its rules, a value that breaks one being the read's shape error, and a " +
 		"record read from texts reads a field of a subtype with its base's `Parse` and checks it the same way.",
 	"effect-not-allowed": "The project's nomi.toml lists the effects its program may have (files, the network, " +
-		"processes, output and input, the clock, randomness, the environment, tasks, channels and other state it makes) in two tables " +
+		"processes, output and input, the clock, randomness, the environment, tasks, actors and other state it makes) in two tables " +
 		"and on its `[dependencies]` entries. " +
 		"A function is pure, or it has effects; each effect is named by the std module the code called. " +
 		"`[effects.self]` holds the calls written in the project's own files: `effects` lists the effects they may have, by std module " +
@@ -210,7 +210,7 @@ var explanations = map[string]string{
 		"awaits, write `Owner.spawn(scope, body)` instead of `_ = Task.spawn(scope, body)`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), leaves the block: as the block's value, as the value of a `return` inside it, as a value " +
-		"it sends on a channel, or inside a tuple, list or struct that does one of those. The block cancels or waits for " +
+		"it hands to another task (`Actor.cast`, `Reply.send`, `Emit.emit`), or inside a tuple, list or struct that does one of those. The block cancels or waits for " +
 		"its tasks at its end, so nothing outside it may hold them. Await the task inside the block and let its result " +
 		"leave instead, or start the work under a `Supervisor`, whose tasks outlive the block. Pass the scope to a " +
 		"function that takes an `Owner` rather than keeping it.",

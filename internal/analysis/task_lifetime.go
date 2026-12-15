@@ -38,8 +38,9 @@ const EscapesBlockCode = "escapes-block"
 //	Rule 3: a value the block owns, a `Task<T>` it spawned or the `Scope`
 //	it binds (`concurrent scope`), or any composite containing one, cannot
 //	escape the block. It escapes as the block's tail, as the value of a
-//	`return` that leaves the block, and as a value a channel send anywhere
-//	in the block sends (blockEscapes). Each of these whose syntactic shape
+//	`return` that leaves the block, and as a value a call anywhere in the
+//	block hands to another task (blockEscapes, handOffs): a cast to an
+//	actor, a call's reply, a value a stream emits. Each of these whose syntactic shape
 //	produces such a value (a direct `Task.spawn(...)` call, a reference to
 //	a Task binding declared inside the block or to the block's scope, or a
 //	tuple / list / struct literal containing any of the above), and each
@@ -156,8 +157,8 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskB
 // blockEscapes calls leave with each value that leaves the block whose body
 // is body: its tail, the value of each `return` in it that leaves it (one
 // in a nested block, lambda or capture leaves that one), and each argument
-// of each channel send in it (isChannelSend), nested blocks and lambdas
-// included, since what they send leaves too. Nested FuncDefs are scopes of
+// of each call in it that hands a value to another task (handOff), nested
+// blocks and lambdas included, since what they hand over leaves too. Nested FuncDefs are scopes of
 // their own and are skipped.
 func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 	leave(unwrapExprStmt(body.Stmts[len(body.Stmts)-1]))
@@ -173,10 +174,15 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 				leave(v.Value)
 			}
 		case *ast.Call:
-			if tl.isChannelSend(v) {
-				for _, arg := range v.Args {
+			if h, ok := tl.handOff(v); ok {
+				for i, arg := range v.Args {
 					if named, ok := arg.(*ast.NamedArg); ok {
+						if named.Name == h.via {
+							continue
+						}
 						arg = named.Value
+					} else if i == 0 {
+						continue
 					}
 					leave(arg)
 				}
@@ -187,16 +193,37 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 	walk(body, true)
 }
 
-// isChannelSend reports whether call sends a value on a channel: std's
-// `Sender.send`, or `Arm.send` in a `Channel.select`, by the symbol the
-// checker resolved its callee to.
-func (tl *taskLifetime) isChannelSend(call *ast.Call) bool {
+// handOff is a std function that hands a value to another task, which may
+// outlive the block that calls it. via names its first parameter, the
+// handle the value goes through, which stays; every other argument leaves.
+type handOff struct {
+	fn  StdFunc
+	via string
+}
+
+// handOffs are a cast to an actor, a reply to an actor's caller, and a
+// value a stream's producer emits to its reader.
+var handOffs = []handOff{
+	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, "actor"},
+	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, "actor"},
+	{StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, "actor"},
+	{StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, "reply"},
+	{StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, "emit"},
+}
+
+// handOff is the hand-off call is, by the declaration the checker resolved
+// its callee to.
+func (tl *taskLifetime) handOff(call *ast.Call) (handOff, bool) {
 	sym := tl.calleeSymbol(call.Func)
 	if sym == nil || sym.Kind != SymbolFunction {
-		return false
+		return handOff{}, false
 	}
 	id := tl.fa.StdFuncOf(sym.Node)
-	return id.Module == "std/channels" && id.Name == "send" && (id.Owner == "Sender" || id.Owner == "Arm")
+	i := slices.IndexFunc(handOffs, func(h handOff) bool { return h.fn == id })
+	if i < 0 {
+		return handOff{}, false
+	}
+	return handOffs[i], true
 }
 
 // taskBinding records one handle a region binds: the statement that binds
