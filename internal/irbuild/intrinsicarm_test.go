@@ -24,6 +24,19 @@ func TestStdIntrinsicOwners_EveryFunctionHasItsArm(t *testing.T) {
 		// owes it no row.
 		var fns, hostFns []string
 		for _, n := range nodes {
+			// An owner with no type name is a module's own functions
+			// (std/signals/host's subscribe), which the module declares at
+			// its top level.
+			if o.owner.Name == "" {
+				switch fn := n.(type) {
+				case *ast.ExternFunc:
+					fns = append(fns, fn.Name)
+					hostFns = append(hostFns, fn.Name)
+				case *ast.FuncDef:
+					fns = append(fns, fn.Name)
+				}
+				continue
+			}
 			impl, isImpl := n.(*ast.ImplBlock)
 			if !isImpl || impl.Interface != nil || analysis.TypeExprBaseName(impl.Receiver) != o.owner.Name {
 				continue
