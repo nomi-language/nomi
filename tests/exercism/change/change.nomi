@@ -26,7 +26,7 @@ end
 /// fewest coins for every smaller amount, or `None` where none make it.
 fn best(table: Vector<Option<List<Int>>>, coins: List<Int>, amount: Int) -> Option<List<Int>>
     coins
-    |> Iter.filter(&(&1 <= amount))
+    |> Iter.filter(fn n -> n <= amount)
     |> Iter.flat_map(fn coin ->
         must Vector.get(table, amount - coin) |> Option.map(fn rest -> [coin, ..rest])
     end)

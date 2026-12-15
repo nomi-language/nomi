@@ -29,7 +29,7 @@ fn climbs?(u: Url) -> Bool
     path = Option.with_default(u.raw_path, u.path)
 
     String.strip_prefix(path, "/./")
-    |> Option.map(&("/" + &1))
+    |> Option.map(fn text -> "/" + text)
     |> Option.with_default(path)
     |> String.split("/")
     |> Iter.any_match?(fn segment -> segment == "." or segment == "..")

@@ -13,7 +13,7 @@ struct Box<T>
     end
 
     fn pairs<U>(b: Box<T>, u: U) -> Box<(T, U)>
-        Box{items: b.items |> Iter.map(&(&1, u)) |> Iter.to_list()}
+        Box{items: b.items |> Iter.map(fn item -> (item, u)) |> Iter.to_list()}
     end
 
     fn size(b: Box<T>) -> Int

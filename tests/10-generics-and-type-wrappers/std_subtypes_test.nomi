@@ -109,7 +109,7 @@ test "arithmetic keeps the std numeric subtypes where they hold"
     assert exponent(count * count) == 16
     assert exponent(if count > 5 then count else 0) == 1
 
-    found = Iter.find_index([1, 2], &(&1 > 5))
+    found = Iter.find_index([1, 2], fn n -> n > 5)
     assert String.repeat("ab", Option.with_default(found, 1)) == "ab"
 
     every: PositiveDuration = Duration"1m"

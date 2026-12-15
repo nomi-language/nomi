@@ -102,41 +102,12 @@ test "named arguments reorder skip and pipe into calls"
     assert divide(b: 5, a: 100) == 20
 end
 
-test "partial application preserves open argument names and defaults"
-    half = &divide(&1, 2)
-    divide_from_10 = &divide(10, &1)
-    ab = &add3(&1, &2, 100)
-    with_h = &trailing("h", &1, 10)
-    port_only = &trailing("h", &1)
-    named_port = &trailing("h", port: &1, timeout: 10)
-    hp = &trailing(&1, port: &2)
-
-    assert half(20) == 10
-    assert half(a: 20) == 10
-    assert divide_from_10(2) == 5
-    assert divide_from_10(b: 5) == 2
-    assert ab(1, 2) == 103
-    assert ab(b: 2, a: 1) == 103
-    assert with_h(3000) == "h:3000:10"
-    assert port_only(3000) == "h:3000:30"
-    assert port_only() == "h:8080:30"
-    assert named_port(3000) == "h:3000:10"
-    assert named_port(port: 3000) == "h:3000:10"
-    assert hp("localhost", 3000) == "localhost:3000:30"
-    assert hp("localhost") == "localhost:8080:30"
-    assert hp(port: 80, host: "x") == "x:80:30"
-    assert (&hp(port: &1, host: "x"))(9) == "x:9:30"
-end
-
-test "lambdas as callees support defaults names partials and trailing callbacks"
+test "lambdas as callees support defaults names and trailing callbacks"
     f1 = fn x: Int -> x + 1
     f2 = fn x = 100, y: Int -> x + y
     f3 = fn x: Int, y = 10 -> x + y
     g = fn a = 1, b = 2 -> a + b
     h = fn x: Int, y: Int -> x * 10 + y
-    half = &h(&1, 5)
-    fix_x = &h(x: &1, y: 9)
-    port_only = &g(&1, b: 100)
     caller = fn a: Int, _label = "z", cb: (Int) -> Int -> cb(a)
 
     assert f1(10) == 11
@@ -150,11 +121,6 @@ test "lambdas as callees support defaults names partials and trailing callbacks"
     assert h(x: 1, y: 2) == 12
     assert h(y: 2, x: 1) == 12
     assert h(1, y: 2) == 12
-    assert half(2) == 25
-    assert half(x: 2) == 25
-    assert fix_x(3) == 39
-    assert port_only(7) == 107
-    assert port_only() == 101
     assert caller(7, fn x -> x * 2) == 14
     assert caller(7, _label: "tag", fn x -> x + 100) == 107
 end

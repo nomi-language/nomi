@@ -69,23 +69,23 @@ test "set iter pipelines can materialize back into sets"
     xs = Set[1, 2, 3]
 
     assert xs
-        |> Iter.map(&(&1 * 10))
+        |> Iter.map(fn x -> x * 10)
         |> Iter.to_list()
         |> List.equal?([10, 20, 30])
 
     doubled =
         Set[1, 2, 3]
-        |> Iter.map(&(&1 * 2))
+        |> Iter.map(fn n -> n * 2)
         |> Iter.to_set()
 
     parity =
         Set[1, 2, 3, 4]
-        |> Iter.map(&Int.remainder(&1, 2))
+        |> Iter.map(fn n -> Int.remainder(n, 2))
         |> Iter.to_set()
 
     filtered =
         Set[1, 2, 3, 4]
-        |> Iter.filter(&(&1 > 2))
+        |> Iter.filter(fn n -> n > 2)
         |> Iter.to_set()
 
     assert Set.size(doubled) == 3

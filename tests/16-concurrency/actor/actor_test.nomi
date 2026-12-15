@@ -53,7 +53,7 @@ group "a counter actor"
         _ = Actor.cast(App.unrestarted, .Boom)
         // Queued behind the cast that traps: the actor has stopped by the
         // time it would be handled.
-        queued = Task.within(Duration.seconds(2), &count_of(App.unrestarted))
+        queued = Task.within(Duration.seconds(2), fn -> count_of(App.unrestarted))
         assert queued == Ok(Err(CallError.Stopped))
 
         assert count_of(App.unrestarted) == Err(CallError.Stopped)
@@ -65,7 +65,7 @@ group "a counter actor"
         // spends the supervisor's one restart, and it gives up.
         _ = Actor.cast(App.once_restarted, .Boom)
         _ = Actor.cast(App.once_restarted, .Boom)
-        queued = Task.within(Duration.minutes(1), &count_of(App.once_restarted))
+        queued = Task.within(Duration.minutes(1), fn -> count_of(App.once_restarted))
         assert queued == Ok(Err(CallError.Stopped))
 
         assert count_of(App.once_restarted) == Err(CallError.Stopped)

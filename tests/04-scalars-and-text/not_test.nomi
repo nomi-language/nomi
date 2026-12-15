@@ -67,11 +67,6 @@ test "a pipe stage can start with not"
     assert fresh == [3, 4]
 end
 
-test "a capture negates in parentheses"
-    assert ([1, -2, 3] |> Iter.filter(&(not positive?(&1))) |> Iter.to_list()) == [-2]
-    assert ([1, -2, 3] |> Iter.reject(positive?) |> Iter.to_list()) == [-2]
-end
-
 test "the C-family ! names not"
     result =
         """

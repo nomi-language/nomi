@@ -26,14 +26,14 @@ end
 
 fn background() -> Unit
     timer.sleep(Duration.milliseconds(150))
-    _ = Agent.update(Config.done, &(&1 + 1))
+    _ = Agent.update(Config.done, fn n -> n + 1)
 end
 
 /// Bounds itself to 20ms, as request work does, and hands background work
 /// that takes longer to the supervisor.
 pub fn handler() -> Unit
     with Config.context = Context.with_timeout(Config.context, Duration.milliseconds(20))
-    _ = Owner.spawn(Config.audit, &background())
+    _ = Owner.spawn(Config.audit, fn -> background())
     Unit
 end
 

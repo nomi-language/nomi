@@ -57,9 +57,7 @@ test "strict parsing reads what the formatter writes"
     assert Int.parse_in("١٬٢٣٤", Locale"ar-EG") == Ok(1234)
     assert Decimal.parse_in("1.234,5", Locale"de") == Ok(1234.5d)
 
-    assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(&Display.to_string(&1)) == Ok(
-        "12.50"
-    )
+    assert Decimal.parse_in("12,50", Locale"pl") |> Result.map(Display.to_string) == Ok("12.50")
 
     assert Decimal.parse_percent_in("12,5\u{a0}%", Locale"de") == Ok(0.125d)
     assert Float.parse_in("-1.234,5", Locale"de") == Ok(-1234.5)
@@ -107,7 +105,7 @@ end
 
 test "a format reads back as its value"
     assert [Locale"en", Locale"de", Locale"fr", Locale"hi", Locale"ar-EG", Locale"ja"]
-        |> Iter.all_match?(&round_trips?(&1))
+        |> Iter.all_match?(round_trips?)
 end
 
 test "a decimal's digits are limited and rounded as the options say"

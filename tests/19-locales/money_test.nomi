@@ -63,7 +63,7 @@ test "a currency is checked when it is made"
     assert Currency.custom("POINTS", 19) == Err(currency.Error.Digits{digits: 19})
     assert Currency.custom("loyalty", 0) == Err(currency.Error.Malformed{text: "loyalty"})
     assert Currency.parse("XBT") == Err(currency.Error.NotIso{code: "XBT"})
-    assert Currency.parse("CHF") |> Result.map(&Currency.minor_digits(&1)) == Ok(2)
+    assert Currency.parse("CHF") |> Result.map(Currency.minor_digits) == Ok(2)
 end
 
 test "amounts add exactly in one currency"

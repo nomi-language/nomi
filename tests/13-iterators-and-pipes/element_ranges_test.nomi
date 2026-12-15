@@ -8,7 +8,7 @@ fn divisors(n: PositiveInt) -> List<Int>
 end
 
 fn bits(byte: Int) -> List<Int>
-    Iter.map(0..8, &(byte >>> (7 - &1) &&& 1)) |> Iter.to_list()
+    Iter.map(0..8, fn n -> byte >>> (7 - n) &&& 1) |> Iter.to_list()
 end
 
 fn prime?(number: Int) -> Bool
@@ -28,9 +28,12 @@ test "a range's elements divide"
     assert Iter.filter(2..=20, prime?) |> Iter.to_list() == [2, 3, 5, 7, 11, 13, 17, 19]
 end
 
-test "the fact passes through adapters and into captures"
-    assert 0..4 |> Iter.map(&(&1 + 1)) |> Iter.map(&half(12, &1)) |> Iter.to_list() == [12, 6, 4, 3]
-    assert [3, 5, 7] |> Iter.filter(&(Int.remainder(105, &1) == 0)) |> Iter.count() == 3
+test "the fact passes through adapters and into lambdas"
+    assert 0..4 |> Iter.map(fn n -> n + 1) |> Iter.map(fn by -> half(12, by)) |> Iter.to_list() == [
+        12, 6, 4, 3,
+    ]
+
+    assert [3, 5, 7] |> Iter.filter(fn n -> Int.remainder(105, n) == 0) |> Iter.count() == 3
     assert Iter.with_index(1..=3) |> Iter.map(fn (i, d) -> i + 6 / d) |> Iter.to_list() == [6, 4, 4]
 end
 

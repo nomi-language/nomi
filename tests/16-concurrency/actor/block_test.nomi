@@ -39,7 +39,7 @@ group "for the length of one block"
 
                 results =
                     Task.spawn_all(scope, 1..=100, max_running: 16, fn n ->
-                        _ = Agent.cast(tally, &(&1 + n))
+                        _ = Agent.cast(tally, fn total -> total + n)
                         n * 2
                     end)
                     |> Task.await_all()
@@ -65,8 +65,8 @@ group "for the length of one block"
                 (answers, Actor.call(budget, fn reply -> .Spent{reply:}))
             end
 
-        assert granted |> Iter.filter(&(&1 == Ok(True))) |> Iter.count() == 10
-        assert granted |> Iter.filter(&(&1 == Ok(False))) |> Iter.count() == 15
+        assert granted |> Iter.filter(fn result -> result == Ok(True)) |> Iter.count() == 10
+        assert granted |> Iter.filter(fn result -> result == Ok(False)) |> Iter.count() == 15
         assert spent == Ok(10)
     end
 
@@ -93,7 +93,7 @@ group "for the length of one block"
                     // once, so the messages are still queued then.
                     echo = Actor.new(scope, Unit, fn _, n: Int ->
                         timer.sleep(Duration.seconds(1))
-                        _ = Agent.update(seen, &(&1 + n))
+                        _ = Agent.update(seen, fn total -> total + n)
                     end)
 
                     1..=40
@@ -119,7 +119,7 @@ group "for the length of one block"
                         tally = Agent.new(inner_scope, 0)
                         // A text that is no number traps the change.
                         _ = Agent.cast(tally, fn n -> n + must String.to_int("none"))
-                        answer = Agent.update(tally, &(&1 + 1))
+                        answer = Agent.update(tally, fn m -> m + 1)
                         _ = Agent.update(seen, fn _ -> Some(answer))
                     end
                 end)
@@ -137,7 +137,7 @@ group "for the length of one block"
                 Agent.new(scope, 0)
             end
 
-        assert Agent.cast(tally, &(&1 + 1)) == Err(CallError.Stopped)
+        assert Agent.cast(tally, fn m -> m + 1) == Err(CallError.Stopped)
         assert Agent.get(tally, fn n -> n) == Err(CallError.Stopped)
     end
 end

@@ -10,7 +10,7 @@ import
 end
 
 fn report(to: Agent<List<Int>>, n: Int) -> Unit
-    _ = Agent.update(to, &[..&1, n])
+    _ = Agent.update(to, fn list -> [..list, n])
 end
 
 // An actor that adds each message it handles to `seen`.
@@ -163,7 +163,12 @@ group "a message sent later"
                         first = Actor.cast_now(echoes, 1)
                         // The actor takes 1 and sleeps.
                         timer.sleep(Duration.seconds(1))
-                        rest = [2, 4, 8] |> Iter.map(&Actor.cast_now(echoes, &1)) |> Iter.to_list()
+
+                        rest =
+                            [2, 4, 8]
+                            |> Iter.map(fn message -> Actor.cast_now(echoes, message))
+                            |> Iter.to_list()
+
                         [first, ..rest]
                     end
 

@@ -31,4 +31,4 @@ One indexed read.
 
 The filter compares `must Vector.get(minima, column) == height`, which reads as what it means. `Iter.min`'s `Option` remains, so `column_minima` drops it with `Option.values()`.
 
-`Iter.transpose` was added as a result of this exercise. Before it, each column was read by index, `matrix |> Iter.map(&must Vector.get(&1, column))`, once per column.
+`Iter.transpose` was added as a result of this exercise. Before it, each column was read by index, `matrix |> Iter.map(fn row -> must Vector.get(row, column))`, once per column.

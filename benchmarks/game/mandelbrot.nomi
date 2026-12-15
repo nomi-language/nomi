@@ -57,6 +57,6 @@ end
 fn main()
     n = App.n
     header = String.to_bytes("P4\n${n} ${n}\n")
-    pixels = 0..n |> Iter.flat_map(&row(&1, n)) |> Iter.to_list() |> Bytes.from_list()
+    pixels = 0..n |> Iter.flat_map(fn y -> row(y, n)) |> Iter.to_list() |> Bytes.from_list()
     must Writer.write(io.stdout, header + pixels)
 end
