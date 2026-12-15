@@ -132,8 +132,8 @@ struct Config
 end
 
 fn boot() -> Result<Config, String>
-    // The agent runs until shutdown, so it has a supervisor of its own,
-    // and flushing `audit` waits only for the audit tasks.
+    // The agent runs until shutdown and holds one of its supervisor's
+    // slots all that time, so it has a supervisor of its own.
     books = Supervisor.new(max_running: 1)
 
     Ok(Config{
@@ -176,8 +176,8 @@ dbg line 35: audited_total() = 3
 
 Both responses come back before either audit is written. Either audit may
 finish first. `max_running` limits how many run at once, not their order.
-`Supervisor.flush` waits for everything the supervisor holds, an agent
-included, which never finishes. That is why the agent has its own.
+`Supervisor.flush` waits for a supervisor's tasks, not for its agents and
+actors, which run until shutdown.
 
 Each function lives on the type it needs. `Supervisor.new` and
 `Supervisor.flush` need the supervisor, `Owner.spawn` needs an owner, and
