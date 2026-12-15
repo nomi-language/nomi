@@ -44,7 +44,7 @@ end
 
 fn main() -> Result<Unit, String>
     failed = minio.checks(App.config, public: False)
-    Iter.each(failed, fn failure -> io.print(failure))
+    Iter.each(failed, io.print)
 
     if failed == [] then
         io.print("ok")

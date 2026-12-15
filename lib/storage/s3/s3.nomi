@@ -286,7 +286,7 @@ impl Store for Bucket
 
         data =
             Response.bytes(response)
-            |> try Result.map_err(fn e -> from_http(e))
+            |> try Result.map_err(from_http)
 
         Ok(Object{data:, info: info_of(response, Bytes.length(data))})
     end
@@ -362,7 +362,7 @@ impl Store for Bucket
 
         url = {..bucket_url(config), query: Some(canonical_query(Query(pairs)))}
         response = try attempt(bucket, Request{method: Method.Get, url:}, options.prefix, 0)
-        body = Response.text(response) |> try Result.map_err(fn e -> from_http(e))
+        body = Response.text(response) |> try Result.map_err(from_http)
         listing_of(body)
     end
 end

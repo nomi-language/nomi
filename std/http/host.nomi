@@ -347,7 +347,7 @@ end
 /// What the installed fake returns for `request`, recording it; `None` with no
 /// fake installed.
 fn answered<Q, A>(request: Q) -> Option<A>
-    answer_on(request, fn a -> Some(a), fn -> None)
+    answer_on(request, Some, fn -> None)
 end
 
 /// The requests the installed fake has served, in order.

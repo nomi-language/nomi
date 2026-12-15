@@ -440,7 +440,7 @@ end
 // A count or a DNS field the resolver wrote as digits, 0 for none.
 fn int(text: String) -> NonNegativeInt
     String.to_int(text)
-    |> Option.flat_map(fn n -> NonNegativeInt.option_from(n))
+    |> Option.flat_map(NonNegativeInt.option_from)
     |> Option.with_default(0)
 end
 

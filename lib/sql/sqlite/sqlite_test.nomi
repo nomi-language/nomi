@@ -703,7 +703,7 @@ group "a connection's turns"
         concurrent scope
             db = must table_db(scope)
             defer sql.close_quietly(db)
-            kept = must Conn.transaction(db, fn tx -> Ok(tx))
+            kept = must Conn.transaction(db, Ok)
             assert Conn.exec(kept, Sql"INSERT INTO t VALUES (1)") == Err(sql.Error.Finished)
             assert Conn.transaction(kept, fn _ -> Ok(1)) == Err(sql.Error.Finished)
             assert must ns(db, Sql"SELECT n FROM t") == []

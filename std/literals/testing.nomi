@@ -29,7 +29,7 @@ end
 //! assert Ok(urls) = build_each<Display, Url>(["/users/", ""], ["a/b", 7], Url.check, Url.build)
 //! assert Iter.map(urls, fn u -> "${u}") |> Iter.to_list() == ["/users/a%2Fb", "/users/7"]
 //!
-//! built = build_each(["a", "b"], ["x", "y"], fn _ -> Ok(Unit), fn fragments -> Iter.count(fragments))
+//! built = build_each(["a", "b"], ["x", "y"], fn _ -> Ok(Unit), Iter.count)
 //! assert built == Ok([3, 3])
 //!
 //! refused = build_each(["a"], ["x"], fn _ ->

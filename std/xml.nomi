@@ -177,7 +177,7 @@ pub struct Element
         local:   String,
         space:   Option<String> = None,
     ) -> Option<String>
-        Element.child(element, local, space:) |> Option.map(fn e -> Element.text(e))
+        Element.child(element, local, space:) |> Option.map(Element.text)
     end
 
     /// All the text in the element and the elements in it, in document

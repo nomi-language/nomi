@@ -4,7 +4,7 @@ type Celsius Float end
 
 impl Averageable<Celsius> for Celsius
     fn mean(values: Iter<Celsius>) -> Option<Celsius>
-        values |> Iter.map(fn Celsius(c) -> c) |> Iter.mean() |> Option.map(fn c -> Celsius(c))
+        values |> Iter.map(fn Celsius(c) -> c) |> Iter.mean() |> Option.map(Celsius)
     end
 end
 

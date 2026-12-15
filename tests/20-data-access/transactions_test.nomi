@@ -224,7 +224,7 @@ end
 test "a transaction's Conn kept after its body returns refuses statements and transactions"
     concurrent scope
         fake = Fake.new(scope)
-        assert Ok(tx) = Conn.transaction(fake, fn tx -> Ok(tx))
+        assert Ok(tx) = Conn.transaction(fake, Ok)
         assert insert(tx, "Ada") == Err(sql.Error.Finished)
         assert Conn.transaction(tx, fn sp -> insert(sp, "Grace")) == Err(sql.Error.Finished)
         assert Fake.log(fake) == ["BEGIN", "COMMIT"]

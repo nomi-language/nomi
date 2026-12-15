@@ -576,9 +576,9 @@ pub subtype NonEmptyList<T> List<T>
     /// The elements sorted by the key `key` returns for each, from the
     /// least key to the greatest, or from the greatest with `.Descending`,
     /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
-    /// `direction` out when `key` is written as a lambda or a field
-    /// accessor.
-    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], fn text -> String.length(text)) == [
+    /// `direction` out when `key` is a lambda, a field accessor or a
+    /// function's name.
+    //! assert NonEmptyList.sort_by(["bb", "a", "ccc"], String.length) == [
     //!     "a",
     //!     "bb",
     //!     "ccc",

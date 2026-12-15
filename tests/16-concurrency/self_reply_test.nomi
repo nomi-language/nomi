@@ -34,7 +34,7 @@ test "a variant carries a reply of its own enum"
     got =
         concurrent scope
             answers = Actor.new(scope, Unit, answer)
-            Actor.call(answers, fn reply -> Msg.Ask(reply))
+            Actor.call(answers, Msg.Ask)
         end
 
     assert got is Ok(.Stop)

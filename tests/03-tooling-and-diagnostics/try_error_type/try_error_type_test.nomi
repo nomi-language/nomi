@@ -75,7 +75,7 @@ test "converting the error at the `?` site is clean"
           end
 
           fn describe(s: String) -> Result<Int, String>
-            n = try Result.map_err(parse(s), fn code -> Int.to_string(code))
+            n = try Result.map_err(parse(s), Int.to_string)
 
             Ok(n)
           end

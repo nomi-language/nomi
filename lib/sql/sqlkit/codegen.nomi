@@ -333,7 +333,7 @@ pub fn schema_types(s: Schema) -> List<String>
 
         enums =
             t.columns
-            |> Iter.filter(fn c -> enum_column?(c))
+            |> Iter.filter(enum_column?)
             |> Iter.map(fn c -> enum_name(row, c.name))
 
         Iter.concat([row], enums)
