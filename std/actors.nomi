@@ -261,7 +261,7 @@ pub opaque struct Actor<M>
     //!             tick,
     //!         )
     //!
-    //!         timer.sleep(Duration.milliseconds(50))
+    //!         timer.sleep(Duration.milliseconds(250))
     //!         Actor.call(ticker, fn reply -> .Count{reply:})
     //!     end
     //!
