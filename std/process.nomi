@@ -286,7 +286,7 @@ end
 //! import std::io
 //!
 //! ran = testing.run([Answer{program: "make", stdout: "built\n"}], fn ->
-//!     io.capture("", &run(Command{program: "make"}))
+//!     io.capture("", fn -> run(Command{program: "make"}))
 //! end)
 //!
 //! assert ran.value.value == Ok(Status.Exited{code: 0})
@@ -321,7 +321,7 @@ end
 //!     Reader.read_all_text(Child.stdout(child))
 //! end
 //!
-//! ran = testing.run([Answer{program: "sort", stdout: "a\nb\n"}], &sorted("b\na\n"))
+//! ran = testing.run([Answer{program: "sort", stdout: "a\nb\n"}], fn -> sorted("b\na\n"))
 //!
 //! assert ran.value == Ok("a\nb\n")
 //! assert ran.calls == [Call{program: "sort", input: String.to_bytes("b\na\n")}]

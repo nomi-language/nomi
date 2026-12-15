@@ -49,7 +49,7 @@ pub opaque struct Stream<T>
     //! numbers =
     //!     concurrent scope
     //!         stream = Stream.new(scope, fn emit ->
-    //!             Iter.each(1..=3, &Emit.emit(emit, &1))
+    //!             Iter.each(1..=3, fn n -> Emit.emit(emit, n))
     //!         end)
     //!
     //!         Stream.iter(stream) |> Iter.to_list()
@@ -60,7 +60,9 @@ pub opaque struct Stream<T>
     pub fn new(owner: Owner, buffer: PositiveInt = 16, produce: (Emit<T>) -> Unit) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
 
-        Owner.serve(owner, Queue.closer(stream.halt), &run(stream, produce), &finish(stream))
+        Owner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
+            finish(stream)
+        end)
 
         stream
     end
@@ -69,13 +71,13 @@ pub opaque struct Stream<T>
     /// returned and every value it emitted has been read, and every time
     /// after the stream was stopped.
     ///
-    /// `Task.within(Duration.seconds(30), &Stream.next(stream))` waits at
+    /// `Task.within(Duration.seconds(30), fn -> Stream.next(stream))` waits at
     /// most 30 seconds. A `next` stopped while it waits, because its task
     /// was canceled or a `Task.within` around it ran out, has taken no
     /// value: the value stays for the next read.
     //! answers =
     //!     concurrent scope
-    //!         stream = Stream.new(scope, &Emit.emit(&1, "ready"))
+    //!         stream = Stream.new(scope, fn emit -> Emit.emit(emit, "ready"))
     //!         first = Stream.next(stream)
     //!         (first, Stream.next(stream))
     //!     end
@@ -98,7 +100,7 @@ pub opaque struct Stream<T>
     //! first =
     //!     concurrent scope
     //!         stream = Stream.new(scope, fn emit ->
-    //!             Iter.each(1..=1000, &Emit.emit(emit, &1))
+    //!             Iter.each(1..=1000, fn n -> Emit.emit(emit, n))
     //!         end)
     //!
     //!         defer Stream.stop(stream)
@@ -118,7 +120,7 @@ pub opaque struct Stream<T>
     //! firsts =
     //!     concurrent scope
     //!         stream = Stream.new(scope, fn emit ->
-    //!             Iter.each(1..=1000, &Emit.emit(emit, &1 * 10))
+    //!             Iter.each(1..=1000, fn n -> Emit.emit(emit, n * 10))
     //!         end)
     //!
     //!         defer Stream.stop(stream)

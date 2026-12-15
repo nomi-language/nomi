@@ -570,7 +570,7 @@ end
 //!         |> Result.map_err(fn e -> Error.Backend{code: "Io", message: "${e}"})
 //!     end
 //!
-//! assert storage_testing.conformance(&fresh(d)) == []
+//! assert storage_testing.conformance(fn -> fresh(d)) == []
 //!
 //! fn on_disk(
 //!     check: (Dir) -> List<storage_testing.Broken>,
@@ -582,7 +582,7 @@ end
 //!     Ok(check(root))
 //! end
 //!
-//! assert on_disk(fn root -> storage_testing.conformance(&fresh(root))) == Ok([])
+//! assert on_disk(fn root -> storage_testing.conformance(fn -> fresh(root))) == Ok([])
 //
 pub fn local_dir(dir: Dir, public_base: Option<Url> = None) -> Store
     Local{root: ".", dir: Some(dir), public_base:}

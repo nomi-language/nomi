@@ -373,7 +373,10 @@ pub struct Import<S = Unit>
             params:,
             results:,
             stopping:,
-            run: fn memory, state, args -> run(memory, args) |> Result.map(&(&1, state)),
+            run:
+                fn memory, state, args ->
+                    run(memory, args) |> Result.map(fn values -> (values, state))
+                end,
         }
     end
 end
@@ -464,7 +467,8 @@ pub opaque struct Instance<S = Unit>
     //! assert Instance.read(instance, 65_535, 2) == Err(.OutOfRange{at: 65_535, length: 2, size: 65_536})
     //
     pub fn read<S>(instance: Instance<S>, at: Int, length: Int) -> Result<Bytes, Error>
-        host.read(instance.live, at, length) |> Result.map_err(&error_at(&1, at, length))
+        host.read(instance.live, at, length)
+        |> Result.map_err(fn fields -> error_at(fields, at, length))
     end
 
     /// `data` written into the instance's memory from `at`.
@@ -488,7 +492,8 @@ pub opaque struct Instance<S = Unit>
     //!     == Err(.OutOfRange{at: -1, length: 3, size: 65_536})
     //
     pub fn write<S>(instance: Instance<S>, at: Int, data: Bytes) -> Result<Unit, Error>
-        host.write(instance.live, at, data) |> Result.map_err(&error_at(&1, at, Bytes.length(data)))
+        host.write(instance.live, at, data)
+        |> Result.map_err(fn fields -> error_at(fields, at, Bytes.length(data)))
     end
 
     /// The size of the instance's memory in bytes, a whole number of
@@ -567,12 +572,12 @@ pub opaque struct Memory
     //!     run: fn memory, args ->
     //!         case args
     //!             [.I32(at), .I32(length)] ->
-    //!                 text = Memory.read(memory, at, length) |> try Result.map_err(&"${&1}")
+    //!                 text = Memory.read(memory, at, length) |> try Result.map_err(fn err -> "${err}")
     //!                 upper = String.uppercase(Bytes.to_string_lossy(text))
     //!
     //!                 _ =
     //!                     Memory.write(memory, at, String.to_bytes(upper))
-    //!                     |> try Result.map_err(&"${&1}")
+    //!                     |> try Result.map_err(fn err -> "${err}")
     //!
     //!                 Ok([])
     //!
@@ -590,7 +595,8 @@ pub opaque struct Memory
     //! assert Instance.read(instance, 0, 5) == Ok(String.to_bytes("QUIET"))
     //
     pub fn read(memory: Memory, at: Int, length: Int) -> Result<Bytes, Error>
-        host.memory_read(memory.memory, at, length) |> Result.map_err(&error_at(&1, at, length))
+        host.memory_read(memory.memory, at, length)
+        |> Result.map_err(fn fields -> error_at(fields, at, length))
     end
 
     /// `data` written into the memory from `at`.
@@ -615,7 +621,7 @@ pub opaque struct Memory
     //!             [.I32(at), _] ->
     //!                 Memory.write(memory, at, String.to_bytes("OK"))
     //!                 |> Result.map(fn _ -> [])
-    //!                 |> Result.map_err(&"${&1}")
+    //!                 |> Result.map_err(fn err -> "${err}")
     //!
     //!             _ ->
     //!                 Err("shout takes two I32s")
@@ -631,7 +637,7 @@ pub opaque struct Memory
     //
     pub fn write(memory: Memory, at: Int, data: Bytes) -> Result<Unit, Error>
         host.memory_write(memory.memory, at, data)
-        |> Result.map_err(&error_at(&1, at, Bytes.length(data)))
+        |> Result.map_err(fn fields -> error_at(fields, at, Bytes.length(data)))
     end
 
     /// The size of the memory in bytes.
@@ -939,7 +945,7 @@ fn serve<S>(given: Import<S>) -> (host.Memory, S, List<Int64>) -> Result<(List<I
 
     fn memory, state, args ->
         (results, after) = try answer(Memory{memory:}, state, decode(args))
-        encoded = encode(results) |> try Result.map_err(&"${&1}")
+        encoded = encode(results) |> try Result.map_err(fn err -> "${err}")
         Ok((encoded, after))
     end
 end

@@ -4,7 +4,7 @@
 //# `answer`, and the result holds body's value and the requests, in order.
 //#
 //# ```nomi
-//# ran = testing.run(fn _ -> Ok(Response{body: Body.Text("ann")}), &user_name("7"))
+//# ran = testing.run(fn _ -> Ok(Response{body: Body.Text("ann")}), fn -> user_name("7"))
 //#
 //# assert ran.value == Ok("ann")
 //# ```
@@ -168,7 +168,9 @@ pub fn chunks(response: Response) -> List<Bytes>
                     _ = Writer.close(w)
                 end)
 
-                Stream.iter(sent) |> Iter.filter(&(Bytes.length(&1) > 0)) |> Iter.to_list()
+                Stream.iter(sent)
+                |> Iter.filter(fn bytes -> Bytes.length(bytes) > 0)
+                |> Iter.to_list()
             end
 
         other ->
@@ -293,7 +295,7 @@ pub fn with_server<T>(
     url = must Url.parse("${scheme}://${Listener.address(listener)}")
 
     concurrent scope
-        serving = Task.spawn(scope, &http.serve_here(listener, handler))
+        serving = Task.spawn(scope, fn -> http.serve_here(listener, handler))
         result = body(TestServer{url:, client:, certificate: info, listener:})
         Listener.shutdown(listener)
         Task.await(serving)

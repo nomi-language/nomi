@@ -38,7 +38,7 @@ pub host fn sleep(d: Duration) -> Unit
 ///
 /// ```nomi
 /// _ = Owner.spawn(App.workers, fn ->
-///     timer.every(Duration.minutes(5), &refresh_prices())
+///     timer.every(Duration.minutes(5), fn -> refresh_prices())
 /// end)
 /// ```
 //! import std::tasks.{Outcome, Task}
@@ -46,7 +46,7 @@ pub host fn sleep(d: Duration) -> Unit
 //! // Canceling the calling task ends `every`.
 //! ended =
 //!     concurrent scope
-//!         ticker = Task.spawn(scope, &timer.every(Duration.hours(1), fn -> Unit))
+//!         ticker = Task.spawn(scope, fn -> timer.every(Duration.hours(1), fn -> Unit))
 //!         Task.cancel(ticker)
 //!         Task.outcome(ticker)
 //!     end

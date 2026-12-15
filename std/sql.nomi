@@ -659,7 +659,7 @@ end
 
 impl ToSql for List<T> where T: ToSql
     fn to_sql(value: List<T>) -> Value
-        value |> Iter.map(&T.to_sql(&1)) |> Iter.to_list() |> Value.Array()
+        value |> Iter.map(fn item -> T.to_sql(item)) |> Iter.to_list() |> Value.Array()
     end
 end
 
@@ -678,7 +678,7 @@ impl FromSql for List<T> where T: FromSql
         case value
             .Array(items) ->
                 items
-                |> Iter.map(&T.from_sql(&1))
+                |> Iter.map(fn item -> T.from_sql(item))
                 |> Result.collect()
                 |> Result.map_err(fn element -> "List<${element}>")
 
@@ -785,7 +785,9 @@ pub opaque struct Row
     //
     pub fn get<T>(row: Row, column: String) -> Result<T, Error> where T: FromSql
         value = try Row.value(row, column)
-        T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
+
+        T.from_sql(value)
+        |> Result.map_err(fn expected -> decode_error(row, column, value, expected))
     end
 
     /// The value at `position`, counting from 0, as a `T`, with `get`'s
@@ -799,7 +801,8 @@ pub opaque struct Row
                 None       -> ""
             end
 
-        T.from_sql(value) |> Result.map_err(&decode_error(row, column, value, &1))
+        T.from_sql(value)
+        |> Result.map_err(fn expected -> decode_error(row, column, value, expected))
     end
 end
 
