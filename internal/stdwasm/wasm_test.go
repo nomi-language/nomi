@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/nomi-language/nomi/rt"
 )
@@ -358,6 +360,28 @@ func TestImports_APanicUnwindsThroughTheCall(t *testing.T) {
 	}
 }
 
+// An import runs on the goroutine whose call reached it, in that call's
+// virtual-clock bubble when it has one, for an instance made in the bubble
+// too: a sleep in the import is the bubble's, so the call answers once the
+// bubble's clock has passed it and no real time has gone by.
+func TestImports_RunInTheCallersVirtualClockBubble(t *testing.T) {
+	m := mustCompile(t, "imports")
+	slow := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		time.Sleep(time.Second)
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	synctest.Test(t, func(t *testing.T) {
+		inst := newInstance(t, m, DefaultLimit, map[string]stateless{"env.shout": slow, "env.twice": slow})
+		start := time.Now()
+		if got, fail := call(inst, "twice", kindI64, 21); fail != nil || got[1] != 42 {
+			t.Errorf("twice(21) in a bubble = %v, %q, want 42", got, fail)
+		}
+		if took := time.Since(start); took != time.Second {
+			t.Errorf("the call took %v on the bubble's clock, want the import's 1s sleep", took)
+		}
+	})
+}
+
 // stoppingFrame is the frame of a task whose deadline has passed: it is
 // stopping, and its next safe point would unwind it.
 func stoppingFrame(t *testing.T) *rt.Frame {
@@ -402,6 +426,39 @@ func TestImports_AStoppingTaskGetsTheDeclaredAnswer(t *testing.T) {
 	}
 	if last := frames[len(frames)-1]; last.Stopping() {
 		t.Error("an import ran while its task stopped on a frame that stops")
+	}
+}
+
+// A deferred call runs as written (rt.Unstoppable): the cancel its task
+// stopped by does not end its frame, so an import it reaches runs even when
+// it declares an answer for a stopping task. The final stop the frame
+// carries, here its host's end, does end it, and from then the import
+// answers its declared values without running.
+func TestImports_ADeferredCallRunsItsImportsUntilTheFinalStop(t *testing.T) {
+	ran := 0
+	twice := func(_ *rt.Frame, _ rt.WasmMemory, args *rt.List[int64]) rt.Result[*rt.List[int64], string] {
+		ran++
+		return rt.Ok[*rt.List[int64], string](list(kindI64, slice(args)[1]*2))
+	}
+	inst, fail := instantiateStopping(mustCompile(t, "imports"), DefaultLimit, map[string]stateless{"env.shout": twice, "env.twice": twice}, map[string][]int64{"env.twice": {kindI64, 7}})
+	if fail != nil {
+		t.Fatalf("instantiate: %q", slice(fail))
+	}
+	t.Cleanup(func() { Drop(inst) })
+	host, endHost := context.WithCancel(context.Background())
+	defer endHost()
+	stopped, release := rt.EnterDeadline(rt.NewHostFrame(host), rt.ContextWithDeadline(rt.ContextRoot(), rt.Instant(1)))
+	t.Cleanup(release)
+	if !stopped.Ended() {
+		t.Fatal("a frame past its deadline has not ended")
+	}
+	cleanup := rt.Unstoppable(stopped)
+	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 42 || ran != 1 {
+		t.Errorf("twice(21) in a deferred call of a stopped task = %+v after %d runs, want 42 from a run", got, ran)
+	}
+	endHost()
+	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || !reflect.DeepEqual(slice(got.Ok), []int64{kindI64, 7}) || ran != 1 {
+		t.Errorf("twice(21) in a deferred call after the final stop = %+v after %d runs, want the declared 7 and no run", got, ran)
 	}
 }
 

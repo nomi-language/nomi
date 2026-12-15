@@ -245,6 +245,20 @@
 // woken: a send into a buffer with room, or a receive from a buffer with no
 // sender waiting, takes the channel's lock alone.
 //
+// # A virtual-clock bubble on js/wasm
+//
+// In a js/wasm build, a function syscall/js's FuncOf makes inside a bubble
+// enters the bubble when JavaScript calls it, and entering it panics on a
+// goroutine already in it, which is where JavaScript calls a function it
+// answers before returning. Two kinds of Go code meet that in a bubble.
+// Go's own file calls (os, and the zone loader through it) make such a
+// function for each call; OutsideBubble runs them on a goroutine started
+// at init, outside every bubble, and the caller's wait there does not move
+// the bubble's clock. std::wasm's imports are called by the instance's
+// code during the caller's own call and run Nomi code, which must run on
+// the caller's goroutine in its bubble: internal/stdwasm makes its one
+// JavaScript function for every import at init, outside every bubble.
+//
 // # Signals
 //
 // SIGINT and SIGTERM are shutdown's (shutdown.go): they drain the
