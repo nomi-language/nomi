@@ -30,8 +30,8 @@ import (
 // impl's kinds (irIfaceSlotSym), built in the interface's file. The
 // entries are extra rows of the dispatch table the function's own entries
 // are in (irRecordImpls, irRecordBoxedImpls). A call in another file whose
-// receiver's type is known, and a partial's supplier for an open slot,
-// call the impl's accessor directly (implSlotHome).
+// receiver's type is known calls the impl's accessor directly
+// (implSlotHome).
 //
 // The call fills each slot it leaves out, in parameter order and after
 // every written argument, with a call dispatched on the receiver to that

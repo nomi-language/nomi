@@ -476,20 +476,15 @@ func (bl *irScalarBuilder) qualCallLowered(t *ast.Call, fa *ast.FieldAccess) (ir
 
 // markSignalCallback widens cb, an unseeded iteration operation's callback,
 // to the adapter's signaling form when its own body can signal, and
-// answers the undo: a lambda (markCtl), or a capture (markCtlCapture). A
-// callback of any other shape whose body would signal cannot be widened.
+// answers the undo: a lambda (markCtl). A callback of any other shape whose body would signal cannot be widened.
 func (bl *irScalarBuilder) markSignalCallback(cb ast.Node) (func(), bool) {
 	if !bl.g.callbackCarriesSignal(cb) {
 		return func() {}, true
 	}
-	switch cb := cb.(type) {
-	case *ast.Lambda:
-		return bl.markCtl(cb, irCtlAdapter), true
-	case *ast.Capture:
-		// `Iter.map(xs, &keep(&1))`: the lambda the capture lowers as.
-		return bl.markCtlCapture(cb), true
+	if lam, isLambda := cb.(*ast.Lambda); isLambda {
+		return bl.markCtl(lam, irCtlAdapter), true
 	}
-	panic(fmt.Sprintf("irbuild: markSignalCallback: reached with %T, where callbackCarriesSignal answers only for a lambda or a capture", cb))
+	panic(fmt.Sprintf("irbuild: markSignalCallback: reached with %T, where callbackCarriesSignal answers only for a lambda", cb))
 }
 
 // typeQualCall lowers a call qualified with a type, an interface or a type

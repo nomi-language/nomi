@@ -313,7 +313,7 @@ func (bl *irScalarBuilder) lowerWant(at ast.Node, want kind) (ir.Temp, kind, boo
 // lowerTypedOperand supplies branch storage's type without moving coercion
 // ahead of the caller's effect-ordering and operand-forcing decisions.
 func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, kind, bool, bool) {
-	at = bl.g.holeRead(at)
+	at = bl.g.substRead(at)
 	// Parentheses are grammar: `describe((if up then c else s))` and
 	// `(if up then c else s) |> describe()` want the parameter's type of the
 	// `if` inside them, as the bare `if` does.
@@ -322,7 +322,7 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 		if !grouped {
 			break
 		}
-		at = bl.g.holeRead(g.Expr)
+		at = bl.g.substRead(g.Expr)
 	}
 	// The routes below that try a shape and fall through: one that declined
 	// an operand abandons at, as lowerExact abandons a node.

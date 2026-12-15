@@ -275,8 +275,6 @@ var constructNames = map[string]string{
 	"PatternBinding":     "pattern binding",
 	"BindingElse":        "binding else",
 	"PatternDestructure": "pattern destructuring",
-	"Placeholder":        "capture parameter",
-	"Capture":            "capture",
 	"RangeLit":           "range literal",
 	"StructDef":          "struct declaration",
 	"StructLit":          "struct literal",

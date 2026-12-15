@@ -900,7 +900,7 @@ func (bl *irScalarBuilder) variantCall(call *ast.Call, field *ast.FieldAccess) (
 func (bl *irScalarBuilder) genericVariantCallWant(call *ast.Call, want kind) (ir.Temp, kind, bool, bool) {
 	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
 	field, isField := call.Func.(*ast.FieldAccess)
-	if !isField || hasPlaceholder(call.Args) || want.tag != tagNamed || want.def == nil || want.def.genericOf == nil {
+	if !isField || want.tag != tagNamed || want.def == nil || want.def.genericOf == nil {
 		return no()
 	}
 	d, v, ok := bl.genericVariant(field, nil, want)

@@ -81,8 +81,7 @@ type argPlan struct {
 // when the record places an argument past them, so that is not the callee
 // the checker placed the arguments for, which a route that tries one
 // callee after another finds this way. A callee with parameters after the
-// record's (a partial's entry, whose hidden slots follow the partial's
-// own) leaves them to their defaults.
+// record's leaves them to their defaults.
 //
 // Every call the checker accepted has a record (TestElaborationGate), and a
 // call the builder makes carries one (carryCall), so a call with none, or
