@@ -11274,7 +11274,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 		solving = c.newArgSolving(n.Func, ft, n.Args, posSlots, defParams)
 	}
-	for _, i := range c.deferCheckedLiterals(c.argCheckOrder(n.Args), n.Args, posSlots, defParams, ft.Params) {
+	for _, i := range c.deferUntilSolved(c.argCheckOrder(n.Args), n.Args, posSlots, defParams, ft.Params) {
 		arg := n.Args[i]
 		slot := i + shift
 		label := c.argLabel(n, i+shift)

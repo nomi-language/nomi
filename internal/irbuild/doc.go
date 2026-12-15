@@ -1477,10 +1477,14 @@
 //
 // A generic instance adds its type arguments, spelled by `portableArgsKey`,
 // which names every declaration by its linkage path (a program's from the
-// names its lowering holds while it runs, `holdDeclKeys`) and a
-// process-wide std interface (`stdIfaceDefs`) by its spec's module and
-// name, so a bundle's reader and writer name `impl CheckedLiteral<Display,
-// Url> for Url`'s functions alike. An instance that reads a subtype, one
+// names its lowering holds while it runs, `holdDeclKeys`, which the
+// abstract bodies built after it hold again), a bound-free type parameter
+// by its function's path and its name, and a process-wide std interface
+// (`stdIfaceDefs`) by its spec's module and name, so a bundle's reader and
+// writer name `impl CheckedLiteral<Display, Url> for Url`'s functions
+// alike. No kind is spelled by an address, which would differ between
+// processes: a declaration no lowering holds panics
+// (TestEveryKindHasAStableSpelling). An instance that reads a subtype, one
 // whose type parameter is bounded by an interface that makes a value of its
 // type and stands for a type that holds a subtype, is an instance of its own,
 // and after each such argument its name adds `!` and where the argument

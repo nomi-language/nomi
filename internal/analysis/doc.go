@@ -366,6 +366,13 @@
 // from its type argument and records the impl it reaches, as a call whose
 // argument is a `self` does.
 //
+// The arguments are checked in the order argCheckOrder and
+// deferUntilSolved give, and still run as written. Two kinds wait for
+// a later argument that solves their slot's type parameter on its own
+// (typedOnItsOwn): a checked literal, and a lambda whose unannotated
+// parameter's type no earlier argument gives (lambdaWaitsFor), so
+// `Actor.build(owner, fn me -> ..., handle)` types `me` from `handle`.
+//
 // A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. Each step
 // checkCallExpr takes before a direct call reaches the shared path, a
 // stage takes through the same function: the callee's type (callCallee,
@@ -452,7 +459,7 @@
 // checkLiteralComparison, checkOperatorCallRight), a later element or
 // branch after a typed one (checkLitElem, earlierArmsExpected), a generic
 // call's argument after the arguments that solve its parameter
-// (numberLiteralsTakeExpected, deferCheckedLiterals), an item of a
+// (numberLiteralsTakeExpected, deferUntilSolved), an item of a
 // collection literal whose expected element type still names a generic
 // callee's type parameter (subtypeOpenElem: `[(1, "a")]` where a
 // `List<(Float, T)>` is expected), and an arm pattern (checkNumberPattern). The expected type reaches each literal of
