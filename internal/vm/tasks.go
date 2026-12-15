@@ -244,24 +244,44 @@ func taskSpawnHost(name string, start bool) hostFn {
 // waits for it (rt.ScopeServe). It answers False, starting nothing, on a
 // block that has ended.
 func scopeStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Scope.start_serving?"
 	if len(args) != 3 {
-		return nil, fmt.Errorf("vm: Scope.start_serving?: expected three operands, got %d", len(args))
+		return nil, fmt.Errorf("vm: %s: expected three operands, got %d", name, len(args))
 	}
 	sc, ok := args[0].(rt.Scope)
 	if !ok {
-		return nil, fmt.Errorf("vm: Scope.start_serving?: the first operand is %T, not a Scope", args[0])
+		return nil, fmt.Errorf("vm: %s: the first operand is %T, not a Scope", name, args[0])
 	}
 	inbox, ok := args[1].(rt.Closer)
 	if !ok {
-		return nil, fmt.Errorf("vm: Scope.start_serving?: the second operand is %T, not a Closer", args[1])
+		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
 	}
-	f, err := nullary("Scope.start_serving?", args[2:])
+	return m.serveInBlock(name, pos, sc, rt.Closer{}, inbox, args[2], nil)
+}
+
+// serveInBlock starts the function value body as a task of the block sc
+// names that serves inbox (rt.ScopeServe), as a helper of the actor of
+// names, or of the block's own for a zero Closer, and answers whether it
+// started. ended, when not nil, runs in the task as it ends, on a trap or a
+// cancel too, as Scope's `serve` runs it in a deferred call: an actor's
+// helper is served by one `serve` std writes for both owners.
+func (m *Machine) serveInBlock(name string, pos ir.Pos, sc rt.Scope, of, inbox rt.Closer, body, ended any) (any, error) {
+	f, err := nullary(name, []any{body})
 	if err != nil {
 		return nil, err
 	}
+	var end *functionValue
+	if ended != nil {
+		if end, err = nullary(name, []any{ended}); err != nil {
+			return nil, err
+		}
+	}
 	var started bool
 	if err := rtFault(func() {
-		started = rt.ScopeServe(m.hostFrame, siteOf(nil, pos), sc, inbox, func(fr *rt.Frame) rt.Unit {
+		started = rt.ScopeServe(m.hostFrame, siteOf(nil, pos), sc, of, inbox, func(fr *rt.Frame) rt.Unit {
+			if end != nil {
+				defer m.runTask(end, fr, pos)
+			}
 			m.runTask(f, fr, pos)
 			return rt.Unit{}
 		})
@@ -269,6 +289,83 @@ func scopeStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		return nil, err
 	}
 	return started, nil
+}
+
+// closerStartHost is std's internal `Closer.start(actor, body)`,
+// `Owner.spawn` on `Actor.owner(actor)`: body runs as an ordinary task of
+// the owner the actor runs under, as that owner's `Owner.spawn` runs it. On
+// an actor that has closed or ended it never runs, and the handle is
+// already Canceled (rt.ActorOwnerOf).
+func closerStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Closer.start"
+	if len(args) != 2 {
+		return nil, fmt.Errorf("vm: %s: expected two operands, got %d", name, len(args))
+	}
+	owner, open, err := actorOwner(name, args[0])
+	switch o := owner.(type) {
+	case nil:
+		return nil, err
+	case rt.Supervisor:
+		if open {
+			return supervisorSpawnHost(m, pos, []any{o, args[1]})
+		}
+	case rt.Scope:
+		if open {
+			return taskSpawnHost("Scope.start", true)(m, pos, []any{o, args[1]})
+		}
+	}
+	return &unitTaskValue{t: rt.CanceledTask[rt.Unit]()}, nil
+}
+
+// closerStartServingHost is std's internal `Closer.start_serving?(actor,
+// inbox, body, ended)`, `Owner.serve` on `Actor.owner(actor)`: body runs as
+// a task of the owner the actor runs under that serves inbox, as that
+// owner's `Owner.serve` runs it, and belongs to the actor, which it closes
+// just before (rt.ScopeServe, rt.SupervisorServe). It answers False,
+// starting nothing, on an actor that has closed or ended.
+func closerStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Closer.start_serving?"
+	if len(args) != 4 {
+		return nil, fmt.Errorf("vm: %s: expected four operands, got %d", name, len(args))
+	}
+	inbox, ok := args[1].(rt.Closer)
+	if !ok {
+		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
+	}
+	owner, open, err := actorOwner(name, args[0])
+	switch o := owner.(type) {
+	case nil:
+		return nil, err
+	case rt.Supervisor:
+		if open {
+			return m.serveUnderSupervisor(name, pos, o, args[0].(rt.Closer), inbox, args[2], args[3])
+		}
+	case rt.Scope:
+		if open {
+			return m.serveInBlock(name, pos, o, args[0].(rt.Closer), inbox, args[2], args[3])
+		}
+	}
+	return false, nil
+}
+
+// actorOwner is the owner the actor whose inbox arg closes runs under, a
+// Scope or a Supervisor, and whether the actor is open (rt.ActorOwnerOf).
+// An actor never started has no owner, and answers a Scope that is not
+// open.
+func actorOwner(name string, arg any) (any, bool, error) {
+	actor, ok := arg.(rt.Closer)
+	if !ok {
+		return nil, false, fmt.Errorf("vm: %s: the first operand is %T, not a Closer", name, arg)
+	}
+	var owner any
+	var open bool
+	if err := rtFault(func() { owner, open = rt.ActorOwnerOf(actor) }); err != nil {
+		return nil, false, err
+	}
+	if owner == nil {
+		return rt.Scope{}, false, nil
+	}
+	return owner, open, nil
 }
 
 // taskHost adapts the task operations that take one handle.

@@ -130,6 +130,8 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		"supervisors.Supervisor.start_serving?": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
 		"tasks.Scope.start":                     "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
 		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"tasks.Closer.start":                    "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"tasks.Closer.start_serving?":           "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as

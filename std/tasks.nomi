@@ -423,12 +423,33 @@ end
 /// queue as it ends: a stream's when it begins to end, and an actor's after
 /// its other tasks, the actor started last first. std::actors and
 /// std::streams make them; nothing else can be done with one.
-pub host type Closer end
+pub host type Closer
+    // Starts `body` as an ordinary task of the owner the actor whose inbox
+    // `actor` closes runs under, as that owner's `Owner.spawn` does:
+    // `Owner.spawn` for std::actors' `Actor.owner`. On an actor that has
+    // closed or ended the task never runs, and the handle is already
+    // `Canceled`.
+    host fn start(actor: Closer, body: () -> Unit) -> Task<Unit>
 
-/// What owns a task: a `concurrent` block's `Scope`, or a `Supervisor`.
-/// A function that takes an `owner: Owner` starts its tasks under the
-/// owner its caller passes, a block's scope in a script or a test and a
-/// supervisor in an application.
+    // Starts `body` as a task of that owner that serves `inbox`, as its
+    // `Owner.serve` does, and that belongs to the actor: the owner closes
+    // `inbox` just before the actor's, and the actor's run ending closes it
+    // too. `ended` runs as that owner's `serve` runs it. Answers `False`,
+    // starting nothing, on an actor that has closed or ended.
+    // `Owner.serve` for `Actor.owner`.
+    host fn start_serving?(
+        actor: Closer,
+        inbox: Closer,
+        body:  () -> Unit,
+        ended: () -> Unit,
+    ) -> Bool
+end
+
+/// What owns a task: a `concurrent` block's `Scope`, a `Supervisor`, or
+/// an actor through std::actors' `Actor.owner`. A function that takes an
+/// `owner: Owner` starts its tasks under the owner its caller passes, a
+/// block's scope in a script or a test and a supervisor in an
+/// application.
 //! awaited =
 //!     concurrent scope
 //!         task = Owner.spawn(scope, fn -> Unit)

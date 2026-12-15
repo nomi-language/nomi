@@ -77,17 +77,25 @@ func supervisorStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error)
 	if !ok {
 		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
 	}
-	f, body, err := m.supervisedBody(name, pos, args[2])
+	return m.serveUnderSupervisor(name, pos, sup, rt.Closer{}, inbox, args[2], args[3])
+}
+
+// serveUnderSupervisor starts the function value body as a task of sup
+// that serves inbox (rt.SupervisorServe), as a helper of the actor of
+// names, or of the supervisor's own for a zero Closer, with ended run once
+// the task has ended for good, and answers whether it started.
+func (m *Machine) serveUnderSupervisor(name string, pos ir.Pos, sup rt.Supervisor, of, inbox rt.Closer, body, ended any) (any, error) {
+	f, run, err := m.supervisedBody(name, pos, body)
 	if err != nil {
 		return nil, err
 	}
-	_, ended, err := m.supervisedBody(name, pos, args[3])
+	_, end, err := m.supervisedBody(name, pos, ended)
 	if err != nil {
 		return nil, err
 	}
 	var started bool
 	if err := rtFault(func() {
-		started = rt.SupervisorServe(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, inbox, body, ended)
+		started = rt.SupervisorServe(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, of, inbox, run, end)
 	}); err != nil {
 		return nil, err
 	}

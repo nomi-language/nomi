@@ -493,6 +493,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Supervisor.start":          {fn: supervisorSpawnHost, world: outside, std: "supervisors"},
 		"Supervisor.spawn_with_end": {fn: supervisorSpawnHost, world: outside, std: "supervisors"},
 		"Supervisor.start_serving?": {fn: supervisorStartServingHost, world: outside, std: "supervisors"},
+		"Closer.start":              {fn: closerStartHost, world: outside, std: "tasks"},
+		"Closer.start_serving?":     {fn: closerStartServingHost, world: outside, std: "tasks"},
 		"Option.with_default":       {fn: withDefaultHost("Some"), pure: true, defaults: true},
 		"Result.with_default":       {fn: withDefaultHost("Ok"), pure: true, defaults: true},
 		"List.first":                {fn: listHost("List.first"), pure: true},

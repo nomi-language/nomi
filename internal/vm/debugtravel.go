@@ -570,7 +570,8 @@ func kindOfCrossing(name string, pure bool) crossingKind {
 		return crossLive
 	case outputCrossings[name]:
 		return crossOutput
-	case name == "concurrent", name == "Scope.start", name == "Scope.start_serving?", strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "Supervisor."),
+	case name == "concurrent", name == "Scope.start", name == "Scope.start_serving?",
+		name == "Closer.start", name == "Closer.start_serving?", strings.HasPrefix(name, "Task."), strings.HasPrefix(name, "Supervisor."),
 		strings.HasPrefix(name, "supervisors."):
 		return crossTasks
 	}
