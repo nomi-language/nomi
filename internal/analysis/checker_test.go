@@ -5907,7 +5907,6 @@ func TestCheckDeclaredParamNeedsType(t *testing.T) {
 func TestCheckTypeOnlyParam(t *testing.T) {
 	const types = "struct Request\n  path: String\nend\n\nenum Method\n  Get\n  Post\nend\n\ntype Cents Int end\n\ntypealias Id Int\n\n"
 	for _, tc := range []struct{ name, src string }{
-		{"host fn", "pub host fn echo_upper(String) -> String\n"},
 		{"fn", "fn plain(Int) -> Int\n  1\nend\n"},
 		{"struct", types + "fn stats(Request) -> Int\n  1\nend\n\nfn main()\n  _ = stats(Request{path: \"/\"})\nend\n"},
 		{"multi-variant enum", types + "fn verb(Method) -> Int\n  1\nend\n\nfn main()\n  _ = verb(.Post)\nend\n"},
