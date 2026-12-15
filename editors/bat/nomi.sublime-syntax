@@ -179,6 +179,12 @@ contexts:
     - match: '^(group)\b(?=[ \t]*(?:"|$))'
       captures:
         1: keyword.declaration.nomi
+    # `old` is a keyword only in the value of a field or key of an update
+    # (`visits: old + 1`), which a regex cannot see. It is colored as one
+    # wherever it is read, and stays a name where it is declared or called:
+    # `old: Int`, `old = 3`, `old(2)`, `p.old`.
+    - match: '(?<![.\w])old\b(?![?\w(]|\s*:(?!:)|\s*=(?![=>]))'
+      scope: keyword.control.nomi
     - match: '\b(if|then|else|begin|end|case|when|break|continue|return|concurrent|tap|try|must|assert|refute|dbg|todo|unreachable)\b'
       scope: keyword.control.nomi
     # Word operators are keywords, as the tree-sitter editors color them;

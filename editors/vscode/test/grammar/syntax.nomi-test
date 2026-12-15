@@ -247,5 +247,11 @@ end
 group
 // <----- keyword.declaration.nomi
 end
+pub fn bump(p: Person) -> Person
+    {..p, visits: old + 1}
+// <~~~~~~~~~~~~~~~~~~--- keyword.control.nomi
+    old = 3
+// <~~~~--- variable.other.nomi
+end
 cr = "a\rb"
 // <~~~~~~~-- string.quoted.double.nomi constant.character.escape.nomi
