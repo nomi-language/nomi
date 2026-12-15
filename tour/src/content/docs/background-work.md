@@ -77,8 +77,7 @@ rule, and one `Supervisor.flush`.
 
 That advice is for short tasks you start and don't wait for. A long-lived
 worker is different. Its shutdown timeout and restart rule are about that
-one worker, so it usually builds its own supervisor and isn't stored in the
-app struct. See [Where mutable state lives](#where-mutable-state-lives).
+one worker, so it usually gets a supervisor of its own.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
@@ -436,8 +435,9 @@ Each takes a supervisor as its owner, `Agent.new(workers, 0)` in `boot`,
 and that supervisor's rules are the ones this page describes. A handler
 that traps on a call answers `Err(CallError.Crashed(message))`, with the
 trap's text. One that traps on a cast ends the task, and the restart rule
-decides whether it starts again, from its first state. At shutdown an
-agent or an actor ends with the rest of its supervisor's work.
+decides whether it starts again, from its first state. At shutdown agents
+and actors close after the supervisors' other work has drained, one at a
+time, the last started first.
 
 ## What background work can't promise
 
@@ -493,8 +493,8 @@ test result: ok. 1 passed, 0 failed
 
 An enqueue can carry a `Unique` key, so a second enqueue while the first
 job is waiting stores nothing, and a `priority`. Work that recurs is a
-`Schedule`, such as ``Schedule.cron("nightly", Cron"0 3 * * *", report_job,
-args, zone: "America/New_York")!``, passed to `Worker.start` with
+`Schedule`, such as `must Schedule.cron("nightly", Cron"0 3 * * *", report_job,
+args, zone: "America/New_York")`, passed to `Worker.start` with
 `schedules:`. Both return a `Result`: a zone the time zone database lacks,
 or two handlers of one kind, is an `Err` rather than a crash.
 Every process can run the same schedules, and each tick is enqueued once.
