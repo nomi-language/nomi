@@ -156,9 +156,9 @@ func DuplicateTestNames(cases []TestCase) []TestResult {
 }
 
 // CollectTestCases is every case in nodes, in order: `test` blocks inside
-// their groups, and attached `//!` tests under their owner's name. A test
-// attached to a function in a type's body is named as one in the type's
-// `impl` block is, whether nodes are parsed or lowered (ast.LowerTypeBodies).
+// their groups, and attached `//!` tests under their owner's name
+// (AttachedTestName), whether nodes are parsed or lowered
+// (ast.LowerTypeBodies).
 func CollectTestCases(nodes []ast.Node) []TestCase {
 	var out []TestCase
 	collectTestCases(ast.LowerTypeBodies(nodes), nil, "", nil, nil, "", &out)
@@ -170,9 +170,8 @@ func collectTestCases(nodes []ast.Node, namePrefix []string, selfTypeName string
 		collectAttachedTestCases(n, namePrefix, selfTypeName, setupPrefix, groupLines, clock, out)
 		switch v := n.(type) {
 		case *ast.ImplBlock:
-			names := appendName(namePrefix, attachedTestOwnerName(v))
 			receiverName := analysis.TypeExprBaseName(v.Receiver)
-			collectTestCases(v.Items, names, receiverName, setupPrefix, groupLines, clock, out)
+			collectTestCases(v.Items, namePrefix, receiverName, setupPrefix, groupLines, clock, out)
 		case *ast.TestDecl:
 			collectTestCasesInBlock(v, namePrefix, setupPrefix, groupLines, clock, nil, out)
 		}
@@ -180,17 +179,12 @@ func collectTestCases(nodes []ast.Node, namePrefix []string, selfTypeName string
 }
 
 func collectAttachedTestCases(n ast.Node, namePrefix []string, selfTypeName string, setupPrefix []SetupFrame, groupLines []int, clock string, out *[]TestCase) {
-	owner := attachedTestOwnerName(n)
 	for _, t := range AttachedTestsOf(n) {
 		if t.Body == nil {
 			continue
 		}
-		kind := t.Kind
-		if kind == "" {
-			kind = "test"
-		}
 		*out = append(*out, TestCase{
-			Name:         appendName(namePrefix, fmt.Sprintf("%s //! %s %s", owner, kind, attachedTestLineLabel(t))),
+			Name:         appendName(namePrefix, AttachedTestName(n, selfTypeName, t)),
 			Setup:        append([]SetupFrame(nil), setupPrefix...),
 			Body:         t.Body,
 			Line:         t.Line,
@@ -212,14 +206,38 @@ func attachedTestSelfTypeName(owner string) string {
 	return owner
 }
 
-func attachedTestLineLabel(t ast.AttachedTest) string {
-	if t.EndLine > t.Line {
-		return fmt.Sprintf("lines %d-%d", t.Line, t.EndLine)
+// AttachedTestName is the name of the case an attached test t of the
+// declaration n makes: its owner, `//!`, its kind and the lines it spans
+// (`sharks //! test lines 2-3`). receiver is the type whose body or `impl`
+// block declares n, "" for a declaration at file scope. A function of a
+// type, in the type's body or in an `impl Interface for Type` block, is
+// owned as `Type.fn` (`Place.toward //! test lines 15-16`), with no group
+// segment before it. The interface is not part of the name: two impls for
+// one type can each declare a function of one name, and their tests' names
+// still differ, since no two tests of a file start on one line.
+//
+// irbuild names the cases it lowers with it, and vmhost finds a case's
+// lowered body by that name.
+func AttachedTestName(n ast.Node, receiver string, t ast.AttachedTest) string {
+	owner := AttachedTestOwnerName(n)
+	if receiver != "" {
+		owner = receiver + "." + owner
 	}
-	return fmt.Sprintf("line %d", t.Line)
+	kind := t.Kind
+	if kind == "" {
+		kind = "test"
+	}
+	lines := fmt.Sprintf("line %d", t.Line)
+	if t.EndLine > t.Line {
+		lines = fmt.Sprintf("lines %d-%d", t.Line, t.EndLine)
+	}
+	return fmt.Sprintf("%s //! %s %s", owner, kind, lines)
 }
 
-func attachedTestOwnerName(n ast.Node) string {
+// AttachedTestOwnerName is the name of the declaration n that attached tests
+// sit on: its own name, `impl` for an `impl` block, and `declaration` for
+// any other node.
+func AttachedTestOwnerName(n ast.Node) string {
 	switch v := n.(type) {
 	case *ast.FuncDef:
 		return v.Name
