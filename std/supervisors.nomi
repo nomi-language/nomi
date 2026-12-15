@@ -8,6 +8,7 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
+    bool.Bool
     duration.Duration
     int.PositiveInt
     tasks.{Closer, Owner, Task}
@@ -187,10 +188,16 @@ pub host type Supervisor
     /// wait for each other. When the timeout runs out, the runtime cancels
     /// what is left, waits up to one second for it to unwind and run its
     /// deferred calls, and then abandons it, so a task that never reaches
-    /// a safe point cannot hang shutdown. Boot's deferred calls run after
-    /// the drain, so they close what the work used only once the work has
-    /// stopped. A timeout past about 292 years, the longest wait the clock
-    /// counts, lets the work run until it finishes.
+    /// a safe point cannot hang shutdown. Actors and agents are not work
+    /// the timeout waits for: they close after every supervisor's work has
+    /// stopped, one at a time, the one started last first, each handling
+    /// what is queued and running its `stopped` function before the next
+    /// closes. The longest timeout among their supervisors bounds that
+    /// phase, and the actors still open when it runs out are canceled as
+    /// work is. Boot's deferred calls run after the drain, so they close
+    /// what the work used only once the work has stopped. A timeout past
+    /// about 292 years, the longest wait the clock counts, lets the work
+    /// run until it finishes.
     ///
     /// `restart`, `backoff` and `on_give_up` say what happens when a task
     /// stops: see `Restart`, `Backoff` and `GiveUp`.
@@ -246,12 +253,25 @@ pub host type Supervisor
     // restarted, or after a failure the supervisor gave up on. Nothing runs
     // between restarts, and a canceled task, as the drain cancels one, runs
     // nothing. A trap in `ended` is reported as a task's failure is. std's
-    // own, for `Owner.serve`, with which an actor shuts its inbox.
+    // own, for std::jobs' runs.
     host fn spawn_with_end(
         supervisor: Supervisor,
         body:       () -> Unit,
         ended:      () -> Unit,
     ) -> Task<Unit>
+
+    // Starts `body` as `spawn_with_end` does, as a task that reads `inbox`
+    // until it closes, which the drain closes: a stream's when the drain
+    // starts, and an actor's after every supervisor's other tasks have
+    // ended, the actor started last first. A task the drain closed is not
+    // restarted. Answers `False`, starting nothing, once the drain has
+    // begun to close the actors. std's own, for `Owner.serve`.
+    host fn start_serving?(
+        supervisor: Supervisor,
+        inbox:      Closer,
+        body:       () -> Unit,
+        ended:      () -> Unit,
+    ) -> Bool
 
     /// Blocks until every task outstanding under `supervisor` has finished.
     ///
@@ -304,12 +324,16 @@ impl Owner for Supervisor
         Supervisor.start(owner, body)
     end
 
-    /// Starts `body` under `owner`, which closes `inbox` when the program
-    /// starts draining its supervisors, so the drain need not wait out its
-    /// grace period for a task parked on an empty inbox. `ended` runs once
-    /// the supervisor will not start `body` again.
+    /// Starts `body` under `owner`, which closes `inbox` as the program
+    /// drains its supervisors. A stream's queue closes when the drain
+    /// starts, so a task reading it does not wait out a grace period. An
+    /// actor's inbox closes once every supervisor's other tasks have had
+    /// their grace period and ended, so their last calls are answered; the
+    /// actors then close one at a time, the one started last first, each
+    /// handling what is queued and ending before the next closes. `ended`
+    /// runs once the supervisor will not start `body` again, and at once
+    /// when the drain has begun to close the actors and `body` never starts.
     fn serve(owner: Supervisor, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
-        Closer.close_on_drain(inbox)
-        _ = Supervisor.spawn_with_end(owner, body, ended)
+        if not Supervisor.start_serving?(owner, inbox, body, ended) then ended()
     end
 end

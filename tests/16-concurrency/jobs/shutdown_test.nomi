@@ -1,0 +1,84 @@
+//# A job still running when the program shuts down is handed back to its
+//# queue once the worker's grace period ends. The queue's agent is started
+//# in boot, before `main` starts the worker, so it is still open when the
+//# worker's claimer closes and releases its jobs: the program's actors
+//# close in reverse order of start. The program runs nested, since the
+//# release happens in the drain after `main`, and its logger writes to the
+//# output `compiler.run` returns.
+
+import std::compiler
+
+fn program() -> String
+    """
+    import
+      std::duration.Duration
+      std::io
+      std::jobs.{self, Failure, Job, Worker}
+      std::jobs::testing.{Inline, JobState}
+      std::json.{FromJson, ToJson}
+      std::log.Logger
+      std::sql::testing.Fake
+      std::supervisors.Supervisor
+      std::timer
+    end
+
+    struct Nap
+      name: String
+    end
+
+    derive ToJson for Nap
+    derive FromJson for Nap
+
+    fn nap(n: Nap) -> Result<Unit, Failure>
+      io.print(n.name)
+      timer.sleep(Duration.minutes(10))
+      Ok(Unit)
+    end
+
+    once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
+
+    struct App
+      queue:  Inline
+      worker: Worker
+      fakes:  Supervisor
+    end
+
+    fn boot() -> Result<App, String>
+      queue = Inline.new(Supervisor.new(max_running: 1))
+      Ok(App{
+        queue:,
+        worker: Worker.new(
+          queue,
+          max_running:      1,
+          poll:             Duration.milliseconds(10),
+          shutdown_timeout: Duration.milliseconds(50),
+          logger:           Logger.text(io.stdout),
+        ),
+        fakes: Supervisor.new(max_running: 1),
+      })
+    end
+
+    // Whether the queue holds a running job, looking every 10 ms, at most
+    // `checks` times.
+    fn running?(checks: Int) -> Bool
+      running = Inline.jobs(App.queue) |> Iter.any_match?(fn job -> job.state == JobState.Running)
+      if running or checks == 0 then return running
+      timer.sleep(Duration.milliseconds(10))
+      running?(checks - 1)
+    end
+
+    fn main()
+      must Worker.start(App.worker, [nap_job])
+      _ = must jobs.enqueue(App.queue, Fake.new(App.fakes), nap_job, Nap{name: "Sloth"})
+      if not running?(500) then io.print("the job never started")
+    end
+    """
+end
+
+test "a job running at shutdown is released after the grace period"
+    assert Ok(out) = compiler.run(program())
+    assert "Sloth" in out
+    assert "msg=\"jobs: released\" count=1" in out
+    assert not ("release failed" in out)
+    assert not ("never started" in out)
+end

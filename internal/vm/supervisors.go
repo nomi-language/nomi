@@ -34,23 +34,14 @@ func supervisorSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	if !ok {
 		return nil, fmt.Errorf("vm: Supervisor.start: the supervisor is %T", args[0])
 	}
-	f, err := nullary("Supervisor.start", args[1:2])
+	f, body, err := m.supervisedBody("Supervisor.start", pos, args[1])
 	if err != nil {
 		return nil, err
 	}
-	body := func(fr *rt.Frame) rt.Unit {
-		m.runTask(f.supervisedOn(fr), fr, pos)
-		return rt.Unit{}
-	}
 	var ended func(*rt.Frame) rt.Unit
 	if len(args) == 3 {
-		end, err := nullary("Supervisor.spawn_with_end", args[2:])
-		if err != nil {
+		if _, ended, err = m.supervisedBody("Supervisor.spawn_with_end", pos, args[2]); err != nil {
 			return nil, err
-		}
-		ended = func(fr *rt.Frame) rt.Unit {
-			m.runTask(end.supervisedOn(fr), fr, pos)
-			return rt.Unit{}
 		}
 	}
 	var h rt.Task[rt.Unit]
@@ -65,6 +56,55 @@ func supervisorSpawnHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		return nil, err
 	}
 	return &unitTaskValue{t: h}, nil
+}
+
+// supervisorStartServingHost is std's internal
+// `Supervisor.start_serving?(sup, inbox, body, ended)`, under `Owner.serve`
+// for a supervisor: body runs as a task of the supervisor that serves inbox,
+// which the drain closes, and ended once the task has ended for good
+// (rt.SupervisorServe). It answers False, starting nothing, once the drain
+// has begun to close the actors.
+func supervisorStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Supervisor.start_serving?"
+	if len(args) != 4 {
+		return nil, fmt.Errorf("vm: %s: expected four operands, got %d", name, len(args))
+	}
+	sup, ok := args[0].(rt.Supervisor)
+	if !ok {
+		return nil, fmt.Errorf("vm: %s: the supervisor is %T", name, args[0])
+	}
+	inbox, ok := args[1].(rt.Closer)
+	if !ok {
+		return nil, fmt.Errorf("vm: %s: the second operand is %T, not a Closer", name, args[1])
+	}
+	f, body, err := m.supervisedBody(name, pos, args[2])
+	if err != nil {
+		return nil, err
+	}
+	_, ended, err := m.supervisedBody(name, pos, args[3])
+	if err != nil {
+		return nil, err
+	}
+	var started bool
+	if err := rtFault(func() {
+		started = rt.SupervisorServe(rt.WithKeptFields(m.hostFrame, f.kept), siteOf(nil, pos), sup, inbox, body, ended)
+	}); err != nil {
+		return nil, err
+	}
+	return started, nil
+}
+
+// supervisedBody is the function value arg, of no parameter, and the body
+// that runs it in a supervised task.
+func (m *Machine) supervisedBody(name string, pos ir.Pos, arg any) (*functionValue, func(*rt.Frame) rt.Unit, error) {
+	f, err := nullary(name, []any{arg})
+	if err != nil {
+		return nil, nil, err
+	}
+	return f, func(fr *rt.Frame) rt.Unit {
+		m.runTask(f.supervisedOn(fr), fr, pos)
+		return rt.Unit{}
+	}, nil
 }
 
 // supervisedOn is f as the body of a supervised task running on fr. The

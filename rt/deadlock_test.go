@@ -274,13 +274,16 @@ func TestDeadlock_AWaitUnderADeadlineIsNotReported(t *testing.T) {
 	})
 }
 
-// A queue a close_on_drain hook feeds could close: nothing is reported
-// while the hook is armed, and the drain's close ends the wait.
+// A stream's queue a supervisor serves could close: the drain closes it, so
+// nothing is reported while the main line waits on it, and the drain's close
+// ends the wait. The queue is listed with no task, as SupervisorServe lists
+// it, since the registry this test reads must hold no task but the main
+// line.
 func TestDeadlock_AQueueTheDrainClosesIsNotReported(t *testing.T) {
 	ResetSupervisors()
 	defer ResetSupervisors()
 	ch := newQueue(1)
-	CloserCloseOnDrain(Closer{q: ch})
+	supervisors().served.start(ch, false, func(*server) bool { return true })
 	var got Option[int64]
 	r := startMainLine(t, func(fr *Frame) {
 		got = takeOpt[int64](fr, at(9), ch)

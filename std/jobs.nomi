@@ -60,9 +60,12 @@
 //# of its own without counting an attempt, or `Discard`. A trap counts as a
 //# `Retry`, and so does running past the job's `timeout`, which cancels the
 //# handler's task. A job that reaches `max_attempts` is discarded. At
-//# shutdown the worker gives running jobs its `shutdown_timeout`, then
-//# hands back the ones still running, so another process takes them at
-//# once.
+//# shutdown the worker claims no more jobs, gives running jobs its
+//# `shutdown_timeout`, then hands back the ones still running, so another
+//# process takes them at once. The queue must still be open then: a queue
+//# whose agents a supervisor serves is started before the worker, as boot
+//# builds it before `main` starts the worker, and the program's actors
+//# close in reverse order of start.
 //#
 //# ## Unique jobs and priorities
 //#
@@ -159,7 +162,7 @@ import
     sets.Set
     sql.{self, Conn}
     strings.String
-    supervisors.{Supervisor, Wait}
+    supervisors.Supervisor
     tasks.{Owner, Task}
     timer
     unit.Unit
@@ -1060,7 +1063,6 @@ pub opaque struct Worker
     rate:        Option<Rate>
     poll:        Duration
     lease:       Duration
-    grace:       Duration
     logger:      Logger
     loops:       Supervisor
     runs:        Supervisor
@@ -1104,17 +1106,14 @@ pub opaque struct Worker
             rate:,
             poll:,
             lease:,
-            grace: shutdown_timeout,
             logger:,
             // The claimer, the scheduler and what a queue's watcher starts,
             // which for a Postgres queue is an actor, a stream, the task
-            // that reads it and the listening connection's agents.
-            loops: Supervisor.new(
-                max_running:      16,
-                shutdown_timeout: shutdown_timeout + Duration.seconds(2),
-                restart:          .Transient,
-            ),
-            runs: Supervisor.new(max_running:, shutdown_timeout:),
+            // that reads it and the listening connection's agents. Its
+            // shutdown timeout bounds the actors' close, the claimer's
+            // release among them.
+            loops: Supervisor.new(max_running: 16, shutdown_timeout:, restart: .Transient),
+            runs:  Supervisor.new(max_running:, shutdown_timeout:),
         }
     end
 
@@ -1654,8 +1653,13 @@ end
 // has fewer than `max_running` runs that have not ended. When the rate
 // says wait, or nothing is due, arm a tick for then; with no slot free,
 // wait for a run to end.
+//
+// Once the program starts shutting down, claim nothing: the runs have their
+// grace period, and the claimer stays open through it, as every actor does,
+// for the runs that end to tell it so.
 fn claim_due(claiming: Claiming) -> Claiming
     worker = claiming.worker
+    if not timer.slept?(Duration.seconds(0)) then return claiming
     if Supervisor.unfinished(worker.runs) >= worker.max_running then return {..claiming, full: True}
     now = Instant.now()
     if Instant.before?(now, claiming.next_allowed) then return arm(claiming, claiming.next_allowed)
@@ -1877,13 +1881,12 @@ fn free_slot(claimer: Actor<Event>)
 end
 
 // The claimer's end, once the drain closed its inbox and it handled what
-// was queued: give running jobs the grace period, then hand back what is
-// still running, so another worker takes it at once. The jobs' own
-// supervisor cancels them after the same grace period; the claimer's
-// supervisor waits longer, so the release runs after the cancel.
+// was queued: hand back what is still claimed, so another worker takes it
+// at once. The drain closes the actors after the runs have had the grace
+// period and been canceled, and the claimer before the queue's agents,
+// which were started before it.
 fn shut_down(claiming: Claiming)
     worker = claiming.worker
-    _ = Supervisor.flush(worker.runs, Wait.UpTo(worker.grace))
 
     case Queue.release(worker.queue, worker.id)
         Ok(n) ->

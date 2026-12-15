@@ -413,19 +413,17 @@ pub host type Scope
     // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, and
     // asks the block's normal end to close `inbox` and wait for the task
     // before it cancels the rest: `Owner.serve` for a `Scope`. Answers
-    // `False`, starting nothing, on a block that has ended.
+    // `False`, starting nothing, on a block that has ended or has begun to
+    // close its actors.
     host fn start_serving?(scope: Scope, inbox: Closer, body: () -> Unit) -> Bool
 end
 
 /// The closing end of an actor's inbox or a stream's queue, with its
 /// element type left out. `Owner.serve` takes one, and the owner closes the
-/// queue when it begins to end. std::actors and std::streams make them;
-/// nothing else can be done with one.
-pub host type Closer
-    // Closes the queue when the program starts draining its supervisors:
-    // `Owner.serve` for a Supervisor closes a server's inbox with it.
-    host fn close_on_drain(closer: Closer) -> Unit
-end
+/// queue as it ends: a stream's when it begins to end, and an actor's after
+/// its other tasks, the actor started last first. std::actors and
+/// std::streams make them; nothing else can be done with one.
+pub host type Closer end
 
 /// What owns a task: a `concurrent` block's `Scope`, or a `Supervisor`.
 /// A function that takes an `owner: Owner` starts its tasks under the
@@ -448,14 +446,19 @@ pub interface Owner
     /// open, so its starter cancels it or closes what it reads.
     fn spawn(owner: self, body: () -> Unit) -> Task<Unit>
     /// Starts `body` as a task of `owner` that serves a queue, whose
-    /// closing end is `inbox`: the task reads the queue until it closes. It is for code that builds an actor-like type, as
-    /// std::actors builds `Actor` and `Agent`. The owner closes `inbox`
-    /// when it begins to end, a block when its body finishes and a
-    /// supervisor when the program drains it, and the task handles what is
-    /// queued before it ends. `ended` runs once the task will not run
-    /// again: after its body returns, or a trap the owner does not restart
-    /// it after. A block also runs it when it cancels the task, and at once
-    /// when the block has ended and the task never starts.
+    /// closing end is `inbox`: the task reads the queue until it closes. It
+    /// is for code that builds an actor-like type, as std::actors builds
+    /// `Actor` and `Agent`. The owner closes `inbox` as it ends, a block
+    /// when its body finishes and a supervisor when the program drains it,
+    /// and the task handles what is queued before it ends. A stream's queue
+    /// closes first. An actor's inbox closes after the owner's other tasks
+    /// have ended, and the actors close one at a time, the one started last
+    /// first, each ending before the next closes, so an actor's last calls
+    /// reach the actors started before it. `ended` runs once the task will
+    /// not run again: after its body returns, or a trap the owner does not
+    /// restart it after. A block also runs it when it cancels the task. It
+    /// runs at once, and the task never starts, on an owner that has ended
+    /// or has begun to close its actors.
     fn serve(owner: self, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
 end
 

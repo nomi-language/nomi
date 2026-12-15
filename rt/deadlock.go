@@ -113,7 +113,7 @@ type wait struct {
 
 // couldWake reports whether something other than a task of the program
 // could still end w: its timer, its context's end or deadline, or a feeder
-// of its queue (signals.go, CloserCloseOnDrain). Called with the registry's
+// of its queue (signals.go, queue.feedUntilClosed). Called with the registry's
 // lock held, which guards a queue's feeders.
 //
 // A flush always could: its supervisor's tasks may wait for a slot, a

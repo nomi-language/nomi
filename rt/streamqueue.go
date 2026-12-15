@@ -58,7 +58,7 @@ func StreamQueueClosed(q StreamQueue) bool {
 }
 
 // StreamQueueCloser is `Queue.closer(queue)`: the Closer `Owner.serve`
-// takes, which closes the queue when the owner begins to end.
+// takes, which closes the queue when the owner begins to end (served.go).
 func StreamQueueCloser(q StreamQueue) Closer {
 	return Closer{q: q.c}
 }

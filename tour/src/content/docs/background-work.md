@@ -87,9 +87,9 @@ app struct. See [Where mutable state lives](#where-mutable-state-lives).
   a `Result` is refused. Its handle may be discarded with `_ =`.
 - A supervised task may open its own `concurrent` block. The block owns the
   tasks it starts, and the supervisor owns the task.
-- At shutdown, on `SIGINT` or `SIGTERM` or when `main` returns, every
-  supervisor drains at once, each within its own `shutdown_timeout`. A
-  second interrupt exits at once.
+- At shutdown (`SIGINT`, `SIGTERM` or `main` returning) supervisors drain
+  at once, each within its `shutdown_timeout`, then actors close one at a
+  time, the last started first. A second interrupt exits at once.
 
 Spec: [Supervision](/spec/concurrency/#supervision),
 [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).

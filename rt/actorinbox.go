@@ -82,8 +82,8 @@ func ActorInboxClose(in ActorInbox) Unit {
 }
 
 // ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `Owner.serve`
-// takes, which closes this inbox when the owner ends or a supervisor's
-// drain starts.
+// takes, which closes this inbox as the owner ends, after the owner's other
+// tasks and in reverse order of start among its actors (served.go).
 func ActorInboxCloser(in ActorInbox) Closer {
-	return Closer{q: in.c}
+	return Closer{q: in.c, actor: true}
 }
