@@ -76,7 +76,7 @@ end
 pub fn within_returns_at_the_deadline(rounds: Int) -> String
     1..=rounds
     |> Iter.map(fn _ -> answer(Task.within(Duration.milliseconds(10), fn -> sleep_through(10))))
-    |> Iter.reject(&(&1 == "returned 10"))
+    |> Iter.reject(fn x -> x == "returned 10")
     |> Iter.to_list()
     |> List.first()
     |> Option.with_default("every round returned")
@@ -121,7 +121,7 @@ end
 // Borrows from pool within 10 ms, the answer coming after delay ms, and
 // gives back what it got. Answers whether it got one.
 fn borrow_within?(pool: Actor<Pool>, delay: Int) -> Bool
-    call = fn -> Actor.call(pool, unclaimed: Some(&Pool.Return(&1)), fn reply -> .Borrow{reply:, delay:})
+    call = fn -> Actor.call(pool, unclaimed: Some(Pool.Return), fn reply -> .Borrow{reply:, delay:})
 
     case Task.within(Duration.milliseconds(10), call)
         Ok(Ok(conn)) ->
@@ -143,7 +143,7 @@ pub fn pool_after_borrows_within(rounds: Int) -> (Int, Int)
         borrowed =
             1..=(rounds * 3)
             |> Iter.map(fn i -> borrow_within?(pool, 9 + Int.remainder(i, 3)))
-            |> Iter.filter(&(&1))
+            |> Iter.filter(fn x -> x)
             |> Iter.count()
 
         (must Actor.call(pool, fn reply -> .Lent{reply:}), borrowed)

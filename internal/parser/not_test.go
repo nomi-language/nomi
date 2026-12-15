@@ -100,11 +100,9 @@ func TestNot_Errors(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
 		{"x = !y\n", "Nomi spells logical not `not`: write `not x`, not `!x`"},
 		{"x = !f(y) and z\n", "Nomi spells logical not `not`"},
-		{"x = &!f(&1)\n", "Nomi spells logical not `not`"},
 		{"x = a == not b\n", "`not` binds looser than comparisons and arithmetic, so it cannot be their operand"},
 		{"x = a + not b\n", "`not` binds looser than comparisons and arithmetic"},
 		{"x = -not b\n", "`not` binds looser than comparisons and arithmetic"},
-		{"x = &not f(&1)\n", "`not` binds looser than comparisons and arithmetic"},
 		{"x = y |> not try f()\n", "a `not` stage cannot hold `try`"},
 	} {
 		_, err := Parse(lexer.Lex(tc.src))

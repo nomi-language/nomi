@@ -405,8 +405,6 @@ func chaptersOf(files []exerciseFile) []chapter {
 		for i, t := range toks {
 			next := at(i + 1)
 			switch t.Type {
-			case token.CAPTURE:
-				uses[chapterFunctions] = true
 			case token.FN:
 				// A declaration is `fn name(` or `fn name<`; anything else
 				// is a lambda.

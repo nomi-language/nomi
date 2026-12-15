@@ -600,8 +600,8 @@ type gen struct {
 	// existential itself does not walk it again.
 	debugImplsVisiting map[kind]bool
 	// holeFor maps a name the builder binds in place of a written
-	// expression (a pipe prefix's held value, pipeStageValues; a partial
-	// capture's `&N`, openArg) to that expression, whose records it reads.
+	// expression (a pipe prefix's held value, pipeStageValues) to that
+	// expression, whose records it reads.
 	holeFor map[ast.Node]ast.Node
 	// stdProgCaller is, in a std instance gen, the program's gen whose call
 	// asked for the instance. A std interface held as a value in the
@@ -826,9 +826,9 @@ type gen struct {
 	// the binding lowers its own lambda before anything else can ask.
 	lambdaWantFor *ast.Lambda
 	lambdaWant    kind
-	// holeSubst names, while a capture's body lowers, the parameter each
-	// of its `&N`s is read as (capture.go).
-	holeSubst map[ast.Node]madeName
+	// readSubst names, while the call a membership test stands for
+	// lowers, the local its left operand is read as (substread.go).
+	readSubst map[ast.Node]madeName
 	// unitFnLambda is the lambda a nested Unit `fn` is lowering as: its
 	// body may end in a `dbg` observation, whose value is discarded.
 	unitFnLambda *ast.Lambda
@@ -879,8 +879,8 @@ type gen struct {
 	madeRefs map[*ast.Ident]analysis.Pos
 	madeKeys int
 	// madeParams is the key of each parameter of a lambda the builder
-	// makes (a capture's, a partial application's, a wrapper's), whose
-	// parameters stand at one written node's position (madeLambda).
+	// makes (the one a named Iter.loop step is inlined as), whose
+	// parameters stand at one written node's position (setMadeParams).
 	madeParams map[*ast.Lambda][]analysis.Pos
 	implSelf   string
 	// defaultSelf is set while an interface default is lowered for one

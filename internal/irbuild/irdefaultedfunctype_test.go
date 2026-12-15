@@ -21,17 +21,17 @@ fn id<T>(x: T) -> T
 end
 
 fn main()
-    c = &connect(&1, port: &2)
+    c = fn a: String, b: Int = 8080 -> connect(a, port: b)
     io.print(c("a"))
     r = id(c)
     io.print(r("b", 1))
-    p = fn -> &connect(&1, port: &2)
+    p = fn -> fn a: String, b: Int = 8080 -> connect(a, port: b)
     io.print(p()("c", 2))
     case Some(c)
         Some(k) -> io.print(k("d", 3))
         None -> io.print("none")
     end
-    fs = [c, &connect(&1, &2)]
+    fs = [c, connect]
     io.print(fs |> Iter.map(fn f -> f("e", 4)) |> String.join(" "))
 end
 `
@@ -59,13 +59,13 @@ fn id<T>(x: T) -> T
     x
 end
 
-once oc = &connect(&1, port: &2)
+once oc = fn a: String, b: Int = 8080 -> connect(a, port: b)
 
 once ol = fn s: String, n: Int = 5 -> "${s}${n}"
 
 fn main()
-    c = &connect(&1, port: &2)
-    d = &other(&1, port: &2)
+    c = fn a: String, b: Int = 8080 -> connect(a, port: b)
+    d = fn a: String, b: Int = 1 -> other(a, port: b)
     r = id(c)
     io.print("a" |> r(1))
     b = False

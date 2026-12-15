@@ -53,7 +53,7 @@ func TestTaskLifetime_SettlingPositions_OK(t *testing.T) {
 		{"a handle inside an argument", "_ = Task.await_all([t])\n    _ = Task.await_all(Iter.to_list(hs))"},
 		{"a lambda that settles its parameter", "Task.cancel(t)\n    Iter.each(hs, fn h -> Task.cancel(h))"},
 		{"a lambda over a destructured parameter", "Task.cancel(t)\n    Iter.each(Iter.with_index(hs), fn (_, h) -> Task.cancel(h))"},
-		{"a capture", "Task.cancel(t)\n    Iter.each(hs, &Task.cancel(&1))"},
+		{"a capture", "Task.cancel(t)\n    Iter.each(hs, Task.cancel)"},
 		{"a pipe into a settling call", "_ = t |> Task.await()\n    _ = hs |> Task.await_all()"},
 		{"a pipe into a call with a settling argument", "Task.cancel(t)\n    hs |> Iter.each(Task.cancel)"},
 		{"a pipe chain", "Task.cancel(t)\n    hs |> Iter.filter(fn _ -> True) |> Iter.each(Task.cancel)"},

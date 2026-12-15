@@ -36,8 +36,8 @@ import (
 //
 // The fact is worked out when the callback is checked, after its source:
 // a callback argument is noted with its source as the call is checked
-// (noteIterCallbacks), and checkLambdaExpecting and checkCapture seed the
-// parameter's range (seedLambdaElems, seedCaptureElems). A callback whose
+// (noteIterCallbacks), and checkLambdaExpecting seeds the parameter's
+// range (seedLambdaElems). A callback whose
 // parameter is a subtype the range proves takes the type the position
 // passes, whichever way it is written (elemProves). A source of any
 // other form, a binding among them, gives no fact.
@@ -108,7 +108,7 @@ func callArgs(call *ast.Call, piped ast.Node) []ast.Node {
 
 // noteIterCallbacks notes each argument after the source of call, a std
 // Iter function that calls its callback with its source's elements, with
-// the source: a lambda, a capture or a function passed by name.
+// the source: a lambda or a function passed by name.
 func (c *checker) noteIterCallbacks(call *ast.Call, piped ast.Node) {
 	owner, name := c.stdCallee(call)
 	if owner != "Iter" {
@@ -135,9 +135,8 @@ func (c *checker) noteIterCallbacks(call *ast.Call, piped ast.Node) {
 // what the position passes: the position passes a have, the parameter is a
 // want, a subtype of it, and the elements' range proves want's rules. It
 // is the one judgment for every way a callback is written: a lambda's
-// annotated parameter (seedLambdaElems), a partial capture's slot
-// (holeProvesSlot) and a function passed by name (callbackAsPassed) each
-// then take the type the position passes.
+// annotated parameter (seedLambdaElems) and a function passed by name
+// (callbackAsPassed) each then take the type the position passes.
 func (c *checker) elemProves(cb ast.Node, i int, have, want Type) bool {
 	ce, ok := c.callbackElems[cb]
 	if !ok || !slices.Contains(ce.params, i) {
@@ -150,8 +149,8 @@ func (c *checker) elemProves(cb ast.Node, i int, have, want Type) bool {
 // function of type expected is passed, with each parameter that receives
 // its source's elements, and is a subtype their range proves, as the type
 // the position passes: `1..=n |> Iter.map(verse)` with `verse:
-// (PositiveInt) -> String` passes an `(Int) -> String`, as `&verse(&1)` and
-// `fn d -> verse(d)` do. Nil when nothing changes.
+// (PositiveInt) -> String` passes an `(Int) -> String`, as `fn d -> verse(d)`
+// does. Nil when nothing changes.
 func (c *checker) callbackAsPassed(node ast.Node, ty, expected Type) Type {
 	node = ungroupExpr(node)
 	if _, noted := c.callbackElems[node]; !noted {
@@ -187,8 +186,7 @@ func (c *checker) callbackAsPassed(node ast.Node, ty, expected Type) Type {
 // elements their range, with params the parameters' types and expected
 // the types the position passes. A parameter annotated with a subtype the
 // range proves, `fn d: PositiveInt ->` over `1..=n`, takes the type the
-// position passes, as a partial capture's slot does (holeProvesSlot):
-// params is changed in place.
+// position passes: params is changed in place.
 func (c *checker) seedLambdaElems(n *ast.Lambda, params, expected []Type) {
 	ce, ok := c.callbackElems[n]
 	if !ok {
@@ -227,26 +225,6 @@ func (c *checker) factProves(f *elemFact, have, want Type) bool {
 	}
 	need, _ := typeRange(want, fam)
 	return within(f.r, need)
-}
-
-// seedCaptureElems gives each `&N` of n that receives its source's
-// elements their range.
-func (c *checker) seedCaptureElems(n *ast.Capture, holes []ast.Node) {
-	ce, ok := c.callbackElems[n]
-	if !ok {
-		return
-	}
-	f := c.elemFactOf(ce.source, 0)
-	if f == nil || f.fam == nil {
-		return
-	}
-	for _, i := range ce.params {
-		for _, h := range holes {
-			if ast.HoleNumber(h) == i+1 {
-				c.setRange(h, f.fam, f.r)
-			}
-		}
-	}
 }
 
 // seedSym gives sym, a binding of type ty, f's range met with what ty
@@ -508,11 +486,6 @@ func (c *checker) callbackResultFact(cb ast.Node) *elemFact {
 		if t := tailExpr(v.Body); t != nil {
 			return c.valueFact(t)
 		}
-	case *ast.Capture:
-		if leavesEarly(v.Body) {
-			return nil
-		}
-		return c.valueFact(v.Body)
 	}
 	return nil
 }
@@ -558,18 +531,4 @@ func unionFacts(a, b *elemFact) *elemFact {
 		return nil
 	}
 	return &elemFact{parts: parts}
-}
-
-// holeProvesSlot reports whether arg, a partial capture's `&N` that the
-// position passes a have, converts to want, the slot it fills, by the
-// range of the elements the capture's parameter N receives (elemProves).
-func (c *checker) holeProvesSlot(arg ast.Node, have, want Type) bool {
-	if na, ok := arg.(*ast.NamedArg); ok {
-		arg = na.Value
-	}
-	hole, ok := arg.(*ast.Placeholder)
-	if !ok || len(c.captures) == 0 {
-		return false
-	}
-	return c.elemProves(c.captures[len(c.captures)-1], hole.N-1, have, want)
 }

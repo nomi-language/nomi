@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/format"
 	"github.com/nomi-language/nomi/internal/parser"
 )
 
@@ -112,13 +111,6 @@ func (c *checker) reportLambdaPipeStage(stage ast.Node, lam *ast.Lambda) {
 		e.Fix = parser.Replace("Write `then` before the lambda", e.Line, e.Col, e.Line, e.Col, "then ")
 	}
 	c.report(e.WithHint("`then` applies a lambda to the piped value; a named function, called as `|> f()`, is the other way to write the step"))
-}
-
-// reportCapturePipeStage reports `x |> &f(&1)`. A stage is a call the pipe
-// fills at its first argument; `then &f(&1)` applies a capture.
-func (c *checker) reportCapturePipeStage(n *ast.Capture) {
-	c.report(errAt(n, fmt.Sprintf("a capture is not a pipe stage: write `then %s`", format.RenderNode(n))).
-		WithHint("`then` applies a capture or a lambda to the piped value"))
 }
 
 // lambdaHeaderText is lam's parameter list, `fn v ->` or `fn a, b ->`, with

@@ -173,7 +173,7 @@ fn main()
     // WRAPPING. Forty large Ints, so std's `Int.wrapping_mul(acc, 31)` overflows
     // many times over. A checked `*` would TRAP here.
     big = Iter.to_vector(
-        Iter.map(1..41, &(&1 * 1000000000000000))
+        Iter.map(1..41, fn x -> x * 1000000000000000)
         |> Iter.to_list()
     )
 
@@ -234,12 +234,12 @@ fn main()
     io.print("pair ${pair_of("x", "y")}")
 
     // --- Iter over a Vector at two and three stages -------------------------
-    io.print("iter2 ${Vector[1, 2, 3] |> Iter.map(&(&1 * 2)) |> Iter.to_list()}")
+    io.print("iter2 ${Vector[1, 2, 3] |> Iter.map(fn x -> x * 2) |> Iter.to_list()}")
 
     io.print(
         "iter3 ${Vector[1, 2, 3, 4]
-        |> Iter.map(&(&1 * 2))
-        |> Iter.filter(&(&1 > 4))
+        |> Iter.map(fn x -> x * 2)
+        |> Iter.filter(fn x -> x > 4)
         |> Iter.to_list()}"
     )
 
@@ -249,7 +249,7 @@ fn main()
     // predicate over the same Vector source through the same adapter chain.
     io.print(
         "iter filter ${Vector["ada", "grace"]
-        |> Iter.filter(&String.contains?(&1, "ace"))
+        |> Iter.filter(fn x -> String.contains?(x, "ace"))
         |> Iter.count()}"
     )
 

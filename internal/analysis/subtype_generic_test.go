@@ -85,7 +85,7 @@ func TestGenericSubtype_Accepted(t *testing.T) {
 		{"a std NonEmptyList passes as a List", "fn f(xs: NonEmptyList<Circle>) -> Int\n    plain(xs)\nend\n"},
 		{"a std NonEmptyMap's values", "fn f(m: NonEmptyMap<String, Int>) -> Int\n    NonEmptyList.max(NonEmptyMap.values(m))\nend\n"},
 		{"a comparison with a literal of computed elements", "fn f?(xs: List<NonEmptyList<Int>>, n: Int) -> Bool\n    xs == [[n], [1, n]]\nend\n"},
-		{"a std group is a NonEmptyList", "fn f(xs: List<String>) -> Map<Int, String>\n    Iter.group_by(xs, String.length) |> Map.map_values(&NonEmptyList.first(&1))\nend\n"},
+		{"a std group is a NonEmptyList", "fn f(xs: List<String>) -> Map<Int, String>\n    Iter.group_by(xs, String.length) |> Map.map_values(NonEmptyList.first)\nend\n"},
 		{"a std chunk is a NonEmptyList", "fn f(xs: List<Int>) -> List<Int>\n    Iter.chunks(xs, 2) |> Iter.map(fn c -> NonEmptyList.last(c)) |> Iter.to_list()\nend\n"},
 		{"a std non-empty list literal of computed elements", "fn f(a: Int, b: Int) -> NonEmptyList<Int>\n    [a, b]\nend\n"},
 		{"a std non-empty vector literal headed by its name", "fn f(a: Int) -> NonEmptyVector<Int>\n    Vector[a + 1]\nend\n"},

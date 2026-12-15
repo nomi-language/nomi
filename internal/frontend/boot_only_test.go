@@ -253,7 +253,7 @@ end
 			want: []string{"^main.nomi:12:23: " + workerNewBecause + callMessage},
 		},
 		{
-			name: "a capture",
+			name: "a lambda",
 			src: `import std::jobs.{Queue, Worker}
 
 fn main()
@@ -261,10 +261,10 @@ fn main()
 end
 
 pub fn later(queues: List<Queue>) -> List<Worker>
-    queues |> Iter.map(&Worker.new(&1, max_running: 2)) |> Iter.to_list()
+    queues |> Iter.map(fn x -> Worker.new(x, max_running: 2)) |> Iter.to_list()
 end
 `,
-			want: []string{"^main.nomi:8:35: " + workerNewBecause + callMessage},
+			want: []string{"^main.nomi:8:42: " + workerNewBecause + callMessage},
 		},
 		{
 			name: "a function value",

@@ -116,7 +116,6 @@ func TestDiagnosticShape(t *testing.T) {
 			src:     "fn f() -> Int\n  x = _\n  x\nend\n",
 			message: "`_` is a discard name, not a value",
 			span:    "2:7-2:8",
-			hints:   []string{"a capture's parameter is written `&1`, as in `Iter.map(xs, &(&1 * 2))`"},
 		},
 		{
 			name:    "then stage boundary",

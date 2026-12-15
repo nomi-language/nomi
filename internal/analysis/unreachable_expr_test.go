@@ -25,7 +25,7 @@ fn first<T>(xs: List<T>) -> T
 end
 
 fn index(n: Int, ns: List<Int>) -> Int
-    Some(i) = ns |> Iter.find_index(&(&1 == n)) else
+    Some(i) = ns |> Iter.find_index(fn x -> x == n) else
         unreachable "every number is listed"
     end
     i

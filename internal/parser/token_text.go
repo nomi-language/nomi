@@ -50,9 +50,15 @@ func tokenShown(tok token.Token) string {
 // how to close it), otherwise `unexpected <tok> in <where>` and the shape.
 func unexpectedIn(tok token.Token, where, shape string) error {
 	if tok.Type == token.ILLEGAL && tok.Problem != "" {
-		return errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+		return problemError(tok)
 	}
 	return errorAt(tok.Line, tok.Col, "unexpected %s in %s%s", tokenShown(tok), where, shape)
+}
+
+// problemError is the error the lexer diagnosed for the malformed token tok:
+// its Problem, with its Code.
+func problemError(tok token.Token) error {
+	return ParseError{Line: tok.Line, Col: tok.Col, Message: tok.Problem, Code: tok.Code}
 }
 
 // binaryOnlyOperator reports whether tt is an operator that only joins two
@@ -78,7 +84,7 @@ func endsOperand(tt token.TokenType) bool {
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
 		token.TAGGED_STRING_LITERAL, token.TAGGED_TRIPLE_STRING_LITERAL,
 		token.RAW_TAGGED_STRING_LITERAL, token.RAW_TAGGED_TRIPLE_STRING_LITERAL,
-		token.IDENT, token.TYPE_IDENT, token.PLACEHOLDER, token.SELF,
+		token.IDENT, token.TYPE_IDENT, token.SELF,
 		token.RPAREN, token.RBRACKET, token.RBRACE:
 		return true
 	}

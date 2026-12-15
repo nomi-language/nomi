@@ -141,9 +141,6 @@ func dumpFile(fa *FileAnalysis, errs []TypeError, root string, unused func(*Impl
 	for n, i := range fa.TupleItems {
 		lines = append(lines, fmt.Sprintf("tuple item %s = %d", at(n), i))
 	}
-	for p, length := range fa.Placeholders {
-		lines = append(lines, fmt.Sprintf("placeholder %d:%d length %d", p.Line, p.Col, length))
-	}
 	for n, t := range fa.PatternTypes {
 		lines = append(lines, fmt.Sprintf("pattern %s = %s", at(n), typ(t)))
 	}
@@ -332,7 +329,7 @@ func DumpProgramForTest(p *CheckedProgram) string {
 func syntaxErrors(errs []parser.ParseError) []TypeError {
 	out := make([]TypeError, len(errs))
 	for i, e := range errs {
-		out[i] = TypeError{Line: e.Line, Col: e.Col, Message: e.Message, Hints: e.Hints}
+		out[i] = TypeError{Line: e.Line, Col: e.Col, Code: e.Code, Message: e.Message, Hints: e.Hints}
 	}
 	return out
 }

@@ -34,7 +34,7 @@ func TestBitwiseOperators(t *testing.T) {
 }
 
 // `|||` does not take `|>`'s bar, `^^^` leaves a lone `^` its own token, a
-// capture's `&` and a placeholder are unchanged beside `&&&`, and the C
+// lone `&` and an `&1` beside `&&&` are each one error token, and the C
 // spellings `<<`, `~` and `&&` are errors that name Nomi's.
 func TestBitwiseOperatorsBesideTheirNeighbors(t *testing.T) {
 	assertTokens(t, "a ||| b |> f()", []token.Token{
@@ -43,7 +43,7 @@ func TestBitwiseOperatorsBesideTheirNeighbors(t *testing.T) {
 	})
 	assertTokens(t, "^ ^^^", []token.Token{{Type: token.CARET}, {Type: token.BIT_XOR}, {Type: token.EOF}})
 	assertTokens(t, "&(&1 &&& 1)", []token.Token{
-		{Type: token.CAPTURE}, {Type: token.LPAREN}, {Type: token.PLACEHOLDER, Lexeme: "&1"},
+		{Type: token.ILLEGAL, Lexeme: "&"}, {Type: token.LPAREN}, {Type: token.ILLEGAL, Lexeme: "&1"},
 		{Type: token.BIT_AND}, {Type: token.INT}, {Type: token.RPAREN}, {Type: token.EOF},
 	})
 	for src, problem := range map[string]string{

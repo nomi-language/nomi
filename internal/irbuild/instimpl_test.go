@@ -65,7 +65,7 @@ fn main()
     io.print(Bool.to_string(b |> Box.holds?("a")))
     io.print(Bool.to_string(via?(b, 2)))
     io.print(Bool.to_string(Box.holds_none?(b, ["x"])))
-    picks = Iter.filter([1, 2], &Holds.holds?(b, &1)) |> Iter.to_list()
+    picks = Iter.filter([1, 2], fn x -> Holds.holds?(b, x)) |> Iter.to_list()
     io.print(Debug.inspect(picks))
 end
 `, "True\nFalse\nTrue\nFalse\nTrue\n[1]\n")

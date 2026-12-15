@@ -18,8 +18,8 @@ package irbuild
 // # Retained stages
 //
 //	*ast.Call                  the splice, a shallow copy of the stage
-//	*ast.Then                  a call of its lambda or capture with the piped value
-//	*ast.Tap                   a call of its lambda, capture or named function with the held piped value, which it answers
+//	*ast.Then                  a call of its lambda with the piped value
+//	*ast.Tap                   a call of its lambda or named function with the held piped value, which it answers
 //	*ast.Dbg with a nil Expr   `bl.dbgOf`, whose operand is the piped value
 //	*ast.If, *ast.Case         the stage itself, the piped value its condition or scrutinee
 //
@@ -78,8 +78,8 @@ func (bl *irScalarBuilder) pipe(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 		return bl.pipedInto(&spliced)
 
 	case *ast.Then:
-		// `x |> then fn v -> body` calls the lambda with the piped value, and
-		// `x |> then &f(&1)` the capture. The synthetic call takes the
+		// `x |> then fn v -> body` calls the lambda with the piped value.
+		// The synthetic call takes the
 		// function's position, so it carries the stage's own position rather
 		// than the pipe's.
 		line, col := nodePos(r.Fn())

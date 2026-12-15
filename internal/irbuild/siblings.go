@@ -578,7 +578,7 @@ func refAt(fa *analysis.FileAnalysis, id *ast.Ident) *analysis.Symbol {
 // (markUnchecked) so that identRef never reads the record at its position:
 // a qualifier, a callee or an operand of code the builder respells
 // (`hex.encode` for a std module's own bare `encode`, `%record.x` over a
-// record's fields, a partial application's holes).
+// record's fields).
 func (g *gen) madeIdent(name string, line, col int) *ast.Ident {
 	id := &ast.Ident{Name: name, Line: line, Col: col}
 	g.markUnchecked(id)

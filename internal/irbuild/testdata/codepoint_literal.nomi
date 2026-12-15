@@ -66,7 +66,7 @@ fn main()
 
     io.print(
         String.to_codepoints("a,b,,c")
-        |> Iter.filter(&(&1 != ','))
+        |> Iter.filter(fn x -> x != ',')
         |> Iter.map(Codepoint.to_string)
         |> String.join()
     )

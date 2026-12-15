@@ -909,8 +909,8 @@ func (c *checker) subtypeCtorArg(arg ast.Node, dt *DistinctType, form callSpelli
 	// from its position: `Round(.Circle(r))` names Shape's variant.
 	argTy := c.checkNodeExpecting(arg, subtypeBaseOf(dt))
 	if argTy == nil {
-		// The argument has an error of its own (`Port(&1)` outside a
-		// capture), and no type to say anything more about.
+		// The argument has an error of its own, and no type to say
+		// anything more about.
 		return
 	}
 	if c.isAlready(dt, argTy) {

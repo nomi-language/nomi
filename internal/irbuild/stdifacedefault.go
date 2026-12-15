@@ -213,8 +213,7 @@ func (bl *irScalarBuilder) stdIfaceDefaultCall(t *ast.Call, args irQualArgs) (ir
 		}
 	}
 	if recvType == nil {
-		// An operand the builder wrote (a partial's placeholder) has no
-		// type of its own; the call's record says which type it is for.
+		// An operand the builder wrote has no type of its own; the call's record says which type it is for.
 		recvType = bl.g.checkerTypeArg(forType)
 	}
 	var types []analysis.Type

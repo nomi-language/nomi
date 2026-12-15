@@ -265,14 +265,6 @@ end
     }
 end
 `},
-	{"partial application", `fn main()
-    f = &add(
-        // the first
-        1,
-        &1, // the open one
-    )
-end
-`},
 	{"fn type", `fn main()
     f: (
         // the first

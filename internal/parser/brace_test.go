@@ -61,7 +61,6 @@ func TestBrace_Puns(t *testing.T) {
 		"q = fn a -> {a:}",
 		"q = case p\n    P{x:, y: 0} -> x\n    {x:} -> x\nend",
 		"{x:, y: b} = p",
-		"q = &{x: &1, y: 7}",
 	} {
 		if _, err := Parse(lexer.Lex(src)); err != nil {
 			t.Errorf("Parse(%q): %v", src, err)

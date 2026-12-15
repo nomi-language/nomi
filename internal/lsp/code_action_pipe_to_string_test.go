@@ -96,23 +96,3 @@ func TestPipeToStringFix_InsertsTheStage(t *testing.T) {
 		t.Fatalf("the fixed program has errors: %v", errs)
 	}
 }
-
-// A `&1` slot is not preceded by `|>`, so the diagnostic there keeps its help
-// and gets no fix.
-func TestPipeToStringFix_NotOfferedForAPlaceholder(t *testing.T) {
-	src := pipeToStringDecls + "fn main()\n    f = Fahrenheit(1d)\n    _ = f |> then &label(4, &1)\nend\n"
-	s := NewServer()
-	diags, actions := pipeToStringActions(t, s, pipeToStringURI, src)
-	found := false
-	for _, d := range diags {
-		if strings.HasPrefix(d.Message, "`label` takes a String as its second argument") {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatalf("no pipe mismatch among %+v", diags)
-	}
-	if len(actions) != 0 {
-		t.Fatalf("got fixes %+v, want none", actions)
-	}
-}

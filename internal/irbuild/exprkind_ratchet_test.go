@@ -190,7 +190,7 @@ end
 // is taken in meets (`Bag.add` inside `Bag<Int>`'s `from`) is the plain
 // function its record names, `True` and a name a `Bool.False(x)` pattern
 // binds are Bools, a partial capture over a List of Lists takes each List
-// (`&Iter.sum(&1)`), and an `Iter.loop` over a Display state is one: every
+// (`Iter.sum`), and an `Iter.loop` over a Display state is one: every
 // expression agrees with its record.
 func TestVerifyExprKind_BoundFunctionValuesAndBoolVariantsAgree(t *testing.T) {
 	_, lower := lowerForVerifier(t, `pub opaque struct Bag<T>
@@ -221,7 +221,7 @@ fn main()
     t = True
     dbg flip?(t)
     xss = [[1, 2], [3]]
-    xss |> Iter.map(&Iter.sum(&1)) |> Iter.to_list() |> dbg
+    xss |> Iter.map(Iter.sum) |> Iter.to_list() |> dbg
     d: Display = Iter.loop(Set[1, 2], fn s -> if True then break s else s)
     dbg Display.to_string(d)
 end

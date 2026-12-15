@@ -11,7 +11,7 @@ import (
 // x)`, which the checker checked (FileAnalysis.Memberships): the same call a
 // program writing it out lowers, through the same routes, with no IR node of
 // its own. x is evaluated first, as written: it is lowered and held, and
-// while the call lowers, its argument reads the held value (holeSubst).
+// while the call lowers, its argument reads the held value (readSubst).
 func (bl *irScalarBuilder) membership(t *ast.Binary) (ir.Temp, kind, bool, bool) {
 	no := func(why string) (ir.Temp, kind, bool, bool) {
 		bl.g.dc.note(why)
@@ -37,18 +37,7 @@ func (bl *irScalarBuilder) membership(t *ast.Binary) (ir.Temp, kind, bool, bool)
 	name := membershipValueName(t)
 	key := bl.g.madeLocal()
 	bl.declareKey(key, x, xk)
-	defer func() {
-	}()
-	// x may itself be a capture's `&1`, which holeSubst already reads as
-	// the capture's parameter; that reading comes back after the call.
-	prev, had := bl.g.holeSubst[t.Left]
-	undo := bl.g.substHoles(map[ast.Node]madeName{t.Left: {name, key}})
-	defer func() {
-		undo()
-		if had {
-			bl.g.holeSubst[t.Left] = prev
-		}
-	}()
+	defer bl.g.substReads(map[ast.Node]madeName{t.Left: {name, key}})()
 	return bl.lower(call)
 }
 

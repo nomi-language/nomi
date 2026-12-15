@@ -41,7 +41,7 @@ fn boot() -> Result<App, String>
   k = 7
   Ok(App{
     steps: double,
-    add: &plus(100, &1),
+    add: fn x -> plus(100, x),
     scale: fn x -> x * k,
     cfg: Cfg{f: fn x -> x + 1},
     hook: Some(fn x -> x - 1),

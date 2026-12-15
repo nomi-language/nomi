@@ -10,7 +10,7 @@ import (
 
 // Positional struct literal elements.
 //
-// `Student{&1.first, &1.second}` gives a struct's values with no field
+// `Student{p.first, p.second}` gives a struct's values with no field
 // names. Nomi never builds a struct by position: reordering a struct's
 // fields would then silently swap two values of one type. The parser keeps
 // such values (ast.StructLit.Positional) so the checker, which knows the

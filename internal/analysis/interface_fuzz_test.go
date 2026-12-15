@@ -640,7 +640,7 @@ func TestAGenericReceiversImplIsSeenWithoutItsFile(t *testing.T) {
 // 11-interfaces-and-impls/boxed_existentials.
 func TestAnImplLeftInABodyLeavesTheInterfaceMethodUntyped(t *testing.T) {
 	p := incrementalProject{name: "impl left in a body", entry: "main", texts: map[string]string{
-		"has":  "pub interface Has<T>\n    fn count_of(value: self, x: T) -> Int\nend\n\nfn broken(xs: List<Int>) -> Int\n    xs |> Iter.map(&T.showe T: Show\nend\n\nimpl Has<Int> for List<Int>\n    fn count_of(xs: List<Int>, x: Int) -> Int\n        xs |> Iter.filter(&(&1 == x)) |> Iter.count()\n    end\nend\n",
+		"has":  "pub interface Has<T>\n    fn count_of(value: self, x: T) -> Int\nend\n\nfn broken(xs: List<Int>) -> Int\n    xs |> Iter.map(&T.showe T: Show\nend\n\nimpl Has<Int> for List<Int>\n    fn count_of(xs: List<Int>, x: Int) -> Int\n        xs |> Iter.filter(fn v -> v == x) |> Iter.count()\n    end\nend\n",
 		"main": "import\n    std::io\n    has.{Has}\nend\n\nfn main()\n    h: Has<Int> = [1, 2, 2]\n    io.inspect(Has.count_of(h, 2))\nend\n",
 	}}
 	want, got := interfaceDumps(p, p.texts)

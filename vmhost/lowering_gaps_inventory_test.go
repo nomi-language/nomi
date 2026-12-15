@@ -143,66 +143,6 @@ end
 `,
 	},
 	{
-		name:   "gapPartialGenericInterfaceOpenDefault",
-		fix:    "the builder: a partial over a generic interface's function that leaves a defaulted parameter open finds no impl item to fill it from, since reachedImplItem (irnamedarg.go) looks the interface up in g.ifaces, which holds no generic interface's instance",
-		reason: "a lambda's final expression: capture parameter",
-		noSkip: true,
-		src: `import std::io
-
-pub interface Grow<T>
-    open fn grow(value: self, _by: T, n: Int = 1) -> List<self>
-        if n > 0 then [value] else []
-    end
-end
-
-pub struct Ring
-    r: Int
-end
-
-impl Grow<Int> for Ring
-    fn grow(g: Ring, _by: Int, n: Int = 2) -> List<Ring>
-        [Ring{r: g.r + n}]
-    end
-end
-
-fn main()
-    ring = Ring{r: 2}
-    h = &Grow.grow(&1, &2, &3)
-    io.print("${List.length(h(ring, 5))}")
-end
-`,
-	},
-	{
-		name:   "gapPartialGenericInterfaceFunctionOpenDefault",
-		fix:    "the builder: a partial over an interface function with its own type parameters that leaves a defaulted parameter open finds no impl item to fill it from, since a generic impl function is withheld from the impl's items that reachedImplItem (irnamedarg.go) reads",
-		reason: "a lambda's final expression: capture parameter",
-		noSkip: true,
-		src: `import std::io
-
-pub interface Shift
-    open fn shift<U>(value: self, _by: U, n: Int = 1) -> List<self>
-        if n > 0 then [value] else []
-    end
-end
-
-pub struct Ring
-    r: Int
-end
-
-impl Shift for Ring
-    fn shift<U>(g: Ring, _by: U, n: Int = 2) -> List<Ring>
-        [Ring{r: g.r + n}]
-    end
-end
-
-fn main()
-    ring = Ring{r: 2}
-    h = &Shift.shift(&1, &2, &3)
-    io.print("${List.length(h(ring, "x"))}")
-end
-`,
-	},
-	{
 		name: "gapDispatchedGenericInterfaceFunctionLeftOutDefault",
 		fix: "the builder: a call of an interface function with type parameters of its own, on a value held as the " +
 			"interface, that leaves a defaulted parameter out (`Runner.within(r, \"a\")` with `times: NonNegativeInt = 2`) " +
@@ -368,7 +308,7 @@ end
 end
 
 fn second() -> Result<Int, AssertionFailure>
-    ys = [1, 2] |> Iter.map(&(&1 + 1)) |> Iter.to_list()
+    ys = [1, 2] |> Iter.map(fn x -> x + 1) |> Iter.to_list()
     assert [_, b] = ys
     Ok(b)
 end

@@ -111,7 +111,7 @@ func TestThen_FunctionByNameIsACall(t *testing.T) {
 		if err := parseError(t, src); !errors.As(err, &pe) {
 			t.Fatalf("%s: error %v is no ParseError", src, err)
 		}
-		if want := "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`"; pe.Message != want {
+		if want := "`then` takes a lambda: write `then fn v -> ...`"; pe.Message != want {
 			t.Errorf("%s: message %q, want %q", src, pe.Message, want)
 		}
 		if len(pe.Hints) != 1 || pe.Hints[0] != hint {
@@ -128,8 +128,8 @@ func TestThen_FunctionByNameIsACall(t *testing.T) {
 func TestThen_Errors(t *testing.T) {
 	for src, want := range map[string]string{
 		"x = then fn v -> v": "`then` is a pipe stage: write `value |> then fn v -> ...`",
-		"x = 5 |> then f":    "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`",
-		"x = 5 |> then":      "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`",
+		"x = 5 |> then f":    "`then` takes a lambda: write `then fn v -> ...`",
+		"x = 5 |> then":      "`then` takes a lambda: write `then fn v -> ...`",
 		"x = if then 1":      "`then` is a pipe stage",
 	} {
 		if err := parseError(t, src); !strings.Contains(err.Error(), want) {

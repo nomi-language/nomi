@@ -293,8 +293,8 @@ func (c *checker) checkPatchLit(lit *ast.StructLit, target Type) (Type, bool) {
 }
 
 // argCheckOrder is the order a generic call's arguments are checked in: as
-// written, except that a positional function literal (a lambda, a capture,
-// a field accessor) written before a named argument is checked after the
+// written, except that a positional function literal (a lambda or a field
+// accessor) written before a named argument is checked after the
 // named arguments, so `Iter.reduce(xs, 0, fn acc, x -> acc + x)` has
 // solved the accumulator's type from `from` before the lambda's parameters
 // are typed; and a `Struct.update` literal patch comes last, so the

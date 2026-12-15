@@ -74,12 +74,12 @@ end`, "a: (1, 2)", variantNameHint},
 		{"a generic variant", `fn f() -> Box<Int>
   Box.Full(v: 1)
 end`, "v: 1", variantNameHint},
-		{"a named placeholder", `fn f() -> (Int) -> Option<Int>
-  &Some(l: &1)
-end`, "l: &1", variantNameHint},
-		{"a pipe", `fn f() -> Option<Int>
-  1 |> then &Some(l: &1)
-end`, "l: &1", variantNameHint},
+		{"a lambda", `fn f() -> (Int) -> Option<Int>
+  fn x -> Some(l: x)
+end`, "l: x", variantNameHint},
+		{"a then stage", `fn f() -> Option<Int>
+  1 |> then fn x -> Some(l: x)
+end`, "l: x", variantNameHint},
 		{"the fuzzer's Assertable impl", `import std::assertions.{Assertable, AssertionDetails}
 struct Same
   a: Int
@@ -172,7 +172,7 @@ func TestNamedArgToConstructor_PositionalStillChecks(t *testing.T) {
   c: Shape = .Sq(1)
   d: Shape = Shape.Pair(1, 2)
   e: Box<Int> = Box.Full(1)
-  f = &Some(&1)
+  f: (Int) -> Option<Int> = Some
   g: Option<Int> = 1 |> Some()
   h: Id = Id(5)
   i: Two = Two(1, "x")

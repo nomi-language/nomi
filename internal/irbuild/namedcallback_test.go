@@ -417,7 +417,7 @@ fn main()
   io.print("${by_size([[1, 2], [3]], fn l -> Iter.count(l))}")
   io.print("${by_size(["zz", "y"], String.length)}")
   io.print("${Iter.sort_by(["bb", "a"], key: noisy)}")
-  sort = &Iter.sort_by(&1, key: String.length)
+  sort = fn x: List<String> -> Iter.sort_by(x, key: String.length)
   io.print("${sort(["bb", "a"])}")
   io.inspect(Direction.Descending)
 end

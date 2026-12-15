@@ -172,9 +172,6 @@ type irScalarBuilder struct {
 	// current is what each bare `..` of the update literals being lowered
 	// stands for (ircurrentvalue.go).
 	current map[*ast.CurrentValue]irCurrent
-	// partialOpen types and names the parameters of the lambda a partial
-	// application lowers to, one per open slot (see partialApplication).
-	partialOpen map[*ast.Lambda]partialSlots
 	// ctlCallbacks marks the callbacks an enclosing Iter call widens to its
 	// signaling form, before its arguments are lowered; ctl is that form on
 	// the callback's own builder, and ctlAcc a reduce callback's accumulator.
@@ -184,11 +181,8 @@ type irScalarBuilder struct {
 	// (namedCtlForm). A reference to such a function anywhere else
 	// declines, because nothing there reads its control answer.
 	ctlRefs map[ast.Node]irCtlForm
-	// ctlCaptures marks the capture callbacks an enclosing Iter call widens,
-	// as ctlCallbacks marks lambdas (markCtlCapture).
-	ctlCaptures map[*ast.Capture]bool
-	ctl         irCtlForm
-	ctlAcc      ir.Temp
+	ctl     irCtlForm
+	ctlAcc  ir.Temp
 	// signalCall is the call a signaling callback's or an inline
 	// Iter.loop's whole body is, or nil: the one place a call to an
 	// iter-sensitive function lowers (irsignalcall.go).
@@ -452,8 +446,6 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.lambda(t)
 	case *ast.FieldAccessor:
 		return bl.fieldAccessor(t)
-	case *ast.Capture:
-		return bl.captureFunc(t)
 	case *ast.ConcurrentBlock:
 		return bl.concurrent(t)
 
@@ -1141,8 +1133,8 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// an extern-backed host sibling is a crossing by binding name.
 		if qualified, own := bl.ownSiblingCall(t, f, hasNamed); own {
 			// The qualified call is t with another callee spelling, so it
-			// takes t's record: a call the builder made (a partial's, over
-			// stand-ins) carries one that its position does not find.
+			// takes t's record: a call the builder made carries one that its
+			// position does not find.
 			defer bl.g.carryCall(qualified, bl.g.resolvedCallOf(t))()
 			return bl.call(qualified)
 		}

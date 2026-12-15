@@ -380,8 +380,8 @@ func (bl *irScalarBuilder) genericNestedCall(t *ast.Call, id *ast.Ident) (ir.Tem
 		return ir.NoTemp, kindInvalid, false, false, true
 	}
 	// The call through the instance is t with another callee, so it takes
-	// t's record: a call the builder made (a partial's, over stand-ins)
-	// carries one that its position does not find.
+	// t's record: a call the builder made carries one that its position
+	// does not find.
 	call := *t
 	call.Func = inst
 	defer bl.g.carryCall(&call, bl.g.resolvedCallOf(t))()

@@ -81,7 +81,7 @@ fn boot() -> Result<Config, String>
 end
 
 fn drain_pending(outbox: List<String>)
-    Iter.each(outbox, &io.print(&1))
+    Iter.each(outbox, io.print)
 end
 
 ` + block + `

@@ -11,7 +11,7 @@ import (
 // Positional, each with its text and its first token's position, for the
 // checker's error; a name alone is still a punned field.
 func TestPositionalStructLit_Recovered(t *testing.T) {
-	lit, ok := parseExpr(t, `Student{name:, &1.second, f(x) + 1}`).(*ast.StructLit)
+	lit, ok := parseExpr(t, `Student{name:, p.second, f(x) + 1}`).(*ast.StructLit)
 	if !ok {
 		t.Fatal("want a struct literal")
 	}
@@ -24,7 +24,7 @@ func TestPositionalStructLit_Recovered(t *testing.T) {
 	for i, want := range []struct {
 		source string
 		col    int
-	}{{"&1.second", 16}, {"f(x) + 1", 27}} {
+	}{{"p.second", 16}, {"f(x) + 1", 26}} {
 		p := lit.Positional[i]
 		if p.Name != "" || p.Source != want.source || p.Line != 1 || p.Col != want.col {
 			t.Errorf("positional %d = %q at 1:%d (name %q); want %q at 1:%d", i, p.Source, p.Col, p.Name, want.source, want.col)

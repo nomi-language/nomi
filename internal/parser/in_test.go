@@ -36,12 +36,11 @@ func TestIn_Precedence(t *testing.T) {
 	}
 }
 
-// An `in` test works inside a capture's parentheses and a lambda's body,
-// and a line that starts with `in` continues the one above, as one that
-// starts with `==` does.
-func TestIn_InCapturesAndAcrossLines(t *testing.T) {
+// An `in` test works inside a lambda's body, and a line that starts with
+// `in` continues the one above, as one that starts with `==` does.
+func TestIn_InLambdasAndAcrossLines(t *testing.T) {
 	for _, src := range []string{
-		"Iter.reject(&(&1 in composites))",
+		"Iter.reject(fn x -> x in composites)",
 		"Iter.filter(fn x -> x in seen)",
 	} {
 		call, ok := parseExpr(t, src).(*ast.Call)

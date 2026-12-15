@@ -114,12 +114,12 @@ end
 		{"a partial and a capture", `
 fn partial() -> (String) -> String
     with App.label = "partial"
-    &tagged(&1)
+    tagged
 end
 
 fn capture() -> (Int) -> String
     with App.label = "capture"
-    &"${&1} ${label()}"
+    fn x -> "${x} ${label()}"
 end
 
 fn main()

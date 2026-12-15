@@ -310,8 +310,6 @@ func (c *hintCollector) walkNode(node ast.Node) {
 
 	case *ast.GroupedExpr:
 		c.walkNode(n.Expr)
-	case *ast.Capture:
-		c.walkNode(n.Body)
 
 	case *ast.NamedArg:
 		c.walkNode(n.Value)
@@ -583,8 +581,6 @@ func nodePosition(node ast.Node) (int, int) {
 	case *ast.FieldAccess:
 		// FieldAccess.Line/Col is at the '.', recurse to get start of object.
 		return nodePosition(n.Object)
-	case *ast.Placeholder:
-		return n.Line, n.Col
 	case *ast.NamedArg:
 		return n.Line, n.Col
 	default:

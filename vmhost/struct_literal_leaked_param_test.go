@@ -52,7 +52,7 @@ fn main()
     bound: B<String> = B{v: None}
     dbg size(bound)
     items: List<B<Int>> = [B{v: None}, B{v: Some([1, 2])}]
-    sizes = items |> Iter.map(&size(&1)) |> Iter.to_list()
+    sizes = items |> Iter.map(size) |> Iter.to_list()
     dbg sizes
     nested: Outer<Int> = Outer{inner: B{v: None}}
     dbg size(nested.inner)

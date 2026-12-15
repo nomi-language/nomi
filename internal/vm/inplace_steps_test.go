@@ -176,7 +176,7 @@ struct Bag
 end
 `
 	lambda := stepBytes(t, folded("Vector[-1]", lambdaPush))
-	for _, step := range []string{"push_one", "Bag.add", "&Vector.push(&1, &2)"} {
+	for _, step := range []string{"push_one", "Bag.add", "Vector.push"} {
 		files := folded("Vector[-1]", step)
 		files["main.nomi"] += decls
 		requireNear(t, "a fold whose step is "+step, stepBytes(t, files), lambda, "a lambda step")

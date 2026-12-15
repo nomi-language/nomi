@@ -161,7 +161,7 @@ const (
 	toNamedTagged = toNamed + "\n\ninterface Tagged\n    fn tag(value: self) -> String\nend\n\nimpl Tagged for Pt\n    fn tag(p: Pt) -> String\n        \"t${p.x}\"\n    end\nend"
 	// toStopped is a stream whose owner has ended, so it is stopped and
 	// reads as empty (std::streams).
-	toStopped = "fn stopped() -> Stream<Int>\n    concurrent scope\n        Stream.new(scope, &Emit.emit(&1, 5))\n    end\nend"
+	toStopped = "fn stopped() -> Stream<Int>\n    concurrent scope\n        Stream.new(scope, fn x -> Emit.emit(x, 5))\n    end\nend"
 	toStreams = "std::streams.Emit std::streams.Stream"
 	// An `embeds` enum with a written Display: a Ring that holds a Circ is
 	// the Circ at run time, and renders through Ring's impl wherever it
@@ -215,7 +215,7 @@ var toTypes = []toType{
 	{name: "tuple3", typ: "(Int, String, Bool)", expr: `(1, "a", True)`, want: `(1, "a", True)`, shown: "(1, a, True)"},
 	{name: "function", inspect: "<function>", decls: toInc, typ: "(Int) -> Int", expr: "inc", obs: "Debug.inspect($v(1))", want: "2", noEq: true, core: true},
 	{name: "closure", inspect: "<function>", pre: "k = 10", typ: "(Int) -> Int", expr: "(fn n: Int -> n + k)", obs: "Debug.inspect($v(1))", want: "11", noEq: true, core: true},
-	{name: "iter", inspect: "<iter>", typ: "Iter<Int>", expr: "[1, 2] |> Iter.map(&(&1 * 10))", obs: "Debug.inspect(Iter.to_list($v))", want: "[10, 20]", noEq: true, core: true},
+	{name: "iter", inspect: "<iter>", typ: "Iter<Int>", expr: "[1, 2] |> Iter.map(fn x -> x * 10)", obs: "Debug.inspect(Iter.to_list($v))", want: "[10, 20]", noEq: true, core: true},
 	{name: "range", typ: "Range<Int>", expr: "1..4", want: "1..4", shown: "1..4"},
 	{name: "option int", typ: "Option<Int>", expr: "Some(3)", want: "Some(3)", shown: "Some(3)"},
 	{name: "option struct", decls: toPoint, typ: "Option<Point>", expr: "Some(Point{x: 1, y: 2})", want: "Some(Point{x: 1, y: 2})"},
@@ -232,7 +232,7 @@ var toTypes = []toType{
 	{name: "list int", typ: "List<Int>", expr: "[1, 2]", want: "[1, 2]", shown: "[1, 2]", core: true},
 	{name: "list option", typ: "List<Option<Int>>", expr: "[Some(1), None]", want: "[Some(1), None]", shown: "[Some(1), None]"},
 	{name: "list fn", inspect: "[<function>, <function>]", decls: toInc, typ: "List<(Int) -> Int>", expr: "[inc, inc]", obs: "Debug.inspect(Iter.map($v, fn f -> f(1)) |> Iter.to_list())", want: "[2, 2]", noEq: true},
-	{name: "list iter", inspect: "[<iter>]", typ: "List<Iter<Int>>", expr: "[[1, 2] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2, 3]", noEq: true},
+	{name: "list iter", inspect: "[<iter>]", typ: "List<Iter<Int>>", expr: "[[1, 2] |> Iter.map(fn x -> x + 1)]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2, 3]", noEq: true},
 	{name: "vector string", typ: "Vector<String>", expr: `Vector["a", "b"]`, want: `Vector["a", "b"]`, shown: "Vector[a, b]"},
 	{name: "set int", inspect: "Set[1, 2]", typ: "Set<Int>", expr: "Set[1, 2]", obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]"},
 	{name: "map string int", typ: "Map<String, Int>", expr: `{"a" => 1}`, want: `{"a" => 1}`, core: true, shown: "{a => 1}"},
@@ -283,8 +283,8 @@ var toTypes = []toType{
 	{name: "record with iter", inspect: "{a: <iter>}", typ: "{a: Iter<Int>}", expr: "{a: Iter.from(1)}", obs: "Debug.inspect($v.a |> Iter.take(2) |> Iter.to_list())", want: "[1, 2]", noEq: true},
 	{name: "map iter value", inspect: `{"a" => <iter>}`, typ: "Map<String, Iter<Int>>", expr: `{"a" => Iter.from(1)}`, obs: `Debug.inspect(Map.get($v, "a") |> Option.map(fn it -> it |> Iter.take(2) |> Iter.to_list()))`, want: "Some([1, 2])", noEq: true},
 	{name: "map fn value", inspect: "{1 => <function>}", decls: toInc, typ: "Map<Int, (Int) -> Int>", expr: "{1 => inc}", obs: "Debug.inspect(Map.get($v, 1) |> Option.map(fn f -> f(1)))", want: "Some(2)", noEq: true},
-	{name: "vector iter", inspect: "Vector[<iter>]", typ: "Vector<Iter<Int>>", expr: "Vector[[1] |> Iter.map(&(&1 + 1))]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
-	{name: "iter of iters", inspect: "<iter>", typ: "Iter<Iter<Int>>", expr: "[[1] |> Iter.map(&(&1 + 1))] |> Iter.map(fn it -> it)", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
+	{name: "vector iter", inspect: "Vector[<iter>]", typ: "Vector<Iter<Int>>", expr: "Vector[[1] |> Iter.map(fn x -> x + 1)]", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
+	{name: "iter of iters", inspect: "<iter>", typ: "Iter<Iter<Int>>", expr: "[[1] |> Iter.map(fn x -> x + 1)] |> Iter.map(fn it -> it)", obs: "Debug.inspect(Iter.flatten($v) |> Iter.to_list())", want: "[2]", noEq: true},
 	{name: "set marker", decls: "type Done end", typ: "Set<Done>", expr: "Set[Done]", want: "Set[Done]"},
 	{name: "set tuple", typ: "Set<(Int, String)>", expr: `Set[(1, "a")]`, want: `Set[(1, "a")]`, shown: "Set[(1, a)]"},
 	{name: "generic enum iter", inspect: "Has(<iter>)", decls: "enum Opt<A>\n    Has(A)\n    Nothing\nend", typ: "Opt<Iter<Int>>", expr: "Opt.Has(Iter.from(1))",
@@ -304,7 +304,7 @@ var toTypes = []toType{
 	// A subtype of a collection is its base at run time: the value
 	// is walked as its base, a List's view for a List subtype.
 	{name: "list subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Two List<Int>\n    when fn xs -> List.length(xs) == 2\nend", typ: "Two", expr: "Two([3, 4])",
-		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true, json: true, badJSON: "[1]"},
+		obs: "Debug.inspect(Iter.map($v, fn x -> x * 10) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", core: true, json: true, badJSON: "[1]"},
 	{name: "map subtype", subtype: true, inspect: `{"a" => 1}`, decls: "subtype Some1 Map<String, Int>\n    when fn m -> Map.size(m) > 0\nend", typ: "Some1", expr: `Some1({"a" => 1})`,
 		obs: "Debug.inspect(Iter.map($v, .second) |> Iter.to_list())", want: "[1]", shown: "{a => 1}", json: true, badJSON: "{}"},
 	{name: "vector subtype", subtype: true, inspect: "Vector[1, 2]", decls: "subtype Row Vector<Int>\n    when fn v -> Vector.length(v) > 0\nend", typ: "Row", expr: "Row([1, 2])",
@@ -312,7 +312,7 @@ var toTypes = []toType{
 	{name: "set subtype", subtype: true, inspect: "Set[1, 2]", decls: "subtype Few Set<Int>\n    when fn s -> Set.size(s) > 0\nend", typ: "Few", expr: "Few([1, 2])",
 		obs: "Debug.inspect(Iter.sort(Iter.to_list($v)))", want: "[1, 2]", shown: "Set[1, 2]", json: true, badJSON: "[]"},
 	{name: "generic subtype", subtype: true, inspect: "[3, 4]", decls: "subtype Many<A> List<A>\n    when fn xs -> not Iter.empty?(xs)\nend", typ: "Many<Int>", expr: "must Many.option_from([3, 4])",
-		obs: "Debug.inspect(Iter.map($v, &(&1 * 10)) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
+		obs: "Debug.inspect(Iter.map($v, fn x -> x * 10) |> Iter.to_list())", want: "[30, 40]", shown: "[3, 4]", json: true, badJSON: "[]"},
 	{name: "std NonEmptyList", subtype: true, inspect: "[3, 4]", typ: "NonEmptyList<Int>", expr: "NonEmptyList.of(3, [4])",
 		obs: "Debug.inspect(Iter.max($v))", want: "Some(4)", shown: "[3, 4]", json: true, badJSON: "[]"},
 	// A subtype of a struct or an enum is written as its base's literal
@@ -444,7 +444,7 @@ var toOps = []toOp{
 	{name: "Iter.reduce", body: "out = Iter.reduce([$E, $E], $E, fn _, x -> x)"},
 	// The value handed from one task to another: emitted on a stream, and
 	// held as an agent's state and read back.
-	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, &Emit.emit(&1, v))\n    must Stream.next(s)\nend", core: true},
+	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, fn x -> Emit.emit(x, v))\n    must Stream.next(s)\nend", core: true},
 	{name: "agent", imports: []string{"std::actors.Agent"}, body: "v = $E\nout = concurrent scope\n    a = Agent.new(scope, v)\n    must Agent.get(a, fn s -> s)\nend"},
 	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> $E)\n    Task.await(t)\nend", core: true},
 	// A value whose type holds $T converts where the same type holding
@@ -510,7 +510,7 @@ var toOps = []toOp{
 	{name: "concurrent tail", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> 1)\n    _ = Task.await(t)\n    $E\nend"},
 	{name: "nested list", body: "ll = [[$E], [$E, $E]]\nout = must List.first(must List.first(ll))"},
 	{name: "list of option", body: "out = must (must List.first([Some($E), None]))"},
-	{name: "capture", body: "f: ($T) -> ($T, Int) = &(&1, 1)\n(out, _) = f($E)"},
+	{name: "capture", body: "f: ($T) -> ($T, Int) = fn x -> (x, 1)\n(out, _) = f($E)"},
 	{name: "accessor", body: "out = [($E, 1)] |> Iter.map(.first) |> Iter.to_list() |> must List.first()"},
 	// Iter stages and terminals carrying the value.
 	{name: "Iter.concat", body: "ys = Iter.concat([$E], [$E]) |> Iter.to_list()\nassert Iter.count(ys) == 2\nout = must List.first(ys)", core: true},

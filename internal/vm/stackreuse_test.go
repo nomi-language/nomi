@@ -29,7 +29,7 @@ end
 
 fn guarded() -> Int
     defer noted()
-    must Iter.find([1], &(&1 > 5))
+    must Iter.find([1], fn x -> x > 5)
 end
 
 fn main()

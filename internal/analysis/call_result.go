@@ -27,8 +27,8 @@ type CallShape struct {
 //
 // It answers nil rather than a guess: when an argument does not unify, when
 // a type parameter the result names stays unsolved (an argument whose type
-// is unknown, such as a lambda whose parameter types need inference), when
-// the call is a partial application (`&1`), and when an argument's type
+// is unknown, such as a lambda whose parameter types need inference), and
+// when an argument's type
 // holds an unsolved inference variable, which unification would bind in
 // the analysis it was read from.
 func (fa *FileAnalysis) CallResultType(ft *FuncType, call CallShape) Type {
@@ -82,7 +82,7 @@ func (fa *FileAnalysis) CallArgParamType(ft *FuncType, call CallShape, argIndex 
 // CallResultType describes, skipping argument skip (-1 skips none), and
 // returns the substitution with each written argument's parameter slot.
 func (fa *FileAnalysis) solveCallShape(ft *FuncType, call CallShape, skip int) (map[*TypeParam_]Type, []int, bool) {
-	if callHasPlaceholder(call.Args) || containsTypeVar(ft) {
+	if containsTypeVar(ft) {
 		return nil, nil, false
 	}
 	subs := map[*TypeParam_]Type{}

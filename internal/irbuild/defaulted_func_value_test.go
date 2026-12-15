@@ -6,10 +6,8 @@ import (
 )
 
 // TestVM_DefaultedFuncValue runs a function with a defaulted parameter used
-// where a one-parameter function is expected, through a lambda and through a
-// partial application whose unmentioned slot takes the `False` default. A
-// partial left a Bool default unlowered (irClosedLiteral admitted only
-// numeric and string literals), so `Iter.map(words, parse(_))` was BLOCKED.
+// where a one-parameter function is expected, through a lambda and named
+// bare, its unmentioned slot taking the `False` default.
 func TestVM_DefaultedFuncValue(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration; -short")

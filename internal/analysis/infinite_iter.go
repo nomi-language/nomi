@@ -395,7 +395,7 @@ func nonEmptyCountedLiteral(n ast.Node) bool {
 }
 
 // mayStop reports whether a callback can stop the sequence that runs it: a
-// lambda or capture with `break` or `continue` in it, or one that calls an
+// lambda with `break` or `continue` in it, or one that calls an
 // iter-sensitive function, or such a function itself. Anything
 // the check cannot see into may stop it. A missing argument cannot.
 func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
@@ -404,7 +404,7 @@ func (c *infiniteIterCheck) mayStop(cb ast.Node) bool {
 		return false
 	case *ast.GroupedExpr:
 		return c.mayStop(node.Expr)
-	case *ast.Lambda, *ast.Capture:
+	case *ast.Lambda:
 		stops := false
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch inner := n.(type) {

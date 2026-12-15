@@ -228,10 +228,9 @@
 // `io`, `io.print(s)` calls the local's field, and std/io's `print` again
 // once the binding's block ends.
 //
-// An identifier the builder writes itself (a hole's name, a partial
-// application's operands) goes through `madeIdent`, which marks it as
-// code the checker never checked
-// (`markUnchecked`). It often stands at a written node's position, where
+// An identifier the builder writes itself (a membership test's held
+// operand, a loop's state) goes through `madeIdent`, which marks it as
+// code the checker never checked (`markUnchecked`). It often stands at a written node's position, where
 // the reference names that node's symbol, so `identRef` never reads one
 // for it. One that reads a local the builder declares carries that
 // local's key (`madeRead`); any other names no local, and only a qualifier
@@ -275,11 +274,11 @@
 // closure's own capture parameter. A local the builder declares, which no
 // source declares, takes a fresh key below every source line
 // (`madeLocal`): a pipe's held value, a test stage's, an `in` test's
-// operand, a named Iter.loop step and its state, a partial's entry, a
-// wrapper's parameters, a generic nested fn's instance, a pattern binding
-// the builder names (`patternBinding` answers the key it declared under),
-// and the parameters of a lambda the builder makes (`madeLambda`,
-// `paramKey`), whose parameters stand at one written node's position. A
+// operand, a named Iter.loop step and its state, a wrapper's parameters, a
+// generic nested fn's instance, a pattern binding the builder names
+// (`patternBinding` answers the key it declared under), and the parameters
+// of a lambda the builder makes (`setMadeParams`, `paramKey`), whose
+// parameters stand at one written node's position. A
 // subtype's literal is declared at its check's argument, where the
 // checker's symbol stands. The table is never restored at a scope's end,
 // since two declarations never share a key, and is swapped for an empty
@@ -300,8 +299,8 @@
 //
 // A function value the program writes also keeps the app fields in force
 // where it is made (spec §15 *Closures and tasks*), and its `ir.FuncValue`
-// or `ir.RefFunc` says so (`KeepFields`): a lambda, a capture, a partial or
-// a nested fn (lambdaFunction), and a named function, an owner's function,
+// or `ir.RefFunc` says so (`KeepFields`): a lambda or a nested fn
+// (lambdaFunction), and a named function, an owner's function,
 // a std function or a field accessor read as a value. A function value the
 // builder makes to call the program's impl functions on a caller's behalf
 // (an Iter view's `each_while?` and `known_count`, a comparator, a Range's
@@ -317,9 +316,8 @@
 // the written arguments in evaluation order), and every route reads the
 // record through `callPlan` (callplan.go): a direct call, a sibling file's
 // function, a call with named arguments, a qualified call with omitted
-// defaults, a std short call, a call through a function value, a partial
-// application, `Task.spawn_all`, a supervisor's functions and
-// `Struct.update`. A pipe
+// defaults, a std short call, a call through a function value,
+// `Task.spawn_all`, a supervisor's functions and `Struct.update`. A pipe
 // stage is lowered as its call with the head spliced in first, and reads
 // the stage's record, in which the head fills a slot. A bare `if` or
 // `case` stage is lowered as the stage itself, the head standing for its
@@ -335,9 +333,8 @@
 // `tap` stage's call of its function, which the checker records under the
 // stage; a function value's call of the function it stands for and a
 // loop's call of its step, which pass their parameters in order
-// (analysis.PositionalCall); a named call rewritten over stand-ins in
-// slot order; and a partial's body call, whose arguments the builder wrote
-// at their slots. A call with no record, or with other arguments than its
+// (analysis.PositionalCall); and a named call rewritten over stand-ins in
+// slot order. A call with no record, or with other arguments than its
 // record's, is the builder's own error and panics. A named call's
 // stand-in holds its written operand already evaluated, and the records
 // the checker keyed by that operand, the interface value it becomes and
@@ -355,9 +352,7 @@
 // and `Scope.start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.race`, is
 // lowered from its body), so a program's own `Task` and an owner imported
-// under another name are told apart by identity, a partial application over a
-// local function value takes its parameters from the recorded callee
-// (`partialCalleeRecorded`), a call the record gives to a program's own
+// under another name are told apart by identity, a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions
 // (`callsProgramFunc`), and under a test binary every route
 // that ends in a call of a declared function is held to the record's
@@ -831,7 +826,7 @@
 // declaration (`fileIndex.byDecl`), and a std function a selective import
 // brought in by the std function the record names (`bareStdMethodCall`:
 // Callee.Std, the index's byID). A function named as a value (`funcRef`)
-// and a partial's callee are found the same way, and so is another file's
+// is found the same way, and so is another file's
 // function named through its file (`file.name`, by the reference at the
 // member: `siblingFuncAt`), and a std type's function named through its
 // module (`lists.List.first`, by the reference at the member:
@@ -1071,9 +1066,8 @@
 //     function called from outside its module, and an interface function
 //     whose impl is chosen where it runs.
 //  3. In a supplier closure of a function value (`irLambdaGroup.suppliers`),
-//     called through `indirectCall`: a lambda value and a partial's open
-//     slot, whose callee is a value at run time. A partial's supplier
-//     evaluates the callee's default by 1 or 2.
+//     called through `indirectCall`: a lambda value, whose callee is a
+//     value at run time.
 //  4. Inside the callee's own body: a lambda called at a shorter type and
 //     an `Iter.loop` step's extra parameters, which no caller passes.
 //
@@ -1285,8 +1279,7 @@
 // name a pattern binds from a held value; a held
 // signature's parameters and result (a sibling's, a std body's, a callee's
 // defaulted parameter); and the checker's type of a value the program
-// holds, projected (project, typeOf): a capture's or a function
-// reference's parameters, a field accessor's subject, a `once`, a setup's
+// holds, projected (project, typeOf): a function reference's parameters, a field accessor's subject, a `once`, a setup's
 // value, the error type a failure renders, a recursive nested fn's
 // signature, a typed position's target, a variant literal's enum. Every
 // type a checked program declares projects into the domain;
@@ -2125,12 +2118,7 @@
 // A call from another file whose receiver's type is known calls the same
 // accessor of the impl function it reaches directly, whichever of the two
 // files is lowered first (`implSlotHome`, through
-// `implMemberSite.defaultHome` and `reachedImplHome`), and so does
-// the supplier of a partial's open slot (`partialIfaceDefaults`), which
-// dispatches on an interface value instead. A partial over an interface
-// function carries none of the interface's literal defaults as its own
-// open slots' defaults, since the impl that runs may replace them
-// (`partialCall.literal`).
+// `implMemberSite.defaultHome` and `reachedImplHome`).
 //
 // A call in another file that leaves out a parameter default of an
 // interface function (reaching a block's function or a named-argument call)
@@ -2238,9 +2226,7 @@
 // declared one is a `fn`'s, and every arm of a region is lowered at the
 // region's kind. A node the builder writes in place of source carries the
 // checker's type of the source node it stands for (`carryType`, which
-// `recordedType` reads): the lambda a capture or a partial stands for
-// takes the capture's type, a partial's entry the capture's too, and the
-// closure of a nested `fn` its symbol's; the call a piped stage is lowered
+// `recordedType` reads): the closure of a nested `fn` takes its symbol's; the call a piped stage is lowered
 // as takes the pipe's type, a literal's join of its spreads the literal's,
 // the `Iter.to_list` that collects a spread the collection of the elements
 // the checker records the spread walks (analysis's SpreadCollected), a std

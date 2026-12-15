@@ -26,7 +26,7 @@ import (
 //   - a function no function of the program calls, unless it is `pub`: a
 //     private one is dead code that would create a supervisor if it ran, and
 //     a public one is a library's API, which nothing here runs;
-//   - a lambda or capture, which runs whenever whoever holds it calls it,
+//   - a lambda, which runs whenever whoever holds it calls it,
 //     even one written in boot.
 //
 // A function a root calls is reported at the root's call, not at its own
@@ -101,7 +101,7 @@ type bootBody struct {
 	// calls are its calls outside any lambda, in order, each to
 	// Supervisor.new or to a function the program declares.
 	calls []bootRef
-	// lambdaCalls are the calls of each lambda and capture inside it,
+	// lambdaCalls are the calls of each lambda inside it,
 	// lambda by lambda in walk order, each outside the lambdas it holds.
 	lambdaCalls []bootRef
 	// values are the functions the program declares that it names other
@@ -176,8 +176,6 @@ func readBootBody(f *FileAnalysis, body ast.Node, called func(*Symbol)) *bootBod
 			if x.Body != nil {
 				b.lambdaCalls = append(b.lambdaCalls, readBootRefs(f, x.Body, func(*Symbol) {})...)
 			}
-		case *ast.Capture:
-			b.lambdaCalls = append(b.lambdaCalls, readBootRefs(f, x.Body, func(*Symbol) {})...)
 		}
 	})
 	WalkNodes(body, func(n ast.Node) {
@@ -727,9 +725,6 @@ func readBootRefs(f *FileAnalysis, body ast.Node, called func(*Symbol)) []bootRe
 				if x.Body != nil {
 					walk(x.Body, true)
 				}
-				return false
-			case *ast.Capture:
-				walk(x.Body, true)
 				return false
 			case *ast.Call:
 				switch sym := resolveCalleeSym(f, x.Func); {
