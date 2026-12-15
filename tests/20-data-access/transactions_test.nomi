@@ -1,5 +1,6 @@
 import
     std::actors.Agent
+    std::fs
     std::sql.{self, Conn, Dialect, Row, Sql, Statement, Value}
     std::sql::testing.{self, Fake}
     std::tasks.{Outcome, Task}
@@ -576,29 +577,39 @@ test "a transaction commits before the deferred close"
     end
 end
 
-// Registered before the close in the group's setup, so it runs after it: a
-// test's defers run last registered first, once the test has finished. A
-// `defer` cannot assert, so a connection left open traps here, which fails
-// the test as a failed cleanup.
-fn expect_closed(fake: Fake)
-    if not Fake.closed?(fake) then unreachable "the connection was left open"
-end
-
-group "a connection setup opens and a defer closes"
-    setup begin
-        fake = Fake.new()
-        defer expect_closed(fake)
-        defer sql.close_quietly(fake)
-        fake
-    end
-
-    test "the connection is open while the test runs", fake
-        assert insert(fake, "Ada") == Ok(Unit)
-        refute Fake.closed?(fake)
-    end
-
-    test "each test has its own connection", fake
+test "a new fake is open and has run nothing"
+    concurrent scope
+        fake = Fake.new(scope)
         assert Fake.log(fake) == []
         assert Conn.ping(fake) == Ok(Unit)
+        assert insert(fake, "Ada") == Ok(Unit)
+        refute Fake.closed?(fake)
+        Ok(Unit)
+    end
+end
+
+// Registered before the removal in the group's setup, so it runs after it:
+// a test's defers run last registered first, once the test has finished. A
+// `defer` cannot assert, so a directory left behind traps here, which fails
+// the test as a failed cleanup.
+fn expect_removed(dir: String)
+    if fs.exists(dir) != Ok(False) then unreachable "the directory was left behind"
+end
+
+group "a setup makes a directory and a defer removes it"
+    setup begin
+        dir = try fs.make_temp_dir()
+        defer expect_removed(dir)
+        defer fs.remove_all_quietly(dir)
+        dir
+    end
+
+    test "the directory is there while the test runs", dir
+        assert fs.write_text("${dir}/a.txt", "Ada") == Ok(Unit)
+        assert fs.exists("${dir}/a.txt") == Ok(True)
+    end
+
+    test "each test has its own directory", dir
+        assert fs.list(dir) == Ok([])
     end
 end
