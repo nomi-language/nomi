@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // The tasks an owner serves a queue with (`Owner.serve`), and the order the
@@ -67,6 +68,17 @@ import (
 // and a helper belongs to the run that was current when it started. When
 // the parent ends for good (remove), the set closes the helpers left.
 //
+// # What a run sends itself
+//
+// A message the task sends its own queue with a delay (`Actor.cast_after`
+// from the actor's handler or its first state, ActorInboxPutAfter) belongs
+// to the run that sent it, as a helper does. The run's end, endRun or
+// remove, drops it (dropRun): a timer still pending is stopped and stops
+// counting as a feeder of the queue, and a message queued and not yet
+// taken is taken out. A supervisor ends a run before it starts the next,
+// so the old run's end never drops what the new run sends. A message any
+// other task sends, a helper among them, is no run's and still arrives.
+//
 // A restarted actor keeps its place: its entry is made once, at
 // `Owner.serve`, and lives until its task ends for good.
 
@@ -105,6 +117,10 @@ type server struct {
 	// by in.mu.
 	run   uint64
 	ended bool
+	// after holds the timers of the messages the task's current run sent
+	// its own queue with a delay that are still pending (pend). Guarded by
+	// in.mu.
+	after map[*time.Timer]struct{}
 }
 
 // servesActor reports whether e's task serves an actor's inbox, an agent's
@@ -188,25 +204,78 @@ func (s *servers) remove(e *server) {
 	}
 	e.ended = true
 	helpers := s.helpersOf(e, ^uint64(0))
+	woke := s.dropRun(e)
 	if s.fed {
 		e.q.stopFeeding()
 	}
 	s.mu.Unlock()
+	releasePuts(woke)
 	for _, h := range helpers {
 		h.closeQueue()
 	}
 }
 
-// endRun ends the helpers e's current run started, as e's body has
-// returned, trapped or been canceled, and starts e's next run. A helper
-// started from here on belongs to that run.
+// endRun ends what e's current run started, as e's body has returned,
+// trapped or been canceled: the helpers it started, and the messages it
+// sent its own queue with a delay (dropRun). It then starts e's next run.
+// A helper or a message started from here on belongs to that run. A
+// supervisor calls it before it starts the body again (runWithRestarts),
+// so the old run's end never drops what the new run sends.
 func (s *servers) endRun(e *server) {
 	s.mu.Lock()
 	helpers := s.helpersOf(e, e.run)
+	woke := s.dropRun(e)
 	e.run++
 	s.mu.Unlock()
+	releasePuts(woke)
 	for _, h := range helpers {
 		h.closeQueue()
+	}
+}
+
+// pend starts the timer of a message e's current run sent its own queue,
+// which runs deliver once wait has passed unless the run has ended by then,
+// and then lets go of the feed queue.enqueueAfter counted on e's queue. The
+// check and the delivery are one step under s.mu, which dropRun holds too,
+// so a message is either queued before the run's end drops it or never.
+func (s *servers) pend(e *server, wait Duration, deliver func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var t *time.Timer
+	t = time.AfterFunc(time.Duration(wait), func() {
+		s.mu.Lock()
+		if _, pending := e.after[t]; pending {
+			delete(e.after, t)
+			deliver()
+		}
+		s.mu.Unlock()
+		tasks.feed(e.q, -1)
+	})
+	if e.after == nil {
+		e.after = map[*time.Timer]struct{}{}
+	}
+	e.after[t] = struct{}{}
+}
+
+// dropRun drops what e's current run sent its own queue with a delay: each
+// timer still pending, whose feed it lets go when it stops the timer before
+// it fires (one that has begun to fire finds itself gone and lets go of its
+// own), and each message queued and not yet taken. It answers the puts the
+// freed room took, to release once s.mu is let go. Called with s.mu held.
+func (s *servers) dropRun(e *server) []*waitEntry {
+	for t := range e.after {
+		if t.Stop() {
+			tasks.feed(e.q, -1)
+		}
+	}
+	e.after = nil
+	return e.q.dropRunMessages()
+}
+
+// releasePuts wakes the puts a drop took.
+func releasePuts(woke []*waitEntry) {
+	for _, w := range woke {
+		w.p.release()
 	}
 }
 

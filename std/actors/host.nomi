@@ -36,6 +36,8 @@ host type Inbox<M>
     /// once for a `delay` of zero or less, past the inbox's size when it is
     /// full, and drops it when the inbox has closed by then. No task waits
     /// for it, so a block's end and a supervisor's drain leave it pending.
+    /// Put by the task that serves the inbox, it is dropped when that run of
+    /// the task ends, pending or queued.
     host fn put_after(inbox: Inbox<M>, delay: Duration, message: M) -> Unit
 
     /// Queues `message` at once and never waits: past the inbox's size when

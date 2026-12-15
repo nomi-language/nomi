@@ -1,0 +1,83 @@
+//# An actor that ticks itself every ten seconds with `cast_after` and takes
+//# other messages too, under a supervisor that restarts it, for
+//# restart_timer_test.nomi.
+
+import
+    std::actors.{Actor, CallError, Reply}
+    std::duration.Duration
+    std::io
+    std::supervisors.{Restart, Supervisor}
+    std::timer
+end
+
+pub enum Ticks
+    Tick
+    Poke
+    Break
+    Nap Duration
+    Count {reply_to: Reply<Int>}
+    Pokes {reply_to: Reply<Int>}
+end
+
+struct Ticker
+    me:    Actor<Ticks>
+    ticks: Int
+    pokes: Int
+end
+
+pub struct App
+    ticker: Actor<Ticks>
+end
+
+pub fn boot() -> Result<App, String>
+    restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    Ok(App{ticker: Actor.build(restarts, start, handle)})
+end
+
+// Each start arms its first tick, ten seconds on.
+fn start(me: Actor<Ticks>) -> Ticker
+    Actor.cast_after(me, Duration.seconds(10), .Tick)
+    Ticker{me:, ticks: 0, pokes: 0}
+end
+
+// Each tick arms the next, ten seconds on.
+fn handle(ticker: Ticker, message: Ticks) -> Ticker
+    case message
+        .Tick ->
+            Actor.cast_after(ticker.me, Duration.seconds(10), .Tick)
+            {..ticker, ticks: old + 1}
+
+        .Poke ->
+            {..ticker, pokes: old + 1}
+
+        .Break ->
+            // A text that is no number traps the handler.
+            {..ticker, ticks: must String.to_int("none")}
+
+        .Nap(d) ->
+            timer.sleep(d)
+            ticker
+
+        .Count{reply_to:} ->
+            Reply.send(reply_to, ticker.ticks)
+            ticker
+
+        .Pokes{reply_to:} ->
+            Reply.send(reply_to, ticker.pokes)
+            ticker
+    end
+end
+
+// The ticks of the actor's current start.
+pub fn ticks() -> Result<Int, CallError>
+    Actor.call(App.ticker, fn reply_to -> .Count{reply_to:})
+end
+
+// The pokes of the actor's current start.
+pub fn pokes() -> Result<Int, CallError>
+    Actor.call(App.ticker, fn reply_to -> .Pokes{reply_to:})
+end
+
+fn main()
+    io.print("ticks: ${ticks()}")
+end

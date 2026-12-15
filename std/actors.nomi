@@ -259,10 +259,12 @@ pub opaque struct Actor<M>
     ///
     /// `state` runs once, in the actor's task, before the first message is
     /// handled, and the state it answers usually keeps the actor in a field.
-    /// A supervisor that starts the actor again runs `state` again. A trap
-    /// in `state` is a trap of the actor's task, as a trap in a cast's
-    /// handler is: the actor handles no message, and its owner's rule
-    /// decides what comes next.
+    /// A supervisor that starts the actor again runs `state` again, and
+    /// drops what the earlier start sent itself with `cast_after`, so a
+    /// timer `state` arms runs once, not once per start. A trap in `state`
+    /// is a trap of the actor's task, as a trap in a cast's handler is: the
+    /// actor handles no message, and its owner's rule decides what comes
+    /// next.
     ///
     /// A handler never sends its own actor a message with `cast` or `call`,
     /// which wait while the inbox is full, and the only task that empties it
@@ -364,7 +366,10 @@ pub opaque struct Actor<M>
     /// waits for it, so a pending message keeps no block open and holds up
     /// no supervisor's shutdown. On a full inbox it is queued past the
     /// inbox's size rather than wait, so it is never lost there; an actor
-    /// that has stopped by then drops it. There is no cancel: a handler
+    /// that has stopped by then drops it. A message the actor sends itself
+    /// belongs to its current start: when the actor's task ends, traps or is
+    /// canceled, the message is dropped, pending or queued. One any other
+    /// task sent still arrives after a restart. There is no cancel: a handler
     /// ignores a message it no longer wants, which a counter or an instant
     /// in its state tells it.
     //! fn echo(to: Agent<Int>, n: Int) -> Unit

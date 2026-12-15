@@ -46,9 +46,11 @@ func ActorInboxPutNow(in ActorInbox, v Value) Option[bool] {
 // once delay has passed on the clock in force, past the inbox's size when
 // it is full, and drops it when the inbox has closed by then. No task
 // waits for it, and while it is pending it feeds the inbox, so an actor
-// waiting for it is not deadlocked (queue.enqueueAfter).
-func ActorInboxPutAfter(in ActorInbox, delay Duration, v Value) Unit {
-	in.c.enqueueAfter(delay, v)
+// waiting for it is not deadlocked (queue.enqueueAfter). Sent by the
+// actor's own task, it belongs to the actor's current run, whose end drops
+// it while it is pending or queued and not taken (servers.endRun).
+func ActorInboxPutAfter(fr *Frame, in ActorInbox, delay Duration, v Value) Unit {
+	in.c.enqueueAfter(delay, v, in.c.runOf(fr))
 	return Unit{}
 }
 
