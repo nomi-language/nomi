@@ -30,7 +30,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(scope, fn -> ..)` and `Task.await(t)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
 | `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.stream(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. For a batch, `Task.spawn_all(scope, xs, f, max_running: 8)`, then `Task.await_all` for every result in order, or `Task.await_all_ok` to stop at the first `Err` and cancel the rest. `max_running` has no default. |
-| `send(pid, msg)`, `receive do .. end` | An actor's messages: `Actor.cast` and `Actor.call`, which its handler takes one at a time. Channels from `std::channels` are the layer underneath. A task that produces values for another is a `Stream` (`std::streams`). |
+| `send(pid, msg)`, `receive do .. end` | An actor's messages: `Actor.cast` and `Actor.call`, which its handler takes one at a time, in the order they arrived. A task that produces values for another is a `Stream` (`std::streams`). |
 | `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 
 ## Spelled differently

@@ -27,7 +27,7 @@ start with [First Steps](/learn/values/).
 - **Pipes.** `x |> f()` lets data flow read from top to bottom.
 - **Structured concurrency.** Tasks are started inside a
   [`concurrent` block](/concurrency/), which keeps them scoped to it.
-  Channels and context-style cancellation are built in.
+  Actors, streams and context-style cancellation are built in.
 - **App fields.** Configuration and dependencies live on one
   [app value](/app-fields/). A test can swap one with a line
   such as `with App.logger = ...`.
