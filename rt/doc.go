@@ -83,7 +83,10 @@
 // completed, or it failed and the policy gave up. It never runs between
 // restarts, holds no `max_running` slot, and a trap in it is reported and
 // contained (TestSupervisorEnded_*). std::actors passes the actor's `shut`,
-// so the calls still queued answer `Stopped`.
+// so the calls still queued answer `Stopped`. Before it runs, the task has
+// left the supervisor's count of unfinished tasks (SupervisorUnfinished),
+// so what it tells another task is read against a count without it:
+// std::jobs' runs tell the claimer their slot is free this way.
 //
 // ScopeSpawn is `Task.spawn(scope, body)` on a block's Scope, the value a
 // `concurrent scope` block hands its body (ScopeOf): the task starts in the

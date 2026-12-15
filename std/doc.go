@@ -177,8 +177,14 @@
 // wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
 // (its own, sent with `cast_after`). Each message claims one job at a time
 // while a slot is free and the rate's `next_allowed` has passed, spawning
-// each under `runs`; a freed slot claims only when the claimer had stopped
-// for want of one, since otherwise a wake or its timer comes next. A claim moves `next_allowed` to `max(next_allowed, now - slack) +
+// each under `runs` with `Supervisor.spawn_with_end`, whose `ended` sends
+// `SlotFreed`. A slot is free while `runs` has fewer than `max_running`
+// unfinished tasks (`Supervisor.unfinished`, rt's SupervisorUnfinished),
+// a count a run leaves before its `ended` runs, so the claimer keeps no
+// count of its own, and one its supervisor starts again after a crash
+// counts the runs still going. A freed slot claims only when the claimer
+// had stopped for want of one, since otherwise a wake or its timer comes
+// next. A claim moves `next_allowed` to `max(next_allowed, now - slack) +
 // interval`, with `slack` the burst's `interval * (burst - 1)`. An empty
 // claim runs `rescue` and `prune` and arms a tick a poll later; a rate that
 // says wait arms one at the instant it allows. One tick is armed at a time:

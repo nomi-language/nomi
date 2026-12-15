@@ -284,6 +284,13 @@ pub host type Supervisor
     // above: one owner for `bound: Wait = Wait.Forever`, and the only shape the
     // IR builder lowers.
     host fn flush_bounded(supervisor: Supervisor, bound: Wait) -> FlushOutcome
+
+    // How many of `supervisor`'s tasks have started and not finished for
+    // good: running, waiting for a slot, or waiting to be restarted. A task
+    // started with `spawn_with_end` has left the count when its `ended`
+    // runs. std's own, for std::jobs' claimer, which counts its running
+    // jobs with it.
+    host fn unfinished(supervisor: Supervisor) -> Int
 end
 
 impl Owner for Supervisor
