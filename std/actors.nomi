@@ -950,10 +950,11 @@ end
 // of the drops. The new caller is not probed: this runs in its own call.
 fn queued<T>(held: Held<T>, waiter: Waiter<T>) -> Held<T>
     if Vector.length(held.waiting) + 1 < held.prune_at then
-        {..held, waiting: Vector.push(held.waiting, waiter)}
+        {..held, waiting: Vector.push(held.waiting, waiter), changed: False}
     else
         left = held.waiting |> Iter.filter(still_waiting?) |> Iter.to_vector()
-        {..held, waiting: Vector.push(left, waiter), prune_at: pruning_at(Vector.length(left) + 1)}
+        prune_at = pruning_at(Vector.length(left) + 1)
+        {..held, waiting: Vector.push(left, waiter), changed: False, prune_at:}
     end
 end
 
@@ -969,9 +970,11 @@ fn pruning_at(count: Int) -> Int
 end
 
 // After a message that changed the value, the callers waiting are tried,
-// the oldest first, until none can go on.
+// the oldest first, until none can go on. With nobody waiting, as in most
+// agents, it does nothing, and `changed` stays set until a caller is added
+// (`queued`).
 fn settled<T>(held: Held<T>) -> Held<T>
-    if held.changed then
+    if held.changed and Vector.length(held.waiting) > 0 then
         (value, waiting) = tried(held.value, held.waiting, 0)
         Held{value:, waiting:, changed: False, prune_at: pruning_at(Vector.length(waiting))}
     else
