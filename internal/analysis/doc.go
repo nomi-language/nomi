@@ -685,10 +685,13 @@
 //
 // A call of an interface function the checker selected no impl for (no
 // DispatchImpl: a receiver of a type parameter or an interface value, or
-// an inherited default reached through a type) records, on its reference, the interface instance it goes through
+// an inherited default reached through a type), and the function named as
+// a value (`Iter.map(xs, T.show)`, `f: (Box, Int) -> Bool = Holds.holds?`),
+// records, on its reference, the interface instance it goes through
 // (call_interfaces.go, Symbol.CallInterface): the bound for `C.holds?(c,
-// x)` under `C: Holds<T>`, recorded as the call is typed, and otherwise
-// the interface at the type arguments its signature is instantiated at,
+// x)` or `C.holds?` under `C: Holds<T>`, recorded with the signature the
+// member is typed by when checkFieldAccess types it, and otherwise the
+// interface at the type arguments its signature is instantiated at,
 // recorded once the file's bodies are checked. Where a type implements a
 // generic interface at several type arguments, the IR builder takes the
 // block at that instance's arguments (internal/irbuild, instimpl.go).

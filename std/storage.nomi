@@ -357,7 +357,7 @@ pub fn page(entries: Iter<Entry>, options: ListOptions) -> Listing
             end
         end)
         |> Iter.chunk_by(fn (text, _) -> text)
-        |> Iter.flat_map(fn group -> Iter.first(group))
+        |> Iter.flat_map(Iter.first)
         |> Iter.filter(fn (text, _) ->
             case options.continuation
                 Some(after) -> text > after

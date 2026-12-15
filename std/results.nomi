@@ -174,7 +174,7 @@ pub enum Result<T, E>
             end
         end)
 
-        Result.map(reversed, fn vs -> Iter.reverse(vs))
+        Result.map(reversed, Iter.reverse)
     end
 
     /// Splits results into every Ok value and every Err value, each list in

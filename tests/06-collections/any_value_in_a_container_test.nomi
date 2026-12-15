@@ -67,7 +67,7 @@ test "a stream in containers"
 end
 
 fn shown(xs: Iter<Display>) -> List<String>
-    xs |> Iter.map(fn x -> Display.to_string(x)) |> Iter.to_list()
+    xs |> Iter.map(Display.to_string) |> Iter.to_list()
 end
 
 test "a Map entering an Iter of interface values"

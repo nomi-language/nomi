@@ -5314,9 +5314,14 @@ end
 ```
 
 The parameter list decides the routing, not how the argument is written. A
-lambda and a field accessor (`Iter.sort_by(users, .age)`) route on sight. A bare name routes when the last parameter takes a function and
-the slot it would otherwise fill does not; where both take functions, the
-written order wins. A trailing positional after named arguments skips the
+lambda and a field accessor (`Iter.sort_by(users, .age)`) route on sight. A
+name routes when the last parameter takes a function and the slot it would
+otherwise fill does not, whether it is bare (`double`) or names a function
+through a type, an interface, a type parameter or a file
+(`Iter.sort_by(words, String.length)`, `Shape.area`, `T.show`,
+`io.print`); where both take functions, the written order wins. A field of
+a value (`config.level`) is no name and fills the slot it is written
+in. A trailing positional after named arguments skips the
 slots they claimed. A positional written before a named argument fills the
 slot it sits in.
 
@@ -9316,6 +9321,9 @@ end
   generic call's result-only type parameter is (§5): with `impl Make<Int> for
   Factory` and `impl Make<String> for Factory`, `n: Int = Factory.make(f)` calls
   the first.
+- The interface's function named as a value takes the impl the function
+  type its position expects chooses (§7 *Function values*):
+  `f: (Box, String) -> Bool = Holds.holds?` calls `Holds<String>`'s.
 - When nothing chooses, the call is an error naming the candidates: ``
   `Holds.holds?` for `Box` has impls at `Color` and `Shade`; the argument's type
   does not choose one: annotate it ``, `` `Make.make` for `Factory` has impls at

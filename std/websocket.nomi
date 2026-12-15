@@ -269,7 +269,7 @@ pub opaque struct WebSocket
     //!         end)
     //!     end
     //!
-    //! got = testing.open_websocket(leave, "/", fn ws -> WebSocket.receive(ws))
+    //! got = testing.open_websocket(leave, "/", WebSocket.receive)
     //! assert Ok(received) = got
     //! assert received == Err(Error.Closed{code: 4000, reason: "done here"})
     //

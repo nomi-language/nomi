@@ -104,7 +104,7 @@ pub enum PluralCategory
     //
     pub fn cardinals(locale: Locale) -> NonEmptySet<PluralCategory>
         plural_cardinal_tags(locale)
-        |> NonEmptyList.map(fn tag -> PluralCategory.of(tag))
+        |> NonEmptyList.map(PluralCategory.of)
         |> NonEmptyList.to_set()
     end
 
@@ -121,7 +121,7 @@ pub enum PluralCategory
     //
     pub fn ordinals(locale: Locale) -> NonEmptySet<PluralCategory>
         plural_ordinal_tags(locale)
-        |> NonEmptyList.map(fn tag -> PluralCategory.of(tag))
+        |> NonEmptyList.map(PluralCategory.of)
         |> NonEmptyList.to_set()
     end
 

@@ -73,8 +73,8 @@ test "an Iter is a Some and an Ok payload"
     found = Some(bumped)
     checked: Result<Iter<Int>, String> = Ok([7, 8])
 
-    assert found |> Option.map(fn it -> Iter.to_list(it)) == Some([2, 3])
-    assert checked |> Result.map(fn it -> Iter.count(it)) == Ok(2)
+    assert found |> Option.map(Iter.to_list) == Some([2, 3])
+    assert checked |> Result.map(Iter.count) == Ok(2)
 end
 
 test "an Iter is an enum payload"

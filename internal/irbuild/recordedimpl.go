@@ -301,9 +301,14 @@ func (bl *irScalarBuilder) recordedImplPlan(t *ast.Call, args irQualArgs, key st
 	if ib, ok := c.Impl.(*ast.ImplBlock); ok {
 		for i, k := range recvs {
 			// The checker's type of the operand, or of the instance
-			// beside the call.
+			// beside the call. A receiver the builder wrote, a function
+			// value's parameter, has none and is the type the record is
+			// for (firstOperandType).
 			kt := bl.instType
-			if i < len(args.kinds) && i < len(t.Args) {
+			switch {
+			case i == 0 && len(t.Args) > 0 && i < len(args.kinds):
+				kt = bl.g.firstOperandType(t)
+			case i < len(args.kinds) && i < len(t.Args):
 				kt = bl.g.operandCheckerType(t.Args[i])
 			}
 			bl.g.stdRecvRecordedAt(ib, k, kt)

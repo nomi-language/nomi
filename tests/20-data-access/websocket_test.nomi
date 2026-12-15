@@ -130,6 +130,6 @@ test "an idle connection is closed with 1001"
             end)
         end
 
-    got = http_testing.open_websocket(idle, "/", fn ws -> WebSocket.receive(ws))
+    got = http_testing.open_websocket(idle, "/", WebSocket.receive)
     assert Ok(Ok(None)) = got
 end
