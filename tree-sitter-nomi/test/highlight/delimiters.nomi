@@ -486,9 +486,9 @@ end
 
 // A constructor call in a lambda's body is @type too.
 fn partial_constructor() -> Two
-    make = fn v -> Two.Both(v, "c")
-    //                     ^ type
-    //                            ^ type
+    make = fn v: Int -> Two.Both(v, "c")
+    //                          ^ type
+    //                                 ^ type
     make(1)
     //  ^ punctuation.bracket
     //    ^ punctuation.bracket
