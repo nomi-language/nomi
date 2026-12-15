@@ -285,10 +285,11 @@ test "puzzle with contradictory data"
 end
 ```
 <!-- expect
+ok jigsaw_data //! test line 41
 ok jigsaw data (5 cases)
 ok puzzle with insufficient data
 ok puzzle with contradictory data
-test result: ok. 7 passed, 0 failed
+test result: ok. 8 passed, 0 failed
 -->
 
 ## How it's written

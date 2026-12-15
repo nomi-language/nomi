@@ -53,12 +53,13 @@ test "Cage with several combinations that is restricted"
 end
 ```
 <!-- expect
+ok combinations //! test line 7
 ok Trivial 1-digit cages (9 cases)
 ok Cage with sum 45 contains all digits 1:9
 ok Cage with only 1 possible combination
 ok Cage with several combinations
 ok Cage with several combinations that is restricted
-test result: ok. 13 passed, 0 failed
+test result: ok. 14 passed, 0 failed
 -->
 
 ## How it's written

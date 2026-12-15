@@ -100,8 +100,9 @@ test "format"
 end
 ```
 <!-- expect
+ok format //! test line 4
 ok format (25 cases)
-test result: ok. 25 passed, 0 failed
+test result: ok. 26 passed, 0 failed
 -->
 
 ## How it's written

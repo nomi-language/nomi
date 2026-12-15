@@ -319,8 +319,9 @@ test "find sequence"
 end
 ```
 <!-- expect
+ok find_sequence //! test lines 28-29
 ok find sequence (14 cases)
-test result: ok. 14 passed, 0 failed
+test result: ok. 15 passed, 0 failed
 -->
 
 ## How it's written

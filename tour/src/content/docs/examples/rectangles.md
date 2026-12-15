@@ -204,8 +204,9 @@ test "rectangles"
 end
 ```
 <!-- expect
+ok count //! test line 6
 ok rectangles (14 cases)
-test result: ok. 14 passed, 0 failed
+test result: ok. 15 passed, 0 failed
 -->
 
 ## How it's written
