@@ -30,13 +30,14 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
-    channels.{Channel, Receiver, Sender}
+    channels.{Channel, Receiver}
     display.Display
     equatable.Equatable
     iter.Iter
     lists.List
-    option.Option.{self, None, Some}
+    option.Option.{None, Some}
     results.Result.{self, Err, Ok}
+    signals::host
     strings.String
     supervisors.Supervisor
     tasks.Owner
@@ -55,13 +56,6 @@ pub enum Signal
     /// `SIGWINCH`: the terminal the program runs in changed size, which
     /// std::terminal's `terminal.size()` then answers.
     WindowChange
-
-    /// Sends `values[i]` on `sender` for each arrival of the signal
-    /// `names[i]` names, until the calling task ends or the program
-    /// drains, then closes the channel; `Some` of why when this system
-    /// delivers no signals. Generic, as every function over a channel
-    /// half is, so the checker records the instantiation it lowers by.
-    host fn subscribe<T>(sender: Sender<T>, values: List<T>, names: List<String>) -> Option<String>
 end
 
 derive Equatable for Signal
@@ -132,7 +126,7 @@ pub fn receiver(wanted: List<Signal>) -> Result<Receiver<Signal>, Error>
     channel = Channel.unbuffered<Signal>()
     names = wanted |> Iter.map(&Display.to_string(&1)) |> Iter.to_list()
 
-    case Signal.subscribe(channel.sender, wanted, names)
+    case host.subscribe(channel.sender, wanted, names)
         Some(reason) -> Err(Error.Unsupported{reason:})
         None         -> Ok(channel.receiver)
     end

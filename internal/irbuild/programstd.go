@@ -79,6 +79,7 @@ var programStdModules = map[string]bool{
 	"reverse":          true,
 	"secret":           true,
 	"sessions":         true,
+	"signals":          true,
 	"sound":            true,
 	"jwt":              true,
 	"actors":           true,

@@ -216,6 +216,10 @@ func TestChannelSpecsMatchStdSource(t *testing.T) {
 // declare. Both are asserted.
 func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 	for key, fn := range channelFuncs {
+		if fn.owner == "" {
+			// A module's own function, keyed by its host key: no half's.
+			continue
+		}
 		owner, method, found := strings.Cut(key, ".")
 		if !found {
 			t.Fatalf("channelFuncs key %q is not Owner.method", key)
@@ -255,6 +259,12 @@ func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 					continue
 				}
 				decls[recv+"."+ef.Name] = true
+			}
+		}
+		// A module's own host functions, keyed as channelKey keys them.
+		for _, n := range lib.Nodes[module] {
+			if ef, isExtern := n.(*ast.ExternFunc); isExtern {
+				decls[module+"."+ef.Name] = true
 			}
 		}
 		if len(decls) == 0 {

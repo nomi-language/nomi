@@ -908,7 +908,7 @@ type intrinsicArm int
 const (
 	armNone intrinsicArm = iota
 	// armChannel is channelCall: every function of Channel, Sender,
-	// Receiver and Arm, and std/signals' Signal.subscribe.
+	// Receiver and Arm, and std/signals/host's subscribe.
 	armChannel
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
@@ -948,8 +948,9 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start", "start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
-	// The feed from the process's signals, over a Sender (channelFuncs).
-	{analysis.StdType{Module: "std/signals", Name: "Signal"}, armChannel, []string{"subscribe"}},
+	// The feed from the process's signals, over a Sender (channelFuncs): a
+	// module's own function, whose owner is no type.
+	{analysis.StdType{Module: "std/signals/host"}, armChannel, []string{"subscribe"}},
 }
 
 // intrinsicArm is the arm of call that lowers t, and the std function t
@@ -1038,10 +1039,10 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// other qualified call.
 		if bl.recording > 0 {
 			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-				return bl.channelCall(t, id.Owner, id.Name)
+				return bl.channelCall(t, id)
 			})
 		}
-		return bl.channelCall(t, id.Owner, id.Name)
+		return bl.channelCall(t, id)
 	}
 	if v, k, mobile, ok, handled := bl.returnSelfDispatch(t); handled {
 		return v, k, mobile, ok
