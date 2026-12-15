@@ -299,10 +299,9 @@ var explanations = map[string]string{
 	"argument-count": "A call passes more arguments than its callee takes, or fewer than it needs. A parameter with a default may " +
 		"be left out, and a call through a function value passes every argument. Pass one argument per parameter, or name the ones " +
 		"you pass.",
-	"capture-takes-no-parameters": "A capture's parameters are the `&1`, `&2`, ... in its body, so a capture with none, such as " +
-		"`&send(url)`, is a function of no parameters, as `fn -> send(url)` is. Here the function expected takes parameters: " +
-		"`Iter.map(xs, &label(prefix))` passes each element. Read each argument as `&1`, `&2`, ... in the body, as in " +
-		"`&label(prefix, &1)`, or write a lambda that names them, `fn x -> label(prefix, x)`.",
+	"ampersand": "A `&` appears in code. Nomi has no `&` operator: a function is passed by its name (`Iter.map(xs, double)`), " +
+		"a field by a field accessor (`Iter.map(people, .name)`), and anything else as a lambda (`Iter.map(xs, fn x -> scale(x, 2))`). " +
+		"Logical and is `and`, and bitwise and is `&&&`.",
 	"dollar-interpolation": "A string writes `$name` where a value named `name` is in scope. That is text, not the value: " +
 		"Nomi interpolates with `${name}`. It is a warning, since the text may be meant.",
 	"missing-question-mark": "A function whose result type is `Bool` is named without a `?` at the end. The name of a function " +

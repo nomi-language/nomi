@@ -71,13 +71,11 @@ func (p *Parser) tupleIndexError(receiver string, tok token.Token) (names []stri
 }
 
 // receiverSpelling is how the error for `t.0` names the value before the
-// dot: a name or a capture placeholder as written, anything else not at all.
+// dot: a name as written, anything else not at all.
 func receiverSpelling(n ast.Node) string {
 	switch v := n.(type) {
 	case *ast.Ident:
 		return v.Name
-	case *ast.PlaceholderParam:
-		return "&" + strconv.Itoa(v.N)
 	case *ast.FieldAccess:
 		if v.Field != nil {
 			if r := receiverSpelling(v.Object); r != "" {

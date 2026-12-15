@@ -4,7 +4,6 @@ import (
 	"github.com/nomi-language/nomi/internal/strlit"
 	"github.com/nomi-language/nomi/internal/token"
 	"sort"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -1436,44 +1435,26 @@ func (l *lexer) scanOperatorOrDelimiter() {
 		l.advance()
 		l.tokens = append(l.tokens, token.Token{Type: token.PERCENT, Lexeme: "%", Line: startLine, Col: startCol})
 	case '&':
-		// `&1`, `&2`, ...: the parameter of that number of the capture
-		// around it, and `&` written against a call, a parenthesized
-		// expression or a literal, a string's quote among them, starts a
-		// capture (spec §7, *Captures*).
 		// `&&&` is bitwise and. `&&` is the C-family spelling of `and`, so
-		// it is one ILLEGAL token that says so.
+		// it is one ILLEGAL token that says so. Any other `&` is one ILLEGAL
+		// token, the digits of an `&1` with it, so that each `&` is one error.
 		if l.peekAt(1) == '&' && l.peekAt(2) == '&' {
 			l.advanceN(3)
 			l.tokens = append(l.tokens, token.Token{Type: token.BIT_AND, Lexeme: "&&&", Line: startLine, Col: startCol})
-		} else if startsCaptureBody(l.peekAt(1)) {
-			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.CAPTURE, Lexeme: "&", Line: startLine, Col: startCol})
-		} else if isDigit(l.peekAt(1)) {
-			l.advance()
-			digits := ""
-			for !l.atEnd() && isDigit(l.peek()) {
-				digits += string(l.peek())
-				l.advance()
-			}
-			tok := token.Token{Type: token.PLACEHOLDER, Lexeme: "&" + digits, Line: startLine, Col: startCol}
-			if n, err := strconv.Atoi(digits); err != nil || n < 1 || digits[0] == '0' {
-				tok.Type = token.ILLEGAL
-				tok.Problem = "a capture's parameter is numbered from 1, with no leading zero: write `&1` for the first parameter, `&2` for the second"
-			}
-			l.tokens = append(l.tokens, tok)
 		} else if l.peekAt(1) == '&' {
 			l.advance()
 			l.advance()
 			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&&",
 				Problem: "Nomi spells logical and `and`: write `a and b`, not `a && b`", Line: startLine, Col: startCol})
-		} else if next := l.peekAt(1); next == ' ' || next == '\t' || next == '\n' || next == '\r' || next == 0 {
-			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&", Line: startLine, Col: startCol,
-				Problem: "a capture's `&` is written against its body, with no space: `&(&1 > 2)`, `&f(&1)`, `&Point{x: &1}`"})
 		} else {
 			l.advance()
-			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: "&", Line: startLine, Col: startCol,
-				Problem: token.CaptureBodyProblem})
+			lexeme := "&"
+			for !l.atEnd() && isDigit(l.peek()) {
+				lexeme += string(l.peek())
+				l.advance()
+			}
+			l.tokens = append(l.tokens, token.Token{Type: token.ILLEGAL, Lexeme: lexeme, Line: startLine, Col: startCol,
+				Problem: token.AmpersandProblem, Code: token.AmpersandCode})
 		}
 	case '?':
 		// A `?` is part of a name (NameEnd) and of nothing else: one that
@@ -1673,20 +1654,6 @@ func isDigit(ch byte) bool {
 	return ch >= '0' && ch <= '9'
 }
 
-// startsCaptureBody reports whether ch, written right after `&`, starts a
-// capture's body: a call's callee (a name or `.Variant`), `(`, or a literal's
-// `#`, `%` or `[`. A `!` there is taken too, so the parser can name `not`
-// for the C-family negation `&!f(&1)`.
-func startsCaptureBody(ch byte) bool {
-	switch {
-	case ch == '(', ch == '[', ch == '{', ch == '#', ch == '%', ch == '.', ch == '!', ch == '"', ch == '`':
-		return true
-	case ch >= 'a' && ch <= 'z', ch >= 'A' && ch <= 'Z':
-		return true
-	}
-	return false
-}
-
 func isHexDigit(ch byte) bool {
 	return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F')
 }
@@ -1715,7 +1682,7 @@ func canEndStatement(tt token.TokenType) bool {
 		token.END,
 		token.RETURN, token.BREAK, token.CONTINUE,
 		token.ASSERT, token.REFUTE, token.DBG,
-		token.UNDERSCORE, token.PLACEHOLDER:
+		token.UNDERSCORE:
 		return true
 	default:
 		return false

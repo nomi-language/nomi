@@ -1167,8 +1167,6 @@ func firstNestedAssertion(n ast.Node) (line, col int, ok bool) {
 		return firstNestedAssertion(v.Right)
 	case *ast.GroupedExpr:
 		return firstNestedAssertion(v.Expr)
-	case *ast.Capture:
-		return firstNestedAssertion(v.Body)
 	case *ast.Call:
 		if line, col, ok := firstNestedAssertion(v.Func); ok {
 			return line, col, true
@@ -2033,7 +2031,7 @@ func (p *Parser) parseExprWithPipeStop(minPrec int, stopAtPipe bool) (ast.Node, 
 			return nil, misplacedMarkError(p.tokens[p.pos-1], op, p.peekAt(1), markFront(left))
 		}
 		if op := p.peek(); op.Type == token.ILLEGAL && op.Problem != "" {
-			return nil, errorAt(op.Line, op.Col, "%s", op.Problem)
+			return nil, problemError(op)
 		}
 		if err := p.subscriptAt(start); err != nil {
 			return nil, err
@@ -2668,25 +2666,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 		ast.Node
 		AddLeading(ast.Trivia)
 	}
-	if !p.atEnd() && p.peek().Type == token.CAPTURE {
-		// `then &divide(100, &1)`: a capture ends with its body, so the
-		// stages after it stay in the pipeline.
-		capStart := p.pos
-		fn, err := p.parseExpr(token.TryOperandPrecedence)
-		if err != nil {
-			return nil, err
-		}
-		p.recordSpan(fn, capStart)
-		capture, ok := fn.(*ast.Capture)
-		if !ok {
-			return nil, errorAt(tok.Line, tok.Col, "%s", pipeStageOperandMessage(tok))
-		}
-		if tok.Type == token.TAP {
-			stage = &ast.Tap{Capture: capture, Line: tok.Line, Col: tok.Col}
-		} else {
-			stage = &ast.Then{Capture: capture, Line: tok.Line, Col: tok.Col}
-		}
-	} else if !p.atEnd() && (p.peek().Type == token.IDENT || p.peek().Type == token.TYPE_IDENT || p.peek().Type == token.LPAREN) {
+	if !p.atEnd() && (p.peek().Type == token.IDENT || p.peek().Type == token.TYPE_IDENT || p.peek().Type == token.LPAREN) {
 		// `tap io.print`: a function by name. `then f` would be `|> f()`.
 		// The name may stand in parentheses, `tap (concurrent)`, which
 		// `nomi fmt` writes for a name that ending its line would make a
@@ -2710,7 +2690,7 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 			e := ParseError{Line: tok.Line, Col: tok.Col, Message: pipeStageOperandMessage(tok)}
 			if call, isCall := fn.(*ast.Call); isCall {
 				if callee, named := pipeStageFuncName(call.Func); named {
-					e.Hints = []string{fmt.Sprintf("write `tap %s` to call it with the piped value, or a capture such as `tap &%s(&1, ...)` to pass more arguments", callee, callee)}
+					e.Hints = []string{fmt.Sprintf("write `tap %s` to call it with the piped value, or a lambda such as `tap fn v -> %s(v, ...)` to pass more arguments", callee, callee)}
 				}
 			}
 			return nil, e
@@ -2743,9 +2723,9 @@ func (p *Parser) parsePipeLambdaStage(left ast.Node, pipeTok token.Token, leadin
 // operand is no function the stage takes.
 func pipeStageOperandMessage(tok token.Token) string {
 	if tok.Type == token.TAP {
-		return "`tap` takes a function: write `tap f`, `tap fn v -> ...` or `tap &f(&1)`"
+		return "`tap` takes a function: write `tap f` or `tap fn v -> ...`"
 	}
-	return "`then` takes a lambda or a capture: write `then fn v -> ...` or `then &f(&1)`"
+	return "`then` takes a lambda: write `then fn v -> ...`"
 }
 
 // pipeStageFuncName spells n when it is a function's name, as a `tap` stage
@@ -3298,7 +3278,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// of an operator that binds tighter than it.
 		return nil, ParseError{Line: tok.Line, Col: tok.Col,
 			Message: "`not` binds looser than comparisons and arithmetic, so it cannot be their operand",
-			Hints:   []string{"put the negation in parentheses: `a == (not b)`, `&(not f(&1))`"}}
+			Hints:   []string{"put the negation in parentheses: `a == (not b)`"}}
 
 	case token.ASSERT, token.REFUTE:
 		return p.parseAssertion()
@@ -3375,17 +3355,9 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 
 	case token.UNDERSCORE:
 		// `_` is a discard name; read as a value it is the checker's
-		// error, which says a placeholder is written `&1`.
+		// error (checkDiscardRead).
 		p.advance()
 		return &ast.Ident{Name: "_", Line: tok.Line, Col: tok.Col}, nil
-
-	case token.PLACEHOLDER:
-		p.advance()
-		n, _ := strconv.Atoi(tok.Lexeme[1:])
-		return &ast.PlaceholderParam{N: n, Line: tok.Line, Col: tok.Col}, nil
-
-	case token.CAPTURE:
-		return p.parseCapture()
 
 	case token.DOT:
 		if p.atStructOpen(0) {
@@ -3611,7 +3583,7 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 			return nil, errorAt(tok.Line, tok.Col, "Nomi spells logical not `not`: write `not x`, not `!x`")
 		}
 		if tok.Problem != "" {
-			return nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+			return nil, problemError(tok)
 		}
 		if err := p.doubledComma(); err != nil {
 			return nil, err
@@ -4042,7 +4014,7 @@ func (p *Parser) parseStringInterp() (ast.Node, error) {
 			continue
 		}
 		if cur.Problem != "" {
-			return nil, errorAt(cur.Line, cur.Col, "%s", cur.Problem)
+			return nil, problemError(cur)
 		}
 		return nil, errorAt(cur.Line, cur.Col, "unexpected %s in interpolated string", tokenShown(cur))
 	}
@@ -4121,7 +4093,7 @@ func (p *Parser) parseTaggedStringInterp() (ast.Node, error) {
 			continue
 		}
 		if cur.Problem != "" {
-			return nil, errorAt(cur.Line, cur.Col, "%s", cur.Problem)
+			return nil, problemError(cur)
 		}
 		return nil, errorAt(cur.Line, cur.Col, "unexpected %s in interpolated tagged string", tokenShown(cur))
 	}
@@ -5077,7 +5049,7 @@ func (p *Parser) statementEnds() error {
 	next := p.peek()
 	switch next.Type {
 	case token.LBRACE, token.LBRACKET, token.LPAREN, token.HASH, token.PERCENT,
-		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE, token.PLACEHOLDER, token.CAPTURE,
+		token.IDENT, token.TYPE_IDENT, token.SELF, token.DOT, token.UNDERSCORE,
 		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING_LITERAL, token.TRIPLE_STRING_LITERAL, token.RAW_STRING_LITERAL,
 		token.RAW_TRIPLE_STRING_LITERAL, token.STRING_START, token.TRIPLE_STRING_START:
@@ -5540,7 +5512,7 @@ func (p *Parser) parseCaseArmHead(hasValue bool) (ast.Node, ast.Node, error) {
 			}
 		default:
 			if tok.Problem != "" {
-				return nil, nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+				return nil, nil, problemError(tok)
 			}
 			if err := p.doubledComma(); err != nil {
 				return nil, nil, err
@@ -6483,7 +6455,7 @@ func isTurbofishCallable(left ast.Node) bool {
 func markAllowed(prev token.Token) bool {
 	switch prev.Type {
 	case token.IDENT, token.TYPE_IDENT, token.RPAREN, token.RBRACKET, token.RBRACE, token.END,
-		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL, token.PLACEHOLDER,
+		token.INT, token.FLOAT, token.DECIMAL, token.PERCENT_LITERAL, token.CODEPOINT_LITERAL,
 		token.STRING, token.STRING_LITERAL, token.STRING_END,
 		token.TRIPLE_STRING_LITERAL, token.TRIPLE_STRING_END,
 		token.RAW_STRING_LITERAL, token.RAW_TRIPLE_STRING_LITERAL,
@@ -8277,7 +8249,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 			return nil, missingFieldComma(p.peek(), fields[len(fields)-1].Name)
 		}
 		if positionalNext {
-			// `Student{&1.first, &1.second}`: a value with no field name.
+			// `Student{p.first, p.second}`: a value with no field name.
 			// The checker reports it with the named form, which only it
 			// can write, since it knows the fields.
 			if err := p.doubledComma(); err != nil {
@@ -8341,7 +8313,7 @@ func (p *Parser) parseStructLit(typeName ast.TypeExpr, line, col int) (ast.Node,
 }
 
 // positionalStructElement reports whether the next element of a named
-// struct literal is a value with no field name (`Student{&1.first}`,
+// struct literal is a value with no field name (`Student{p.first}`,
 // `Point{a.x, 2}`) rather than a field: anything but a name, or a name an
 // expression goes on from. A name before `:`, a separator or the closing
 // brace is a field, and one before `=` or another name is a field written
@@ -8828,7 +8800,7 @@ func (p *Parser) parseSinglePatternInner() (ast.Node, error) {
 		return p.parseSelfPattern()
 	default:
 		if tok.Problem != "" {
-			return nil, errorAt(tok.Line, tok.Col, "%s", tok.Problem)
+			return nil, problemError(tok)
 		}
 		if err := p.doubledComma(); err != nil {
 			return nil, err
