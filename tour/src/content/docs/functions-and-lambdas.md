@@ -76,9 +76,8 @@ return it from one.
 
 Named functions are values too. After `f = add`, the call `f(3, 4)` works
 the same as `add(3, 4)`. A function that takes the value as it is passes by
-its name, `Iter.map(words, String.length)`, and a field read by its
-[accessor](/structs-enums-distinct/#field-accessors),
-`Iter.map(users, .name)`. Anything else is a lambda.
+its name, `Iter.map(words, String.length)`. Anything else is a lambda, a
+field read too: `Iter.map(users, fn user -> user.name)`.
 
 ## No function overloads
 

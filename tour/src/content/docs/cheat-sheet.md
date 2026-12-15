@@ -75,7 +75,7 @@ test result: ok. 1 passed, 0 failed
   `Pair(1, "x")`.
 - A tuple's items are read by ordinal, counting from one: `t.first`,
   `t.second`, ... `t.twentieth`, never `t.0`. A named tuple reads them the
-  same way, and so do accessors: `Iter.map(.second)`.
+  same way.
 - A tuple is its parentheses with a comma inside: `(a, b)`; `(x)` only
   groups. Passed as a call's one argument it keeps its own parentheses,
   `f((a, b))`, and a function type taking one tuple is `((A, B)) -> C`.
@@ -418,8 +418,8 @@ test result: ok. 1 passed, 0 failed
 - A fold's starting value comes before its callback:
   `Iter.reduce(xs, 0, fn acc, x -> acc + x)`. So do `Iter.scan`,
   `Iter.map_reduce` and `Iter.loop`.
-- A callback is a function's name (`Iter.map(xs, String.length)`), a field
-  accessor (`Iter.map(users, .name)`) or a lambda (`fn n -> n * 10`).
+- A callback is a function's name (`Iter.map(xs, String.length)`) or a
+  lambda (`fn user -> user.name`).
 - There are no `for` or `while` loops. Use `Iter` functions, recursion (tail
   calls run in constant stack), or `Iter.loop(start, fn state -> ...)` with
   `break`.
