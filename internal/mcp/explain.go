@@ -123,6 +123,14 @@ var explanations = map[string]string{
 		"`{..ada, address: {..ada.address, city: \"NYC\"}}`. Inside an update a bare `..` stands for that value, " +
 		"so write `.{..ada, address: .{.., city: \"NYC\"}}`; the fix does. A spread naming another value " +
 		"(`..bob.address`) or a base that is a call is not affected.",
+	"dotdot-operand": "A `..` stands where a value goes: `visits: .. + 1`, `rename(..)`, `.. |> f()`. A `..` is a spread, " +
+		"a rest pattern or a range's operator, never a value. In the value of a field or key of an update, the value already " +
+		"there is the word `old`: `{..user, visits: old + 1, address: {.., street: rename(old)}}`; the fix writes it. A field " +
+		"that keeps its value is left out.",
+	"old-binding": "An update's field or key value says `old` where a binding, parameter or function named `old` is in " +
+		"scope. There `old` is the value already at the field or key, so the name cannot be read: in " +
+		"`fn old -> {..old, n: old + 1}` the spread `..old` is the binding and `old + 1` is ambiguous. Rename the binding " +
+		"(`previous`, `before`, or what it holds).",
 	"unused-binding": "A binding or parameter is never read. Remove it, or name it with a leading `_` " +
 		"(`_ = f()`, `_unused`) to say the value is ignored on purpose.",
 	"unreleased-resource": "A resource the function acquires (a file reader or writer, a spawned process, a connection, " +

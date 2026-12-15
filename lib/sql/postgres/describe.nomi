@@ -338,8 +338,11 @@ fn tables_of(link: Link) -> Result<List<Table>, sql.Error>
             }
 
             case tables
-                [last, ..rest] when last.name == table -> [{..last, columns: .. + [column]}, ..rest]
-                _ -> [Table{name: table, columns: [column], migration: ""}, ..tables]
+                [last, ..rest] when last.name == table ->
+                    [{..last, columns: old + [column]}, ..rest]
+
+                _ ->
+                    [Table{name: table, columns: [column], migration: ""}, ..tables]
             end
         end)
 

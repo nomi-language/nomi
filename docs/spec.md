@@ -241,7 +241,7 @@ These words have a meaning only where their construct stands, and are
 ordinary names elsewhere: `host` (§19), `open` and `derive` (§12),
 `embeds` (§4), `on` and `error` (§9), `phrase`, `noun` and `embed` (§18),
 `concurrent` (§16), and `group`, `clock`, `boot`, `setup` and `subtests`
-(§17), `todo` (§11), and `private` (§14).
+(§17), `todo` (§11), `private` (§14), and `old` (§4 *Struct Updates*).
 
 `todo` names anything a name can: a parameter, a binding, a field, a
 function, a pattern's binding, an import. Read as a value, a bare `todo` is
@@ -1734,14 +1734,14 @@ end
 `{.., city: "York"}`. A diagnostic names the type the mistake is in:
 `{..ada, address: {.., zip: 1}}` is `Address has no field 'zip'`.
 
-A `..` is also an operand anywhere in a field's or key's new value, and it
-is then the value already there, with the field's type: `visits: .. + 1`,
-`name: String.trim(..)`, `tags: .. |> Iter.filter(keep) |> Iter.to_list()`.
+Anywhere in a field's or key's new value, the word `old` is the value
+already there, with the field's type: `visits: old + 1`,
+`name: String.trim(old)`, `tags: old |> Iter.filter(keep) |> Iter.to_list()`.
 It belongs to the innermost field or key whose value holds it, so in
-`address: {.., street: rename(..)}` the first `..` is `address` and the one
-in `rename(..)` is `street`. It keeps that meaning inside a lambda written in
-the value (`street: Option.map(m, fn s -> s + ..)`). The update's base is
-evaluated once, however many `..`s read it.
+`address: {.., street: rename(old)}` the `..` is `address` and `old` is
+`street`. It keeps that meaning inside a lambda written in the value
+(`street: Option.map(m, fn s -> s + old)`). The update's base is evaluated
+once, however many `old`s read it.
 
 ```nomi
 struct Address
@@ -1757,22 +1757,22 @@ end
 
 fn main()
     a = Account{owner: " Ada ", visits: 2, address: Address{street: "Main", city: "Bath"}}
-    b = {..a, owner: String.trim(..), visits: .. + 1, address: {.., street: .. + " St"}}
+    b = {..a, owner: String.trim(old), visits: old + 1, address: {.., street: old + " St"}}
     dbg b // Account{owner: "Ada", visits: 3, address: Address{street: "Main St", city: "Bath"}}
 end
 ```
 
-A `..` is an operand when what follows it is not one: `)`, `,`, `]`, `}`, a
-binary operator, `|>` or a line end. `..e` at the start of a literal's
-element is still a spread, and `a..b` still a range; a range needs both
-bounds and a call takes no spread, so `f(..)` means only this. A field whose
-whole value is `..` is
-`` a field or key whose value is `..` keeps the value it holds; leave it out ``.
-A `..` operand outside a field's or key's value in an update, such as
-`x = .. + 1` or in a named literal `Address{street: .., ...}`, is
-`` `..` means the value already at a field or key of an update, and this `..` is not in one ``.
+Elsewhere `old` is an ordinary name. In a field's value, a binding `old` in
+scope is `` `old` here could be the binding `old` or the value this field holds; rename the binding ``,
+and a spread `..old` is `` `..old` is the value this field holds: write `..` ``.
+`name: old` is
+`` a field or key whose value is `old` keeps the value it holds; leave it out ``.
+`visits: .. + 1` and `rename(..)` are
+`` `..` is not a value: write `old` for the value this field holds ``.
+A `Struct.update` patch has no spread, so `old` at its fields is
+`` `old` is not the value a field holds in a `Struct.update` patch ``.
 
-The `..` is the one way to write the value already there. A nested struct
+Only `..` and `old` write the value already there. A nested struct
 update whose spread names that value as a path, the enclosing update's base
 followed by the field it is written at, is
 `` `..ada.address` is the value `address` already holds here: write `..` ``:
@@ -1785,15 +1785,15 @@ is a value like any other. A base that is not a binding or a chain of field
 reads of one, such as a call (`{..load(), address: {..load().address, ...}}`),
 has no such path, since a `..` would not run the call again. An operand
 that reads the field by its path, `street: rename(ada.address.street)` in
-an update of `ada.address`, means the same as `rename(..)` and is no error;
-the editor marks it with a hint that `..` writes it.
+an update of `ada.address`, means the same as `rename(old)` and is no
+error; the editor marks it with a hint that `old` writes it.
 
 | At a field or key holding | Write | Means |
 |---|---|---|
 | a struct | `{.., f: v}` | the struct with `f` replaced |
 | a distinct type over a struct | `{.., f: v}` | the same type, its struct with `f` replaced |
 | a map | `{.., k => v}` | `Map.merge(old, {k => v})` |
-| a list | `[x, ..]` or `[.., x]` | `[x, ..old]` or `[..old, x]` |
+| a list | `[x, ..]` or `[.., x]` | `[x] + old` or `old + [x]` |
 | a set | `[.., x]` | `Set.union(old, Set[x])` |
 | a vector | `[.., x]` or `[x, ..]` | `old` with `x` after, or before |
 
@@ -1804,7 +1804,7 @@ spread may, beside other spreads, and a literal takes one: a second is
 (`[..]`) is
 `` an update with nothing after `..` changes nothing; leave this field or key out ``.
 
-A bare `..`, as a spread or an operand, is legal only in the value of a
+A bare `..` is legal only in the value of a
 field or key of a literal that is itself an update: one with a named spread
 (`{..base, ...}`), one with a bare `..`, or the literal
 patch of a `Struct.update` call. Anywhere else, at the top of a plain
@@ -1827,10 +1827,10 @@ entries written, or a struct from the fields written and its defaults.
 Positions inside a missing value are missing too. A struct whose left-out
 field has no default is a compile error, never a trap:
 `` a missing key leaves `..` no Geo to update, and field 'city' has no default ``.
-A `..` operand there is the empty collection when the value is one
-(`{..lists, "a" => .. + [1]}`), and otherwise an error, since there is no
-value to read: `{..counts, "a" => .. + 1}` is
-`` a missing key leaves `..` no Int to read ``, whose help suggests
+An `old` there is the empty collection when the value is one
+(`{..lists, "a" => old + [1]}`), and otherwise an error, since there is no
+value to read: `{..counts, "a" => old + 1}` is
+`` a missing key leaves `old` no Int to read ``, whose help suggests
 `Map.update(m, key, default, f)`.
 
 ```nomi
@@ -10894,7 +10894,7 @@ The compiler enforces three rules, which together rule out leaked tasks.
 
     No other use settles it: reading it (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name (`u = [t]`, `_ = t`), or passing it to a function the program declares. A handle that is not settled is the error `Task bound to 't' is never awaited or canceled`, which names the use the region makes of it, or `Task bound to 't' is not awaited or canceled on every path`, which names a branch that leaves it unsettled. A handle discarded where it is bound, `_ = Task.spawn(scope, body)` or `_ = start(scope)`, is the error `` a task from `Task.spawn` is awaited or canceled, and `_ =` discards its handle ``, which names the function called and points to `Owner.spawn`. A name bound from a call of `Owner.spawn` or `Task.spawn_each` is not a handle: nobody need await those tasks. A function that returns such a task's handle as its own result gives a handle like any other.
 
-3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (cast to an actor, built into the message of an `Actor.call`, sent as a call's `Reply`, emitted on a stream, run as an agent's change by `Agent.cast`, `Agent.update` or `Agent.get_and_update`, or given as the first state of `Actor.new`, `Actor.build` or `Agent.new` unless the block's own scope is its owner), alone or held in a tuple, a list or a struct's field: `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A scope passed where an `Owner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
+3. **A `Scope` and a `Task<T>` do not leave their block.** Neither can be the block's value, be returned from the block, or be handed to another task from inside it (cast to an actor, built into the message of an `Actor.call` or given as its `unclaimed`, sent as a call's `Reply`, emitted on a stream, run as an agent's change by `Agent.cast`, `Agent.update` or `Agent.get_and_update`, or given as the first state of `Actor.new`, `Actor.build` or `Agent.new` unless the block's own scope is its owner), alone or held in a tuple, a list, a struct's field or a variant's payload (`Some(t)`, `Ok(scope)`): `Task<T> cannot escape its enclosing concurrent block`, and the same with `Scope`. A function that captures the block's scope or one of its handles is held to the same rule: a lambda or a nested `fn` whose body, or the body of a function written inside it, names one, and a name the block binds to such a function. One that leaves is the error ``this function captures `scope`, which cannot escape its enclosing concurrent block``, or ``this function captures the task `t` ...``. Used inside the block, such a function leaves nothing: passed to `Iter.each` or `Iter.map`, or as a task's body. A scope passed where an `Owner` is expected may be kept; a task started on it after the block has ended runs nothing (*`concurrent` and tasks* above).
 
 Under rule 2, the first three functions below settle each handle, and the other three are errors:
 

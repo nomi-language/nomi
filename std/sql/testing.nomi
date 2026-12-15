@@ -210,8 +210,8 @@ impl Conn for Fake
             else
                 {
                     ..state,
-                    log:    .. + ["CLOSE"],
-                    levels: Iter.take(.., 1) |> Iter.to_list(),
+                    log:    old + ["CLOSE"],
+                    levels: Iter.take(old, 1) |> Iter.to_list(),
                     closed: True,
                 }
             end
@@ -240,7 +240,7 @@ fn start(conn: Fake) -> Result<Fake, sql.Error>
                     end
 
                 level = Level{id: state.next_id, effects: []}
-                next = {..state, log: .. + [line], levels: .. + [level], next_id: .. + 1}
+                next = {..state, log: old + [line], levels: old + [level], next_id: old + 1}
                 (Ok({..conn, id: level.id}), next)
         end
     end)
@@ -272,7 +272,7 @@ fn commit(tx: Fake) -> Result<Unit, sql.Error>
                     effects: inner |> Iter.flat_map(fn level -> level.effects) |> Iter.to_list(),
                 }
 
-                (Ok(Unit), {..state, log: .. + [line], levels: outer + [merged]})
+                (Ok(Unit), {..state, log: old + [line], levels: outer + [merged]})
 
             Ok(_) ->
                 (Err(sql.Error.Finished), state)
@@ -297,7 +297,7 @@ fn rollback(tx: Fake) -> Result<Unit, sql.Error>
                     end
 
                 levels = Iter.take(state.levels, index) |> Iter.to_list()
-                (Ok(Unit), {..state, log: .. + [line], levels:})
+                (Ok(Unit), {..state, log: old + [line], levels:})
 
             _ ->
                 (Ok(Unit), state)
@@ -364,7 +364,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
                 (Err(e), state)
 
             Ok(_) ->
-                sent = {..state, log: .. + ["${statement}"], statements: .. + [statement]}
+                sent = {..state, log: old + ["${statement}"], statements: old + [statement]}
 
                 (
                     Ok(
@@ -381,7 +381,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
     result = answer(statement, visible)
 
     if result is Ok(_) then
-        _ = Agent.update(fake.state, fn state -> {..state, levels: with_effect(.., statement)})
+        _ = Agent.update(fake.state, fn state -> {..state, levels: with_effect(old, statement)})
     end
 
     result
@@ -393,7 +393,7 @@ fn with_effect(levels: List<Level>, statement: Statement) -> List<Level>
     levels
     |> Iter.with_index()
     |> Iter.map(fn (index, level) ->
-        if index == last then {..level, effects: .. + [statement]} else level
+        if index == last then {..level, effects: old + [statement]} else level
     end)
     |> Iter.to_list()
 end

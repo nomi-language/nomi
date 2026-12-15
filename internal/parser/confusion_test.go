@@ -160,13 +160,13 @@ func TestTypeOwnerCall_NamesTheTypeArgumentForm(t *testing.T) {
 	}
 }
 
-// Comparisons of values keep parsing as comparisons, `.name(...)` after the
-// `>` included, and a type argument on a call is still a call.
+// Comparisons of values keep parsing as comparisons, a `.Variant(...)` after
+// the `>` included, and a type argument on a call is still a call.
 func TestTypeOwnerCall_LeavesComparisonsAlone(t *testing.T) {
 	for _, src := range []string{
 		"fn f?(a: Int, b: Int, c: Int) -> Bool\n    a < b and b > c\nend\n",
-		"fn f?(a: Int, b: Int, c: Int) -> Bool\n    a < b > .c(x)\nend\n",
-		"fn f?(a: Int, b: Int) -> Bool\n    a < b and b > .first(p)\nend\n",
+		"fn f?(a: Int, b: Int, c: Int) -> Bool\n    a < b > .C(x)\nend\n",
+		"fn f?(a: Int, b: Int) -> Bool\n    a < b and b > .First(p)\nend\n",
 		"fn f(json: Json)\n    tags = FromJson.from_json<List<String>>(json)\nend\n",
 		"fn f()\n    x = Some<Int>(42)\nend\n",
 	} {

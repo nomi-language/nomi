@@ -88,7 +88,7 @@ highest of any profile: this program is almost all arithmetic.
 charges to an idle thread; leaving it out, the VM is 64% of the rest.
 
 - `makeValue` is 17% of all samples, and it is the struct updates
-  `{..b, vx: .. - dx * om, ...}`: 10 pairs a step, two updates a pair, and
+  `{..b, vx: old - dx * om, ...}`: 10 pairs a step, two updates a pair, and
   a move per body. `rt.(*Record).With` (7%) clones the 7-field record,
   which is two allocations, since a record with more than 4 words gets its
   word slice separately (`rt.allocRecord`). `makeValue` itself allocates

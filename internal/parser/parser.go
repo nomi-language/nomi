@@ -65,6 +65,10 @@ type Parser struct {
 	// stage is accepted only on a pipeline that starts there
 	// (parseSubtestsStage).
 	stmtExpr int
+	// updateValues counts the values of fields and keys of update
+	// literals the cursor is inside (updateValue): there the contextual
+	// word `old` is the value already at that field or key.
+	updateValues int
 }
 
 // Span is a closed source region, in 1-based line / 1-based byte column,
@@ -3302,13 +3306,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		return p.parseUnreachable()
 
 	case token.DOTDOT, token.DOTDOTEQ:
-		// A `..` followed by no operand is one: the value already at the
-		// field or key of an update it is written in (`visits: .. + 1`,
-		// `street: rename(..)`). A range needs both bounds, and a call
-		// takes no spread, so nothing else is written so.
-		if tok.Type == token.DOTDOT && p.currentValueOperandAhead() {
-			p.advance()
-			return &ast.CurrentValue{Operand: true, Line: tok.Line, Col: tok.Col}, nil
+		// A `..` followed by no operand stands where a value goes
+		// (`visits: .. + 1`, `rename(..)`), which a `..` never is: the
+		// value already at a field or key of an update is `old`.
+		if tok.Type == token.DOTDOT && p.dotDotOperandAhead() {
+			return nil, p.dotDotOperandError()
 		}
 		// Open-ended range forms (`..5`, `..=5`, `5..`) have been
 		// removed. Bare `..` in element position of a list literal is now
@@ -3407,6 +3409,11 @@ func (p *Parser) parsePrefix() (ast.Node, error) {
 		// otherwise (analysis.FileAnalysis.TodoPlaceholders).
 		if tok.Type == token.IDENT && tok.Lexeme == "todo" && p.todoReasonFollows() {
 			return p.parseTodo()
+		}
+		// Contextual keyword: `old` in the value of a field or key of an
+		// update is the value already there (oldValue).
+		if cv, ok := p.oldValue(); ok {
+			return cv, nil
 		}
 		// A MODULE-QUALIFIED LIST-ATTACH HEAD. `shapes.Bag.Items[1, 2]`
 		// names a list-payload variant or a list-distinct type through the
@@ -3640,7 +3647,7 @@ func (p *Parser) parseCollectionItems(tok token.Token, close token.TokenType, wh
 			return items, endTrivia, spreads, nil
 		}
 		var item ast.Node
-		if !p.atEnd() && p.peek().Type == token.DOTDOT && !p.currentValueOperandStartsItem() {
+		if !p.atEnd() && p.peek().Type == token.DOTDOT && !p.dotDotOperandStartsItem() {
 			// A spread: `..expr` with no left operand, or the bare `..`.
 			// The infix range operator always has a left operand, so a
 			// `..` here is never a range.
@@ -3933,12 +3940,12 @@ func canStartRangeOperand(tt token.TokenType) bool {
 	return true
 }
 
-// currentValueOperandAhead reports whether the `..` at the cursor is an
-// operand, the value already at a field or key of an update: what follows
-// it is no operand, but a closing bracket, a comma, a binary operator, a
-// pipe or a line end (`visits: .. + 1`, `rename(..)`). A `..` followed by an
+// dotDotOperandAhead reports whether the `..` at the cursor stands where an
+// operand goes: what follows it is no operand, but a closing bracket, a
+// comma, a binary operator, a pipe or a line end (`visits: .. + 1`,
+// `rename(..)`), which is dotDotOperandError. A `..` followed by an
 // operand is a spread or an open range.
-func (p *Parser) currentValueOperandAhead() bool {
+func (p *Parser) dotDotOperandAhead() bool {
 	switch next := p.peekAt(1).Type; next {
 	case token.PLUS, token.MINUS, token.STAR, token.SLASH, token.AS:
 		return true
@@ -3947,14 +3954,14 @@ func (p *Parser) currentValueOperandAhead() bool {
 	}
 }
 
-// currentValueOperandStartsItem reports whether the `..` at the cursor,
-// at the start of a bracket literal's element, is the left operand of a
-// binary operator or pipe (`[.. |> List.reverse()]`) rather than a spread.
-// A `-` after it starts the spread's head: `[..-1]` is not read as a
-// subtraction.
-func (p *Parser) currentValueOperandStartsItem() bool {
+// dotDotOperandStartsItem reports whether the `..` at the cursor, at the
+// start of a bracket literal's element, stands as the left operand of a
+// binary operator or pipe (`[.. |> List.reverse()]`) rather than a spread,
+// which is dotDotOperandError. A `-` after it starts the spread's head:
+// `[..-1]` is not read as a subtraction.
+func (p *Parser) dotDotOperandStartsItem() bool {
 	next := p.peekAt(1).Type
-	if next == token.MINUS || next == token.DOTDOT || next == token.DOTDOTEQ || !p.currentValueOperandAhead() {
+	if next == token.MINUS || next == token.DOTDOT || next == token.DOTDOTEQ || !p.dotDotOperandAhead() {
 		return false
 	}
 	return token.InfixPrecedence(next) > 0 || next == token.IS || next == token.IN
@@ -5908,7 +5915,7 @@ func (p *Parser) parseAnonStructLit(openTok token.Token, opening []ast.Trivia) (
 		}
 		var val ast.Node = &ast.Ident{Name: fieldName, Line: fieldTok.Line, Col: fieldTok.Col}
 		if !pun && !p.punColonEnds(token.RBRACE) {
-			if val, err = p.parseExpr(1); err != nil {
+			if val, err = p.updateValue(spread != nil); err != nil {
 				return nil, err
 			}
 		}
@@ -9386,7 +9393,7 @@ func (p *Parser) parseMapLitEntries(line int, opening []ast.Trivia, spreads []as
 				return nil, nil, nil, errorAt(p.peek().Line, p.peek().Col, "expected '=>' in map literal")
 			}
 			p.advance() // consume FAT_ARROW
-			val, err := p.parseExpr(1)
+			val, err := p.updateValue(len(spreads) > 0)
 			if err != nil {
 				return nil, nil, nil, err
 			}

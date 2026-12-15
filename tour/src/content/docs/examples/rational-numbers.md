@@ -42,7 +42,7 @@ pub opaque struct Rational
     end
 
     pub fn abs(r: Rational) -> Rational
-        {..r, numerator: Int.abs(..)}
+        {..r, numerator: Int.abs(old)}
     end
 
     /// `r` to the power `exponent`. A negative exponent raises the

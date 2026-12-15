@@ -502,7 +502,7 @@ fn gathered(sound: Sound, around: Around, later: List<Voice>) -> List<Voice>
             later
 
         .Volume{sound: inner, amount:} ->
-            gathered(inner, {..around, volume: .. * amount}, later)
+            gathered(inner, {..around, volume: old * amount}, later)
 
         .Envelope{sound: inner, attack:, decay:, sustain:, release:} ->
             curve = envelope_curve(around.start, length(inner), attack, decay, sustain, release)
@@ -524,7 +524,7 @@ fn gathered(sound: Sound, around: Around, later: List<Voice>) -> List<Voice>
             gathered(inner, {..around, slide: Some(Pitch.as_hertz(to))}, later)
 
         .After{sound: inner, delay:} ->
-            gathered(inner, {..around, start: .. + delay}, later)
+            gathered(inner, {..around, start: old + delay}, later)
 
         .Sequence(sounds) ->
             (_, placed) = Iter.map_reduce(sounds, around.start, fn start, s ->

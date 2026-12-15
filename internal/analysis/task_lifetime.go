@@ -42,15 +42,17 @@ const EscapesBlockCode = "escapes-block"
 //	block's tail, as the value of a `return` that leaves the block, and as
 //	a value a call anywhere in the block hands to another task
 //	(blockEscapes, handOffs): a cast to an actor, a call's reply, a value a
-//	stream emits, the message a call to an actor builds, a change an agent
-//	runs, and the state an actor or an agent starts with, unless its owner
-//	is the block's own scope. Each of these whose syntactic shape produces such a value
+//	stream emits, the message a call to an actor builds and its
+//	`unclaimed`, a change an agent runs, and the state an actor or an
+//	agent starts with, unless its owner is the block's own scope. Each of
+//	these whose syntactic shape produces such a value
 //	(a direct `Task.spawn(...)` call, a reference to a Task binding
 //	declared inside the block or to the block's scope, a lambda whose body
 //	names one of those, a name the block binds to such a function or a
-//	nested `fn` that names one (bindCapturingFunctions), or a tuple / list
-//	/ struct literal containing any of the above), and each whose recorded
-//	type holds a `Task` or a `Scope` in a tuple, a list or a struct's field
+//	nested `fn` that names one (bindCapturingFunctions), or a tuple, list
+//	or struct literal or a variant's construction containing any of the
+//	above, eachPart), and each whose recorded type holds a `Task` or a
+//	`Scope` in a tuple, a list, a struct's field or a variant's payload
 //	(heldByType), is the EscapesBlockCode error `"Task<T> cannot escape
 //	its enclosing concurrent block"`, or `Scope`'s, and for a function
 //	``"this function captures `scope`, which cannot escape its enclosing
@@ -169,7 +171,7 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskB
 		if esc.fn {
 			at = esc.at
 		}
-		line, col := positionOf(at)
+		line, col := ast.Position(at)
 		e := TypeError{
 			Line:    line,
 			Col:     col,
@@ -291,7 +293,9 @@ type handOff struct {
 
 // handOffs are a cast to an actor, a reply to an actor's caller, a value a
 // stream's producer emits to its reader, the message a call to an actor
-// builds, which goes to the actor's task, a change an agent runs on its
+// builds, which goes to the actor's task, and its `unclaimed`, which turns
+// an answer nobody read into a message for the actor and may run in the
+// actor's task (`Some(fn value -> ...)`), a change an agent runs on its
 // task, and the state an actor or an agent starts with, which lives as
 // long as its owner. `Agent.get`'s `read` is none: it runs in the caller,
 // and its result comes back into the block, where the rule sees it.
@@ -299,7 +303,7 @@ var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, leaves: []string{"message"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, leaves: []string{"message"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, leaves: []string{"message"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "call"}, leaves: []string{"message"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "call"}, leaves: []string{"message", "unclaimed"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"state"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "build"}, leaves: []string{"state"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, leaves: []string{"value"}},
@@ -665,7 +669,7 @@ func (tl *taskLifetime) settle(region ast.Node, bindings []taskBinding, result b
 		}
 	}
 	if result {
-		eachPart(region, false, func(part ast.Node) bool {
+		tl.eachPart(region, false, func(part ast.Node) bool {
 			if id, ok := part.(*ast.Ident); ok {
 				w.result[id] = true
 			}
@@ -988,17 +992,19 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //     function that captures one of those.
 //  3. A lambda whose body, or the body of a function written inside it,
 //     names one of those (captures).
-//  4. A Tuple/Struct/List literal whose elements include any of the above
-//     (recursively), and an `if`, `case` or block whose value does.
+//  4. A tuple, list or struct literal or a variant's construction whose
+//     items include any of the above (recursively), and an `if`, `case` or
+//     block whose value does (eachPart).
 //
 // Cases NOT detected:
 //
 //   - A Call to a function whose declared return type contains Task
 //     (requires the function's declared type, beyond this local check).
 //   - A FieldAccess on a struct whose field type is Task.
-//   - A name bound in the block to a tuple, list or struct literal of the
-//     shapes above (`u = [t]`), which heldByType finds by its type when it
-//     holds a handle or a scope, and does not when it holds a function.
+//   - A name bound in the block to a tuple, list, struct literal or
+//     variant of the shapes above (`u = [t]`, `u = Some(t)`), which
+//     heldByType finds by its type when it holds a handle or a scope, and
+//     does not when it holds a function.
 //   - A `|>` pipe expression whose post-pipe value is a Task — e.g.
 //     `concurrent { Task.spawn(fn -> 42) |> some_transform }`. The pipe is a
 //     Binary node at the AST level; structurally it desugars to
@@ -1012,7 +1018,7 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 // shape 1.
 func (tl *taskLifetime) escapee(expr ast.Node, owned map[*Symbol]escape) escape {
 	var esc escape
-	eachPart(expr, true, func(part ast.Node) bool {
+	tl.eachPart(expr, true, func(part ast.Node) bool {
 		switch node := part.(type) {
 		case *ast.Call:
 			if tl.isSpawnCall(node) {
@@ -1035,17 +1041,23 @@ func (tl *taskLifetime) escapee(expr ast.Node, owned map[*Symbol]escape) escape 
 
 // eachPart calls f with each part a value expr is made of, in order, until
 // f answers false, and reports whether f never did. A grouping's part is
-// its expression's; a tuple's or a list literal's, each item's, and with
-// structs a struct literal's, its spread's and each field's; an `if`'s and a
-// `case`'s, each branch's; a block's, its tail's. Any other expression is a
-// part of its own.
-func eachPart(expr ast.Node, structs bool, f func(ast.Node) bool) bool {
+// its expression's; a tuple's or a list literal's, each item's; with
+// holders, a struct literal's, its spread's and each field's, and a variant
+// constructor's, each item of its payload, a call the checker resolved to a
+// variant (`Some(t)`, `Ok(t)`, `Job.Holding(t)`, `.Holding(t)`; a
+// named-field variant is a struct literal); an `if`'s and a `case`'s, each
+// branch's; a block's, its tail's. Any other expression is a part of its
+// own.
+func (tl *taskLifetime) eachPart(expr ast.Node, holders bool, f func(ast.Node) bool) bool {
 	if ast.IsNilNode(expr) {
 		return true
 	}
 	all := func(nodes ...ast.Node) bool {
 		for _, n := range nodes {
-			if !eachPart(n, structs, f) {
+			if named, ok := n.(*ast.NamedArg); ok {
+				n = named.Value
+			}
+			if !tl.eachPart(n, holders, f) {
 				return false
 			}
 		}
@@ -1061,7 +1073,7 @@ func eachPart(expr ast.Node, structs bool, f func(ast.Node) bool) bool {
 	case *ast.ListLit:
 		return all(node.Operands()...)
 	case *ast.StructLit:
-		if !structs {
+		if !holders {
 			return f(node)
 		}
 		parts := []ast.Node{node.Spread}
@@ -1071,6 +1083,10 @@ func eachPart(expr ast.Node, structs bool, f func(ast.Node) bool) bool {
 			}
 		}
 		return all(parts...)
+	case *ast.Call:
+		if rc := tl.fa.Calls[node]; holders && rc != nil && rc.Callee.Kind == CalleeVariant {
+			return all(node.Args...)
+		}
 	case *ast.If:
 		return all(node.Then, node.Else)
 	case *ast.Block:
@@ -1091,11 +1107,13 @@ func eachPart(expr ast.Node, structs bool, f func(ast.Node) bool) bool {
 
 // heldByType is what a value leaving a block holds of what a block owns
 // inside it, by its recorded type: a `Task<T>` or a `Scope` in a tuple, a
-// list, or a struct's field, at any depth, or "". A bare Task or Scope is
-// escapee's to judge by its symbol, since one of an outer block may leave
-// an inner block.
+// list, a struct's field or a variant's payload, at any depth, or "". A
+// generic struct's or enum's type arguments are its parts too, so
+// `Option<Task<Int>>` holds a task as `enum Job` with a variant `Running
+// Task<Int>` does. A bare Task or Scope is escapee's to judge by its symbol,
+// since one of an outer block may leave an inner block.
 func (tl *taskLifetime) heldByType(expr ast.Node) string {
-	seen := map[*StructType]bool{}
+	seen := map[Type]bool{}
 	var held func(t Type, depth int, inside bool) string
 	held = func(t Type, depth int, inside bool) string {
 		if t == nil || depth > maxTypeWalkDepth {
@@ -1132,6 +1150,18 @@ func (tl *taskLifetime) heldByType(expr ast.Node) string {
 			seen[tt] = true
 			for _, f := range tt.Fields {
 				parts = append(parts, f.Type)
+			}
+			parts = append(parts, tt.TypeArgs...)
+		case *EnumType:
+			if tt == nil || seen[tt] {
+				return ""
+			}
+			seen[tt] = true
+			for _, v := range tt.Variants {
+				parts = append(parts, v.DataType)
+				for _, f := range v.Fields {
+					parts = append(parts, f.Type)
+				}
 			}
 			parts = append(parts, tt.TypeArgs...)
 		}

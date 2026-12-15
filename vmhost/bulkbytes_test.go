@@ -108,7 +108,7 @@ end
 fn feed(state: State, chunks: List<Bytes>) -> State
     case chunks
         [] -> state
-        [chunk, ..rest] -> feed({..state, hasher: Hasher.update(state.hasher, chunk), count: .. + 1}, rest)
+        [chunk, ..rest] -> feed({..state, hasher: Hasher.update(state.hasher, chunk), count: old + 1}, rest)
     end
 end
 

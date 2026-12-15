@@ -117,6 +117,15 @@ func Collect(fa *analysis.FileAnalysis) []Token {
 	for pos, sym := range fa.Definitions {
 		add(pos, sym, false)
 	}
+	// An `old` in an update's field value is the keyword for the value the
+	// field holds, not a name; a name `old` elsewhere is a variable.
+	for n := range fa.ExprTypes {
+		if cv, ok := n.(*ast.CurrentValue); ok && cv.Operand {
+			if pos := (analysis.Pos{Line: cv.Line, Col: cv.Col}); !seen[pos] {
+				toks = append(toks, Token{Line: cv.Line, Col: cv.Col, Length: len("old"), Type: "keyword"})
+			}
+		}
+	}
 	sort.Slice(toks, func(i, j int) bool {
 		if toks[i].Line != toks[j].Line {
 			return toks[i].Line < toks[j].Line

@@ -162,10 +162,10 @@ end
 fn add(graph: Graph, statement: Statement) -> Graph
     case statement
         .GraphAttributes(attributes) ->
-            {..graph, attrs: Map.merge(.., attributes)}
+            {..graph, attrs: Map.merge(old, attributes)}
 
         .Node{name:, attributes:} ->
-            {..graph, nodes: with_attributes(.., name, attributes)}
+            {..graph, nodes: with_attributes(old, name, attributes)}
 
         .Edges{names:, attributes:} ->
             nodes = Iter.reduce(names, graph.nodes, fn acc, key -> with_attributes(acc, key, {}))

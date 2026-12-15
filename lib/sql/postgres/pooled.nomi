@@ -174,7 +174,7 @@ fn handle(pool: Pool, ask: Ask) -> Pool
             else if pool.free > 0 then
                 lend(pool, reply)
             else
-                {..pool, waiting: .. + [reply]}
+                {..pool, waiting: old + [reply]}
             end
 
         .Swap{turn:, link:} ->
@@ -532,7 +532,7 @@ pub fn savepoint(db: Db, at: Level) -> Result<Level, sql.Error>
 
                         (
                             Ok(Level{tx: at.tx, depth:, token:}),
-                            {..state, tokens: .. + [token], next_token: token + 1},
+                            {..state, tokens: old + [token], next_token: token + 1},
                         )
 
                     Err(e) ->

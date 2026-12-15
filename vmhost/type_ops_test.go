@@ -375,7 +375,7 @@ var toOps = []toOp{
 	{name: "anonymous struct pattern", body: "s: {f: $T, n: Int} = {f: $E, n: 1}\n{f:, n:} = s\nassert n == 1\nout = f"},
 	{name: "named struct field", decls: toHolder, body: "h = Holder{f: $E, n: 1}\nout = h.f", core: true},
 	{name: "named struct pattern", decls: toHolder, body: "Holder{f:, n:} = Holder{f: $E, n: 1}\nassert n == 1\nout = f"},
-	{name: "struct update", decls: toHolder, body: "h = Holder{f: $E, n: 1}\nh2 = {..h, n: .. + 1}\nh3 = {..h2, f: $E}\nassert h3.n == 2\nout = h3.f", core: true},
+	{name: "struct update", decls: toHolder, body: "h = Holder{f: $E, n: 1}\nh2 = {..h, n: old + 1}\nh3 = {..h2, f: $E}\nassert h3.n == 2\nout = h3.f", core: true},
 	{name: "generic struct", decls: "struct Box<A>\n    v: A\nend", body: "b = Box{v: $E}\nout = b.v"},
 	{name: "list", body: "xs = [$E, $E]\nassert Iter.count(xs) == 2\nout = must List.first(xs)", core: true},
 	{name: "list pattern", body: "out = case [$E, $E]\n    [x, _] -> x\n    _ -> $E\nend"},

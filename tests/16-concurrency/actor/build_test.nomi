@@ -26,7 +26,7 @@ fn tick(ticker: Ticker, message: Tick) -> Ticker
     case message
         .Tick ->
             if ticker.ticks < 2 then Actor.cast_after(ticker.me, Duration.seconds(1), .Tick)
-            {..ticker, ticks: .. + 1}
+            {..ticker, ticks: old + 1}
 
         .Count{reply:} ->
             Reply.send(reply, ticker.ticks)

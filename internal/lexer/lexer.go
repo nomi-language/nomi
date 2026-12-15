@@ -1266,7 +1266,7 @@ func KeywordPurpose(word string) (purpose, instead string, ok bool) {
 // lexemes the parser and the lexer compare against.
 var contextualWords = []string{
 	"boot", "clock", "concurrent", "derive", "embed", "embeds", "error", "group",
-	"host", "noun", "on", "open", "phrase", "private", "setup", "subtests", "todo",
+	"host", "noun", "old", "on", "open", "phrase", "private", "setup", "subtests", "todo",
 }
 
 // ConcurrentHead reports whether tokens[i] opens a `concurrent` block

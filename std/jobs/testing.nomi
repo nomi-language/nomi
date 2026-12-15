@@ -223,7 +223,7 @@ impl Queue for Inline
         end, fn job -> {
             ..job,
             state:        .Available,
-            attempt:      .. - 1,
+            attempt:      old - 1,
             run_at:       now,
             locked_by:    None,
             locked_until: None,
@@ -246,7 +246,7 @@ impl Queue for Inline
                 ..job,
                 locked_by:    None,
                 locked_until: None,
-                errors: .. + [
+                errors: old + [
                     JobError{attempt: job.attempt, at: now, error: "lease expired"},
                 ],
             }
@@ -278,7 +278,7 @@ impl Queue for Inline
 
     fn watch(inline: Inline, owner: Owner, wake: () -> Unit) -> Unit
         _ = owner
-        _ = change(inline, fn state -> (Unit, {..state, watchers: .. + [wake]}))
+        _ = change(inline, fn state -> (Unit, {..state, watchers: old + [wake]}))
     end
 
     fn last_tick(inline: Inline, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -300,7 +300,7 @@ impl Queue for Inline
                     None           -> True
                 end
 
-            ticked = if later then {..state, ticks: Map.put(.., schedule, tick)} else state
+            ticked = if later then {..state, ticks: Map.put(old, schedule, tick)} else state
 
             case job
                 Some(new_job) ->
@@ -351,7 +351,7 @@ fn stored(state: State, job: NewJob, now: Instant) -> (Enqueued, State)
 
             (
                 Enqueued{id: stored.id, duplicate: False},
-                {..state, next_id: .. + 1, jobs: .. + [stored]},
+                {..state, next_id: old + 1, jobs: old + [stored]},
             )
     end
 end
@@ -391,7 +391,7 @@ fn claimed(
                 {
                     ..job,
                     state:        .Running,
-                    attempt:      .. + 1,
+                    attempt:      old + 1,
                     locked_by:    Some(worker),
                     locked_until: Some(now + lease),
                 }

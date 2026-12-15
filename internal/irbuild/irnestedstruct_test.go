@@ -82,11 +82,11 @@ end
 		"Bath\n")
 }
 
-// A `..` operand in a field's or key's new value is the value already
-// there, read from the update's base, which runs once: at a struct field,
-// nested, inside a lambda, in a Struct.update patch, at a record field, and
-// at a map key, where a missing key's list is the empty one.
-func TestIRNestedStruct_CurrentValueOperands(t *testing.T) {
+// `old` in a field's or key's new value is the value already there, read
+// from the update's base, which runs once: at a struct field, nested,
+// inside a lambda, in a nested update of a Struct.update patch, at a record
+// field, and at a map key, where a missing key's list is the empty one.
+func TestIRNestedStruct_CurrentValueOld(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
 
 struct Address
@@ -120,31 +120,31 @@ end
 fn main()
   p = {
     ..load(),
-    born: {.., at: {.., street: rename(..)}},
-    address: {.., street: rename(..)},
-    visits: .. + 1,
-    name: String.trim(..),
-    tags: .. |> Iter.filter(fn t -> t != "old") |> Iter.to_list(),
+    born: {.., at: {.., street: rename(old)}},
+    address: {.., street: rename(old)},
+    visits: old + 1,
+    name: String.trim(old),
+    tags: old |> Iter.filter(fn t -> t != "old") |> Iter.to_list(),
   }
   dbg p
-  dbg {..p, address: {.., city: Some("!") |> Option.map(fn s -> .. + s) |> Option.with_default("")}}.address
-  dbg Struct.update(p, {visits: .. * 10, address: {.., city: String.uppercase(..)}}).visits
+  dbg {..p, address: {.., city: Some("!") |> Option.map(fn s -> old + s) |> Option.with_default("")}}.address
+  dbg Struct.update(p, {visits: 30, address: {.., city: String.uppercase(old)}}).visits
   record = {n: 1, s: "a"}
-  dbg {..record, n: .. + 1, s: .. + ..}
+  dbg {..record, n: old + 1, s: old + old}
   counts = {"a" => [1]}
-  dbg {..counts, "a" => .. + [2], "b" => .. + [3]}
+  dbg {..counts, "a" => old + [2], "b" => old + [3]}
 end
 `, "load\n"+
 		"dbg line 40: p = Person{name: \"Ada\", address: Address{street: \"1 Main Road\", city: \"Bath\"}, born: Place{at: Address{street: \"1 Main Road\", city: \"Bath\"}, year: 1815}, visits: 3, tags: [\"new\"]}\n"+
 		"dbg line 41:\n"+
 		"  {\n"+
 		"      ..p,\n"+
-		"      address: {.., city: Some(\"!\") |> Option.map(fn s -> .. + s) |> Option.with_default(\"\")},\n"+
+		"      address: {.., city: Some(\"!\") |> Option.map(fn s -> old + s) |> Option.with_default(\"\")},\n"+
 		"  }.address\n"+
 		"  = Address{street: \"1 Main Road\", city: \"Bath!\"}\n"+
-		"dbg line 42: Struct.update(p, {visits: .. * 10, address: {.., city: String.uppercase(..)}}).visits = 30\n"+
-		"dbg line 44: {..record, n: .. + 1, s: .. + ..} = {n: 2, s: \"aa\"}\n"+
-		"dbg line 46: {..counts, \"a\" => .. + [2], \"b\" => .. + [3]} = {\"a\" => [1, 2], \"b\" => [3]}\n")
+		"dbg line 42: Struct.update(p, {visits: 30, address: {.., city: String.uppercase(old)}}).visits = 30\n"+
+		"dbg line 44: {..record, n: old + 1, s: old + old} = {n: 2, s: \"aa\"}\n"+
+		"dbg line 46: {..counts, \"a\" => old + [2], \"b\" => old + [3]} = {\"a\" => [1, 2], \"b\" => [3]}\n")
 }
 
 // A `..` literal at a record field projects the field from the record base.

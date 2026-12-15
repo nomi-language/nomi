@@ -121,7 +121,7 @@ fn walk(state: Walk, r: Int, n: Int) -> Walk
     state = {..state, count:, checksum:, max_flips: Int.max(state.max_flips, f)}
 
     case next(state.perm, count, 1, n)
-        Some((perm, count, r)) -> walk({..state, perm:, count:, index: .. + 1}, r, n)
+        Some((perm, count, r)) -> walk({..state, perm:, count:, index: old + 1}, r, n)
         None                   -> state
     end
 end
