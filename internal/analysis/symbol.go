@@ -82,6 +82,12 @@ const (
 	// at a use starts with (`admin::users.index`), never a value or a file.
 	// Directory holds what it reaches.
 	SymbolDirectory
+	// SymbolCurrentValue is what the name `old` reads in the new value of
+	// a field or key of an update (spec §4 *Struct Updates*): the value
+	// already there. The checker records one at each such `old`
+	// (current_value.go); Node is the value of the field or key the `old`
+	// belongs to, and Type is the type of the value there.
+	SymbolCurrentValue
 )
 
 // ImportedPackage is the package an import names by its name (spec §14

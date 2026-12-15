@@ -657,10 +657,7 @@ func emitNode(n ast.Node) Doc {
 	switch v := n.(type) {
 	case *ast.CurrentValue:
 		// A bare `..` spread: the spread's `..` is written by the literal,
-		// and nothing follows it. An operand is the word `old`.
-		if v.Operand {
-			return Text("old")
-		}
+		// and nothing follows it.
 		return Nil()
 	case *ast.ExprStmt:
 		return emit(v.Expr)
