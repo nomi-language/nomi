@@ -116,6 +116,8 @@ var channelFuncs = map[string]channelFn{
 	"Sender.close_on_drain":   {owner: "Sender", args: 1},
 	"Sender.closer":           {owner: "Sender", args: 1},
 	"Sender.hand_back":        {owner: "Sender", args: 2},
+	"Sender.send_now":         {owner: "Sender", args: 2},
+	"Sender.send_after":       {owner: "Sender", args: 3},
 	"Closer.close_on_drain":   {owner: "Closer", args: 1},
 	"Receiver.receive":        {owner: "Receiver", args: 1},
 	"Receiver.receive_within": {owner: "Receiver", args: 2},

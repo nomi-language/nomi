@@ -115,6 +115,33 @@ func channelHost(name string) hostFn {
 					return
 				}
 				out = rt.SenderHandBack(s.s, args[1])
+			case "Sender.send_now":
+				if len(args) != 2 {
+					bad = fmt.Errorf("vm: %s: expected a Sender and a value", name)
+					return
+				}
+				s, ok := args[0].(*senderValue)
+				if !ok {
+					bad = fmt.Errorf("vm: %s: expected a Sender and a value", name)
+					return
+				}
+				if sent := rt.SenderSendNow(s.s, args[1]); sent.Tag == rt.TagOk {
+					out = okValue(sent.Ok)
+				} else {
+					out = errValue(markerValue("channels.ChannelClosed"))
+				}
+			case "Sender.send_after":
+				if len(args) != 3 {
+					bad = fmt.Errorf("vm: %s: expected a Sender, a Duration and a value", name)
+					return
+				}
+				s, ok := args[0].(*senderValue)
+				wait, isDuration := durationOperand(args[1])
+				if !ok || !isDuration {
+					bad = fmt.Errorf("vm: %s: expected a Sender, a Duration and a value", name)
+					return
+				}
+				out = rt.SenderSendAfter(s.s, wait, args[2])
 			case "Sender.closer":
 				s, ok := oneArg[*senderValue](args)
 				if !ok {

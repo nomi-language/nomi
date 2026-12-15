@@ -747,11 +747,11 @@ In a running service a [`timer.every`](/reference/timer/#timerevery) job
 under the same supervisor would send `Refill` each second.
 [`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does.
 
-`Actor.cast` returns once its message is queued. `Actor.call` builds its
-message around a new `Reply`, which the handler answers with `Reply.send`,
-and waits until it is answered. Each call has its own `Reply`, so callers
-can't get each other's replies. To give up after a while, wrap the call in
-`Task.within(Duration.seconds(1), fn -> ...)`.
+`Actor.cast` returns once its message is queued, and waits while the inbox is full. `Actor.cast_now` never waits: it answers `Ok(False)` then.
+`Actor.cast_after(actor, delay, message)` sends a message later, with no task waiting for it.
+`Actor.call` builds its message around a new `Reply`, which the handler answers with `Reply.send`,
+and waits until it is answered. Each call has its own `Reply`, so callers can't get each other's
+replies. To give up after a while, wrap the call in `Task.within(Duration.seconds(1), fn -> ...)`.
 
 A call belongs to its caller. If the caller stops waiting, because it was
 canceled or a `Task.within` around it ran out, its message is withdrawn: a

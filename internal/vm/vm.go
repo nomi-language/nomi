@@ -499,6 +499,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Sender.close_on_drain":     {fn: channelHost("Sender.close_on_drain"), world: inside, held: true},
 		"Sender.closer":             {fn: channelHost("Sender.closer"), pure: true},
 		"Sender.hand_back":          {fn: channelHost("Sender.hand_back"), world: inside, held: true},
+		"Sender.send_now":           {fn: channelHost("Sender.send_now"), world: inside, held: true},
+		"Sender.send_after":         {fn: channelHost("Sender.send_after"), world: outside, std: "channels"},
 		"Closer.close_on_drain":     {fn: channelHost("Closer.close_on_drain"), world: inside, held: true},
 		"Receiver.receive":          {fn: channelHost("Receiver.receive"), world: inside, held: true},
 		"List.first":                {fn: listHost("List.first"), pure: true},
