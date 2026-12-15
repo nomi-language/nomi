@@ -2,10 +2,10 @@
 //# that takes an `Owner` starts its work under.
 
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
     std::io
     std::supervisors.Supervisor
-    std::tasks.Owner
+    std::tasks.{Owner, Task}
 end
 
 pub struct Config
@@ -17,19 +17,19 @@ pub fn boot() -> Result<Config, String>
     Ok(Config{context: Context.root(), workers: Supervisor.new(max_running: 2)})
 end
 
-// Starts one task under `owner`, which sends `n` on `out`. It takes an
-// `Owner`, so the caller says whether the task is a block's or a
-// supervisor's.
-pub fn report(owner: Owner, out: Sender<Int>, n: Int)
-    _ = Owner.spawn(owner, &send(out, n))
+// Starts one task under `owner`, which puts `n` in `seen`, and answers its
+// handle. It takes an `Owner`, so the caller says whether the task is a
+// block's or a supervisor's.
+pub fn report(owner: Owner, seen: Agent<Int>, n: Int) -> Task<Unit>
+    Owner.spawn(owner, &put(seen, n))
 end
 
-fn send(out: Sender<Int>, n: Int) -> Unit
-    _ = Sender.send(out, n)
+fn put(seen: Agent<Int>, n: Int) -> Unit
+    _ = Agent.update(seen, fn _ -> n)
 end
 
 fn main()
-    numbers = Channel.buffered<Int>(1)
-    report(Config.workers, numbers.sender, 3)
-    io.print("${Receiver.receive(numbers.receiver)}")
+    seen = Agent.new(Config.workers, 0)
+    Task.await(report(Config.workers, seen, 3))
+    io.print("${Agent.get(seen, fn n -> n)}")
 end

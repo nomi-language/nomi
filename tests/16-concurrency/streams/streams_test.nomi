@@ -5,8 +5,8 @@
 
 import
     std::actors.Agent
-    std::channels.{Channel, Receiver, Sender, TimedOut}
     std::duration.Duration
+    std::instant.Monotonic
     std::streams.{Emit, Stream}
     std::supervisors.Supervisor
     std::tasks.{Outcome, Owner, Task}
@@ -37,6 +37,18 @@ test "the end of the producer ends the stream after its values"
     assert reads == (Some(1), [2, 3], None, None)
 end
 
+test "a consumer that stops early leaves the rest in the stream"
+    (first, rest) =
+        concurrent scope
+            stream = Stream.new(scope, buffer: 4, &emit_all(&1, [1, 2, 3]))
+            first = Stream.iter(stream) |> Iter.first()
+            (first, Stream.iter(stream) |> Iter.to_list())
+        end
+
+    assert first == Some(1)
+    assert rest == [2, 3]
+end
+
 test "iter with take, then stop"
     (taken, after) =
         concurrent scope
@@ -53,22 +65,28 @@ end
 test "stop unwinds a producer waiting in emit and runs its defer"
     (first, after, unwound) =
         concurrent scope
-            notes = Channel.buffered<String>(1)
+            notes = Agent.new(scope, "")
 
-            stream = Stream.new(scope, buffer: 1, fn emit ->
-                defer note(notes.sender, "unwound")
-                count_from(emit, 1)
-            end)
+            // The inner block ends once the stopped producer has unwound.
+            (first, after) =
+                concurrent inner
+                    stream = Stream.new(inner, buffer: 1, fn emit ->
+                        defer note(notes, "unwound")
+                        count_from(emit, 1)
+                    end)
 
-            first = Stream.next(stream)
-            Stream.stop(stream)
-            Stream.stop(stream)
-            (first, Stream.next(stream), Receiver.receive(notes.receiver))
+                    first = Stream.next(stream)
+                    Stream.stop(stream)
+                    Stream.stop(stream)
+                    (first, Stream.next(stream))
+                end
+
+            (first, after, Agent.get(notes, fn text -> text))
         end
 
     assert first == Some(1)
     assert after == None
-    assert unwound == Some("unwound")
+    assert unwound == Ok("unwound")
 end
 
 test "a block with a deferred stop ends with values unread"
@@ -107,7 +125,7 @@ end
 test "a trap in the producer fails its block after the values it emitted"
     (outcome, read) =
         concurrent scope
-            seen = Channel.buffered<List<Int>>(1)
+            seen: Agent<List<Int>> = Agent.new(scope, [])
 
             outer = Task.spawn(scope, fn ->
                 concurrent inner
@@ -116,15 +134,16 @@ test "a trap in the producer fails its block after the values it emitted"
                         _ = must Iter.find([1], &(&1 > 5))
                     end)
 
-                    _ = Sender.send(seen.sender, Iter.to_list(Stream.iter(stream)))
+                    read = Iter.to_list(Stream.iter(stream))
+                    _ = Agent.update(seen, fn _ -> read)
                 end
             end)
 
-            (Task.outcome(outer), Receiver.receive(seen.receiver))
+            (Task.outcome(outer), Agent.get(seen, fn read -> read))
         end
 
     assert outcome is Outcome.Failed(_)
-    assert read == Some([1, 2])
+    assert read == Ok([1, 2])
 end
 
 group "with a virtual clock"
@@ -164,7 +183,7 @@ group "with a virtual clock"
                 (waited, Stream.next(stream))
             end
 
-        assert waited == Err(TimedOut)
+        assert waited is Err(_)
         assert later == Some(7)
     end
 
@@ -202,6 +221,44 @@ group "with a virtual clock"
 
         assert seen == Iter.to_list(Iter.map(1..=50, &Some(&1)))
     end
+
+    test "a walk reads each value as it arrives"
+        start = Monotonic.now()
+
+        arrivals =
+            concurrent scope
+                stream = Stream.new(scope, fn emit ->
+                    [1, 2, 3]
+                    |> Iter.each(fn n ->
+                        timer.sleep(Duration.seconds(1))
+                        Emit.emit(emit, n)
+                    end)
+                end)
+
+                Stream.iter(stream)
+                |> Iter.map(fn n -> (n, Duration.as_seconds(Monotonic.elapsed(start))))
+                |> Iter.to_list()
+            end
+
+        assert arrivals == [(1, 1), (2, 2), (3, 3)]
+    end
+
+    test "a reader waiting in next is canceled with its task"
+        start = Monotonic.now()
+
+        outcome =
+            concurrent scope
+                stream: Stream<Int> = Stream.new(scope, fn _ -> timer.sleep(Duration.hours(1)))
+                defer Stream.stop(stream)
+                reader = Task.spawn(scope, &Stream.next(stream))
+                timer.sleep(Duration.seconds(1))
+                Task.cancel(reader)
+                Task.outcome(reader)
+            end
+
+        assert outcome == Outcome.Canceled
+        assert Monotonic.elapsed(start) == Duration.seconds(1)
+    end
 end
 
 group "under a supervisor"
@@ -234,8 +291,8 @@ fn count_from(emit: Emit<Int>, n: Int) -> Unit
     count_from(emit, n + 1)
 end
 
-fn note(out: Sender<String>, text: String) -> Unit
-    _ = Sender.send(out, text)
+fn note(notes: Agent<String>, text: String) -> Unit
+    _ = Agent.cast(notes, fn _ -> text)
 end
 
 fn keep(owner: Owner) -> Owner

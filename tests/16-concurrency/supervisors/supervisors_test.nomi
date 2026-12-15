@@ -2,7 +2,7 @@
 //# at a checkpoint, with failures that go somewhere instead of vanishing.
 //#
 //# The shape here is the one the tour recommends — a group per shutdown
-//# policy, a dead-letter channel beside them in the app's config struct,
+//# policy, a dead-letter agent beside them in the app's config struct,
 //# and a wrapper function per unit of background work that decides what
 //# failure means.
 
@@ -10,7 +10,7 @@ import
     std::supervisors.Supervisor
     std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
-    app.{self, Config, drain_alerts, record_audit, send_welcome, slow_work}
+    app.{self, Config, alerts, record_audit, send_welcome, slow_work}
 end
 
 group "named task groups"
@@ -31,14 +31,14 @@ group "named task groups"
         // alternative is sleeping and hoping.
         _ = Supervisor.flush(Config.audit)
 
-        assert "audited 7" in drain_alerts()
+        assert "audited 7" in alerts()
     end
 
     test "a failure nobody awaits still goes somewhere"
         _ = Owner.spawn(Config.notify, &send_welcome(""))
         _ = Supervisor.flush(Config.notify)
 
-        assert drain_alerts()
+        assert alerts()
             |> Iter.any_match?(&String.contains?(&1, "no address"))
     end
 
@@ -49,7 +49,7 @@ group "named task groups"
         _ = Supervisor.flush(Config.notify)
 
         // Both succeeded, so nothing was reported.
-        assert Iter.count(drain_alerts()) == 0
+        assert Iter.count(alerts()) == 0
     end
 
     test "the handles a batch returns can be awaited on their own"
@@ -59,7 +59,7 @@ group "named task groups"
         batch = Task.spawn_each(Config.audit, [1, 2], record_audit)
         _ = Task.await_all(batch)
 
-        assert Iter.count(drain_alerts()) == 2
+        assert Iter.count(alerts()) == 2
     end
 
     test "canceling one grouped task leaves the rest alone"
@@ -71,7 +71,7 @@ group "named task groups"
 
         // The canceled task never reported, and the sibling was untouched
         // — a canceled task is not a failed one, so nothing was alerted.
-        assert Iter.count(drain_alerts()) == 0
+        assert Iter.count(alerts()) == 0
     end
 
     test "a canceled task reports Canceled rather than Completed"
@@ -91,6 +91,6 @@ group "named task groups"
         assert Iter.count(Task.spawn_each(Config.audit, [4, 5], record_audit)) == 2
         _ = Supervisor.flush(Config.audit)
 
-        assert Iter.count(drain_alerts()) == 3
+        assert Iter.count(alerts()) == 3
     end
 end

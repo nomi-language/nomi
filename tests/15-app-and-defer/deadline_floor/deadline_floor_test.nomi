@@ -1,5 +1,5 @@
 import
-    std::channels.Receiver
+    std::actors.Agent
     std::compiler
     std::supervisors.Supervisor
     supervisor_app.{self, Config}
@@ -112,6 +112,6 @@ group "supervisor work and the spawner's deadline"
         supervisor_app.handler()
         _ = Supervisor.flush(Config.audit)
 
-        assert Receiver.receive(Config.done.receiver) == Some(1)
+        assert Agent.get(Config.done, fn n -> n) == Ok(1)
     end
 end
