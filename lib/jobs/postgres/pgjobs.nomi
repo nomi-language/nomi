@@ -36,7 +36,7 @@
 //# written in the same transaction as the tick's job.
 
 import
-    std::channels.{Arm, Channel, Receiver, Sender}
+    std::actors.Actor
     std::duration.Duration
     std::instant.Instant
     std::jobs.{Claimed, Enqueued, JobId, NewJob, Queue, Settle}
@@ -44,7 +44,8 @@ import
     std::matcher.Matcher
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
-    std::tasks.{Owner, Task}
+    std::streams.Stream
+    std::tasks.Owner
     postgres.{self, Listener, Notification}
 end
 
@@ -412,9 +413,7 @@ impl Queue for Table
     end
 
     fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
-        stop: Channel<Unit> = Channel.buffered(1)
-        Sender.close_on_drain(stop.sender)
-        _ = Owner.spawn(owner, fn -> listen(t, wake, stop.receiver))
+        _ = Actor.build(owner, &watching(t, owner, wake, &1), stopped: unlisten, heed)
     end
 
     fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -504,82 +503,83 @@ fn insert_job(t: Table, conn: Conn, job: NewJob, tries: Int) -> Result<Enqueued,
     end
 end
 
-// Listen on the table's channel and wake the worker on each notification,
-// until `stop` closes as shutdown starts. A connection that fails is opened
-// again after a pause; the worker also claims on a timer, so a notification
-// lost meanwhile costs at most a poll.
-fn listen(t: Table, wake: () -> Unit, stop: Receiver<Unit>)
-    stopped =
-        concurrent scope
-            case postgres.listen(scope, t.url, t.table)
-                Ok(listener) -> relay?(listener, wake, stop)
-                Err(_)       -> False
-            end
-        end
-
-    if stopped then return
-
-    pause = Channel.select([
-        Arm.receive(stop, fn got -> Option.none?(got)),
-        Arm.after(Duration.seconds(5), fn -> False),
-    ])
-
-    if not pause then listen(t, wake, stop)
+// What the watcher hears: connect a listener, or the one it has failed.
+enum Watch
+    Connect
+    Lost
 end
 
-// Wake the worker for each notification `listener` hears. True when `stop`
-// closed; False when the connection failed. Either way the listener is
-// closed, which ends its forwarding task.
-fn relay?(listener: Listener, wake: () -> Unit, stop: Receiver<Unit>) -> Bool
-    heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
+// The watcher's state: the table it listens for, the owner its listener
+// and the listener's reader run under, the worker's wake, the listener
+// while it is connected, and the actor itself, which the reader tells of a
+// failed connection and which sends itself the next try.
+struct Watching
+    table:    Table
+    owner:    Owner
+    wake:     () -> Unit
+    watcher:  Actor<Watch>
+    listener: Option<Listener>
+end
 
-    concurrent scope
-        forwarding = Task.spawn(scope, fn -> Listener.forward(listener, heard.sender))
-        stopped = relay_until?(heard.receiver, wake, stop)
-        _ = Listener.close(listener)
-        _ = Task.outcome(forwarding)
-        stopped
+// The watcher's first state, with its first connect at once.
+fn watching(t: Table, owner: Owner, wake: () -> Unit, watcher: Actor<Watch>) -> Watching
+    Actor.cast_after(watcher, Duration.seconds(0), Watch.Connect)
+    Watching{table: t, owner:, wake:, watcher:, listener: None}
+end
+
+// Listen on the table's channel and wake the worker on each notification.
+// A connection that fails, or one that cannot be made, is tried again
+// after a pause; the worker also claims on a timer, so a notification lost
+// meanwhile costs at most a poll.
+fn heed(w: Watching, message: Watch) -> Watching
+    case message
+        .Connect ->
+            case postgres.listen(w.owner, w.table.url, w.table.table)
+                Ok(listener) ->
+                    notes = Listener.stream(w.owner, listener)
+                    _ = Owner.spawn(w.owner, &hear(notes, w.wake, w.watcher))
+                    {..w, listener: Some(listener)}
+
+                Err(_) ->
+                    retry(w)
+            end
+
+        .Lost ->
+            unlisten(w)
+            retry({..w, listener: None})
     end
 end
 
-fn relay_until?(
-    heard: Receiver<Result<Notification, sql.Error>>,
-    wake:  () -> Unit,
-    stop:  Receiver<Unit>,
-) -> Bool
-    next = Channel.select([
-        Arm.receive(heard, fn got ->
-            case got
-                Some(Ok(_)) -> Relay.Heard
-                _           -> Relay.Failed
-            end
-        end),
-        Arm.receive(stop, fn got ->
-            if Option.none?(got) then Relay.Stopped else Relay.Again
-        end),
-    ])
+fn retry(w: Watching) -> Watching
+    Actor.cast_after(w.watcher, Duration.seconds(5), Watch.Connect)
+    w
+end
 
-    case next
-        .Heard ->
+fn unlisten(w: Watching)
+    case w.listener
+        Some(listener) ->
+            _ = Listener.close(listener)
+
+        None ->
+            Unit
+    end
+end
+
+// Wake the worker for each notification, until the stream ends: with an
+// error, which tells the watcher the connection is lost, or as the
+// listener closes or the owner drains.
+fn hear(notes: Stream<Result<Notification, sql.Error>>, wake: () -> Unit, watcher: Actor<Watch>)
+    case Stream.next(notes)
+        Some(Ok(_)) ->
             wake()
-            relay_until?(heard, wake, stop)
+            hear(notes, wake, watcher)
 
-        .Again ->
-            relay_until?(heard, wake, stop)
+        Some(Err(_)) ->
+            _ = Actor.cast(watcher, Watch.Lost)
 
-        .Failed ->
-            False
-
-        .Stopped ->
-            True
+        None ->
+            Unit
     end
-end
-
-enum Relay
-    Heard
-    Again
-    Failed
-    Stopped
 end
 
 fn claimed_of(row: Row) -> Result<Claimed, sql.Error>

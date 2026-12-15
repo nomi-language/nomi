@@ -175,19 +175,22 @@ func stdTypesFingerprint(t *testing.T, path string) {
 // them, or "imports std/X" for a module whose only cause is a listed module
 // it imports that is stopped, or "none".
 var listedModuleStops = map[string]string{
-	"actors":           "declares a generic type",
-	"canvas":           "none",
-	"cipher":           "none",
-	"compress":         "none",
-	"csv":              "none",
-	"embed":            "none",
-	"fs":               "none",
-	"fs/testing":       "declares a generic type",
-	"html":             "none",
-	"http":             "position: generic std type instance",
-	"http/testing":     "declares a generic type",
-	"jobs":             "declares a generic type",
-	"jobs/testing":     "position: generic std type instance",
+	"actors":       "declares a generic type",
+	"canvas":       "none",
+	"cipher":       "none",
+	"compress":     "none",
+	"csv":          "none",
+	"embed":        "none",
+	"fs":           "none",
+	"fs/testing":   "declares a generic type",
+	"html":         "none",
+	"http":         "position: generic std type instance",
+	"http/testing": "declares a generic type",
+	// The claimer's functions take an Actor<Event>, which comes before the
+	// generic Job<A> it declares.
+	"jobs": "position: generic std type instance",
+	// Inline holds its state in an Agent<State>.
+	"jobs/testing":     "position: std type with no shared def: non-scalar field type",
 	"jwt":              "none",
 	"key_exchange":     "none",
 	"system":           "none",

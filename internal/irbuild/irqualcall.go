@@ -1595,7 +1595,7 @@ func (g *gen) ifaceOfQualifier(q analysis.Qualifier) *ifaceDef {
 // is false when no operand needed it, and args is then unchanged.
 // qualEraseSlotted is args with each operand whose slot is interface-typed,
 // and whose own kind is a concrete one that erases into it, entered at the
-// slot's kind: `Worker.new(Inline.new(), 2)` against `queue: Queue`, which
+// slot's kind: `Worker.new(Inline.new(owner), 2)` against `queue: Queue`, which
 // leaves defaults out, so an operand's slot is read off the call's slot
 // plan rather than its position.
 func (bl *irScalarBuilder) qualEraseSlotted(t *ast.Call, args irQualArgs, params []kind, decl []ast.Param) (irQualArgs, bool) {
@@ -1634,7 +1634,7 @@ func (bl *irScalarBuilder) qualWidenEmbeds(t *ast.Call, args irQualArgs, params 
 	for i, k := range args.kinds {
 		seq := params[i].tag == tagSeq && params[i].comp != nil
 		// A concrete value entering an interface-typed parameter
-		// (`Worker.new(Inline.new(), 2)` against `queue: Queue`) enters by
+		// (`Worker.new(Inline.new(owner), 2)` against `queue: Queue`) enters by
 		// erasure, as it does a module function's parameter.
 		erased := irHeldKind(params[i])
 		if k == params[i] || (!irEmbeddedIn(params[i], k) && !seq && !erased) {

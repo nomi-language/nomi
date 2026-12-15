@@ -1,7 +1,8 @@
-//# A counter held by an actor, for actor_test.nomi and lifecycle_test.nomi.
+//# A counter held by an actor, for actor_test.nomi, build_test.nomi and
+//# lifecycle_test.nomi.
 
 import
-    std::actors.{Actor, CallError, Reply}
+    std::actors.{Actor, Agent, CallError, Reply}
     std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::io
@@ -29,6 +30,10 @@ pub struct App
     // the count it stops with on `stops`.
     reporting: Actor<Counter>
     stops:     Receiver<Int>
+    // The same counter started with `Actor.build` under a supervisor that
+    // restarts it, which counts its starts in `starts`.
+    rebuilt: Actor<Counter>
+    starts:  Agent<Int>
 end
 
 fn handle(count: Int, message: Counter) -> Int
@@ -69,6 +74,8 @@ pub fn boot() -> Result<App, String>
 
     restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
     stops = Channel.buffered<Int>(4)
+    rebuilds = Supervisor.new(max_running: 2, restart: Restart.Transient)
+    starts = Agent.new(rebuilds, 0)
 
     Ok(App{
         context:        Context.root(),
@@ -77,7 +84,16 @@ pub fn boot() -> Result<App, String>
         once_restarted: Actor.new(restarts_once, 0, handle),
         reporting:      Actor.new(restarts, 0, stopped: &report(stops.sender, &1), handle),
         stops:          stops.receiver,
+        rebuilt:        Actor.build(rebuilds, &counted_start(starts, &1), handle),
+        starts:,
     })
+end
+
+// The first state of a start, which it counts in `starts`.
+fn counted_start(starts: Agent<Int>, actor: Actor<Counter>) -> Int
+    _ = actor
+    _ = Agent.update(starts, &(&1 + 1))
+    0
 end
 
 fn report(stops: Sender<Int>, count: Int) -> Unit

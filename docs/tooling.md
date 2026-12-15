@@ -693,7 +693,7 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.call`, `Actor.cast_after`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
+| `std::actors` | `Actor.build`, `Actor.call`, `Actor.cast_after`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
 | `std::channels` | `Arm.after`, `Channel.buffered`, `Channel.unbuffered`, `Receiver.receive_within` |
@@ -707,7 +707,7 @@ calls](#bold-calls)).
 | `std::instant` | `Instant.now`, `Monotonic.elapsed`, `Monotonic.now` |
 | `std::io` | `Reader.from_bytes`, `Reader.from_chunks`, `Reader.from_fn`, `Reader.from_text`, `Reader.from_text_chunks`, `Writer.collect`, `Writer.from_fn`, `io.eprint`, `io.ewrite`, `io.inspect`, `io.lines`, `io.print`, `io.read_line`, `io.stderr`, `io.stdin`, `io.stdout`, `io.terminal?`, `io.write` |
 | `std::jobs` | `Worker.new`, `Worker.start`, `jobs.enqueue`, `jobs.run_one` |
-| `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
+| `std::jobs::testing` | `Inline.claim`, `Inline.insert`, `Inline.jobs`, `Inline.last_tick`, `Inline.new`, `Inline.prune`, `Inline.record_tick`, `Inline.release`, `Inline.renew`, `Inline.rescue`, `Inline.settle`, `Inline.watch`, `testing.conformance`, `testing.rules`, `testing.run_queued` |
 | `std::jwt` | `jwt.sign`, `jwt.sign_as`, `jwt.verify`, `jwt.verify_as` |
 | `std::key_exchange` | `PrivateKey.generate` |
 | `std::locale` | `Locale.load`, `Locale.loaded` |

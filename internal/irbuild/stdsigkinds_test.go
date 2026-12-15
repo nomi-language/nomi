@@ -19,8 +19,11 @@ var maxSigPositionRefusals = map[string]int{
 	// A position of a function in a module declared with each program
 	// (programStdModules). Its types are the program's, and a program's gen
 	// lowers the function with its own kinds, so the shared row is never
-	// lowered.
-	"program-std module": 2163,
+	// lowered. std::jobs's claimer and scheduler are actors whose state and
+	// handler functions take a Worker, an Actor<Event> and their states,
+	// and std::jobs::testing's Inline is an agent whose steps take its
+	// State: 14 positions more than the loops over channels they replace.
+	"program-std module": 2177,
 }
 
 // TestStdSignaturePositionsProject holds every parameter and written result

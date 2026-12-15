@@ -4,12 +4,14 @@
 //#
 //# ```nomi
 //# test "a batch job emails each subscriber"
-//#     queue = Inline.new()
-//#     _ = try jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})
-//#     // The post has two subscribers, so batch_job enqueues two email jobs,
-//#     // which run in the same call.
-//#     ran = run_queued(queue, [batch_job, email_job])
-//#     assert Iter.map(ran, &(&1.kind)) |> Iter.to_list() == ["batch", "email", "email"]
+//#     concurrent scope
+//#         queue = Inline.new(scope)
+//#         _ = try jobs.enqueue(queue, Fake.new(), batch_job, BatchArgs{post_id: 7})
+//#         // The post has two subscribers, so batch_job enqueues two email
+//#         // jobs, which run in the same call.
+//#         ran = run_queued(queue, [batch_job, email_job])
+//#         assert Iter.map(ran, &(&1.kind)) |> Iter.to_list() == ["batch", "email", "email"]
+//#     end
 //# end
 //# ```
 //#
@@ -23,8 +25,8 @@
 //# passes: a backend's own tests run it against queues it opens.
 
 import
+    actors.{Agent, CallError}
     bool.Bool.{self, False, True}
-    channels.{Channel, Receiver, Sender}
     display.Display
     duration.Duration
     equatable.Equatable
@@ -90,25 +92,36 @@ derive Equatable for StoredJob
 /// the `Conn` an enqueue gives it, and wakes the workers watching it on
 /// each enqueue. A test usually runs its jobs with `run_queued` rather
 /// than a `Worker`.
-//! queue = Inline.new()
 //! job = Job.new("count", fn _: Int -> Ok(Unit))
-//! assert Result.ok?(jobs.enqueue(queue, Fake.new(), job, 3))
-//! assert Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list() == ["count"]
+//!
+//! (enqueued, kinds) =
+//!     concurrent scope
+//!         queue = Inline.new(scope)
+//!         enqueued = jobs.enqueue(queue, Fake.new(), job, 3)
+//!         (enqueued, Iter.map(Inline.jobs(queue), &(&1.kind)) |> Iter.to_list())
+//!     end
+//!
+//! assert Result.ok?(enqueued)
+//! assert kinds == ["count"]
 //
 pub opaque struct Inline
-    state:     Channel<State>
+    state:     Agent<State>
     retention: Duration
 
-    /// An empty queue that keeps finished jobs for `retention`.
-    pub fn new(retention: Duration = Duration.hours(24 * 7)) -> Inline
-        state: Channel<State> = Channel.buffered(1)
-        _ = Sender.send(state.sender, State{next_id: 1, jobs: [], watchers: [], ticks: {}})
-        Inline{state:, retention:}
+    /// An empty queue that keeps finished jobs for `retention`, held by an
+    /// agent under `owner`: a test's `concurrent` block's scope, or a
+    /// supervisor its app's `boot` makes. Once the owner has ended, every
+    /// call on the queue is `Err(.Closed)`, and it holds no jobs.
+    pub fn new(owner: Owner, retention: Duration = Duration.hours(24 * 7)) -> Inline
+        Inline{
+            state: Agent.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
+            retention:,
+        }
     end
 
     /// Every job held, in the order they were enqueued.
     pub fn jobs(inline: Inline) -> List<StoredJob>
-        peek(inline).jobs
+        Agent.get(inline.state, &(&1.jobs)) |> Result.with_default([])
     end
 end
 
@@ -122,7 +135,15 @@ end
 impl Queue for Inline
     fn insert(inline: Inline, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
         _ = conn
-        Ok(store(inline, job))
+        now = Instant.now()
+
+        (enqueued, wake) = try change(inline, fn state ->
+            (enqueued, stored_state) = stored(state, job, now)
+            ((enqueued, woken(state, enqueued)), stored_state)
+        end)
+
+        Iter.each(wake, fn w -> w())
+        Ok(enqueued)
     end
 
     fn claim(
@@ -134,54 +155,10 @@ impl Queue for Inline
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
         now = Instant.now()
-        state = take(inline)
 
-        picked =
-            state.jobs
-            |> Iter.filter(fn job ->
-                job.state == .Available
-                    and not Instant.before?(now, job.run_at)
-                    and Iter.contains?(queues, job.queue)
-                    and Iter.contains?(kinds, job.kind)
-            end)
-            |> Iter.sort_by(&claim_order(&1))
-            |> Iter.take(Int.max(limit, 0))
-            |> Iter.map(&(&1.id))
-            |> Iter.to_set()
-
-        updated =
-            Iter.map(state.jobs, fn job ->
-                if Set.contains?(picked, job.id) then
-                    {
-                        ..job,
-                        state:        .Running,
-                        attempt:      .. + 1,
-                        locked_by:    Some(worker),
-                        locked_until: Some(now + lease),
-                    }
-                else
-                    job
-                end
-            end)
-            |> Iter.to_list()
-
-        put(inline, {..state, jobs: updated})
-
-        claimed =
-            updated
-            |> Iter.filter(fn job -> Set.contains?(picked, job.id))
-            |> Iter.sort_by(&claim_order(&1))
-            |> Iter.map(fn job -> Claimed{
-                id:           job.id,
-                queue:        job.queue,
-                kind:         job.kind,
-                args:         job.args,
-                attempt:      job.attempt,
-                max_attempts: job.max_attempts,
-            })
-            |> Iter.to_list()
-
-        Ok(claimed)
+        change(inline, fn state ->
+            claimed(state, now, worker, queues, kinds, limit, lease)
+        end)
     end
 
     fn renew(
@@ -241,18 +218,16 @@ impl Queue for Inline
     fn release(inline: Inline, worker: String) -> Result<Int, sql.Error>
         now = Instant.now()
 
-        Ok(
-            change_where(inline, fn job ->
-                job.state == .Running and job.locked_by == Some(worker)
-            end, fn job -> {
-                ..job,
-                state:        .Available,
-                attempt:      .. - 1,
-                run_at:       now,
-                locked_by:    None,
-                locked_until: None,
-            })
-        )
+        change_where(inline, fn job ->
+            job.state == .Running and job.locked_by == Some(worker)
+        end, fn job -> {
+            ..job,
+            state:        .Available,
+            attempt:      .. - 1,
+            run_at:       now,
+            locked_by:    None,
+            locked_until: None,
+        })
     end
 
     fn rescue(inline: Inline) -> Result<Int, sql.Error>
@@ -266,29 +241,26 @@ impl Queue for Inline
                 end
             end
 
-        Ok(
-            change_where(inline, expired, fn job ->
-                unlocked = {
-                    ..job,
-                    locked_by:    None,
-                    locked_until: None,
-                    errors: .. + [
-                        JobError{attempt: job.attempt, at: now, error: "lease expired"},
-                    ],
-                }
+        change_where(inline, expired, fn job ->
+            unlocked = {
+                ..job,
+                locked_by:    None,
+                locked_until: None,
+                errors: .. + [
+                    JobError{attempt: job.attempt, at: now, error: "lease expired"},
+                ],
+            }
 
-                if job.attempt >= job.max_attempts then
-                    {..unlocked, state: .Discarded, finished_at: Some(now)}
-                else
-                    {..unlocked, state: .Available, run_at: now}
-                end
-            end)
-        )
+            if job.attempt >= job.max_attempts then
+                {..unlocked, state: .Discarded, finished_at: Some(now)}
+            else
+                {..unlocked, state: .Available, run_at: now}
+            end
+        end)
     end
 
     fn prune(inline: Inline) -> Result<Int, sql.Error>
         cutoff = Instant.now() - inline.retention
-        state = take(inline)
 
         old =
             fn job: StoredJob ->
@@ -298,19 +270,19 @@ impl Queue for Inline
                 end
             end
 
-        kept = state.jobs |> Iter.filter(fn job -> not old(job)) |> Iter.to_list()
-        put(inline, {..state, jobs: kept})
-        Ok(Iter.count(state.jobs) - Iter.count(kept))
+        change(inline, fn state ->
+            kept = state.jobs |> Iter.filter(fn job -> not old(job)) |> Iter.to_list()
+            (Iter.count(state.jobs) - Iter.count(kept), {..state, jobs: kept})
+        end)
     end
 
     fn watch(inline: Inline, owner: Owner, wake: () -> Unit) -> Unit
         _ = owner
-        state = take(inline)
-        put(inline, {..state, watchers: .. + [wake]})
+        _ = change(inline, fn state -> (Unit, {..state, watchers: .. + [wake]}))
     end
 
     fn last_tick(inline: Inline, schedule: String) -> Result<Option<Instant>, sql.Error>
-        Ok(Map.get(peek(inline).ticks, schedule))
+        change(inline, fn state -> (Map.get(state.ticks, schedule), state))
     end
 
     fn record_tick(
@@ -319,30 +291,35 @@ impl Queue for Inline
         tick:     Instant,
         job:      Option<NewJob>,
     ) -> Result<Option<Enqueued>, sql.Error>
-        state = take(inline)
+        now = Instant.now()
 
-        later =
-            case Map.get(state.ticks, schedule)
-                Some(recorded) -> Instant.before?(recorded, tick)
-                None           -> True
+        (enqueued, wake) = try change(inline, fn state ->
+            later =
+                case Map.get(state.ticks, schedule)
+                    Some(recorded) -> Instant.before?(recorded, tick)
+                    None           -> True
+                end
+
+            ticked = if later then {..state, ticks: Map.put(.., schedule, tick)} else state
+
+            case job
+                Some(new_job) ->
+                    (enqueued, stored_state) = stored(ticked, new_job, now)
+                    ((Some(enqueued), woken(ticked, enqueued)), stored_state)
+
+                None ->
+                    ((None, []), ticked)
             end
+        end)
 
-        if later then
-            put(inline, {..state, ticks: Map.put(.., schedule, tick)})
-        else
-            put(inline, state)
-        end
-
-        Ok(Option.map(job, &store(inline, &1)))
+        Iter.each(wake, fn w -> w())
+        Ok(enqueued)
     end
 end
 
-// Store `job` unless a stored job holds its unique key, and wake the
-// watchers when it was stored.
-fn store(inline: Inline, job: NewJob) -> Enqueued
-    now = Instant.now()
-    state = take(inline)
-
+// `state` with `job` stored, unless a stored job holds its unique key, and
+// what the enqueue answers.
+fn stored(state: State, job: NewJob, now: Instant) -> (Enqueued, State)
     holder =
         case job.unique_key
             Some(key) -> Iter.find(state.jobs, fn stored -> holds?(stored, key))
@@ -350,9 +327,8 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
         end
 
     case holder
-        Some(stored) ->
-            put(inline, state)
-            Enqueued{id: stored.id, duplicate: True}
+        Some(held) ->
+            (Enqueued{id: held.id, duplicate: True}, state)
 
         None ->
             stored = StoredJob{
@@ -373,10 +349,73 @@ fn store(inline: Inline, job: NewJob) -> Enqueued
                 finished_at:   None,
             }
 
-            put(inline, {..state, next_id: .. + 1, jobs: .. + [stored]})
-            Iter.each(state.watchers, fn wake -> wake())
-            Enqueued{id: stored.id, duplicate: False}
+            (
+                Enqueued{id: stored.id, duplicate: False},
+                {..state, next_id: .. + 1, jobs: .. + [stored]},
+            )
     end
+end
+
+// The watchers to wake after an enqueue: all of them when it stored a job.
+fn woken(state: State, enqueued: Enqueued) -> List<() -> Unit>
+    if enqueued.duplicate then [] else state.watchers
+end
+
+// Up to `limit` due jobs of these queues and kinds marked running for
+// `worker`, and the state with them so.
+fn claimed(
+    state:  State,
+    now:    Instant,
+    worker: String,
+    queues: List<String>,
+    kinds:  List<String>,
+    limit:  Int,
+    lease:  Duration,
+) -> (List<Claimed>, State)
+    picked =
+        state.jobs
+        |> Iter.filter(fn job ->
+            job.state == .Available
+                and not Instant.before?(now, job.run_at)
+                and Iter.contains?(queues, job.queue)
+                and Iter.contains?(kinds, job.kind)
+        end)
+        |> Iter.sort_by(&claim_order(&1))
+        |> Iter.take(Int.max(limit, 0))
+        |> Iter.map(&(&1.id))
+        |> Iter.to_set()
+
+    updated =
+        Iter.map(state.jobs, fn job ->
+            if Set.contains?(picked, job.id) then
+                {
+                    ..job,
+                    state:        .Running,
+                    attempt:      .. + 1,
+                    locked_by:    Some(worker),
+                    locked_until: Some(now + lease),
+                }
+            else
+                job
+            end
+        end)
+        |> Iter.to_list()
+
+    claimed =
+        updated
+        |> Iter.filter(fn job -> Set.contains?(picked, job.id))
+        |> Iter.sort_by(&claim_order(&1))
+        |> Iter.map(fn job -> Claimed{
+            id:           job.id,
+            queue:        job.queue,
+            kind:         job.kind,
+            args:         job.args,
+            attempt:      job.attempt,
+            max_attempts: job.max_attempts,
+        })
+        |> Iter.to_list()
+
+    (claimed, {..state, jobs: updated})
 end
 
 // Whether `stored` holds the unique key `key`.
@@ -407,8 +446,6 @@ derive Equatable for Ran
 /// does not, since it is due later. Returns each job run, in order. Two
 /// handlers of one kind trap, where `Worker.start` returns an `Err`: a test
 /// fails at its line.
-//! queue = Inline.new()
-//!
 //! double = Job.new("double", fn n: Int ->
 //!     if n > 0 then
 //!         Ok(Unit)
@@ -417,19 +454,21 @@ derive Equatable for Ran
 //!     end
 //! end)
 //!
-//! _ = jobs.enqueue(queue, Fake.new(), double, 2)
-//! _ = jobs.enqueue(queue, Fake.new(), double, -1)
-//! ran = run_queued(queue, [double])
+//! (ran, states) =
+//!     concurrent scope
+//!         queue = Inline.new(scope)
+//!         _ = jobs.enqueue(queue, Fake.new(), double, 2)
+//!         _ = jobs.enqueue(queue, Fake.new(), double, -1)
+//!         ran = run_queued(queue, [double])
+//!         (ran, Iter.map(Inline.jobs(queue), &(&1.state)) |> Iter.to_list())
+//!     end
 //!
 //! assert Iter.map(ran, &(&1.answer)) |> Iter.to_list() == [
 //!     Ok(Unit),
 //!     Err(jobs.Failure.Discard("not positive")),
 //! ]
 //!
-//! assert Iter.map(Inline.jobs(queue), &(&1.state)) |> Iter.to_list() == [
-//!     JobState.Completed,
-//!     JobState.Discarded,
-//! ]
+//! assert states == [JobState.Completed, JobState.Discarded]
 //
 pub fn run_queued(queue: Inline, handlers: List<Handler>) -> List<Ran>
     by_kind = must jobs.handlers_by_kind(handlers)
@@ -519,9 +558,14 @@ end
 /// each state and from two tasks at once, and recording ticks.
 /// `transactional: False` also skips the rule that a rolled-back unique
 /// enqueue frees its key.
-//! assert conformance(transactional: False, fn ->
-//!     Ok(Opened{queue: Inline.new(), conn: Fake.new()})
-//! end) == []
+//! broken =
+//!     concurrent scope
+//!         conformance(transactional: False, fn ->
+//!             Ok(Opened{queue: Inline.new(scope), conn: Fake.new()})
+//!         end)
+//!     end
+//!
+//! assert broken == []
 //
 pub fn conformance(
     transactional: Bool = True,
@@ -1138,22 +1182,22 @@ fn id_of(JobId(n)) -> Int
     n
 end
 
-// The queue's state, taken out of its channel until `put` puts it back.
-fn take(inline: Inline) -> State
-    case Receiver.receive(inline.state.receiver)
-        Some(state) -> state
-        None        -> State{next_id: 0, jobs: [], watchers: [], ticks: {}}
+// Runs `step` on the queue's state in its agent, and answers the first part
+// of its result: `Err(.Closed)` once the queue's owner has ended. A step
+// that traps traps the caller.
+fn change<R>(inline: Inline, step: (State) -> (R, State)) -> Result<R, sql.Error>
+    Agent.get_and_update(inline.state, step) |> Result.map_err(closed)
+end
+
+fn closed(error: CallError) -> sql.Error
+    case error
+        .Stopped ->
+            sql.Error.Closed
+
+        .Crashed(trap) ->
+            trapped: Result<sql.Error, String> = Err(trap)
+            must trapped
     end
-end
-
-fn put(inline: Inline, state: State)
-    _ = Sender.send(inline.state.sender, state)
-end
-
-fn peek(inline: Inline) -> State
-    state = take(inline)
-    put(inline, state)
-    state
 end
 
 // Change the job `claimed` names when `worker` still holds it at that
@@ -1162,7 +1206,7 @@ fn held(
     inline:  Inline,
     worker:  String,
     claimed: Claimed,
-    change:  (StoredJob) -> StoredJob,
+    edit:    (StoredJob) -> StoredJob,
 ) -> Result<Bool, sql.Error>
     holds =
         fn job: StoredJob ->
@@ -1172,23 +1216,21 @@ fn held(
                 and job.locked_by == Some(worker)
         end
 
-    Ok(change_where(inline, holds, change) == 1)
+    change_where(inline, holds, edit) |> Result.map(&(&1 == 1))
 end
 
 // Change every job `matches?` picks, and return how many.
 fn change_where(
     inline:  Inline,
     matches: (StoredJob) -> Bool,
-    change:  (StoredJob) -> StoredJob,
-) -> Int
-    state = take(inline)
-    count = Iter.count_by(state.jobs, matches)
+    edit:    (StoredJob) -> StoredJob,
+) -> Result<Int, sql.Error>
+    change(inline, fn state ->
+        updated =
+            state.jobs
+            |> Iter.map(fn job -> if matches(job) then edit(job) else job)
+            |> Iter.to_list()
 
-    updated =
-        state.jobs
-        |> Iter.map(fn job -> if matches(job) then change(job) else job)
-        |> Iter.to_list()
-
-    put(inline, {..state, jobs: updated})
-    count
+        (Iter.count_by(state.jobs, matches), {..state, jobs: updated})
+    end)
 end

@@ -36,9 +36,10 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    queue = Inline.new()
-    rated_queue = Inline.new()
-    shared = Inline.new()
+    queues = Supervisor.new(max_running: 3)
+    queue = Inline.new(queues)
+    rated_queue = Inline.new(queues)
+    shared = Inline.new(queues)
     reports = Supervisor.new(max_running: 1)
 
     Ok(App{

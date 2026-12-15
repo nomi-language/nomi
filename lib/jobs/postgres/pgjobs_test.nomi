@@ -1,12 +1,12 @@
 import
     std::calendar.{Anchored, DateTime}
-    std::channels.{Channel, Receiver, TimedOut}
     std::duration.Duration
     std::fs
     std::instant.Instant
     std::jobs.{self, Cron, Failure, Job, Queue, Schedule, Settle}
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
+    std::streams.Stream
     std::tasks.{Owner, Task}
     pgjobs
     postgres.{self, Listener, Notification}
@@ -68,26 +68,15 @@ test "an enqueue notifies the table's channel at commit, not before"
         (db, queue, url) = must fresh(scope)
         listener = must postgres.listen(scope, url, "nomi_jobs")
         defer close_quietly(listener)
-        heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
+        heard = Listener.stream(scope, listener)
 
-        outcome =
-            concurrent scope
-                forwarding = Task.spawn(scope, fn -> Listener.forward(listener, heard.sender))
+        during = Conn.transaction(db, fn tx ->
+            _ = try jobs.enqueue(queue, tx, noop, 1)
+            Ok(Task.within(Duration.milliseconds(200), &Stream.next(heard)))
+        end)
 
-                result = Conn.transaction(db, fn tx ->
-                    _ = try jobs.enqueue(queue, tx, noop, 1)
-                    before = Receiver.receive_within(heard.receiver, Duration.milliseconds(200))
-                    Ok(before)
-                end)
-
-                after = Receiver.receive_within(heard.receiver, Duration.seconds(5))
-                _ = Listener.close(listener)
-                _ = Task.outcome(forwarding)
-                (result, after)
-            end
-
-        (during, after) = outcome
-        assert during == Ok(Err(TimedOut))
+        after = Task.within(Duration.seconds(5), &Stream.next(heard))
+        assert Result.map(during, &Result.err?(&1)) == Ok(True)
         assert after == Ok(Some(Ok(Notification{channel: "nomi_jobs", payload: "default"})))
 
         Ok(Unit)

@@ -481,10 +481,13 @@ end
 once receipt_job = Job.new("receipt", send_receipt)
 
 test "a receipt job runs once it is enqueued"
-    queue = Inline.new()
-    _ = try jobs.enqueue(queue, Fake.new(), receipt_job, 42)
-    ran = testing.run_queued(queue, [receipt_job])
-    assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+    concurrent scope
+        queue = Inline.new(scope)
+        _ = must jobs.enqueue(queue, Fake.new(), receipt_job, 42)
+        ran = testing.run_queued(queue, [receipt_job])
+        assert ran |> Iter.map(&(&1.answer)) |> Iter.to_list() == [Ok(Unit)]
+        Ok(Unit)
+    end
 end
 ```
 <!-- expect
