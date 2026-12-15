@@ -14,8 +14,10 @@ import (
 // bodies included — exactly like internal/frontend's Checker.Prepare. checkSource alone hands CheckTypes the pre-synthesis slice, which
 // never exercises synthesized code.
 func checkSourceSynth(src string) (*FileAnalysis, []TypeError) {
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
 	nodes, _ = LowerDerives(nodes)
 	nodes = SynthesizeUniversalDebug(nodes)
 	fa := BuildFile(nodes)

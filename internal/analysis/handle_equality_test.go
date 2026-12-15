@@ -7,8 +7,6 @@ import (
 
 	"github.com/nomi-language/nomi/internal/analysis"
 	"github.com/nomi-language/nomi/internal/ast"
-	"github.com/nomi-language/nomi/internal/lexer"
-	"github.com/nomi-language/nomi/internal/parser"
 	"github.com/nomi-language/nomi/rt"
 )
 
@@ -110,7 +108,10 @@ func TestHandleEquality_EveryStdHandleIsRejected(t *testing.T) {
 // checkSourceAtPathWithStdlib checks src as the file at path ("" for none),
 // as checkSourceAsWrittenWithStdlib does, and returns its errors.
 func checkSourceAtPathWithStdlib(src, path string) []analysis.TypeError {
-	nodes, _ := parser.ParseWithRecovery(lexer.Lex(src))
+	nodes, err := analysis.ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
 	nodes, _ = analysis.LowerDerives(nodes)
 	lib := loadStd()
 	fa := analysis.BuildFileWithStdlibAtPath(nodes, lib.Primitives, lib.Modules, "", nil, path)

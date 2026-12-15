@@ -315,8 +315,10 @@ func checkSourceNodesWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node,
 // checkSourceAsWrittenWithStdlib is checkSourceNodesWithStdlib with no
 // imports added, so each line is where the source writes it.
 func checkSourceAsWrittenWithStdlib(src string) (*analysis.FileAnalysis, []ast.Node, []analysis.TypeError) {
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := analysis.ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
 	// Lower type-body items and `for` blocks into
 	// top-level impl blocks so the BuildTypes and CheckTypes passes below
 	// see the impls. BuildFileWithStdlib lowers on its own internal
@@ -345,7 +347,7 @@ func checkSourceAsWrittenWithStdlib(src string) (*analysis.FileAnalysis, []ast.N
 func withStdlibTestImports(src string) string {
 	imports := make([]string, 0, 8)
 	addModule := func(name string) {
-		prefix := "std/" + name
+		prefix := "std::" + name
 		if hasQualifierUse(src, name) && !hasStdlibModuleNamespaceImport(src, name) {
 			imports = append(imports, "import "+prefix)
 		}
@@ -370,7 +372,7 @@ func withStdlibTestImports(src string) string {
 }
 
 func hasStdlibModuleNamespaceImport(src, name string) bool {
-	modulePath := "std/" + name
+	modulePath := "std::" + name
 	for _, line := range strings.Split(src, "\n") {
 		line = strings.TrimSpace(line)
 		line = strings.TrimPrefix(line, "import ")
@@ -394,7 +396,7 @@ func hasQualifierUse(src, name string) bool {
 			return false
 		}
 		idx += offset
-		if idx == 0 || (!isIdentChar(src[idx-1]) && src[idx-1] != '/') {
+		if idx == 0 || (!isIdentChar(src[idx-1]) && src[idx-1] != ':') {
 			return true
 		}
 		offset = idx + len(needle)
