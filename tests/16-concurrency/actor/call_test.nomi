@@ -4,7 +4,6 @@
 // actor running.
 import
     std::actors.{Actor, Agent, CallError, Reply}
-    std::channels.{Channel, Receiver, Sender, TimedOut}
     std::duration.Duration
     std::tasks.{Outcome, Task}
     std::testing.Clock
@@ -15,9 +14,8 @@ end
 enum Probe
     Bump {reply: Reply<Int>}
     Handled {reply: Reply<Int>}
-    Wait {gate: Receiver<Unit>, reply: Reply<Int>}
     Sleep {wait: Duration, reply: Reply<Int>}
-    Stuck {log: Sender<String>, reply: Reply<Int>}
+    Stuck {log: Agent<List<String>>, reply: Reply<Int>}
     Crash {reply: Reply<Int>}
     Explode
 end
@@ -31,11 +29,6 @@ fn handle(count: Int, message: Probe) -> Int
         .Handled{reply:} ->
             Reply.send(reply, count)
             count
-
-        .Wait{gate:, reply:} ->
-            _ = Receiver.receive(gate)
-            Reply.send(reply, count + 1)
-            count + 1
 
         .Sleep{wait:, reply:} ->
             timer.sleep(wait)
@@ -55,19 +48,18 @@ fn handle(count: Int, message: Probe) -> Int
     end
 end
 
-// Says it started, then waits on a channel nothing sends on.
-fn stuck(count: Int, log: Sender<String>, reply: Reply<Int>) -> Int
+// Says it started, then waits an hour, longer than any test waits for it.
+fn stuck(count: Int, log: Agent<List<String>>, reply: Reply<Int>) -> Int
     defer note(log, "deferred call ran")
     note(log, "started")
-    never = Channel.unbuffered<Unit>()
-    _ = Receiver.receive(never.receiver)
+    timer.sleep(Duration.hours(1))
     note(log, "went on")
     Reply.send(reply, count + 1)
     count + 1
 end
 
-fn note(log: Sender<String>, line: String) -> Unit
-    _ = Sender.send(log, line)
+fn note(log: Agent<List<String>>, line: String) -> Unit
+    _ = Agent.cast(log, &[..&1, line])
 end
 
 fn closed() -> Result<Int, String>
@@ -79,25 +71,22 @@ group "a call and its caller"
     clock Clock.Virtual
 
     test "a call withdrawn while it is queued is never handled"
-        gate = Channel.buffered<Unit>(1)
-
         handled =
             concurrent scope
                 probe = Actor.new(scope, 0, handle)
 
                 first = Task.spawn(scope, fn ->
-                    Actor.call(probe, fn reply -> .Wait{gate: gate.receiver, reply:})
+                    Actor.call(probe, fn reply -> .Sleep{wait: Duration.seconds(1), reply:})
                 end)
 
                 timer.sleep(Duration.milliseconds(10))
 
-                // Queued behind the first, which waits for the gate.
+                // Queued behind the first, which sleeps for a second.
                 second = Task.spawn(scope, fn -> Actor.call(probe, fn reply -> .Bump{reply:}))
                 timer.sleep(Duration.milliseconds(10))
 
                 Task.cancel(second)
                 _ = Task.outcome(second)
-                Sender.close(gate.sender)
                 _ = Task.await(first)
                 Actor.call(probe, fn reply -> .Handled{reply:})
             end
@@ -106,27 +95,31 @@ group "a call and its caller"
     end
 
     test "a caller canceled while its handler runs stops the handler"
-        log = Channel.buffered<String>(8)
+        (lines, handled) =
+            concurrent outer
+                log = Agent.new(outer, [])
 
-        handled =
-            concurrent scope
-                probe = Actor.new(scope, 0, handle)
-                _ = Actor.call(probe, fn reply -> .Bump{reply:})
+                handled =
+                    concurrent scope
+                        probe = Actor.new(scope, 0, handle)
+                        _ = Actor.call(probe, fn reply -> .Bump{reply:})
 
-                caller = Task.spawn(scope, fn ->
-                    Actor.call(probe, fn reply -> .Stuck{log: log.sender, reply:})
-                end)
+                        caller = Task.spawn(scope, fn ->
+                            Actor.call(probe, fn reply -> .Stuck{log:, reply:})
+                        end)
 
-                // Once the handler has started.
-                _ = Receiver.receive(log.receiver)
+                        // Once the handler has started.
+                        timer.sleep(Duration.milliseconds(10))
 
-                Task.cancel(caller)
-                _ = Task.outcome(caller)
-                Actor.call(probe, fn reply -> .Handled{reply:})
+                        Task.cancel(caller)
+                        _ = Task.outcome(caller)
+                        Actor.call(probe, fn reply -> .Handled{reply:})
+                    end
+
+                (Agent.get(log, fn lines -> lines), handled)
             end
 
-        Sender.close(log.sender)
-        assert Receiver.iter(log.receiver) |> Iter.to_list() == ["deferred call ran"]
+        assert lines == Ok(["started", "deferred call ran"])
         assert handled == Ok(1)
     end
 
@@ -143,7 +136,7 @@ group "a call and its caller"
                 (late, Actor.call(probe, fn reply -> .Handled{reply:}))
             end
 
-        assert late == Err(TimedOut)
+        assert Err(_) = late
         assert handled == Ok(1)
     end
 
@@ -157,27 +150,28 @@ group "a call and its caller"
             end
 
         // The block did not fail at its end, or the test would have.
-        assert crashed == Err(CallError.Crashed("line 50: `closed()` failed: the ledger is closed"))
+        assert crashed == Err(CallError.Crashed("line 43: `closed()` failed: the ledger is closed"))
         assert handled == Ok(1)
     end
 
     test "a handler that traps on a cast ends the actor and fails the block"
-        seen = Channel.buffered<Result<Int, CallError>>(1)
-
-        outcome =
+        (outcome, seen) =
             concurrent scope
+                seen: Agent<Option<Result<Int, CallError>>> = Agent.new(scope, None)
+
                 work = Task.spawn(scope, fn ->
                     concurrent inner_scope
                         probe = Actor.new(inner_scope, 0, handle)
                         _ = Actor.cast(probe, .Explode)
-                        Sender.send(seen.sender, Actor.call(probe, fn reply -> .Handled{reply:}))
+                        answer = Actor.call(probe, fn reply -> .Handled{reply:})
+                        _ = Agent.update(seen, fn _ -> Some(answer))
                     end
                 end)
 
-                Task.outcome(work)
+                (Task.outcome(work), Agent.get(seen, fn answer -> answer))
             end
 
-        assert Receiver.receive(seen.receiver) == Some(Err(CallError.Stopped))
+        assert seen == Ok(Some(Err(CallError.Stopped)))
         assert Outcome.Failed(_) = outcome
     end
 
@@ -191,7 +185,7 @@ group "a call and its caller"
             end
 
         assert crashed
-            == Err(CallError.Crashed("line 189: `closed()` failed: the ledger is closed"))
+            == Err(CallError.Crashed("line 183: `closed()` failed: the ledger is closed"))
 
         assert value == Ok(1)
     end

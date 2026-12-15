@@ -2,9 +2,11 @@
 // under no supervisor, that live until the block ends.
 import
     std::actors.{Actor, Agent, CallError, Reply}
-    std::channels.{Channel, Receiver, Sender}
+    std::duration.Duration
+    std::instant.Monotonic
     std::tasks.{Outcome, Task}
     std::testing.Clock
+    std::timer
 end
 
 enum Budget
@@ -80,47 +82,52 @@ group "for the length of one block"
     end
 
     test "messages queued when the body finishes are handled before the block ends"
-        gate = Channel.buffered<Unit>(1)
-        seen = Channel.buffered<Int>(40)
+        start = Monotonic.now()
 
-        concurrent scope
-            // Each message waits for the gate, which opens only as the body
-            // finishes, so the messages are still queued then.
-            echo = Actor.new(scope, Unit, fn _, n: Int ->
-                _ = Receiver.receive(gate.receiver)
-                _ = Sender.send(seen.sender, n)
-            end)
+        (ended, total) =
+            concurrent outer
+                seen = Agent.new(outer, 0)
 
-            1..=40
-            |> Iter.each(fn n ->
-                _ = Actor.cast(echo, n)
-            end)
+                concurrent scope
+                    // Each message takes a second, and the body finishes at
+                    // once, so the messages are still queued then.
+                    echo = Actor.new(scope, Unit, fn _, n: Int ->
+                        timer.sleep(Duration.seconds(1))
+                        _ = Agent.update(seen, &(&1 + n))
+                    end)
 
-            Sender.close(gate.sender)
-        end
+                    1..=40
+                    |> Iter.each(fn n ->
+                        _ = Actor.cast(echo, n)
+                    end)
+                end
 
-        Sender.close(seen.sender)
-        assert Receiver.iter(seen.receiver) |> Iter.sum() == 820
+                (Monotonic.elapsed(start), Agent.get(seen, fn n -> n))
+            end
+
+        assert ended == Duration.seconds(40)
+        assert total == Ok(820)
     end
 
     test "a cast that traps ends the agent, answers Stopped, and fails the block"
-        seen = Channel.buffered<Result<Unit, CallError>>(1)
-
-        outcome =
+        (outcome, seen) =
             concurrent scope
+                seen: Agent<Option<Result<Unit, CallError>>> = Agent.new(scope, None)
+
                 work = Task.spawn(scope, fn ->
                     concurrent inner_scope
                         tally = Agent.new(inner_scope, 0)
                         // A text that is no number traps the change.
                         _ = Agent.cast(tally, fn n -> n + must String.to_int("none"))
-                        Sender.send(seen.sender, Agent.update(tally, &(&1 + 1)))
+                        answer = Agent.update(tally, &(&1 + 1))
+                        _ = Agent.update(seen, fn _ -> Some(answer))
                     end
                 end)
 
-                Task.outcome(work)
+                (Task.outcome(work), Agent.get(seen, fn answer -> answer))
             end
 
-        assert Receiver.receive(seen.receiver) == Some(Err(CallError.Stopped))
+        assert seen == Ok(Some(Err(CallError.Stopped)))
         assert Outcome.Failed(_) = outcome
     end
 

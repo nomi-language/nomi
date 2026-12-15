@@ -4,7 +4,6 @@
 // callers stop.
 import
     std::actors.{Actor, CallError, Reply}
-    std::channels.{Channel, Receiver, Sender}
     std::duration.Duration
     std::tasks.{Outcome, Scope, Task}
     std::testing.Clock
@@ -21,14 +20,12 @@ end
 enum Message
     // Lends an item at once.
     Borrow {reply: Reply<Int>}
-    // Waits on `gate` before it lends.
-    BorrowAfter {gate: Receiver<Unit>, reply: Reply<Int>}
     // Lends after `wait`.
     BorrowLate {wait: Duration, reply: Reply<Int>}
     // Lends nothing now: the reply waits for `Free`.
     BorrowNext {reply: Reply<Int>}
-    // Waits on `gate`, then lends to the borrower waiting.
-    Free {gate: Receiver<Unit>}
+    // Waits for `wait`, then lends to the borrower waiting.
+    Free {wait: Duration}
     Return Int
     Lent {reply: Reply<Int>}
 end
@@ -38,10 +35,6 @@ fn handle(pool: Pool, message: Message) -> Pool
         .Borrow{reply:} ->
             lend(pool, reply)
 
-        .BorrowAfter{gate:, reply:} ->
-            _ = Receiver.receive(gate)
-            lend(pool, reply)
-
         .BorrowLate{wait:, reply:} ->
             timer.sleep(wait)
             lend(pool, reply)
@@ -49,8 +42,8 @@ fn handle(pool: Pool, message: Message) -> Pool
         .BorrowNext{reply:} ->
             {..pool, waiting: Some(reply)}
 
-        .Free{gate:} ->
-            _ = Receiver.receive(gate)
+        .Free{wait:} ->
+            timer.sleep(wait)
 
             case pool.waiting
                 Some(reply) -> lend({..pool, waiting: None}, reply)
@@ -115,15 +108,13 @@ group "an answer nobody read"
     clock Clock.Virtual
 
     test "a caller canceled before the answer leaves nothing lent"
-        gate = Channel.buffered<Unit>(1)
-
         lent =
             concurrent scope
                 pool = start(scope)
 
                 running = Task.spawn(scope, fn ->
                     Actor.call(pool, unclaimed: Some(give_back), fn reply ->
-                        .BorrowAfter{gate: gate.receiver, reply:}
+                        .BorrowLate{wait: Duration.seconds(1), reply:}
                     end)
                 end)
 
@@ -138,7 +129,6 @@ group "an answer nobody read"
                 Task.cancel(running)
                 _ = Task.outcome(queued)
                 _ = Task.outcome(running)
-                Sender.close(gate.sender)
                 Actor.call(pool, fn reply -> .Lent{reply:})
             end
 
@@ -173,8 +163,6 @@ group "an answer nobody read"
     end
 
     test "a reply kept and sent after its caller left comes back to the actor"
-        gate = Channel.buffered<Unit>(1)
-
         lent =
             concurrent scope
                 pool = start(scope)
@@ -186,8 +174,7 @@ group "an answer nobody read"
                 timer.sleep(Duration.milliseconds(10))
                 Task.cancel(borrower)
                 _ = Task.outcome(borrower)
-                Sender.close(gate.sender)
-                _ = Actor.cast(pool, .Free{gate: gate.receiver})
+                _ = Actor.cast(pool, .Free{wait: Duration.seconds(0)})
                 // The item comes back as a cast that Free's handler queues,
                 // so it is handled after a message sent meanwhile.
                 timer.sleep(Duration.milliseconds(10))
@@ -198,8 +185,6 @@ group "an answer nobody read"
     end
 
     test "the actor takes an answer back while its own inbox is full"
-        gate = Channel.buffered<Unit>(1)
-
         lent =
             concurrent scope
                 pool = start(scope, inbox: 1)
@@ -212,13 +197,11 @@ group "an answer nobody read"
                 Task.cancel(borrower)
                 _ = Task.outcome(borrower)
 
-                // The handler of Free waits on the gate while a second
-                // message fills the inbox, then lends to the borrower that
-                // left.
-                _ = Actor.cast(pool, .Free{gate: gate.receiver})
+                // The handler of Free waits a second while a second message
+                // fills the inbox, then lends to the borrower that left.
+                _ = Actor.cast(pool, .Free{wait: Duration.seconds(1)})
                 timer.sleep(Duration.milliseconds(10))
-                _ = Actor.cast(pool, .Free{gate: gate.receiver})
-                Sender.close(gate.sender)
+                _ = Actor.cast(pool, .Free{wait: Duration.seconds(1)})
                 Actor.call(pool, fn reply -> .Lent{reply:})
             end
 
