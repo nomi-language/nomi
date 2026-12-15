@@ -761,7 +761,8 @@
 // symbol a later pass resolved read StdFuncOf of its declaration too:
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
 // `Actor.cast`, `Reply.send`, `Emit.emit` and the other hand-offs (a value
-// a `concurrent` block owns handed out of it, task_lifetime.go), `Supervisor.new` (boot scope) and the std
+// a `concurrent` block owns, or a function that captures one, handed out
+// of it, task_lifetime.go), `Supervisor.new` (boot scope) and the std
 // functions an endless iterator reaches (infinite_iter.go). The name a
 // `concurrent` block binds (`concurrent scope`) has std/tasks' `Scope`
 // type (checkBlockScopeName), and discovery builds std/tasks for a file

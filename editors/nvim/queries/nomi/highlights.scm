@@ -179,11 +179,6 @@
 
 ; === Specific patterns (highest priority — listed last here) ===
 
-; Field accessor shorthand (`.name`, `.address.city`) — every segment is a
-; field name.
-(field_accessor
-  (identifier) @variable.member)
-
 ; Field access — member is the last named child.
 (field_access
   (identifier) @variable.member .)

@@ -213,11 +213,16 @@ var explanations = map[string]string{
 		"the handle as its result instead, and its caller settles what it binds from the call. For a task nobody " +
 		"awaits, write `Owner.spawn(scope, body)` instead of `_ = Task.spawn(scope, body)`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
-		"(`concurrent scope`), leaves the block: as the block's value, as the value of a `return` inside it, as a value " +
-		"it hands to another task (`Actor.cast`, `Reply.send`, `Emit.emit`), or inside a tuple, list or struct that does one of those. The block cancels or waits for " +
-		"its tasks at its end, so nothing outside it may hold them. Await the task inside the block and let its result " +
-		"leave instead, or start the work under a `Supervisor`, whose tasks outlive the block. Pass the scope to a " +
-		"function that takes an `Owner` rather than keeping it.",
+		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
+		"`return` inside it, as a value it hands to another task (`Actor.cast`, an `Actor.call`'s message, `Reply.send`, " +
+		"`Emit.emit`, an agent's change, an actor's or an agent's first state unless the block's own scope owns it), or inside a " +
+		"tuple, list or struct that does one of those. A function captures a value when its body, or a function written " +
+		"inside it, names it, and a name the block binds to such a function carries it too. The block cancels or waits " +
+		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +
+		"ended is canceled. Await the task inside the block and let its result leave instead, or capture that result, " +
+		"or start the work under a `Supervisor`, whose tasks outlive the block. Pass the scope to a function that takes " +
+		"an `Owner` rather than keeping it. A capturing function used inside the block (`Iter.each`, a task's body) is " +
+		"no escape.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
 		"so the program never finishes. Limit it first with `Iter.take(n)` or `Iter.take_while`.",
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +
