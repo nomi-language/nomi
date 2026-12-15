@@ -156,7 +156,7 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskB
 
 // blockEscapes calls leave with each value that leaves the block whose body
 // is body: its tail, the value of each `return` in it that leaves it (one
-// in a nested block, lambda or capture leaves that one), and each argument
+// in a nested block or lambda leaves that one), and each argument
 // of each call in it that hands a value to another task (handOff), nested
 // blocks and lambdas included, since what they hand over leaves too. Nested FuncDefs are scopes of
 // their own and are skipped.
@@ -167,7 +167,7 @@ func (tl *taskLifetime) blockEscapes(body *ast.Block, leave func(ast.Node)) {
 		switch v := n.(type) {
 		case *ast.FuncDef:
 			return
-		case *ast.Lambda, *ast.Capture, *ast.ConcurrentBlock:
+		case *ast.Lambda, *ast.ConcurrentBlock:
 			own = false
 		case *ast.Return:
 			if own && v.Value != nil {
@@ -431,7 +431,7 @@ func isUnawaitedSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
 //   - an argument of a call of a settling function (isTaskSettleSymbol):
 //     `Task.await(t)`, `Task.await_all([a, b])`;
 //   - an argument of a call where another argument is a settling function,
-//     or a lambda or capture that settles its own parameter:
+//     or a lambda that settles its own parameter:
 //     `Iter.each(handles, Task.cancel)`,
 //     `Iter.each(handles, fn t -> _ = Task.outcome(t))`;
 //   - the left of a `|>` whose stage is either of those calls, names a
@@ -456,8 +456,7 @@ func isUnawaitedSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
 // (spec §16 *Errors and cancellation*), and a function that returns early
 // returns into the block that owns its tasks, which awaits or cancels them
 // at its end. A lambda settles its parameter when
-// its body settles it on every path, by the same rules; a capture, when
-// one of its `&N` is in a settling position on every path. A nested
+// its body settles it on every path, by the same rules. A nested
 // concurrent block runs once in place, so it settles what its body
 // settles. Nested FuncDefs are scopes of their own and are skipped.
 type settleWalk struct {
@@ -473,8 +472,7 @@ type settleWalk struct {
 	// result holds each reference that is a part of a function's or a
 	// lambda's result, which settles what it names.
 	result map[*ast.Ident]bool
-	// settlesParam holds each Lambda or Capture that settles its own
-	// parameter.
+	// settlesParam holds each Lambda that settles its own parameter.
 	settlesParam map[ast.Node]bool
 	// uses holds, per symbol, its earliest reference outside a settling
 	// position, for the message.
@@ -485,8 +483,8 @@ type settleWalk struct {
 }
 
 // settledSet is what a part of a block settles on every path through it
-// that reaches its end: the symbols of the handles, and each Lambda or
-// Capture whose own parameter it settles.
+// that reaches its end: the symbols of the handles, and each Lambda whose
+// own parameter it settles.
 type settledSet map[any]bool
 
 // with adds what t settles to s and answers the result, which may be s.
@@ -548,14 +546,14 @@ func (tl *taskLifetime) settle(region ast.Node, bindings []taskBinding, result b
 			return true
 		})
 	}
-	w.walk(region, false, handleUse{}, nil)
+	w.walk(region, false, handleUse{})
 	return w
 }
 
 // walk visits n once and answers what it settles on every path through
 // it. settling says n is in a settling position, use is what holds n for
-// a use's message, and capture is the capture whose `&N` n's holes are.
-func (w *settleWalk) walk(n ast.Node, settling bool, use handleUse, capture *ast.Capture) settledSet {
+// a use's message.
+func (w *settleWalk) walk(n ast.Node, settling bool, use handleUse) settledSet {
 	if ast.IsNilNode(n) {
 		return nil
 	}
@@ -579,44 +577,33 @@ func (w *settleWalk) walk(n ast.Node, settling bool, use handleUse, capture *ast
 			w.uses[sym] = use
 		}
 		return nil
-	case *ast.PlaceholderParam, *ast.Placeholder:
-		if settling && capture != nil {
-			return settledSet{capture: true}
-		}
-		return nil
 	case *ast.FieldAccess:
 		// A field's name is not a reference to a binding.
-		return w.walk(node.Object, settling, use, capture)
+		return w.walk(node.Object, settling, use)
 	case *ast.Binding:
-		return w.walk(node.Value, settling, handleUse{binding: node.Name}, capture)
+		return w.walk(node.Value, settling, handleUse{binding: node.Name})
 	case *ast.Lambda:
-		// `&N` inside a lambda is not the enclosing capture's.
-		body := w.walk(node.Body, settling, handleUse{}, nil)
+		body := w.walk(node.Body, settling, handleUse{})
 		w.settlesParam[node] = body[node]
 		w.onlySometimes(body, node.Line, "inside a lambda, which may never run")
 		return nil
-	case *ast.Capture:
-		body := w.walk(node.Body, settling, handleUse{}, node)
-		w.settlesParam[node] = body[node]
-		w.onlySometimes(body, node.Line, "inside a capture, which may never run")
-		return nil
 	case *ast.Call:
-		_, s := w.walkCall(node, settling, use, capture)
+		_, s := w.walkCall(node, settling, use)
 		return s
 	case *ast.ConcurrentBlock:
-		return w.walk(node.Body, settling, use, capture)
+		return w.walk(node.Body, settling, use)
 	case *ast.Block:
 		var s settledSet
 		for _, stmt := range node.Stmts {
-			s = s.with(w.walk(stmt, settling, use, capture))
+			s = s.with(w.walk(stmt, settling, use))
 		}
 		w.closeScope(node, s)
 		return s
 	case *ast.If:
-		s := w.walk(node.Cond, settling, use, capture)
-		w.walk(node.CondPattern, settling, use, capture)
-		then := w.walk(node.Then, settling, use, capture)
-		els := w.walk(node.Else, settling, use, capture)
+		s := w.walk(node.Cond, settling, use)
+		w.walk(node.CondPattern, settling, use)
+		then := w.walk(node.Then, settling, use)
+		els := w.walk(node.Else, settling, use)
 		elsePath := fmt.Sprintf("the `else` of the `if` at line %d", node.Line)
 		if node.Else == nil {
 			elsePath = fmt.Sprintf("the missing `else` of the `if` at line %d", node.Line)
@@ -626,13 +613,13 @@ func (w *settleWalk) walk(n ast.Node, settling bool, use handleUse, capture *ast
 			{els, elsePath, node.Else != nil && w.leaves(node.Else)},
 		}))
 	case *ast.Case:
-		s := w.walk(node.Value, settling, use, capture)
+		s := w.walk(node.Value, settling, use)
 		arms := make([]settleBranch, len(node.Branches))
 		for i, br := range node.Branches {
-			w.onlySometimes(w.walk(br.Pattern, settling, use, capture), br.Line, "in a `case` arm's condition")
-			w.onlySometimes(w.walk(br.Guard, settling, use, capture), br.Line, "in a `case` arm's guard")
+			w.onlySometimes(w.walk(br.Pattern, settling, use), br.Line, "in a `case` arm's condition")
+			w.onlySometimes(w.walk(br.Guard, settling, use), br.Line, "in a `case` arm's guard")
 			arms[i] = settleBranch{
-				set:    w.walk(br.Body, settling, use, capture),
+				set:    w.walk(br.Body, settling, use),
 				path:   fmt.Sprintf("the arm at line %d of the `case` at line %d", br.Line, node.Line),
 				leaves: w.leaves(br.Body),
 			}
@@ -644,19 +631,19 @@ func (w *settleWalk) walk(n ast.Node, settling bool, use handleUse, capture *ast
 			stage := handleUse{callee: calleeText(node.Right)}
 			var s settledSet
 			if call, ok := node.Right.(*ast.Call); ok {
-				stageSettles, s = w.walkCall(call, settling, use, capture)
+				stageSettles, s = w.walkCall(call, settling, use)
 				stage.callee = calleeText(call.Func)
 			} else {
-				s = w.walk(node.Right, settling, use, capture)
+				s = w.walk(node.Right, settling, use)
 				stageSettles = stageSettles || w.settlesParam[node.Right]
 			}
-			return s.with(w.walk(node.Left, settling || stageSettles, stage, capture))
+			return s.with(w.walk(node.Left, settling || stageSettles, stage))
 		}
 	}
 	now := ast.EvaluatedOperands(n)
 	var s settledSet
 	ast.Children(n, func(c ast.Node) {
-		cs := w.walk(c, settling, use, capture)
+		cs := w.walk(c, settling, use)
 		if evaluatedNow(now, c) {
 			s = s.with(cs)
 		} else {
@@ -678,10 +665,10 @@ func evaluatedNow(now []ast.Node, c ast.Node) bool {
 
 // walkCall visits a call and reports whether it settles its arguments:
 // its callee is a settling function, or another argument is one or is a
-// lambda or capture that settles its parameter. Function arguments are
+// lambda that settles its parameter. Function arguments are
 // walked first, since what their bodies settle decides the rest. It also
 // answers what the call settles on every path.
-func (w *settleWalk) walkCall(call *ast.Call, settling bool, use handleUse, capture *ast.Capture) (bool, settledSet) {
+func (w *settleWalk) walkCall(call *ast.Call, settling bool, use handleUse) (bool, settledSet) {
 	settles := w.isSettler(call.Func)
 	isFn := make([]bool, len(call.Args))
 	for i, arg := range call.Args {
@@ -690,19 +677,19 @@ func (w *settleWalk) walkCall(call *ast.Call, settling bool, use handleUse, capt
 			v = named.Value
 		}
 		switch v.(type) {
-		case *ast.Lambda, *ast.Capture:
+		case *ast.Lambda:
 			isFn[i] = true
-			w.walk(v, settling, use, capture)
+			w.walk(v, settling, use)
 			settles = settles || w.settlesParam[v]
 		default:
 			settles = settles || w.isSettler(v)
 		}
 	}
-	s := w.walk(call.Func, settling, use, capture)
+	s := w.walk(call.Func, settling, use)
 	argUse := handleUse{callee: calleeText(call.Func)}
 	for i, arg := range call.Args {
 		if !isFn[i] {
-			s = s.with(w.walk(arg, settling || settles, argUse, capture))
+			s = s.with(w.walk(arg, settling || settles, argUse))
 		}
 	}
 	return settles, s

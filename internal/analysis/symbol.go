@@ -43,7 +43,7 @@ const (
 	SymbolOnce
 	SymbolInterfaceMethod
 	// SymbolArgHint is a synthetic, hover-only Symbol attached to a
-	// call-argument position (literals, partial-application placeholders)
+	// call-argument position (a literal)
 	// to surface "this fills slot <name>: <type>" without claiming the
 	// position represents a real binding. The renderer dispatches on this
 	// kind explicitly; semantic-tokens and other "real symbol" consumers
@@ -252,7 +252,7 @@ type Symbol struct {
 	CallReceiver    string   // left-hand type owner for a type-qualified call site, e.g. `String` in `String.to_string`.
 	ModuleScope     *Scope   // for SymbolModule: the qualified member scope used to resolve `alias.Member`
 	Span            int      // hover-range length in source columns; 0 means use len(Name) for backward compatibility
-	ParamNames      []string // parallel to Type.(*FuncType).Params; non-nil when the binding came from a partial application and we want hover to surface the original param names. Empty string for unknown slots.
+	ParamNames      []string // parallel to Type.(*FuncType).Params; non-nil when the binding holds a lambda, so hover surfaces its parameter names.
 	ReceiverDisplay string   // impl-block receiver spelling for hovers, e.g. Option<T>.
 	// VariantType is the instantiated enum type of a payload-free variant of
 	// a generic enum at a value site (`Tree.Leaf` in `[Tree.Leaf,

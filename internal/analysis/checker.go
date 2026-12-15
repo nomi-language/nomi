@@ -72,31 +72,11 @@ type checker struct {
 	// statementIf is the `if` a statement before a block's tail is, while
 	// checkStmtUnexpected checks it: its value is dropped (elseless_if.go).
 	statementIf *ast.If
-	// callHoles holds the open arguments (`&1`) of the partial captures
-	// checked so far (markCallHoles).
-	callHoles map[*ast.Placeholder]bool
-	// funcHoles holds the `&N`s of the captures being checked (captures.go),
-	// each with the type the function's parameter has there, nil when
-	// nothing gave it one.
-	funcHoles map[*ast.PlaceholderParam]Type
-	// captures is the captures being checked, innermost last; a lambda's
-	// body starts with none (captures do not nest).
-	captures []*ast.Capture
-	// partialHoles is the type each `&N` of the partial capture whose call
-	// is partialCall takes from the function type its position expects
-	// (checkPartialCapture), or nil.
-	partialCall  *ast.Call
-	partialHoles map[int]Type
-	// fileNodes is the file's top-level nodes, and strays each `&N` among
-	// them outside a capture (strayPlaceholders).
+	// fileNodes is the file's top-level nodes.
 	fileNodes []ast.Node
-	strays    map[*ast.PlaceholderParam]*strayPlaceholder
-	// strayExprs holds each expression an `&N` outside a capture was
-	// reported in (strayTyped).
-	strayExprs map[ast.Node]bool
 	// exprStack is the expressions checkNode and checkNodeExpecting are
 	// inside, innermost last, by which a diagnostic finds the call an
-	// argument stands in (captures.go).
+	// argument stands in (checkDiscardRead).
 	exprStack []ast.Node
 	// refusals holds the constructions of opaque types refused while their
 	// forms are still being checked, innermost last (refused_form.go).
@@ -248,10 +228,9 @@ type checker struct {
 	fileEnumDecls     map[string][]*Symbol // every enum this file declares, block-local ones included, by name; built on first use by enumDeclSymbol
 	fileStructDecls   map[string][]*Symbol // every struct this file declares, block-local ones included, by name; built on first use by structDeclSymbol
 	attachedTestScope *Scope               // declaration-associated fallback scope while checking an attached test body
-	// tryBoundary describes the innermost enclosing fn, lambda or capture
-	// for purposes of `try` (and `return`) unwinding. Push/pop in checkFunc,
-	// and in enterFunctionBoundary for a lambda or a capture, which is
-	// "lambda"; read in checkTryOp when registering
+	// tryBoundary describes the innermost enclosing fn or lambda for
+	// purposes of `try` (and `return`) unwinding. Push/pop in checkFunc,
+	// and in enterFunctionBoundary for a lambda, which is "lambda"; read in checkTryOp when registering
 	// the SymbolTryOp hover marker. Empty when not inside any function
 	// body (top-level expressions don't legally contain `try`).
 	tryBoundary string
@@ -277,8 +256,8 @@ type checker struct {
 	// path while presenting a declaration-oriented boundary in assertion hovers.
 	testBoundaryOverride string
 	// tryUnwinds accumulates one entry per `try` site within the innermost
-	// `try` boundary that INFERS its own result type — a `concurrent` block, a
-	// lambda or a capture. Pushed/restored by checkBoundaryBody, appended by
+	// `try` boundary that INFERS its own result type — a `concurrent` block
+	// or a lambda. Pushed/restored by checkBoundaryBody, appended by
 	// unwrapTryResult (and by the two assertion sites, whose failure is a
 	// propagating Err of its own), consumed by resolveBoundaryErr to check the
 	// boundary's result and bind its error side.
@@ -1486,8 +1465,6 @@ func nodeLineCol(n ast.Node) (int, int) {
 		return v.Line, v.Col
 	case *ast.GroupedExpr:
 		return v.Line, v.Col
-	case *ast.Capture:
-		return v.Line, v.Col
 	case *ast.Unary:
 		return v.Line, v.Col
 	case *ast.Is:
@@ -1507,8 +1484,6 @@ func nodeLineCol(n ast.Node) (int, int) {
 	case *ast.Lambda:
 		return v.Line, v.Col
 	case *ast.NamedArg:
-		return v.Line, v.Col
-	case *ast.Placeholder:
 		return v.Line, v.Col
 	case *ast.StringInterp:
 		return v.Line, v.Col
@@ -3903,8 +3878,8 @@ type tryUnwind struct {
 	Line, Col int
 }
 
-// checkBoundaryBody checks the body of a concurrent block, a lambda or a
-// capture, by check, with fresh return and try accumulators. check answers
+// checkBoundaryBody checks the body of a concurrent block or a lambda, by
+// check, with fresh return and try accumulators. check answers
 // the body's type. Explicit returns and fallthrough determine its result;
 // try propagation must fit that result. Nested boundaries isolate both kinds
 // of exit. line/col anchor the conflict diagnostic.
@@ -3932,7 +3907,7 @@ func (c *checker) checkBoundaryBody(check func() Type, line, col int) Type {
 }
 
 // enterFunctionBoundary makes the function written in place whose body is
-// checked next, a lambda or a capture, the boundary of each `try` and
+// checked next, a lambda, the boundary of each `try` and
 // `return` in it (spec §11 *Propagating with `try`*), and answers the
 // undo. A `try` there leaves that function, never the one around it, and
 // the body is no exitless site's (enterBoundaryExits).
@@ -3947,7 +3922,7 @@ func (c *checker) enterFunctionBoundary() func() {
 }
 
 // checkFunctionBody checks the body of a function written in place, a
-// lambda or a capture, by check, inside its enterFunctionBoundary: result is
+// lambda, by check, inside its enterFunctionBoundary: result is
 // the function's result where the position expecting it gives one, nil
 // where nothing does, and each `try` and `return` in the body fits the
 // result the body produces (checkBoundaryBody). line/col are the function's.
@@ -3964,11 +3939,9 @@ func (c *checker) checkFunctionBody(result Type, line, col int, check func() Typ
 // the body resolves against expected or reports that nothing names its enum,
 // never against the callback type around it.
 func (c *checker) checkLambdaBody(n *ast.Lambda, result, expected Type) Type {
-	prevAt, prevEnum, prevCaptures := c.expectedAt, c.expectedEnum, c.captures
-	// A capture in the body is no capture's inside: the lambda is the
-	// function around it (captures.go).
-	c.expectedAt, c.expectedEnum, c.captures = nil, nil, nil
-	defer func() { c.expectedAt, c.expectedEnum, c.captures = prevAt, prevEnum, prevCaptures }()
+	prevAt, prevEnum := c.expectedAt, c.expectedEnum
+	c.expectedAt, c.expectedEnum = nil, nil
+	defer func() { c.expectedAt, c.expectedEnum = prevAt, prevEnum }()
 	return c.checkFunctionBody(result, n.Line, n.Col, func() Type { return c.checkBlockExpecting(n.Body, expected) })
 }
 
@@ -4890,7 +4863,7 @@ func (c *checker) checkNodeExpecting(node ast.Node, expected Type) Type {
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
 	mark := len(c.errors)
-	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeExpectingType(node, expected)))))
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeExpectingType(node, expected))))
 	c.fa.recordExprType(node, ty)
 	// A value whose range proves the subtype expected is one (ranges.go).
 	if proven := c.provenSubtype(node, ty, expected); proven != nil {
@@ -4917,9 +4890,6 @@ func (c *checker) checkNodeExpectingType(node ast.Node, expected Type) Type {
 	}
 	if expected == nil {
 		return c.checkNode(node)
-	}
-	if capture, ok := node.(*ast.Capture); ok {
-		return c.checkCapture(capture, expected)
 	}
 	if ty, ok := c.checkTypeWitnessExpr(node, expected); ok {
 		return ty
@@ -5692,7 +5662,7 @@ func (c *checker) checkNode(node ast.Node) Type {
 	c.exprStack = append(c.exprStack, node)
 	defer func() { c.exprStack = c.exprStack[:len(c.exprStack)-1] }()
 	mark := len(c.errors)
-	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.strayTyped(node, c.checkNodeType(node)))))
+	ty := c.endRefused(node, mark, c.rangeTyped(node, c.rejectKeyWithoutEquality(node, c.checkNodeType(node))))
 	c.fa.recordExprType(node, ty)
 	return ty
 }
@@ -5836,13 +5806,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.GroupedExpr:
 		return c.checkNode(n.Expr)
-
-	case *ast.Capture:
-		return c.checkCapture(n, nil)
-
-	case *ast.PlaceholderParam:
-		return c.checkPlaceholderParam(n)
-
 	case *ast.Unary:
 		return c.checkUnary(n, nil)
 
@@ -5884,16 +5847,6 @@ func (c *checker) checkNodeType(node ast.Node) Type {
 
 	case *ast.CurrentValue:
 		return c.checkCurrentValue(n)
-
-	case *ast.Placeholder:
-		// An open argument of a partial capture's call (`&add(1, &1)`),
-		// which the call leaves open; any other `&N` is a PlaceholderParam
-		// (captures.go).
-		if !c.callHoles[n] {
-			c.report(errAt(n, placeholderValueMsg).WithHint(placeholderValueHint))
-		}
-		return nil
-
 	case *ast.Dbg:
 		return c.checkDbg(n)
 
@@ -7676,12 +7629,6 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				// `Pair([1, 2])`, a literal of Pair.
 				leftChecked = true
 			}
-		} else if then, ok := n.Right.(*ast.Then); ok && then.Capture != nil {
-			// `xs |> then &show(&1)` is `show(xs)` too.
-			if param := c.thenCaptureHeadParam(then.Capture); param != nil {
-				left = c.checkNodeExpecting(n.Left, param)
-				leftChecked = true
-			}
 		}
 	}
 	var right Type
@@ -7723,9 +7670,8 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 	var pipeAssertion *ast.Assertion
 	var pipeIf *ast.If
 	var pipeCase *ast.Case
-	// pipeLambda is the function a `then` stage applies: a lambda or a
-	// capture.
-	var pipeLambda ast.Node
+	// pipeLambda is the lambda a `then` stage applies.
+	var pipeLambda *ast.Lambda
 	var pipeTap *ast.Tap
 	if n.Op == "|>" {
 		rhs := n.Right
@@ -7773,7 +7719,7 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				pipeTap = tap
 				right = c.checkTapStage(n, tap, left)
 			} else if then, ok := rhs.(*ast.Then); ok {
-				pipeLambda = then.Fn()
+				pipeLambda = then.Lambda
 				if then.Lambda != nil {
 					c.checkPipeLambdaArity(then.Lambda, "then")
 				}
@@ -7783,27 +7729,15 @@ func (c *checker) checkBinary(n *ast.Binary, expected Type) Type {
 				// rest of the pipeline is typed as the `then` it should be.
 				pipeLambda = lambda
 				c.reportLambdaPipeStage(rhs, lambda)
-			} else if capture, ok := ungroupExpr(rhs).(*ast.Capture); ok {
-				// `x |> &f(&1)`: as for a lambda, `then` applies it.
-				pipeLambda = capture
-				c.reportCapturePipeStage(capture)
 			}
 			if pipeLambda != nil {
 				expectedFT := &FuncType{Params: []Type{left}, Return: expected}
-				var lamTy Type
-				if lam, ok := pipeLambda.(*ast.Lambda); ok {
-					lamTy = c.checkLambdaExpecting(lam, expectedFT)
-				} else {
-					lamTy = c.checkCapture(pipeLambda.(*ast.Capture), expectedFT)
-				}
+				lamTy := c.checkLambdaExpecting(pipeLambda, expectedFT)
 				// Recorded as an argument's lambda is, for the hover on
 				// its `fn`.
 				c.fa.recordExprType(pipeLambda, lamTy)
 				if ft, ok := lamTy.(*FuncType); ok {
 					right = ft.Return
-					if capture, ok := pipeLambda.(*ast.Capture); ok && len(ft.Params) > 0 {
-						c.checkThenCaptureTakes(n, capture, left, ft.Params[0])
-					}
 				}
 			}
 			if then, ok := rhs.(*ast.Then); ok {
@@ -8728,56 +8662,6 @@ func (c *checker) stageChecksHead(call *ast.Call, calleeTy Type) bool {
 	return ok && isStruct
 }
 
-// thenCaptureHeadParam is the parameter a `then` stage's partial capture
-// passes the piped value to, `fs` in `|> then &show(&1, ",")`, when the
-// capture's one hole is `&1`, its callee is a declared function, and the
-// parameter names no type parameter. nil otherwise. The callee's type is read
-// from its declaration, since the capture is checked after the head.
-func (c *checker) thenCaptureHeadParam(capture *ast.Capture) Type {
-	call := capture.PartialCall()
-	if call == nil || len(capture.Holes()) != 1 {
-		return nil
-	}
-	sym, ok := c.callFuncSym(call.Func)
-	if !ok || sym.Kind != SymbolFunction {
-		return nil
-	}
-	switch sym.Node.(type) {
-	case *ast.FuncDef, *ast.ExternFunc:
-	default:
-		return nil
-	}
-	ft, ok := sym.Type.(*FuncType)
-	if !ok {
-		return nil
-	}
-	slot, positional := -1, 0
-	for _, a := range call.Args {
-		value, name := a, ""
-		if na, named := a.(*ast.NamedArg); named {
-			value, name = na.Value, na.Name
-		}
-		if ph, open := value.(*ast.Placeholder); open && ph.N == 1 {
-			slot = positional
-			if name != "" {
-				slot = namedArgSlot(name, c.callDefParams(call.Func))
-			}
-			break
-		}
-		if name == "" {
-			positional++
-		}
-	}
-	if slot < 0 || slot >= len(ft.Params) || ft.Params[slot] == nil {
-		return nil
-	}
-	param := ft.Params[slot]
-	if ContainsTypeParam(param) || containsTypeVar(param) {
-		return nil
-	}
-	return param
-}
-
 func (c *checker) pipeHeadExpected(head ast.Node, calleeTy, expected Type) Type {
 	ft, ok := calleeTy.(*FuncType)
 	if !ok || len(ft.Params) == 0 || !ContainsTypeParam(ft.Return) {
@@ -9443,7 +9327,6 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		return c.checkSelfCall(n)
 	}
 	c.markStructUpdatePatch(n)
-	c.markCallHoles(n)
 	c.noteIterCallbacks(n, nil)
 	if fa, ok := n.Func.(*ast.FieldAccess); ok {
 		if c.methodCalls == nil {
@@ -9499,18 +9382,7 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 		// blocks construction from outside the owning module regardless
 		// of how the type name was written.
 		c.checkOpaqueConstructor(n.Func, dt)
-		if isTypeConstructorCallee(n.Func) && dt.Inner != nil && callHasPlaceholder(n.Args) {
-			// `&Id(&1)`: the call form with an open argument is the
-			// constructor made a function, and the ordinary path below
-			// types its open arguments as that function's parameters.
-			ctor, ok := c.distinctCtorOfCall(n, dt)
-			if !ok {
-				c.markCallHoles(n)
-				c.checkArgs(n.Args)
-				return nil
-			}
-			fnTy = ctor
-		} else if isTypeConstructorCallee(n.Func) {
+		if isTypeConstructorCallee(n.Func) {
 			inst, failed := c.constructorInstance(n, dt)
 			if failed {
 				c.checkArgs(n.Args)
@@ -9625,12 +9497,6 @@ func (c *checker) checkCallExpr(n *ast.Call, expected Type) Type {
 	if !isDispatch {
 		if flat := c.flatVariantCallType(n.Func, ft, n.Args, 0); flat != nil {
 			ft, flatVariant = flat, true
-			// A partial (`&Seg.Pair(&1, "c")`) is built over the elements,
-			// which the IR builder reads off the call's recorded
-			// signature; a generic one records it once solved.
-			if callHasPlaceholder(n.Args) && !ContainsTypeParam(ft) {
-				c.attachCallType(n.Func, ft)
-			}
 		}
 	}
 
@@ -9701,10 +9567,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			c.report(c.pipeHeadMismatch(newPipeHead(head.pipe, n, pipeFill{slot: 0}), ft.Params[0], head.ty).WithHint(c.defaultedFuncValueHint(ft.Params[0], head.ty, head.pipe.Left)).WithHint(c.typedLiteralHint(ft.Params[0], head.ty, head.pipe.Left)).WithHint(c.mismatchHint(ft.Params[0], head.ty)))
 		}
 	} else {
-		// Check argument count (skip for dispatch methods). A partial
-		// application's `&1` is an argument like any other: `&add(&1, 1,
-		// 2)` gives a two-parameter add three, and `add(_)` leaves b with
-		// nothing.
+		// Check argument count (skip for dispatch methods).
 		minArgs := len(ft.Params) - ft.DefaultCount
 		if !isDispatch && (len(n.Args) < minArgs || len(n.Args) > len(ft.Params)) {
 			if ft.DefaultCount > 0 {
@@ -9735,37 +9598,8 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 		}
 	}
 
-	// Resolve each call-site arg to its target param slot, tracking
-	// placeholders separately so partial-application can rebuild a
-	// FuncType whose params match the placeholder slots in encounter order.
-	// remainingDefaults counts how many of those placeholder slots were
-	// defaulted in the original fn — the partial inherits those defaults
-	// at runtime (callFuncWithSlots fills nil slots from the original's
-	// Defaults), so the partial's FuncType reflects them as DefaultCount.
-	var remainingParams []Type
-	remainingDefaults := 0
-	calleeDefaults := c.callDefParamHasDefault(n.Func)
-	// A named `&1` that reaches no slot leaves the partial's shape unknown;
-	// the call then has no type rather than the callee's result, which
-	// would report `String` is not a function at the partial's call.
-	unplacedOpen := false
+	// Resolve each call-site arg to its target param slot.
 	for i, arg := range n.Args {
-		if head != nil && isPlaceholderArg(arg) {
-			// A `&1` in a pipe stage stands outside every capture, which
-			// checking it reports: the stage is no partial application.
-			slot := -1
-			if na, named := arg.(*ast.NamedArg); named {
-				slot = namedArgSlot(na.Name, c.callDefParams(n.Func))
-			} else if i < len(posSlots) {
-				slot = posSlots[i]
-			}
-			var want Type
-			if slot >= 0 && slot < len(ft.Params) {
-				want = ft.Params[slot]
-			}
-			c.checkNodeExpecting(argValue(arg), want)
-			continue
-		}
 		switch a := arg.(type) {
 		case *ast.NamedArg:
 			defParams := c.callDefParams(n.Func)
@@ -9774,18 +9608,7 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 				if slot < 0 && !isDispatch {
 					c.reportUnknownNamedArg(a, defParams, n.Func)
 				}
-				if _, isPh := a.Value.(*ast.Placeholder); isPh {
-					unplacedOpen = true
-				}
 				c.checkNode(a.Value)
-				continue
-			}
-			if _, isPh := a.Value.(*ast.Placeholder); isPh {
-				remainingParams = append(remainingParams, ft.Params[slot])
-				if slot < len(calleeDefaults) && calleeDefaults[slot] {
-					remainingDefaults++
-				}
-				c.registerArgSlotHint(a.Value, n.Func, slot, ft.Params[slot])
 				continue
 			}
 			c.registerArgSlotHint(arg, n.Func, slot, ft.Params[slot])
@@ -9796,22 +9619,6 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 				if !c.argMatchesParam(argTy, expectedParamTy, c.argSite(n, slot, a.Value, argLine, argCol)) {
 					c.report(c.argMismatch(errAt(a.Value, ""), namedArgLabel(a.Name), expectedParamTy, argTy).WithHint(c.defaultedFuncValueHint(expectedParamTy, argTy, a.Value)).WithHint(c.wholeResultHint(expectedParamTy, argTy, a.Value)).WithHint(c.unwrappedOneShortHint(expectedParamTy, argTy, a.Value)).WithHint(c.typedLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(numberLiteralHint(expectedParamTy, argTy, a.Value)).WithHint(c.mismatchHint(expectedParamTy, argTy)))
 				}
-			}
-		case *ast.Placeholder:
-			slot := posSlots[i]
-			if slot >= 0 && slot < len(ft.Params) {
-				param := ft.Params[slot]
-				if ht := c.partialHoleType(n, arg); ht != nil && c.holeProvesSlot(arg, ht, param) {
-					// `1..=n |> Iter.map(&half(x, &1))` with half's slot
-					// a PositiveInt: the elements' range proves it, so
-					// the capture takes the Int the position passes.
-					param = ht
-				}
-				remainingParams = append(remainingParams, param)
-				if slot < len(calleeDefaults) && calleeDefaults[slot] {
-					remainingDefaults++
-				}
-				c.registerArgSlotHint(arg, n.Func, slot, ft.Params[slot])
 			}
 		default:
 			slot := posSlots[i]
@@ -9830,16 +9637,6 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 				}
 			}
 		}
-	}
-
-	if unplacedOpen {
-		return nil
-	}
-	// Partial application: return a function type with remaining params.
-	// Defaults from the original fn for the unbound slots are preserved
-	// at runtime, so reflect them in the partial's FuncType.
-	if len(remainingParams) > 0 {
-		return &FuncType{Params: remainingParams, Return: ft.Return, DefaultCount: remainingDefaults}
 	}
 
 	return ft.Return
@@ -10037,40 +9834,17 @@ func (c *checker) checkOperatorInterfaceCall(n *ast.Call, callee, expected Type)
 		c.checkArgs(n.Args)
 		return nil, true
 	}
-	// A partial (`&Int.add(7, &1)`): each open operand takes the expected
-	// function's parameter of its number, and the call is a function of its
-	// open operands whose result is the impl's.
-	var open [2]*ast.Placeholder
-	for i, arg := range n.Args {
-		if ph, isOpen := arg.(*ast.Placeholder); isOpen {
-			open[i] = ph
-		}
-	}
 	// The operands are the operator's (checkLiteralOperands): a type
 	// argument names the left one's type, `Add.add<Float>(1, 2)`, and a
 	// right one written with literals alone takes the left one's,
-	// `Divide.divide(n, 4)`, or the type argument's when the left one is
-	// open, `&Add.add<Float>(&1, 2)`.
+	// `Divide.divide(n, 4)`.
 	var left Type
-	if implementor != nil && open[0] == nil {
+	if implementor != nil {
 		left = c.checkNodeExpecting(n.Args[0], implementor)
 	} else {
 		left = c.checkNode(n.Args[0])
 	}
-	leftType := left
-	if open[0] != nil {
-		leftType = implementor
-	}
-	right := c.checkOperatorCallRight(opIface.Op, n.Args[1], leftType)
-	if open[0] != nil || open[1] != nil {
-		expectedFn, _ := resolveTypeVar(expected).(*FuncType)
-		expected = nil
-		if expectedFn != nil && concreteOperand(expectedFn.Return) != nil {
-			expected = expectedFn.Return
-		}
-		ty, handled := c.checkPartialOperatorCall(n, opIface, open, [2]Type{left, right}, expectedFn, expected, implementor)
-		return ty, handled
-	}
+	right := c.checkOperatorCallRight(opIface.Op, n.Args[1], left)
 	if left == nil || right == nil {
 		return nil, true
 	}
@@ -10119,7 +9893,7 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, 
 		return nil, false
 	}
 	switch stage.Args[0].(type) {
-	case *ast.Placeholder, *ast.NamedArg:
+	case *ast.NamedArg:
 		return nil, false
 	}
 	opIface, ok := c.operatorInterfaceForCall(stage.Func)
@@ -10141,99 +9915,13 @@ func (c *checker) checkPipedOperatorInterfaceCall(stage *ast.Call, callee Type, 
 	return c.finishOperatorInterfaceCall(&full, opIface, left, right, expected, implementor)
 }
 
-// concreteOperand is t when it names a type with no open variable or type
-// parameter in it, else nil.
-func concreteOperand(t Type) Type {
-	t = resolveTypeVar(t)
-	if t == nil || isUnresolvedVar(t) || containsTypeVar(t) || ContainsTypeParam(t) {
-		return nil
-	}
-	return t
-}
-
-// checkPartialOperatorCall types `&Int.add(7, &1)` and its siblings: an
-// open operand's type is the expected function's parameter of its number,
-// else, for an open right operand, the right operand of the one impl the
-// left operand's type has. The result is a function of the open operands,
-// in the order of their numbers.
-func (c *checker) checkPartialOperatorCall(n *ast.Call, opIface operatorInterface, open [2]*ast.Placeholder, written [2]Type, expectedFn *FuncType, expected, implementor Type) (Type, bool) {
-	operand := func(i int) Type {
-		if open[i] == nil {
-			return written[i]
-		}
-		if i == 0 && implementor != nil {
-			// `&Add.add<Float>(&1, 2.0)`: the type argument names it.
-			return implementor
-		}
-		if expectedFn != nil && open[i].N >= 1 && open[i].N <= len(expectedFn.Params) {
-			return concreteOperand(expectedFn.Params[open[i].N-1])
-		}
-		if i == 0 && expectedFn == nil {
-			// `&Int.divide(&1, nz)`: the left operand of a type's operator
-			// function is that type.
-			if fa, ok := n.Func.(*ast.FieldAccess); ok {
-				if ref, ok := typeNameRefOf(fa.Object); ok {
-					if what, ty, ok := c.namedType(ref); ok && what == "type" {
-						return concreteOperand(ty)
-					}
-				}
-			}
-		}
-		return nil
-	}
-	left, right := operand(0), operand(1)
-	if left == nil {
-		if expectedFn == nil {
-			c.reportUninferredOperand(n, opIface, open[0], nil, nil)
-		}
-		return nil, true
-	}
-	if right == nil && open[1] != nil {
-		var cands []implCandidate
-		if concreteTypeName(resolveTypeVar(left)) != "" {
-			for _, cand := range c.implCandidates(resolveTypeVar(left), opIface.Interface, OriginUnresolved) {
-				if len(cand.args) == 2 {
-					cands = append(cands, cand)
-				}
-			}
-		}
-		if len(cands) != 1 {
-			if expectedFn == nil {
-				c.reportUninferredOperand(n, opIface, open[1], left, cands)
-			}
-			return nil, true
-		}
-		right = cands[0].args[0]
-	}
-	if right == nil {
-		return nil, true
-	}
-	result, _ := c.finishOperatorInterfaceCall(n, opIface, left, right, expected, implementor)
-	if result == nil {
-		return nil, true
-	}
-	c.recordPartialOperatorCallType(n, &FuncType{Params: []Type{left, right}, Return: result})
-	var params []Type
-	switch {
-	case open[0] != nil && open[1] != nil && open[1].N < open[0].N:
-		params = []Type{right, left}
-	case open[0] != nil && open[1] != nil:
-		params = []Type{left, right}
-	case open[0] != nil:
-		params = []Type{left}
-	default:
-		params = []Type{right}
-	}
-	return &FuncType{Params: params, Return: result}, true
-}
-
-// recordPartialOperatorCallType records the signature of the impl a
-// partial operator call selected, `(Int, NonZeroInt) -> Int` for
-// `&Int.divide(12, &1)` over a NonZeroInt, as the call type of its function
-// reference. The reference's own type names one impl's signature, whichever
-// the call selected, so without it a partial over a type with several impls
-// of the operator could take the parameters of the wrong one.
-func (c *checker) recordPartialOperatorCallType(n *ast.Call, ft *FuncType) {
+// recordOperatorCallType records the signature of the impl an operator
+// function's call selected, `(Int, NonZeroInt) -> Int` for
+// `Int.divide(12, nz)`, as the call type of its function reference. The
+// reference's own type names one impl's signature, whichever the call
+// selected, so without it a call over a type with several impls of the
+// operator could take the parameters of the wrong one.
+func (c *checker) recordOperatorCallType(n *ast.Call, ft *FuncType) {
 	var pos Pos
 	switch f := n.Func.(type) {
 	case *ast.FieldAccess:
@@ -10330,7 +10018,7 @@ func (c *checker) finishOperatorInterfaceCall(n *ast.Call, opIface operatorInter
 	// generic impl, `Add<Set<T>, Set<T>> for Set<T>`, is keyed by its
 	// written arguments, not the operands').
 	if l, r, res := resolveTypeVar(left), resolveTypeVar(rhsExpected), resolveTypeVar(result); l != nil && r != nil && res != nil {
-		c.recordPartialOperatorCallType(n, &FuncType{Params: []Type{l, r}, Return: res})
+		c.recordOperatorCallType(n, &FuncType{Params: []Type{l, r}, Return: res})
 	}
 	// The call is for its left operand's type, as the operator is
 	// (operatorSubject): its classification answers it as interfaceUse
@@ -10738,57 +10426,13 @@ func ungroupedArg(n ast.Node) ast.Node {
 }
 
 // isLambdaArg reports whether a call-site arg is a lambda. A field accessor
-// `.name` and a capture (`&(&1 * 2)`, `&String.length(&1)`) are functions
-// written in place, and route as a lambda does (`Iter.sort_by(users,
+// `.name` is a function written in place, and routes as a lambda does (`Iter.sort_by(users,
 // .name)`). A block is no function: it is a value like any expression, so
 // `f({ x })` fills the slot it is written in.
 func isLambdaArg(n ast.Node) bool {
 	switch ungroupedArg(n).(type) {
-	case *ast.Lambda, *ast.FieldAccessor, *ast.Capture:
+	case *ast.Lambda, *ast.FieldAccessor:
 		return true
-	}
-	return false
-}
-
-// markCallHoles records each open argument (`&1`) of call, positional or
-// named (`port: &1`): a partial capture's parameter (`&connect("h", port:
-// &1)`). Every path that checks the arguments may then visit the `&1`
-// without knowing it is one.
-func (c *checker) markCallHoles(call *ast.Call) {
-	for _, arg := range call.Args {
-		if na, ok := arg.(*ast.NamedArg); ok {
-			arg = na.Value
-		}
-		if ph, ok := arg.(*ast.Placeholder); ok {
-			if c.callHoles == nil {
-				c.callHoles = map[*ast.Placeholder]bool{}
-			}
-			c.callHoles[ph] = true
-			c.fa.recordPlaceholder(ph.Line, ph.Col, ph.N)
-		}
-	}
-}
-
-// placeholderValueMsg is the error for an open argument no call claimed,
-// and placeholderValueHint says where `&N` forms a function.
-const (
-	placeholderValueMsg  = "this `&N` has no call to leave an argument of"
-	placeholderValueHint = "`&N` is the parameter of the capture around it, as in `&Int.max(&1, 0)`"
-)
-
-// callHasPlaceholder reports whether any call-site arg is an open `&N`
-// argument of a partial capture, either positionally or as a named-arg
-// value (`port: &1`).
-func callHasPlaceholder(args []ast.Node) bool {
-	for _, arg := range args {
-		switch a := arg.(type) {
-		case *ast.Placeholder:
-			return true
-		case *ast.NamedArg:
-			if _, ok := a.Value.(*ast.Placeholder); ok {
-				return true
-			}
-		}
 	}
 	return false
 }
@@ -10902,9 +10546,6 @@ func (c *checker) argMatchesParam(argTy, paramTy Type, site Recording) bool {
 	// (`option_value(None)` where the param is concrete `Option<Int>`), the
 	// fresh TypeVar needs to bind through unification — otherwise TypesEqual
 	// rejects the structural mismatch even though the types are compatible.
-	// The parameter can hold one too: a partial application of a generic
-	// function (`f = Iter.map(xs, _)`, `((Int) -> ?1) -> Iter<?1>`) leaves
-	// the hole its argument fills.
 	if containsTypeVar(argTy) || containsTypeVar(paramTy) {
 		return c.unifyInto(paramTy, argTy, nil) == nil
 	}
@@ -11204,14 +10845,14 @@ func (c *checker) reportUnknownNamedArg(na *ast.NamedArg, paramNames []string, f
 
 // calleeIsNamelessValue reports whether a call's callee is a function value
 // whose type is a function type with no declaration behind it: a parameter,
-// a struct field, a binding that holds neither a lambda nor a partial
-// application (an alias `g = f` included), a `once` (whose value is computed
+// a struct field, a binding that holds no lambda (an alias `g = f`
+// included), a `once` (whose value is computed
 // in its own initializer, so a caller has no default suppliers for it), or
 // any callee that is not a name, such as a call's result, a parenthesized
 // name, or an `if` or `case` that picks a function. Such a value has no
 // parameter names, so a named
-// argument through it names nothing. A declared function, a lambda binding
-// and a partial binding have names (calleeParams).
+// argument through it names nothing. A declared function and a lambda
+// binding have names (calleeParams).
 func (c *checker) calleeIsNamelessValue(funcNode ast.Node) bool {
 	if c.calleeParams(funcNode) != nil {
 		return false
@@ -11314,11 +10955,6 @@ func needsExpectedType(node ast.Node) bool {
 		return needsExpectedType(v.Value)
 	case *ast.GroupedExpr:
 		return needsExpectedType(v.Expr)
-	case *ast.Capture:
-		// `&(&1 > 2)` takes its parameters' types from the function type
-		// its position expects, as a lambda without annotations does; a
-		// partial capture's callee may be generic.
-		return true
 	case *ast.Lambda:
 		// A parameter with no annotation or default takes its type from
 		// the function type the lambda is checked against; where only the
@@ -11541,17 +11177,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	//     flatVariant) is seeded whatever its arguments, so each element
 	//     is checked against its own expected type and a mismatch is
 	//     reported at the element that caused it.
-	//   - a partial application's result is a function of its open slots,
-	//     so that function, not the callee's result, meets `expected`:
-	//     `f: (Int) -> Int = pick(True, _, 4)` seeded T as `(Int) -> Int`
-	//     and then rejected the 4.
-	// A pipe stage's `&1` stands outside every capture, which checking it
-	// reports: the stage is no partial application.
-	partial := head == nil && callHasPlaceholder(n.Args)
 	resultTy := ft.Return
-	if partial {
-		resultTy = c.partialCallShape(n, ft)
-	}
 	argSolved := make(map[*TypeParam_]bool, len(subs))
 	for tp := range subs {
 		argSolved[tp] = true
@@ -11657,12 +11283,6 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 		solving = c.newArgSolving(n.Func, ft, n.Args, posSlots, defParams)
 	}
-	var openSlots []int
-	// openArgs is each open slot's `&1`, for its hover.
-	var openArgs []ast.Node
-	// holeTypes is the type each open slot takes from its partial
-	// capture's position (partialHoleType).
-	holeTypes := map[int]Type{}
 	for _, i := range c.deferCheckedLiterals(c.argCheckOrder(n.Args), n.Args, posSlots, defParams, ft.Params) {
 		arg := n.Args[i]
 		slot := i + shift
@@ -11685,47 +11305,6 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 		if slot >= len(ft.Params) {
 			c.checkNode(arg)
-			continue
-		}
-
-		// A `&1`, positional or named, leaves the slot open: the call is a
-		// partial application, typed below once the written arguments have
-		// solved what they can.
-		if partial && isPlaceholderArg(arg) {
-			openSlots = append(openSlots, slot)
-			openArgs = append(openArgs, arg)
-			// A partial capture whose position expects a function of known
-			// parameters is called with arguments of those types, as the
-			// lambda it stands for is (`&Iter.flatten(&1)` where a
-			// `(List<List<String>>) -> U` is expected): the parameter
-			// enters the slot as a written argument of its type would,
-			// whether the slot takes it by conversion (a List into an
-			// Iter, at any depth) or exactly. A slot met exactly is solved
-			// here too, so a later argument meets the parameter as it
-			// meets the lambda's: in `&Int.max(&1, Int.abs(-3))` where an
-			// `(Int) -> U` is expected, `self` is the Int the position
-			// passes and the NonNegativeInt after it widens to it (spec
-			// §4 *Chains and conversion*), where solving `self` from the
-			// written argument alone made the function `(NonNegativeInt)
-			// -> NonNegativeInt`. A type the slot does not take leaves
-			// the slot the callee's, and the capture's mismatch with its
-			// position is the error.
-			if ht := c.partialHoleType(n, arg); ht != nil {
-				trial := make(map[*TypeParam_]Type, len(subs))
-				for k, v := range subs {
-					trial[k] = v
-				}
-				if c.unifyInto(ft.Params[slot], ht, trial) == nil {
-					subs = trial
-					instArgs = append(instArgs, [2]Type{ft.Params[slot], ht})
-					holeTypes[slot] = ht
-				} else if c.holeProvesSlot(arg, ht, ft.Params[slot]) {
-					// `1..=n |> Iter.map(&half(x, &1))` with half's slot a
-					// PositiveInt: the elements' range proves it, so the
-					// capture takes the Int the position passes.
-					holeTypes[slot] = ht
-				}
-			}
 			continue
 		}
 
@@ -11836,7 +11415,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		}
 	}
 
-	if len(openSlots) == 0 && !skipReturnInfer {
+	if !skipReturnInfer {
 		subs = c.widenSubsToExpected(ft, subs, instArgs, expected)
 	}
 
@@ -11862,11 +11441,8 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// argument slot) when there is one. The enclosing function's return type
 	// below is the ambient fallback and says nothing about a call that is not
 	// in tail position: `notes: List<Note> = try FromJson.from_json(json)`
-	// inside a function returning `Result<Int, E>` solved self as Int. A
-	// partial application's result is a function of its open slots, not the
-	// callee's result: `&Gets.got(&1)` where a `(Gets<String>) -> String` is
-	// expected solved T as that whole function type.
-	if returnOnlySelf != nil && len(openSlots) == 0 && expected != nil && !ContainsTypeParam(expected) {
+	// inside a function returning `Result<Int, E>` solved self as Int.
+	if returnOnlySelf != nil && expected != nil && !ContainsTypeParam(expected) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -11902,7 +11478,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// `n: Int = try Row.get(row, "id")` expects `Result<Int, ?E>`: the trial
 	// unify may bind it, so its variables are restored afterward, and only
 	// a parameter solved to a type with no variable in it is taken.
-	if len(openSlots) == 0 && !skipReturnInfer && expected != nil && !ContainsTypeParam(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
+	if !skipReturnInfer && expected != nil && !ContainsTypeParam(expected) && c.containsForeignTypeParam(Substitute(ft.Return, subs)) {
 		trial := make(map[*TypeParam_]Type, len(subs))
 		for k, v := range subs {
 			trial[k] = v
@@ -12045,11 +11621,11 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// are operands, which have none, so retTy holds the fresh variables
 	// instantiateUnboundCalleeParams made. The operator solves them, and the
 	// call is recorded at those variables, which the IR builder reads once
-	// they are solved, as it reads a partial application's below. A call
+	// they are solved. A call
 	// whose parameters name none of the parameters its result names is the
 	// same case: `1 + try Row.get(row, "id")` solves `get`'s T only through
 	// the operator.
-	if !attached && len(openSlots) == 0 && containsTypeVar(retTy) && !c.containsForeignTypeParam(retTy) {
+	if !attached && containsTypeVar(retTy) && !c.containsForeignTypeParam(retTy) {
 		instParams := make([]Type, len(ft.Params))
 		concrete := true
 		for i, p := range ft.Params {
@@ -12067,67 +11643,6 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 		c.resolveDotVariantTypes(arg, subs)
 	}
 	c.recordInstantiation(n, subs, instArgs)
-
-	// Partial application: a function of the open slots, in the order the
-	// placeholders are written, at the types the written arguments solved,
-	// as checkCall's non-generic path builds it. Returning the callee's result
-	// here typed `Console.write_line(c, _)` as Unit.
-	if len(openSlots) > 0 {
-		// The callee's whole signature, with each parameter nothing solved
-		// opened to a variable: `Iter.map(xs, _)` is called at
-		// `(Iter<Int>, (Int) -> ?1) -> Iter<?1>`.
-		whole := &FuncType{Params: make([]Type, len(ft.Params)), Return: Substitute(ft.Return, subs)}
-		for i, p := range ft.Params {
-			whole.Params[i] = Substitute(p, subs)
-		}
-		whole = c.openCalleeParams(whole, opened).(*FuncType)
-		// The partial is a function of its open slots, so a later use solves
-		// those variables: `f = Box.pad(_, 7)` then `f("a")`, or a binding's
-		// annotation. The call is recorded at the variables, which the IR
-		// builder reads once they are solved, as it reads a whole call's.
-		// The substitution recorded holds each opened parameter at its
-		// variable too: a callee whose declared signature the reference
-		// does not carry (an inherited interface default named through the
-		// type, `&Box.second(b, &1)`) has its type arguments read from the
-		// substitution alone (CallTypeArgs).
-		if !attached {
-			withOpened := make(map[*TypeParam_]Type, len(subs)+len(opened))
-			for p, t := range opened {
-				withOpened[p] = t
-			}
-			for p, t := range subs {
-				withOpened[p] = t
-			}
-			c.attachCallTypeArgs(n.Func, whole, withOpened)
-		}
-		calleeDefaults := c.callDefParamHasDefault(n.Func)
-		params := make([]Type, len(openSlots))
-		defaults := 0
-		for i, slot := range openSlots {
-			params[i] = whole.Params[slot]
-			if ht := holeTypes[slot]; ht != nil {
-				params[i] = ht
-				// The open argument is the value the position passes,
-				// checked against the slot as a written argument of its type
-				// is: `&Iter.sum(&1)` over a List of Lists passes each List
-				// into an Iter<Int> slot, which views it (IterViews).
-				hole := openArgs[i]
-				if na, named := hole.(*ast.NamedArg); named {
-					hole = na.Value
-				}
-				c.fa.recordExprType(hole, ht)
-				c.fa.recordExpectedType(hole, whole.Params[slot])
-			}
-			if slot < len(calleeDefaults) && calleeDefaults[slot] {
-				defaults++
-			}
-			// The `&1` hovers as the parameter it leaves open, as one in a
-			// call to a function with no type parameters does.
-			c.registerArgSlotHint(openArgs[i], n.Func, slot, params[i])
-		}
-		// The open slots and the result share those variables.
-		return &FuncType{Params: params, Return: whole.Return, DefaultCount: defaults}
-	}
 
 	if typeArgsFailed {
 		return nil
@@ -12483,58 +11998,6 @@ func embedsWidenedSubs(subs, target map[*TypeParam_]Type, values [][2]Type) map[
 		}
 	}
 	return trial
-}
-
-// partialCallShape is the function type a partial application of generic
-// ft builds before any argument is checked: the parameters at its `&1` slots,
-// in the order they are written, returning ft's result. checkGenericCall
-// types the partial the same way once its arguments have solved what they
-// can.
-func (c *checker) partialCallShape(n *ast.Call, ft *FuncType) Type {
-	defParams := c.callDefParams(n.Func)
-	posSlots := positionalSlots(n.Args, 0, defParams, ft.Params)
-	var params []Type
-	for i, arg := range n.Args {
-		if !isPlaceholderArg(arg) {
-			continue
-		}
-		slot := i
-		if na, ok := arg.(*ast.NamedArg); ok {
-			slot = namedArgSlot(na.Name, defParams)
-		} else if i < len(posSlots) && posSlots[i] >= 0 {
-			slot = posSlots[i]
-		}
-		if slot < 0 || slot >= len(ft.Params) {
-			return ft.Return
-		}
-		params = append(params, ft.Params[slot])
-	}
-	return &FuncType{Params: params, Return: ft.Return}
-}
-
-// partialHoleType is the type the open argument arg of call n takes from the
-// function type its partial capture's position expects, or nil.
-func (c *checker) partialHoleType(n *ast.Call, arg ast.Node) Type {
-	if c.partialHoles == nil || c.partialCall != n || arg == nil {
-		return nil
-	}
-	if na, ok := arg.(*ast.NamedArg); ok {
-		arg = na.Value
-	}
-	ph, ok := arg.(*ast.Placeholder)
-	if !ok {
-		return nil
-	}
-	return c.partialHoles[ph.N]
-}
-
-// isPlaceholderArg reports a `&1` argument, positional or named (`port: &1`).
-func isPlaceholderArg(arg ast.Node) bool {
-	if na, ok := arg.(*ast.NamedArg); ok {
-		arg = na.Value
-	}
-	_, ok := arg.(*ast.Placeholder)
-	return ok
 }
 
 // recordInterfaceSelf records what an interface-qualified call's solved `self`
@@ -13153,7 +12616,7 @@ func (c *checker) implReceiverMatches(concrete Type, ifaceName string) bool {
 
 // registerArgSlotHint registers a synthetic Symbol at an argument's
 // position so hover reveals which call parameter it's filling. Used for
-// literals and placeholders — anything that wouldn't otherwise produce
+// literals — anything that wouldn't otherwise produce
 // useful hover info. Identifiers and complex expressions are skipped
 // (their own hover is more relevant).
 //
@@ -13164,7 +12627,7 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	// NamedArg key: register a Reference at the `name:` token's position
 	// using the param's declared type looked up by name (not by paramIdx,
 	// since named args may be out of positional order). Then recurse into
-	// the inner Value to handle a literal or placeholder there too.
+	// the inner Value to handle a literal there too.
 	if na, ok := arg.(*ast.NamedArg); ok {
 		keyIdx := c.callParamIndex(funcNode, na.Name)
 		keyTy := paramTy
@@ -13208,8 +12671,6 @@ func (c *checker) registerArgSlotHint(arg ast.Node, funcNode ast.Node, paramIdx 
 	}
 	var line, col, span int
 	switch a := arg.(type) {
-	case *ast.Placeholder:
-		line, col, span = a.Line, a.Col, 1
 	case *ast.IntLit:
 		line, col, span = a.Line, a.Col, len(a.Decimal())
 		if a.Lexeme != "" {
@@ -14212,8 +13673,7 @@ func formatTypeForError(t Type) string {
 // element. nil when the call is not that shape: the callee is not a variant
 // constructor, its payload is not a tuple of two or more elements, or the
 // call does not supply one argument per element. `piped` counts a pipe's
-// head that fills a slot of its own (`9 |> Two.Both("nine")`). A `&1` is an
-// element left open: `Seg.Pair(_, "c")` is a function of the first element.
+// head that fills a slot of its own (`9 |> Two.Both("nine")`).
 func (c *checker) flatVariantCallType(funcNode ast.Node, ft *FuncType, args []ast.Node, piped int) *FuncType {
 	if ft == nil || len(ft.Params) != 1 {
 		return nil
@@ -14337,15 +13797,12 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 // Annotated bindings (declared != nil) are exempt: the annotation is the
 // local determination. Type parameters in scope (a function's own <T>) are
 // not inference vars, so generic-function-local bindings are unaffected.
-// A value that holds an expression an `&N` outside a capture was reported
-// in is exempt too: what that expression left unsolved follows from its
-// error (holdsStray).
 // It answers false when it reports the binding.
 func (c *checker) checkLocallyDetermined(name string, value ast.Node, valTy, declared Type, line, col int) bool {
 	if declared != nil || valTy == nil {
 		return true
 	}
-	if isWhollyUnresolved(valTy) && !c.holdsStray(value) {
+	if isWhollyUnresolved(valTy) {
 		c.markUndeterminedReported(value)
 		c.addError(line, col, fmt.Sprintf(
 			"binding '%s' type is not locally determined: it has unsolved type "+
@@ -14634,12 +14091,11 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 	pos := Pos{Line: n.Line, Col: n.Col}
 	if sym, ok := c.fa.Definitions[pos]; ok && sym.Type != nil && declared == nil && valTy != nil {
 		// The binding is checked a second time (specializeInterfaceMethod
-		// reads the type of `Iter.count({ q = f(_, x); q(y) })`'s block
-		// before checkCall checks it against its parameter). Its reads
-		// still see the symbol's first type, so the inference variables
-		// this check made for the value are solved through it; otherwise
-		// what they record (a partial's instantiated signature) stays
-		// open.
+		// reads the type of `Iter.count({ q = fn y -> f(y, x); q(y) })`'s
+		// block before checkCall checks it against its parameter). Its
+		// reads still see the symbol's first type, so the inference
+		// variables this check made for the value are solved through it;
+		// otherwise what they record stays open.
 		_ = c.unify(sym.Type, valTy, nil)
 	}
 	if sym, ok := c.fa.Definitions[pos]; ok && sym.Type == nil {
@@ -14649,21 +14105,15 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 		case valTy != nil:
 			sym.Type = valTy
 		}
-		// Surface the original param names so hover renders
-		// `(x: Int) -> Int` instead of the nameless `(Int) -> Int`. Two
-		// shapes apply here: a direct lambda (`f = fn x, y -> ...`) and a
-		// partial application (`g = f(_, 2)`).
-		switch v := n.Value.(type) {
-		case *ast.Lambda:
+		// Surface the lambda's param names so hover renders `(x: Int) ->
+		// Int` instead of the nameless `(Int) -> Int`
+		// (`f = fn x, y -> ...`).
+		if v, ok := n.Value.(*ast.Lambda); ok {
 			names := make([]string, len(v.Params))
 			for i, p := range v.Params {
 				names[i] = p.Name
 			}
 			sym.ParamNames = names
-		case *ast.Call:
-			if names := c.partialAppParamNames(v); len(names) > 0 {
-				sym.ParamNames = names
-			}
 		}
 	}
 	// The binding holds its value's range wherever it is read; an
@@ -14674,47 +14124,6 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 	}
 
 	return TypeUnit
-}
-
-// partialAppParamNames returns the original parameter names of the unbound
-// slots in a partial-application call (one with `&1` placeholders), parallel
-// to the FuncType returned by checkCall. Empty entries mark slots whose name
-// couldn't be resolved (callee not a FuncDef/ExternFunc, or arg index past
-// the param list). Returns nil when the call has no placeholders or when no
-// names are recoverable.
-func (c *checker) partialAppParamNames(call *ast.Call) []string {
-	var names []string
-	any := false
-	posIdx := 0
-	for _, arg := range call.Args {
-		switch a := arg.(type) {
-		case *ast.NamedArg:
-			if _, isPh := a.Value.(*ast.Placeholder); !isPh {
-				continue
-			}
-			if a.Name == "" || a.Name == "_" {
-				names = append(names, "")
-			} else {
-				names = append(names, a.Name)
-				any = true
-			}
-		case *ast.Placeholder:
-			name := c.callParamName(call.Func, posIdx)
-			if name == "" || name == "_" {
-				names = append(names, "")
-			} else {
-				names = append(names, name)
-				any = true
-			}
-			posIdx++
-		default:
-			posIdx++
-		}
-	}
-	if !any {
-		return nil
-	}
-	return names
 }
 
 // checkTuplePattern checks a tuple pattern of n parts written at (line,
@@ -16575,7 +15984,7 @@ func (c *checker) checkTryBoundary(operand *EnumType, at ast.Node) {
 // operand's error got to the boundary's error want, when one is plain: a
 // variant of want whose one payload takes got (`Result.map_err(AppError.Io)`),
 // or, for a String boundary, the error written by its Display impl
-// (`Result.map_err(&"...: ${&1}")`). Otherwise it is "".
+// (`Result.map_err(fn e -> "...: ${e}")`). Otherwise it is "".
 func (c *checker) tryConversionHint(want, got Type) string {
 	if et, ok := want.(*EnumType); ok && len(et.TypeArgs) == 0 {
 		var found []string
@@ -16590,7 +15999,7 @@ func (c *checker) tryConversionHint(want, got Type) string {
 		return ""
 	}
 	if TypesEqual(want, TypeString) && c.hasImpl(got, "Display") {
-		return "write the error as a String that says what failed: `|> try Result.map_err(&\"...: ${&1}\")`"
+		return "write the error as a String that says what failed: `|> try Result.map_err(fn e -> \"...: ${e}\")`"
 	}
 	return ""
 }
@@ -18954,7 +18363,7 @@ func (c *checker) checkCaseHasCatchAll(n *ast.Case, adHoc bool) {
 // `_` catch-all.
 func isAdHocCatchAll(p ast.Node) bool {
 	switch v := p.(type) {
-	case *ast.WildcardPattern, *ast.Placeholder:
+	case *ast.WildcardPattern:
 		return true
 	case *ast.Ident:
 		return v.Name == "_"

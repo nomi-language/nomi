@@ -16,9 +16,7 @@ import (
 // (checkTupleDistinctArgs), and one with no rule in its chain is checked
 // there whatever it is given. The one argument of a subtype, or of a type
 // with a rule in its chain, is checked here, over a tuple as over anything
-// else, so its rule is. A call form with an open argument, the body of
-// the capture `&Id(&1)`, is the constructor made a function
-// (distinctCtorOfCall), and the path every partial call takes types it.
+// else, so its rule is.
 
 // distinctCtorLabel is how a diagnostic spells the constructor: the callee as
 // written (`Id`, `ids.Id`).
@@ -38,35 +36,6 @@ func distinctCtorLabel(callee ast.Node, dt *DistinctType) string {
 		}
 	}
 	return dt.Name
-}
-
-// distinctCtorOfCall is the function the call form n of dt is when one of
-// its arguments is open, the body of the capture `&Id(&1)`: the
-// constructor the type's name alone is (distinctCtorValue), `(Int) -> Id`,
-// and for a type over a tuple written from its elements, `&Pair(&1, 0)`,
-// a function of the elements. It is recorded on the callee's reference
-// (attachCallType), where the IR builder reads a partial call's
-// parameters. ok is false for a subtype and a type with a rule in its
-// chain, whose call form takes a literal and is no function: the error is
-// the one the type's name as a function value draws
-// (checkedCtorFunctionError). Outside an opaque type's file the call form is
-// refused where it is checked (checkOpaqueConstructor), and the refusal
-// ends the form's check (endRefused), so what is said or typed here goes
-// with it.
-func (c *checker) distinctCtorOfCall(n *ast.Call, dt *DistinctType) (*FuncType, bool) {
-	if dt.Subtype || checkedDistinctOf(dt) != nil {
-		line, col := startOf(n.Func)
-		c.report(checkedCtorFunctionError(line, col, distinctCtorLabel(n.Func, dt), dt))
-		return nil, false
-	}
-	dt = c.freshDistinct(dt, nil)
-	params := []Type{distinctInnerOf(dt)}
-	if tup, ok := resolveTypeVar(subtypeBaseOf(dt)).(*TupleType); ok && len(tup.Elems) >= 2 && len(n.Args) == len(tup.Elems) {
-		params = tup.Elems
-	}
-	ft := &FuncType{Params: params, Return: dt}
-	c.attachCallType(n.Func, ft)
-	return ft, true
 }
 
 // checkDistinctCtorCall checks `D(args)` for a distinct D called by its type

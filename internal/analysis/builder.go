@@ -4544,9 +4544,6 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 	case *ast.GroupedExpr:
 		b.walkNode(n.Expr, scope)
 
-	case *ast.Capture:
-		b.walkNode(n.Body, scope)
-
 	case *ast.UncheckedSubtype:
 		b.walkNode(n.Value, scope)
 
@@ -4974,9 +4971,9 @@ func (b *builder) walkNode(node ast.Node, scope *Scope) {
 		b.defineImport(n, scope, true /* nested */)
 
 	// Nodes that need no traversal: literals, patterns (handled via definePattern),
-	// Placeholder, WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
+	// WildcardPattern. (StructDef/EnumDef/TypeDef/ExternType/
 	// TypeAlias/InterfaceDef/ImportStmt are handled above for nested-decl support.)
-	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit, *ast.Placeholder, *ast.PlaceholderParam,
+	case *ast.IntLit, *ast.FloatLit, *ast.DecimalLit, *ast.PercentLit, *ast.CodepointLit,
 		*ast.WildcardPattern,
 		*ast.IdentPattern, *ast.AsPattern, *ast.OrPattern, *ast.EnumPattern, *ast.StructPattern,
 		*ast.TuplePattern, *ast.ListPattern, *ast.MapPattern:

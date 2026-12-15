@@ -263,7 +263,7 @@ func (c *checker) coversColumn(value, t Type, ctors []patCtor, p ast.Node) bool 
 // isCatchAllPattern reports whether p matches every value at any type.
 func isCatchAllPattern(p ast.Node) bool {
 	switch ast.WithoutAs(p).(type) {
-	case nil, *ast.WildcardPattern, *ast.IdentPattern, *ast.Placeholder:
+	case nil, *ast.WildcardPattern, *ast.IdentPattern:
 		return true
 	}
 	return false

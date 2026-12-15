@@ -387,8 +387,7 @@
 // stage to the direct call's code (checkCallOf, checkGenericCall,
 // checkPlainCall) with the piped value as a checked first argument
 // (pipedHead), which differs from a written one only in where its errors
-// and demands point (callSite), in their wording (spec §8 *Pipes*), and in
-// that a pipe stage's `&1` is no partial application.
+// and demands point (callSite), and in their wording (spec §8 *Pipes*).
 // TestPipeStage_RecordsWhatTheDirectCallRecords holds each step to the
 // direct call's records and diagnostics.
 //
@@ -710,13 +709,11 @@
 //
 // Each call has a record of where its arguments go (resolved_call.go,
 // Calls, a [ResolvedCall]): for each of the callee's parameters, the
-// written argument, the piped value, the default or the partial's `&N`
-// that fills it, and the written arguments in the order they are
+// written argument, the piped value or the default that fills it, and the written arguments in the order they are
 // evaluated, which is the order they are written (spec §8 *Evaluation
 // order*). One function routes arguments to parameters (placeArgs), for a
-// direct call, a pipe stage, which is a call with the piped value placed
-// first, and a partial application, which is a call with holes; the
-// direct, generic and pipe checks record what it answered
+// direct call and a pipe stage, which is a call with the piped value
+// placed first; the direct, generic and pipe checks record what it answered
 // (recordPlacement). A form that takes its arguments in order (a
 // constructor, an operator function, `testing.check`) is recorded so,
 // through the same function, where the form is checked
@@ -1088,8 +1085,8 @@
 // is (internal/irbuild, irfuncwiden.go's resultDropped). The same place
 // refuses a function whose result is a Result, through an alias or a
 // subtype, since the drop would lose an `Err` (droppedResultRefused,
-// DroppedResultCode): a lambda, a named function, a capture and a
-// function value alike, in every generic or interface-qualified call.
+// DroppedResultCode): a lambda, a named function and a function value
+// alike, in every generic or interface-qualified call.
 //
 // vmhost's TestElaborationGate runs the verifier over the corpus, the
 // stdlib, the tour, the spec and internal/irbuild's fixtures and fails on
@@ -1299,8 +1296,8 @@
 // checker resolved to one function (by name, `Type.f`, an interface
 // function on a concrete receiver through DispatchImpl, a pipe stage or
 // `tap` naming a function), or the body of a lambda a `then` or `tap`
-// stage, or `(fn -> ...)()`, applies where it is written. A lambda,
-// capture or nested `fn` anywhere else adds nothing, since it runs only
+// stage, or `(fn -> ...)()`, applies where it is written. A lambda or
+// nested `fn` anywhere else adds nothing, since it runs only
 // when called; so do a call through a function value, an interface value
 // or a type parameter, an operator's implementation and a default
 // argument. Every branch counts, as in Go's initialization-cycle rule. The
@@ -1414,38 +1411,6 @@
 // finds uncommitted. "Release the `Reader`" binds a dropped acquisition to
 // a name the body does not write (`reader`, else `reader2`), then does the
 // same. "Commit `w`" inserts the commit before its return.
-//
-// # Captures
-//
-// The parser reads one postfix-level operand after `&` and refuses a body
-// that is no call, parenthesized expression or literal. In a partial
-// capture (`&f(&1, x)`, ast.Capture.PartialCall), the call's `&N`s are its
-// open arguments, so the checker and the builder read it through their
-// ordinary partial-application paths. Any other capture is typed as a
-// lambda whose parameters the expected function type gives, each `&N` read
-// as parameter N (captures.go, checkCapture). A capture with no `&N` is a
-// lambda of no parameters: a `() -> T` where nothing gives a function type,
-// and CaptureTakesNoParamsCode's error where the function expected takes
-// parameters. An `&N` outside every capture is reported with a help that
-// writes the capture from the nodes around it.
-//
-// Every capture, a partial among them, is the boundary of each `try` and
-// `return` in its body, as a lambda is: both enter it through
-// enterFunctionBoundary and check the body through checkFunctionBody, so a
-// `try` there is recorded as leaving a lambda (TryOpInfo.Boundary), its
-// failure must fit the result the capture produces, and the errors are the
-// lambda's.
-//
-// The builder lowers a capture as the lambda it stands for (internal/irbuild,
-// capture.go), so nothing runs when the capture is made. A partial
-// capture's lambda takes the callee's parameters at the open slots, with
-// their defaults and names, and its body is the call with the written
-// arguments in place, written by name in evaluation order when that differs
-// from their slots' order.
-//
-// The formatter keeps a parenthesized body's parentheses, which it drops
-// elsewhere, since they change the meaning: `&(f(&1))` is no partial and
-// `&f(&1)` is one.
 //
 // # Visibility
 //
@@ -1971,8 +1936,8 @@
 // to (element_ranges.go: noted with its source as the call is checked,
 // seeded when the callback is; a callback whose parameter is a subtype
 // that range proves takes the type the position passes, by one judgment
-// for a lambda's annotated parameter, a partial capture's slot and a
-// function passed by name, elemProves). As each expression is checked,
+// for a lambda's annotated parameter and a function passed by name,
+// elemProves). As each expression is checked,
 // rangeTyped records its range and types it as the narrowest std numeric
 // subtype the range proves when the range rests on something other than
 // literals (typeForRange), so `1 + 2` stays an Int; checkNodeExpecting

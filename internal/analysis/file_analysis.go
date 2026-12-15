@@ -272,11 +272,7 @@ type FileBodies struct {
 	// node, and ExpectedTypes maps every node checked against an expected
 	// type to that expected type: the declared parameter type at an argument,
 	// the annotation at a binding's value, the enclosing function's return
-	// type at its tail, the subject's type at a case arm. A partial
-	// capture's open argument whose position gives it a type
-	// (`&Iter.sum(&1)` mapped over a List of Lists) is recorded at that type
-	// against the slot it fills, so the view or coercion it takes there is
-	// recorded at the `&1` as at a written argument. Both are keyed by
+	// type at its tail, the subject's type at a case arm. Both are keyed by
 	// node, as PatternTypes is, and hold the checker's types as it left
 	// them, so a type variable inside one resolves through TypeVar.Resolved.
 	// The editor's completion reads them to know what a value is and what a
@@ -530,10 +526,6 @@ type FileBodies struct {
 	// ordinal name (`pair.first`, a named tuple's `p.second`) to the item's
 	// zero-based index. A struct field named `first` is not in it.
 	TupleItems map[*ast.FieldAccess]int
-	// Placeholders holds each capture parameter `&N` the checker met, by
-	// position, with its length in bytes: the semantic tokens color it as a
-	// parameter. Nil until the first record.
-	Placeholders map[Pos]int
 	// ImplManifest records (interfaceName, typeName) pairs the file's
 	// call sites statically demand impls for, along with the list of
 	// Recording entries that each demanded the pair. Populated by the
@@ -883,7 +875,7 @@ func (fa *FileAnalysis) walkBodies(nodes []ast.Node, resetSymbols bool) bool {
 	return true
 }
 
-// recordPlaceholder records id, a bare `todo` that names no binding, as the
+// recordTodoPlaceholder records id, a bare `todo` that names no binding, as the
 // placeholder (TodoPlaceholders).
 func (fb *FileBodies) recordTodoPlaceholder(id *ast.Ident) {
 	if fb.TodoPlaceholders == nil {
