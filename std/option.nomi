@@ -228,7 +228,7 @@ pub enum Option<T>
             end
         end)
 
-        Option.map(reversed, fn vs -> Iter.reverse(vs))
+        Option.map(reversed, Iter.reverse)
     end
 
     /// Yields the Some values in order and drops every None. It is lazy, so

@@ -362,11 +362,11 @@ test "two processes that migrate one Postgres database at once run each migratio
         end
 
     // One run did both; the other waited for its lock and found nothing to do.
-    assert runs |> Iter.all_match?(fn r -> Result.ok?(r))
+    assert runs |> Iter.all_match?(Result.ok?)
 
     ran =
         runs
-        |> Iter.map(fn r -> r |> Result.map(fn vs -> Iter.count(vs)) |> Result.with_default(-1))
+        |> Iter.map(fn r -> r |> Result.map(Iter.count) |> Result.with_default(-1))
         |> Iter.sort()
         |> Iter.to_list()
 

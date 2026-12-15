@@ -333,7 +333,7 @@ pub enum Toml.Value
             .Array(items) ->
                 texts =
                     items
-                    |> Iter.map(fn item -> Toml.Value.text(item))
+                    |> Iter.map(Toml.Value.text)
                     |> Iter.to_list()
 
                 "[" + String.join(texts, ", ") + "]"
@@ -401,12 +401,12 @@ impl ToJson for Toml.Value
             .Array(items) ->
                 Json.Arr(
                     items
-                    |> Iter.map(fn item -> ToJson.to_json(item))
+                    |> Iter.map(ToJson.to_json)
                     |> Iter.to_list()
                 )
 
             .Table(entries) ->
-                Json.Obj(Map.map_values(entries, fn item -> ToJson.to_json(item)))
+                Json.Obj(Map.map_values(entries, ToJson.to_json))
         end
     end
 end
@@ -573,7 +573,7 @@ impl ToToml for List<T> where T: ToToml
     fn to_toml(value: List<T>) -> Toml.Value
         items =
             value
-            |> Iter.map(fn item -> ToToml.to_toml(item))
+            |> Iter.map(ToToml.to_toml)
             |> Iter.to_list()
 
         Toml.Value.Array(items)
@@ -583,7 +583,7 @@ end
 impl ToToml for Map<String, V> where V: ToToml
     /// An inline table, each key quoted, in the map's order.
     fn to_toml(value: Map<String, V>) -> Toml.Value
-        Toml.Value.Table(Map.map_values(value, fn item -> ToToml.to_toml(item)))
+        Toml.Value.Table(Map.map_values(value, ToToml.to_toml))
     end
 end
 

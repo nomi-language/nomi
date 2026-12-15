@@ -580,7 +580,7 @@ end
 impl FromJson for List<T> where T: FromJson
     fn from_json(json: Json) -> Result<List<T>, Json.ShapeError>
         case json
-            Json.Arr(items) -> decode_list(items, 0, [], fn item -> T.from_json(item))
+            Json.Arr(items) -> decode_list(items, 0, [], T.from_json)
             _               -> Err(shape_error_root("List", json))
         end
     end
@@ -600,7 +600,7 @@ impl FromJson for Vector<T> where T: FromJson
     fn from_json(json: Json) -> Result<Vector<T>, Json.ShapeError>
         case json
             Json.Arr(items) ->
-                case decode_list(items, 0, [], fn item -> T.from_json(item))
+                case decode_list(items, 0, [], T.from_json)
                     Ok(list) -> Ok(Iter.to_vector(list))
                     Err(e)   -> Err(e)
                 end
@@ -625,7 +625,7 @@ impl FromJson for Set<T> where T: FromJson
     fn from_json(json: Json) -> Result<Set<T>, Json.ShapeError>
         case json
             Json.Arr(items) ->
-                case decode_list(items, 0, [], fn item -> T.from_json(item))
+                case decode_list(items, 0, [], T.from_json)
                     Ok(list) -> Ok(Iter.to_set(list))
                     Err(e)   -> Err(e)
                 end

@@ -8769,7 +8769,7 @@ func (c *checker) checkPipe(n *ast.Binary, argTy, fnTy Type, pipeCall *ast.Call,
 				"expected %s, got %d (counting the piped value)", argumentCount(fewest), got)))
 		}
 	}
-	pipeSlots := positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
+	pipeSlots := c.fa.positionalSlots(pipeCall.Args, argShift, c.callDefParams(pipeCall.Func), ft.Params)
 	c.routeAroundSeed(pipeCall, pipeCall.Args, pipeSlots, len(ft.Params))
 	if !isDispatch {
 		for _, na := range positionalNamedConflicts(pipeCall.Args, pipeSlots, c.callDefParams(pipeCall.Func), argShift) {
@@ -9050,26 +9050,9 @@ func (c *checker) checkTypeParamQualifiedCall(n *ast.Call) (Type, bool) {
 		return nil, false
 	}
 	if len(providers) == 1 {
-		ft := typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp)
-		if ft != nil {
-			// The reference keeps the signature the call is typed by, with
-			// self as T: `T.zero(n)` is `(Int) -> T`, which an instance's
-			// substitution makes concrete, and which names the instance a
-			// call with no receiver operand reaches (`T.zero(n)` at
-			// `T = Box<String>`). Under `where C: Make<T>`, the bound's
-			// arguments also name which of C's impls an instance calls,
-			// when C implements Make at several (impl_selection.go).
-			pos := Pos{Line: fa.Field.Line, Col: fa.Field.Col}
-			if existing := c.fa.References[pos]; existing != nil {
-				ref := *existing
-				ref.CallType = ft
-				// The bound is the interface instance the call goes
-				// through (call_interfaces.go).
-				ref.CallInterface = providers[0]
-				c.fa.References[pos] = &ref
-			}
-		}
-		return ft, true
+		// checkFieldAccess, which typed the callee, recorded this signature
+		// and the bound at the member's reference.
+		return typeParamQualifiedMethodFuncType(providers[0], fa.Field.Name, tp), true
 	}
 	// Zero providers, or more than one, is the same mistake whether the member
 	// is called or taken bare, so the diagnostic is checkFieldAccess's — the
@@ -9579,14 +9562,10 @@ func (c *checker) checkPlainCall(n *ast.Call, ft *FuncType, isDispatch bool, hea
 			}
 		}
 
-		// Pre-compute the positional → param slot mapping. The base
-		// mapping is identity (positional i → param i), with the runtime's
-		// trailing-lambda routing applied: if the last positional is a
-		// lambda and the last param slot would be empty under straight
-		// positional fill (and isn't claimed by a named arg), route the
-		// lambda to the last slot so its callback type drives lambda
-		// inference.
-		posSlots = positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
+		// Place the arguments before checking them (placeArgs): a trailing
+		// callback goes to the last parameter, so its callback type drives
+		// a lambda's inference.
+		posSlots = c.fa.positionalSlots(n.Args, 0, c.callDefParams(n.Func), ft.Params)
 		c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
 		if !isDispatch {
 			for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
@@ -10304,7 +10283,7 @@ func (c *checker) tooFewSuffix(call *ast.Call, minArgs int, params []Type) strin
 	if len(call.Args) >= minArgs {
 		return ""
 	}
-	slots := positionalSlots(call.Args, 0, c.callDefParams(call.Func), params)
+	slots := c.fa.positionalSlots(call.Args, 0, c.callDefParams(call.Func), params)
 	if m, ok := c.firstMissingParam(call, call.Args, slots, -1, params); ok {
 		return ": missing " + m.what
 	}
@@ -10380,22 +10359,19 @@ func positionalNamedConflicts(args []ast.Node, slots []int, paramNames []string,
 }
 
 // routesAsTrailingFunc extends trailing-lambda routing to a function passed
-// by name. `Iter.map(xs, fn n -> n * 2)` and `Iter.map(xs, double)` mean the same
-// thing, so routing that depends on which one you wrote is a rule about
-// syntax where the reader expects a rule about arguments.
+// by name. `Iter.sort_by(xs, fn s -> String.length(s))` and
+// `Iter.sort_by(xs, String.length)` mean the same thing, so routing that
+// depends on which one you wrote is a rule about syntax where the reader
+// expects a rule about arguments.
 //
-// A bare name is not self-evidently a function the way `fn n -> ...` is, and
-// inferring its type here would be circular for the lambda case. The
-// parameter shapes settle it instead: route only when the last parameter
-// takes a function and the slot the name would otherwise fill does not.
-// Where both take functions, there is a real choice between them, and
-// left-to-right order is the one the call already states.
-//
-// The runtime applies the same rule in resolveArgs. The two must agree —
-// when they disagree, the analyzer checks the argument against one
-// parameter and the call passes it to another.
-func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
-	if _, ok := ungroupedArg(arg).(*ast.Ident); !ok {
+// A name is not self-evidently a function the way `fn n -> ...` is, and
+// its type is not known before the argument is checked against the slot it
+// fills. The parameter shapes settle it instead: route only when the last
+// parameter takes a function and the slot the name would otherwise fill
+// does not. Where both take functions, there is a real choice between
+// them, and left-to-right order is the one the call already states.
+func (fa *FileAnalysis) routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
+	if !fa.isNameArg(arg) {
 		return false
 	}
 	if len(params) == 0 {
@@ -10409,6 +10385,21 @@ func routesAsTrailingFunc(arg ast.Node, params []Type, currentSlot int) bool {
 	}
 	_, currentTakesFunc := params[currentSlot].(*FuncType)
 	return !currentTakesFunc
+}
+
+// isNameArg reports whether arg, a call argument, is a name: a bare one
+// (`double`), or a member named through a type, an interface, a type
+// parameter or a file (`String.length`, `Shape.area`, `T.show`,
+// `io.print`), as the reference recorded at the qualifier says
+// (qualifierOf). A field of a value (`config.level`) is no name.
+func (fa *FileAnalysis) isNameArg(arg ast.Node) bool {
+	switch a := ungroupedArg(arg).(type) {
+	case *ast.Ident:
+		return true
+	case *ast.FieldAccess:
+		return fa != nil && a.Field != nil && fa.qualifierOf(a.Object).Kind != QualNone
+	}
+	return false
 }
 
 // ungroupedArg is a call argument without the parentheses around it.
@@ -11272,7 +11263,7 @@ func (c *checker) checkGenericCall(n *ast.Call, ft *FuncType, skipReturnInfer bo
 	// against the parameter at its written position rejected
 	// `spread(1, twice: True)` as "argument 2: expected List<Int>, got Bool".
 	if head == nil {
-		posSlots = positionalSlots(n.Args, 0, defParams, ft.Params)
+		posSlots = c.fa.positionalSlots(n.Args, 0, defParams, ft.Params)
 		c.routeAroundSeed(n, n.Args, posSlots, len(ft.Params))
 		c.recordPlacement(n, n.Args, posSlots, false, ft.Params)
 		for _, na := range positionalNamedConflicts(n.Args, posSlots, c.callDefParams(n.Func), 0) {
@@ -15205,12 +15196,30 @@ func (c *checker) checkFieldAccess(n *ast.FieldAccess) Type {
 	// read in the bound interface's own file, so `T.show` under `where T:
 	// b.Show` names b's Show however this file binds the name `Show`, and
 	// its callee is that interface's function (Callee.Owner).
+	//
+	// The reference keeps the signature the member is typed by, with self as
+	// T, whether it is called or named as a value: `T.zero(n)` is `(Int) ->
+	// T`, and `Iter.map(xs, T.show)` passes a `(T) -> String`. An instance's
+	// substitution makes it concrete, and it names the instance a call with
+	// no receiver operand reaches (`T.zero(n)` at `T = Box<String>`). The
+	// bound is the interface instance the member goes through
+	// (call_interfaces.go): under `where C: Make<T>`, its arguments name
+	// which of C's impls an instance calls, when C implements Make at
+	// several (impl_selection.go).
 	if tp, providers, ok := c.typeParamQualifiedMember(n); ok {
 		if len(providers) == 1 {
-			if msym := c.fa.interfaceMemberAt(providers[0], n.Field.Name); msym != nil {
-				c.fa.References[fieldPos] = msym
+			ft := typeParamQualifiedMethodFuncType(providers[0], n.Field.Name, tp)
+			msym := c.fa.interfaceMemberAt(providers[0], n.Field.Name)
+			if msym == nil {
+				msym = c.fa.References[fieldPos]
 			}
-			return typeParamQualifiedMethodFuncType(providers[0], n.Field.Name, tp)
+			if msym != nil {
+				ref := *msym
+				ref.CallType = ft
+				ref.CallInterface = providers[0]
+				c.fa.References[fieldPos] = &ref
+			}
+			return ft
 		}
 		c.reportTypeParamQualifiedMember(n, tp, providers)
 		return nil

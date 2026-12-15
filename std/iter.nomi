@@ -535,10 +535,10 @@ impl Iter<T>
     /// least. The sort is stable: elements with equal keys keep their order.
     ///
     /// `direction` comes before `key`. A call may leave it out when `key` is
-    /// written as a lambda or a field accessor
-    /// (`Iter.sort_by(xs, .k)`).
+    /// a lambda, a field accessor or a function's name
+    /// (`Iter.sort_by(xs, .k)`, `Iter.sort_by(xs, String.length)`).
     //
-    //! assert Iter.sort_by(["bb", "a", "ccc"], fn text -> String.length(text)) == ["a", "bb", "ccc"]
+    //! assert Iter.sort_by(["bb", "a", "ccc"], String.length) == ["a", "bb", "ccc"]
     //! assert Iter.sort_by([{k: 2}, {k: 1}], .k) == [{k: 1}, {k: 2}]
     //! assert Iter.sort_by(["bb", "a", "ccc"], .Descending, String.length) == ["ccc", "bb", "a"]
     //
@@ -735,7 +735,7 @@ impl Iter<T>
         end)
 
         // Reverse each so groups end up in insertion order.
-        Map.map_values(bucketed, fn v -> NonEmptyList.reverse(v))
+        Map.map_values(bucketed, NonEmptyList.reverse)
     end
 
     /// Counts how often each element occurs, as a Map from each distinct

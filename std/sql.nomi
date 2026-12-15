@@ -659,7 +659,7 @@ end
 
 impl ToSql for List<T> where T: ToSql
     fn to_sql(value: List<T>) -> Value
-        value |> Iter.map(fn item -> T.to_sql(item)) |> Iter.to_list() |> Value.Array()
+        value |> Iter.map(T.to_sql) |> Iter.to_list() |> Value.Array()
     end
 end
 
@@ -678,7 +678,7 @@ impl FromSql for List<T> where T: FromSql
         case value
             .Array(items) ->
                 items
-                |> Iter.map(fn item -> T.from_sql(item))
+                |> Iter.map(T.from_sql)
                 |> Result.collect()
                 |> Result.map_err(fn element -> "List<${element}>")
 

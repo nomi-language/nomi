@@ -173,6 +173,10 @@ var explanations = map[string]string{
 		"a `pub` member of an internal or private type, or an internal member of a private type. A file that sees the member " +
 		"but not the type could not name the owner it is reached through (`Money.double`). Give the member its type's level " +
 		"(drop `pub`, or write `private`), or raise the type's. A `private` member is never this error.",
+	"uninstantiated-function-value": "A generic function, a generic constructor or an interface function is named as a value " +
+		"where nothing says which instance it is: `f = Shape.area`, `f = Some`. Its call would take the types from its arguments, " +
+		"and a value has none, so the type its position expects decides. Annotate the binding (`f: (Ring) -> Float = Shape.area`), " +
+		"pass it where a function type is expected (`Iter.map(rings, Shape.area)`), or write a lambda whose parameter says the type.",
 	"once-shadow": "A name in a pattern names a `once` in scope. A pattern name always binds a new name, " +
 		"so it matches every value instead of comparing with the `once`. Bind another name and compare in a guard " +
 		"(`x when x == limit ->`), or rename the binding if no comparison was meant.",

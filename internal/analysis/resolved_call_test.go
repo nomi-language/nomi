@@ -57,7 +57,7 @@ func TestPlaceArgs(t *testing.T) {
 			[]ast.Node{named("c"), val()}, 1, []string{"a", "b", "c"}, []Type{TypeInt, TypeInt, TypeInt}, []int{2, 1}},
 	} {
 		t.Run(tc.what, func(t *testing.T) {
-			if got := placeArgs(tc.args, tc.piped, tc.names, tc.params); !slices.Equal(got, tc.want) {
+			if got := (&FileAnalysis{}).placeArgs(tc.args, tc.piped, tc.names, tc.params); !slices.Equal(got, tc.want) {
 				t.Fatalf("placeArgs = %v, want %v", got, tc.want)
 			}
 		})
