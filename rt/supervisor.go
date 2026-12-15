@@ -150,6 +150,14 @@ type supervisor struct {
 	// supervisor to go idle sees at once that it is.
 	idle latch
 
+	// unfinished counts enrolled tasks that have not finished for good:
+	// added with idle, and taken away once the task's last attempt has let
+	// its `max_running` slot go, before its ended function runs
+	// (supervisorEnroll). So an ended function that tells another task a
+	// slot is free is told after this count has dropped
+	// (SupervisorUnfinished).
+	unfinished atomic.Int64
+
 	// sem is the `max_running` semaphore, one slot per permitted concurrent
 	// task, held by a worker for the duration of its body. A wait object
 	// (wait.go) rather than a worker pool: a worker waiting for a slot waits
@@ -405,6 +413,7 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 
 	// Enroll before returning. See supervisor.idle.
 	g.idle.add(1)
+	g.unfinished.Add(1)
 
 	// The frame each attempt's body runs on.
 	base := &Frame{ctx: taskCtx, inTask: true, stop: stopFlag(taskCtx), task: rec}
@@ -437,7 +446,10 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		defer stopWithSupervisor()
 		defer taskCancel()
 
-		g.runInSlot(t, body, base, site, rec)
+		func() {
+			defer g.unfinished.Add(-1)
+			g.runInSlot(t, body, base, site, rec)
+		}()
 		if ended != nil && t.tag != TagCanceled && taskCtx.Err() == nil {
 			g.runEnded(ended, base)
 		}
@@ -798,6 +810,22 @@ func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome 
 	}
 	raiseCanceled(fr)
 	panic("unreachable")
+}
+
+// SupervisorUnfinished is `std/supervisors`' module-private `unfinished`:
+// how many of the supervisor's tasks have started and not finished for
+// good, those running, those waiting for a `max_running` slot and those
+// waiting out a backoff before a restart. A task leaves the count before
+// its ended function runs (SupervisorSpawnWithEnd), so a task told by
+// that function that a slot is free reads a count without it. std::jobs'
+// claimer reads it to know how many of its runs are still going, which a
+// restart of the claimer does not forget.
+func SupervisorUnfinished(sup Supervisor) int64 {
+	g := sup.s
+	if g == nil {
+		Trap("Supervisor.unfinished: supervisor has no runtime state")
+	}
+	return g.unfinished.Load()
 }
 
 // DrainSupervisors shuts every supervisor down: give each one up to its own

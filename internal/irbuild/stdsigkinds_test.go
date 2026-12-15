@@ -23,7 +23,7 @@ var maxSigPositionRefusals = map[string]int{
 	// handler functions take a Worker, an Actor<Event> and their states,
 	// and std::jobs::testing's Inline is an agent whose steps take its
 	// State.
-	"program-std module": 2167,
+	"program-std module": 2166,
 }
 
 // TestStdSignaturePositionsProject holds every parameter and written result
