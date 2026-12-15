@@ -47,7 +47,7 @@ func irSupervisorKind(k kind) bool {
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
 // (rt/network.go), or std/tasks's Scope, the rt.Scope a `concurrent` block
 // binds (rt/concurrent.go), or std/tasks's Closer, the rt.Closer an inbox
-// or a stream's queue gives `Owner.serve` (rt/channel.go), or std/csv/host's Records and std/xml/host's Tokens,
+// or a stream's queue gives `Owner.serve` (rt/queue.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go), or

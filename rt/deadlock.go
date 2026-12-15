@@ -39,9 +39,12 @@ func (s Site) String() string {
 type waitKind uint8
 
 const (
-	waitReceive waitKind = iota + 1
-	waitSend
-	waitSelect
+	// waitStreamValue is a stream's reader waiting for its next value
+	// (streamqueue.go).
+	waitStreamValue waitKind = iota + 1
+	// waitStreamRoom is a stream's producer waiting for room in its
+	// buffer.
+	waitStreamRoom
 	// waitTask is `Task.await`, `Task.outcome` and `Task.await_all`.
 	waitTask
 	// waitBlock is the end of a `concurrent` block, waiting for its tasks.
@@ -68,12 +71,10 @@ const (
 
 func (k waitKind) text() string {
 	switch k {
-	case waitReceive:
-		return "waits to receive on a channel"
-	case waitSend:
-		return "waits to send on a channel"
-	case waitSelect:
-		return "waits in Channel.select"
+	case waitStreamValue:
+		return "waits for a stream's next value"
+	case waitStreamRoom:
+		return "waits for room in a stream's buffer"
 	case waitTask:
 		return "waits for a task to end"
 	case waitBlock:
@@ -106,15 +107,14 @@ type wait struct {
 	timed    bool
 	after    Duration
 	afterWon int
-	// ch is a send's or a receive's channel, and cases a select's.
-	ch    *channel
-	cases []SelectCase
+	// q is a put's or a take's queue.
+	q *queue
 }
 
 // couldWake reports whether something other than a task of the program
 // could still end w: its timer, its context's end or deadline, or a feeder
-// of one of its channels (signals.go, SenderCloseOnDrain). Called with the
-// registry's lock held, which guards a channel's feeders.
+// of its queue (signals.go, CloserCloseOnDrain). Called with the registry's
+// lock held, which guards a queue's feeders.
 //
 // A flush always could: its supervisor's tasks may wait for a slot, a
 // restart's backoff or a timer, which are not records' waits. It is a
@@ -131,15 +131,7 @@ func (w *wait) couldWake() bool {
 			return true
 		}
 	}
-	if w.ch != nil && w.ch.fed > 0 {
-		return true
-	}
-	for _, c := range w.cases {
-		if c.c != nil && c.c.fed > 0 {
-			return true
-		}
-	}
-	return false
+	return w.q != nil && w.q.fed > 0
 }
 
 // taskRec is one task's record in the registry: a main line, a
@@ -335,13 +327,13 @@ func (r *taskRegistry) disarm() {
 	r.checkLocked()
 }
 
-// feed counts n more (or, negative, fewer) feeders of c: something outside
-// the tasks that may send on it or close it. A wait on c could wake while it
+// feed counts n more (or, negative, fewer) feeders of q: something outside
+// the tasks that may put on it or close it. A wait on q could wake while it
 // has one.
-func (r *taskRegistry) feed(c *channel, n int) {
+func (r *taskRegistry) feed(q *queue, n int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	c.fed += n
+	q.fed += n
 	if n < 0 {
 		r.checkLocked()
 	}

@@ -413,47 +413,20 @@ func RecordOperand(trace *[]AssertionValueContext, expr, value string, suppressR
 // `Unit`, which is also what `Debug.inspect` renders for it.
 func InspectUnit(Unit) string { return "Unit" }
 
-// ChannelInspectText is how a `Sender<T>` or a `Receiver<T>` reads in a
-// `values:` row and wherever the machine renders one. The VM's channel halves
-// answer it as their OpaqueText, and so do the two typed wrappers below, so no
-// report can drift from another. std's `impl Debug` of each half writes the
-// same text, which irbuild's TestMachineImplsComputeTheirBodies holds the
-// machine to.
-//
-// A constant, not derived from the type's name. The failing assertion
-//
-//	ch = Channel.buffered<Int>(1)
-//	h = Holder{s: ch.sender}
-//	assert tag(h) == 2
-//
-// reports `h = Holder{s: <channel>}`. It is not the host-type bare name,
-// which would give `Sender`. And it does not
-// distinguish the two halves — a `Receiver<T>` reads `<channel>` as well —
-// because both are one channel at runtime and the direction is purely static.
-//
-// The element type is absent for InspectSeq's reason, one degree stronger: a
-// channel's contents are not merely expensive to read, reading them consumes
-// them, so rendering an operand would change the program's behavior.
-func ChannelInspectText() string { return "<channel>" }
-
-// ArmInspectText is how a `Channel.select` arm reads in a `values:` row.
-func ArmInspectText() string { return "<arm>" }
-
 // TaskInspectText is how a `Task<T>` reads in a `values:` row, and it is the
 // only spelling of it: the VM's task values answer it as their OpaqueText.
 //
 // A failing assertion over a task operand prints `h = <task>`. The payload is
-// absent, and for a reason one step short of the channel's — reading a task's result does not consume it,
-// but it does block until the task finishes, so rendering an operand would make
-// a failing assertion wait on unrelated work and could deadlock a report on a
-// task that never completes.
+// absent: reading a task's result blocks until the task finishes, so
+// rendering an operand would make a failing assertion wait on unrelated work
+// and could deadlock a report on a task that never completes.
 func TaskInspectText() string { return "<task>" }
 
 // IterInspectText is how an unmaterialized `Iter<T>` (a lazy rt.Seq) reads
 // in every rendering: `Debug.inspect`/`io.inspect`/`dbg` and a `values:` row,
 // at the top or nested in a container. It is the only spelling of it, and it
 // has the form of the other non-structural placeholders (`<function>`,
-// `<task>`, `<channel>`, `<context>`).
+// `<task>`, `<context>`).
 //
 // The elements are deliberately not rendered: that would consume the sequence,
 // which for `Iter.from(0)` does not terminate, and infiniteness is undecidable,

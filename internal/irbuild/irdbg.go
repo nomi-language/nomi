@@ -109,13 +109,12 @@ func irDebugValueKind(k kind) bool {
 		return true
 	}
 	if irConcHandleKind(k) {
-		// A channel half or a task renders as its placeholder (`<channel>`,
-		// `<task>`), rt.DebugText's Opaque arm, and a `Channel<T>` as the
-		// struct std declares around its two halves (rt.DebugText).
+		// A task renders as its placeholder (`<task>`), rt.DebugText's
+		// Opaque arm.
 		return true
 	}
 	if irStdMarkerKind(k) {
-		// std's payload-free marker (`ChannelClosed`) has no impl of its own
+		// std's payload-free marker (`TimedOut`) has no impl of its own
 		// and renders as its bare name, as rt's value does.
 		return true
 	}
@@ -670,7 +669,7 @@ func (bl *irScalarBuilder) nestedDebugImpls(at ast.Node, k kind, kt analysis.Typ
 				return debugBody{sym: bl.g.irCalleeSym(plan.token, plan.name)}
 			})
 			if b.sym == nil {
-				// std's own markers (`ChannelClosed`) have no impl here and
+				// std's own markers (`TimedOut`) have no impl here and
 				// render as their name, structurally.
 				return irStdMarkerKind(k) || bl.g.debugByShape(k, kt) && parts(k, kt)
 			}

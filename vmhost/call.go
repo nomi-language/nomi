@@ -43,7 +43,7 @@ type Fields map[string]any
 // assertion), which WriteFailure renders. A function that returns a Result
 // answers its Err as a value, not as an error.
 //
-// ctx's end stops the call: a wait (std's timer.sleep, a channel, a task, a
+// ctx's end stops the call: a wait (std's timer.sleep, a stream, a task, a
 // host function that calls rt.CancelIfDone) wakes, a computing step stops at
 // its next call or loop iteration, and the call answers ctx's error itself,
 // so errors.Is(err, context.Canceled) or context.DeadlineExceeded holds.

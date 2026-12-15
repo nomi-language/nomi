@@ -7,7 +7,7 @@ package vm
 // branch and Go-driven iteration element reads it, one atomic load, and
 // nothing counts. A real-time timer sets it when the case has run for the
 // limit, and also cancels the context of the frame the case runs on, so a
-// case blocked in a wait (a timer, a channel, a task) wakes. A task the case
+// case blocked in a wait (a timer, a queue, a task) wakes. A task the case
 // spawned shares the view's fuel, so a spinning task stops at its next step
 // too, and the `concurrent` block it is in ends with the case.
 //

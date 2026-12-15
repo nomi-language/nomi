@@ -13,8 +13,9 @@ import std::supervisors.Supervisor
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
 import std::tasks.Owner
 import std::url.Url
-import std::channels.{Channel, Receiver, Sender}
+import std::actors.Agent
 import std::duration.Duration
+import std::timer
 
 struct App
     web: Supervisor
@@ -22,6 +23,23 @@ end
 
 fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{web: Supervisor.new(max_running: 8)})
+end
+
+// note adds event to what the hooks saw.
+fn note(events: Agent<List<String>>, event: String)
+    _ = Agent.update(events, fn seen -> seen + [event])
+end
+
+// shut_down? answers whether on_shutdown has run, waiting up to tries
+// times 10 ms for it, since it runs on the task serving.
+fn shut_down?(events: Agent<List<String>>, tries: Int) -> Bool
+    seen = Agent.get(events, fn es -> Iter.any_match?(es, fn e -> e == "shutdown")) |> Result.with_default(False)
+    if seen or tries == 0 then
+        seen
+    else
+        timer.sleep(Duration.milliseconds(10))
+        shut_down?(events, tries - 1)
+    end
 end
 
 fn who(request: Request) -> Response
@@ -33,23 +51,22 @@ end
 fn main()
     certificate = must Certificate.load("CERT", "KEY")
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
-    states: Channel<String> = Channel.buffered(64)
-    shutdowns: Channel<String> = Channel.buffered(4)
+    hooks: Agent<List<String>> = Agent.new(App.web, [])
 
     server = Server{
         address: "127.0.0.1:0",
         tls: Some(ServerConfig{
             certificates: [],
             certificate_for: Some(fn hello: ClientHello ->
-                _ = Sender.send(states.sender, "hello ${ClientHello.server_name(hello)} ${ClientHello.supports?(hello, certificate)}")
+                note(hooks, "hello ${ClientHello.server_name(hello)} ${ClientHello.supports?(hello, certificate)}")
                 Some(certificate)
             end),
         }),
         on_connection_state: Some(fn _address: String, state: ConnState ->
-            _ = Sender.send(states.sender, "state ${state}")
+            note(hooks, "state ${state}")
         end),
         on_shutdown: Some(fn ->
-            _ = Sender.send(shutdowns.sender, "shutdown")
+            note(hooks, "shutdown")
         end),
     }
 
@@ -75,8 +92,8 @@ fn main()
     refused = Client.fetch(refusing, Request{url:}) |> Result.map(fn _ -> "fetched") |> Result.map_err(fn e -> String.contains?("${e}", "no thanks"))
     io.print("refused ${refused}")
     Listener.shutdown(listener)
-    io.print("hello seen ${Receiver.receive(states.receiver)}")
-    io.print("shutdown seen ${Receiver.receive_within(shutdowns.receiver, Duration.seconds(5)) |> Result.ok?()}")
+    io.print("hello seen ${Agent.get(hooks, fn es -> Iter.find(es, &String.starts_with?(&1, "hello ")))}")
+    io.print("shutdown seen ${shut_down?(hooks, 500)}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})
     _ = Owner.spawn(App.web, fn ->
@@ -123,7 +140,7 @@ func TestHooks_RunOnTheWaitingTask(t *testing.T) {
 		"response tls Some(True)",
 		"traced True True",
 		"refused Err(True)",
-		"hello seen",
+		"hello seen Ok(Some(hello localhost True))",
 		"shutdown seen True",
 		"upgrade HTTP/1.1 101 Switching Protocols",
 		"over it upgraded ping",

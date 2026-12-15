@@ -55,11 +55,11 @@
 // message past the inbox's size and never waits, so an actor handing back
 // from its own task does not wait on its own full inbox.
 //
-// An actor's inbox is an ActorInbox: the channel's queue (channel.go)
-// under entry points of its own, so a put, a take, a timer's put and the
-// close a supervisor's drain makes are a channel's, with its feeders and
-// its waits, and a wait on an inbox reads in a deadlock's report as an
-// actor's (waitMessage, waitInboxRoom).
+// An actor's inbox is an ActorInbox: the bounded queue (queue.go) under
+// entry points of its own, so a put, a take, a timer's put and the close a
+// supervisor's drain makes are the queue's, with its feeders and its waits,
+// and a wait on an inbox reads in a deadlock's report as an actor's
+// (waitMessage, waitInboxRoom).
 //
 // ReplySlotRun runs the call's handler on the actor's own goroutine, on a
 // frame whose context is the actor's and also ends when the caller
@@ -108,13 +108,26 @@
 // (TestSupervisorTaskReadsTheSpawnersContextValues, and vmhost's
 // TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales).
 //
+// # The queue
+//
+// One bounded queue (queue.go) carries values between tasks: a buffer of
+// a fixed capacity, a closed flag and two waiter lists under one lock. A
+// put waits while it is full, a take while it is open and empty, and a
+// close wakes both; a value can also be queued past the capacity at once
+// (enqueue), after a delay (enqueueAfter), or not at all when it is full
+// (putNow), and a queue can close when the program starts draining
+// (CloserCloseOnDrain). It has three users, each with entry points and
+// wait kinds of its own: an actor's inbox (ActorInbox), a std::streams
+// stream's values (StreamQueue), and a signal feed (signals.go), which a
+// std::signals stream reads as its StreamQueue.
+//
 // # Cleanups after a stop
 //
 // A deferred call that runs while its task is being stopped (canceled,
 // past its deadline, a call's handler whose caller withdrew) runs on
 // Unstoppable's frame. It has no safe point, and its context keeps the
 // stopped one's values and drops its cancellation, so every wait in the
-// cleanup runs to its end: a timer, a channel, a task, an actor's reply, an
+// cleanup runs to its end: a timer, a queue, a task, an actor's reply, an
 // adapter that reads the frame's context. Only the final stop the context
 // carries ends those waits (withFinalStop), and only time running out sets
 // one: the host's context of an activation (NewHostFrame), a test case's
@@ -181,10 +194,9 @@
 // blocks its record.
 //
 // Every wait that can block a task forever is a wait object with its own
-// waiter list (wait.go): a channel's receivers and senders (channel.go),
-// which an actor's inbox and std::streams' queue are too (actorinbox.go,
-// streamqueue.go: the channel under entry points of their own), a select
-// over several channels (channelselect.go), a task's end (latch), which
+// waiter list (wait.go): a queue's takes and puts (queue.go), which an
+// actor's inbox and std::streams' queue are (actorinbox.go,
+// streamqueue.go), a task's end (latch), which
 // `Task.await`, `Task.outcome` and `Task.await_all` wait for, and
 // std/tasks' internal `first_ended` and `ended_within?` (TasksFirstEnded,
 // TaskEndedWithin, which tell the order tasks ended in by a count each end
@@ -212,29 +224,28 @@
 // or ends, and when something that could wake a waiter stops being able to.
 //
 // A wait could end from outside the tasks, and nothing is reported while
-// one exists, when it has a timer of its own (`Arm.after`,
-// `Receiver.receive_within`, std/tasks' `ended_within?`, a flush's bound,
-// std/timer's `slept?`); when its context has a
+// one exists, when it has a timer of its own (std/tasks' `ended_within?`,
+// a flush's bound, std/timer's `slept?`); when its context has a
 // deadline or has ended already (a `with` deadline, an embedder's deadline,
 // a task whose cancel will wake it, a cleanup's final stop; a cleanup's
-// wait does not answer its task's cancel); when it is on a channel something
+// wait does not answer its task's cancel); when it is on a queue something
 // outside the tasks feeds; or when it is a `Supervisor.flush`, whose
 // supervisor's tasks may wait in ways no wait object records. Nothing is
-// reported while a drain runs (it closes channels and cancels supervised
+// reported while a drain runs (it closes queues and cancels supervised
 // tasks from goroutines of its own), nor while a task lives that no main
 // line spawned (a program kept for a host's calls), nor once the registry
 // found two goroutines waiting on one record, which it then distrusts for
 // good. An embedder canceling its call is no wake: it ends the call.
 //
-// What feeds a Nomi channel from outside the tasks, found in the code: a
-// signal feed (SubscribeSignals), which sends from a goroutine of its own,
-// a `close_on_drain` hook (SenderCloseOnDrain, CloserCloseOnDrain), which
-// a shutdown signal's drain runs, and a pending SenderSendAfter or
-// ActorInboxPutAfter (std::actors' `Actor.cast_after`), whose timer sends
-// from a goroutine of its own. Each counts itself on its channel while it can send or close
-// (taskRegistry.feed). A block's request to close an inbox at
-// its end (ScopeServe) counts nothing: its block's own frame closes the
-// channel when the body returns, and a frame that waits cannot. Every other
+// What feeds a queue from outside the tasks, found in the code: a signal
+// feed (subscribeSignals), which puts from a goroutine of its own, a
+// `close_on_drain` hook (CloserCloseOnDrain), which a shutdown signal's
+// drain runs, and a pending ActorInboxPutAfter (std::actors'
+// `Actor.cast_after`), whose timer puts from a goroutine of its own. Each
+// counts itself on its queue while it can put or close
+// (taskRegistry.feed). A block's request to close an inbox at its end
+// (ScopeServe) counts nothing: its block's own frame closes the inbox when
+// the body returns, and a frame that waits cannot. Every other
 // outside event reaches a program
 // through a task in a call into Go: std's servers hand a request to a task
 // waiting in `next`, its process waits, standard input and terminal reads,
@@ -255,8 +266,8 @@
 // durably blocked.
 //
 // The registry is touched only when a task starts or ends, blocks or is
-// woken: a send into a buffer with room, or a receive from a buffer with no
-// sender waiting, takes the channel's lock alone.
+// woken: a put into a buffer with room, or a take from a buffer with no
+// put waiting, takes the queue's lock alone.
 //
 // # A virtual-clock bubble on js/wasm
 //
@@ -279,12 +290,12 @@
 // Every other signal the process catches goes through one registry
 // (signals.go): a watch per signal number, registered with signal.Notify
 // for that number alone, hands each arrival to the feeds that want it, and
-// a feed sends a value on a channel its subscriber reads
-// (SubscribeSignals). std::signals' receivers are feeds; another runtime
+// a feed puts a value on a queue its subscriber reads
+// (subscribeSignals). std::signals' streams read feeds; another runtime
 // feature a signal drives subscribes the same way, with the value computed
-// at each arrival. An arrival while a value of its signal waits unreceived
-// is dropped, and the receive that takes the value ends that, under the
-// channel's lock, so an arrival after a receive returned is a value. A feed
+// at each arrival. An arrival while a value of its signal waits untaken is
+// dropped, and the take that takes the value ends that, under the queue's
+// lock, so an arrival after a take returned is a value. A feed
 // closes with the frame that made it and at the drain, and a signal no feed
 // wants gets its default action back.
 package rt

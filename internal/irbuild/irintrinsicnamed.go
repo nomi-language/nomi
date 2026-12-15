@@ -8,8 +8,7 @@ import (
 )
 
 // A named argument to a concurrency intrinsic: `Task.await(task: t)`,
-// `Sender.send(sender: s, value: 1)`, `Task.spawn(scope, body: f)`,
-// `Context.value(c, value_type: TraceId)`.
+// `Task.spawn(scope, body: f)`, `Context.value(c, value_type: TraceId)`.
 //
 // Each intrinsic reads its operands positionally, so the call is planned as
 // the same call written positionally in the declaration's parameter order,
@@ -27,7 +26,7 @@ func (bl *irScalarBuilder) namedIntrinsic(t *ast.Call, fa *ast.FieldAccess) bool
 		return false
 	}
 	switch arm, _ := bl.g.intrinsicArm(t); arm {
-	case armTask, armChannel, armOwner, armReader:
+	case armTask, armOwner, armReader:
 		return true
 	}
 	ti, isType := fa.Object.(*ast.TypeIdent)
@@ -72,8 +71,8 @@ func (bl *irScalarBuilder) namedIntrinsicCall(t *ast.Call, fa *ast.FieldAccess) 
 	names := make([]string, len(params))
 	for i, p := range params {
 		if p.Destructure != nil {
-			// namedIntrinsic answers only std's Task, Channel, Sender,
-			// Receiver, Arm, Supervisor, Reader and Context functions, none
+			// namedIntrinsic answers only std's Task, Slot, Scope,
+			// Supervisor, Reader and Context functions, none
 			// of which takes a destructuring parameter.
 			panic("irbuild: a named intrinsic with a destructuring parameter: " + fa.Field.Name)
 		}

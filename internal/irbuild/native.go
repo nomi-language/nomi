@@ -658,8 +658,8 @@ type gen struct {
 	preludeByDecl  map[*ast.EnumDef]*preludeAnchor
 	preludeInsts   map[string][]*typeDef
 	preludeOrder   []*typeDef
-	// The generic std types' per-gen instances: `Channel<Request>`,
-	// `Sender<Request>`, `Set<Point>`. Interned here rather than process-wide
+	// The generic std types' per-gen instances: `Task<Request>`,
+	// `Task<Request>`, `Set<Point>`. Interned here rather than process-wide
 	// when a type argument is not package-neutral (kind.packageNeutral,
 	// stdprelude.go), which is the split preludeInsts above has and for the
 	// same reason: a process-wide def may not reach a def one program's gen
@@ -707,7 +707,7 @@ type gen struct {
 	// per-gen fallback, so there is no per-gen order to keep either. See
 	// stdgenstruct.go.
 	genStructs map[string]*stdGenStructAnchor
-	// The stdlib nil-inner MARKERS (`ChannelClosed`). The same map and the same
+	// The stdlib nil-inner MARKERS (`TimedOut`). The same map and the same
 	// process-wide-def reasoning as the opaque anchors above, keyed on
 	// *ast.TypeDef — the SAME declaration kind, distinguished by having no
 	// inner type at all rather than a scalar one. See stdgenhost.go.

@@ -121,8 +121,8 @@ type stdGenStructField struct {
 	// rule this whole file rests on.
 	//
 	// The gen is also what lets a field REACH a per-gen instance of a nested
-	// generic std type. `Channel<Request>`'s `sender` field is a
-	// `Sender<Request>`, whose argument is package-relative for exactly the
+	// generic std type. `Range<Point>`'s `stop` field is an
+	// `Option<Point>`, whose argument is package-relative for exactly the
 	// reason the container's is, so the field has to go through the same
 	// shared-then-per-gen door the container does or the container's per-gen
 	// instance would be admitted with an invalid field.
@@ -145,8 +145,8 @@ type stdGenStructField struct {
 	deflt *stdFieldDefault
 }
 
-// stdGenStructSpecs is the whole set. APPEND-ONLY: ranges.go, channels.go and
-// random.go each resolve their row by (origin, name) rather than by index, so a
+// stdGenStructSpecs is the whole set. APPEND-ONLY: ranges.go and random.go
+// each resolve their row by (origin, name) rather than by index, so a
 // reorder cannot repoint one silently, but a mid-table INSERT would still
 // disturb any reader that does index positionally.
 //
@@ -218,37 +218,6 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		}},
 	},
 	{
-		// `std/channels.Channel<T>`, and it is the first row here that is NOT
-		// opaque: `pub struct Channel<T>`, so `ch.sender` and `ch.receiver` are
-		// ordinary field reads a program outside std may write. `Set` and
-		// `Range` are both `pub opaque struct`, so the `opaque` field below is
-		// load-bearing for the first time rather than uniformly true.
-		//
-		// Both fields are a GENERIC STD HOST type, which is a family that did
-		// not exist when this table had two rows — see stdgenhost.go, and note
-		// that this row cannot anchor without it, because `kindOf` would have
-		// nothing to answer.
-		//
-		// The two halves are DELIBERATELY two types over one runtime object.
-		// std puts the operations on the halves (`Sender.send`,
-		// `Receiver.receive`, `Sender.close`) and declares no `Channel.send`,
-		// so nothing may reach the channel through the pair; rt/channel.go
-		// carries that argument in full.
-		origin: "std/channels", nomi: "Channel",
-		params: []string{"T"},
-		fields: []stdGenStructField{{
-			nomi: "sender", decl: "Sender<T>",
-			kindOf: func(g *gen, args []kind) kind {
-				return genHostFieldKind(g, senderSpec, args[0])
-			},
-		}, {
-			nomi: "receiver", decl: "Receiver<T>",
-			kindOf: func(g *gen, args []kind) kind {
-				return genHostFieldKind(g, receiverSpec, args[0])
-			},
-		}},
-	},
-	{
 		// `std/random.Generator<T>`, the row in either struct family whose field
 		// kind is a FUNCTION: `(Seed) -> (T, Seed)`.
 		//
@@ -258,8 +227,8 @@ var stdGenStructSpecs = []stdGenStructSpec{
 		// `List<Int>` does. funcKindIn answers with a nil gen, at the stdlib
 		// signature boundary that asks every field kind the same question.
 		//
-		// NO OPERATION ARM ACCOMPANIES THIS ROW, unlike Set, Range, Channel and
-		// Vector. random.go carries the argument in full: those four have
+		// NO OPERATION ARM ACCOMPANIES THIS ROW, unlike Set, Range and
+		// Vector. random.go carries the argument in full: those three have
 		// `pub host fn` operations with no Nomi body, and `Generator`'s are
 		// ordinary Nomi source over a seed-threading closure, so an rt
 		// implementation would be a SECOND implementation of one draw sequence.
@@ -602,9 +571,9 @@ func sharedGenStructInstance(spec *stdGenStructSpec, args []kind) (kind, bool) {
 //
 // # Why the per-gen half exists
 //
-// `16-concurrency/message_loop` writes `Channel<Request>` in a field and in a
-// parameter, and `Request` is a struct one module of the program declares, so
-// the instance cannot be process-wide.
+// A program writes `Range<Point>` in a field and in a parameter, and `Point`
+// is a struct one module of the program declares, so the instance cannot be
+// process-wide.
 //
 // No new `kind` and no new tag. An instance is the same `*typeDef` shape,
 // carrying `genStructOf` and `genStructArgs`, still `rtDeclared`. What differs
@@ -613,7 +582,7 @@ func sharedGenStructInstance(spec *stdGenStructSpec, args []kind) (kind, bool) {
 //
 // `kind.packageNeutral`'s `genStructOf` arm answers by walking
 // `genStructArgs` (see stdprelude.go), so it answers false for
-// `Channel<Request>`.
+// `Range<Point>`.
 func (g *gen) genStructInstance(spec *stdGenStructSpec, args ...kind) (kind, bool) {
 	for _, arg := range args {
 		// kindInvalid: propagates — a refused type ARGUMENT was named at its own position; the caller reports the false.
@@ -677,7 +646,7 @@ func genStructOf(k kind) (*stdGenStructSpec, []kind, bool) {
 // Resolved by (Origin, Name) against a VALIDATED spec rather than through the
 // mentioning module's anchor, which is stdStructOfType's rule and its reason:
 // the checker solves this type for positions where the program never writes the
-// NAME. `Channel.buffered<Int>(4)`'s solved RESULT is the case in hand — the
+// NAME. `Set.union(a, b)`'s solved RESULT is the case in hand — the
 // type appears nowhere in the statement.
 //
 // Not a weaker identity than the annotation door's. An Origin on a SOLVED type

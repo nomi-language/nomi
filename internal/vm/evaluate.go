@@ -157,7 +157,7 @@ func (m *Machine) WithLimits(lim Limits) *Machine {
 var ErrStopped = errors.New("vm: the run was stopped")
 
 // StopOn is m with every run it starts (Main, Call, RunCases) ending when
-// ctx does. A run blocked in a wait (a timer, a channel, a task) wakes at
+// ctx does. A run blocked in a wait (a timer, a queue, a task) wakes at
 // once, because the frames it builds from Go are over ctx; a run that is
 // computing stops at its next call, backward branch or iteration element,
 // checked as WithLimits' deadline is, with ErrStopped. It replaces any
@@ -275,7 +275,7 @@ func (m *Machine) seededCrossing(name string) bool {
 type Effects struct {
 	// Effects is each effect: a crossing into Go its declaration does not
 	// mark pure (output, files, the network, the clock, the system's
-	// entropy, tasks, channels), "F calls K", and a declaration this
+	// entropy, tasks), "F calls K", and a declaration this
 	// machine could not run.
 	Effects []string
 	// Unbounded is each call into a pure crossing whose cost grows with an

@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// std/actors/host's Inbox (actorinbox.go): an actor's queue, over the
-// channel's queue, read through its own entry points.
+// std/actors/host's Inbox (actorinbox.go): an actor's queue, a queue
+// (queue.go) read through its own entry points.
 
 // closedLetter is what a test's inbox answers once it is closed and
 // drained, a value no test puts.
@@ -86,7 +86,7 @@ func TestActorInbox_APutWaitingForRoomAnswersTheClose(t *testing.T) {
 	go func() { put <- ActorInboxPut(NewFrame(context.Background()), in, int64(2)) }()
 	for {
 		in.c.mu.Lock()
-		waiting := in.c.sendq.head != nil
+		waiting := in.c.putq.head != nil
 		in.c.mu.Unlock()
 		if waiting {
 			break
@@ -184,10 +184,10 @@ func TestActorInbox_PutAfterQueuesOnTheClockAndDropsOnClose(t *testing.T) {
 func TestActorInbox_TheCloserClosesTheInbox(t *testing.T) {
 	in := newInbox(1)
 	closer := ActorInboxCloser(in)
-	if closer.c != in.c {
+	if closer.q != in.c {
 		t.Fatal("the closer is not the inbox's")
 	}
-	closer.c.close()
+	closer.q.close()
 	if ActorInboxPut(NewFrame(context.Background()), in, int64(1)) {
 		t.Error("a put after the closer closed the inbox answered true")
 	}

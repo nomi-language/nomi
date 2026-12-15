@@ -38,7 +38,7 @@ import (
 // module, on the goroutine that made the call, so it must not wait for
 // anything that needs JavaScript's event loop: in Node, a write to the
 // process's output is one, and the program stops with "all goroutines are
-// asleep". A channel between tasks and a timer's sleep are not. JavaScript
+// asleep". A stream between tasks and a timer's sleep are not. JavaScript
 // reaches every import through one Go function made at init (callImport),
 // outside any virtual-clock bubble, so an import called in a bubble runs
 // in it as its caller does.
@@ -428,7 +428,7 @@ type jsInstance struct {
 // the instance reached the import (rt package doc, "A virtual-clock bubble
 // on js/wasm"). This one is made outside every bubble, so an import runs on
 // the calling goroutine as it is, in its bubble, where its Nomi code may
-// wait on the bubble's timers and channels.
+// wait on the bubble's timers and queues.
 var (
 	importServersMu sync.Mutex
 	importServers   = map[int]func(k int, args []js.Value) any{}

@@ -127,20 +127,23 @@ end
 	assertVirtualized(t, elapsed, "a canceled Owner.spawn task")
 }
 
-// A block whose only work left is a task that waits on a channel nothing
-// can send on is a deadlock: the block's end waits for the task, and the
-// run stops with the report rather than hanging.
+// A block whose only work left is a task that waits for an answer nothing
+// will send is a deadlock: the block's end waits for the task, and the run
+// stops with the report rather than hanging. The actor the task calls
+// belongs to an outer block, so it is still taking messages.
 func TestOwnerSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
 	src := `
-import std::channels.{Channel, Receiver}
+import std::actors.{Actor, Reply}
 import std::tasks.Owner
 
 fn main() -> Unit
-  inbox = Channel.unbuffered<Int>()
-  concurrent scope
-    _ = Owner.spawn(scope, fn ->
-      _ = Receiver.receive(inbox.receiver)
-    end)
+  concurrent outer
+    silent = Actor.new(outer, Unit, fn s, _: Reply<Int> -> s)
+    concurrent scope
+      _ = Owner.spawn(scope, fn ->
+        _ = Actor.call(silent, fn reply -> reply)
+      end)
+    end
   end
 end
 `
@@ -161,7 +164,7 @@ end
 	if err == nil {
 		t.Fatal("a deadlocked block's run answered no error")
 	}
-	for _, want := range []string{rt.DeadlockText, "waits for the tasks of its concurrent block to end", "waits to receive on a channel"} {
+	for _, want := range []string{rt.DeadlockText, "waits for the tasks of its concurrent block to end", "waits for an actor to answer a call"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the run answered %q, want it to hold %q", err, want)
 		}

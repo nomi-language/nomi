@@ -289,7 +289,7 @@ func v12RunWithRecordedShapes(t *testing.T, label string, entries []vmProbeEntry
 		// A body that hands its parameters straight to a host reads no
 		// projection the leaves could follow; its declared kinds give one
 		// argument per parameter.
-		// A blocked run waits on the same channel whatever it is handed.
+		// A blocked run waits on the same reply whatever it is handed.
 		if !okAny && (lastErr == nil || !strings.Contains(lastErr.Error(), vmBlockedText)) {
 			// A std body's own struct parameters are sampled field by
 			// field under the module's run-time qualifier, as

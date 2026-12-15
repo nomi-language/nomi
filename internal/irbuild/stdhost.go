@@ -229,7 +229,7 @@ var stdHostSpecs = []stdHostSpec{
 	// value storage keyed on a `*rt.TypeID` ADDRESS, and both calls lower
 	// through `contextValueCall` ahead of the stdlib index, so the
 	// INDEX stamps both `stdlib generic function` while the LANGUAGE lowers
-	// them, as it does for `Sender.send` and `Task.await`. See
+	// them, as it does for `Task.await`. See
 	// ircontextvalue.go, rt/context.go and rt/typewitness.go.
 	{origin: "std/context", nomi: "Context", goType: reflect.TypeFor[rt.Context]()},
 	// `Dynamic` is the SECOND origin-identified row, and it is here for exactly
@@ -275,7 +275,7 @@ var stdHostSpecs = []stdHostSpec{
 	// is a one-field struct over an unexported `*supervisor`, so the VALUE is
 	// copyable — it sits in a `Config{}` literal and in a struct field with no
 	// position spelling a pointer — while nothing a program lowers can
-	// reach inside it. `Task[T]`'s and `Sender[T]`'s arrangement.
+	// reach inside it. `Task[T]`'s arrangement.
 	//
 	// A representation is not a runtime: `Supervisor.new` also needs the POLICY
 	// enums' kinds (stdenum.go), a Nomi-bodied `new` over an undefaulted

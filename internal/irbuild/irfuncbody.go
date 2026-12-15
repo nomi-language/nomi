@@ -907,9 +907,6 @@ type intrinsicArm int
 
 const (
 	armNone intrinsicArm = iota
-	// armChannel is channelCall: every function of Channel, Sender,
-	// Receiver and Arm.
-	armChannel
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
@@ -935,10 +932,6 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	{analysis.StdType{Module: "std/channels", Name: "Channel"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
 	// `Owner.spawn` and `Owner.serve` for a Supervisor.
@@ -953,8 +946,8 @@ var stdIntrinsicOwners = []struct {
 // calls, whose owner and name the arm lowers by: read from the function
 // t's record names (analysis.Callee.Std), never from the owner's
 // spelling. A program's own type of an intrinsic owner's name reaches no
-// arm, an owner imported under another name (`Channel as C`) reaches its
-// own, and an impl's function on an intrinsic owner (`Debug.inspect(ch)`)
+// arm, an owner imported under another name (`Task as T`) reaches its
+// own, and an impl's function on an intrinsic owner (`Debug.inspect(t)`)
 // and a Nomi-bodied one (`Task.race`) take the ordinary route. armNone for
 // any other call.
 func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
@@ -1027,18 +1020,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 		// `Task.await(task: t)`: planned as its positional form
 		// (irintrinsicnamed.go).
 		return bl.namedIntrinsicCall(t, fa)
-	}
-	if arm, id := bl.g.intrinsicArm(t); arm == armChannel {
-		// Channel calls take the checker's solved signature, including a
-		// constructor's explicit type argument. Inside a grouped case's
-		// assertion subject its rows are recorded after it, as for any
-		// other qualified call.
-		if bl.recording > 0 {
-			return bl.recordedQualCall(t, func() (ir.Temp, kind, bool, bool) {
-				return bl.channelCall(t, id)
-			})
-		}
-		return bl.channelCall(t, id)
 	}
 	if v, k, mobile, ok, handled := bl.returnSelfDispatch(t); handled {
 		return v, k, mobile, ok

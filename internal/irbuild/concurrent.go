@@ -12,12 +12,11 @@ import ()
 
 // taskFn is one `Task` function this builder lowers.
 //
-// The shape is channelFn's and for channelFn's reason: every declaration in
-// std/tasks is a `pub host fn ...<T>`, so `stdCandidateFor` short-circuits at
-// `case generic:` before it asks anything about a signature and the stdlib index
-// carries a refusal for all six. What differs from channels is where the type
-// argument comes from — a Task function's first parameter or its lambda argument
-// carries it, so no turbofish is needed and none appears in the corpus.
+// Every declaration in std/tasks is a `pub host fn ...<T>`, so
+// `stdCandidateFor` short-circuits at `case generic:` before it asks anything
+// about a signature and the stdlib index carries a refusal for all of them.
+// The type argument comes from a Task function's first parameter or its
+// lambda argument, so no turbofish is needed and none appears in the corpus.
 type taskFn struct {
 	// args is the Nomi arity.
 	args int
@@ -50,7 +49,7 @@ var taskFuncs = map[string]taskFn{
 }
 
 // taskSpec is the `Task` row of the generic-std-host table, resolved by
-// (origin, name) so a reorder cannot repoint it silently — channelSpec's form.
+// (origin, name) so a reorder cannot repoint it silently.
 var taskSpec = genHostSpecFor("std/tasks", "Task")
 
 // taskElem reads the payload kind off a `Task<T>`, by SPEC POINTER rather than

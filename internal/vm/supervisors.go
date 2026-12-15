@@ -149,8 +149,7 @@ func withDefaultHost(present string) hostFn {
 
 // IdleSupervisor is a `Supervisor` with no work, made on a boot frame as
 // boot's own call makes one: a flush answers Flushed without blocking. A host
-// exercising retained functions offers it as an argument, as it offers
-// ClosedChannel's halves.
+// exercising retained functions offers it as an argument.
 func IdleSupervisor() any {
 	fr := rt.EnterBoot(rt.NewFrame(context.Background()))
 	s := rt.SupervisorNewExact(fr, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: 1},

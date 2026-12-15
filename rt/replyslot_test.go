@@ -249,8 +249,8 @@ func TestReplySlotRun_AWithdrawalStopsTheBodyAndRunsItsDefers(t *testing.T) {
 			}
 		}},
 		{"waiting", func(fr *Frame) {
-			never := ChannelUnbuffered[Unit]()
-			ReceiverReceive(fr, Site{}, never.Receiver)
+			never := newQueue(0)
+			takeOpt[Unit](fr, Site{}, never)
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -373,8 +373,8 @@ func TestReplySlotRun_TheActorsOwnCancellationPassesThrough(t *testing.T) {
 		ReplySlotRun(task, slot, func(body *Frame) Unit {
 			defer cleaned.Store(true)
 			close(started)
-			never := ChannelUnbuffered[Unit]()
-			ReceiverReceive(body, Site{}, never.Receiver)
+			never := newQueue(0)
+			takeOpt[Unit](body, Site{}, never)
 			return Unit{}
 		})
 		answered.Store(true)
@@ -425,8 +425,8 @@ func TestReplySlotRun_AWithdrawalBeforeTheFirstWaitEndsIt(t *testing.T) {
 		if slot.s.call.made.Load() != nil {
 			t.Error("the withdrawal made a context before anything waited")
 		}
-		never := ChannelUnbuffered[Unit]()
-		ReceiverReceive(body, Site{}, never.Receiver)
+		never := newQueue(0)
+		takeOpt[Unit](body, Site{}, never)
 		waited.Store(true)
 		return 1
 	})
@@ -457,8 +457,8 @@ func TestReplySlotRun_TheActorsFlagIsItsOwnAfterAWithdrawal(t *testing.T) {
 			t.Errorf("the answer's tag is %d, want TagCanceled (%d)", out.Tag, TagCanceled)
 		}
 		afterRun <- actor.Stopping()
-		never := ChannelUnbuffered[Unit]()
-		ReceiverReceive(actor, Site{}, never.Receiver)
+		never := newQueue(0)
+		takeOpt[Unit](actor, Site{}, never)
 		return Unit{}
 	})
 	if <-afterRun {

@@ -66,7 +66,6 @@ func TestTourWorkerLoopChecks(t *testing.T) {
 		t.Fatal("concurrency.md has no plain block declaring `fn outbox_worker()`")
 	}
 	src := `import
-    std::channels.{Channel, Receiver}
     std::duration.Duration
     std::io
     std::timer
@@ -74,18 +73,15 @@ end
 
 struct Config
     context: Context
-    outbox: Channel<String>
+    outbox: List<String>
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root(), outbox: Channel.buffered<String>(8)})
+    Ok(Config{context: Context.root(), outbox: ["sent"]})
 end
 
-fn drain_pending(outbox: Channel<String>)
-    case Receiver.receive(outbox.receiver)
-        Some(message) -> io.print(message)
-        None -> Unit
-    end
+fn drain_pending(outbox: List<String>)
+    Iter.each(outbox, &io.print(&1))
 end
 
 ` + block + `

@@ -43,7 +43,7 @@ func runOnPipe(t *testing.T, src string, write func(w *os.File)) string {
 }
 
 // A task blocked reading standard input is canceled as one blocked on a
-// channel is: Task.cancel stops it at once, though no input comes.
+// stream is: Task.cancel stops it at once, though no input comes.
 func TestStdinCancel_ACanceledTaskStopsWaitingForInput(t *testing.T) {
 	for name, read := range map[string]string{
 		"read_line":        "io.read_line()",

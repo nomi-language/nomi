@@ -81,7 +81,7 @@ end
 // ends, ends by the drain too.
 func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
 	out, err := runDeferProgram(t, `import
-    std::channels.{Channel, Receiver}
+    std::actors.{Actor, Reply}
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -103,10 +103,13 @@ fn earlier()
     io.print("earlier ran")
 end
 
+// waits_forever calls an actor that never answers.
 fn waits_forever()
     io.print("cleanup waits")
-    never = Channel.unbuffered<Unit>()
-    _ = Receiver.receive(never.receiver)
+    _ = concurrent scope
+        silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
+        Actor.call(silent, fn reply -> reply)
+    end
     io.print("SHOULD NOT PRINT")
 end
 
@@ -241,7 +244,7 @@ end
 // bubble would fail on one left blocked).
 func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
 	out, err := runDeferProgram(t, `import
-    std::channels.{Channel, Receiver}
+    std::actors.{Actor, Reply}
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -259,9 +262,12 @@ fn boot() -> Result<Config, String>
     Ok(Config{context: Context.root(), workers:})
 end
 
+// waits_forever calls an actor that never answers.
 fn waits_forever()
-    never = Channel.unbuffered<Unit>()
-    _ = Receiver.receive(never.receiver)
+    _ = concurrent scope
+        silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
+        Actor.call(silent, fn reply -> reply)
+    end
     io.print("SHOULD NOT PRINT")
 end
 
@@ -294,35 +300,39 @@ end
 	}
 }
 
-// A canceled task's cleanup that waits on a channel nothing will send on,
+// A canceled task's cleanup that waits for an answer nothing will send,
 // with its block waiting for the task, is a deadlock, reported as any is.
 // The host's context, the cleanup's final stop, ends it after the run, so
 // the bubble's goroutines all exit.
 func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 	p, err := vmhost.LoadSource("main", `import
-    std::channels.{Channel, Receiver}
+    std::actors.{Actor, Reply}
     std::duration.Duration
     std::tasks.Task
     std::timer
 end
 
-fn waits(never: Receiver<Unit>)
-    _ = Receiver.receive(never)
+fn waits(never: Actor<Reply<Int>>)
+    _ = Actor.call(never, fn reply -> reply)
 end
 
-fn work(never: Receiver<Unit>)
+fn work(never: Actor<Reply<Int>>)
     defer waits(never)
     timer.sleep(Duration.hours(1))
 end
 
+// The actor's block outlives the task's, so the actor is still taking
+// messages when the cleanup calls it.
 fn main()
-    never = Channel.unbuffered<Unit>()
+    concurrent outer
+        never = Actor.new(outer, Unit, fn s, _: Reply<Int> -> s)
 
-    concurrent scope
-        t = Task.spawn(scope, fn -> work(never.receiver))
-        timer.sleep(Duration.seconds(1))
-        Task.cancel(t)
-        Unit
+        concurrent scope
+            t = Task.spawn(scope, fn -> work(never))
+            timer.sleep(Duration.seconds(1))
+            Task.cancel(t)
+            Unit
+        end
     end
 end
 `)
@@ -339,7 +349,7 @@ end
 	if runErr == nil {
 		t.Fatalf("the run ended with no error:\n%s", out.String())
 	}
-	for _, want := range []string{rt.DeadlockText, "waits to receive on a channel at main.nomi:9"} {
+	for _, want := range []string{rt.DeadlockText, "waits for an actor to answer a call"} {
 		if !strings.Contains(runErr.Error(), want) {
 			t.Errorf("the run answered %q, want it to hold %q", runErr, want)
 		}

@@ -177,8 +177,8 @@ func EnterBoot(parent *Frame) *Frame {
 // A Nomi deadline has two halves. `Context` is a pure deadline chain that
 // readers walk (`Context.deadline_remaining`), and `ContextWithFloor` installs
 // a tightened one into the app-field cell. But every blocking operation in
-// this package also waits on `fr.ctx`: `TimerSleep`, the channel operations
-// and `Select`, the task waits (`TaskAwait`, `TaskOutcomeOf`,
+// this package also waits on `fr.ctx`: `TimerSleep`, the queue's waits
+// (queue.go), the task waits (`TaskAwait`, `TaskOutcomeOf`,
 // `TaskAwaitAll`), `CancelIfDone`, `SupervisorFlushBounded`, and the batch
 // semaphore in `spawnScopeTask`. Without this function nothing puts the Nomi deadline onto
 // that context, so a rebind bounds what a program can read and nothing it can
@@ -408,7 +408,7 @@ func Unwound(r any) bool {
 func (fr *Frame) Context() context.Context { return fr.ctx }
 
 // WithCancel is fr over a context that also ends when the answered function
-// is called, so a wait on the frame (a timer, a channel, a task) wakes then.
+// is called, so a wait on the frame (a timer, a queue, a task) wakes then.
 // A test case's time limit (internal/vm's caselimit.go) ends a case blocked
 // in a wait this way, and so does a host's end of a started program's call.
 // Either is time running out, not a cancellation a cleanup is shielded

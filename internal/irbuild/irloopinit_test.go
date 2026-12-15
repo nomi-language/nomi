@@ -36,21 +36,17 @@ end
 // and every reader sees the same value. A `once` holding a lambda with a
 // loop runs the loop on each call.
 func TestIRLoopInInitializer_OnceRunsOnceUnderTasks(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 import std::tasks.Task
 
 once total = begin
     io.print("forcing total")
-    ch = Channel.buffered<Int>(10)
-    Iter.each([1, 0, 2, 7, 4, 9, 6], fn n ->
-        _ = Sender.send(ch.sender, n)
-    end)
-    Sender.close(ch.sender)
+    input = Reader.from_text("1\n0\n2\n7\n4\n9\n6\n")
     Iter.loop(0, fn acc ->
-        n = case Receiver.receive(ch.receiver)
-            Some(n) -> n
-            None -> break acc
+        n = case Reader.read_line(input)
+            Ok(Some(line)) -> Option.with_default(String.to_int(line), 0)
+            _ -> break acc
         end
         if n == 0 then continue
         if n == 7 then return acc + 100
@@ -85,8 +81,8 @@ end
 // three exits. A default another file fills (a parameter default reading an
 // earlier parameter, and a field default) lowers its loop in its accessor.
 func TestIRLoopInInitializer_BootAndOtherFileDefaults(t *testing.T) {
-	verifyLambdaProgram(t, `import std::channels.{Channel, Receiver, Sender}
-import std::io
+	verifyLambdaProgram(t, `import std::io
+import std::io.Reader
 import lib
 
 pub struct App
@@ -96,15 +92,11 @@ pub struct App
 end
 
 fn boot() -> Result<App, String>
-    ch = Channel.buffered<Int>(10)
-    Iter.each([1, 0, 2, 7, 4, 9, 6], fn n ->
-        _ = Sender.send(ch.sender, n)
-    end)
-    Sender.close(ch.sender)
+    input = Reader.from_text("1\n0\n2\n7\n4\n9\n6\n")
     total = Iter.loop(0, fn acc ->
-        n = case Receiver.receive(ch.receiver)
-            Some(n) -> n
-            None -> break acc
+        n = case Reader.read_line(input)
+            Ok(Some(line)) -> Option.with_default(String.to_int(line), 0)
+            _ -> break acc
         end
         if n == 0 then continue
         if n == 7 then return acc + 100

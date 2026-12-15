@@ -271,7 +271,7 @@ func needsABindingDecision(f *stdFunc) bool {
 		// Also structural: a
 		// `host fn` with type parameters is not waiting on a representation, it
 		// is waiting on the type-parameter dispatch dictionary. `io.print<T>`,
-		// `channels.send<T>` and the 20-odd `iter.*_each` callbacks are all
+		// `tasks.await<T>` and the 20-odd `iter.*_each` callbacks are all
 		// this. Skipping it keeps that list "the set somebody had to DECIDE
 		// about" rather than growing it by entries that all say the same thing.
 		return false
@@ -377,8 +377,8 @@ func TestStdlibHostFuncsAreReachable(t *testing.T) {
 // Worse, `add` files every declaration under `byKey[f.key]` with a plain
 // assignment, so a receiverless key would SILENTLY ABSORB every declaration
 // that mapped onto it: `json.to_json` would hold `List`, `Map` and `Option`'s
-// three separate impls, `channels.inspect` `Channel`, `Receiver` and
-// `Sender`'s, and so on. TestEveryScalarHostFnIsBoundOrDeclared iterates
+// three separate impls, `sets.inspect` `Set`'s and `Range`'s, and so
+// on. TestEveryScalarHostFnIsBoundOrDeclared iterates
 // `byKey`, and a map overwrite leaves no trace, so that guard would report
 // completeness over a set that had quietly lost members.
 //
@@ -407,7 +407,6 @@ func TestStdlibIndexKeysCarryTheirReceiver(t *testing.T) {
 		"ranges.Range.from":     "Range",
 		"option.Option.some?":   "Option",
 		"results.Result.ok?":    "Result",
-		"channels.Sender.send":  "Sender",
 		"tasks.Task.spawn":      "Task",
 		"random.Generator.int":  "Generator",
 		// A QUALIFIED receiver, of a written impl: a derived one writes

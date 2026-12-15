@@ -28,7 +28,7 @@ import (
 // with no impl is held through every part.
 //
 // A handle has no equality either: every std host type that is not a value
-// (rt.StdHandleTypes), `Task<T>`, `Sender<T>`, `Context`, a `Reader`, a
+// (rt.StdHandleTypes), `Task<T>`, `Context`, an actor's `Inbox`, a `Reader`, a
 // `File`, a `Child` and a `Conn` among them. Each is a reference to
 // something the runtime runs or holds outside the program, with no value to
 // compare, and the runtime answers no equality for one. So `==` over one,
@@ -286,7 +286,7 @@ func noEqualityWhat(part Type) string {
 }
 
 // stdHandleTypes are std's handles, by declaring module: every std host
-// type that is not a value (rt.StdHandleTypes), a task, a channel half, a
+// type that is not a value (rt.StdHandleTypes), a task, an actor's inbox, a
 // stream, a file, a process, a connection and the like.
 var stdHandleTypes = func() map[[2]string]bool {
 	m := map[[2]string]bool{}

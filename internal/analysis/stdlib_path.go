@@ -141,7 +141,7 @@ var StdlibLoadOrder = []string{
 	"calendar", "locale", "plural", "localize", "phrase/format",
 	"dynamic",
 	"json", "uuid", "reverse", "presence", "phrase",
-	"channels", "tasks", "supervisors",
+	"tasks", "supervisors",
 }
 
 // StdlibLogicalModuleName maps a stdlib source path, relative to the stdlib

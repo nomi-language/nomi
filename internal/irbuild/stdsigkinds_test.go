@@ -22,7 +22,7 @@ var maxSigPositionRefusals = map[string]int{
 	// lowered. std::jobs's claimer and scheduler are actors whose state and
 	// handler functions take a Worker, an Actor<Event> and their states,
 	// and std::jobs::testing's Inline is an agent whose steps take its
-	// State: 14 positions more than the loops over channels they replace.
+	// State.
 	"program-std module": 2167,
 }
 

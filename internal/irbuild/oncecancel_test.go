@@ -72,36 +72,54 @@ fn boot() -> Result<Run, String>
 end
 `, "entered\n", deadline, 1},
 		{"a later force re-runs the RHS", `import
-  std::channels.{Channel, Receiver, Sender}
+  std::actors.Agent
+  std::duration.Duration
   std::io
+  std::supervisors.Supervisor
   std::tasks.Task
+  std::timer
 end
 
-once started: Channel<Int> = Channel.buffered(2)
+struct App
+  context: Context
+  started: Agent<Bool>
+  gate: Agent<Bool>
+end
 
-once gate: Channel<Int> = Channel.buffered(1)
+fn boot() -> Result<App, String>
+  flags = Supervisor.new(max_running: 2)
+  Ok(App{context: Context.root(), started: Agent.new(flags, False), gate: Agent.new(flags, False)})
+end
+
+fn wait_for(flag: Agent<Bool>) -> Unit
+  Iter.loop(Unit, fn _ ->
+    if Agent.get(flag, fn open -> open) == Ok(True) then break Unit
+    timer.sleep(Duration.milliseconds(1))
+  end
+  )
+end
 
 once slow: Int = begin
   io.print("forcing")
-  _ = Sender.send(started.sender, 1)
-  _ = Receiver.receive(gate.receiver)
+  _ = Agent.update(App.started, fn _ -> True)
+  wait_for(App.gate)
   1
 end
 
 fn main()
   outcome = concurrent scope
     t = Task.spawn(scope, fn -> slow)
-    _ = Receiver.receive(started.receiver)
+    wait_for(App.started)
     Task.cancel(t)
     Task.outcome(t)
   end
   dbg outcome
-  _ = Sender.send(gate.sender, 1)
+  _ = Agent.update(App.gate, fn _ -> True)
   dbg slow
   dbg slow
   Unit
 end
-`, "forcing\ndbg line 25: outcome = Canceled\nforcing\ndbg line 27: slow = 1\ndbg line 28: slow = 1\n", "", 0},
+`, "forcing\ndbg line 43: outcome = Canceled\nforcing\ndbg line 45: slow = 1\ndbg line 46: slow = 1\n", "", 0},
 		{"a field read off a once", `struct P
   x: Int
 end

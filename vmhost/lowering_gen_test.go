@@ -1822,13 +1822,13 @@ func (g *gen) callBlock() string {
 		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Task.spawn(body: fn -> %d, scope: %s)\nTask.await(task: %s)\nend\n", name("ct"), name("cs"), name("tk"), n, name("cs"), name("tk"))
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 1:
-		fmt.Fprintf(&out, "%s = Channel.buffered<Int>(1)\n", name("ch"))
+		emit := fmt.Sprintf("fn e -> Emit.emit(value: %d, emit: e)", n)
 		if r.Intn(2) == 0 {
-			fmt.Fprintf(&out, "_ = Sender.send(value: %d, sender: %s.sender)\n", n, name("ch"))
-		} else {
-			fmt.Fprintf(&out, "_ = Sender.send(%s.sender, value: %d)\n", name("ch"), n)
+			emit = fmt.Sprintf("fn e -> Emit.emit(e, value: %d)", n)
 		}
-		fmt.Fprintf(&out, "io.inspect(Receiver.receive(receiver: %s.receiver))\n", name("ch"))
+		fmt.Fprintf(&out, "%s = concurrent %s\n%s = Stream.new(produce: %s, owner: %s)\nStream.next(stream: %s)\nend\n",
+			name("ct"), name("cs"), name("st"), emit, name("cs"), name("st"))
+		fmt.Fprintf(&out, "io.inspect(%s)\n", name("ct"))
 	case 2:
 		fmt.Fprintf(&out, "%s = Context.with_value(value: %d, c: Context.root())\n", name("cx"), n)
 		fmt.Fprintf(&out, "io.inspect(Context.value(value_type: Int, c: %s))\n", name("cx"))
@@ -1962,7 +1962,7 @@ func (g *gen) leaveBlock() string {
 
 // holdBlock writes a block over values a container or a variant holds:
 // a variant whose payload has one value (Unit, a marker), a Range in an
-// Option, a map of Iters, ChannelClosed inspected, a record hashed,
+// Option, a map of Iters, TimedOut inspected, a record hashed,
 // `Equatable.equal?` over tuples through a bound, and a partial that leaves
 // a defaulted slot open, passed through a generic call.
 // boundedBlockStart and boundedBlockEnd fence a block whose loops,
@@ -2014,7 +2014,7 @@ func (g *gen) holdBlock() string {
 		fmt.Fprintf(&out, "%s: Map<String, Iter<Int>> = {\"a\" => [%d, 2] |> Iter.map(fn x: Int -> x + 1)}\n", name("hm"), n)
 		fmt.Fprintf(&out, "io.inspect(Map.get(%s, \"a\") |> Option.map(fn it: Iter<Int> -> Iter.to_list(it)))\n", name("hm"))
 	case 3:
-		fmt.Fprintf(&out, "%s: Result<Unit, ChannelClosed> = %s\n", name("hc"), []string{"Ok(Unit)", "Err(ChannelClosed)"}[r.Intn(2)])
+		fmt.Fprintf(&out, "%s: Result<Unit, TimedOut> = %s\n", name("hc"), []string{"Ok(Unit)", "Err(TimedOut)"}[r.Intn(2)])
 		fmt.Fprintf(&out, "io.inspect(%s)\n", name("hc"))
 	case 4:
 		fmt.Fprintf(&out, "io.inspect(Hashable.hash({a: %d, b: \"x\"}) == Hashable.hash({b: \"x\", a: %d}))\n", n, n+r.Intn(2))
@@ -2218,12 +2218,12 @@ func generatedProgramSized(i, bindings, depth int) loweringSeed {
 	if strings.Contains(out, "Task.") {
 		out = "import std::tasks.Task\n" + out
 	}
-	if strings.Contains(out, "Channel.") {
-		out = "import std::channels.{Channel, Receiver, Sender}\n" + out
+	if strings.Contains(out, "Stream.") {
+		out = "import std::streams.{Emit, Stream}\n" + out
 	}
-	// holdBlock's ChannelClosed.
-	if strings.Contains(out, "ChannelClosed") {
-		out = "import std::channels.ChannelClosed\n" + out
+	// holdBlock's TimedOut.
+	if strings.Contains(out, "TimedOut") {
+		out = "import std::tasks.TimedOut\n" + out
 	}
 	if strings.Contains(out, "testing.check") {
 		out = "import std::testing\n" + out

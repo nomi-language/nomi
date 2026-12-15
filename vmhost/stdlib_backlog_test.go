@@ -73,9 +73,9 @@ var stdlibBacklogCases = []struct{ cause, module, decl string }{
 	{"Task.spawn_all over a List", "tasks", "Task.await_all"},
 	{"dot-variant prelude constructor", "tasks", "Task.outcome"},
 	{"Task.spawn_all over a List", "tasks", "Task.spawn_all"},
-	// A std marker value (`ChannelClosed`) and `Range.contains?` over a
+	// A std marker value (`TimedOut`) and `Range.contains?` over a
 	// Decimal range with its host comparator.
-	{"std marker value", "channels", "Sender.close"},
+	{"std marker value", "tasks", "Task.within"},
 	{"Decimal Range.contains?", "ranges", "Range.contains?"},
 	// A bound lambda whose `if` takes the checker's result type, a std
 	// generic instance over `[]` and an Option of a tuple, and a Vector
@@ -146,8 +146,9 @@ func TestStdlibBacklog_CasesRunOnTheVM(t *testing.T) {
 // stdlibBacklogUserSource exercises the same builder changes from a user
 // file, where no stdlib module's own scope applies. Every assertion states
 // its expected value, so a case that runs and passes is a right answer.
-const stdlibBacklogUserSource = `import std::channels.{Channel, Sender, ChannelClosed}
-import std::tasks.{Task}
+const stdlibBacklogUserSource = `import std::duration.Duration
+import std::tasks.{Task, TimedOut}
+import std::timer
 
 test "Option.None as a field access"
   assert Option.none?(Option.None)
@@ -178,10 +179,8 @@ test "lists of Byte and Bytes equality"
 end
 
 test "a std marker value"
-  ch = Channel.buffered<Int>(1)
-  refute Sender.send(ch.sender, 7) == Result.Err(ChannelClosed)
-  Sender.close(ch.sender)
-  assert Sender.send(ch.sender, 7) == Result.Err(ChannelClosed)
+  refute Task.within(Duration.seconds(5), fn -> 7) == Result.Err(TimedOut)
+  assert Task.within(Duration.seconds(0), &timer.sleep(Duration.hours(1))) == Result.Err(TimedOut)
 end
 
 test "Task.spawn_all over a List"

@@ -2124,7 +2124,7 @@ func collectStdCandidates(module string, nodes []ast.Node, fa *analysis.FileAnal
 			// line above cannot see and the front end always could.
 			//
 			// `*ast.ImplBlock.Generics` is POPULATED for a derive-synthesized
-			// block (`derive Debug for Channel<T>`) and EMPTY for a hand-written
+			// block (`derive Debug for Pair<T>`) and EMPTY for a hand-written
 			// one (`impl Hashable for Map<K, V>`), so `implGeneric` alone
 			// answers correctly for exactly the half that does not matter.
 			// `analysis.ReceiverTypeParamNames` is the front end's own rule,

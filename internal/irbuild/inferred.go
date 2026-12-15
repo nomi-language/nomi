@@ -240,7 +240,7 @@ func (g *gen) project(t analysis.Type) kind {
 
 	case *analysis.StructType:
 		if len(ty.TypeArgs) > 0 {
-			// A GENERIC STD STRUCT — `Set<Int>`, `Range<Int>`, `Channel<Int>` —
+			// A GENERIC STD STRUCT — `Set<Int>`, `Range<Int>` —
 			// which DOES have a `*typeDef`, interned process-wide per
 			// instantiation. Asked before the refusal below because that
 			// refusal's reason ("types.go refuses a generic declaration
@@ -320,7 +320,7 @@ func (g *gen) project(t analysis.Type) kind {
 			// one's at its type arguments.
 			return g.project(analysis.SubtypeBase(ty))
 		}
-		// A GENERIC std HOST type — `Sender<Int>` — asked FIRST because it is
+		// A GENERIC std HOST type — `Task<Int>` — asked FIRST because it is
 		// the one distinct family with type arguments, and the clause below
 		// rejects every argument-carrying distinct outright. Same rule as the
 		// EnumType arm above, where projectPreludeEnum precedes the
@@ -341,10 +341,10 @@ func (g *gen) project(t analysis.Type) kind {
 			}
 			return kindInvalid
 		}
-		// A stdlib nil-inner MARKER — `ChannelClosed`. Beside the opaque arm
+		// A stdlib nil-inner MARKER — `TimedOut`. Beside the opaque arm
 		// below and for its reason: an annotation channel without an inference
 		// channel is two answers to one question about one type. Reached when
-		// the checker solves `Result<Unit, ChannelClosed>`'s second argument
+		// the checker solves `Result<Option<T>, TimedOut>`'s second argument
 		// for a position the program never spelled. See stdgenhost.go.
 		if k, isMarker := g.projectStdMarker(ty); isMarker {
 			return k

@@ -13,7 +13,6 @@ import (
 // may write in place (`yes`), may when the caller hands over a parameter
 // (`own`), and which copy (`no`).
 const irInPlaceFixture = `import std::io
-import std::channels.{Channel, Sender}
 
 struct P
     x: Int
@@ -117,11 +116,10 @@ fn boxed_no(i: Int) -> P
     {..p, x: 2}
 end
 
-// Sent on a channel.
-fn sent_no(i: Int) -> P
-    ch = Channel.buffered<P>(1)
+// Kept in a Context, a host value that holds it.
+fn context_no(i: Int) -> P
     p = P{x: i, y: 1}
-    _r = Sender.send(ch.sender, p)
+    _c = Context.with_value(Context.root(), p)
     {..p, x: 2}
 end
 
@@ -262,7 +260,7 @@ func TestInPlaceUpdates_Eligibility(t *testing.T) {
 		"result_passed_yes": "yes",
 		"listed_no":         "no",
 		"boxed_no":          "no",
-		"sent_no":           "no",
+		"context_no":        "no",
 		"branch_no":         "no",
 		"branches_yes_yes":  "yes yes",
 		"loop_yes":          "yes",

@@ -116,7 +116,7 @@ func irEmbedsValueDistinct(v *variantDef) bool {
 // type the VM carries: a struct, an enum (`type Wrapped Option<Int>`), or
 // another distinct (`type Twice Meters`), a std Set or Vector (`type Ids
 // Set<Int>`), an rt leaf (`Decimal`, `Byte`, `Bytes`, a host handle such
-// as `Regex`), or a task or channel handle (`type Inbox Sender<Request>`).
+// as `Regex`), or a task handle (`type Job Task<Int>`).
 // The distinct record holds that value as it holds a tuple.
 func irNominalInner(in kind) bool {
 	if in.tag != tagNamed || in.def == nil {
@@ -127,9 +127,8 @@ func irNominalInner(in kind) bool {
 		// Payload Bytes`, `type Pattern Regex`.
 		return true
 	}
-	_, _, isChannel := channelElem(in)
-	if _, isTask := taskElem(in); isChannel || isTask {
-		// A task or channel handle: `type Inbox Sender<Request>`.
+	if _, isTask := taskElem(in); isTask {
+		// A task handle: `type Job Task<Int>`.
 		return irConcHandleKind(in)
 	}
 	if _, isSet := setElem(in); isSet {

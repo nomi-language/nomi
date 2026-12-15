@@ -14,7 +14,7 @@ import (
 // std's declarations: each owner's module declares an inherent block for
 // it, each member an entry names is a function of one, and every function
 // of an owner whose arm lowers all of them is one its arm's table lists
-// (channelFuncs, taskFuncs), since the arm panics on any other.
+// (taskFuncs), since the arm panics on any other.
 func TestStdIntrinsicOwners_EveryFunctionHasItsArm(t *testing.T) {
 	lib := std.Load()
 	for _, o := range stdIntrinsicOwners {
@@ -52,10 +52,6 @@ func TestStdIntrinsicOwners_EveryFunctionHasItsArm(t *testing.T) {
 		}
 		for _, name := range hostFns {
 			switch o.arm {
-			case armChannel:
-				if _, ok := channelFuncs[o.owner.Name+"."+name]; !ok {
-					t.Errorf("channelCall lowers every function of %s, and channelFuncs has no row for %s.%s", o.owner.Name, o.owner.Name, name)
-				}
 			case armTask:
 				if _, ok := taskFuncs[name]; !ok {
 					t.Errorf("taskCall lowers every function of Task, and taskFuncs has no row for Task.%s", name)
@@ -72,19 +68,19 @@ func TestStdIntrinsicOwners_EveryFunctionHasItsArm(t *testing.T) {
 // program's function.
 func TestIntrinsicArm_AProgramsTypeOfAnIntrinsicOwnersName(t *testing.T) {
 	verifyLambdaProgram(t, `import std::io
-struct Channel
+struct Task
   name: String
 
-  fn send(c: Channel, text: String) -> String
+  fn await(c: Task, text: String) -> String
     "${c.name}: ${text}"
   end
-  fn buffered(n: Int) -> Channel
-    Channel{name: "c${n}"}
+  fn spawn(n: Int) -> Task
+    Task{name: "c${n}"}
   end
 end
 fn main()
-  c = Channel.buffered(3)
-  io.print(Channel.send(c, "hi"))
+  c = Task.spawn(3)
+  io.print(Task.await(c, "hi"))
 end`, "c3: hi\n")
 }
 
@@ -92,12 +88,14 @@ end`, "c3: hi\n")
 // record names std's function whatever the owner is spelled.
 func TestIntrinsicArm_AnOwnerImportedUnderAnotherName(t *testing.T) {
 	verifyLambdaProgram(t, `import
-  std::channels.{Channel as C, Receiver as R, Sender as S}
   std::io
+  std::tasks.{Task as T}
 end
 fn main()
-  ch = C.buffered<Int>(2)
-  _ = S.send(ch.sender, 7)
-  io.print(R.receive(ch.receiver))
-end`, "Some(7)\n")
+  n = concurrent scope
+    t = T.spawn(scope, fn -> 7)
+    T.await(t)
+  end
+  io.print(n)
+end`, "7\n")
 }

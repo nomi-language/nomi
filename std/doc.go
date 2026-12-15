@@ -391,8 +391,8 @@
 // temporary files) and decodes `%XX`. S3's `ListObjectsV2` pages on the
 // server with an opaque token.
 //
-// `Memory` keeps a `Map<String, Object>` in a `Channel<State>` of capacity
-// one, as `std::jobs::testing.Inline` does. `std::storage::testing.conformance` runs
+// `Memory` keeps a `Map<String, Object>` in an `Agent<State>`, as
+// `std::jobs::testing.Inline` does. `std::storage::testing.conformance` runs
 // each rule on a fresh store from `open`; `Memory` passes it, and the
 // corpus runs the local store through it in a sandbox and in a temporary
 // directory.

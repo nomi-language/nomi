@@ -194,7 +194,7 @@ type hostFn func(m *Machine, pos ir.Pos, args []any) (any, error)
 // evaluation may call it (Effects). Unset, a call to it is an effect.
 //
 // held marks one that acts only through a value its operand already holds
-// (a task, a channel end, a task scope, a fake run on the frame), whose
+// (a task, a task scope, a fake run on the frame), whose
 // effect an effects list names where the value was made: a list names no
 // call to it (effects.go). It is still an effect.
 //
@@ -494,28 +494,11 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Supervisor.spawn_with_end": {fn: supervisorSpawnHost, world: outside, std: "supervisors"},
 		"Option.with_default":       {fn: withDefaultHost("Some"), pure: true, defaults: true},
 		"Result.with_default":       {fn: withDefaultHost("Ok"), pure: true, defaults: true},
-		"Channel.buffered":          {fn: channelHost("Channel.buffered"), world: inside, std: "channels"},
-		"Channel.unbuffered":        {fn: channelHost("Channel.unbuffered"), world: inside, std: "channels"},
-		"Sender.send":               {fn: channelHost("Sender.send"), world: inside, held: true},
-		"Sender.close":              {fn: channelHost("Sender.close"), world: inside, held: true},
-		"Sender.close_on_drain":     {fn: channelHost("Sender.close_on_drain"), world: inside, held: true},
-		"Sender.closer":             {fn: channelHost("Sender.closer"), pure: true},
-		"Sender.hand_back":          {fn: channelHost("Sender.hand_back"), world: inside, held: true},
-		"Sender.send_now":           {fn: channelHost("Sender.send_now"), world: inside, held: true},
-		"Sender.send_after":         {fn: channelHost("Sender.send_after"), world: outside, std: "channels"},
-		"Receiver.receive":          {fn: channelHost("Receiver.receive"), world: inside, held: true},
 		"List.first":                {fn: listHost("List.first"), pure: true},
 		"List.tail":                 {fn: listHost("List.tail"), pure: true},
 		"List.concat":               {fn: listHost("List.concat"), pure: true},
 		"List.contains?":            {fn: listContainsHost, pure: true},
 		"List.remove_at":            {fn: listRemoveAtHost, pure: true},
-
-		// Waiting on several channel operations at once (channelselect).
-		"Channel.select":          {fn: channelSelectHost, world: inside, held: true},
-		"Arm.receive":             {fn: channelHost("Arm.receive"), world: inside, held: true},
-		"Arm.send":                {fn: channelHost("Arm.send"), world: inside, held: true},
-		"Arm.after":               {fn: channelHost("Arm.after"), world: outside, std: "channels"},
-		"Receiver.receive_within": {fn: channelHost("Receiver.receive_within"), world: outside, std: "channels"},
 
 		// The two traps of a failed `must` (unwrap.go).
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},

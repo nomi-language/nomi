@@ -196,8 +196,8 @@ func TestIRContext_UnsupportedShapesPreserveEmission(t *testing.T) {
 // block reports the deadline and exits 1. The block runs on rt.EnterScope's
 // frame; when that frame dropped the rebind's `underDeadline` flag, the
 // program died with `concurrent: cancellation reached a frame with no task to
-// unwind` instead. The first program is the corpus case "env context timeout cancels blocked channel
-// receives" as a standalone main; its rebind sits in a nested block, which the
+// unwind` instead. The first program is the corpus case "env context
+// timeout cancels tasks waiting on a stream" as a standalone main; its rebind sits in a nested block, which the
 // IR does not retain, so the VM row runs the second program, whose rebind
 // opens a retained function.
 func TestIRContext_AnExpiredDeadlineInABlockOnTheMainLine(t *testing.T) {
@@ -207,10 +207,11 @@ func TestIRContext_AnExpiredDeadlineInABlockOnTheMainLine(t *testing.T) {
 		vm        bool
 	}{
 		{"nested block rebind", `import
-  std::channels.{Channel, Receiver}
   std::duration.Duration
   std::io
+  std::streams.Stream
   std::tasks.Task
+  std::timer
 end
 
 struct Config
@@ -222,14 +223,13 @@ fn boot() -> Result<Config, String>
 end
 
 fn main()
-  ch: Channel<Int> = Channel.unbuffered()
-
   begin
     with Config.context = Context.with_timeout(Config.context, Duration.milliseconds(50))
     io.print("entered")
     concurrent scope
-      r1 = Task.spawn(scope, fn -> Receiver.receive(ch.receiver))
-      r2 = Task.spawn(scope, fn -> Receiver.receive(ch.receiver))
+      stream: Stream<Int> = Stream.new(scope, fn _ -> timer.sleep(Duration.hours(1)))
+      r1 = Task.spawn(scope, fn -> Stream.next(stream))
+      r2 = Task.spawn(scope, fn -> Stream.next(stream))
       _v1 = Task.await(r1)
       _v2 = Task.await(r2)
     end

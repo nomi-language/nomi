@@ -22,7 +22,7 @@ import (
 //	E  a STDLIB generic named type        sigreason.go recordedTypeRefusal
 //
 // This file is A and B. D is a generic FUNCTION's type parameter and belongs to
-// the dictionary seam dict.go implements. E is `Channel<Int>` and
+// the dictionary seam dict.go implements. E is `Set<Int>` and
 // `Type<Marker>`, served by stdgenstruct.go rows. C — `p: Pair<E>`,
 // `h: Holder<T>`, `value: Wrapper<T>` — is a template instantiated at ANOTHER
 // declaration's type parameter, and it is walled here: there is no concrete

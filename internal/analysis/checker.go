@@ -14324,7 +14324,7 @@ func (c *checker) attachCallTypeArgs(funcNode ast.Node, ct Type, subs map[*TypeP
 // from its own line. It rejects a binding whose type carries *no* concrete
 // information — a "wholly unresolved" type: a bare inference var, or a
 // generic whose every direct type argument is an unbound var (e.g.
-// `ch = Channel.buffered(4)` → Channel<?>, `m = {}` →
+// `q = Queue.new(4)` → Queue<?>, `m = {}` →
 // Map<?, ?>, `xs = []` → List<?>, `x = None` → Option<?>). The fix is an LHS
 // annotation or an RHS turbofish.
 //
@@ -19815,7 +19815,7 @@ func declaredTypeParamsByName(ft *FuncType, declared []ast.TypeParam) map[string
 // first-appearance order across the signature (each parameter type left to
 // right, then the return type). This equals declaration order for every
 // signature whose params appear in the same order they're declared — the
-// common case, including return-only params like `new<T>(): Channel<T>`. The
+// common case, including return-only params like `new<T>(capacity): Queue<T>`. The
 // only divergence is exotic out-of-order declarations (`fn f<B, A>(x: A) -> B`),
 // which turbofish would bind by appearance rather than declaration. Used to map
 // turbofish type args onto the callee's type params.

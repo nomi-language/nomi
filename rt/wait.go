@@ -12,8 +12,8 @@ import (
 // each one is rt's own rather than a Go channel or WaitGroup.
 //
 // A waiting goroutine has one parker for the whole wait, and an entry on the
-// waiter list of each object it waits on (a select's channels, an
-// `await_all`'s task and block). Whoever ends the wait claims the parker,
+// waiter list of each object it waits on (an `await_all`'s task and block,
+// `Task.first_ended`'s tasks). Whoever ends the wait claims the parker,
 // once: a waker holding an object's lock, the waiter's own context or timer,
 // or the registry reporting a deadlock. The claimer sets what won and hands
 // the waiter a token; the waiter takes itself off every other list.
@@ -39,7 +39,7 @@ type parker struct {
 	// signal's feed, a drain).
 	rec *taskRec
 	// ents are entries for a wait on one or two objects, reused by each of
-	// a task's waits; a select makes its own.
+	// a task's waits; a wait on more makes its own.
 	ents [2]waitEntry
 }
 
@@ -156,11 +156,11 @@ func stopTimer(timer *time.Timer) {
 	}
 }
 
-// waitEntry is a parker on one object's waiter list. For a channel it also
-// carries the value: a sender's to send, or the one a receiver was handed,
-// and ok, whether one was (false when the channel closed). unsent is a
-// waiting sender's flag that its value still waits, or nil: the receive
-// that takes the value clears it under the channel's lock (channel.send).
+// waitEntry is a parker on one object's waiter list. For a queue it also
+// carries the value: a put's to queue, or the one a take was handed, and
+// ok, whether one was (false when the queue closed). unsent is a waiting
+// put's flag that its value still waits, or nil: the take that takes the
+// value clears it under the queue's lock (queue.put).
 type waitEntry struct {
 	p          *parker
 	index      int
