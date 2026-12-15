@@ -435,5 +435,5 @@ test "hover inside a `..` literal reads the field of the old value"
         """
     )
 
-    assert Result.map(hover, .signature) == Ok("city: String")
+    assert Result.map(hover, fn found -> found.signature) == Ok("city: String")
 end

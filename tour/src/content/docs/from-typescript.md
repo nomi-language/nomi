@@ -85,7 +85,7 @@ fn total(items: List<Item>) -> Int
 end
 
 fn cheapest(items: List<Item>) -> Option<String>
-    items |> Iter.min_by(.price) |> Option.map(.name)
+    items |> Iter.min_by(fn item -> item.price) |> Option.map(fn item -> item.name)
 end
 
 fn parse_qty(text: String) -> Result<Int, String>

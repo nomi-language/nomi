@@ -37,7 +37,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
 | Ruby | Nomi |
 |---|---|
-| `xs.select { \|x\| x.paid? }.map(&:total)` | `xs \|> Iter.filter(fn x -> x.paid) \|> Iter.map(.total)` |
+| `xs.select { \|x\| x.paid? }.map(&:total)` | `xs \|> Iter.filter(fn x -> x.paid) \|> Iter.map(fn x -> x.total)` |
 | `{a: 1}`, `{"k" => v}` | `{a: 1}` is an anonymous struct with a field `a`, read as `x.a`; `{"k" => v}` is a map |
 | `"#{name} has #{n}"` | `"${name} has ${n}"` |
 | `Order = Data.define(:customer, :total)` | `struct Order` with `customer: String` and `total: Int`, one field per line |
@@ -94,8 +94,8 @@ end
 fn revenue_by_customer(orders: List<Order>) -> Map<String, Int>
     orders
     |> Iter.filter(fn order -> order.status == .Paid)
-    |> Iter.group_by(.customer)
-    |> Map.map_values(fn paid -> Iter.sum_by(paid, .total))
+    |> Iter.group_by(fn order -> order.customer)
+    |> Map.map_values(fn paid -> Iter.sum_by(paid, fn order -> order.total))
 end
 
 fn describe(order: Order) -> String
@@ -132,8 +132,8 @@ test result: ok. 1 passed, 0 failed
 
 The chain keeps its order and its words: `select` is `Iter.filter`,
 `group_by` is `Iter.group_by`, `transform_values` is `Map.map_values`, and
-`sum(&:total)` is `Iter.sum_by(paid, .total)`. `&:customer` becomes the
-field accessor `.customer`. `find_order` returns
+`sum(&:total)` is `Iter.sum_by(paid, fn order -> order.total)`. `&:customer`
+becomes the lambda `fn order -> order.customer`. `find_order` returns
 `None` where Ruby returns `nil`, and its type says so. A hash pattern in Ruby
 ignores the keys it does not name; a struct pattern names every field or ends
 in `..`, as `{status: .Paid, ..}` does.

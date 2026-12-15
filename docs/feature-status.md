@@ -128,7 +128,7 @@ Parts of a shipped feature that are not built. Each line is open work.
 - Hover on a typed literal without slots shows its value, evaluated on the VM.
 - `embed`: hover on the name and on each pattern says what it matched, go to definition on a pattern opens the file or folder, and a bad pattern is a diagnostic at it.
 - Hover: signature, doc and up to five `//!` examples; on literal and pattern punctuation, both characters of `|>`, `try` and `must`, and a lambda's `fn` and `->`.
-- Completion by position: keyword snippets, members, import paths, typed parameter names, constructors and fields that fit the expected type, field accessors, missing struct fields and `case` arms, missing impl functions, named arguments, derivable interfaces, pipe stages, typed-literal bodies, and auto-import.
+- Completion by position: keyword snippets, members, import paths, typed parameter names, constructors and fields that fit the expected type, missing struct fields and `case` arms, missing impl functions, named arguments, derivable interfaces, pipe stages, typed-literal bodies, and auto-import.
 - Signature help and inlay hints (parameter names, binding types, pipe stage types), each hint kind with an `inlayHints.*` setting.
 - Go to definition, go to type definition, references, rename with prepare rename, document highlight, document symbols and the editor folder's symbols, document links on imports, and call hierarchy.
 - Code lenses to run and debug each test, group, attached test and `fn main`.

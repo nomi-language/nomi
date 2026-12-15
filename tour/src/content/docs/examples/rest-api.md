@@ -97,7 +97,7 @@ pub opaque struct RestApi
             end
 
         users = names |> Iter.map(fn name -> find(api, name)) |> try Result.collect()
-        Ok(Json.encode_as(Users{users: Iter.sort_by(users, .name)}))
+        Ok(Json.encode_as(Users{users: Iter.sort_by(users, fn user -> user.name)}))
     end
 
     /// Returns a `POST` of `payload` to `url`, and the tracker after it.
@@ -124,7 +124,7 @@ pub opaque struct RestApi
                 users =
                     api.users |> Map.put(lender.name, lender) |> Map.put(borrower.name, borrower)
 
-                answer = Users{users: Iter.sort_by([lender, borrower], .name)}
+                answer = Users{users: Iter.sort_by([lender, borrower], fn user -> user.name)}
                 Ok((Json.encode_as(answer), RestApi{users:}))
 
             _ ->

@@ -12,7 +12,7 @@ fn insert(conn: Conn, name: String) -> Result<Unit, sql.Error>
 end
 
 fn names(statements: List<Statement>) -> List<Value>
-    statements |> Iter.flat_map(.params) |> Iter.to_list()
+    statements |> Iter.flat_map(fn statement -> statement.params) |> Iter.to_list()
 end
 
 test "the fake records every statement and answers with no rows"
@@ -329,7 +329,7 @@ test "the suite names each rule a broken driver breaks"
 
         failures = testing.conformance(open)
 
-        assert Iter.map(failures, .rule) |> Iter.to_list() == [
+        assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
             "a transaction rolls back on Err",
             "a transaction rolls back on a trap",
             "a savepoint that fails rolls back only its own work",
@@ -402,7 +402,7 @@ test "the suite names the close rules a driver that never closes breaks"
 
         failures = testing.conformance(open)
 
-        assert Iter.map(failures, .rule) |> Iter.to_list() == [
+        assert Iter.map(failures, fn failure -> failure.rule) |> Iter.to_list() == [
             "every operation after close is Closed",
             "closing a transaction closes its connection",
             "closing a connection ends its transaction",

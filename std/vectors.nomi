@@ -413,15 +413,14 @@ pub subtype NonEmptyVector<T> Vector<T>
     /// The elements sorted by the key `key` returns for each, from the
     /// least key to the greatest, or from the greatest with `.Descending`,
     /// as `Iter.sort_by` sorts them; the sort is stable. A call may leave
-    /// `direction` out when `key` is a lambda, a field accessor or a
-    /// function's name.
+    /// `direction` out when `key` is a lambda or a function's name.
     //! assert NonEmptyVector.sort_by(["bb", "a", "ccc"], String.length) == Vector[
     //!     "a",
     //!     "bb",
     //!     "ccc",
     //! ]
     //!
-    //! assert NonEmptyVector.sort_by([{k: 2}, {k: 1}], .k) == Vector[{k: 1}, {k: 2}]
+    //! assert NonEmptyVector.sort_by([{k: 2}, {k: 1}], fn item -> item.k) == Vector[{k: 1}, {k: 2}]
     //!
     //! longest = NonEmptyVector.sort_by(["bb", "a", "ccc"], .Descending, String.length)
     //! assert longest == Vector["ccc", "bb", "a"]

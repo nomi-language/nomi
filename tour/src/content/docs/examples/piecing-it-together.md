@@ -51,7 +51,8 @@ end
 
 /// The one puzzle `clues` describe: `InsufficientData` when more than one
 /// fits them, and `ContradictoryData` when none does.
-//! assert jigsaw_data({pieces: Some(6), rows: Some(3)}) |> Result.map(.columns) == Ok(2)
+//! assert Ok(jigsaw) = jigsaw_data({pieces: Some(6), rows: Some(3)})
+//! assert jigsaw.columns == 2
 //
 pub fn jigsaw_data(clues: Clues) -> Result<Jigsaw, Error>
     Some(rows) = row_candidates(clues) else return Err(.InsufficientData)
@@ -284,7 +285,7 @@ test "puzzle with contradictory data"
 end
 ```
 <!-- expect
-ok jigsaw_data //! test line 41
+ok jigsaw_data //! test lines 41-42
 ok jigsaw data (5 cases)
 ok puzzle with insufficient data
 ok puzzle with contradictory data

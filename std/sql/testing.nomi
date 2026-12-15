@@ -263,11 +263,13 @@ fn commit(tx: Fake) -> Result<Unit, sql.Error>
 
                 outer = Iter.take(state.levels, index - 1) |> Iter.to_list()
                 inner = Iter.drop(state.levels, index - 1) |> Iter.to_list()
-                parent = Iter.first(inner) |> Option.map(.id) |> Option.with_default(0)
+
+                parent =
+                    Iter.first(inner) |> Option.map(fn level -> level.id) |> Option.with_default(0)
 
                 merged = Level{
                     id:      parent,
-                    effects: inner |> Iter.flat_map(.effects) |> Iter.to_list(),
+                    effects: inner |> Iter.flat_map(fn level -> level.effects) |> Iter.to_list(),
                 }
 
                 (Ok(Unit), {..state, log: .. + [line], levels: outer + [merged]})
@@ -367,7 +369,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
                 (
                     Ok(
                         state.levels
-                        |> Iter.flat_map(.effects)
+                        |> Iter.flat_map(fn level -> level.effects)
                         |> Iter.to_list()
                     ),
                     sent,

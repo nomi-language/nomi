@@ -769,11 +769,11 @@ pub fn instantiate_with<S>(
         module.compiled,
 
         imports
-        |> Iter.map(.module)
+        |> Iter.map(fn i -> i.module)
         |> Iter.to_list(),
 
         imports
-        |> Iter.map(.name)
+        |> Iter.map(fn i -> i.name)
         |> Iter.to_list(),
 
         imports

@@ -62,8 +62,8 @@ fn relatives(family: Map<String, List<String>>) -> Map<String, Set<String>>
             [(parent, child), (child, parent), ..siblings]
         end)
     end)
-    |> Iter.group_by(.first)
-    |> Map.map_values(fn links -> links |> Iter.map(.second) |> Iter.to_set())
+    |> Iter.group_by(fn (person, _) -> person)
+    |> Map.map_values(fn links -> links |> Iter.map(fn (_, relative) -> relative) |> Iter.to_set())
 end
 
 // FILE: relative_distance_test.nomi

@@ -75,7 +75,7 @@ end
 
 test "a Map subtype iterates, looks up and passes as its Map"
     s: Scores = {"ann" => 3, "bo" => 5}
-    assert s |> Iter.map(.second) |> Iter.sum() == 8
+    assert s |> Iter.map(fn (_, score) -> score) |> Iter.sum() == 8
     assert Iter.count(s) == 2
     assert Map.get(s, "bo") == Some(5)
     assert Map.size(s) == 2

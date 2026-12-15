@@ -13,12 +13,12 @@ fn row(name: String, tags: List<String>) -> Row
 end
 
 fn names(rows: List<Row>) -> List<String>
-    rows |> Iter.map(.name) |> Iter.to_list()
+    rows |> Iter.map(fn r -> r.name) |> Iter.to_list()
 end
 
 test "sort_by takes a container key"
     rows = [row("b", ["z"]), row("a", ["y", "x"])]
-    by_tags = Iter.sort_by(rows, .tags)
+    by_tags = Iter.sort_by(rows, fn r -> r.tags)
 
     assert names(by_tags) == ["a", "b"]
     assert Iter.sort_by([[3, 1], [2]], fn l -> l) == [[2], [3, 1]]

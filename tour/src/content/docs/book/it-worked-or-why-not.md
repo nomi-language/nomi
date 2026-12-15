@@ -675,7 +675,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -2512,7 +2512,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -4252,7 +4252,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -6289,7 +6289,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
@@ -8153,7 +8153,7 @@ struct Fight
 
     /// Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(fight: Fight, narwhal: Narwhal) -> Option<Place>
-        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(.place)
+        Narwhal.chosen(narwhal, fight.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 
     fn draw(fight: Fight, narwhal: Narwhal) -> Picture
