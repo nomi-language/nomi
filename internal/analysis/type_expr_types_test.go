@@ -66,7 +66,7 @@ fn demo() -> (Int, Int, Small, Option<String>)
     p: Pairs = (1, 2)
     s = 3 as Small
     found = largest<String>(["a"])
-    (Sized.size(b), p.0, s, found)
+    (Sized.size(b), p.first, s, found)
 end`
 	fa, errs := checkSourceWithStdlib(src)
 	expectNoErrorsT(t, errs)

@@ -120,7 +120,7 @@ func TestCheck_StructSpread_Accepts(t *testing.T) {
 		"a type-parameter field":          "  b: Box<Int> = Box{item: 3, tag: \"t\"}\n  _a = {..b, item: 4}\n",
 		"a type-parameter field untouch":  "  b: Box<Int> = Box{item: 3, tag: \"t\"}\n  _a = {..b, tag: \"u\"}\n",
 		"a call as the head":              "  _a = {..Point{x: 1, y: 2}, y: 6}\n",
-		"a nested spread as the head":     "  p = Point{x: 1, y: 2}\n  _a = {...{..p, x: 3}, y: 4}\n",
+		"a nested spread as the head":     "  p = Point{x: 1, y: 2}\n  _a = {..{..p, x: 3}, y: 4}\n",
 		"a spread inside a field's value": "  p = Point{x: 1, y: 2}\n  _a = {..p, y: {..p, x: 8}.x}\n",
 	}
 	for name, body := range cases {

@@ -66,7 +66,7 @@ impl Display for P
 end
 `, map[string]string{
 		"shapes": `pub struct Pt
-    pub x: Int
+    x: Int
 end
 pub typealias P Pt
 `,

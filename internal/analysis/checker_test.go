@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -15,8 +16,8 @@ import (
 // It uses BuildFile, NOT BuildFileWithStdlib — the prelude is not loaded.
 // That means `Unit`, `True`, `False`, `IO`, `List`, `Map`, etc. are
 // undefined in test sources. Workarounds:
-//   - For void-returning bodies, write `fn main() {}` (empty block) rather
-//     than `fn main() { Unit }`. The empty body has type Unit by inference;
+//   - For void-returning bodies, write `fn main() end` (empty body) rather
+//     than a body of `Unit`. The empty body has type Unit by inference;
 //     a bare `Unit` reference would fail to resolve.
 //   - Avoid `io.print` / `io.inspect` in test sources. Construct values
 //     directly and assert via the returned FileAnalysis / errors.
@@ -25,9 +26,14 @@ import (
 //
 // This intentional bareness keeps analyzer tests fast and isolates the
 // behavior under test from prelude churn.
+//
+// A source that does not parse panics (ParseTestSource): a test whose
+// source the parser only recovered from checks a tree nobody can write.
 func checkSource(src string) (*FileAnalysis, []TypeError) {
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := ParseTestSource(src)
+	if err != nil {
+		panic(err)
+	}
 	// Lower type-body items and `for` blocks into
 	// top-level impl blocks so the BuildTypes / CheckTypes passes below — which
 	// receive this same `nodes` slice — see the impls. BuildFile lowers on its
@@ -42,10 +48,38 @@ func checkSource(src string) (*FileAnalysis, []TypeError) {
 	return fa, all
 }
 
+// ParseTestSource parses a test's source, and answers an error naming each
+// parse error and the source's first lines, numbered, when it does not
+// parse. The checkSource helpers parse here, in both test packages, so none
+// checks a tree the parser only recovered from broken syntax. It is
+// exported for the external test package's helpers.
+func ParseTestSource(src string) ([]ast.Node, error) {
+	nodes, errs := parser.ParseWithRecovery(lexer.Lex(src))
+	if len(errs) == 0 {
+		return nodes, nil
+	}
+	var b strings.Builder
+	b.WriteString("the test's source does not parse:\n")
+	for _, e := range errs {
+		fmt.Fprintf(&b, "  %s\n", e.Error())
+	}
+	b.WriteString("source:\n")
+	for i, l := range strings.Split(src, "\n") {
+		if i == 12 {
+			b.WriteString("  ...\n")
+			break
+		}
+		fmt.Fprintf(&b, "  %3d | %s\n", i+1, l)
+	}
+	return nil, errors.New(b.String())
+}
+
 func checkSourceWithModules(t *testing.T, src string, modules map[string]string) (*FileAnalysis, []TypeError) {
 	t.Helper()
-	tokens := lexer.Lex(src)
-	nodes, _ := parser.ParseWithRecovery(tokens)
+	nodes, err := ParseTestSource(src)
+	if err != nil {
+		t.Fatalf("%v", err)
+	}
 	nodes, _ = LowerDerives(nodes)
 	fa := BuildFileWithStdlib(nodes, nil, nil, "/project", reExportLoader(t, modules))
 	typeErrs := BuildTypes(fa, nodes)
@@ -2930,10 +2964,14 @@ end`
 // value.
 func TestCheckEnumQualifiedDisambiguatesSharedVariantName(t *testing.T) {
 	src := `enum Status
-  Open; Closed; Done
+  Open
+  Closed
+  Done
 end
 enum Command
-  Help | Done {id: Int} | Quit
+  Help
+  Done {id: Int}
+  Quit
 end
 fn take_status(s: Status) -> Status
   s
