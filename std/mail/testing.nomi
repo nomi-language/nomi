@@ -20,6 +20,7 @@
 //# opens.
 
 import
+    actors.Agent
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
@@ -169,8 +170,8 @@ end
 
 /// An SMTP server `with_smtp_server` runs.
 pub opaque struct SmtpServer
-    config: SmtpConfig
-    state:  Channel<State>
+    config:   SmtpConfig
+    received: Agent<List<Received>>
 
     /// A config that reaches the server: its port, STARTTLS with roots
     /// that trust its certificate when it offers it, and its credentials
@@ -179,9 +180,10 @@ pub opaque struct SmtpServer
         server.config
     end
 
-    /// Every message it accepted, oldest first.
+    /// Every message it accepted, oldest first. It is empty once
+    /// `with_smtp_server` has returned.
     pub fn received(server: SmtpServer) -> List<Received>
-        peek(server.state).received
+        Agent.get(server.received, fn received -> received) |> Result.with_default([])
     end
 end
 
@@ -239,9 +241,6 @@ pub fn with_smtp_server<T>(
             (None, ClientConfig{})
         end
 
-    state: Channel<State> = Channel.buffered(1)
-    _ = Sender.send(state.sender, State{sent: [], received: []})
-
     config = SmtpConfig{
         host:,
         port:     String.to_int(port) |> Option.with_default(0),
@@ -251,10 +250,10 @@ pub fn with_smtp_server<T>(
         tls:     client_tls,
     }
 
-    server = SmtpServer{config:, state:}
-    rules = Rules{tls: server_tls, credentials:, state:}
-
     concurrent scope
+        received: Agent<List<Received>> = Agent.new(scope, [])
+        server = SmtpServer{config:, received:}
+        rules = Rules{tls: server_tls, credentials:, received:}
         serving = Task.spawn(scope, &accept_each(listener, rules))
         result = body(server)
         Listener.close(listener)
@@ -266,7 +265,7 @@ end
 struct Rules
     tls:         Option<ServerConfig>
     credentials: Option<Credentials>
-    state:       Channel<State>
+    received:    Agent<List<Received>>
 end
 
 // One connection's state.
@@ -418,8 +417,7 @@ fn converse(peer: Peer, rules: Rules)
                                     username: peer.username,
                                 }
 
-                                s = take(rules.state)
-                                put(rules.state, {..s, received: List.concat(.., [received])})
+                                _ = Agent.update(rules.received, &List.concat(&1, [received]))
                                 answer({..peer, from: None, recipients: []}, "250 queued")
 
                             None ->

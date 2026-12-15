@@ -64,8 +64,8 @@ end
 /// difference of any two Instants is a Duration. `/` takes a `NonZeroInt`
 /// and `Remainder.remainder` a `NonZeroDuration`, so neither divides by zero. A function that
 /// hands a Duration to the clock (`timer.sleep`, `Context.with_timeout`,
-/// `Arm.after`, a server's timeouts) says what a length past about 292
-/// years, the longest wait the clock counts, means there: a wait that never
+/// a server's timeouts) says what a length past about 292 years,
+/// the longest wait the clock counts, means there: a wait that never
 /// ends.
 //! assert Duration.minutes(90) == Duration"1h30m"
 //! assert Duration.hours(1_000_000_000_000) / 1_000_000_000_000 == Duration.hours(1)

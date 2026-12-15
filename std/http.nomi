@@ -40,7 +40,6 @@ import
     base64
     bool.Bool.{self, False, True}
     bytes.Bytes
-    channels.{Channel, Receiver, Sender}
     code_points.Codepoint
     compress as compression
     compress.{Level, LevelNumber}
@@ -3683,23 +3682,9 @@ end
 //
 pub fn timeout(handler: Handler, after: Duration, message: String) -> (Request) -> Response
     fn request ->
-        concurrent scope
-            answers: Channel<Response> = Channel.buffered(1)
-
-            task = Task.spawn(scope, fn ->
-                _ = Sender.send(answers.sender, ToResponse.to_response(handler(request)))
-            end)
-
-            case Receiver.receive_within(answers.receiver, after)
-                Ok(Some(response)) ->
-                    Task.await(task)
-                    response
-
-                _ ->
-                    Task.cancel(task)
-                    _ = Task.outcome(task)
-                    Response.error(Status.service_unavailable, message)
-            end
+        case Task.within(after, &ToResponse.to_response(handler(request)))
+            Ok(response) -> response
+            Err(_)       -> Response.error(Status.service_unavailable, message)
         end
     end
 end
