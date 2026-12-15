@@ -745,7 +745,7 @@ test result: ok. 1 passed, 0 failed
 
 In a running service a [`timer.every`](/reference/timer/#timerevery) job
 under the same supervisor would send `Refill` each second.
-[`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does.
+[`Actor.new`](/reference/actors/#actornew) takes any owner, as `Agent.new` does. A `stopped:` function, if it is given one, runs once with the last state when the actor ends, to release what the state holds.
 
 `Actor.cast` returns once its message is queued, and waits while the inbox is full. `Actor.cast_now` never waits: it answers `Ok(False)` then.
 `Actor.cast_after(actor, delay, message)` sends a message later, with no task waiting for it.

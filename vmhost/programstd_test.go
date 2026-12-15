@@ -299,6 +299,80 @@ end
 	}
 }
 
+// A generic function of a std module lowered with the program fills a
+// parameter default that is a function value over its own type parameter
+// from the module that declares it, whether the call writes its arguments
+// in order, names one after the defaulted slot, or overrides the default:
+// a free function (`defaults.fold`), an owner function of a generic type
+// (`Box.new`, as `Actor.new` is) and a function over that type's value
+// (`Box.run`), whose defaults are a lambda, a named generic function and
+// `None`. A named call is filled by the accessors of the instance the
+// module builds at the call's type arguments, as a call in order is; the
+// module's lambda, named function and `None` were lowered under the
+// caller's names before, and declined.
+//
+// The fixture is in the stdlib only for a test binary run with
+// NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
+// it set.
+func TestProgramStd_FunctionDefaultsOfGenericFunctionsFillFromTheirModule(t *testing.T) {
+	const name = "TestProgramStd_FunctionDefaultsOfGenericFunctionsFillFromTheirModule"
+	if !std.FixturesLoaded() {
+		cmd := exec.Command(os.Args[0], "-test.run=^"+name+"$", "-test.count=1", "-test.v")
+		cmd.Env = append(os.Environ(), "NOMI_STD_FIXTURES=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil || !strings.Contains(string(out), "--- PASS: "+name) {
+			t.Fatalf("the child with std's fixtures failed: %v\n%s", err, out)
+		}
+		return
+	}
+	const src = `import
+    std::io
+    std::_fixtures::defaults.{self, Box}
+end
+
+fn add(sum: Int, n: Int) -> Int
+    sum + n
+end
+
+fn main()
+    io.print(defaults.fold(1, add))
+    io.print(defaults.fold(1, step: 2, handle: add))
+    io.print(defaults.fold(1, step: 3, stopped: fn s -> io.print("fold saw ${s}"), handle: add))
+
+    box = Box.new([1, 2, 3], 0, fn sum, n -> sum + n)
+    _ = Box.new([1, 2, 3], 0, limit: 2, handle: add)
+    _ = Box.new([1, 2, 3], 0, limit: 1, stopped: fn s -> io.print("new saw ${s}"), handle: add)
+
+    io.print(Box.run(box, 0, fn sum, n -> sum + n))
+    io.print(Box.run(box, 0, limit: 2, handle: add))
+    io.print(Box.run(box, 0, limit: 1, noted: Some(fn s: Int -> io.print("run saw ${s}")), handle: add))
+end
+`
+	p, err := LoadSource("main", src)
+	if err != nil {
+		t.Fatalf("the front end rejects the program: %v", err)
+	}
+	if err := p.Unsupported(); err != nil {
+		t.Fatalf("the program does not lower: %v", err)
+	}
+	var out strings.Builder
+	if err := p.Run(context.Background(), &out, nil, false); err != nil {
+		t.Fatalf("run: %v\n%s", err, out.String())
+	}
+	want := "fold stopped\n2\n" +
+		"fold stopped\n3\n" +
+		"fold saw 4\n4\n" +
+		"new stopped\n" +
+		"new stopped\n" +
+		"new saw 1\n" +
+		"run not noted\n6\n" +
+		"run not noted\n3\n" +
+		"run saw 1\n1\n"
+	if out.String() != want {
+		t.Errorf("output:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
 // A std module tested from edited source (`nomi test std/sql.nomi` of a
 // file that differs from the embedded one, a reference editor) runs its
 // cases as the embedded module does, wherever its code sits: as written,

@@ -1,11 +1,11 @@
-// The app a worker test boots: in-memory queues, a worker over each, and a
-// channel each job reports on, so a test waits for jobs instead of
-// sleeping. `rated` starts at most two jobs a second. `first` and
+// The app a worker test boots: in-memory queues, a worker over each, and an
+// agent each job reports to, from which a test takes the reports as they
+// come. `rated` starts at most two jobs a second. `first` and
 // `second` are two workers over one queue, as two processes would be, for
 // the schedule tests. `fakes` owns the fake connections jobs are enqueued
 // on.
 import
-    std::channels.{Channel, Receiver, Sender}
+    std::actors.Agent
     std::duration.Duration
     std::io
     std::jobs.{self, Failure, Job, Rate, Worker}
@@ -13,6 +13,7 @@ import
     std::json.{FromJson, ToJson}
     std::sql::testing.Fake
     std::supervisors.Supervisor
+    std::timer
 end
 
 pub struct Greeting
@@ -32,7 +33,7 @@ pub struct App
     shared:      Inline
     first:       Worker
     second:      Worker
-    done:        Channel<String>
+    done:        Agent<List<String>>
     fakes:       Supervisor
 end
 
@@ -40,6 +41,7 @@ pub fn boot() -> Result<App, String>
     queue = Inline.new()
     rated_queue = Inline.new()
     shared = Inline.new()
+    reports = Supervisor.new(max_running: 1)
 
     Ok(App{
         context: Context.root(),
@@ -55,7 +57,7 @@ pub fn boot() -> Result<App, String>
         shared:,
         first:  Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
-        done:   Channel.buffered(16),
+        done:   Agent.new(reports, []),
         fakes:  Supervisor.new(max_running: 1),
     })
 end
@@ -63,21 +65,21 @@ end
 pub fn greet(greeting: Greeting) -> Result<Unit, Failure>
     case greeting.mood
         "grumpy" ->
-            _ = Sender.send(App.done.sender, "refused ${greeting.name}")
+            report("refused ${greeting.name}")
             Err(Failure.Retry("not today"))
 
         "hopeless" ->
-            _ = Sender.send(App.done.sender, "gave up on ${greeting.name}")
+            report("gave up on ${greeting.name}")
             Err(Failure.Discard("no point"))
 
         "trapping" ->
-            _ = Sender.send(App.done.sender, "trapping ${greeting.name}")
+            report("trapping ${greeting.name}")
             // `!` on None traps: the mood has 8 letters.
             _ = must NonZeroInt.option_from(String.length(greeting.mood) - 8)
             Ok(Unit)
 
         _ ->
-            _ = Sender.send(App.done.sender, "hello, ${greeting.name}")
+            report("hello, ${greeting.name}")
             Ok(Unit)
     end
 end
@@ -85,18 +87,37 @@ end
 pub once greet_job = Job.new("greet", greet)
 
 pub fn slow(greeting: Greeting) -> Result<Unit, Failure>
-    _ = Sender.send(App.done.sender, "started ${greeting.name}")
-    _ = Receiver.receive_within(Channel.buffered<Unit>(1).receiver, Duration.minutes(10))
+    report("started ${greeting.name}")
+    timer.sleep(Duration.minutes(10))
     Ok(Unit)
 end
 
 pub once slow_job = Job.new("slow", timeout: Duration.seconds(1), slow)
 
-// The next report from a job, or "nothing" after a while.
-pub fn next_report() -> String
-    case Receiver.receive_within(App.done.receiver, Duration.seconds(5))
-        Ok(Some(report)) -> report
-        _                -> "nothing"
+fn report(text: String)
+    _ = Agent.cast(App.done, &(&1 + [text]))
+end
+
+// The next report from a job, looking every 10 ms, or "nothing" after
+// `checks` looks.
+pub fn next_report(checks: Int = 500) -> String
+    taken = Agent.get_and_update(App.done, fn reports ->
+        case reports
+            [first, ..rest] -> (Some(first), rest)
+            []              -> (None, reports)
+        end
+    end)
+
+    case taken
+        Ok(Some(text)) ->
+            text
+
+        _ when checks == 0 ->
+            "nothing"
+
+        _ ->
+            timer.sleep(Duration.milliseconds(10))
+            next_report(checks: checks - 1)
     end
 end
 

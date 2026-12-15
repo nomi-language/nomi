@@ -39,12 +39,11 @@ import
     std::channels.{Arm, Channel, Receiver, Sender}
     std::duration.Duration
     std::instant.Instant
-    std::jobs.{self, Claimed, Enqueued, JobId, NewJob, Queue, Settle}
+    std::jobs.{Claimed, Enqueued, JobId, NewJob, Queue, Settle}
     std::json.Json
     std::matcher.Matcher
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
-    std::supervisors.Supervisor
     std::tasks.{Owner, Task}
     postgres.{self, Listener, Notification}
 end
@@ -412,10 +411,10 @@ impl Queue for Table
         Conn.exec(t.db, in_table(t.table, statement))
     end
 
-    fn watch(t: Table, supervisor: Supervisor, wake: Sender<Unit>) -> Unit
+    fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
         stop: Channel<Unit> = Channel.buffered(1)
         Sender.close_on_drain(stop.sender)
-        _ = Owner.spawn(supervisor, fn -> listen(t, wake, stop.receiver))
+        _ = Owner.spawn(owner, fn -> listen(t, wake, stop.receiver))
     end
 
     fn last_tick(t: Table, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -509,7 +508,7 @@ end
 // until `stop` closes as shutdown starts. A connection that fails is opened
 // again after a pause; the worker also claims on a timer, so a notification
 // lost meanwhile costs at most a poll.
-fn listen(t: Table, wake: Sender<Unit>, stop: Receiver<Unit>)
+fn listen(t: Table, wake: () -> Unit, stop: Receiver<Unit>)
     stopped =
         concurrent scope
             case postgres.listen(scope, t.url, t.table)
@@ -531,7 +530,7 @@ end
 // Wake the worker for each notification `listener` hears. True when `stop`
 // closed; False when the connection failed. Either way the listener is
 // closed, which ends its forwarding task.
-fn relay?(listener: Listener, wake: Sender<Unit>, stop: Receiver<Unit>) -> Bool
+fn relay?(listener: Listener, wake: () -> Unit, stop: Receiver<Unit>) -> Bool
     heard: Channel<Result<Notification, sql.Error>> = Channel.buffered(4)
 
     concurrent scope
@@ -545,7 +544,7 @@ end
 
 fn relay_until?(
     heard: Receiver<Result<Notification, sql.Error>>,
-    wake:  Sender<Unit>,
+    wake:  () -> Unit,
     stop:  Receiver<Unit>,
 ) -> Bool
     next = Channel.select([
@@ -562,7 +561,7 @@ fn relay_until?(
 
     case next
         .Heard ->
-            jobs.wake(wake)
+            wake()
             relay_until?(heard, wake, stop)
 
         .Again ->
