@@ -433,7 +433,7 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 		defer tasks.remove(rec)
 		defer g.idle.add(-1)
 		defer taskEnded()
-		defer t.end.add(-1)
+		defer t.settle()
 		defer stopWithSupervisor()
 		defer taskCancel()
 

@@ -303,6 +303,63 @@ func taskHost(name string) hostFn {
 	}
 }
 
+// taskEnding is the end of a task handle, a block's task or a supervised
+// one, for a wait over how tasks ended.
+func taskEnding(name string, v any) (rt.TaskEnding, error) {
+	switch h := v.(type) {
+	case *taskValue:
+		return rt.EndingOf(h.t), nil
+	case *unitTaskValue:
+		return rt.EndingOf(h.t), nil
+	}
+	return rt.TaskEnding{}, fmt.Errorf("vm: %s: the operand is %T, not a task", name, v)
+}
+
+// taskFirstEndedHost is std's internal `Task.first_ended(tasks)`: the index
+// of the first of tasks to end, waiting for one (rt.TasksFirstEnded).
+func taskFirstEndedHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Task.first_ended"
+	if len(args) != 1 {
+		return nil, fmt.Errorf("vm: %s: expected one operand, got %d", name, len(args))
+	}
+	xs, ok := args[0].(*list)
+	if !ok && args[0] != nil {
+		return nil, fmt.Errorf("vm: %s: the operand is %T, not a list", name, args[0])
+	}
+	items := listSlice(xs)
+	ends := make([]rt.TaskEnding, len(items))
+	for i, v := range items {
+		e, err := taskEnding(name, v)
+		if err != nil {
+			return nil, err
+		}
+		ends[i] = e
+	}
+	var first int
+	err := rtFault(func() { first = rt.TasksFirstEnded(m.hostFrame, siteOf(nil, pos), ends) })
+	return m.settled(int64(first), err)
+}
+
+// taskEndedWithinHost is std's internal `Task.ended_within?(task, wait)`:
+// whether the task ended within the wait (rt.TaskEndedWithin).
+func taskEndedWithinHost(m *Machine, pos ir.Pos, args []any) (any, error) {
+	const name = "Task.ended_within?"
+	if len(args) != 2 {
+		return nil, fmt.Errorf("vm: %s: expected two operands, got %d", name, len(args))
+	}
+	e, err := taskEnding(name, args[0])
+	if err != nil {
+		return nil, err
+	}
+	wait, isDuration := durationOperand(args[1])
+	if !isDuration {
+		return nil, fmt.Errorf("vm: %s: the wait is %T, not a Duration", name, args[1])
+	}
+	var ended bool
+	err = rtFault(func() { ended = rt.TaskEndedWithin(m.hostFrame, siteOf(nil, pos), e, wait) })
+	return m.settled(ended, err)
+}
+
 // outcomeValue builds std/tasks' `Outcome<T>` from an rt outcome.
 func outcomeValue(o rt.Outcome[any]) any {
 	switch o.Tag {

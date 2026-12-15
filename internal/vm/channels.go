@@ -149,14 +149,6 @@ func channelHost(name string) hostFn {
 					return
 				}
 				out = rt.SenderCloser(s.s)
-			case "Closer.close_on_drain":
-				c, ok := oneArg[rt.Closer](args)
-				if !ok {
-					bad = fmt.Errorf("vm: %s: expected one Closer", name)
-					return
-				}
-				rt.CloserCloseOnDrain(c)
-				out = rt.Unit{}
 			case "Receiver.receive":
 				r, ok := oneArg[*receiverValue](args)
 				if !ok {
@@ -182,7 +174,7 @@ func channelHost(name string) hostFn {
 				got := rt.ReceiverReceiveWithin(m.hostFrame, siteOf(nil, pos), r.r, wait)
 				switch {
 				case got.Tag != rt.TagOk:
-					out = errValue(markerValue("channels.TimedOut"))
+					out = errValue(markerValue("tasks.TimedOut"))
 				case got.Ok.Tag == rt.TagSome:
 					out = okValue(some(got.Ok.Some))
 				default:

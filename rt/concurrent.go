@@ -495,6 +495,19 @@ type taskEnd struct {
 	// failure. A block's normal end raises the first failure no code
 	// observed (ScopeFinish).
 	observed atomic.Bool
+	// ended orders the task's end among every task's (endings), written by
+	// settle before it opens end, so a waiter that finds end open reads it.
+	ended uint64
+}
+
+// endings counts the tasks that have ended, in the order they ended.
+var endings atomic.Uint64
+
+// settle records that the task has ended, then opens end, waking its
+// awaiters. Every task's end opens here.
+func (t *taskEnd) settle() {
+	t.ended = endings.Add(1)
+	t.end.add(-1)
 }
 
 // newTaskState is a task not yet settled.
@@ -595,7 +608,7 @@ func ScopeServe(fr *Frame, site Site, sc Scope, inbox Closer, body func(*Frame) 
 func canceledTask[T any]() Task[T] {
 	t := newTaskState[T](func() {})
 	t.tag = TagCanceled
-	t.end.add(-1)
+	t.settle()
 	return Task[T]{t: t}
 }
 
@@ -687,7 +700,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 		defer s.live.add(-1)
 		defer taskEnded()
 		defer cancel()
-		defer t.end.add(-1)
+		defer t.settle()
 		defer func() {
 			if r := recover(); r != nil {
 				t.tag, t.fail = endingOf(r)
@@ -812,12 +825,68 @@ func TaskOutcomeOf[T any](fr *Frame, site Site, h Task[T]) Outcome[T] {
 // awaitTask waits at site until t settles, unwinding when fr's context ends
 // first, the one wait `await` and `outcome` share.
 func awaitTask[T any](fr *Frame, site Site, t *task[T]) {
-	switch waitLatches(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, &t.end) {
+	waitEnds(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, &t.end)
+}
+
+// TaskEnding is a task's end with the type of its value left out: what a
+// wait over several tasks reads (TasksFirstEnded).
+type TaskEnding struct{ t *taskEnd }
+
+// EndingOf is h's end.
+func EndingOf[T any](h Task[T]) TaskEnding { return TaskEnding{t: &h.t.taskEnd} }
+
+// TasksFirstEnded is std's internal `Task.first_ended(tasks)`: it waits at
+// site until one of ends has ended, completed, failed or canceled, and
+// answers the index of the one that ended first. A task that had ended
+// before the call counts by when it ended, so the answer is the earliest
+// among those that have. It reads no outcome, so a task's failure is
+// still the code's to observe. The wait ends as `Task.await`'s does: the
+// end of fr's context unwinds it, and a wait no task can end is the
+// deadlock report. ends holds at least one task.
+func TasksFirstEnded(fr *Frame, site Site, ends []TaskEnding) int {
+	if len(ends) == 0 {
+		Trap("Task.first_ended: no task to wait for")
+	}
+	ls := make([]*latch, len(ends))
+	for i, e := range ends {
+		ls[i] = &e.t.end
+	}
+	waitEnds(fr, wait{kind: waitTask, site: site, ctx: fr.ctx}, ls...)
+	first := -1
+	var at uint64
+	for i, e := range ends {
+		e.t.end.mu.Lock()
+		if e.t.end.count == 0 && (first < 0 || e.t.ended < at) {
+			first, at = i, e.t.ended
+		}
+		e.t.end.mu.Unlock()
+	}
+	return first
+}
+
+// TaskEndedWithin is std's internal `Task.ended_within?(task, wait)`: it
+// waits at site for e's task to end, at most wait on the clock in force,
+// and answers whether it ended. A task that has ended answers true at once,
+// whatever the wait. The timer is the waiting goroutine's, so under a
+// virtual clock it runs on the bubble's clock, as `timer.sleep` does.
+func TaskEndedWithin(fr *Frame, site Site, e TaskEnding, d Duration) bool {
+	w := wait{kind: waitTask, site: site, ctx: fr.ctx, timed: true, after: d, afterWon: 1}
+	return waitEnds(fr, w, &e.t.end) == 0
+}
+
+// waitEnds waits on fr, as w says, until one of ends, tasks' end latches,
+// is open: the one wait on how a task ended. It answers the index of an
+// open one, or w.afterWon when w's timer ran out first, and unwinds when
+// fr's context ends first.
+func waitEnds(fr *Frame, w wait, ends ...*latch) int {
+	won := waitLatches(fr, w, ends...)
+	switch won {
 	case wonCanceled:
 		raiseCanceled(fr)
 	case wonDeadlock:
 		Trap(fr.task.deadlock)
 	}
+	return won
 }
 
 // TaskCancel is `Task.cancel(task)`: ask one task to stop, leaving its siblings

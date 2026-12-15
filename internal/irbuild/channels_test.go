@@ -216,10 +216,6 @@ func TestChannelSpecsMatchStdSource(t *testing.T) {
 // declare. Both are asserted.
 func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 	for key, fn := range channelFuncs {
-		if fn.owner == "" {
-			// A module's own function, keyed by its host key: no half's.
-			continue
-		}
 		owner, method, found := strings.Cut(key, ".")
 		if !found {
 			t.Fatalf("channelFuncs key %q is not Owner.method", key)
@@ -261,25 +257,16 @@ func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 				decls[recv+"."+ef.Name] = true
 			}
 		}
-		// A module's own host functions, keyed as channelKey keys them.
-		for _, n := range lib.Nodes[module] {
-			if ef, isExtern := n.(*ast.ExternFunc); isExtern {
-				decls[module+"."+ef.Name] = true
-			}
-		}
 		if len(decls) == 0 {
 			t.Fatalf("read no host fn declarations out of std/%s; the assertions below would be vacuous", module)
 		}
 		return decls
 	}
-	for key, fn := range channelFuncs {
-		module := "channels"
-		if fn.module != "" {
-			module = strings.TrimPrefix(fn.module, "std/")
-		}
-		if decls := declared(module); !decls[key] {
-			t.Errorf("channelFuncs lowers %q and std/%s declares no such function on that owner; "+
-				"std declares %v", key, module, sortedKeys(decls))
+	decls := declared("channels")
+	for key := range channelFuncs {
+		if !decls[key] {
+			t.Errorf("channelFuncs lowers %q and std/channels declares no such function on that owner; "+
+				"std declares %v", key, sortedKeys(decls))
 		}
 	}
 }
@@ -288,12 +275,11 @@ func TestChannelHalvesAreTwoTypesOverOneObject(t *testing.T) {
 // header states rather than restating it.
 //
 // The header says the stdlib-SIGNATURE arm is absent deliberately and costs
-// nothing, because every declaration in std/channels but one is a
-// `pub host fn ...<T>` and so short-circuits at `stdCandidateFor`'s
-// `case generic:` before any signature question is asked. The one is
-// `Closer.close_on_drain`, whose declared signature channelSignature reads.
-// If std declares another non-generic channel function, that reasoning stops
-// holding and this fails instead of the comment quietly going stale.
+// nothing, because every declaration in std/channels is a `host fn ...<T>`
+// and so short-circuits at `stdCandidateFor`'s `case generic:` before any
+// signature question is asked. If std declares a non-generic channel
+// function, that reasoning stops holding and this fails instead of the
+// comment quietly going stale.
 func TestStdGenHostChannelsAreAllGeneric(t *testing.T) {
 	lib := std.Load()
 	nodes := lib.Nodes["channels"]
@@ -312,11 +298,6 @@ func TestStdGenHostChannelsAreAllGeneric(t *testing.T) {
 				continue
 			}
 			seen++
-			// The one function with no type parameter: channelSignature
-			// reads its declared signature, there being no instantiation.
-			if analysis.TypeExprBaseName(ib.Receiver) == "Closer" && ef.Name == "close_on_drain" {
-				continue
-			}
 			if len(ef.TypeParams) == 0 {
 				t.Errorf("%s.%s is NOT generic, so stdgenhost.go's statement that every "+
 					"channel function is filed as a generic one does not hold",
@@ -324,13 +305,7 @@ func TestStdGenHostChannelsAreAllGeneric(t *testing.T) {
 			}
 		}
 	}
-	rows := 0
-	for _, fn := range channelFuncs {
-		if fn.module == "" {
-			rows++
-		}
-	}
-	if seen != rows {
+	if rows := len(channelFuncs); seen != rows {
 		t.Errorf("std/channels declares %d host fns and channelFuncs has %d rows for it; "+
 			"an undeclared row lowers nothing and an unlowered declaration should be a named refusal", seen, rows)
 	}

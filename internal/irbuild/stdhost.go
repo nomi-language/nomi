@@ -285,9 +285,9 @@ var stdHostSpecs = []stdHostSpec{
 	// `Scope`, std/tasks' name for a `concurrent` block, the value a block
 	// that binds a name hands its body, for the reason `Supervisor` is.
 	{origin: "std/tasks", nomi: "Scope", goType: reflect.TypeFor[rt.Scope]()},
-	// `Closer`, std/channels' closing end of a channel with no element type,
+	// `Closer`, std/tasks' closing end of a queue with no element type,
 	// which `Owner.serve` takes, for the reason `Supervisor` is.
-	{origin: "std/channels", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
+	{origin: "std/tasks", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
 	// `Regex`, std/regex's compiled pattern, origin-identified, and a type that
 	// belongs to a CO-LOCATED ADAPTER rather than to the toolchain.
 	//
@@ -353,6 +353,10 @@ var stdHostSpecs = []stdHostSpec{
 	// `Slot`, std/actors/host's one-shot answer to a call, for the reason
 	// `Child` is: rt's struct over the slot (rt/replyslot.go).
 	{origin: "std/actors/host", nomi: "Slot", goType: reflect.TypeFor[rt.ReplySlot]()},
+	// `Queue`, std/streams/host's queue a stream's values wait in, for the
+	// reason `Child` is: rt's struct over a bounded queue
+	// (rt/streamqueue.go).
+	{origin: "std/streams/host", nomi: "Queue", goType: reflect.TypeFor[rt.StreamQueue](), phantom: []string{"T"}},
 	// `Inbox`, std/actors/host's queue of an actor's messages, for the
 	// reason `Child` is: rt's struct over the queue (rt/actorinbox.go).
 	{origin: "std/actors/host", nomi: "Inbox", goType: reflect.TypeFor[rt.ActorInbox](), phantom: []string{"M"}},

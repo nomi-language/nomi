@@ -908,7 +908,7 @@ type intrinsicArm int
 const (
 	armNone intrinsicArm = iota
 	// armChannel is channelCall: every function of Channel, Sender,
-	// Receiver and Arm, and std/signals/host's subscribe.
+	// Receiver and Arm.
 	armChannel
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
@@ -939,7 +939,6 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/channels", Name: "Sender"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Receiver"}, armChannel, nil},
 	{analysis.StdType{Module: "std/channels", Name: "Arm"}, armChannel, nil},
-	{analysis.StdType{Module: "std/channels", Name: "Closer"}, armChannel, nil},
 	// `new_exact` and `flush_bounded`, the host functions under `new` and
 	// `flush`, take the ordinary route.
 	// `Owner.spawn` and `Owner.serve` for a Supervisor.
@@ -948,9 +947,6 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start", "start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
-	// The feed from the process's signals, over a Sender (channelFuncs): a
-	// module's own function, whose owner is no type.
-	{analysis.StdType{Module: "std/signals/host"}, armChannel, []string{"subscribe"}},
 }
 
 // intrinsicArm is the arm of call that lowers t, and the std function t

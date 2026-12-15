@@ -204,8 +204,8 @@ func selectNowLocked(cases []SelectCase) (got Selected, woke *waitEntry, ready b
 	return Selected{}, nil, false
 }
 
-// TimedOut is Nomi's `std/channels.TimedOut`: the marker
-// `Receiver.receive_within` reports when its wait ran out. ChannelClosed's
+// TimedOut is Nomi's `std/tasks.TimedOut`: the marker `Task.within` and
+// `Receiver.receive_within` report when their wait ran out. ChannelClosed's
 // shape.
 type TimedOut struct{}
 

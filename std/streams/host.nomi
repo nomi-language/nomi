@@ -1,0 +1,40 @@
+//# The rt-backed half of std::streams: the bounded queue a stream's values
+//# wait in between its producer and its reader (rt's StreamQueue). It is
+//# internal; a program imports std::streams.
+
+import
+    bool.Bool
+    int.PositiveInt
+    lists.List
+    tasks.Closer
+    unit.Unit
+end
+
+/// Values in the order they were put, up to a capacity. A put waits while
+/// the queue is full and a take while it is empty, as any wait does: the
+/// waiter's cancellation ends it, and a wait no task can end is a
+/// deadlock.
+host type Queue<T>
+    /// An open queue that holds up to `capacity` values before a put waits.
+    host fn new(capacity: PositiveInt) -> Queue<T>
+
+    /// Puts `value` last, waiting while the queue is full, and answers True.
+    /// False, with `value` dropped, once the queue is closed, also when it
+    /// closes while the put waits.
+    host fn put?(queue: Queue<T>, value: T) -> Bool
+
+    /// Takes the first value, waiting for one, and answers it as a list of
+    /// one. The empty list once the queue is closed and every value put
+    /// before that taken. A take its cancellation stops has taken nothing.
+    host fn take(queue: Queue<T>) -> List<T>
+
+    /// No value is put after this; the values in the queue are still taken.
+    /// Closing a closed queue does nothing.
+    host fn close(queue: Queue<T>) -> Unit
+
+    /// Whether the queue is closed, whatever it still holds.
+    host fn closed?(queue: Queue<T>) -> Bool
+
+    /// The `Closer` an owner closes the queue with as it begins to end.
+    host fn closer(queue: Queue<T>) -> Closer
+end

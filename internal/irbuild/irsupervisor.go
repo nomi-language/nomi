@@ -46,12 +46,13 @@ func irSupervisorKind(k kind) bool {
 // std/process/testing hold (rt/processes.go), or std/http/host's Client and
 // Exchange, the rt.HTTPClient and rt.HTTPExchange std/http holds
 // (rt/network.go), or std/tasks's Scope, the rt.Scope a `concurrent` block
-// binds (rt/concurrent.go), or std/channels's Closer, the rt.Closer a
-// Sender gives `Owner.serve` (rt/channel.go), or std/csv/host's Records and std/xml/host's Tokens,
+// binds (rt/concurrent.go), or std/tasks's Closer, the rt.Closer an inbox
+// or a stream's queue gives `Owner.serve` (rt/channel.go), or std/csv/host's Records and std/xml/host's Tokens,
 // the readers std/csv and std/xml hold (rt/formats.go), or std/wasm/host's
 // Compiled, Live and Memory (rt/wasm.go), or std/bytes's Builder
 // (rt/bytesbuilder.go) or std/hash's Hasher (rt/hasher.go), or
-// std/actors/host's Slot and Inbox (rt/replyslot.go, rt/actorinbox.go).
+// std/actors/host's Slot and Inbox (rt/replyslot.go, rt/actorinbox.go), or
+// std/streams/host's Queue (rt/streamqueue.go).
 func irStreamKind(k kind) bool {
 	if k.tag != tagNamed {
 		return false
@@ -76,8 +77,9 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 		stdHostOriginKind("std/wasm/host", "Compiled"), stdHostOriginKind("std/wasm/host", "Live"),
 		stdHostOriginKind("std/wasm/host", "Memory"),
 		stdHostOriginKind("std/bytes", "Builder"), stdHostOriginKind("std/hash", "Hasher"),
-		stdHostOriginKind("std/tasks", "Scope"), stdHostOriginKind("std/channels", "Closer"),
+		stdHostOriginKind("std/tasks", "Scope"), stdHostOriginKind("std/tasks", "Closer"),
 		stdHostOriginKind("std/actors/host", "Slot"), stdHostOriginKind("std/actors/host", "Inbox"),
+		stdHostOriginKind("std/streams/host", "Queue"),
 	}
 })
 
@@ -111,7 +113,7 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 	}
 	bodies := args.kinds[1:]
 	if inbox {
-		if bodies[0] != stdHostOriginKind("std/channels", "Closer") {
+		if bodies[0] != stdHostOriginKind("std/tasks", "Closer") {
 			panic("irbuild: Scope.start_serving?'s inbox is of kind " + bodies[0].nomi() + "; the checker types it a Closer")
 		}
 		bodies = bodies[1:]

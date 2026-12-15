@@ -2,6 +2,7 @@ package rt
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
 	"sync"
@@ -19,7 +20,8 @@ import (
 // way, with the value it sends computed at each arrival, so the process has
 // one signal.Notify registration per signal number and one place that turns
 // an arrival into values on channels. A std::signals stream's producer task
-// makes the feed and hands each value it reads on to the stream.
+// makes the feed, a StreamQueue over its channel (SignalsSubscribe), and
+// hands each value it takes on to the stream.
 //
 // # Watches and feeds
 //
@@ -246,6 +248,43 @@ func ReleaseSignals() {
 	}
 }
 
+// SignalsSubscribe is std/signals/host's `subscribe(values, names)`: a
+// stream queue (StreamQueue) fed from the process's signals by a feed
+// (SubscribeSignals) owned by fr, with values[i] for each arrival of the
+// signal names[i] names. The queue holds no value, so a value waits until
+// a take hands it over, as the file header's "Coalescing" needs. On a
+// system with no signals it is closed at once. The values are the
+// program's own `Signal`s, handed back as they came, so nothing here knows
+// how std spells a variant.
+func SignalsSubscribe(fr *Frame, values *List[Value], names *List[string]) StreamQueue {
+	vs, ns := listToSlice(values), listToSlice(names)
+	if len(vs) != len(ns) {
+		Trap(fmt.Sprintf("signals/host.subscribe: %d values and %d names", len(vs), len(ns)))
+	}
+	wanted := make(map[os.Signal]func() Value, len(vs))
+	if signalsUnsupported == "" {
+		for i, v := range vs {
+			sig, why := SignalNamed(ns[i])
+			if why != "" {
+				Trap("signals/host.subscribe: " + why)
+			}
+			wanted[sig] = func() Value { return v }
+		}
+	}
+	q := StreamQueue{c: newChannel(0)}
+	SubscribeSignals(fr, Sender[Value]{c: q.c}, wanted)
+	return q
+}
+
+// SignalsUnsupported is std/signals/host's `unsupported()`: why this system
+// delivers no signal to a program, or None on a system that does.
+func SignalsUnsupported() Option[string] {
+	if signalsUnsupported == "" {
+		return None[string]()
+	}
+	return Some(signalsUnsupported)
+}
+
 // SignalNamed is the signal a POSIX name (`SIGHUP`) stands for on this
 // system, and "" for a reason; or nil and why this system delivers no such
 // signal to a program.
@@ -259,7 +298,3 @@ func SignalNamed(name string) (os.Signal, string) {
 	}
 	return sig, ""
 }
-
-// SignalsUnsupported is why this system delivers no signal to a program, or
-// "" on a system that does.
-func SignalsUnsupported() string { return signalsUnsupported }

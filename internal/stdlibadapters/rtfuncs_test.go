@@ -852,6 +852,21 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for _, k := range []string{"new", "answer?", "refuse", "wait?", "value", "withdraw?"} {
 		elsewhere["actors/host.Slot."+k] = true
 	}
+	// std/streams/host's queue rows hold a queue between calls;
+	// TestRtFuncs_StreamQueues runs each row, and std/streams' attached
+	// tests run them through Nomi programs.
+	for _, k := range []string{"new", "put?", "take", "close", "closed?", "closer"} {
+		elsewhere["streams/host.Queue."+k] = true
+	}
+	// std/tasks' Closer row hooks a close into the program's drain;
+	// rt's TestDeadlock_AChannelTheDrainClosesIsNotReported holds it, and
+	// std/actors' tests run it under a supervisor.
+	elsewhere["tasks.Closer.close_on_drain"] = true
+	// std/signals/host's rows catch the process's signals and answer by
+	// the system; rt's TestSignal* hold the feed, and cmd/nomi's
+	// TestSignals_* run both through programs sent real signals.
+	elsewhere["signals/host.subscribe"] = true
+	elsewhere["signals/host.unsupported"] = true
 	// Its inbox rows hold an inbox between calls; TestRtFuncs_ActorInboxes
 	// runs each row, and std/actors' attached tests run them through Nomi
 	// programs.

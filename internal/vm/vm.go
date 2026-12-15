@@ -485,6 +485,8 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Task.outcome":              {fn: taskHost("Task.outcome"), world: inside, held: true},
 		"Task.spawn_all":            {fn: taskSpawnAllHost, world: outside, std: "tasks"},
 		"Task.await_all":            {fn: taskAwaitAllHost, world: inside, held: true},
+		"Task.first_ended":          {fn: taskFirstEndedHost, world: inside, held: true},
+		"Task.ended_within?":        {fn: taskEndedWithinHost, world: outside, std: "tasks"},
 		"Slot.run":                  {fn: slotRunHost, world: inside, held: true},
 		"Scope.start":               {fn: taskSpawnHost("Scope.start", true), world: outside, std: "tasks"},
 		"Scope.start_serving?":      {fn: scopeStartServingHost, world: outside, std: "tasks"},
@@ -501,7 +503,6 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Sender.hand_back":          {fn: channelHost("Sender.hand_back"), world: inside, held: true},
 		"Sender.send_now":           {fn: channelHost("Sender.send_now"), world: inside, held: true},
 		"Sender.send_after":         {fn: channelHost("Sender.send_after"), world: outside, std: "channels"},
-		"Closer.close_on_drain":     {fn: channelHost("Closer.close_on_drain"), world: inside, held: true},
 		"Receiver.receive":          {fn: channelHost("Receiver.receive"), world: inside, held: true},
 		"List.first":                {fn: listHost("List.first"), pure: true},
 		"List.tail":                 {fn: listHost("List.tail"), pure: true},
@@ -515,9 +516,6 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Arm.send":                {fn: channelHost("Arm.send"), world: inside, held: true},
 		"Arm.after":               {fn: channelHost("Arm.after"), world: outside, std: "channels"},
 		"Receiver.receive_within": {fn: channelHost("Receiver.receive_within"), world: outside, std: "channels"},
-
-		// Feeding a channel from the process's signals (signals.go).
-		"signals/host.subscribe": {fn: signalSubscribeHost, world: outside, std: "signals::host"},
 
 		// The two traps of a failed `must` (unwrap.go).
 		"vm.bang_failed": {fn: bangFailedHost, pure: true},
