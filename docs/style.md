@@ -2433,8 +2433,8 @@ own file can reach, and give other files a function for each thing they can
 do, so the rules are in one place:
 
 ```nomi
-pub fn take(limiter: Limiter) -> Result<Bool, CallError>
-    Agent.get_and_update(limiter.tokens, taken)
+pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
+    Agent.update(limiter.tokens, fn _ -> tokens)
 end
 ```
 

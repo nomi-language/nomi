@@ -65,7 +65,13 @@ pub opaque struct Limiter
 
     // Takes a token, and answers whether there was one.
     pub fn take(limiter: Limiter) -> Result<Bool, CallError>
-        Agent.get_and_update(limiter.tokens, taken)
+        Agent.get_and_update(limiter.tokens, fn tokens ->
+            if tokens > 0 then
+                (True, tokens - 1)
+            else
+                (False, 0)
+            end
+        end)
     end
 
     pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
@@ -73,18 +79,14 @@ pub opaque struct Limiter
     end
 end
 
-// The answer, and the tokens left after it.
-fn taken(tokens: Int) -> (Bool, Int)
-    if tokens > 0 then
-        (True, tokens - 1)
-    else
-        (False, 0)
-    end
-end
-
 test "the last token is the last one taken"
-    assert taken(1) == (True, 0)
-    assert taken(0) == (False, 0)
+    answers =
+        concurrent scope
+            limiter = Limiter.new(scope, 1)
+            [Limiter.take(limiter), Limiter.take(limiter)]
+        end
+
+    assert answers == [Ok(True), Ok(False)]
 end
 ```
 <!-- expect
@@ -96,9 +98,9 @@ ok the last token is the last one taken
 test result: ok. 1 passed, 0 failed
 -->
 
-`Agent.get_and_update` runs `taken` on the tokens. `taken` returns a pair:
-the answer for the caller, and the value the agent holds next. Asking and
-changing are one step, so two callers never take the same token.
+`Agent.get_and_update` runs its function on the tokens. The function returns
+a pair: the answer for the caller, and the value the agent holds next.
+Asking and changing are one step, so two callers never take the same token.
 
 - `Agent.get` reads the value.
 - `Agent.update` changes it, and returns once the change has run.
@@ -107,10 +109,10 @@ changing are one step, so two callers never take the same token.
 
 An agent runs any function it is sent, so whoever holds it can change the
 value in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
-other files have `take` and `refill`. The rule is in `taken`, an ordinary
-function that a test calls without starting a task.
+other files have `take` and `refill`.
 
-A supervisor owns this agent, so it lives as long as the program.
+In `main.nomi` a supervisor owns the agent, so it lives as long as the
+program. In the test a block's scope owns it, and it ends with the block.
 
 ## An agent in a block
 

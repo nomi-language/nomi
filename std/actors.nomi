@@ -21,16 +21,13 @@
 //#
 //#     // Whether the account held enough.
 //#     fn withdraw(account: Account, amount: Int) -> Result<Bool, CallError>
-//#         Agent.get_and_update(account.balance, fn balance -> withdrawn(balance, amount))
-//#     end
-//# end
-//#
-//# // The answer, and the balance after it.
-//# fn withdrawn(balance: Int, amount: Int) -> (Bool, Int)
-//#     if amount <= balance then
-//#         (True, balance - amount)
-//#     else
-//#         (False, balance)
+//#         Agent.get_and_update(account.balance, fn balance ->
+//#             if amount <= balance then
+//#                 (True, balance - amount)
+//#             else
+//#                 (False, balance)
+//#             end
+//#         end)
 //#     end
 //# end
 //# ```
