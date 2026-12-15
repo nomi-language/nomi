@@ -659,49 +659,25 @@ it whenever it likes. A handler accepts one with `websocket.accept`, which
 returns the `101 Switching Protocols` response and then runs its function
 over the connection, on the request's task, until the function returns.
 `WebSocket.receive` returns `Ok(None)` once the client has closed, and any
-task may call `WebSocket.send`, so an actor can hold a room's connections
+task may call `WebSocket.send`, so an agent can hold a room's connections
 and broadcast to them:
 
 ```nomi-run compile-only
 import
-    std::actors.Actor
+    std::actors.Agent
     std::http.{self, Request, Response, Server}
     std::supervisors.Supervisor
     std::websocket.{self, WebSocket}
 end
 
-enum Room
-    Join WebSocket
-    Leave Int
-    Say String
-end
-
 struct App
-    web:  Supervisor
-    room: Actor<Room>
+    web:     Supervisor
+    members: Agent<Map<Int, WebSocket>>
 end
 
 fn boot(Startup) -> Result<App, String>
     web = Supervisor.new(max_running: 256)
-
-    room = Actor.new(web, {}, fn members: Map<Int, WebSocket>, message: Room ->
-        case message
-            .Join(ws) ->
-                Map.put(members, WebSocket.id(ws), ws)
-
-            .Leave(id) ->
-                Map.remove(members, id)
-
-            .Say(text) ->
-                Iter.each(Map.values(members), fn ws ->
-                    _ = WebSocket.send_text(ws, text)
-                end)
-
-                members
-        end
-    end)
-
-    Ok(App{web:, room:})
+    Ok(App{web:, members: Agent.new(web, {})})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -712,16 +688,25 @@ end
 
 fn chat(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.cast(App.room, .Join(ws))
+        _ = Agent.send(App.members, fn members -> Map.put(members, WebSocket.id(ws), ws))
 
         _ = WebSocket.each(ws, fn message ->
             if .Text(text) = message then
-                _ = Actor.cast(App.room, .Say(text))
+                _ = Agent.send(App.members, fn members -> broadcast(members, text))
             end
         end)
 
-        _ = Actor.cast(App.room, .Leave(WebSocket.id(ws)))
+        _ = Agent.send(App.members, fn members -> Map.remove(members, WebSocket.id(ws)))
     end)
+end
+
+// Sends `text` to everyone in the room, which stays as it is.
+fn broadcast(members: Map<Int, WebSocket>, text: String) -> Map<Int, WebSocket>
+    Iter.each(Map.values(members), fn ws ->
+        _ = WebSocket.send_text(ws, text)
+    end)
+
+    members
 end
 ```
 

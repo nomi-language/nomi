@@ -53,7 +53,7 @@ end
 ```
 
 - `max_running:` is required. It is how many of this supervisor's tasks can
-  run at once. Agents and actors take no slot. A supervisor for one
+  run at once. Agents take no slot. A supervisor for one
   long-lived worker uses `max_running: 1`. For anything else, choose it as
   for [a batch](/concurrency/#running-a-batch).
 - `shutdown_timeout:` is how long the program waits for this supervisor's
@@ -174,8 +174,8 @@ dbg line 33: audited_total() = 3
 
 Both responses come back before either audit is written. Either audit may
 finish first. `max_running` limits how many run at once, not their order.
-`Supervisor.flush` waits for a supervisor's tasks, not for its agents and
-actors, which run until shutdown.
+`Supervisor.flush` waits for a supervisor's tasks, not for its agents, which
+run until shutdown.
 
 Each function lives on the type it needs. `Supervisor.new` and
 `Supervisor.flush` need the supervisor, `Owner.spawn` needs an owner, and
@@ -357,15 +357,15 @@ Shutdown starts when `main` returns, or when the process gets `SIGINT`
 
 First, each supervisor's tasks get its `shutdown_timeout:` to finish the
 work they already started. The supervisors wait in parallel, so a 30-second
-timeout and a 200 ms timeout don't add up. Agents and actors stay open
+timeout and a 200 ms timeout don't add up. Agents stay open
 meanwhile, so these tasks' last calls are answered.
 
-Then agents and actors close one at a time, the last started first,
+Then agents close one at a time, the last started first,
 whichever supervisor holds them. Each handles the messages already queued
 and runs its `stopped:` function before the next one closes, so it can
 still call those started before it. The longest `shutdown_timeout` among
 their supervisors bounds this step. [Shared State](/shared-state/) covers
-`stopped:` and `Actor.owner`, which holds what an actor starts for itself.
+`stopped:` and `Agent.owner`, which holds what an agent starts for itself.
 
 Work still running when its bound runs out is canceled, and the program
 waits up to a second for it to run its deferred calls. Anything a canceled

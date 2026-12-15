@@ -529,8 +529,8 @@ entry_points = ["main"]
 - `concurrent scope` binds a block's `Scope`; the block waits for its
   tasks: `Task.spawn(scope, fn -> ...)`. A function that spawns takes
   `scope: Scope`, or `owner: Owner` (a scope, or a `Supervisor` from
-  `boot`) for `Agent.new`, `Actor.new` and `Owner.spawn`. Await or cancel
-  each spawned task; it and the scope stay in the block.
+  `boot`) for `Agent.new` and `Owner.spawn`. Await or cancel each spawned
+  task; it and the scope stay in the block.
 
 ```nomi-run
 import

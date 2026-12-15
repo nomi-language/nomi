@@ -14,9 +14,9 @@ Three questions pick the tool:
 - Should the work keep running after this call returns? Use
   `Owner.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
-- Do several callers share state that changes? Give it to an agent or an
-  actor, one task that takes messages one at a time.
-  [Shared State](/shared-state/) covers both.
+- Do several callers share state that changes? Give it to an agent,
+  one task that holds the value and makes one change at a time.
+  [Shared State](/shared-state/) covers agents.
 
 One function can use both a block and a supervisor. A request handler can
 compute its response in a block and give an audit write to a supervisor, so
@@ -540,8 +540,8 @@ ends when its owner does.
 
 Spec: [Streams](/spec/concurrency/#streams).
 
-State that several tasks share and change goes to an agent or an actor,
-which [Shared State](/shared-state/) covers.
+State that several tasks share and change goes to an agent, which
+[Shared State](/shared-state/) covers.
 
 [Background Work](/background-work/) is next. It keeps work running after
 the call that started it, under supervisors.

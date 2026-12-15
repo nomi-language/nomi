@@ -73,7 +73,7 @@ The whole list. Each of these fails to compile, or answers with a value instead 
   time goes through a check such as `option_from`, which returns an `Option`.
 - A field read off an enum needs that field in every variant
   ([Enums](/spec/types/#enums-algebraic-data-types)).
-- A call to an actor that has stopped returns `Err(CallError.Stopped)`
+- A call to an agent that has stopped returns `Err(CallError.Stopped)`
   ([When a call fails](/shared-state/#when-a-call-fails)).
 - Nothing mutates. Bindings, structs and collections never change, so tasks
   share no mutable state.

@@ -9,7 +9,7 @@ called through their module, string interpolation, supervised tasks, and tests
 beside the code. What differs most: Nomi is statically typed, so every
 `case` must cover every shape, failures are `Result` and `Option` values rather
 than `{:error, _}` tuples, there are no atoms, and a task has no mailbox of
-its own: an `Actor` is a task with an inbox.
+its own: an `Agent` is a task with an inbox.
 
 The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 
@@ -30,7 +30,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `7 / 2` is `3.5`; `div(7, 2)`, `rem(-7, 3)` | `/` on two `Int`s is `div`: `7 / 2` is `3`, truncated toward zero. `rem` is `Int.remainder`: `Int.remainder(-7, 3)` is `-1`, and Elixir's `Integer.mod` is `Int.modulo`. Convert an operand with `Int.to_float` for a `Float` result. The divisor must be a `NonZeroInt`: a literal other than 0 is one, and so is `d` after `if d == 0 then return ..`. |
 | `Task.async(fn -> .. end)`, `Task.await(t)` | `Task.spawn(scope, fn -> ..)` and `Task.await(t)` inside a `concurrent scope` ... `end` block, which waits for its tasks |
 | `Task.async_stream(xs, f, max_concurrency: 8)` | `Task.stream(xs, f, max_running: 8)`, a lazy stage that yields the results in order as they are read, or as they finish with `ordered: False`. For a batch, `Task.spawn_all(scope, xs, f, max_running: 8)`, then `Task.await_all` for every result in order, or `Task.await_all_ok` to stop at the first `Err` and cancel the rest. `max_running` has no default. |
-| `send(pid, msg)`, `receive do .. end` | An actor's messages: `Actor.cast` and `Actor.call`, which its handler takes one at a time, in the order they arrived. A task that produces values for another is a `Stream` (`std::streams`). |
+| `send(pid, msg)`, `receive do .. end` | `Agent.send(agent, change)`: an agent's messages are functions, which it runs on its value one at a time, in the order they arrived. A task that produces values for another is a `Stream` (`std::streams`). |
 | `File.open(path, fn file -> .. end)` | `defer Reader.close_quietly(r)` on the line after opening; it runs when its block ends, and the checker requires it for a resource |
 
 ## Spelled differently
@@ -48,9 +48,9 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `Supervisor` | `Supervisor.new` in `boot` |
 | `Task.yield_many(tasks, timeout)`, or racing tasks | `Task.within(wait, f)`, `Err(TimedOut)` when the wait runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running. |
 | `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Agent.new(supervisor, 0)` in `boot`, `Agent.update`, `Agent.get`, from `std::actors`. The owner is an argument, a supervisor or a block's `scope`, not the calling process. |
-| `GenServer` that answers questions about its state | An `Agent` inside an opaque type, with a function for each question, as a `GenServer` module has client functions: [Shared State](/shared-state/) |
-| `GenServer` that replies later (`:noreply`), or runs by itself, with `call`, `cast` and `terminate` | `Actor.new`, `Actor.call` and `Actor.cast` from `std::actors`: one task that folds each message into its state, and `Actor.new`'s `stopped:` function, which gets the last state |
-| `init` with `self()`, `Process.send_after(self(), msg, ms)` | `Actor.build(owner, fn me -> ... end, handle)`, whose first state can keep `me`, and `Actor.cast_after(me, delay, msg)` |
+| `GenServer` with client functions, `call`, `cast` and `terminate` | An `Agent` inside an opaque type, with a function for each thing a caller can do: `Agent.get_and_update` where it would `call`, `Agent.send` where it would `cast`. `Agent.new`'s `stopped:` function gets the last value. See [Shared State](/shared-state/). |
+| `GenServer` that replies later (`:noreply`, then `GenServer.reply`) | `Agent.get_and_update_when_ready`, whose function returns `None` until it has an answer: [Waiting until it's ready](/shared-state/#waiting-until-its-ready) |
+| `init` with `self()`, `Process.send_after(self(), msg, ms)` | `Agent.new(owner, value, on_start: fn me -> ...)`, which runs at each start, and `Agent.send_after(me, delay, change)` |
 | The application callback, `start/2`, which starts the supervision tree; settings read with `Application.get_env` | `fn boot() -> Result<App, String>` builds an `App` struct, and starts any supervisors, before `main` runs. Any function reads a field as `App.repo`. A test replaces one with `with App.repo = ..`. See [App Fields](/app-fields/). |
 | `ExUnit` | `test "name"` ... `end` |
 | Phoenix's `get "/users/:id", UserController, :show`, with `%{"id" => id}` a string | `Route.to_with("GET /users/{id}", show)` with `fn show(Request, user: {id: Int}) -> Response`. The handler gets `user.id` already parsed, `/users/ann` gets a 404, and the pattern is checked when the program is. See [HTTP](/http/#handlers-and-routes) and [Frontends](/frontends/). |
