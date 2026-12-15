@@ -1,10 +1,12 @@
 package analysis_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/nomi-language/nomi/internal/analysis"
+	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // A function whose result is a Result, passed where a generic or
@@ -127,5 +129,73 @@ func TestDroppedResult_ALambdaGetsTheDiscardFix(t *testing.T) {
 	line := strings.Count(src, "\n") + 1
 	if ed.Text != "_ = " || ed.Start != ed.End || ed.Start.Line != line || ed.Start.Col != len("    Iter.each([1, 2], fn n -> ")+1 {
 		t.Fatalf("edit = %+v, want an insert of `_ = ` at %d:%d", ed, line, len("    Iter.each([1, 2], fn n -> ")+1)
+	}
+}
+
+// A lambda passed to a generic type's function where a function returning
+// Unit is expected, after a parameter the call leaves to its default, has
+// its own result, and the drop is recorded at it. A body that ends in an
+// `Iter.loop` that never breaks has the loop's state type, as one whose loop
+// breaks does; neither is Unit. A body that discards the loop's value is
+// Unit and drops nothing.
+func TestDroppedResult_ALoopAtATypesFunctionIsRecorded(t *testing.T) {
+	const src = `struct Box<T>
+    value: T
+
+    fn run(seed: T, times: Int = 1, f: (T) -> Unit) -> Unit
+        Iter.each(1..=times, fn _ -> f(seed))
+    end
+end
+
+fn start()
+    Box.run(1, fn n ->
+%s
+    end)
+end
+`
+	cases := []struct {
+		name, body, lambda string
+		drops, never       bool
+	}{
+		{"a loop that never breaks", "        Iter.loop(n, fn k -> k + 1)", "(Int) -> Int", true, true},
+		{"a loop that breaks", "        Iter.loop(n, fn k ->\n            if k > 3 then\n                break k\n            else\n                k + 1\n            end\n        end)", "(Int) -> Int", true, false},
+		{"a loop whose value is discarded", "        _ = Iter.loop(n, fn k -> k + 1)", "(Int) -> Unit", false, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fa, nodes, errs := checkSourceAsWrittenWithStdlib(fmt.Sprintf(src, tc.body))
+			if len(errs) != 0 {
+				t.Fatalf("the checker refuses it: %v", errs)
+			}
+			var lam *ast.Lambda
+			var loop *ast.Call
+			for _, n := range nodes {
+				ast.Inspect(n, func(n ast.Node) bool {
+					switch n := n.(type) {
+					case *ast.Call:
+						if fe, ok := n.Func.(*ast.FieldAccess); ok && fe.Field != nil && fe.Field.Name == "run" && len(n.Args) == 2 {
+							lam, _ = n.Args[1].(*ast.Lambda)
+						}
+						if fe, ok := n.Func.(*ast.FieldAccess); ok && fe.Field != nil && fe.Field.Name == "loop" {
+							loop = n
+						}
+					}
+					return true
+				})
+			}
+			if lam == nil || loop == nil {
+				t.Fatal("want a call of Box.run with a lambda, and an Iter.loop, in the source")
+			}
+			if got := fa.ExprTypes[lam]; got == nil || got.String() != tc.lambda {
+				t.Fatalf("the lambda's type = %v, want %s", got, tc.lambda)
+			}
+			rec := fa.Conversions[lam]
+			if drops := rec != nil && rec.DropsResult(); drops != tc.drops {
+				t.Fatalf("a dropped result recorded = %v, want %v (record %+v)", drops, tc.drops, rec)
+			}
+			if got := fa.NeverReturns(loop); got != tc.never {
+				t.Fatalf("the loop never returns = %v, want %v", got, tc.never)
+			}
+		})
 	}
 }

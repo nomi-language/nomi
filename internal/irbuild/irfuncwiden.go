@@ -95,7 +95,7 @@ func (bl *irScalarBuilder) funcWiden(at ast.Node, fn ir.Temp, have, want kind) (
 // Unit, and the checker recorded that at's position wants a function
 // answering Unit (analysis.Conversion.DropsResult). funcWiden wraps such a
 // function in an adapter that answers Unit, and Iter.each, which drops
-// every result, takes it as it is.
+// every result, takes as it is one whose `break` the adapter would hide.
 func (bl *irScalarBuilder) resultDropped(at ast.Node, have kind) bool {
 	if have.tag != tagFunc || funcResult(have) == kindUnit {
 		return false
