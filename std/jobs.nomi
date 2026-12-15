@@ -135,7 +135,7 @@
 //# the `Queue` interface and the values it takes and returns (`NewJob`,
 //# `Claimed`, `Settle`), `Handler`, which a worker runs, and the pieces a
 //# worker is built from (`run_one`, `settle_for`, `backoff`,
-//# `handlers_by_kind`, `wake`, `enqueue_due`).
+//# `handlers_by_kind`, `enqueue_due`).
 
 import
     bool.Bool.{self, False, True}
@@ -1143,7 +1143,7 @@ pub opaque struct Worker
         _ = try schedules_by_name(schedules)
         kinds = Map.keys(by_kind) |> Iter.to_list()
         Sender.close_on_drain(worker.wake.sender)
-        Queue.watch(worker.queue, worker.loops, worker.wake.sender)
+        Queue.watch(worker.queue, worker.loops, &wake_now(worker.wake.sender))
 
         _ = Owner.spawn(worker.loops, fn ->
             claim_loop(worker, by_kind, kinds, Instant.from_seconds(0))
@@ -1213,10 +1213,10 @@ pub interface Queue
     /// Deletes finished jobs older than the queue keeps them. Returns how
     /// many.
     fn prune(queue: self) -> Result<Int, sql.Error>
-    /// Sends `Unit` on `wake` when a job may have become due, from a task
-    /// under `supervisor`. A queue with no way to know does nothing; the
-    /// worker also claims on a timer.
-    fn watch(queue: self, supervisor: Supervisor, wake: Sender<Unit>) -> Unit
+    /// Calls `wake` when a job may have become due, from a task under
+    /// `owner`. `wake` never waits. A queue with no way to know does
+    /// nothing; the worker also claims on a timer.
+    fn watch(queue: self, owner: Owner, wake: () -> Unit) -> Unit
     /// The latest instant `record_tick` recorded for the schedule named
     /// `schedule`, or `None` when it recorded none.
     fn last_tick(queue: self, schedule: String) -> Result<Option<Instant>, sql.Error>
@@ -1306,15 +1306,6 @@ impl Handler for Job<A> where A: FromJson
                 Err(Failure.Discard("arguments do not decode as ${handler.kind}: ${error}"))
         end
     end
-end
-
-/// Wakes a worker whose wake channel is `wake` without waiting: a wake
-/// already pending absorbs this one. A queue's `watch` calls it.
-pub fn wake(wake: Sender<Unit>)
-    Channel.select([
-        Arm.send(wake, Unit, fn _ -> Unit),
-        Arm.after(Duration.seconds(0), fn -> Unit),
-    ])
 end
 
 /// Runs `handler` on `args` under the handler's timeout. The handler runs
@@ -1846,6 +1837,15 @@ fn rfc3339(at: Instant) -> String
         .String(text) -> text
         _             -> "${Instant.as_nanos(at)}"
     end
+end
+
+// Wake the claim loop without waiting: a wake already pending absorbs
+// this one.
+fn wake_now(wake: Sender<Unit>)
+    Channel.select([
+        Arm.send(wake, Unit, fn _ -> Unit),
+        Arm.after(Duration.seconds(0), fn -> Unit),
+    ])
 end
 
 fn free_slot(worker: Worker)
