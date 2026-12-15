@@ -679,7 +679,7 @@ Each list holds only the calls written in its own files
 
 An effect is a call that acts on, or reads from, something outside the
 program: files, the network, processes, output and input, the clock,
-entropy, the environment, tasks and channels. Using a handle you were
+entropy, the environment and tasks. Using a handle you were
 given is not one: the call that made the handle is (spec §19 *Effects*).
 
 ### Functions with effects
@@ -841,19 +841,19 @@ self: github.com/nomi-language/nomi/lib/sql/examples/shop
   effects_in_tests   std::instant
 
 dependencies
-  effects            std::actors, std::calendar, std::channels, std::fs,
-                     std::instant, std::random, std::timer, std::wasm
+  effects            std::actors, std::calendar, std::fs, std::instant,
+                     std::random, std::timer, std::wasm
   effects_in_tests   std::system
   entries
     migrate
-      std::actors, std::calendar, std::channels, std::fs, std::instant,
-      std::random, std::timer, std::wasm
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::timer, std::wasm
     sqlite
       std::actors, std::calendar, std::fs, std::instant, std::random,
       std::timer, std::wasm
     sqlkit
-      std::actors, std::calendar, std::channels, std::fs, std::instant,
-      std::random, std::system (tests only), std::timer, std::wasm
+      std::actors, std::calendar, std::fs, std::instant, std::random,
+      std::system (tests only), std::timer, std::wasm
 
 nomi.toml has no [effects.self] or [effects.dependencies] table; nomi effects --write writes these
 ```
@@ -1345,7 +1345,7 @@ test result: ok. 4216 passed, 0 failed; 3 ran, 4213 unchanged
 
 A test has no effects when nothing it can reach writes output (`dbg`
 included), reads input, the clock, files, the network or the system's
-randomness, makes a channel or a task, starts a process, or reads a
+randomness, starts a task or an actor, starts a process, or reads a
 hash. Its result then depends on its code alone, so unchanged code cannot
 pass one run and fail the next. A test with effects always runs, and so
 does a test that last failed.
@@ -1931,7 +1931,7 @@ const { exitCode, fatal } = await run("./app.wasm", {
   `OffscreenCanvas` the run says so on stderr, and the program stops at
   its first frame.
 
-The clock, `std::random`, tasks, channels and `sleep` work. Tasks share
+The clock, `std::random`, tasks, actors, streams and `sleep` work. Tasks share
 the worker's one thread, so a task that never yields starves the others.
 
 #### Working on it: `nomi run --web`
@@ -2501,7 +2501,7 @@ test `--line` would select, as `nomi run` and `nomi test` run them.
   launch sets `justMyCode` to false.
 - **Step back and reverse continue.** Going back replays the program from
   its start, with the input, clock, randomness and files the session
-  recorded. A program that starts a task or makes a channel cannot go
+  recorded. A program that starts a task cannot go
   back, and says why.
 - **Inspecting.** The call stack shows a callback under the operation
   that called it, and each frame's locals appear by their Nomi names. A
