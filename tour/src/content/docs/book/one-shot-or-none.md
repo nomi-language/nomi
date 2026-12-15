@@ -1347,13 +1347,12 @@ Change `aim`, and the comment above it, to this:
 ```nomi
     // Where the narwhal's tusk points: at the nearest enemy, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.nearest(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.nearest(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 ```
 
-- `.place` is a short way to write `fn enemy -> enemy.place`: a function
-  that hands back a value's `place` field. This dot is not an enum's: a
-  dot and a field's name is a function.
+- `fn enemy -> enemy.place` is a function that hands back an enemy's
+  `place` field.
 - The tusk now follows the nearest enemy anywhere in the arena, so you
   can see which one comes next. Only the firing below waits for the ring.
 
@@ -1443,7 +1442,7 @@ struct Game
 
     // Where the narwhal's tusk points: at the nearest enemy, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.nearest(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.nearest(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 end
 
@@ -2435,7 +2434,7 @@ distance. In `main.nomi`, change `aim` and its comment:
 ```nomi
     // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 ```
 
@@ -2689,7 +2688,7 @@ struct Game
 
     // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 end
 
@@ -3855,7 +3854,7 @@ struct Game
 
     // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 end
 
@@ -5092,7 +5091,7 @@ struct Game
 
     // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 end
 
@@ -6375,7 +6374,7 @@ struct Game
 
     // Where the narwhal's tusk points: at the enemy it has chosen, if there is one.
     fn aim(game: Game) -> Option<Place>
-        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(.place)
+        Narwhal.chosen(game.narwhal, game.enemies) |> Option.map(fn enemy -> enemy.place)
     end
 end
 
@@ -7787,7 +7786,7 @@ and leave sand dollars worth 1 or 5.
   there is one, fire when there is none.
 - To put a value in an `Option` field, wrap it, `Some(moved)`. To empty
   the field, set it to `None`.
-- `.place` is a function that hands back a value's `place`.
+- `fn enemy -> enemy.place` is a function that hands back an enemy's `place`.
 - `picture.empty` is a picture of nothing.
 
 Next: [Wave after wave](/book/wave-after-wave/), where enemies come in

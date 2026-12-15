@@ -17,7 +17,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | Kotlin | Nomi |
 |---|---|
 | `val x = 1`, `var x` | `x = 1`. There is no `var`; a later `x = ...` binds the name again. |
-| `list.map { it.name }` | `Iter.map(list, .name)`: there are no method calls on a value |
+| `list.map { it.name }` | `Iter.map(list, fn item -> item.name)`: there are no method calls on a value |
 | `fun String.shout() = ..`, `"a".shout()` | A plain function, `shout("a")`, or one in `impl` called through its type |
 | `String?`, `?.`, `?:` | `Option<String>`, `Option.map`, `Option.with_default`, or `Option.otherwise` when the fallback may be missing too |
 | `throw`, `runCatching` | Return `Result<T, E>`; `try` in front of a call passes an `Err` up |

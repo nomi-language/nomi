@@ -140,7 +140,7 @@ group "greetings"
             greet("Bob")
         end)
 
-        fields = Iter.map(got.records, .fields) |> Iter.to_list()
+        fields = Iter.map(got.records, fn record -> record.fields) |> Iter.to_list()
 
         assert fields == [
             [log.string("name", "World")],
