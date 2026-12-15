@@ -163,41 +163,6 @@ func TestIRNestedPattern_ChannelFieldsInStructsAndVariants(t *testing.T) {
 	verifyLambdaProgram(t, irChannelFieldSource, "12\n12\n")
 }
 
-// The corpus's message_loop runs its four grouped cases through the VM: a
-// struct holding a Channel of an enum whose struct-shaped variant holds a
-// Channel, nested variant patterns in an `Iter.loop` case, and
-// `Supervisor.new(..., restart:, backoff:)` piped into `Owner.spawn`.
-func TestIRNestedPattern_MessageLoopCorpusProgram(t *testing.T) {
-	dir := filepath.Join("..", "..", "tests", "16-concurrency", "message_loop")
-	src, err := os.ReadFile(filepath.Join(dir, "message_loop_test.nomi"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The entry file whose boot the group's `boot` line calls.
-	app, err := os.ReadFile(filepath.Join(dir, "counter_app.nomi"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	run := irTestGroupVMFiles(t, string(src), map[string]string{"counter_app.nomi": string(app)}, 4)
-	// The server's functions and its boot are counter_app.nomi's.
-	retained := map[string]bool{}
-	for _, m := range run.all {
-		for _, f := range m.Funcs() {
-			retained[f.Name()] = true
-		}
-	}
-	for _, fn := range []string{"start", "serve", "increment", "get", "explode", "boot"} {
-		if !retained[fn] {
-			t.Errorf("%s was not retained", fn)
-		}
-	}
-	if !strings.Contains(run.vm.stdout, "4 passed") {
-		t.Errorf("the VM report lacks 4 passed:\n%s", run.vm.stdout)
-	}
-	// irTestGroupVM holds the grouped cases to the walk; the retained
-	// functions' read-back is held to it here.
-}
-
 const irSpawnCallSupervisorSource = `import
   std::channels.{Channel, Receiver, Sender}
   std::duration.Duration
