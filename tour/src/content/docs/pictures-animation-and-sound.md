@@ -454,7 +454,7 @@ struct Ship
 end
 
 fn step(ship: Ship, input: Input) -> Ship
-    if Set.contains?(input.keys, .ArrowRight) then {..ship, x: .. + 4} else ship
+    if Set.contains?(input.keys, .ArrowRight) then {..ship, x: old + 4} else ship
 end
 
 fn scene(ship: Ship) -> Picture
