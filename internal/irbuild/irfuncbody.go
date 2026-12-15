@@ -92,9 +92,9 @@ type irScalarBuilder struct {
 	literalCell *ast.TaggedString
 	captures    []ir.Temp
 	captured    map[captureKey]irLambdaCapture
-	// capturedCurrent are the `..`s of an enclosing update this closure
-	// captured (captureCurrent).
-	capturedCurrent map[*ast.CurrentValue]irLambdaCapture
+	// capturedCurrent are the `..`s and `old`s of an enclosing update this
+	// closure captured, by the read (captureCurrent).
+	capturedCurrent map[ast.Node]irLambdaCapture
 	// capturedPlans are the plans of captured lambdas, by the capture's
 	// temporary (capturedPlan).
 	capturedPlans map[ir.Temp]*irLambdaPlan
@@ -169,9 +169,11 @@ type irScalarBuilder struct {
 	// whether the callback answers its accumulator, as a reduce's and a
 	// scan's do; a map_reduce's answers a pair.
 	foldCallbacks map[*ast.Lambda]bool
-	// current is what each bare `..` of the update literals being lowered
-	// stands for (ircurrentvalue.go).
-	current map[*ast.CurrentValue]irCurrent
+	// current is what the value already at each field or key of the
+	// updates being lowered stands for, by the bare `..` that reads it or
+	// by the field's or key's value, which each `old` read there names
+	// (ircurrentvalue.go).
+	current map[ast.Node]irCurrent
 	// ctlCallbacks marks the callbacks an enclosing Iter call widens to its
 	// signaling form, before its arguments are lowered; ctl is that form on
 	// the callback's own builder, and ctlAcc a reduce callback's accumulator.
@@ -448,6 +450,11 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.concurrent(t)
 
 	case *ast.Ident:
+		if sym := bl.g.currentRef(t); sym != nil {
+			// `old` in an update's field or key value: the value already
+			// there (ircurrentvalue.go).
+			return bl.currentValue(t, sym.Node)
+		}
 		v, k, mobile, ok := bl.identRead(t, line, col)
 		if ok {
 			v, k, mobile, ok = bl.narrowedRead(t, v, k, mobile)
@@ -504,7 +511,7 @@ func (bl *irScalarBuilder) lowerNode(n ast.Node) (ir.Temp, kind, bool, bool) {
 		return bl.binary(t)
 
 	case *ast.CurrentValue:
-		return bl.currentValue(t)
+		return bl.currentValue(t, t)
 	case *ast.MapLit:
 		return bl.mapMake(t)
 	case *ast.RangeLit:

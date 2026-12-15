@@ -314,14 +314,11 @@ type checker struct {
 	// the elements after one that had one.
 	unresolvedVariants int
 	quietVariants      int
-	// currentValues is what each bare `..` and `old` checked so far
+	// currentValues is what each bare `..` (*ast.CurrentValue) and each
+	// name `old` (*ast.Ident) read in an update's field or key value
 	// stands for, recorded by the update that owns its position
 	// (current_value.go).
-	currentValues map[*ast.CurrentValue]currentAt
-	// patchOlds is each name `old` read at a field of the literal patch of
-	// a `Struct.update` call, where `old` is not the value the field holds
-	// (markStructUpdatePatch).
-	patchOlds map[*ast.Ident]bool
+	currentValues map[ast.Node]currentAt
 	// wholeAtUpdate is the plain brace literals written at a field or key
 	// of an update, whose errors suggest `..` (wholeValueHint).
 	wholeAtUpdate map[*ast.StructLit]bool
@@ -5973,9 +5970,6 @@ func (c *checker) unboundNameError(n *ast.Ident, testScope *Scope) TypeError {
 	if e, ok := c.pipeLambdaBoundaryError(n); ok {
 		return e
 	}
-	if c.patchOlds[n] {
-		return oldInPatchError(n)
-	}
 	e := undefinedVariableError(n, c.valueNamesAt(n.Line, n.Col, testScope))
 	if n.Name == "old" {
 		return e.WithHint(oldOutsideUpdateHint)
@@ -5994,6 +5988,11 @@ func (c *checker) unboundNameError(n *ast.Ident, testScope *Scope) TypeError {
 }
 
 func (c *checker) checkIdent(n *ast.Ident) Type {
+	if at, isOld := c.currentValues[n]; isOld {
+		// `old` in an update's field or key value: the value already
+		// there (current_value.go).
+		return c.checkOld(n, at)
+	}
 	pos := Pos{Line: n.Line, Col: n.Col}
 
 	var ty Type
@@ -6002,9 +6001,6 @@ func (c *checker) checkIdent(n *ast.Ident) Type {
 	// onto the facade's own proxy, so the chain is followed until it
 	// reaches a typed symbol.
 	if sym, ok := c.fa.References[pos]; ok {
-		if c.patchOlds[n] {
-			c.report(oldBindingError(n))
-		}
 		real := typedResolvedSymbol(sym)
 		c.ensureOnceType(real)
 		ty = real.Type
