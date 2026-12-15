@@ -279,6 +279,12 @@ func ReplySlotWithdraw(slot ReplySlot) bool {
 // only when a wait in the body asks for it, and released when the body
 // ends.
 //
+// A slot runs as many times as its caller still waits: an agent tries a
+// caller of `Agent.wait_for` once as its call arrives and again after
+// each change. Each run makes its own cancelable context, since the last
+// run's was canceled as it ended
+// (TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn).
+//
 // The frame's stop flag is the actor's frame's own, which the actor's
 // cancellation sets. A withdrawal sets it too, so the body stops at its
 // next safe point as a canceled task does and its deferred calls run; a
@@ -309,6 +315,8 @@ func ReplySlotRun[T any](fr *Frame, slot ReplySlot, body func(*Frame) T) (out Ou
 		return Canceled[T]()
 	}
 	s.call.Context, s.call.s, s.call.flag = fr.ctx, s, flag
+	// The last run's context was canceled as it ended.
+	s.call.made.Store(nil)
 	s.stop = &s.call
 	s.mu.Unlock()
 	child := *fr

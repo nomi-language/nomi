@@ -169,6 +169,28 @@
 // task of the actor's owner, and on an actor that has closed or ended
 // nothing starts.
 //
+// `Actor.build` and `Agent.new` start their task through one private
+// `started`, whose loop (`hold`) runs each message, a cast's in the task
+// and a call's through `answer`, then a `settle` step outside the call,
+// and hands the state from before a message to `lost` when the run ends
+// with a trap or a cancellation (a `defer on error` per message). An
+// actor's `settle` and `lost` do nothing. An agent is an actor over a
+// private `Held`: the value, the callers of `Agent.wait_for` that wait,
+// oldest first, each its slot and its attempt, whether the message just
+// taken changed the value, and the length at which the list is next
+// pruned. Its messages are functions on `Held`. A caller of `wait_for` is
+// tried once inside its own call. The agent's `settle` tries the callers
+// waiting after a message that changed the value, each attempt through
+// `answer` on the caller's own slot, so a caller that left is skipped and
+// a trap answers its own caller `Crashed`. A slot therefore runs as many
+// times as its caller waits (rt's ReplySlotRun makes each run's context
+// afresh). An arrival that finds the list at its prune length first drops
+// the callers that left, found by a `Slot.run` of nothing, which runs
+// nothing on a withdrawn slot. The agent's `lost` and its end refuse each
+// caller still waiting `Stopped`, since a deferred call has no trap text.
+// `Agent.new`'s `on_start` runs in `started`'s first state, so at each
+// start, and a change it sends with `send_after` belongs to that run.
+//
 // # Background jobs
 //
 // std/jobs and std/jobs/testing are Nomi alone. A `Job<A>` erases to a

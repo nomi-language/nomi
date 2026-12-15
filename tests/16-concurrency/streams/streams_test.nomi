@@ -292,7 +292,7 @@ fn count_from(emit: Emit<Int>, n: Int) -> Unit
 end
 
 fn note(notes: Agent<String>, text: String) -> Unit
-    _ = Agent.cast(notes, fn _ -> text)
+    _ = Agent.send(notes, fn _ -> text)
 end
 
 fn keep(owner: Owner) -> Owner

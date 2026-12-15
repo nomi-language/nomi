@@ -16,7 +16,7 @@ fn after<T>(seconds: Int, value: T) -> T
 end
 
 fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.cast(log, fn items -> items + [value])
+    _ = Agent.send(log, fn items -> items + [value])
 end
 
 fn elapsed_seconds(start: Monotonic) -> Int

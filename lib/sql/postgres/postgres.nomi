@@ -225,7 +225,7 @@ fn heard(h: ListenHandle) -> Result<Notification, sql.Error>
 end
 
 fn mark_waiting(h: ListenHandle, waiting: Bool)
-    _ = Agent.cast(h.state, fn state -> {..state, waiting:})
+    _ = Agent.send(h.state, fn state -> {..state, waiting:})
 end
 
 // Whether `close` has been called on the listener: its state says so, or

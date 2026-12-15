@@ -535,3 +535,45 @@ func BenchmarkReplySlot_Call(b *testing.B) {
 	close(inbox)
 	ScopeExit(block, Site{})
 }
+
+// TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn: a slot whose caller
+// still waits runs again, as an agent tries a caller of `Agent.wait_for`
+// after each change. A wait in the second run waits for its value, though
+// the first run's context was canceled as that run ended.
+func TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn(t *testing.T) {
+	fr := NewFrame(context.Background())
+	slot := ReplySlotNew()
+	for run := 1; run <= 2; run++ {
+		q := newQueue(1)
+		stop := make(chan struct{})
+		fed := make(chan struct{})
+		// Feeds q once the body's take has parked, so the take waits.
+		go func() {
+			defer close(fed)
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+				q.mu.Lock()
+				parked := q.takeq.head != nil
+				q.mu.Unlock()
+				if parked {
+					q.enqueue(int64(run), false)
+					return
+				}
+				runtime.Gosched()
+			}
+		}()
+		out := ReplySlotRun(fr, slot, func(body *Frame) int64 {
+			v, _ := q.take(body, waitMessage, Site{})
+			return v.(int64)
+		})
+		close(stop)
+		<-fed
+		if out.Tag != TagCompleted || out.Completed != int64(run) {
+			t.Fatalf("run %d answered tag %d with %v, want Completed with %d", run, out.Tag, out.Completed, run)
+		}
+	}
+}

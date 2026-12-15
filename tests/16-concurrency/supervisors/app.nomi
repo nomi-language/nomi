@@ -43,7 +43,7 @@ end
 
 // An alert sent after the agent has stopped, at shutdown, is dropped.
 fn report(message: String) -> Unit
-    _ = Agent.cast(Config.alerts, fn texts -> texts + [message])
+    _ = Agent.send(Config.alerts, fn texts -> texts + [message])
 end
 
 pub fn record_audit(id: Int) -> Unit

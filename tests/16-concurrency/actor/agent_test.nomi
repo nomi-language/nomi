@@ -43,7 +43,7 @@ group "a counter agent"
     end
 
     test "get reads the state in the caller"
-        _ = Agent.cast(App.counter, fn n -> n + 4)
+        _ = Agent.send(App.counter, fn n -> n + 4)
         assert Agent.get(App.counter, fn n -> "count ${n}") == Ok("count 4")
     end
 
@@ -60,7 +60,7 @@ group "a counter agent"
 
     test "a stopped agent answers Stopped"
         Agent.stop(App.counter)
-        assert Agent.cast(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
+        assert Agent.send(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
         assert Agent.update(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
         assert next_id() == Err(CallError.Stopped)
         assert count() == Err(CallError.Stopped)

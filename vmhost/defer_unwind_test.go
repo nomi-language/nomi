@@ -150,7 +150,7 @@ func agentCleanupProgram(first, second string) string {
 end
 
 fn casted(log: Agent<List<String>>)
-    _ = Agent.cast(log, fn seen -> [..seen, "cast in defer"])
+    _ = Agent.send(log, fn seen -> [..seen, "cast in defer"])
 end
 
 fn called(log: Agent<List<String>>)

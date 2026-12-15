@@ -301,7 +301,7 @@ pub host type Supervisor
     ///
     /// `flush` waits for the tasks, not for an agent's queue. A change a
     /// task sends with `Agent.update` or another call has run by the time
-    /// the task ends. A change sent with `Agent.cast` may still be queued
+    /// the task ends. A change sent with `Agent.send` may still be queued
     /// when `flush` returns, and a later `Agent.get` sees every change
     /// queued before it.
     ///
