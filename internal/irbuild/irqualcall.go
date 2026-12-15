@@ -279,6 +279,21 @@ func (bl *irScalarBuilder) ifaceContainerCall(t *ast.Call, args irQualArgs, meth
 	return bl.stdInstCallAt(t, bl.g.stdInsts.stdTemplateOf(c.Std), self, selfType)
 }
 
+// operandParam is the parameter of ft, the call t's signature, that
+// operand i fills: the one the call's record places it in (callPlan), so an
+// operand after a parameter the call leaves to its default, or one passed
+// by name, reads its own.
+func (bl *irScalarBuilder) operandParam(t *ast.Call, ft *analysis.FuncType, i int) (analysis.Type, bool) {
+	if ft == nil || bl.g.resolvedCallOf(t) == nil {
+		return nil, false
+	}
+	plan, ok := bl.g.callPlan(t, len(ft.Params))
+	if !ok || i >= len(plan.slots) || plan.slots[i] < 0 || plan.slots[i] >= len(ft.Params) {
+		return nil, false
+	}
+	return ft.Params[plan.slots[i]], true
+}
+
 // qualCheckedBareWant is the checked parameter kind for operand i when that
 // operand is a payload-free prelude variant written bare (`None`), and the
 // checker instantiated the parameter to a retained prelude enum.
@@ -286,11 +301,11 @@ func (bl *irScalarBuilder) qualCheckedBareWant(t *ast.Call, i int, arg ast.Node)
 	if _, _, _, bare := preludeValueName(arg); !bare {
 		return kindInvalid, false
 	}
-	ft := bl.g.checkedCallSignature(t)
-	if ft == nil || i >= len(ft.Params) {
+	param, ok := bl.operandParam(t, bl.g.checkedCallSignature(t), i)
+	if !ok {
 		return kindInvalid, false
 	}
-	want := bl.g.project(ft.Params[i])
+	want := bl.g.project(param)
 	if want.tag != tagNamed || want.def == nil || want.def.preludeOf == nil || !irRetainedEnumKind(want.def) {
 		return kindInvalid, false
 	}
@@ -306,11 +321,11 @@ func (bl *irScalarBuilder) qualCheckedLitWant(t *ast.Call, i int, arg ast.Node) 
 	if !isLit {
 		return nil, kindInvalid, false
 	}
-	ft := bl.g.checkedCallSignature(t)
-	if ft == nil || i >= len(ft.Params) {
+	param, ok := bl.operandParam(t, bl.g.checkedCallSignature(t), i)
+	if !ok {
 		return nil, kindInvalid, false
 	}
-	want := bl.g.project(ft.Params[i])
+	want := bl.g.project(param)
 	if want.tag != tagNamed || want.def == nil || want.def.genericOf == nil {
 		return nil, kindInvalid, false
 	}
@@ -322,7 +337,8 @@ func (bl *irScalarBuilder) qualCheckedLitWant(t *ast.Call, i int, arg ast.Node) 
 
 // qualCheckedFuncWant is the function type the checker instantiated
 // parameter i of the call at, when operand i is a function value of kind k
-// of the same arity whose parameters differ from it: wider than the call's.
+// of the same arity whose parameters differ from it, wider than the call's,
+// or whose result the call drops.
 func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind, bool) {
 	if k.tag != tagFunc || k.comp == nil {
 		return kindInvalid, false
@@ -333,10 +349,11 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 	if ft == nil {
 		ft = bl.g.declaredCallSignature(t)
 	}
-	if ft == nil || i >= len(ft.Params) {
+	param, ok := bl.operandParam(t, ft, i)
+	if !ok {
 		return kindInvalid, false
 	}
-	want := bl.g.project(ft.Params[i])
+	want := bl.g.project(param)
 	if want == k || want.tag != tagFunc || want.comp == nil || len(funcParams(want)) != len(funcParams(k)) {
 		return kindInvalid, false
 	}
@@ -353,6 +370,12 @@ func (bl *irScalarBuilder) qualCheckedFuncWant(t *ast.Call, i int, k kind) (kind
 	// expected) needs the adapter too, as an element of a list of them
 	// gets one (irlist.go).
 	if r := funcResult(want); r.tag == tagIface && funcResult(k) != r {
+		return want, true
+	}
+	// A result the checker recorded as dropped (`Box.run(1, fn n -> n + 1)`
+	// against `f: (T) -> Unit`) needs the adapter that answers Unit, as an
+	// unqualified call's operand gets it (convertTo).
+	if funcResult(want) == kindUnit && bl.resultDropped(argExpr(t.Args[i]), k) {
 		return want, true
 	}
 	return kindInvalid, false

@@ -92,3 +92,69 @@ end
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }
+
+// A generic type's function takes a callback of another result, after a
+// parameter the call leaves to its default: a lambda of an Int, and one
+// that ends in a loop that breaks with its state.
+func TestDroppedResult_ATypesFunctionTakesACallbackOfAnyResult(t *testing.T) {
+	got := runSourceOutput(t, `import std::io
+
+struct Box<T>
+    value: T
+
+    fn run(seed: T, times: Int = 2, f: (T) -> Unit) -> Unit
+        Iter.each(1..=times, fn _ -> f(seed))
+    end
+end
+
+fn main()
+    Box.run(1, fn n ->
+        io.print("got ${n}")
+        n + 1
+    end)
+    Box.run(3, times: 1, fn n ->
+        Iter.loop(n, fn k ->
+            io.print("at ${k}")
+            if k > 4 then
+                break k
+            else
+                k + 1
+            end
+        end)
+    end)
+end
+`)
+	if want := "got 1\ngot 1\nat 3\nat 4\nat 5\n"; got != want {
+		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
+
+// A stream's producer may end in a loop that never breaks: the reader stops
+// it, and the loop's value, which it never produces, is dropped.
+func TestDroppedResult_AProducerEndsInALoopThatNeverBreaks(t *testing.T) {
+	got := runSourceOutput(t, `import
+    std::io
+    std::streams.{Emit, Stream}
+end
+
+fn main()
+    firsts =
+        concurrent scope
+            stream = Stream.new(scope, fn emit ->
+                Iter.loop(1, fn n ->
+                    Emit.emit(emit, n)
+                    n + 1
+                end)
+            end)
+
+            defer Stream.stop(stream)
+            Stream.iter(stream) |> Iter.take(3) |> Iter.to_list()
+        end
+
+    io.print("${firsts}")
+end
+`)
+	if want := "[1, 2, 3]\n"; got != want {
+		t.Fatalf("output = %q, want %q", got, want)
+	}
+}
