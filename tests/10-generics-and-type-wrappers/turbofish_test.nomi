@@ -1,13 +1,10 @@
-import std::channels.{Channel, Receiver, Sender}
+import std::json.Json
 
 test "explicit type arguments pin otherwise undetermined type parameters"
-    ch = Channel.buffered<Int>(4)
-    _r = Sender.send(ch.sender, 7)
-
     received =
-        case Receiver.receive(ch.receiver)
-            Some(v) -> v
-            None    -> 0
+        case Json.decode_as<Int>("7")
+            Ok(v)  -> v
+            Err(_) -> 0
         end
 
     assert received == 7
