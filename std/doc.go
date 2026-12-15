@@ -76,8 +76,9 @@
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
 // std/actors but for an actor's inbox and the slot a call waits on
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
-// and what `Owner.serve` calls: `Scope.start_serving?` and
-// `Supervisor.start_serving?`. A
+// and what `Owner.serve` and `Owner.spawn` call: `Scope.start_serving?`,
+// `Supervisor.start_serving?`, and `Closer.start` and
+// `Closer.start_serving?` for `Actor.owner`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -155,6 +156,16 @@
 // starts nothing, and `ended` runs at once. A completed actor's inbox is
 // already closed and empty, so `shut` does nothing there; a task the drain
 // cancels runs nothing, and its inbox is already closed.
+//
+// `Actor.owner(actor)` and `Agent.owner(agent)` answer a third `Owner`,
+// std::actors' `ActorOwner`, which holds the actor's `Closer`. Its `serve`
+// calls `Closer.start_serving?` and its `spawn` `Closer.start`, std::tasks'
+// `host fn`s, which the machine answers on the actor's own owner, read
+// from rt (rt's ActorOwnerOf), with the actor as the task's parent: the
+// task is the actor's helper, which closes just before it and ends with
+// its run (rt/served.go, "An actor's helpers"). A spawn is an ordinary
+// task of the actor's owner, and on an actor that has closed or ended
+// nothing starts.
 //
 // # Background jobs
 //

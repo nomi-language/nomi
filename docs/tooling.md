@@ -693,7 +693,7 @@ calls](#bold-calls)).
 
 | Module | Functions with effects |
 |---|---|
-| `std::actors` | `Actor.build`, `Actor.call`, `Actor.cast_after`, `Actor.new`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.update` |
+| `std::actors` | `Actor.build`, `Actor.call`, `Actor.cast_after`, `Actor.new`, `Actor.owner`, `Agent.get`, `Agent.get_and_update`, `Agent.new`, `Agent.owner`, `Agent.update` |
 | `std::calendar` | `DateTime.local_zone`, `DateTime.now_in`, `DateTime.now_local`, `NaiveDateTime.utc_now` |
 | `std::canvas` | `canvas.animate`, `canvas.next_input`, `canvas.run`, `canvas.show`, `canvas.sounding` |
 | `std::cipher` | `Key.generate`, `cipher.seal` |

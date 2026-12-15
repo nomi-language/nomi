@@ -13,7 +13,9 @@ package irbuild
 // `Task.spawn(scope, body)` to `rt.ScopeSpawn`, `Task.spawn_all(scope,
 // source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
 // `Scope.start(scope, body)` to `rt.ScopeStart` and
-// `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe` (ownerSpawn,
+// `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe`, and
+// `Actor.owner`'s `Closer.start` and `Closer.start_serving?` to the
+// machine's choice of the two by the actor's owner (ownerSpawn,
 // ownerSpawnAll, one lowering for both owners). The two module-private externs
 // the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
@@ -88,9 +90,11 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 // (intrinsicArm): `Task.spawn(scope, body)`, std's internal
 // `Supervisor.start(sup, body)`, `Supervisor.spawn_with_end(sup, body, ended)`,
 // `Supervisor.start_serving?(sup, inbox, body, ended)`, `Scope.start(scope,
-// body)` and `Scope.start_serving?(scope, inbox, body)`, the two owners'
-// halves of `Owner.spawn` and `Owner.serve`. The owner, a Scope or a
-// Supervisor, comes first, start_serving?'s inbox, a Closer, next, and each operand
+// body)`, `Scope.start_serving?(scope, inbox, body)`, `Closer.start(actor,
+// body)` and `Closer.start_serving?(actor, inbox, body, ended)`, the
+// owners' halves of `Owner.spawn` and `Owner.serve`, the last two for
+// `Actor.owner(actor)`. The owner, a Scope, a Supervisor or an actor's
+// Closer, comes first, start_serving?'s inbox, a Closer, next, and each operand
 // after them is a zero-parameter function (a lambda literal or any other
 // function value). Task.spawn's body answers any value, and the call a
 // `Task` of it; every other body answers Unit, start_serving? whether it
@@ -106,7 +110,7 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 		arity = 3
 	case "Scope.start_serving?":
 		arity, inbox = 3, true
-	case "Supervisor.start_serving?":
+	case "Supervisor.start_serving?", "Closer.start_serving?":
 		arity, inbox = 4, true
 	}
 	bl.mustBePlacedIntrinsic(t, arity, host)

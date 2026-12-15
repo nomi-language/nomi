@@ -57,6 +57,10 @@ type queue struct {
 	// queue will close it, which is counted in fed until the queue closes
 	// (feedUntilClosed).
 	ownerFeeds bool
+	// served is the task an owner serves the queue with, once one does
+	// (servers.start): for an actor's inbox, what names the actor its
+	// helpers belong to (ActorOwnerOf).
+	served atomic.Pointer[server]
 }
 
 // newQueue is an open, empty queue that holds capacity values before a put
