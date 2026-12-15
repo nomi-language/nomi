@@ -332,19 +332,21 @@ already under that key:
 
 ```nomi-run
 fn main()
-    scores = {"ada" => [3]}
+    scores = {"ada" => [3, 1]}
     dbg {..scores, "ada" => [5, ..], "bob" => [1, ..]}
+    dbg {..scores, "ada" => Iter.sort(old)}
 end
 ```
 <!-- expect
-dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3], "bob" => [1]}
+dbg line 3: {..scores, "ada" => [5, ..], "bob" => [1, ..]} = {"ada" => [5, 3, 1], "bob" => [1]}
+dbg line 4: {..scores, "ada" => Iter.sort(old)} = {"ada" => [1, 3]}
 -->
 
 `"ada" => [5, ..]` puts 5 in front of Ada's scores. Without the `..`, the new
 list would replace the old one. For a key that is not there yet, `..` starts
 from an empty collection, so `"bob"` gets only `[1]`. To use the whole value
-under the key, write `old`: `"ada" => Iter.sort(old)` sorts Ada's scores. A
-struct field updates the same way
+under the key, write `old`: the second line sorts Ada's scores. A struct field
+updates the same way
 ([Updating a struct](/structs-enums-distinct/#updating-a-struct)).
 
 <div class="tour-details">
