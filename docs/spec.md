@@ -11169,6 +11169,8 @@ A task can ask its block to let it finish. `Owner.serve` starts such a task, whi
 
 An answer to an actor's call is not lost when its caller stops before reading it. For `Actor.call(actor, unclaimed: Some(f), message)`, once the handler has sent `v`, either the call returns `Ok(v)` or the actor receives `f(v)` as a cast, once, unless the actor has stopped.
 
+`Actor.cast_after(actor, delay, message)` sends `message` once `delay` has passed on the clock in force. No task waits for it, so a block whose body finished and a supervisor's drain end without waiting for a pending one, and an actor that has stopped by then drops it. On a full inbox it is queued past the inbox's size. `Actor.cast_now(actor, message)` never waits: it sends when the inbox has room and answers `Ok(True)`, and answers `Ok(False)` when the inbox is full.
+
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
@@ -11329,7 +11331,7 @@ The waits it counts are a send, a receive, a `select`, `Task.await`, `Task.outco
 
 - a timer: `Arm.after`, `Receiver.receive_within`, a deadline in force (§15 *Context*);
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
-- a channel a signal feed sends on (`std::signals`), or one that `Sender.close_on_drain` closes when the program shuts down;
+- a channel a signal feed sends on (`std::signals`), one that `Sender.close_on_drain` closes when the program shuts down, or an actor's inbox a pending `Actor.cast_after` sends to;
 - `Supervisor.flush`, and anything while the program shuts down.
 
 ### Supervision

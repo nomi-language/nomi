@@ -217,9 +217,11 @@
 //
 // What feeds a Nomi channel from outside the tasks, found in the code: a
 // signal feed (SubscribeSignals), which sends from a goroutine of its own,
-// and a `close_on_drain` hook (SenderCloseOnDrain, CloserCloseOnDrain), which a shutdown
-// signal's drain runs. Each counts itself on its channel while it can send
-// or close (taskRegistry.feed). A block's request to close an inbox at
+// a `close_on_drain` hook (SenderCloseOnDrain, CloserCloseOnDrain), which
+// a shutdown signal's drain runs, and a pending SenderSendAfter
+// (std::actors' `Actor.cast_after`), whose timer sends from a goroutine of
+// its own. Each counts itself on its channel while it can send or close
+// (taskRegistry.feed). A block's request to close an inbox at
 // its end (ScopeServe) counts nothing: its block's own frame closes the
 // channel when the body returns, and a frame that waits cannot. Every other
 // outside event reaches a program

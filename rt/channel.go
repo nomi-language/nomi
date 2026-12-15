@@ -3,6 +3,7 @@ package rt
 import (
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // Nomi's `std/channels` — a typed FIFO channel, held as its two halves.
@@ -75,7 +76,8 @@ type channel struct {
 	recvq  waitq
 	sendq  waitq
 	// fed counts what outside the tasks may send on the channel or close
-	// it: a signal's feed, a close_on_drain hook. Guarded by the task
+	// it: a signal's feed, a close_on_drain hook, a pending SenderSendAfter.
+	// Guarded by the task
 	// registry's lock (taskRegistry.feed), since it is read when the
 	// registry decides whether a wait could end.
 	fed int
@@ -337,20 +339,89 @@ func (c *channel) send(fr *Frame, site Site, v any, unsent *atomic.Bool) bool {
 // nobody read back to the actor that sent it with it, from the actor's own
 // task too, where a send to its own full inbox would wait for good.
 func SenderHandBack[T any](s Sender[T], v T) Unit {
-	c := s.c
+	s.c.queue(v, true)
+	return Unit{}
+}
+
+// queue queues v at once and never waits: to a waiting receiver, into the
+// buffer when it has room, and otherwise past the buffer's capacity, behind
+// what is buffered and ahead of the sends that wait. On a closed channel it
+// queues v only when closedToo says so, and answers whether it queued it.
+func (c *channel) queue(v any, closedToo bool) bool {
 	c.mu.Lock()
+	if c.closed && !closedToo {
+		c.mu.Unlock()
+		return false
+	}
 	var woke *waitEntry
 	ready := false
 	if len(c.over) == 0 {
 		woke, ready = c.trySendLocked(v)
 	}
 	if !ready {
-		c.over = append(c.over, any(v))
+		c.over = append(c.over, v)
 	}
 	c.mu.Unlock()
 	if woke != nil {
 		woke.p.release()
 	}
+	return true
+}
+
+// SenderSendNow is std/channels' `Sender.send_now(sender, value)`: v is sent
+// when it can be without waiting, to a waiting receiver or into the
+// buffer's room, and the call answers Ok(True); Ok(False) when the channel
+// is full, and Err(ChannelClosed) when it is closed. It never waits. It is
+// std's own: std::actors' `Actor.cast_now` sends with it.
+func SenderSendNow[T any](s Sender[T], v T) Result[bool, ChannelClosed] {
+	c := s.c
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return Err[bool, ChannelClosed](ChannelClosed{})
+	}
+	woke, ready := c.trySendLocked(any(v))
+	c.mu.Unlock()
+	if woke != nil {
+		woke.p.release()
+	}
+	return Ok[bool, ChannelClosed](ready)
+}
+
+// SenderSendAfter is std/channels' `Sender.send_after(sender, wait, value)`:
+// once wait has passed, v is queued as SenderHandBack queues it, past the
+// buffer's capacity when the channel is full, so the timer never waits, and
+// dropped when the channel has closed by then. A wait of zero or less
+// queues it at once. It is std's own: std::actors' `Actor.cast_after` sends
+// with it.
+//
+// No task waits out the timer, so nothing waits for it: a block's end, a
+// supervisor's drain and a program's exit leave it pending. The timer is
+// one of the calling goroutine's, so in a virtual-clock bubble it runs on
+// the bubble's clock, as `timer.sleep` does, and it fires only while the
+// bubble's root runs. While it is pending it counts itself as a feeder of
+// the channel (taskRegistry.feed), so a task waiting to receive on it is
+// one something outside the tasks may wake, and no deadlock is reported
+// for it.
+func SenderSendAfter[T any](s Sender[T], wait Duration, v T) Unit {
+	c := s.c
+	if wait <= 0 {
+		c.queue(v, false)
+		return Unit{}
+	}
+	c.mu.Lock()
+	closed := c.closed
+	c.mu.Unlock()
+	if closed {
+		return Unit{}
+	}
+	tasks.feed(c, 1)
+	time.AfterFunc(time.Duration(wait), func() {
+		// Queued before the feed is let go, so a receiver it wakes runs
+		// before the registry checks again.
+		c.queue(v, false)
+		tasks.feed(c, -1)
+	})
 	return Unit{}
 }
 
