@@ -74,7 +74,9 @@
 //
 // A generic `host fn` crosses each value of a type parameter as rt.Value,
 // the value as the machine holds it, with no conversion either way
-// (SParam). The Go function never reads it: it moves it, as
+// (SParam). A type parameter of the generic `host type` whose body
+// declares the function (`M` in std/actors/host's `Inbox<M>`) is one of
+// the function's own (HostFunc.ReceiverParams). The Go function never reads it: it moves it, as
 // std/testing's `last_or` takes a `List<T>` as *rt.List[rt.Value] and
 // answers one of its items. A type parameter may be a parameter or the
 // result, a List's element, and a callback's argument or result. It may not be a part of a tuple,

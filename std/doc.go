@@ -73,8 +73,9 @@
 // # Logging and actors
 //
 // std/log and std/log/testing are Nomi alone, no `host fn`, and so is
-// std/actors but for the slot a call waits on (std/actors/host's `Slot`,
-// rt's ReplySlot) and what `Owner.serve` calls: `Scope.start_serving?`,
+// std/actors but for an actor's inbox and the slot a call waits on
+// (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
+// and what `Owner.serve` calls: `Scope.start_serving?`,
 // `Closer.close_on_drain` and `Supervisor.spawn_with_end`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
@@ -86,9 +87,16 @@
 // headers, which the unused-import check counts as a use.
 //
 // An actor is a task of the owner `Actor.new` is passed, a supervisor or
-// a block's scope, looping over `Receiver.receive` on its inbox (64
-// messages unless the call says otherwise), folding each message into its
-// state, ending when the inbox closes. The inbox size is a default before
+// a block's scope, looping over `Inbox.take` on its inbox (64 messages
+// unless the call says otherwise), folding each message into its state,
+// ending when the inbox closes. The inbox holds `Letter`s: a cast's
+// message, a call's with its slot, and `Closed`, which the inbox was made
+// with and which `take` answers once it is closed and drained, so a take
+// answers a value of the type parameter on its own and the generated
+// adapter builds no Option around one. `Inbox<M>`'s parameter is phantom
+// to the builder (internal/irbuild's stdHostSpecs), since every inbox is
+// one rt handle; its functions that name `M` elsewhere cross it as the
+// machine's own value. The inbox size is a default before
 // the trailing handler, so an omitted one is filled as in any cross-file
 // call: the callback goes to the last slot and the instance's accessor
 // fills the default (`slottedOperands`, `methodInstAccessors` in
@@ -111,23 +119,22 @@
 // An answer the slot refuses, or the caller's withdrawal finds and did not
 // return, goes back to the actor when the call passed `unclaimed`: the
 // call wraps it in a closure the `Reply` carries, which casts the message
-// with std/channels' std-internal `Sender.hand_back` (rt's
-// SenderHandBack). That never waits, past the inbox's capacity, since the
-// actor's own task may hand an answer back into its own full inbox.
-// `Actor.cast_now` sends with the std-internal `Sender.send_now` (rt's
-// SenderSendNow), which answers whether the inbox had room and never
-// waits. `Actor.cast_after` sends with the std-internal
-// `Sender.send_after` (rt's SenderSendAfter): a runtime timer, no task,
-// that queues the message as a hand-back does once it fires, and drops it
-// on an inbox closed by then.
+// with `Inbox.hand_back` (rt's ActorInboxHandBack). That never waits, past
+// the inbox's size, since the actor's own task may hand an answer back
+// into its own full inbox. `Actor.cast_now` puts with `Inbox.put_now`
+// (rt's ActorInboxPutNow), which answers whether the inbox had room and
+// never waits. `Actor.cast_after` puts with `Inbox.put_after` (rt's
+// ActorInboxPutAfter): a runtime timer, no task, that queues the message
+// as a hand-back does once it fires, and drops it on an inbox closed by
+// then.
 
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later cast or
 // call answers `Stopped` too. `Actor.new` starts the actor with
 // `Owner.serve`, the one function both owners answer, passing the
-// inbox's `Closer` (std/channels' `Sender.closer`, rt's Closer: the
-// channel with its element type left out, so `Owner` stays non-generic
-// and std's impls of it are lowered once for the process) and `shut` as
+// inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox with its
+// element type left out, so `Owner` stays non-generic and std's impls of
+// it are lowered once for the process) and `shut` as
 // the function to run once the task will not run again. A Scope serves
 // with `Scope.start_serving?` (rt's ScopeServe), which asks the block's
 // normal end to close the inbox and wait for the task before it cancels
