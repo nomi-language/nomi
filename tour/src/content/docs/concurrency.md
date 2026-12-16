@@ -15,7 +15,7 @@ Three questions pick the tool:
   `Owner.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
 - Do several callers share state that changes? Give it to an actor,
-  one task that holds the value and makes one change at a time.
+  one task that holds the state and makes one change at a time.
   [Shared State](/shared-state/) covers actors.
 
 One function can use both a block and a supervisor. A request handler can
