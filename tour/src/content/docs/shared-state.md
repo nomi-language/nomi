@@ -1,6 +1,6 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in an actor: one task that holds the value and runs each change in turn, behind a type of your own."
+description: "Keep state that several tasks share and change in an actor: one task that holds the state and runs each change in turn, behind a type of your own."
 ---
 
 This page builds on tasks ([Concurrency](/concurrency/)) and supervisors
@@ -15,7 +15,7 @@ send the task messages. It handles one at a time, so no two changes overlap
 and no locks are needed.
 
 That task is an `Actor`, from [`std::actors`](/reference/actors/). It holds
-a value, and the messages it takes are functions to run on the value.
+the state, and the messages it takes are functions to run on it.
 
 ## An actor behind a type
 
@@ -98,20 +98,20 @@ test result: ok. 1 passed, 0 failed
 -->
 
 `Actor.get_and_update` runs its function on the tokens. The function returns
-`Ready` with a pair: the answer for the caller, and the value the actor holds
+`Ready` with a pair: the answer for the caller, and the state the actor holds
 next. Asking and changing are one step, so two callers never take the same
 token. `Ready` says the answer can go back now;
 [`Wait`](#waiting-until-its-ready) says not yet.
 
-- `Actor.get` reads the value. Its function returns `Ready(answer)`.
+- `Actor.get` reads the state. Its function returns `Ready(answer)`.
 - `Actor.update` changes it, and returns once the change has run. Its
   function returns `Ready(next)`.
 - `Actor.send` returns once the change is queued. Its function returns the
-  next value alone, since no caller waits for an answer. `send` waits only
+  next state alone, since no caller waits for an answer. `send` waits only
   while the inbox is full.
 
 An actor runs any function it is sent, so whoever holds it can change the
-value in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
+state in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
 other files have `take` and `refill`.
 
 Make each change in one step. Reading with `get` and then writing what you
@@ -176,7 +176,7 @@ dbg line 22: left = Ok(0)
 did, in one step, so no two tasks take the same one of the five.
 
 When the block's body ends, the block lets the actor finish the changes
-already queued, then stops it, so read its last value inside the block.
+already queued, then stops it, so read its last state inside the block.
 
 An actor that only one block or function uses, like this one, needs no type
 around it. Use an actor in a block when the tasks must see each other's changes while
@@ -254,7 +254,7 @@ the key lost.
 total to reach 100 is
 `Actor.get(total, fn n -> if n >= 100 then Ready(n) else Wait)`.
 
-The function can run many times, so let it only look at the value and
+The function can run many times, so let it only look at the state and
 decide. A caller whose function never returns `Ready` waits for good, unless
 it [gives up](#giving-up-on-a-call).
 
@@ -309,16 +309,17 @@ give up after a while, wrap the call in
 A call belongs to its caller. If the caller stops waiting, because it was
 canceled or a `Task.within` around it ran out, its message is withdrawn: one
 still queued is never run, and one already running is stopped. The actor
-keeps the value it had before that message.
+keeps the state it had before that message.
 
 ## When a call fails
 
 A call fails with a [`actors.Error`](/reference/actors/#enum-error):
 
 - `Crashed(message)`, at once, when the function it sent traps, with the
-  trap's text. The actor keeps its value and goes on. A trap on a send ends
+  trap's text. The actor keeps its state and goes on. A trap on a send ends
   the actor instead, and a supervisor's restart rule decides whether it
-  starts again, with the value it was started with.
+  starts again, with the state it was started with and not the last one it
+  held.
 - `Stopped`, when the actor has stopped, or its owner has ended.
 
 ## What a call costs
@@ -331,8 +332,8 @@ again, or a row in a database you already query, needs none of this.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `stopped:` function given to `Actor.new` runs once with the last value
-  when the actor ends, after its queued messages, to release what the value
+- A `stopped:` function given to `Actor.new` runs once with the last state
+  when the actor ends, after its queued messages, to release what the state
   holds.
 - Actors close one at a time, the last started first, so a `stopped:`
   function can call the actors started before its own.
@@ -344,13 +345,13 @@ again, or a row in a database you already query, needs none of this.
 - Callers still waiting when the actor stops, or when a trap on a send ends
   it, get `Err(Stopped)`.
 - The actor runs the function of every call, `get` included, so a slow one
-  holds up the other callers. Take the value with `Ready(value)` and do slow
+  holds up the other callers. Take the state with `Ready(state)` and do slow
   work on it after the call returns.
 - A caller can stop after the answer came and before it read it. When the
   answer hands something out, as a pool lends a connection, pass
-  `get_and_update` an `unclaimed:` function, which gets the value and the
-  answer nobody read, and returns the value with it put back.
-- To keep a list of everything that can happen to the value, write an enum
+  `get_and_update` an `unclaimed:` function, which gets the state and the
+  answer nobody read, and returns the state with it put back.
+- To keep a list of everything that can happen to the state, write an enum
   and one function that takes it, and send
   `fn ledger -> changed(ledger, .Deposit(50))`. The enum can be logged, and
   the function tested with no task running.

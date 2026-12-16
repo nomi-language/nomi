@@ -296,10 +296,10 @@ type handOff struct {
 // function of a call or a change, which an actor runs on its task, and
 // again after later changes while it answers `Wait`; the `unclaimed` of
 // `Actor.get_and_update`, which turns an answer nobody read into a change
-// the actor runs; and the value an actor starts with, which lives as long
+// the actor runs; and the state an actor starts with, which lives as long
 // as its owner, and the functions it runs as it starts and ends.
 var handOffs = []handOff{
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"value", "stopped", "on_start"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"state", "stopped", "on_start"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_or_drop"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_after"}, leaves: []string{"change"}},

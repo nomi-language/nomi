@@ -50,7 +50,7 @@ end`, 9, 9},
         other
     end
 end`, 9, 30},
-		{"an actor's value", `fn f(owner: Owner) -> Unit
+		{"an actor's state", `fn f(owner: Owner) -> Unit
     concurrent scope
         _ = Actor.new(owner, scope)
     end
@@ -82,7 +82,7 @@ func TestScopeBinding_TaskHandedToAnotherTaskLeaves(t *testing.T) {
 		col                int
 	}{
 		{"Actor.new", "owner: Owner", "Actor.new(owner, t)", 30},
-		{"named arguments", "owner: Owner", "Actor.new(value: t, owner:)", 30},
+		{"named arguments", "owner: Owner", "Actor.new(state: t, owner:)", 30},
 		{"Emit.emit", "out: Emit<Task<Int>>", "Emit.emit(out, t)", 28},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

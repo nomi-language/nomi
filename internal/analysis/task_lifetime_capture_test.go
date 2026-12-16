@@ -195,7 +195,7 @@ func TestTaskLifetime_ACapturingFunctionHandedToAnotherTaskLeaves(t *testing.T) 
 	for _, tc := range []struct {
 		name, param, call string
 	}{
-		{"Actor.new's value", "owner: Owner", "Actor.new(owner, value: fn -> Task.cancel(t))"},
+		{"Actor.new's state", "owner: Owner", "Actor.new(owner, state: fn -> Task.cancel(t))"},
 		{"Emit.emit", "out: Emit<() -> Unit>", "Emit.emit(out, fn -> Task.cancel(t))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -291,7 +291,7 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 		{"Actor.get_and_update's unclaimed", "a: Actor<Int>",
 			"Actor.get_and_update(a, unclaimed: fn n, _ -> n + Task.await(t), fn n -> Ready((0, n)))",
 			"Task<T>", "t", "fn n, _"},
-		{"Actor.new's value", "owner: Owner", "Actor.new(owner, value: fn -> Owner.spawn(scope, fn -> Unit))",
+		{"Actor.new's state", "owner: Owner", "Actor.new(owner, state: fn -> Owner.spawn(scope, fn -> Unit))",
 			"Scope", "scope", "fn -> Owner.spawn(scope, fn -> Unit))"},
 		{"Actor.new's on_start", "owner: Owner", "Actor.new(owner, 0, on_start: fn _me -> Task.cancel(t))",
 			"Task<T>", "t", "fn _me"},
@@ -320,7 +320,7 @@ end`
 // parameter that stays.
 func TestTaskLifetime_AHandleAHandOffRowTakesLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, params, call, at string }{
-		{"Actor.new's value", "owner: Owner", "Actor.new(owner, t)", "t)\n"},
+		{"Actor.new's state", "owner: Owner", "Actor.new(owner, t)", "t)\n"},
 		{"Actor.new through a pipe", "owner: Owner", "owner |> Actor.new(t)", "t)\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -343,7 +343,7 @@ end`
 func TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK(t *testing.T) {
 	for _, tc := range []struct{ name, params, use string }{
 		{"Actor.new on the block's scope", "", "_ = Actor.new(scope, t)"},
-		{"a function value on the block's scope", "", "_ = Actor.new(scope, value: fn -> Task.cancel(t))"},
+		{"a function value on the block's scope", "", "_ = Actor.new(scope, state: fn -> Task.cancel(t))"},
 		{"on_start on the block's scope", "", "_ = Actor.new(scope, 0, on_start: fn _me -> _ = Owner.spawn(scope, fn -> Unit))"},
 		{"a change that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.update(a, fn m -> Ready(m + n))"},
 		{"a read that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.get(a, fn m -> Ready(m + n))"},

@@ -1,5 +1,5 @@
 // std/actors: a call whose function answers `Wait`. A caller waits until
-// its function finds what it needs in the actor's value and answers
+// its function finds what it needs in the actor's state and answers
 // `Ready`. Each change tries every caller waiting, the oldest first, and
 // starts again from the oldest after one changes the value.
 import
