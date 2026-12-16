@@ -473,7 +473,7 @@ is already set, which a program the tests start sees.
 A [`Context`](/reference/context/) carries a deadline. To set one for the
 rest of a block, replace the context field:
 `with App.context = Context.with_timeout(App.context, duration)`.
-[Concurrency](/concurrency/#a-tasks-own-context) shows what a deadline stops
+[Concurrency](/concurrency/#deadlines) shows what a deadline stops
 and how each task gets its own context.
 
 <div class="tour-details">

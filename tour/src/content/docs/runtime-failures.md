@@ -194,7 +194,7 @@ Beyond those, a run stops when it:
 - closes a `once` cycle through a function value
   ([`once`](/bindings-and-expressions/#file-level-values-with-once));
 - passes the deadline of the context in force while `main` waits on its
-  tasks ([A task's own context](/concurrency/#a-tasks-own-context));
+  tasks ([Deadlines](/concurrency/#deadlines));
 - reads, under `nomi run`, `nomi test` or the REPL, an embedded file whose
   contents changed on disk after the program was compiled
   ([Embedded files](/spec/typed-literals-and-keyword-declarations/#embedded-files)).

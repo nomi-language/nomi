@@ -110,44 +110,31 @@ end
 keep running under their supervisors. `Supervisor.spawn` returns a `Task`,
 which this code throws away with `_ =`.
 
-In this complete program the handler returns before either audit task
-finishes. [`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
+In this complete program the order is accepted before its audit is written.
+[`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
 every task under the supervisor has finished:
 
 ```nomi-run
 import
-    std::actors.Actor
-    std::actors.Turn.Ready
     std::duration.Duration
+    std::io
     std::supervisors.Supervisor
     std::timer
 end
 
 struct Config
     context: Context
-
-    audit: Supervisor
-    // Adds up what the audit tasks wrote, so `main` can look.
-    written: Actor<Int>
+    audit:   Supervisor
 end
 
 fn boot() -> Result<Config, String>
-    audit = Supervisor.new(max_running: 4)
-
-    Ok(Config{
-        context: Context.root(),
-        audit:,
-        written: Actor.new(audit, 0),
-    })
+    Ok(Config{context: Context.root(), audit: Supervisor.new(max_running: 4)})
 end
 
 fn main()
-    dbg handle_order(1)
-    dbg handle_order(2)
-
-    // Wait for the audit trail only here, at the end.
+    io.print(handle_order(1))
     Supervisor.flush(Config.audit)
-    dbg audited_total()
+    io.print("done")
 end
 
 fn handle_order(id: Int) -> String
@@ -156,35 +143,26 @@ fn handle_order(id: Int) -> String
 end
 
 fn record_audit(id: Int) -> Unit
-    // Stands in for the slow part: a write or an API call.
+    // Stands in for a slow write.
     timer.sleep(Duration.milliseconds(50))
-    _ = Actor.update(Config.written, fn total -> Ready(total + id))
-end
-
-// The two ids arrive in either order, so the actor sums them.
-fn audited_total() -> Int
-    must Actor.get(Config.written, fn total -> Ready(total))
+    io.print("order ${id} audited")
 end
 ```
 <!-- expect
-dbg line 28: handle_order(1) = "order 1 accepted"
-dbg line 29: handle_order(2) = "order 2 accepted"
-dbg line 33: audited_total() = 3
+order 1 accepted
+order 1 audited
+done
 -->
 
-Both responses come back before either audit is written. Either audit may
-finish first. `max_running` limits how many run at once, not their order.
-`Supervisor.flush` waits for a supervisor's tasks, not for its actors, which
-run until shutdown.
+With several tasks, any of them may finish first. `max_running` limits how
+many run at once, not their order.
 
 Each function lives on the type it needs. `Supervisor.new`,
 `Supervisor.spawn` and `Supervisor.flush` need the supervisor. `Task.await`,
 `Task.outcome` and `Task.cancel` need only the handle, whichever kind of
 owner the task has. A function that takes any owner, `owner: Owner`, starts
 its work with `Owner.spawn(owner, ...)`, and its caller passes a supervisor
-or a block's scope. A block's task must be awaited or
-canceled before the block can end. A supervisor's task need not be, because
-the supervisor waits for it.
+or a block's scope.
 
 For batches, `Task.spawn_each` starts a task per item on any owner. It
 takes no `max_running`, because a supervisor already has one:
@@ -261,17 +239,20 @@ long work can take. The task stops at whichever comes first: the deadline,
 
 A task under a supervisor doesn't get the deadline of the code that started
 it, since background work is meant to outlast the request that started it.
-Its limit is its supervisor's `shutdown_timeout:`. The context's values do
-carry over: a value `Context.with_value(Config.context, TraceId("t-1"))`
-adds, `Context.value(Config.context, TraceId)` reads in the background task
-too.
+It runs as long as it needs, until the program shuts down and its
+supervisor's `shutdown_timeout:` starts to count. To limit it, set a deadline
+inside the task.
+
+The context's values do carry over: a value
+`Context.with_value(Config.context, TraceId("t-1"))` adds,
+`Context.value(Config.context, TraceId)` reads in the background task too.
 
 ## Restarting work that breaks
 
-A supervised task fails when it traps, since its body cannot return a
-`Result`. By default, `Restart.Temporary`, a supervisor restarts nothing and
-only reports failures. Choose another restart rule in `boot` when a failed
-task should run again:
+A supervised task fails when it [traps](/concurrency/#errors-cancel-siblings),
+such as at a `must` on `None`. By default the supervisor reports the failure
+and does not run the task again. Choose another restart rule in `boot` when
+it should:
 
 ```nomi
 // One-shot work: the built-in schedule, then give up and report it.
@@ -287,28 +268,18 @@ workers = Supervisor.new(
 )
 ```
 
-`Restart.Transient` restarts a task that failed. A task that completed, or
-that you canceled, is not restarted.
+| Rule | The task fails | The task returns | Use it for |
+| --- | --- | --- | --- |
+| `Temporary`, the default | Reported | Done | Work you can lose |
+| `Transient` | Runs again | Done | Work with an end, such as sending an email |
+| `Permanent` | Runs again | Reported, and runs again | A worker that should never stop |
 
-### Work that shouldn't finish
-
-A restart happens when a task fails. For one-off work, a task that returns
-is done, and running it again would be a bug. A worker that should run until
-it is stopped is different. If it returns by itself, something went wrong.
-Nomi can't tell these apart, so you say which one you have.
-
-`Restart.Permanent`, as `workers` has above, means the work should never
-end on its own. If a task returns, that counts as a failure, so it is
-reported and restarted. Without it, a worker that returned would stay
-stopped and nothing would report it.
-
-When shutdown or `Task.cancel` stops a permanent task, it is canceled, not
-failed, so shutdown still works.
+A worker that returns by itself has a bug, and only `Permanent` says so. A
+task that you or shutdown canceled never runs again, under any rule.
 
 ### A worker that runs forever
 
-Write a long-lived worker as if it runs forever. It never checks whether it
-was canceled: the runtime stops it at its next call, loop round or wait.
+Write a long-lived worker as if it runs forever.
 [`timer.every`](/reference/timer/#timerevery) runs a job, waits, and runs it
 again:
 
@@ -345,8 +316,8 @@ happens:
 decides that. Where nothing will restart it, such as a desktop app, use
 `GiveUp.Report`.
 
-A task can retry its own `Err` values in a loop. It can't catch a trap in
-its own code. The restart rule is the first thing that sees those.
+A task can retry its own `Err` values in a loop. It can't catch a trap in its
+own code, so a restart is the only retry for one.
 
 To test restart schedules, use
 [`clock Clock.Virtual`](/testing/#virtual-time). The waits are the same as
@@ -383,12 +354,9 @@ configuration, arrive as values of a stream from
 
 ## Testing background work
 
-The code a test of background work calls returns at once, and the work
-happens somewhere else. A test that sleeps and hopes is slow and sometimes
-fails.
-
-`Supervisor.flush` waits until the supervisor's tasks have finished. Without
-a limit it always returns `Flushed`, so the examples assign it to `_`:
+The function under test returns before its background work is done. A test
+that sleeps and hopes is slow and sometimes fails. `Supervisor.flush` waits
+until the supervisor's tasks have finished:
 
 ```nomi
 test "signup sends a welcome email"
@@ -417,7 +385,8 @@ A context deadline around the call is different: when it passes, it stops
 all the code under it and returns nothing
 ([A deadline aborts](/concurrency/#a-deadline-aborts-it-doesnt-return)).
 
-Outside tests, call flush at a checkpoint, such as before you report that
+`Supervisor.flush` waits for tasks, not for actors, which run until shutdown.
+Outside tests, call it at a checkpoint, such as before you report that
 the queued notifications went out.
 
 ## Work that must survive a crash
@@ -474,12 +443,11 @@ test result: ok. 1 passed, 0 failed
 This handler only checks the order. A real one sends the email with
 [`std::mail`](/reference/mail/) ([Sending email](/http/#sending-email)).
 
-An enqueue can carry a `Unique` key, and a second enqueue while the first
-job waits stores nothing. It can carry a `priority` too. Work that recurs is
-a `Schedule`, such as
-`must Schedule.cron("nightly", Cron"0 3 * * *", report_job, args, zone: "America/New_York")`,
-passed to `Worker.start` with `schedules:`. Every process can run the same
-schedules, and each tick is enqueued once.
+The [`std::jobs`](/reference/jobs/) reference has the rest:
+
+- **Unique jobs:** a `Unique` key keeps the same job from being stored twice.
+- **Priorities:** a worker runs the job with the highest `priority` first.
+- **Schedules:** a `Schedule` runs a job every hour, or every night at 3:00.
 
 [Shared State](/shared-state/) is next. It keeps state that several tasks
 share and change in one task that takes messages.

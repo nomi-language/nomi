@@ -264,34 +264,23 @@ _ = try Task.await(long) // blocks the full five seconds
 n = try Task.await(short) // the Err has been sitting here the whole time
 ```
 
-Now the program takes five seconds before it returns `Err("boom")`. A
-runtime failure, such as a `must` on `None`, also shows up only when you
-await that task. So await first the task you most want to hear from.
+Now the program takes five seconds before it returns `Err("boom")`. So
+await first the task you most want to hear from.
+
+A *trap* waits for its await too. A trap is a stop your code asked for, such
+as a `must` on `None`, a `todo` or an `unreachable`
+([Where a run can still stop](/runtime-failures/#where-a-run-can-still-stop)).
 
 [`Task.await_all` and `Task.await_all_ok`](#running-a-batch) wait for a
-whole batch, so a failure in any of its tasks, or for `await_all_ok` an
-`Err`, shows up as soon as it happens.
+whole batch, so a trap in any of its tasks, or for `await_all_ok` an `Err`,
+shows up as soon as it happens.
 
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
-
-- A canceled task doesn't see the cancellation as a value. It stops at its
-  next safe point, running its deferred calls on the way out.
-- Safe points are every function call, every loop round and every
-  operation that waits, so pure computation stops too.
-- A call to a std function the runtime implements, such as `String.repeat`,
-  isn't interrupted. The task stops at the first safe point after it returns.
-
-Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
-[Safe points](/spec/concurrency/#safe-points).
-
-</div>
+Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation).
 
 ## Canceling one task
 
-`Task.cancel` stops one task and leaves the others running. The task stops
-at its next call, loop round or wait. `Task.outcome` tells you whether a
-task finished or was canceled:
+`Task.cancel` stops one task and leaves the others running. `Task.outcome`
+tells you whether a task finished or was canceled:
 
 ```nomi-run
 import
@@ -323,36 +312,42 @@ end
 dbg line 17: outcome = Canceled
 -->
 
-This returns at once, though the task was in a 30-second sleep: canceling
-interrupts a wait.
+This returns at once, without the 30-second wait. A canceled task stops at
+its next function call, loop round or wait, so your code never has to check
+whether it was canceled.
 
 Canceling a task also cancels everything it started, such as read and
 write loops `serve_conn` might run in a `concurrent` block of its own.
 
-Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation).
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- A canceled task doesn't see the cancellation as a value. It runs its
+  deferred calls on the way out.
+- A call to a std function the runtime implements, such as `String.repeat`,
+  isn't interrupted. The task stops once it returns.
+
+Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
+[Safe points](/spec/concurrency/#safe-points).
+
+</div>
 
 ## When a task fails
-
-So far, tasks ended because they finished or because you stopped them. A
-task can also break: a bug, a `todo` it reaches, an index past the end.
 
 A task ends in one of three ways:
 
 | Outcome | Meaning |
 | --- | --- |
-| Completed | The function returned normally. |
-| Canceled | Something stopped it: `Task.cancel`, a deadline, or shutdown. |
-| Failed | It broke. |
+| `Completed` | The function returned. An `Err` it returned counts too. |
+| `Canceled` | Something stopped it: `Task.cancel`, a deadline, or shutdown. |
+| `Failed` | It trapped. |
 
-`Task.await` returns the value of a completed task. A task that returns
-`Err` completed, as `Completed(Err(e))`, and `try` passes the `Err` on. A
-canceled or failed task is passed on by `Task.await` itself, as if it had
-happened where you awaited, up through owners until `Task.outcome`, a
-supervisor or the top of the program stops it. Nothing at the call site
-shows this: `Task.await` on a `Task<Int>` returns an `Int`. A failed task is
-like an index past the end, not like an `Err` your code chose to return.
+Use `Task.await` when you want the value. It returns the value of a
+completed task, an `Err` included, for `try` to pass on. If the task trapped,
+the await traps too.
 
-To look at what happened instead, ask for the outcome:
+Use `Task.outcome` when you want to know what happened. It returns how the
+task ended, and never traps:
 
 ```nomi
 case Task.outcome(worker)
@@ -362,18 +357,14 @@ case Task.outcome(worker)
 end
 ```
 
-`Task.await` is `Task.outcome` with `Canceled` and `Failed` passed on for
-you. Use `outcome` when you canceled the task yourself, or to check on
-background work.
+A trap passes from each await to the task or block around it until something
+handles it: a `Task.outcome`, or a supervisor, which reports it and may
+restart the task
+([Background Work](/background-work/#restarting-work-that-breaks)). If
+nothing does, the program ends with a report. Awaiting a canceled task
+cancels the one that awaits it in the same way.
 
-So programs can still crash, but an owner always sees the failure. Under a
-supervisor, a failure doesn't stop the program: the supervisor reports it,
-restarts the task, or gives up, as you told it to
-([Background Work](/background-work/#restarting-work-that-breaks)). A
-failure that nothing catches ends the program with a report, not a crash
-dump.
-
-Nomi values are immutable, so a task that dies halfway can't leave in-memory
+Nomi values are immutable, so a task that stops halfway can't leave in-memory
 data half written. Writes it made outside the program, to a file or a
 database, stay made.
 
@@ -446,16 +437,12 @@ next = Task.race([
 The losing [`Stream.next`](#a-stream-of-values) is canceled while it
 waits, and a canceled `next` takes no value, so the next read still gets it.
 
-## A task's own context
+## Deadlines
 
-Inside a task, the app's context field, `Config.context` here, is that
-task's own context, not the one `boot` built.
-
-You don't check whether your task was canceled. The runtime checks at every
-function call, loop round and wait, and stops the task there. A `Context`
-holds a deadline and any typed values you add to it, and no "canceled" flag.
-
-You give work a deadline by deriving a new context:
+A deadline limits everything a piece of work does, however many calls it
+makes. It travels in the app's [`Context`](/app-fields/#deadlines) field,
+called `Config.context` here. Replace the field, and the new deadline covers
+the rest of the function:
 
 ```nomi
 fn send_welcome(user: User) -> Unit
@@ -465,18 +452,18 @@ fn send_welcome(user: User) -> Unit
 end
 ```
 
-A task in a `concurrent` block gets the caller's deadline, because the
-caller is waiting for it. The task stops at whichever comes first: the
-deadline or `Task.cancel`. A deadline can only get shorter: a context made
-inside it can't extend it.
+Tasks you start in a `concurrent` block get your deadline too, because you
+are waiting for them. A deadline can only get shorter: code under one can't
+extend it.
 
 ### A deadline aborts; it doesn't return
 
-When a deadline passes, you don't get a value back. The work stops at its
-next call, loop round or wait, and the rest of the code under the deadline
-is skipped: in `main` the program ends, and in a task the task ends. A
-fallback written under the same deadline is skipped too.
-[`Task.within`](#the-first-answer-and-a-time-limit) is the one that returns:
+When a deadline passes, the work stops as a canceled task does, and the rest
+of the code under the deadline is skipped, a fallback included. In a task the
+task ends, and in `main` the program ends.
+
+When you have something to do after the limit, use
+[`Task.within`](#the-first-answer-and-a-time-limit), which returns:
 
 ```nomi
 fn attempt() -> String
@@ -487,13 +474,18 @@ fn attempt() -> String
 end
 ```
 
-Use a deadline when there is nothing worth doing after the limit. To find
-out whether a deadline over a region of calls ran out, set it inside a
-spawned task and read that task's `Task.outcome` from outside: `Canceled`
-means it ran out.
+<div class="tour-details">
+<p class="tour-details-label">Fine print</p>
+
+- Inside a task, the app's context field is that task's own context, not the
+  one `boot` built.
+- To find out whether a deadline ran out, set it inside a task and read that
+  task's `Task.outcome` from outside: `Canceled` means it did.
 
 Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
 [Context](/spec/program-execution/#context).
+
+</div>
 
 ## A stream of values
 
