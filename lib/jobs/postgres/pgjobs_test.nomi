@@ -4,13 +4,12 @@ import
     std::compiler
     std::duration.Duration
     std::fs
-    std::instant.Instant
+    std::instant.{Instant, Monotonic}
     std::jobs.{self, Cron, Failure, Job, Queue, Schedule, Settle}
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
     std::tasks.{Owner, Task}
-    std::uuid.Uuid
     pgjobs
     postgres.{self, Listener, Notification}
 end
@@ -94,19 +93,22 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
         woken = Agent.new(scope, 0)
         table = pgjobs.Table{db:, url:, table: "nomi_jobs", retention: Duration.hours(1)}
 
+        before = Monotonic.now()
+
         watcher = pgjobs.watcher(table, scope, fn ->
             _ = Agent.send_or_drop(woken, fn n -> n + 1)
         end)
 
         defer Agent.stop(watcher)
 
-        tag = must Agent.get_and_update_when_ready(watcher, fn w ->
-            Option.map(w.listening, fn listening -> (listening.tag, w))
+        opened = must Agent.get_and_update_when_ready(watcher, fn w ->
+            Option.map(w.listening, fn listening -> (listening.opened, w))
         end)
 
-        stale = must Uuid.v4()
-        _ = must Agent.update(watcher, fn w -> pgjobs.lost(watcher, w, stale))
-        assert Agent.get(watcher, fn w -> Option.map(w.listening, fn l -> l.tag)) == Ok(Some(tag))
+        _ = must Agent.update(watcher, fn w -> pgjobs.lost(watcher, w, before))
+
+        assert Agent.get(watcher, fn w -> Option.map(w.listening, fn l -> l.opened))
+            == Ok(Some(opened))
 
         // The listener still hears an enqueue.
         _ = must jobs.enqueue(queue, db, noop, 1)

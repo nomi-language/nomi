@@ -38,7 +38,7 @@
 import
     std::actors.Agent
     std::duration.Duration
-    std::instant.Instant
+    std::instant.{Instant, Monotonic}
     std::jobs.{Claimed, Enqueued, JobId, NewJob, Queue, Settle}
     std::json.Json
     std::matcher.Matcher
@@ -46,7 +46,6 @@ import
     std::sql.{self, Conn, Row, Sql, Statement, Value}
     std::streams.Stream
     std::tasks.Owner
-    std::uuid.Uuid
     postgres.{self, Listener, Notification}
 end
 
@@ -528,11 +527,11 @@ struct Watching
     listening: Option<Listening>
 end
 
-// A listener, and the tag its reader names it by when its connection
-// fails.
+// A listener, and when it was opened, which its reader names it by when
+// its connection fails.
 struct Listening
     listener: Listener
-    tag:      Uuid
+    opened:   Monotonic
 end
 
 // Listen on the table's channel and wake the worker on each notification.
@@ -540,28 +539,25 @@ end
 // after a pause; the worker also claims on a timer, so a notification lost
 // meanwhile costs at most a poll.
 fn connect(watcher: Agent<Watching>, w: Watching) -> Watching
-    case (Uuid.v4(), postgres.listen(Agent.owner(watcher), w.table.url, w.table.table))
-        (Ok(tag), Ok(listener)) ->
+    case postgres.listen(Agent.owner(watcher), w.table.url, w.table.table)
+        Ok(listener) ->
+            opened = Monotonic.now()
             notes = Listener.stream(w.owner, listener)
-            _ = Owner.spawn(w.owner, fn -> hear(notes, w.wake, watcher, tag))
-            {..w, listening: Some(Listening{listener:, tag:})}
+            _ = Owner.spawn(w.owner, fn -> hear(notes, w.wake, watcher, opened))
+            {..w, listening: Some(Listening{listener:, opened:})}
 
-        (_, Ok(listener)) ->
-            _ = Listener.close(listener)
-            retry(watcher, w)
-
-        (_, Err(_)) ->
+        Err(_) ->
             retry(watcher, w)
     end
 end
 
-// The connection of the listener tagged `tag` failed: close it and try
+// The connection of the listener opened at `opened` failed: close it and try
 // again. The reader runs under the worker, not the watcher, so a start
 // that ends leaves it reading a listener the end closed, whose stream
-// fails; the next start's listener has another tag, and stays.
-fn lost(watcher: Agent<Watching>, w: Watching, tag: Uuid) -> Watching
+// fails; the next start's listener was opened later, and stays.
+fn lost(watcher: Agent<Watching>, w: Watching, opened: Monotonic) -> Watching
     case w.listening
-        Some(listening) when listening.tag == tag ->
+        Some(listening) when listening.opened == opened ->
             unlisten(w)
             retry(watcher, {..w, listening: None})
 
@@ -586,21 +582,21 @@ fn unlisten(w: Watching)
 end
 
 // Wake the worker for each notification, until the stream ends: with an
-// error, which tells the watcher the listener tagged `tag` is lost, or as
-// the listener closes or the owner drains.
+// error, which tells the watcher the listener opened at `opened` is lost,
+// or as the listener closes or the owner drains.
 fn hear(
     notes:   Stream<Result<Notification, sql.Error>>,
     wake:    () -> Unit,
     watcher: Agent<Watching>,
-    tag:     Uuid,
+    opened:  Monotonic,
 )
     case Stream.next(notes)
         Some(Ok(_)) ->
             wake()
-            hear(notes, wake, watcher, tag)
+            hear(notes, wake, watcher, opened)
 
         Some(Err(_)) ->
-            _ = Agent.send(watcher, fn w -> lost(watcher, w, tag))
+            _ = Agent.send(watcher, fn w -> lost(watcher, w, opened))
 
         None ->
             Unit
