@@ -12,7 +12,7 @@ When the work should end picks the owner:
 - Should it finish before this call returns? Use a `concurrent scope` ...
   `end` block and `Task.spawn(scope, fn -> …)`. This page is about that.
 - Should it keep running after this call returns? Use
-  `Owner.spawn(supervisor, fn -> …)`, which
+  `Supervisor.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
 
 When several callers share state that changes, give it to an actor: one task

@@ -2514,7 +2514,7 @@ end
 /// ```nomi
 /// watcher = try fs.watch(App.watchers, "config")
 ///
-/// _ = Owner.spawn(App.watchers, fn ->
+/// _ = Supervisor.spawn(App.watchers, fn ->
 ///     Stream.iter(Watcher.events(watcher))
 ///     |> Iter.each(fn event ->
 ///         case event
@@ -2554,7 +2554,7 @@ end
 /// `path` is `NotFound`, at once.
 ///
 /// ```nomi
-/// _ = Owner.spawn(App.watchers, fn ->
+/// _ = Supervisor.spawn(App.watchers, fn ->
 ///     _ = fs.watch_each("templates", options: {recursive: True}, fn _ -> reload_templates())
 /// end)
 /// ```

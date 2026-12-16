@@ -99,16 +99,16 @@ Read a supervisor from the app struct by its type name, with no parameter:
 fn handle_order(id: Int) -> Response
     resp = build_response(id)
 
-    _ = Owner.spawn(Config.audit, fn -> record_audit(id, resp))
-    _ = Owner.spawn(Config.notify, fn -> try_notify(id))
+    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
+    _ = Supervisor.spawn(Config.notify, fn -> try_notify(id))
 
     resp
 end
 ```
 
 `handle_order` returns right away, and the audit write and the notification
-keep running under their supervisors. `Owner.spawn` returns a `Task`, which
-this code throws away with `_ =`.
+keep running under their supervisors. `Supervisor.spawn` returns a `Task`,
+which this code throws away with `_ =`.
 
 In this complete program the handler returns before either audit task
 finishes. [`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
@@ -120,7 +120,6 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::supervisors.Supervisor
-    std::tasks.Owner
     std::timer
 end
 
@@ -152,7 +151,7 @@ fn main()
 end
 
 fn handle_order(id: Int) -> String
-    _ = Owner.spawn(Config.audit, fn -> record_audit(id))
+    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
@@ -168,9 +167,9 @@ fn audited_total() -> Int
 end
 ```
 <!-- expect
-dbg line 29: handle_order(1) = "order 1 accepted"
-dbg line 30: handle_order(2) = "order 2 accepted"
-dbg line 34: audited_total() = 3
+dbg line 28: handle_order(1) = "order 1 accepted"
+dbg line 29: handle_order(2) = "order 2 accepted"
+dbg line 33: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may
@@ -178,10 +177,12 @@ finish first. `max_running` limits how many run at once, not their order.
 `Supervisor.flush` waits for a supervisor's tasks, not for its actors, which
 run until shutdown.
 
-Each function lives on the type it needs. `Supervisor.new` and
-`Supervisor.flush` need the supervisor, `Owner.spawn` needs an owner, and
-`Task.await`, `Task.outcome` and `Task.cancel` need only the handle,
-whichever kind of owner the task has. A block's task must be awaited or
+Each function lives on the type it needs. `Supervisor.new`,
+`Supervisor.spawn` and `Supervisor.flush` need the supervisor. `Task.await`,
+`Task.outcome` and `Task.cancel` need only the handle, whichever kind of
+owner the task has. A function that takes any owner, `owner: Owner`, starts
+its work with `Owner.spawn(owner, ...)`, and its caller passes a supervisor
+or a block's scope. A block's task must be awaited or
 canceled before the block can end. A supervisor's task need not be, because
 the supervisor waits for it.
 
@@ -211,7 +212,7 @@ fn handle_order(id: Int) -> Response
         end
 
     // Outlives the call: the response goes back without waiting.
-    _ = Owner.spawn(Config.audit, fn -> record_audit(id, resp))
+    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, resp))
     resp
 end
 ```
@@ -222,7 +223,7 @@ Here is a common bug with background work:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
-_ = Owner.spawn(Config.notify, fn -> send_email(user.email, body))
+_ = Supervisor.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
 Nobody has to await a supervisor's task, so its `Err` would be lost. Nomi
@@ -232,7 +233,7 @@ Instead, the task decides, before it returns, what to do if its work
 failed:
 
 ```nomi
-_ = Owner.spawn(Config.notify, fn -> send_welcome(user))
+_ = Supervisor.spawn(Config.notify, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     // The work. This is what takes time; the task isn't done until it returns.
@@ -254,7 +255,7 @@ drop a supervised task's handle. The supervisor still owns the task and
 still waits for it at shutdown; the handle only gives you a way to stop
 the task early.
 
-`Owner.spawn` has no `timeout:` argument; a context deadline limits how
+`Supervisor.spawn` has no `timeout:` argument; a context deadline limits how
 long work can take. The task stops at whichever comes first: the deadline,
 `Task.cancel`, or shutdown.
 

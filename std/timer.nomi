@@ -37,7 +37,7 @@ pub host fn sleep(d: Duration) -> Unit
 /// job that traps ends `every` with its fault.
 ///
 /// ```nomi
-/// _ = Owner.spawn(App.workers, fn ->
+/// _ = Supervisor.spawn(App.workers, fn ->
 ///     timer.every(Duration.minutes(5), fn -> refresh_prices())
 /// end)
 /// ```

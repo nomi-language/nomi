@@ -1,6 +1,6 @@
 //# Supervisors: long-lived tasks that outlive the code that started them,
 //# restarted by policy when they stop. `Supervisor.new` makes one, and
-//# only during `boot`; `Owner.spawn` and `Task.spawn_each` start
+//# only during `boot`; `Supervisor.spawn` and `Task.spawn_each` start
 //# work under it with a `Restart` disposition and a `Backoff` schedule,
 //# and `GiveUp` says what happens when the schedule runs out.
 //# `Supervisor.flush` waits for its tasks to finish. Where supervisors fit
@@ -259,7 +259,7 @@ pub host type Supervisor
     /// success, or in a test, so the background work a call started
     /// finishes before the test asserts on it.
     ///
-    /// A task is outstanding if it was spawned before the call: `Owner.spawn`
+    /// A task is outstanding if it was spawned before the call: `Supervisor.spawn`
     /// adds its task before it returns, so work started on an earlier line
     /// is always included, and work a flushed task spawns is waited for
     /// too. Work spawned after the call is not waited for. A stream's
