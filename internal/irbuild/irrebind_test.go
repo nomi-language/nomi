@@ -71,16 +71,16 @@ func TestIRRebind_ACapturedParameterRebindRuns(t *testing.T) {
 // rebinding x, so a capture that followed the rebinding would answer 22.
 func TestIRRebind_ASpawnedTaskReadsTheValueAtItsCreation(t *testing.T) {
 	verifyLambdaProgram(t, `import
-  std::actors.Agent
+  std::actors.Actor
   std::duration.Duration
   std::io
   std::tasks.Task
   std::timer
 end
 
-fn wait_for(gate: Agent<Bool>) -> Unit
+fn wait_for(gate: Actor<Bool>) -> Unit
   Iter.loop(Unit, fn _ ->
-    if Agent.get(gate, fn open -> open) == Ok(True) then break Unit
+    if Actor.get(gate, fn open -> open) == Ok(True) then break Unit
     timer.sleep(Duration.milliseconds(1))
   end
   )
@@ -88,14 +88,14 @@ end
 
 fn main()
   r = concurrent scope
-    gate = Agent.new(scope, False)
+    gate = Actor.new(scope, False)
     x = 1
     t = Task.spawn(scope, fn ->
       wait_for(gate)
       x
     end)
     x = 2
-    _ = Agent.update(gate, fn _ -> True)
+    _ = Actor.update(gate, fn _ -> True)
     Task.await(t) * 10 + x
   end
   io.print(r)

@@ -46,7 +46,7 @@ dbg line 19: ask(Msg.Stop) = 0
 `,
 		},
 		{
-			// A generic struct's function field over its parameter, held in a variant of the enum that is the argument, as std/actors' Reply<Msg> is.
+			// A generic struct's function field over its parameter, held in a variant of the enum that is the argument.
 			name: "generic",
 			src: `struct Back<T>
     give: (T) -> Int

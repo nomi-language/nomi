@@ -72,7 +72,7 @@ fn boot() -> Result<Run, String>
 end
 `, "entered\n", deadline, 1},
 		{"a later force re-runs the RHS", `import
-  std::actors.Agent
+  std::actors.Actor
   std::duration.Duration
   std::io
   std::supervisors.Supervisor
@@ -82,18 +82,18 @@ end
 
 struct App
   context: Context
-  started: Agent<Bool>
-  gate: Agent<Bool>
+  started: Actor<Bool>
+  gate: Actor<Bool>
 end
 
 fn boot() -> Result<App, String>
   flags = Supervisor.new(max_running: 2)
-  Ok(App{context: Context.root(), started: Agent.new(flags, False), gate: Agent.new(flags, False)})
+  Ok(App{context: Context.root(), started: Actor.new(flags, False), gate: Actor.new(flags, False)})
 end
 
-fn wait_for(flag: Agent<Bool>) -> Unit
+fn wait_for(flag: Actor<Bool>) -> Unit
   Iter.loop(Unit, fn _ ->
-    if Agent.get(flag, fn open -> open) == Ok(True) then break Unit
+    if Actor.get(flag, fn open -> open) == Ok(True) then break Unit
     timer.sleep(Duration.milliseconds(1))
   end
   )
@@ -101,7 +101,7 @@ end
 
 once slow: Int = begin
   io.print("forcing")
-  _ = Agent.update(App.started, fn _ -> True)
+  _ = Actor.update(App.started, fn _ -> True)
   wait_for(App.gate)
   1
 end
@@ -114,7 +114,7 @@ fn main()
     Task.outcome(t)
   end
   dbg outcome
-  _ = Agent.update(App.gate, fn _ -> True)
+  _ = Actor.update(App.gate, fn _ -> True)
   dbg slow
   dbg slow
   Unit

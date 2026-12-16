@@ -298,7 +298,7 @@ pwait
 # machine the steps above saturate.
 pstep race-rt go -C "$ROOT" test -race ./rt/... -count=1 -timeout "$TEST_TIMEOUT"
 pstep race-lsp go -C "$ROOT" test -race ./internal/lsp -run '^(TestIncremental_BodyEditsConcurrentWithRequests|TestLoweringFromAnalysis_ConcurrentWithRequests|TestLoweringFromAnalysis_LeavesTheAnalysisUnchanged|TestRPC_ImplImportCheckWhileSiblingIsRead|TestPropagateAsync_.*)$' -count=1 -timeout "$TEST_TIMEOUT"
-pstep race-vm go -C "$ROOT" test -race ./internal/vm -run 'Task|Concurrent|Once|Writer|Debug|Travel|Cancel|Supervisor|Actor|Agent|Stream' -count=1 -timeout "$TEST_TIMEOUT"
+pstep race-vm go -C "$ROOT" test -race ./internal/vm -run 'Task|Concurrent|Once|Writer|Debug|Travel|Cancel|Supervisor|Actor|Stream' -count=1 -timeout "$TEST_TIMEOUT"
 pstep race-vmhost go -C "$ROOT" test -race ./vmhost -run 'Synctest|StdinCancel|SafePoint|Tasks|Concurrent|TestTimeout|Evaluate_Stops|ReaderSources|Capture_' -count=1 -timeout "$TEST_TIMEOUT"
 pstep race-corpus racecorpus
 pwait

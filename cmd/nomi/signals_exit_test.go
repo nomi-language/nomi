@@ -23,7 +23,7 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
 	dir := t.TempDir()
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, entry, `import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
@@ -42,15 +42,15 @@ fn boot(_startup: Startup) -> Result<App, String>
     Ok(App{work: Supervisor.new(max_running: 1, shutdown_timeout: Duration.milliseconds(200))})
 end
 
-fn work(started: Agent<Bool>) -> Unit
+fn work(started: Actor<Bool>) -> Unit
     defer io.print("work unwound")
-    _ = Agent.update(started, fn _ -> True)
+    _ = Actor.update(started, fn _ -> True)
     timer.sleep(Duration.seconds(60))
 end
 
 // wait_until_started returns once work has registered its deferred call.
-fn wait_until_started(started: Agent<Bool>)
-    if not (Agent.get(started, fn s -> s) |> Result.with_default(False)) then
+fn wait_until_started(started: Actor<Bool>)
+    if not (Actor.get(started, fn s -> s) |> Result.with_default(False)) then
         timer.sleep(Duration.milliseconds(5))
         wait_until_started(started)
     end
@@ -58,7 +58,7 @@ end
 
 fn main()
     concurrent scope
-        started = Agent.new(scope, False)
+        started = Actor.new(scope, False)
         _ = Owner.spawn(App.work, fn -> work(started))
         wait_until_started(started)
 

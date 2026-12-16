@@ -9,7 +9,7 @@ import (
 )
 
 // captureImports is the header of each fixture below.
-const captureImports = "import\n    std::actors.{Actor, Agent, Reply}\n    std::duration.Duration\n    std::streams.Emit\n    std::supervisors.Supervisor\n    std::tasks.{Owner, Scope, Task}\nend\n\n"
+const captureImports = "import\n    std::actors.Actor\n    std::duration.Duration\n    std::streams.Emit\n    std::supervisors.Supervisor\n    std::tasks.{Owner, Scope, Task}\nend\n\n"
 
 // positionIn is the line and column of the first occurrence of at in src,
 // counted from 1.
@@ -189,16 +189,13 @@ end`, "Scope", "scope", "fn -> Task.spawn(scope, fn -> 2)}"},
 }
 
 // A capturing function handed to another task leaves its block, as a
-// handle does: cast to an actor, sent as a call's reply, emitted on a
+// handle does: the value of an actor another owner holds, emitted on a
 // stream.
 func TestTaskLifetime_ACapturingFunctionHandedToAnotherTaskLeaves(t *testing.T) {
 	for _, tc := range []struct {
 		name, param, call string
 	}{
-		{"Actor.cast", "out: Actor<() -> Unit>", "Actor.cast(out, fn -> Task.cancel(t))"},
-		{"Actor.cast_now", "out: Actor<() -> Unit>", "Actor.cast_now(out, fn -> Task.cancel(t))"},
-		{"Actor.cast_after", "out: Actor<() -> Unit>", "Actor.cast_after(out, Duration.seconds(1), fn -> Task.cancel(t))"},
-		{"Reply.send", "out: Reply<() -> Unit>", "Reply.send(out, fn -> Task.cancel(t))"},
+		{"Actor.new's value", "owner: Owner", "Actor.new(owner, value: fn -> Task.cancel(t))"},
 		{"Emit.emit", "out: Emit<() -> Unit>", "Emit.emit(out, fn -> Task.cancel(t))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -274,43 +271,38 @@ end`},
 	}
 }
 
-// Each hand-off row names the parameters whose arguments leave: the
-// message a call to an actor builds, a change an agent runs, and the state
-// an actor or an agent starts with. A capturing function there leaves the
-// block, and so does a handle.
+// Each hand-off row names the parameters whose arguments leave: a change
+// or an attempt an actor runs, an attempt's `unclaimed`, and the value an
+// actor starts with and the functions it runs as it starts and ends. A
+// capturing function there leaves the block, and so does a handle.
 func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 	for _, tc := range []struct {
 		name, params, call, what, captured, at string
 	}{
-		{"Actor.call's message", "out: Actor<Msg>", "Actor.call(out, fn reply -> Msg.Run{reply:, task: t})",
-			"Task<T>", "t", "fn reply"},
-		{"Agent.send's change", "a: Agent<Int>", "Agent.send(a, fn n -> n + Task.await(t))",
+		{"Actor.send's change", "a: Actor<Int>", "Actor.send(a, fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
-		{"Agent.update's change", "a: Agent<Option<Task<Int>>>", "Agent.update(a, fn _ -> Some(t))",
+		{"Actor.update's change", "a: Actor<Option<Task<Int>>>", "Actor.update(a, fn _ -> Some(t))",
 			"Task<T>", "t", "fn _"},
-		{"Agent.get_and_update's change", "a: Agent<Int>", "Agent.get_and_update(a, fn n -> (n, n + Task.await(t)))",
+		{"Actor.get_and_update's change", "a: Actor<Int>", "Actor.get_and_update(a, fn n -> (n, n + Task.await(t)))",
 			"Task<T>", "t", "fn n"},
-		{"Actor.new's state", "owner: Owner", "Actor.new(owner, fn -> Task.cancel(t), fn s, _m: Int -> s)",
-			"Task<T>", "t", "fn -> Task.cancel"},
-		{"Actor.build's state", "owner: Owner", "Actor.build(owner, fn _me -> Owner.spawn(scope, fn -> Unit), fn s, _m: Int -> s)",
-			"Scope", "scope", "fn _me"},
-		{"Agent.new's value", "owner: Owner", "Agent.new(owner, value: fn -> Owner.spawn(scope, fn -> Unit))",
+		{"Actor.new's value", "owner: Owner", "Actor.new(owner, value: fn -> Owner.spawn(scope, fn -> Unit))",
 			"Scope", "scope", "fn -> Owner.spawn(scope, fn -> Unit))"},
-		{"Agent.new's on_start", "owner: Owner", "Agent.new(owner, 0, on_start: fn _me -> Task.cancel(t))",
+		{"Actor.new's on_start", "owner: Owner", "Actor.new(owner, 0, on_start: fn _me -> Task.cancel(t))",
 			"Task<T>", "t", "fn _me"},
-		{"Agent.send_after's change", "a: Agent<Int>", "Agent.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
+		{"Actor.new's stopped", "owner: Owner", "Actor.new(owner, 0, stopped: fn _last -> Task.cancel(t))",
+			"Task<T>", "t", "fn _last"},
+		{"Actor.send_after's change", "a: Actor<Int>", "Actor.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
-		{"Agent.send_or_drop's change", "a: Agent<Int>", "Agent.send_or_drop(a, fn n -> n + Task.await(t))",
+		{"Actor.send_or_drop's change", "a: Actor<Int>", "Actor.send_or_drop(a, fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
-		{"Agent.get_and_update_when_ready's attempt", "a: Agent<Int>", "Agent.get_and_update_when_ready(a, fn n -> Some((Task.await(t), n)))",
+		{"Actor.get_and_update_when_ready's attempt", "a: Actor<Int>", "Actor.get_and_update_when_ready(a, fn n -> Some((Task.await(t), n)))",
 			"Task<T>", "t", "fn n"},
+		{"Actor.get_and_update_when_ready's unclaimed", "a: Actor<Int>",
+			"Actor.get_and_update_when_ready(a, unclaimed: fn n, _ -> n + Task.await(t), fn n -> Some((0, n)))",
+			"Task<T>", "t", "fn n, _"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			src := captureImports + `enum Msg
-    Run {reply: Reply<Int>, task: Task<Int>}
-end
-
-fn f(` + tc.params + `) -> Unit
+			src := captureImports + `fn f(` + tc.params + `) -> Unit
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
         _ = ` + tc.call + `
@@ -322,14 +314,13 @@ end`
 	}
 }
 
-// A handle given as an actor's or an agent's first state leaves the block
-// with it, and so does one handed to a hand-off through a pipe, whose head
-// fills the parameter that stays.
+// A handle given as an actor's first value leaves the block with it, and
+// so does one handed to a hand-off through a pipe, whose head fills the
+// parameter that stays.
 func TestTaskLifetime_AHandleAHandOffRowTakesLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, params, call, at string }{
-		{"Agent.new's value", "owner: Owner", "Agent.new(owner, t)", "t)\n"},
-		{"Actor.new's state", "owner: Owner", "Actor.new(owner, t, fn s, _m: Int -> s)", "t, fn s"},
-		{"a cast through a pipe", "out: Actor<Task<Int>>", "out |> Actor.cast(t)", "t)\n"},
+		{"Actor.new's value", "owner: Owner", "Actor.new(owner, t)", "t)\n"},
+		{"Actor.new through a pipe", "owner: Owner", "owner |> Actor.new(t)", "t)\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.params + `) -> Unit
@@ -345,16 +336,16 @@ end`
 	}
 }
 
-// An actor or an agent the block's own scope owns ends with the block, so
-// what it starts with does not leave it; `Agent.get`'s `read` runs in the
+// An actor the block's own scope owns ends with the block, so what it
+// starts with does not leave it; `Actor.get`'s `read` runs in the
 // caller, and its result comes back into the block.
 func TestTaskLifetime_WhatStaysWithTheBlocksOwnActors_OK(t *testing.T) {
 	for _, tc := range []struct{ name, params, use string }{
-		{"Agent.new on the block's scope", "", "_ = Agent.new(scope, t)"},
-		{"Actor.build on the block's scope", "", "_ = Actor.build(scope, fn _me -> Owner.spawn(scope, fn -> Unit), fn s, _m: Int -> s)"},
-		{"Actor.new on the block's scope", "", "_ = Actor.new(scope, fn -> Task.cancel(t), fn s, _m: Int -> s)"},
-		{"Agent.get's read", "a: Agent<Int>", "_ = Agent.get(a, fn n -> n + Task.await(t))"},
-		{"a change that captures an awaited value", "a: Agent<Int>", "n = Task.await(t)\n        _ = Agent.update(a, fn m -> m + n)"},
+		{"Actor.new on the block's scope", "", "_ = Actor.new(scope, t)"},
+		{"a function value on the block's scope", "", "_ = Actor.new(scope, value: fn -> Task.cancel(t))"},
+		{"on_start on the block's scope", "", "_ = Actor.new(scope, 0, on_start: fn _me -> _ = Owner.spawn(scope, fn -> Unit))"},
+		{"Actor.get's read", "a: Actor<Int>", "_ = Actor.get(a, fn n -> n + Task.await(t))"},
+		{"a change that captures an awaited value", "a: Actor<Int>", "n = Task.await(t)\n        _ = Actor.update(a, fn m -> m + n)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + `fn f(` + tc.params + `) -> Unit

@@ -300,20 +300,20 @@ end
 }
 
 // A struct's field may hold another file's generic type at a type that
-// holds this file's interface: std/_fixtures/agents' `Counter` holds an
-// `Agent<(Named, Int)>`, whose instance std/actors builds while agents'
-// types are being built, over agents' `Named`, which the program
-// implements. So does a program's own struct over its own interface. The
-// instance's gen takes a mirror of the interface that gets its methods once
-// the declaring file's are resolved (internal/irbuild's typecycle.go),
-// where it took one refused as a type cycle, and every body that held the
-// struct declined.
+// holds this file's interface: std/_fixtures/actors' `Counter` holds an
+// `Actor<(Named, Int)>`, whose instance std/actors builds while the
+// fixture's types are being built, over the fixture's `Named`, which the
+// program implements. So does a program's own struct over its own
+// interface. The instance's gen takes a mirror of the interface that gets
+// its methods once the declaring file's are resolved (internal/irbuild's
+// typecycle.go), where it took one refused as a type cycle, and every body
+// that held the struct declined.
 //
 // The fixture is in the stdlib only for a test binary run with
 // NOMI_STD_FIXTURES=1, so the test runs itself again in a child process with
 // it set.
-func TestProgramStd_AStructHoldsAnAgentOverItsFilesInterface(t *testing.T) {
-	const name = "TestProgramStd_AStructHoldsAnAgentOverItsFilesInterface"
+func TestProgramStd_AStructHoldsAnActorOverItsFilesInterface(t *testing.T) {
+	const name = "TestProgramStd_AStructHoldsAnActorOverItsFilesInterface"
 	if !std.FixturesLoaded() {
 		cmd := exec.Command(os.Args[0], "-test.run=^"+name+"$", "-test.count=1", "-test.v")
 		cmd.Env = append(os.Environ(), "NOMI_STD_FIXTURES=1")
@@ -324,9 +324,9 @@ func TestProgramStd_AStructHoldsAnAgentOverItsFilesInterface(t *testing.T) {
 		return
 	}
 	const src = `import
-    std::actors.Agent
+    std::actors.Actor
     std::io
-    std::_fixtures::agents.{self, Named}
+    std::_fixtures::actors.{self, Named}
 end
 
 struct Ada
@@ -350,14 +350,14 @@ impl Labeled for Ada
 end
 
 struct Holder
-    agent: Agent<(Labeled, Int)>
+    actor: Actor<(Labeled, Int)>
 end
 
 fn held(labeled: Labeled) -> String
     got =
         concurrent scope
-            holder = Holder{agent: Agent.new(scope, (labeled, 2))}
-            Agent.get(holder.agent, fn pair -> "${Labeled.label(pair.first)} ${pair.second}")
+            holder = Holder{actor: Actor.new(scope, (labeled, 2))}
+            Actor.get(holder.actor, fn pair -> "${Labeled.label(pair.first)} ${pair.second}")
         end
 
     case got
@@ -367,7 +367,7 @@ fn held(labeled: Labeled) -> String
 end
 
 fn main()
-    io.print(agents.count(Ada{n: 1}, 3))
+    io.print(actors.count(Ada{n: 1}, 3))
     io.print(held(Ada{n: 2}))
 end
 `

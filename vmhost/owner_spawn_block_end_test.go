@@ -133,15 +133,15 @@ end
 // belongs to an outer block, so it is still taking messages.
 func TestOwnerSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
 	src := `
-import std::actors.{Actor, Reply}
+import std::actors.Actor
 import std::tasks.Owner
 
 fn main() -> Unit
   concurrent outer
-    silent = Actor.new(outer, Unit, fn s, _: Reply<Int> -> s)
+    silent = Actor.new(outer, Unit)
     concurrent scope
       _ = Owner.spawn(scope, fn ->
-        _ = Actor.call(silent, fn reply -> reply)
+        _ = Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>)
       end)
     end
   end

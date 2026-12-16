@@ -443,9 +443,9 @@ var toOps = []toOp{
 	{name: "Iter.to_list of vector", body: "ys = Vector[$E] |> Iter.to_list()\nout = must List.first(ys)"},
 	{name: "Iter.reduce", body: "out = Iter.reduce([$E, $E], $E, fn _, x -> x)"},
 	// The value handed from one task to another: emitted on a stream, and
-	// held as an agent's state and read back.
+	// held as an actor's state and read back.
 	{name: "stream", imports: strings.Fields(toStreams), body: "v = $E\nout = concurrent scope\n    s = Stream.new(scope, fn x -> Emit.emit(x, v))\n    must Stream.next(s)\nend", core: true},
-	{name: "agent", imports: []string{"std::actors.Agent"}, body: "v = $E\nout = concurrent scope\n    a = Agent.new(scope, v)\n    must Agent.get(a, fn s -> s)\nend"},
+	{name: "actor", imports: []string{"std::actors.Actor"}, body: "v = $E\nout = concurrent scope\n    a = Actor.new(scope, v)\n    must Actor.get(a, fn s -> s)\nend"},
 	{name: "task result", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    t = Task.spawn(scope, fn -> $E)\n    Task.await(t)\nend", core: true},
 	// A value whose type holds $T converts where the same type holding
 	// Display is expected, through each covariant position, and a function

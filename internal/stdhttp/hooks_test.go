@@ -13,7 +13,7 @@ import std::supervisors.Supervisor
 import std::tls.{self, Certificate, ClientConfig, ClientHello, ConnectionState, Roots, ServerConfig}
 import std::tasks.Owner
 import std::url.Url
-import std::actors.Agent
+import std::actors.Actor
 import std::duration.Duration
 import std::timer
 
@@ -26,14 +26,14 @@ fn boot(_startup: Startup) -> Result<App, String>
 end
 
 // note adds event to what the hooks saw.
-fn note(events: Agent<List<String>>, event: String)
-    _ = Agent.update(events, fn seen -> seen + [event])
+fn note(events: Actor<List<String>>, event: String)
+    _ = Actor.update(events, fn seen -> seen + [event])
 end
 
 // shut_down? answers whether on_shutdown has run, waiting up to tries
 // times 10 ms for it, since it runs on the task serving.
-fn shut_down?(events: Agent<List<String>>, tries: Int) -> Bool
-    seen = Agent.get(events, fn es -> Iter.any_match?(es, fn e -> e == "shutdown")) |> Result.with_default(False)
+fn shut_down?(events: Actor<List<String>>, tries: Int) -> Bool
+    seen = Actor.get(events, fn es -> Iter.any_match?(es, fn e -> e == "shutdown")) |> Result.with_default(False)
     if seen or tries == 0 then
         seen
     else
@@ -51,7 +51,7 @@ end
 fn main()
     certificate = must Certificate.load("CERT", "KEY")
     trusted = ClientConfig{roots: Roots.Files(["CERT"])}
-    hooks: Agent<List<String>> = Agent.new(App.web, [])
+    hooks: Actor<List<String>> = Actor.new(App.web, [])
 
     server = Server{
         address: "127.0.0.1:0",
@@ -92,7 +92,7 @@ fn main()
     refused = Client.fetch(refusing, Request{url:}) |> Result.map(fn _ -> "fetched") |> Result.map_err(fn e -> String.contains?("${e}", "no thanks"))
     io.print("refused ${refused}")
     Listener.shutdown(listener)
-    io.print("hello seen ${Agent.get(hooks, fn es -> Iter.find(es, fn x -> String.starts_with?(x, "hello ")))}")
+    io.print("hello seen ${Actor.get(hooks, fn es -> Iter.find(es, fn x -> String.starts_with?(x, "hello ")))}")
     io.print("shutdown seen ${shut_down?(hooks, 500)}")
 
     upgrades = must http.listen(Server{address: "127.0.0.1:0"})

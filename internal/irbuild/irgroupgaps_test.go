@@ -67,7 +67,7 @@ func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 }
 
 const irGroupGapsTaskSource = `import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::supervisors.Supervisor
     std::tasks.{Outcome, Owner, Task}
@@ -78,11 +78,11 @@ end
 pub struct App
     context: Context
     work:    Supervisor
-    alerts:  Agent<List<String>>
+    alerts:  Actor<List<String>>
 end
 
 fn report(message: String) -> Unit
-    case Agent.update(App.alerts, fn seen -> seen + [message])
+    case Actor.update(App.alerts, fn seen -> seen + [message])
         Ok(_)  -> Unit
         Err(_) -> Unit
     end
@@ -96,7 +96,7 @@ end
 // The oldest alert not yet taken.
 fn take() -> Option<String>
     App.alerts
-    |> Agent.get_and_update(fn seen ->
+    |> Actor.get_and_update(fn seen ->
         case seen
             [first, ..rest] -> (Some(first), rest)
             []              -> (None, [])
@@ -118,7 +118,7 @@ pub fn boot() -> Result<App, String>
     Ok(App{
         context: Context.root(),
         work:    Supervisor.new(max_running: 2),
-        alerts:  Agent.new(Supervisor.new(max_running: 1), []),
+        alerts:  Actor.new(Supervisor.new(max_running: 1), []),
     })
 end
 

@@ -124,8 +124,7 @@ end`
 
 // A lambda whose parameter's type only a later argument gives waits for it:
 // `step`, a function that is not generic, solves M, so `.Tick` in the
-// lambda written before it has its enum, as in std::actors'
-// `Actor.build(scope, fn me -> ..., tick)`.
+// lambda written before it has its enum.
 func TestArgsFirst_ALambdaWaitsForALaterArgumentThatTypesIt(t *testing.T) {
 	src := `enum Tick
     Tick
