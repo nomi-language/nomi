@@ -117,6 +117,7 @@ every task under the supervisor has finished:
 ```nomi-run
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::supervisors.Supervisor
     std::tasks.Owner
@@ -158,18 +159,18 @@ end
 fn record_audit(id: Int) -> Unit
     // Stands in for the slow part: a write or an API call.
     timer.sleep(Duration.milliseconds(50))
-    _ = Actor.update(Config.written, fn total -> total + id)
+    _ = Actor.update(Config.written, fn total -> Ready(total + id))
 end
 
 // The two ids arrive in either order, so the actor sums them.
 fn audited_total() -> Int
-    must Actor.get(Config.written, fn total -> total)
+    must Actor.get(Config.written, fn total -> Ready(total))
 end
 ```
 <!-- expect
-dbg line 28: handle_order(1) = "order 1 accepted"
-dbg line 29: handle_order(2) = "order 2 accepted"
-dbg line 33: audited_total() = 3
+dbg line 29: handle_order(1) = "order 1 accepted"
+dbg line 30: handle_order(2) = "order 2 accepted"
+dbg line 34: audited_total() = 3
 -->
 
 Both responses come back before either audit is written. Either audit may

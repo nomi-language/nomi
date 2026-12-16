@@ -10,13 +10,14 @@
 //# that outlived the pool's lifetime or idle time, is replaced, and one
 //# idle for over a second answers an empty query before it is used.
 //#
-//# A caller waits for a turn with `Actor.get_and_update`, whose function
-//# answers `Wait` while no turn is free, first come first, whose `unclaimed` gives back a turn nobody read. Once the
-//# actor has answered, either the caller reads the turn and defers the
-//# change that gives it back, with no safe point between, or the actor
-//# runs `unread` on the answer and takes the turn back itself. A caller
-//# stopped while it waits leaves the queue and takes no turn. Every change
-//# tries the callers waiting, so a close answers each of them `Closed`.
+//# A caller waits for a turn with `Actor.get_and_update`, first come first:
+//# its function answers `Wait` while no turn is free, and its `unclaimed`
+//# gives back a turn nobody read. Once the actor has answered, either the
+//# caller reads the turn and defers the change that gives it back, with no
+//# safe point between, or the actor runs `unread` on the answer and takes
+//# the turn back itself. A caller stopped while it waits leaves the queue
+//# and takes no turn. Every change tries the callers waiting, so a close
+//# answers each of them `Closed`.
 //#
 //# A transaction holds its turn and its link until it ends. Its state is
 //# an actor every `Conn` of the transaction and its savepoints shares: a

@@ -51,6 +51,7 @@ end
 // FILE: limiter.nomi
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::tasks.Owner
 end
 
@@ -65,15 +66,15 @@ pub opaque struct Limiter
     pub fn take(limiter: Limiter) -> Result<Bool, actors.Error>
         Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
-                (True, tokens - 1)
+                Ready((True, tokens - 1))
             else
-                (False, 0)
+                Ready((False, 0))
             end
         end)
     end
 
     pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
-        Actor.update(limiter.tokens, fn _ -> tokens)
+        Actor.update(limiter.tokens, fn _ -> Ready(tokens))
     end
 end
 
@@ -97,13 +98,17 @@ test result: ok. 1 passed, 0 failed
 -->
 
 `Actor.get_and_update` runs its function on the tokens. The function returns
-a pair: the answer for the caller, and the value the actor holds next.
-Asking and changing are one step, so two callers never take the same token.
+`Ready` with a pair: the answer for the caller, and the value the actor holds
+next. Asking and changing are one step, so two callers never take the same
+token. `Ready` says the answer can go back now;
+[`Wait`](#waiting-until-its-ready) says not yet.
 
-- `Actor.get` reads the value.
-- `Actor.update` changes it, and returns once the change has run.
-- `Actor.send` returns once the change is queued. It waits only while the
-  inbox is full.
+- `Actor.get` reads the value. Its function returns `Ready(answer)`.
+- `Actor.update` changes it, and returns once the change has run. Its
+  function returns `Ready(next)`.
+- `Actor.send` returns once the change is queued. Its function returns the
+  next value alone, since no caller waits for an answer. `send` waits only
+  while the inbox is full.
 
 An actor runs any function it is sent, so whoever holds it can change the
 value in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
@@ -124,6 +129,7 @@ a budget of five fetches:
 ```nomi-run
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::tasks.Task
 end
 
@@ -136,7 +142,7 @@ fn main()
                 Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
                 |> Task.await_all()
 
-            (pages, Actor.get(budget, fn left -> left))
+            (pages, Actor.get(budget, fn left -> Ready(left)))
         end
 
     fetched = pages |> Iter.filter(fn page -> page != "skipped") |> Iter.count()
@@ -149,9 +155,9 @@ end
 fn fetch(page: Int, budget: Actor<Int>) -> String
     took = Actor.get_and_update(budget, fn left ->
         if left > 0 then
-            (True, left - 1)
+            Ready((True, left - 1))
         else
-            (False, left)
+            Ready((False, 0))
         end
     end)
 
@@ -162,8 +168,8 @@ fn fetch(page: Int, budget: Actor<Int>) -> String
 end
 ```
 <!-- expect
-dbg line 20: fetched = 5
-dbg line 21: left = Ok(0)
+dbg line 21: fetched = 5
+dbg line 22: left = Ok(0)
 -->
 
 `Actor.get_and_update` takes one from the budget and answers whether it
@@ -180,14 +186,13 @@ them up, which costs no messages.
 ## Waiting until it's ready
 
 Sometimes there is no answer yet: a pool has nothing free until something
-comes back. `Actor.get_and_update_when_ready` takes a function that can say
-so. `Some((answer, next))` answers the caller, as `get_and_update` does.
-`None` means not yet, and the caller waits. This desk lends out one key, and
-whoever asks while it is out waits their turn:
+comes back. The function then returns `Wait`, and its caller waits. This desk
+lends out one key, and whoever asks while it is out waits their turn:
 
 ```nomi-run
 import
     std::actors.{self, Actor}
+    std::actors.Turn.{Ready, Wait}
     std::tasks.{Owner, Task}
 end
 
@@ -200,10 +205,10 @@ opaque struct Desk
 
     // Waits for a free key.
     fn borrow(desk: Desk) -> Result<String, actors.Error>
-        Actor.get_and_update_when_ready(desk.keys, fn keys ->
+        Actor.get_and_update(desk.keys, fn keys ->
             case keys
-                [key, ..rest] -> Some((key, rest))
-                []            -> None
+                [key, ..rest] -> Ready((key, rest))
+                []            -> Wait
             end
         end)
     end
@@ -234,15 +239,19 @@ fn visit(desk: Desk, name: String) -> Result<String, actors.Error>
 end
 ```
 <!-- expect
-dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
+dbg line 40: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
 -->
 
 Only the caller waits. The actor goes on with its other messages, which is
 how a key can come back. After each change it runs the functions still
-waiting, the oldest first, and answers those that now return `Some`.
+waiting, the oldest first, and answers those that now return `Ready`.
+
+`Actor.get` and `Actor.update` take `Wait` too. A `get` that waits for a
+total to reach 100 is
+`Actor.get(total, fn n -> if n >= 100 then Ready(n) else Wait)`.
 
 The function can run many times, so let it only look at the value and
-decide. A caller whose function never returns `Some` waits for good, unless
+decide. A caller whose function never returns `Ready` waits for good, unless
 it [gives up](#giving-up-on-a-call).
 
 ## Working on a timer
@@ -253,6 +262,7 @@ starts, and `Actor.send_after` sends a change once a delay has passed:
 ```nomi-run
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::timer
 end
@@ -262,7 +272,7 @@ fn main()
         concurrent scope
             ticker = Actor.new(scope, 0, on_start: tick_later)
             timer.sleep(Duration.milliseconds(350))
-            Actor.get(ticker, fn ticks -> ticks > 0)
+            Actor.get(ticker, fn ticks -> Ready(ticks > 0))
         end
 
     dbg ticks
@@ -279,7 +289,7 @@ fn tick(ticker: Actor<Int>, ticks: Int) -> Int
 end
 ```
 <!-- expect
-dbg line 15: ticks = Ok(True)
+dbg line 16: ticks = Ok(True)
 -->
 
 When a supervisor starts a crashed actor again, the timer it had set is
@@ -327,12 +337,15 @@ again, or a row in a database you already query, needs none of this.
   closes just before that actor.
 - A change never calls its own actor: the actor would wait for itself.
   `Actor.send_after` is how it sends itself a message.
-- Callers still waiting in `get_and_update_when_ready` when the actor stops
-  or crashes get `Err(Stopped)`.
+- Callers still waiting when the actor stops, or when a trap on a send ends
+  it, get `Err(Stopped)`.
+- The actor runs the function of every call, `get` included, so a slow one
+  holds up the other callers. Take the value with `Ready(value)` and do slow
+  work on it after the call returns.
 - A caller can stop after the answer came and before it read it. When the
   answer hands something out, as a pool lends a connection, pass
-  `get_and_update_when_ready` an `unclaimed:` function, which gets the value
-  and the answer nobody read, and returns the value with it put back.
+  `get_and_update` an `unclaimed:` function, which gets the value and the
+  answer nobody read, and returns the value with it put back.
 - To keep a list of everything that can happen to the value, write an enum
   and one function that takes it, and send
   `fn ledger -> changed(ledger, .Deposit(50))`. The enum can be logged, and
