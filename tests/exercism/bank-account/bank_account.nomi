@@ -5,6 +5,7 @@
 
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::tasks.Owner
 end
 
@@ -60,7 +61,7 @@ pub opaque type Account Actor<Option<Int>>
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
         Account(balance) = account
-        must Actor.get(balance, fn state -> Option.to_result(state, Error.AccountNotOpen))
+        must Actor.get(balance, fn state -> Ready(Option.to_result(state, Error.AccountNotOpen)))
     end
 end
 
@@ -74,8 +75,8 @@ fn change(
 
     must Actor.get_and_update(balance, fn current ->
         case next(current)
-            Ok(changed) -> (Ok(Unit), changed)
-            Err(error)  -> (Err(error), current)
+            Ok(changed) -> Ready((Ok(Unit), changed))
+            Err(error)  -> Ready((Err(error), current))
         end
     end)
 end

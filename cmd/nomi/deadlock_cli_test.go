@@ -11,6 +11,7 @@ import (
 // the call, and the actor waits for its next message.
 const deadlockProgram = `import
   std::actors.Actor
+  std::actors.Turn.{self, Wait}
   std::io
   std::tasks.Task
 end
@@ -19,7 +20,7 @@ fn main()
   got =
     concurrent scope
       silent = Actor.new(scope, Unit)
-      t = Task.spawn(scope, fn -> Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>))
+      t = Task.spawn(scope, fn -> Actor.get(silent, fn _ -> Wait as Turn<Int>))
       Task.await(t)
     end
   io.print("${got}")
@@ -50,10 +51,10 @@ func TestBuildCommand_ADeadlockedProgramReportsAndExitsOne(t *testing.T) {
 	}
 	got := runFor(t, 2*time.Minute, env, dir, "", bin)
 	got.stderr = stdLine.ReplaceAllString(got.stderr, "std/tasks.nomi:N")
-	want := "line 12: every task is waiting, so none can run again:\n" +
-		"  main waits for a task to end at deadlock.nomi:12\n" +
+	want := "line 13: every task is waiting, so none can run again:\n" +
+		"  main waits for a task to end at deadlock.nomi:13\n" +
 		"  the task spawned at std/tasks.nomi:N waits for a message to its actor\n" +
-		"  the task spawned at deadlock.nomi:11 waits for an actor to answer a call\n"
+		"  the task spawned at deadlock.nomi:12 waits for an actor to answer a call\n"
 	if got.exit != 1 || got.stdout != "" || got.stderr != want {
 		t.Errorf("the built program exited %d\n--- stdout ---\n%s\n--- stderr ---\n%s\nwant exit 1 and stderr\n%s",
 			got.exit, got.stdout, got.stderr, want)
@@ -62,13 +63,14 @@ func TestBuildCommand_ADeadlockedProgramReportsAndExitsOne(t *testing.T) {
 
 const deadlockFixture = `import
   std::actors.Actor
+  std::actors.Turn.{self, Wait}
 end
 
 test "waits on itself"
   got =
     concurrent scope
       silent = Actor.new(scope, Unit)
-      Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>)
+      Actor.get(silent, fn _ -> Wait as Turn<Int>)
     end
   assert got == Ok(1)
 end
@@ -92,7 +94,7 @@ func TestTestCommand_ADeadlockedCaseFailsAtOnce(t *testing.T) {
 	got := runFor(t, 2*time.Minute, buildEnv(t.TempDir()), dir, "", nomiBin, "test", "deadlock_test.nomi", "--timeout", "1h")
 	got.stdout = stdLine.ReplaceAllString(got.stdout, "std/tasks.nomi:N")
 	want := "FAIL deadlock_test.nomi :: waits on itself\n" +
-		"  line 9: every task is waiting, so none can run again:\n" +
+		"  line 10: every task is waiting, so none can run again:\n" +
 		"    the test waits for an actor to answer a call\n" +
 		"    the task spawned at std/tasks.nomi:N waits for a message to its actor\n" +
 		"ok deadlock_test.nomi :: passes\n" +

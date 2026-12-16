@@ -4,6 +4,7 @@
 
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Owner, Task}
@@ -28,7 +29,7 @@ test "a helper that takes an Owner starts its task in the caller's block"
         concurrent scope
             seen = Actor.new(scope, 0)
             Task.await(report(scope, seen, 5))
-            Actor.get(seen, fn n -> n)
+            Actor.get(seen, fn n -> Ready(n))
         end
 
     assert received == Ok(5)
@@ -51,7 +52,7 @@ test "an actor in a named block works as in a bare one"
             tally = Actor.new(scope, 0)
             _ = Owner.spawn(scope, fn -> Unit)
             _ = Actor.send(tally, fn m -> m + 4)
-            Actor.get(tally, fn n -> n)
+            Actor.get(tally, fn n -> Ready(n))
         end
 
     assert total == Ok(4)
@@ -92,7 +93,7 @@ group "under a supervisor"
         seen = Actor.new(Config.workers, 0)
         Task.await(report(Config.workers, seen, 6))
 
-        assert Actor.get(seen, fn n -> n) == Ok(6)
+        assert Actor.get(seen, fn n -> Ready(n)) == Ok(6)
     end
 end
 

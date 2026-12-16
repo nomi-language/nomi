@@ -3,6 +3,7 @@
 
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::http.{Request, Response}
     std::http::testing
     std::io
@@ -23,7 +24,7 @@ end
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.update(App.room, fn members -> Map.put(members, WebSocket.id(ws), ws))
+        _ = Actor.update(App.room, fn members -> Ready(Map.put(members, WebSocket.id(ws), ws)))
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message ->

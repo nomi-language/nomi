@@ -1,9 +1,10 @@
-// std/actors: the `unclaimed` of `Actor.get_and_update_when_ready`. Once
-// an attempt has answered, either the call returns the answer or the actor
+// std/actors: the `unclaimed` of `Actor.get_and_update`. Once its
+// function has answered, either the call returns the answer or the actor
 // runs `unclaimed` on it, once. A pool that lends items counts them right
 // however its callers stop.
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.{Outcome, Task}
     std::testing.Clock
@@ -13,9 +14,9 @@ end
 // Borrows an item from a pool whose value is the count it has lent, after
 // `wait`. An item nobody read goes back.
 fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
-    Actor.get_and_update_when_ready(pool, unclaimed: give_back, fn lent ->
+    Actor.get_and_update(pool, unclaimed: give_back, fn lent ->
         timer.sleep(wait)
-        Some((lent + 1, lent + 1))
+        Ready((lent + 1, lent + 1))
     end)
 end
 
@@ -28,7 +29,7 @@ fn return_item(pool: Actor<Int>, _item: Int) -> Unit
 end
 
 fn lent(pool: Actor<Int>) -> Result<Int, actors.Error>
-    Actor.get(pool, fn n -> n)
+    Actor.get(pool, fn n -> Ready(n))
 end
 
 // Borrows from a pool that lends at one second, cancels the caller at

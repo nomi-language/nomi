@@ -13,6 +13,7 @@ fn program() -> String
     import
       std::duration.Duration
       std::actors.Actor
+      std::actors.Turn.Ready
       std::io
       std::jobs.{self, Failure, Job, Worker}
       std::jobs::testing.{Inline, JobState}
@@ -32,7 +33,7 @@ fn program() -> String
 
     fn nap(n: Nap) -> Result<Unit, Failure>
       io.print(n.name)
-      _ = Actor.update(App.napping, fn _ -> True)
+      _ = Actor.update(App.napping, fn _ -> Ready(True))
       timer.sleep(Duration.minutes(10))
       Ok(Unit)
     end
@@ -68,7 +69,7 @@ fn program() -> String
     // itself.
     fn running?(checks: Int) -> Bool
       claimed = Inline.jobs(App.queue) |> Iter.any_match?(fn job -> job.state == JobState.Running)
-      running = claimed and Actor.get(App.napping, fn napping -> napping) == Ok(True)
+      running = claimed and Actor.get(App.napping, fn napping -> Ready(napping)) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
       running?(checks - 1)

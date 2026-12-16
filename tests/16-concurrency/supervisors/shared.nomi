@@ -4,6 +4,7 @@
 
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.{FlushOutcome, Supervisor}
@@ -26,11 +27,11 @@ end
 // run the change.
 pub fn record(id: Int) -> Unit
     timer.sleep(Duration.milliseconds(20))
-    _ = Actor.update(Shared.written, fn total -> total + id)
+    _ = Actor.update(Shared.written, fn total -> Ready(total + id))
 end
 
 pub fn written() -> Int
-    must Actor.get(Shared.written, fn total -> total)
+    must Actor.get(Shared.written, fn total -> Ready(total))
 end
 
 fn main()

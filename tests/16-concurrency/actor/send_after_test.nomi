@@ -2,6 +2,7 @@
 // when the inbox has room with `send_or_drop`.
 import
     std::actors.{self, Actor}
+    std::actors.Turn.{Ready, Wait}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Owner
@@ -10,7 +11,7 @@ import
 end
 
 fn report(to: Actor<List<Int>>, n: Int) -> Unit
-    _ = Actor.update(to, fn list -> [..list, n])
+    _ = Actor.update(to, fn list -> Ready([..list, n]))
 end
 
 // An actor that runs the changes `echo` makes.
@@ -33,15 +34,15 @@ end
 
 // What `seen` holds.
 fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, actors.Error>
-    Actor.get(seen, fn ns -> ns)
+    Actor.get(seen, fn ns -> Ready(ns))
 end
 
 // Waits until a stamp has arrived, and takes the oldest not yet read.
 fn next(stamps: Actor<List<Duration>>) -> Result<Duration, actors.Error>
-    Actor.get_and_update_when_ready(stamps, fn arrived ->
+    Actor.get_and_update(stamps, fn arrived ->
         case arrived
-            [first, ..rest] -> Some((first, rest))
-            []              -> None
+            [first, ..rest] -> Ready((first, rest))
+            []              -> Wait
         end
     end)
 end

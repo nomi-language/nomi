@@ -10,12 +10,15 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-const deadlockProgram = `import std::actors.Actor
+const deadlockProgram = `import
+  std::actors.Actor
+  std::actors.Turn.{self, Wait}
+end
 
 pub fn wait_forever() -> Option<Int>
   concurrent scope
     silent = Actor.new(scope, Unit)
-    Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>) |> Result.to_option()
+    Actor.get(silent, fn _ -> Wait as Turn<Int>) |> Result.to_option()
   end
 end
 
@@ -45,7 +48,7 @@ func TestCall_ADeadlockedCallAnswersTheReport(t *testing.T) {
 	if err == nil {
 		t.Fatal("a deadlocked call answered no error")
 	}
-	want := "line 6: " + rt.DeadlockText + "\n  wait_forever waits for an actor to answer a call"
+	want := "line 9: " + rt.DeadlockText + "\n  wait_forever waits for an actor to answer a call"
 	if !strings.HasPrefix(err.Error(), want) {
 		t.Errorf("the call answered %q, want the report beginning %q", err, want)
 	}

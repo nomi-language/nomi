@@ -2,6 +2,7 @@
 // close just before it, whenever they were started.
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::tasks.Owner
 end
 
@@ -15,14 +16,14 @@ fn count(store: Actor<Option<Actor<Int>>>, owner: Owner) -> Result<Int, actors.E
                 None    -> Actor.new(owner, 41)
             end
 
-        (counter, Some(counter))
+        Ready((counter, Some(counter)))
     end)
 
-    Actor.get(counter, fn n -> n)
+    Actor.get(counter, fn n -> Ready(n))
 end
 
 fn report(to: Actor<Option<Result<Int, actors.Error>>>, counted: Result<Int, actors.Error>) -> Unit
-    _ = Actor.update(to, fn _ -> Some(counted))
+    _ = Actor.update(to, fn _ -> Ready(Some(counted)))
 end
 
 // A store started first and a worker started second, whose stopped
@@ -41,7 +42,7 @@ fn counted_at_close(owned: Bool) -> Option<Result<Int, actors.Error>>
             _ = count(store, owner)
         end
 
-        must Actor.get(seen, fn counted -> counted)
+        must Actor.get(seen, fn counted -> Ready(counted))
     end
 end
 

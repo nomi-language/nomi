@@ -325,6 +325,7 @@ func TestProgramStd_AStructHoldsAnActorOverItsFilesInterface(t *testing.T) {
 	}
 	const src = `import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::io
     std::_fixtures::actors.{self, Named}
 end
@@ -357,7 +358,8 @@ fn held(labeled: Labeled) -> String
     got =
         concurrent scope
             holder = Holder{actor: Actor.new(scope, (labeled, 2))}
-            Actor.get(holder.actor, fn pair -> "${Labeled.label(pair.first)} ${pair.second}")
+            Actor.get(holder.actor, fn pair -> Ready(pair))
+            |> Result.map(fn pair -> "${Labeled.label(pair.first)} ${pair.second}")
         end
 
     case got
