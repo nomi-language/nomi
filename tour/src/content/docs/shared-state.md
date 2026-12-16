@@ -316,8 +316,8 @@ the actor starts again. If it does, it keeps the state it had before that
 change. Pass `on_restart:` to start from something else:
 
 ```nomi
-// Start again from an empty cache, in case an entry caused the trap.
-cache = Actor.new(workers, {}, on_restart: fn _ -> {})
+// Start the count over after a crash.
+hits = Actor.new(workers, 0, on_restart: fn _ -> 0)
 ```
 
 ## What a call costs
