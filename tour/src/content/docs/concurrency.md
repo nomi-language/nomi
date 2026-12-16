@@ -7,16 +7,17 @@ In Nomi, every task has an owner. The owner makes sure the task finishes, is
 canceled, or has its failure reported. You can't start a task that nothing
 owns.
 
-Three questions pick the tool:
+When the work should end picks the owner:
 
-- Do you need the result here? Use a `concurrent scope` ... `end` block
-  and `Task.spawn(scope, fn -> …)`. This page is about that.
-- Should the work keep running after this call returns? Use
+- Should it finish before this call returns? Use a `concurrent scope` ...
+  `end` block and `Task.spawn(scope, fn -> …)`. This page is about that.
+- Should it keep running after this call returns? Use
   `Owner.spawn(supervisor, fn -> …)`, which
   [Background Work](/background-work/) covers.
-- Do several callers share state that changes? Give it to an actor,
-  one task that holds the state and makes one change at a time.
-  [Shared State](/shared-state/) covers actors.
+
+When several callers share state that changes, give it to an actor: one task
+that holds the state and makes one change at a time. A block or a supervisor
+owns it, like any other task. [Shared State](/shared-state/) covers actors.
 
 One function can use both a block and a supervisor. A request handler can
 compute its response in a block and give an audit write to a supervisor, so
