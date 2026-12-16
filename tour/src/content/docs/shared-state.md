@@ -154,13 +154,11 @@ end
 // Takes one from the budget if any is left, and fetches only then.
 fn fetch(page: Int, budget: Actor<Int>) -> String
     took = Actor.get_and_update(budget, fn left ->
-        Ready(
-            if left > 0 then
-                (True, left - 1)
-            else
-                (False, left)
-            end
-        )
+        if left > 0 then
+            Ready((True, left - 1))
+        else
+            Ready((False, left))
+        end
     end)
 
     case took

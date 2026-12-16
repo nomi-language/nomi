@@ -12,8 +12,9 @@ import "strings"
 //
 //   - a std collection's arguments are covariant: List's, Vector's, Set's,
 //     Option's and Result's, and a Map's key and value;
-//   - a user-declared generic struct's or enum's parameters have the
-//     variance their fields give them (variance.go): covariant, converting
+//   - a generic enum's parameters, std's included (std::actors' Turn), and
+//     a user-declared generic struct's, have the variance their fields give
+//     them (variance.go): covariant, converting
 //     as a value does; contravariant (named only in a function type's
 //     parameters), converting the other way; or invariant, comparing
 //     exactly;
@@ -51,8 +52,8 @@ func unifyArg(m unifyMode, t Type, i int, want, have Type, subs map[*TypeParam_]
 }
 
 // argVariance is the variance of t's type parameter i: a std collection's
-// are covariant, a user-declared generic type's are its fields' (variance.go),
-// and every other type's are invariant.
+// are covariant, an enum's and a user-declared generic type's are its
+// fields' (variance.go), and every other type's are invariant.
 func argVariance(t Type, i int) Variance {
 	switch t.(type) {
 	case *ListType, *MapType:

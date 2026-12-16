@@ -4210,7 +4210,7 @@ The rule applies again inside each type argument, at any depth.
 | `Map<K, V>`, `Result<T, E>` | both covariant |
 | a tuple, an anonymous record | each item and field covariant |
 | a function type | its result covariant, each parameter contravariant |
-| a struct, enum or distinct type the program declares | inferred from its fields, payloads or inner type |
+| a struct or distinct type the program declares, any enum | inferred from its fields, inner type or payloads |
 | `Iter<T>` | `T` covariant (§5 *Assignability*) |
 | any other std or host type, any other interface | invariant |
 

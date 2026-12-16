@@ -148,6 +148,40 @@ end
 	})
 }
 
+// A std enum's parameter has the variance its payloads give it, as a
+// program's enum's does: an actor's function whose branches hold a
+// narrowed Int and an Int answers one Turn.
+func TestTypeArgumentVariance_AStdEnumConvertsAsItsPayloads(t *testing.T) {
+	src := `import
+  std::actors.Actor
+  std::actors.Turn.Ready
+  std::presence.Presence
+  std::tasks.Outcome
+end
+
+fn take?(budget: Actor<Int>) -> Bool
+  took = Actor.get_and_update(budget, fn left ->
+      if left > 0 then
+          Ready((True, left - 1))
+      else
+          Ready((False, left))
+      end
+  end)
+  took == Ok(True)
+end
+
+fn main()
+  p: Presence<Int> = Presence.Present(1)
+  q: Presence<Display> = p
+  o: Outcome<Int> = Outcome.Completed(1)
+  r: Outcome<Display> = o
+  dbg Iter.count([q])
+  dbg Iter.count([r])
+end
+`
+	expectNoErrorsT(t, checkWithStdlib(src))
+}
+
 // A function's parameter is contravariant: a list of functions that take a
 // Float is no list of functions that may be passed any Display.
 func TestTypeArgumentVariance_ContravariantIsRefused(t *testing.T) {
