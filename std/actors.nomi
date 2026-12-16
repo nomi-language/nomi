@@ -1,8 +1,8 @@
 //# An actor is a task that holds state and runs functions on it, one at
 //# a time. Nothing else touches the state, so the tasks that share it need
-//# no locks. `Actor.new(owner, state)` starts one under `owner`, a
-//# supervisor or a `concurrent` block's scope. Its inbox holds 64 calls
-//# and changes unless the call gives another size (`inbox: 256`).
+//# no locks. `Actor.new(owner, initial_state)` starts one under `owner`, a
+//# supervisor or a `concurrent` block's scope. Its inbox holds 64 calls and
+//# changes unless the call gives another size (`inbox: 256`).
 //#
 //# A caller reaches the state in two ways. A call (`Actor.get`,
 //# `Actor.update` and `Actor.get_and_update`) waits for its answer. A
@@ -166,9 +166,10 @@ end
 pub opaque struct Actor<T>
     inbox: Inbox<Letter<T>>
 
-    /// Starts a task under `owner` that holds `state` and runs the calls and
-    /// changes it is sent on it. The inbox holds `inbox` of them, 64 unless
-    /// the call says otherwise; a call or `send` waits while it is full.
+    /// Starts a task under `owner` that holds state, at first
+    /// `initial_state`, and runs the calls and changes it is sent on it. The
+    /// inbox holds `inbox` of them, 64 unless the call says otherwise; a call
+    /// or `send` waits while it is full.
     ///
     /// The owner is a supervisor, for an actor that lives as long as the
     /// program, or a `concurrent` block's scope, for one that lives until
@@ -179,11 +180,10 @@ pub opaque struct Actor<T>
     /// every call or change answers `Err(Stopped)`.
     ///
     /// A change sent with `send` that traps ends the task. A supervisor's
-    /// restart rule decides whether it starts again, with the `state` given
-    /// here and not the last one it held. A block's actor has stopped for
-    /// good: a call still queued and a later call or change answer
-    /// `Err(Stopped)`, and the block fails when its body finishes, as if it
-    /// had awaited the actor's task.
+    /// restart rule decides whether it starts again, with `initial_state`. A
+    /// block's actor has stopped for good: a call still queued and a later
+    /// call or change answer `Err(Stopped)`, and the block fails when its
+    /// body finishes, as if it had awaited the actor's task.
     ///
     /// `stopped` runs once, in the actor's task, with the last state, after
     /// the inbox has closed and everything queued has run: when the owner
@@ -229,15 +229,15 @@ pub opaque struct Actor<T>
     //! assert counted == Ok(3)
     //
     pub fn new(
-        owner:    Owner,
-        state:    T,
-        stopped:  (T) -> Unit = fn _ -> Unit,
-        on_start: (Actor<T>) -> Unit = fn _ -> Unit,
-        inbox:    PositiveInt = 64,
+        owner:         Owner,
+        initial_state: T,
+        stopped:       (T) -> Unit = fn _ -> Unit,
+        on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
+        inbox:         PositiveInt = 64,
     ) -> Actor<T>
         actor: Actor<T> = Actor{inbox: Inbox.new(inbox, .Closed)}
 
-        first = Held{state:, waiting: [], changed: False, prune_at: pruning_at(0)}
+        first = Held{state: initial_state, waiting: [], changed: False, prune_at: pruning_at(0)}
 
         // A trap in `on_start` leaves no state, so the callers waiting are
         // not refused and `stopped` does not run.

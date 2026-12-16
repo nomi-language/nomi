@@ -44,7 +44,7 @@ end
 
 pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
-    counter: Actor<(Int) -> Int> = Actor.new(workers, state: fn n -> n)
+    counter: Actor<(Int) -> Int> = Actor.new(workers, initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
     Ok(App{context: Context.root(), workers:, counter:})
 end
@@ -60,7 +60,7 @@ end
 `, "Some(3)\n"},
 		{"actor started in main", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    local: Actor<(Int) -> Int> = Actor.new(App.workers, state: fn n -> n + 10)
+    local: Actor<(Int) -> Int> = Actor.new(App.workers, initial_state: fn n -> n + 10)
     _ = Actor.send(local, fn f -> fn n -> f(n) * 3)
     io.print("${read(local)}")
 end
