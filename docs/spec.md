@@ -11083,7 +11083,8 @@ The waits it counts are `Task.await`, `Task.outcome` and `Task.await_all`, an ac
 - a timer: `Task.within`, a deadline in force (§15 *Context*);
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
-- `Supervisor.flush`, and anything while the program shuts down.
+- `Supervisor.flush`, and anything while the program shuts down;
+- an actor a supervisor owns, since shutdown, which Ctrl-C starts, closes its inbox. A test case that waits for good on such an actor fails at its time limit, or at once under a virtual clock.
 
 ### Supervision
 

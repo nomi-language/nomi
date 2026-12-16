@@ -12,10 +12,11 @@
 //# ```
 //#
 //# Every request runs under the context in force: its deadline bounds the
-//# request, and canceling the task cancels it. `std::http::testing.run` serves
-//# requests with a function instead of the network, in tests and in the
-//# tour. A `Client` made with `Client.new` holds its own options and
-//# connection pool.
+//# request, and canceling the task cancels it. A request also ends after 30
+//# seconds, unless its client's `ClientOptions.timeout` says otherwise.
+//# `std::http::testing.run` serves requests with a function instead of the
+//# network, in tests and in the tour. A `Client` made with `Client.new`
+//# holds its own options and connection pool.
 //#
 //# A server never reads more of a request's body than a limit allows.
 //# `Request.form` and `post_form` read at most 10 MB of a URL-encoded body,
@@ -1988,8 +1989,12 @@ end
 /// A client's options. A timeout past about 292 years, the longest wait the
 /// clock counts, never fires.
 pub struct ClientOptions
-    /// The longest a request may take, its body included.
-    timeout:   Option<Duration> = None
+    /// The longest a request may take, 30 seconds by default, past which it
+    /// is `Error.Timeout`: for `fetch`, and `get`, `post` and the others
+    /// built on it, until the whole body is read, and for `stream` until the
+    /// response's headers arrive, since a stream may go on for as long as
+    /// its reader reads. `None` waits for as long as it takes.
+    timeout:   Option<Duration> = Some(Duration.seconds(30))
     redirects: Redirects = Redirects.Follow{}
     transport: Transport = Transport.default
     /// Replaces the transport: every request goes to this function.
@@ -2139,7 +2144,8 @@ pub opaque struct Client
     /// Sends `request` and returns the response with its body still
     /// arriving, read as it arrives, of any size. Defer
     /// `StreamedResponse.close` on the next line, so the body is closed
-    /// however the function ends. A faked or round-tripped response's body
+    /// however the function ends. The client's `timeout` limits the wait for
+    /// the headers, and not the body. A faked or round-tripped response's body
     /// is read from memory.
     pub fn stream(client: Client, request: Request) -> Result<StreamedResponse, Error>
         faked: Option<Result<Response, Error>> = http_host.answered(request)
@@ -2483,8 +2489,11 @@ pub struct Server
     listener: Option<net.Listener> = None
     /// The longest a client may take to send a whole request.
     read_timeout: Option<Duration> = None
-    /// The longest a client may take to send a request's headers.
-    read_header_timeout: Option<Duration> = None
+    /// The longest a client may take to send a request's headers, 10
+    /// seconds by default, or `read_timeout` when that is shorter: past it
+    /// the server closes the connection, so a client that sends nothing
+    /// does not hold one open. `None` waits for as long as it takes.
+    read_header_timeout: Option<Duration> = Some(Duration.seconds(10))
     /// The longest writing a response may take.
     write_timeout: Option<Duration> = None
     /// The longest a kept-alive connection waits for its next request.

@@ -46,7 +46,11 @@ literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
 decoded. A request runs under the context in force, so a deadline or a
-canceled task stops it. A `Client` made from `ClientOptions` connects as
+canceled task stops it. Without one it still ends after 30 seconds, as
+`Error.Timeout`. `Client.new(ClientOptions{timeout: Some(Duration.minutes(2))})`
+makes a client that waits longer, and `timeout: None` one that waits for as
+long as it takes. For `http.stream` the limit covers the wait for the
+response to start, and not its body. A `Client` made from `ClientOptions` connects as
 its `Transport` says, and a transport's `unix_socket` sends every request
 to a Unix socket, as Docker's API takes them.
 
@@ -310,6 +314,10 @@ The page cannot listen on a port, so this one does not run here.
 `nomi run` serves it on port 8080. `Server{listener: Some(l)}` serves on a
 `net.Listener` instead: a Unix socket's, or one systemd's socket
 activation passed (`net.inherited_listeners`).
+
+A client has 10 seconds to send its request's headers
+(`read_header_timeout:`). A handler has no limit unless you set
+`request_timeout:`, since a download or a WebSocket may run for hours.
 
 `http.file_server(dir)` serves a folder from the disk.
 `http.file_server_embedded(files)` serves files the program
