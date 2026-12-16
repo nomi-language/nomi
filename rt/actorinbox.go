@@ -15,13 +15,17 @@ package rt
 type ActorInbox struct {
 	c      *queue
 	closed Value
+	// kept is what the actor's last run left for the next one
+	// (ActorInboxKeep), nil when it left nothing. The actor's runs follow
+	// one another, so it needs no lock.
+	kept *Value
 }
 
 // ActorInboxNew is `Inbox.new(size, closed)`: an empty inbox that holds
 // size messages before a put waits, whose take answers closed once it is
 // closed and drained.
 func ActorInboxNew(size Int, closed Value) ActorInbox {
-	return ActorInbox{c: newQueue(IntSaturated(size.Value())), closed: closed}
+	return ActorInbox{c: newQueue(IntSaturated(size.Value())), closed: closed, kept: new(Value)}
 }
 
 // ActorInboxPut is `Inbox.put?(inbox, message)`: queues v, waiting while
@@ -81,6 +85,22 @@ func ActorInboxTake(fr *Frame, in ActorInbox) Value {
 func ActorInboxClose(in ActorInbox) Unit {
 	in.c.close()
 	return Unit{}
+}
+
+// ActorInboxKeep is `Inbox.keep(inbox, kept)`: holds v beside the queue
+// for the actor's next run, in place of what was held.
+func ActorInboxKeep(in ActorInbox, v Value) Unit {
+	*in.kept = v
+	return Unit{}
+}
+
+// ActorInboxKept is `Inbox.kept(inbox, none)`: what ActorInboxKeep holds,
+// or none when nothing was kept.
+func ActorInboxKept(in ActorInbox, none Value) Value {
+	if *in.kept == nil {
+		return none
+	}
+	return *in.kept
 }
 
 // ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `Owner.serve`

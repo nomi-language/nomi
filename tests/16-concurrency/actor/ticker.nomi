@@ -1,7 +1,7 @@
 //# Actors under a supervisor that restarts them, for
 //# restart_test.nomi: one that ticks itself every ten seconds with
-//# `send_after`, armed from `on_start`, and one whose callers wait for
-//# keys.
+//# `send_after`, armed from `on_start`, one whose callers wait for keys,
+//# and ones with an `on_restart`.
 
 import
     std::actors.{self, Actor}
@@ -14,11 +14,39 @@ end
 pub struct App
     ticker: Actor<Int>
     keys:   Actor<List<String>>
+    // Starts again from what it held, with "again" added.
+    marked: Actor<List<String>>
+    // Starts again from 0, whatever it held.
+    reset: Actor<Int>
+    // Its on_start traps on the second of its starts.
+    fragile: Actor<Int>
+    starts:  Actor<Int>
+    // Its on_stop says what it was given, and traps the first time. It does
+    // nothing with 0, which the other tests leave.
+    closing: Actor<Int>
+    closed:  Actor<List<Int>>
 end
 
 pub fn boot() -> Result<App, String>
     restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(App{ticker: Actor.new(restarts, 0, on_start: tick_later), keys: Actor.new(restarts, [])})
+    starts = Actor.new(restarts, 0)
+    closed = Actor.new(restarts, [])
+
+    Ok(App{
+        ticker: Actor.new(restarts, 0, on_start: tick_later),
+        keys:   Actor.new(restarts, []),
+        marked: Actor.new(restarts, [], on_restart: fn held -> [..held, "again"]),
+        reset:  Actor.new(restarts, 0, on_restart: fn _ -> 0),
+        fragile: Actor.new(
+            restarts,
+            0,
+            on_start:   fn _ -> trap_on_second(starts),
+            on_restart: fn n -> n + 100,
+        ),
+        starts:,
+        closing: Actor.new(restarts, 0, on_stop: fn n -> trap_at_first(closed, n)),
+        closed:,
+    })
 end
 
 // Arms the next tick, ten seconds on. The change re-arms it.
@@ -38,7 +66,21 @@ pub fn crash<T>(actor: Actor<T>) -> Unit
     end)
 end
 
-// The ticks of the ticker's current start.
+fn trap_on_second(starts: Actor<Int>) -> Unit
+    if Actor.get_and_update(starts, fn n -> Ready((n + 1, n + 1))) == Ok(2) then
+        _ = must String.to_int("none")
+    end
+end
+
+fn trap_at_first(closed: Actor<List<Int>>, n: Int) -> Unit
+    if n == 0 then return Unit
+
+    if Actor.get_and_update(closed, fn ns -> Ready((ns, [..ns, n]))) == Ok([]) then
+        _ = must String.to_int("none")
+    end
+end
+
+// The ticks of the ticker, over all its starts.
 pub fn ticks() -> Result<Int, actors.Error>
     Actor.get(App.ticker, fn n -> Ready(n))
 end

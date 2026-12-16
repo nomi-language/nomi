@@ -171,14 +171,14 @@ group "an actor its supervisor restarts"
 
     test "on_stop runs once, at the end of the last start"
         _ = Actor.send(App.reporting, fn n -> n + 3)
-        // The trap ends this start with no value to hand over, and the
-        // supervisor starts the actor again from 0.
+        // The trap ends this start without on_stop, and the supervisor
+        // starts the actor again from 3.
         counter.crash(App.reporting)
         _ = Actor.send(App.reporting, fn n -> n + 4)
         Actor.stop(App.reporting)
 
         // A minute is long past the end of the last start.
         timer.sleep(Duration.minutes(1))
-        assert Actor.get(App.stops, fn counts -> Ready(counts)) == Ok([4])
+        assert Actor.get(App.stops, fn counts -> Ready(counts)) == Ok([7])
     end
 end

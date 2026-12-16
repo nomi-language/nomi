@@ -764,7 +764,9 @@ end
 /// Ends the session, closes the connection and stops the link's actor,
 /// after the reads and writes already sent to it.
 pub fn close(link: Link)
-    _ = Actor.send(link.io, fn held -> closed(link, held))
+    sent = Actor.send(link.io, fn held -> closed(link, held))
+    // The link's actor has ended, as with the pool it ran under.
+    if sent is Err(_) then Connection.close(link.conn)
     Actor.stop(link.io)
 end
 

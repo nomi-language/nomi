@@ -57,6 +57,14 @@ host type Inbox<M>
     /// nothing.
     host fn close(inbox: Inbox<M>) -> Unit
 
+    /// Holds `kept` beside the queue for the actor's next run, in place of
+    /// what was held. Only the actor's own task calls it and `kept`.
+    host fn keep<K>(inbox: Inbox<M>, kept: K) -> Unit
+
+    /// What `keep` holds, read back as the type it was given, or `none`
+    /// when nothing was kept.
+    host fn kept<K>(inbox: Inbox<M>, none: K) -> K
+
     /// What `Owner.serve` takes to close the inbox when the owner begins to
     /// end, or a supervisor's drain starts.
     host fn closer(inbox: Inbox<M>) -> Closer

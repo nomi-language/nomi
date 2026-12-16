@@ -64,8 +64,8 @@ group "a counter actor"
         _ = Actor.send(App.counter, fn n -> n + 3)
         counter.crash(App.counter)
         // The supervisor starts the actor again on the same inbox, with the
-        // value it was started with, and the call waits for it.
-        assert count() == Ok(0)
+        // value it held before the change, and the call waits for it.
+        assert count() == Ok(3)
     end
 
     test "an actor its supervisor will not restart answers Stopped"

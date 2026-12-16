@@ -297,6 +297,8 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 			"Task<T>", "t", "fn _me"},
 		{"Actor.new's on_stop", "owner: Owner", "Actor.new(owner, 0, on_stop: fn _last -> Task.cancel(t))",
 			"Task<T>", "t", "fn _last"},
+		{"Actor.new's on_restart", "owner: Owner", "Actor.new(owner, 0, on_restart: fn n -> n + Task.await(t))",
+			"Task<T>", "t", "fn n"},
 		{"Actor.send_after's change", "a: Actor<Int>", "Actor.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},
 		{"Actor.send_or_drop's change", "a: Actor<Int>", "Actor.send_or_drop(a, fn n -> n + Task.await(t))",

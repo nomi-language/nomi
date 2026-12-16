@@ -1155,6 +1155,8 @@ pub opaque struct Worker
             on_start: fn claimer ->
                 Actor.send_after(claimer, Duration.seconds(0), fn c -> claim(claimer, c, .Woken))
             end,
+            // The timer armed ended with the run that armed it.
+            on_restart: fn c -> {..c, timer_at: None},
         )
 
         // A wake never waits: the store may call it from a task the

@@ -37,8 +37,9 @@ import
     std::duration.Duration
     std::instant.Instant
     std::sql
-    std::tasks.Owner
-    postgres::config.Config
+    std::tasks.{Owner, Task}
+    postgres::config.{self, Config}
+    postgres::scratch
     postgres::session
     postgres::wire.{self, Link}
 end
@@ -137,7 +138,18 @@ fn db(
     idle:   List<Link>,
 ) -> Db
     start = Pool{closed: False, free: max, idle:, lent: {}, next: 1}
-    Db{config:, owner:, single:, pool: Actor.new(owner, start)}
+    Db{config:, owner:, single:, pool: Actor.new(owner, start, on_restart: restarted)}
+end
+
+// The pool as it starts again after a crash. A statement still running
+// gives its turn back when it ends, so its turn stays lent. A transaction's
+// actor ended with the crash, so nothing will give its turn back, and it
+// comes back here. A link that ended too fails its check when it is next
+// lent, and a new one takes its place (`checked`).
+fn restarted(pool: Pool) -> Pool
+    Iter.reduce(pool.lent, pool, fn current, (turn, lent) ->
+        if lent.tx is Some(_) then returned(current, turn) else current
+    end)
 end
 
 fn close_some(link: Option<Link>)
@@ -643,4 +655,65 @@ fn end_closed(db: Db, tx: Tx)
         (rolled, ended) = ended_by(db, at, "ROLLBACK", state)
         (rolled, {..ended, closed: True})
     end)
+end
+
+// Does to a pool what a crash of its actor does: ends the actors that ran
+// under it, each link's and each transaction's, and starts it again on
+// what `restarted` makes of its state.
+fn crash(db: Db) -> Result<Unit, actors.Error>
+    Actor.update(db.pool, fn pool ->
+        Iter.each(pool.idle, fn link -> Actor.stop(link.io))
+
+        Iter.each(Map.values(pool.lent), fn lent ->
+            if Some(link) = lent.link then Actor.stop(link.io)
+            if Some(tx) = lent.tx then Actor.stop(tx.state)
+        end)
+
+        Ready(restarted(pool))
+    end)
+end
+
+fn select_one(db: Db) -> Result<Unit, sql.Error>
+    with_link(db, fn link -> session.simple(link, "SELECT 1") |> Result.map(fn _ -> Unit))
+end
+
+fn pool_of_one(owner: Owner) -> Db
+    url = must scratch.database()
+    pool(owner, Ok({..must config.parse(url), max_conns: 1}))
+end
+
+test "a pool started again gets back the turn of an open transaction"
+    concurrent scope
+        db = pool_of_one(scope)
+        level = must start(db)
+        assert crash(db) == Ok(Unit)
+        assert Task.within(Duration.seconds(20), fn -> select_one(db)) == Ok(Ok(Unit))
+        assert commit(db, level) == Err(sql.Error.Finished)
+        _ = close(db)
+        Ok(Unit)
+    end
+end
+
+test "a pool started again waits for a statement that was running"
+    concurrent scope
+        db = pool_of_one(scope)
+        assert select_one(db) == Ok(Unit)
+        asked_for = ask_turn(db)
+        assert crash(db) == Ok(Unit)
+        assert Err(_) = Task.within(Duration.milliseconds(200), fn -> select_one(db))
+        give_back(db, asked_for)
+        assert Task.within(Duration.seconds(20), fn -> select_one(db)) == Ok(Ok(Unit))
+        _ = close(db)
+        Ok(Unit)
+    end
+end
+
+test "a closed pool started again stays closed"
+    concurrent scope
+        db = pool_of_one(scope)
+        _ = close(db)
+        assert crash(db) == Ok(Unit)
+        assert select_one(db) == Err(sql.Error.Closed)
+        Ok(Unit)
+    end
 end

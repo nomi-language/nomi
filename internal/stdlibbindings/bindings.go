@@ -668,6 +668,8 @@ func RtFuncs() []Binding {
 		{Name: "actors/host.Inbox.hand_back", Fn: rt.ActorInboxHandBack, World: Inside, Held: true},
 		{Name: "actors/host.Inbox.take", Fn: rt.ActorInboxTake, World: Inside, Held: true},
 		{Name: "actors/host.Inbox.close", Fn: rt.ActorInboxClose, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.keep", Fn: rt.ActorInboxKeep, World: Inside, Held: true},
+		{Name: "actors/host.Inbox.kept", Fn: rt.ActorInboxKept, World: Inside, Held: true},
 		{Name: "actors/host.Inbox.closer", Fn: rt.ActorInboxCloser, Pure: true},
 		{Name: "assertions.AssertionFailure.format", Fn: rt.FormatNomiAssertionFailure, Pure: true},
 		{Name: "int.Int.to_decimal", Fn: rt.IntToDecimal, Pure: true},

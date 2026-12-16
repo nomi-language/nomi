@@ -81,8 +81,9 @@
 //# with the trap's text, and the actor keeps its state as it was. A change
 //# sent with `send` has no caller to tell, so a trap in it ends the actor.
 //# Under a supervisor, its restart rule decides whether the actor starts
-//# again, with the state it was started with; the calls and changes still
-//# queued wait for it and go to the new start. Once the supervisor will not
+//# again, with the state it held before that change, or with what the
+//# `on_restart` function of `Actor.new` makes of it. The calls and changes
+//# still queued wait for it and go to the new start. Once the supervisor will not
 //# start it again, under `Restart.Temporary` or once its `Backoff` gives
 //# up, the actor has stopped: a call still queued and every later call or
 //# change answer `Err(Stopped)`.
@@ -180,10 +181,10 @@ pub opaque struct Actor<T>
     /// every call or change answers `Err(Stopped)`.
     ///
     /// A change sent with `send` that traps ends the task. A supervisor's
-    /// restart rule decides whether it starts again, with `initial_state`. A
-    /// block's actor has stopped for good: a call still queued and a later
-    /// call or change answer `Err(Stopped)`, and the block fails when its
-    /// body finishes, as if it had awaited the actor's task.
+    /// restart rule decides whether it starts again, and `on_restart` with
+    /// what state. A block's actor has stopped for good: a call still queued
+    /// and a later call or change answer `Err(Stopped)`, and the block fails
+    /// when its body finishes, as if it had awaited the actor's task.
     ///
     /// `on_stop` runs once, in the actor's task, with the last state, after
     /// the inbox has closed and everything queued has run: when the owner
@@ -192,9 +193,9 @@ pub opaque struct Actor<T>
     /// one, which close after it. It runs inside the owner's ending, so a
     /// block waits for it and the longest shutdown timeout among the
     /// supervisors' bounds the actors' close. A trap in it is a trap of the
-    /// actor's task. When a sent change's trap ends the task, the state is
-    /// gone and `on_stop` does not run; a supervisor that starts the actor
-    /// again runs it at the end of the last start. An actor on an owner that
+    /// actor's task. When a sent change's trap ends the task, `on_stop` does
+    /// not run; a supervisor that starts the actor again runs it at the end
+    /// of the last start. An actor on an owner that
     /// has ended never starts, and `on_stop` never runs.
     ///
     /// `on_start` runs in the actor's task each time the task starts, a
@@ -204,6 +205,16 @@ pub opaque struct Actor<T>
     /// restart drops what the earlier start sent itself, so the timer is
     /// not doubled. A trap in `on_start` is a trap of the actor's task: the
     /// actor runs nothing, and its owner's rule decides what comes next.
+    ///
+    /// `on_restart` runs when a supervisor starts the actor again, before
+    /// `on_start`: it is given the state the last run held, without the
+    /// change that trapped, and answers the state to start with. Unless
+    /// given, it answers that state. Give one when part of the state ended
+    /// with the run, such as a connection the actor had opened under
+    /// `as_owner`, or a note that a timer is set. `on_restart: fn _ -> 0`
+    /// starts again from 0, for a state that could itself cause the trap.
+    /// After a trap in `on_restart` or `on_start` the next start is given
+    /// the same state, or `initial_state` when no run has held one.
     ///
     /// Neither `on_start` nor a change sends its own actor a change with
     /// `send`, or a call, which wait while the inbox is full, and the only
@@ -233,25 +244,43 @@ pub opaque struct Actor<T>
         initial_state: T,
         on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
+        on_restart:    (T) -> T = fn state -> state,
         inbox:         PositiveInt = 64,
     ) -> Actor<T>
         actor: Actor<T> = Actor{inbox: Inbox.new(inbox, .Closed)}
 
-        first = Held{state: initial_state, waiting: [], changed: False, prune_at: pruning_at(0)}
+        nothing: Option<T> = None
 
-        // A trap in `on_start` leaves no state, so the callers waiting are
-        // not refused and `on_stop` does not run.
+        // What the run before kept stays until `on_start` has returned, so
+        // the start after a trap in `on_restart` or `on_start` finds it.
         work =
             fn ->
+                state =
+                    case Inbox.kept(actor.inbox, nothing)
+                        Some(kept) -> on_restart(kept)
+                        None       -> initial_state
+                    end
+
                 on_start(actor)
-                last = hold(actor.inbox, first)
-                abandoned(last)
+                Inbox.keep(actor.inbox, nothing)
+
+                last = hold(
+                    actor.inbox,
+                    Held{state:, waiting: [], changed: False, prune_at: pruning_at(0)},
+                )
+
+                run_ended(actor.inbox, last)
                 on_stop(last.state)
             end
 
         // Once the task will not run again, nothing more will read its
-        // inbox.
-        ended = fn -> shut(actor.inbox)
+        // inbox or what its last run kept.
+        ended =
+            fn ->
+                shut(actor.inbox)
+                Inbox.keep(actor.inbox, nothing)
+            end
+
         Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
 
         actor
@@ -382,7 +411,7 @@ pub opaque struct Actor<T>
     /// actor after the calls and changes sent before it. A `get` the same
     /// task makes afterward sees the change. A `change` that traps ends the
     /// actor, which its supervisor's restart rule may start again with the
-    /// state it was started with.
+    /// state it held before `change`.
     //! total =
     //!     concurrent scope
     //!         sum = Actor.new(scope, 1)
@@ -776,9 +805,11 @@ fn without<T>(waiting: Vector<Waiter<T>>, at: Int) -> Vector<Waiter<T>>
     Vector.remove_at(waiting, at) |> Option.with_default(waiting)
 end
 
-// The run ends with callers waiting, whose attempts it held: each is told
-// the actor stopped.
-fn abandoned<T>(held: Held<T>) -> Unit
+// The run ends on `held`: its state is kept for the next run, if there is
+// one, and each caller waiting, whose attempt the run held, is told the
+// actor stopped.
+fn run_ended<T>(inbox: Inbox<Letter<T>>, held: Held<T>) -> Unit
+    Inbox.keep(inbox, Some(held.state))
     Iter.each(held.waiting, fn waiter -> Slot.refuse(waiter.slot, Error.Stopped))
 end
 
@@ -786,11 +817,11 @@ end
 // until the inbox is closed and empty, and answers what it held then. The
 // trying runs outside the call that brought the step, so its caller leaving
 // does not stop it. A sent change runs in the actor's own task, so a trap
-// in it ends the run, and so does the task's cancellation: the callers
-// waiting are then told the actor stopped.
+// in it ends the run on the state before the change (`run_ended`), and so
+// does the task's cancellation.
 fn hold<T>(inbox: Inbox<Letter<T>>, held: Held<T>) -> Held<T>
     Iter.loop(held, fn current ->
-        defer on error abandoned(current)
+        defer on error run_ended(inbox, current)
 
         case Inbox.take(inbox)
             .Sent{step:}          -> settled(step(current))

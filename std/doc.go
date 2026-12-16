@@ -151,8 +151,13 @@
 // `Slot.run` of nothing, which runs nothing on a withdrawn slot. A run that
 // ends with a trap or a cancellation (a `defer on error` per letter), and
 // the run's end, refuse each caller still waiting `Stopped`, since a
-// deferred call has no trap text. `on_start` runs at the start of each
-// run, before the first take.
+// deferred call has no trap text. Both keep the state with the inbox too
+// (`run_ended`, rt's ActorInboxKeep), where a restart finds it: the run's
+// closure gives it to `on_restart`, which makes the state of the new run.
+// What is kept is dropped once `on_start` has returned, so a start that
+// traps before then leaves it for the next, and when the task has ended for
+// good. `on_start` runs at the start of each run, after `on_restart` and
+// before the first take.
 //
 // An actor that will not run again shuts its inbox (`shut`): it closes
 // the inbox and answers each queued call `Stopped`, so a later change or
@@ -216,7 +221,8 @@
 // `Woken` (from the queue's `watch`, sent with `Actor.send_or_drop`, so a
 // wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
 // (its own, sent with `send_after`). `on_start` sends the first `Woken`
-// with `send_after` at once, at each start. Each change captures the
+// with `send_after` at once, at each start, and `on_restart` forgets the
+// timer, which ended with the run that armed it. Each change captures the
 // actor, which `claim` passes on to what arms a timer or starts a run.
 // Each change claims one job at a time while a slot is free and the
 // rate's `next_allowed` has passed, spawning
@@ -271,7 +277,8 @@
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
 // statement. The watcher is an actor whose changes connect and report a
-// listener lost. `on_start` sends the first connect with `send_after`.
+// listener lost. `on_start` sends the first connect with `send_after`, and
+// `on_restart` drops the listener, which ended with the last run.
 // A connect opens a listener under the watcher (`Actor.as_owner`), known by
 // when it was opened, and starts a task under the worker's `loops` that
 // reads `Listener.stream`, wakes the worker for each notification, and

@@ -285,7 +285,8 @@ test result: ok. 1 passed, 0 failed
 -->
 
 When a supervisor starts a crashed actor again, the timer it had set is
-dropped and `on_start:` sets a new one.
+dropped and `on_start:` sets a new one. The count goes on from where it was
+([When a call fails](#when-a-call-fails)).
 
 ## Giving up on a call
 
@@ -305,10 +306,19 @@ A call fails with an [`actors.Error`](/reference/actors/#enum-error):
 
 - `Trapped(message)`, at once, when the function it sent
   [traps](/concurrency/#errors-cancel-siblings), with the trap's text. The
-  actor keeps its state and goes on. A trap on a send ends the actor instead,
-  and a supervisor's restart rule decides whether it starts again, with the
-  state it was started with and not the last one it held.
+  actor keeps its state and goes on.
 - `Stopped`, when the actor has stopped, or its owner has ended.
+
+A `send` has no caller to tell, so a trap in one ends the actor. Its
+supervisor reports the trap, and its
+[restart rule](/background-work/#restarting-work-that-breaks) decides whether
+the actor starts again. If it does, it keeps the state it had before that
+change. Pass `on_restart:` to start from something else:
+
+```nomi
+// Start again from an empty cache, in case an entry caused the trap.
+cache = Actor.new(workers, {}, on_restart: fn _ -> {})
+```
 
 ## What a call costs
 

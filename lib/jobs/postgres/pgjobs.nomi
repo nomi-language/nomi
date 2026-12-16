@@ -514,6 +514,8 @@ fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Actor<Watching>
         on_start: fn watcher ->
             Actor.send_after(watcher, Duration.seconds(0), fn w -> connect(watcher, w))
         end,
+        // The listener ended with the run that opened it.
+        on_restart: fn w -> {..w, listening: None},
     )
 end
 

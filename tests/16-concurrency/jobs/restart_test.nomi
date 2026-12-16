@@ -5,12 +5,13 @@
 
 import
     std::duration.Duration
+    std::instant.Instant
     std::jobs.{self, Worker}
     std::jobs::testing.{JobState, Memory}
     std::sql::testing.Fake
     std::testing.Clock
     std::timer
-    app.{self, App, Greeting, long_job}
+    app.{self, App, Greeting, greet_job, long_job}
 end
 
 fn holding(state: JobState) -> Int
@@ -45,5 +46,23 @@ group "a worker whose claimer crashes"
         // Ten seconds covers the claimer's restart, after at most a second.
         assert most_running(100) == 2
         assert holding(JobState.Available) == 2
+    end
+
+    test "a claimer started again still looks for jobs due later"
+        // The first claim finds nothing and sets a timer, and the claim the
+        // timer starts traps. The new start sets a timer of its own.
+        must Worker.start(App.crashing, [greet_job])
+        timer.sleep(Duration.seconds(5))
+
+        // The wake of this enqueue finds nothing due.
+        _ = try jobs.enqueue(
+            App.crashed,
+            Fake.new(App.fakes),
+            greet_job,
+            Greeting{name: "later"},
+            run_at: Some(Instant.now() + Duration.seconds(2)),
+        )
+
+        assert app.next_report() == "hello, later"
     end
 end

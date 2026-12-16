@@ -43,8 +43,8 @@ const EscapesBlockCode = "escapes-block"
 //	a value a call anywhere in the block hands to another task
 //	(blockEscapes, handOffs): a value a stream emits, a change or an
 //	attempt an actor runs and an attempt's `on_undelivered`, and the value an
-//	actor starts with and its `on_stop` and `on_start`, unless its owner is
-//	the block's own scope. Each of
+//	actor starts with and its `on_stop`, `on_start` and `on_restart`,
+//	unless its owner is the block's own scope. Each of
 //	these whose syntactic shape produces such a value
 //	(a direct `Task.spawn(...)` call, a reference to a Task binding
 //	declared inside the block or to the block's scope, a lambda whose body
@@ -297,9 +297,10 @@ type handOff struct {
 // again after later changes while it answers `Wait`; the `on_undelivered` of
 // `Actor.get_and_update`, which turns an answer nobody read into a change
 // the actor runs; and the state an actor starts with, which lives as long
-// as its owner, and the functions it runs as it starts and ends.
+// as its owner, and the functions it runs as it starts, starts
+// again and ends.
 var handOffs = []handOff{
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"initial_state", "on_stop", "on_start"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"initial_state", "on_stop", "on_start", "on_restart"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_or_drop"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_after"}, leaves: []string{"change"}},
