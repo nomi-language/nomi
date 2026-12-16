@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::calendar.{Anchored, DateTime}
     std::compiler
     std::duration.Duration
@@ -90,31 +90,31 @@ end
 test "a lost listener the watcher no longer holds leaves its listener connected"
     concurrent scope
         (db, queue, url) = must fresh(scope)
-        woken = Agent.new(scope, 0)
+        woken = Actor.new(scope, 0)
         table = pgjobs.Table{db:, url:, table: "nomi_jobs", retention: Duration.hours(1)}
 
         before = Monotonic.now()
 
         watcher = pgjobs.watcher(table, scope, fn ->
-            _ = Agent.send_or_drop(woken, fn n -> n + 1)
+            _ = Actor.send_or_drop(woken, fn n -> n + 1)
         end)
 
-        defer Agent.stop(watcher)
+        defer Actor.stop(watcher)
 
-        opened = must Agent.get_and_update_when_ready(watcher, fn w ->
+        opened = must Actor.get_and_update_when_ready(watcher, fn w ->
             Option.map(w.listening, fn listening -> (listening.opened, w))
         end)
 
-        _ = must Agent.update(watcher, fn w -> pgjobs.lost(watcher, w, before))
+        _ = must Actor.update(watcher, fn w -> pgjobs.lost(watcher, w, before))
 
-        assert Agent.get(watcher, fn w -> Option.map(w.listening, fn l -> l.opened))
+        assert Actor.get(watcher, fn w -> Option.map(w.listening, fn l -> l.opened))
             == Ok(Some(opened))
 
         // The listener still hears an enqueue.
         _ = must jobs.enqueue(queue, db, noop, 1)
 
         heard = Task.within(Duration.seconds(5), fn ->
-            Agent.get_and_update_when_ready(woken, fn n -> if n > 0 then Some((Unit, n)) else None)
+            Actor.get_and_update_when_ready(woken, fn n -> if n > 0 then Some((Unit, n)) else None)
         end)
 
         assert heard == Ok(Ok(Unit))
@@ -466,7 +466,7 @@ fn shutdown_program(url: String) -> String
 
     """
     import
-      std::actors.Agent
+      std::actors.Actor
       std::duration.Duration
       std::io
       std::jobs.{self, Failure, Job, Queue, Worker}
@@ -488,7 +488,7 @@ fn shutdown_program(url: String) -> String
 
     fn nap(n: Nap) -> Result<Unit, Failure>
       io.print(n.name)
-      _ = Agent.update(App.napping, fn _ -> True)
+      _ = Actor.update(App.napping, fn _ -> True)
       timer.sleep(Duration.minutes(10))
       Ok(Unit)
     end
@@ -499,7 +499,7 @@ fn shutdown_program(url: String) -> String
       db:      Conn
       queue:   Queue
       worker:  Worker
-      napping: Agent<Bool>
+      napping: Actor<Bool>
     end
 
     fn boot() -> Result<App, String>
@@ -516,7 +516,7 @@ fn shutdown_program(url: String) -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Agent.new(Supervisor.new(max_running: 1), False),
+        napping: Actor.new(Supervisor.new(max_running: 1), False),
       })
     end
 
@@ -530,7 +530,7 @@ fn shutdown_program(url: String) -> String
           Ok([row, ..]) -> Row.get<Int>(row, "n") == Ok(1)
           _             -> False
         end
-      running = claimed and Agent.get(App.napping, fn napping -> napping) == Ok(True)
+      running = claimed and Actor.get(App.napping, fn napping -> napping) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
       running?(checks - 1)

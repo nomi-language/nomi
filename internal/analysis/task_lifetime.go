@@ -41,10 +41,10 @@ const EscapesBlockCode = "escapes-block"
 //	composite containing one, cannot escape the block. It escapes as the
 //	block's tail, as the value of a `return` that leaves the block, and as
 //	a value a call anywhere in the block hands to another task
-//	(blockEscapes, handOffs): a cast to an actor, a call's reply, a value a
-//	stream emits, the message a call to an actor builds and its
-//	`unclaimed`, a change an agent runs, and the state an actor or an
-//	agent starts with, unless its owner is the block's own scope. Each of
+//	(blockEscapes, handOffs): a value a stream emits, a change or an
+//	attempt an actor runs and an attempt's `unclaimed`, and the value an
+//	actor starts with and its `stopped` and `on_start`, unless its owner is
+//	the block's own scope. Each of
 //	these whose syntactic shape produces such a value
 //	(a direct `Task.spawn(...)` call, a reference to a Task binding
 //	declared inside the block or to the block's scope, a lambda whose body
@@ -291,31 +291,22 @@ type handOff struct {
 	owner  string
 }
 
-// handOffs are a cast to an actor, a reply to an actor's caller, a value a
-// stream's producer emits to its reader, the message a call to an actor
-// builds, which goes to the actor's task, and its `unclaimed`, which turns
-// an answer nobody read into a message for the actor and may run in the
-// actor's task (`Some(fn value -> ...)`), a change or an attempt an agent
-// runs on its task, and its `unclaimed`, the state an actor or an agent
-// starts with, which lives as long as its owner, and the functions an
-// agent runs as it starts and ends. `Agent.get`'s `read` is none: it runs
-// in the caller, and its result comes back into the block, where the rule
-// sees it.
+// handOffs are the arguments that run on another task or outlive the
+// caller there: a value a stream's producer emits to its reader; a change
+// or an attempt an actor runs on its task; the `unclaimed` of a call that
+// waits until the value is ready, which turns an answer nobody read into a
+// change the actor runs; and the value an actor starts with, which lives as
+// long as its owner, and the functions it runs as it starts and ends.
+// `Actor.get`'s `read` is none: it runs in the caller, and its result comes
+// back into the block, where the rule sees it.
 var handOffs = []handOff{
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast"}, leaves: []string{"message"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_now"}, leaves: []string{"message"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "cast_after"}, leaves: []string{"message"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "call"}, leaves: []string{"message", "unclaimed"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"state"}, owner: "owner"},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "build"}, leaves: []string{"state"}, owner: "owner"},
-	{fn: StdFunc{Module: "std/actors", Owner: "Reply", Name: "send"}, leaves: []string{"value"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "new"}, leaves: []string{"value", "stopped", "on_start"}, owner: "owner"},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send_or_drop"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "send_after"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update_when_ready"}, leaves: []string{"attempt", "unclaimed"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "update"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Agent", Name: "get_and_update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"value", "stopped", "on_start"}, owner: "owner"},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_or_drop"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_after"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update_when_ready"}, leaves: []string{"attempt", "unclaimed"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},
 }
 

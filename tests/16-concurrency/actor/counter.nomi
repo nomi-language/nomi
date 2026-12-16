@@ -1,8 +1,8 @@
-//# A counter held by an agent under supervisors with different restart
+//# A counter held by an actor under supervisors with different restart
 //# rules, for counter_test.nomi and lifecycle_test.nomi.
 
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::io
     std::supervisors.{Backoff, Restart, Supervisor}
@@ -11,15 +11,15 @@ end
 
 pub struct App
     context: Context
-    counter: Agent<Int>
+    counter: Actor<Int>
     // The same counter under a supervisor that never restarts it.
-    unrestarted: Agent<Int>
+    unrestarted: Actor<Int>
     // The same counter under a supervisor that restarts it once.
-    once_restarted: Agent<Int>
+    once_restarted: Actor<Int>
     // The same counter under a supervisor that restarts it, which reports
     // each count it stops with to `stops`.
-    reporting: Agent<Int>
-    stops:     Agent<List<Int>>
+    reporting: Actor<Int>
+    stops:     Actor<List<Int>>
 end
 
 pub fn boot() -> Result<App, String>
@@ -33,49 +33,49 @@ pub fn boot() -> Result<App, String>
     )
 
     restarts = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    stops = Agent.new(Supervisor.new(max_running: 1, restart: Restart.Transient), [])
+    stops = Actor.new(Supervisor.new(max_running: 1, restart: Restart.Transient), [])
 
     Ok(App{
         context:        Context.root(),
-        counter:        Agent.new(workers, 0),
-        unrestarted:    Agent.new(temporary, 0),
-        once_restarted: Agent.new(restarts_once, 0),
-        reporting:      Agent.new(restarts, 0, stopped: fn count -> report(stops, count)),
+        counter:        Actor.new(workers, 0),
+        unrestarted:    Actor.new(temporary, 0),
+        once_restarted: Actor.new(restarts_once, 0),
+        reporting:      Actor.new(restarts, 0, stopped: fn count -> report(stops, count)),
         stops:,
     })
 end
 
-fn report(stops: Agent<List<Int>>, count: Int) -> Unit
-    _ = Agent.update(stops, fn list -> [..list, count])
+fn report(stops: Actor<List<Int>>, count: Int) -> Unit
+    _ = Actor.update(stops, fn list -> [..list, count])
 end
 
 pub fn count() -> Result<Int, CallError>
     count_of(App.counter)
 end
 
-pub fn count_of(counter: Agent<Int>) -> Result<Int, CallError>
-    Agent.get(counter, fn n -> n)
+pub fn count_of(counter: Actor<Int>) -> Result<Int, CallError>
+    Actor.get(counter, fn n -> n)
 end
 
 pub fn next_id() -> Result<Int, CallError>
-    Agent.get_and_update(App.counter, fn n -> (n, n + 1))
+    Actor.get_and_update(App.counter, fn n -> (n, n + 1))
 end
 
-// Sends a change that traps, which ends the agent's run.
-pub fn crash(counter: Agent<Int>) -> Unit
+// Sends a change that traps, which ends the actor's run.
+pub fn crash(counter: Actor<Int>) -> Unit
     // A text that is no number traps the change.
-    _ = Agent.send(counter, fn n -> n + must String.to_int("none"))
+    _ = Actor.send(counter, fn n -> n + must String.to_int("none"))
 end
 
-// Sends a change that holds the agent for `wait`.
-pub fn nap(counter: Agent<Int>, wait: Duration) -> Unit
-    _ = Agent.send(counter, fn n ->
+// Sends a change that holds the actor for `wait`.
+pub fn nap(counter: Actor<Int>, wait: Duration) -> Unit
+    _ = Actor.send(counter, fn n ->
         timer.sleep(wait)
         n
     end)
 end
 
 fn main()
-    _ = Agent.send(App.counter, fn n -> n + 2)
+    _ = Actor.send(App.counter, fn n -> n + 2)
     io.print("count: ${count()}")
 end

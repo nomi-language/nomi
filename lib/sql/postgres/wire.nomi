@@ -1,23 +1,23 @@
 //# One connection to a server: opening it (TLS by `sslmode`, the startup
 //# message, a password by SCRAM-SHA-256, MD5 or in clear), sending
 //# messages and reading the server's, canceling what it runs, and closing
-//# it. A `Link` is the connection's handle and an agent, started under the
+//# it. A `Link` is the connection's handle and an actor, started under the
 //# owner `open` is given, that holds what changes as it is used (`Io`): the
 //# bytes read and not yet taken, how many `ReadyForQuery` messages are
 //# owed, the statements prepared on it and the notifications it has heard.
 //#
 //# A task that holds a link is the only one sending on it, but the link's
 //# `Io` stays consistent whatever stops the task. Each read and each write
-//# is a cast the agent runs whole in its own task, which no caller's stop
+//# is a cast the actor runs whole in its own task, which no caller's stop
 //# interrupts: a task stopped while it waits for what a read took withdraws
 //# only its wait, and the bytes stay in the `Io` for the next task. Frames
 //# are taken out of it by a call, so a statement whose answer comes in one
-//# read costs one round trip to the agent: the write and the read are casts
+//# read costs one round trip to the actor: the write and the read are casts
 //# queued ahead of it. A link whose exchange was stopped owes
 //# `ReadyForQuery` messages: the stopped task's deferred `abandon` casts
-//# the cancel request to the agent, which sends it on a connection of its
+//# the cancel request to the actor, which sends it on a connection of its
 //# own, and the next task to take the link reads up to them (`ready`).
-//# `close` stops the agent.
+//# `close` stops the actor.
 //#
 //# A read waits on the server for at most `poll` before it is tried
 //# again, so a task waiting on a slow statement or a quiet listener reaches
@@ -27,7 +27,7 @@
 //# ends does not stop the reads and writes after it.
 
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::base64
     std::duration.Duration
     std::instant.Instant
@@ -54,7 +54,7 @@ once open_timeout = Duration.seconds(30)
 /// How many prepared statements a link keeps before it drops them all.
 once statement_limit = 256
 
-/// What a link whose agent has stopped answers: it was closed, or the
+/// What a link whose actor has stopped answers: it was closed, or the
 /// owner it was opened under has ended.
 once gone = "the connection is closed"
 
@@ -63,8 +63,8 @@ pub struct Link
     conn:   Connection
     reader: Reader
     writer: Writer
-    /// The agent that holds the link's `Io` and runs its reads and writes.
-    io:   Agent<Io>
+    /// The actor that holds the link's `Io` and runs its reads and writes.
+    io:   Actor<Io>
     key:  CancelKey
     born: Instant
 end
@@ -141,7 +141,7 @@ pub struct Prepared
     formats: List<Int>
 end
 
-/// A link to the server `config` names, opened now, with its agent under
+/// A link to the server `config` names, opened now, with its actor under
 /// `owner`: TLS as its `sslmode` says, then the startup message and the
 /// password the server asks for. Over a Unix socket there is no TLS,
 /// whatever `sslmode` says, as libpq does.
@@ -290,7 +290,7 @@ fn unreachable_server(config: Config, reason: String) -> sql.Error
     }
 end
 
-// The link over `conn`, with its agent under `owner`, once the server has
+// The link over `conn`, with its actor under `owner`, once the server has
 // taken the startup message and the password and is ready for a statement.
 // A startup that fails or is stopped closes it.
 fn start(
@@ -306,7 +306,7 @@ fn start(
         conn:,
         reader: Connection.reader(conn),
         writer: Connection.writer(conn),
-        io:     Agent.new(owner, Io{used: Instant.now()}),
+        io:     Actor.new(owner, Io{used: Instant.now()}),
         key:,
         born: Instant.now(),
     }
@@ -468,11 +468,11 @@ end
 /// sending task ends, and the sender waits for no answer: a write that
 /// fails breaks the link, which the `receive` after it answers.
 pub fn send(link: Link, bytes: Bytes, owed: Int) -> Result<Unit, sql.Error>
-    Agent.send(link.io, fn held -> delivered(link, held, bytes, owed))
+    Actor.send(link.io, fn held -> delivered(link, held, bytes, owed))
     |> Result.map_err(fn _ -> sql.Error.Connection{message: gone})
 end
 
-// In the link's agent: writes `bytes` and counts what they owe, unless the
+// In the link's actor: writes `bytes` and counts what they owe, unless the
 // link has broken.
 fn delivered(link: Link, held: Io, bytes: Bytes, owed: Int) -> Io
     if held.broken != None then return held
@@ -494,26 +494,26 @@ fn delivered(link: Link, held: Io, bytes: Bytes, owed: Int) -> Io
     end
 end
 
-// The link's Io as its agent holds it now; a broken one when the agent has
-// stopped. `Agent.get` runs nothing in the agent that could trap.
+// The link's Io as its actor holds it now; a broken one when the actor has
+// stopped. `Actor.get` runs nothing in the actor that could trap.
 fn snapshot(link: Link) -> Io
-    case Agent.get(link.io, fn held -> held)
+    case Actor.get(link.io, fn held -> held)
         Ok(held) -> held
         Err(_)   -> Io{used: link.born, broken: Some(gone)}
     end
 end
 
-// Runs `change` on the link's Io in its agent and answers the first part of
-// its result, or `stopped` when the agent has stopped.
+// Runs `change` on the link's Io in its actor and answers the first part of
+// its result, or `stopped` when the actor has stopped.
 fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
-    case Agent.get_and_update(link.io, change)
+    case Actor.get_and_update(link.io, change)
         Ok(answer)                   -> answer
         Err(CallError.Stopped)       -> stopped
         Err(CallError.Crashed(trap)) -> retrapped(trap)
     end
 end
 
-/// A trap with the text `trap`: code an agent ran for this task trapped
+/// A trap with the text `trap`: code an actor ran for this task trapped
 /// there, and traps the task whose code it was.
 pub fn retrapped<T>(trap: String) -> T
     trapped: Result<T, String> = Err(trap)
@@ -523,7 +523,7 @@ end
 /// The next messages the server sent, up to and including a
 /// `ReadyForQuery`, waiting for one; a notification goes to the link's
 /// heard ones instead. `deadline` bounds the wait, for opening a link.
-/// Each try is a read cast to the link's agent and a call that takes what
+/// Each try is a read cast to the link's actor and a call that takes what
 /// it holds, behind the write and the read before it: one round trip when
 /// the answer comes in one read.
 pub fn receive(link: Link, deadline: Option<Instant>) -> Result<List<Message>, sql.Error>
@@ -572,10 +572,10 @@ end
 // holds a whole message: a cast, so what the read takes from the
 // connection is kept however this task ends.
 fn pull(link: Link)
-    _ = Agent.send(link.io, fn held -> absorbed(link, held))
+    _ = Actor.send(link.io, fn held -> absorbed(link, held))
 end
 
-// In the link's agent: one read, with what it took added to the Io, when
+// In the link's actor: one read, with what it took added to the Io, when
 // the Io holds no whole message and the link has not broken.
 fn absorbed(link: Link, held: Io) -> Io
     joined = joined_bytes(held)
@@ -698,14 +698,14 @@ end
 
 /// Cancels on the server, from a deferred call, an exchange the calling
 /// task stopped before the server answered it all: a cast, since nothing
-/// waits for the answer, which the link's agent runs after the writes and
+/// waits for the answer, which the link's actor runs after the writes and
 /// reads the task sent before it, sending the cancel request on a
 /// connection of its own.
 pub fn abandon(link: Link)
-    _ = Agent.send(link.io, fn held -> abandoned(link, held))
+    _ = Actor.send(link.io, fn held -> abandoned(link, held))
 end
 
-// In the link's agent: the cancel request for an exchange still owed, once.
+// In the link's actor: the cancel request for an exchange still owed, once.
 fn abandoned(link: Link, held: Io) -> Io
     if held.owed <= 0 or held.broken != None or held.canceled then return held
     cancel(link.key)
@@ -760,14 +760,14 @@ pub fn cancel(key: CancelKey)
     end
 end
 
-/// Ends the session, closes the connection and stops the link's agent,
+/// Ends the session, closes the connection and stops the link's actor,
 /// after the reads and writes already sent to it.
 pub fn close(link: Link)
-    _ = Agent.send(link.io, fn held -> closed(link, held))
-    Agent.stop(link.io)
+    _ = Actor.send(link.io, fn held -> closed(link, held))
+    Actor.stop(link.io)
 end
 
-// In the link's agent: the session ended and the connection closed.
+// In the link's actor: the session ended and the connection closed.
 fn closed(link: Link, held: Io) -> Io
     Connection.set_write_deadline(link.conn, None)
     _ = Writer.write(link.writer, messages.terminate())
@@ -803,7 +803,7 @@ end
 
 /// Keeps `prepared` as the statement for `sql` on the link.
 pub fn remember(link: Link, sql: String, prepared: Prepared)
-    _ = Agent.send(link.io, fn held -> {
+    _ = Actor.send(link.io, fn held -> {
         ..held,
         statements: Map.put(held.statements, sql, prepared),
     })
@@ -812,7 +812,7 @@ end
 /// Forgets the statement for `sql`, which the server no longer runs as
 /// prepared.
 pub fn forget(link: Link, sql: String)
-    _ = Agent.send(link.io, fn held -> {..held, statements: Map.remove(held.statements, sql)})
+    _ = Actor.send(link.io, fn held -> {..held, statements: Map.remove(held.statements, sql)})
 end
 
 /// What the link's last `ReadyForQuery` said.

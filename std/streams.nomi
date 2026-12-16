@@ -22,7 +22,7 @@ end
 /// emitted them.
 ///
 /// A stream holds no task handle, so it may leave the block that made it,
-/// as an `Agent` may. Once its owner has ended it is stopped, and `next`
+/// as an `Actor` may. Once its owner has ended it is stopped, and `next`
 /// answers `None`.
 pub opaque struct Stream<T>
     values: Queue<T>

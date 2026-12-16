@@ -1,5 +1,5 @@
 // Std types named only through their module's qualifier, in a file that
-// declares its own `Task`, `Agent`, `Supervisor` and `Error`. The qualifier
+// declares its own `Task`, `Actor`, `Supervisor` and `Error`. The qualifier
 // is the only spelling left for std's, so each must resolve by the
 // declaration the analyzer bound it to, not by the bare name.
 import
@@ -20,7 +20,7 @@ struct Task
     end
 end
 
-struct Agent
+struct Actor
     id: Int
 end
 
@@ -65,7 +65,7 @@ end
 
 fn main()
     io.print(Task.label(Task{name: "mine"}))
-    io.print(Agent{id: 3}.id)
+    io.print(Actor{id: 3}.id)
     io.print(Supervisor{name: "local"}.name)
     io.print(mine(Error.Mine))
 
@@ -79,8 +79,8 @@ fn main()
 
     greeting =
         concurrent scope
-            a: actors.Agent<String> = actors.Agent.new(scope, "hi")
-            must actors.Agent.get(a, fn s -> Some(s))
+            a: actors.Actor<String> = actors.Actor.new(scope, "hi")
+            must actors.Actor.get(a, fn s -> Some(s))
         end
 
     io.print(greeting)

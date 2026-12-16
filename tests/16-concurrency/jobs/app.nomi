@@ -1,12 +1,12 @@
 // The app a worker test boots: in-memory queues, a worker over each, and an
-// agent each job reports to, from which a test takes the reports as they
+// actor each job reports to, from which a test takes the reports as they
 // come. `rated` starts at most two jobs a second. `first` and
 // `second` are two workers over one queue, as two processes would be, for
 // the schedule tests. `crashing` runs over a queue whose second claim
 // traps, which ends its claimer once. `fakes` owns the fake connections
 // jobs are enqueued on.
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::instant.Instant
     std::io
@@ -39,7 +39,7 @@ pub struct App
     second:      Worker
     crashed:     Inline
     crashing:    Worker
-    done:        Agent<List<String>>
+    done:        Actor<List<String>>
     fakes:       Supervisor
 end
 
@@ -67,11 +67,11 @@ pub fn boot() -> Result<App, String>
         second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         crashed:,
         crashing: Worker.new(
-            Crashing{inner: crashed, claims: Agent.new(queues, 0), crash_at: 2},
+            Crashing{inner: crashed, claims: Actor.new(queues, 0), crash_at: 2},
             max_running: 2,
             poll:        Duration.milliseconds(50),
         ),
-        done:  Agent.new(reports, []),
+        done:  Actor.new(reports, []),
         fakes: Supervisor.new(max_running: 1),
     })
 end
@@ -120,7 +120,7 @@ pub once long_job = Job.new("long", timeout: Duration.hours(1), long)
 // bug would.
 struct Crashing
     inner:    Inline
-    claims:   Agent<Int>
+    claims:   Actor<Int>
     crash_at: Int
 end
 
@@ -137,7 +137,7 @@ impl Queue for Crashing
         limit:  Int,
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
-        n = must Agent.get_and_update(queue.claims, fn n -> (n + 1, n + 1))
+        n = must Actor.get_and_update(queue.claims, fn n -> (n + 1, n + 1))
         // `must` on `None` traps.
         _ = must NonZeroInt.option_from(n - queue.crash_at)
         Queue.claim(queue.inner, worker, queues, kinds, limit, lease)
@@ -187,13 +187,13 @@ impl Queue for Crashing
 end
 
 fn report(text: String)
-    _ = Agent.send(App.done, fn texts -> texts + [text])
+    _ = Actor.send(App.done, fn texts -> texts + [text])
 end
 
 // The next report from a job, looking every 10 ms, or "nothing" after
 // `checks` looks.
 pub fn next_report(checks: Int = 500) -> String
-    taken = Agent.get_and_update(App.done, fn reports ->
+    taken = Actor.get_and_update(App.done, fn reports ->
         case reports
             [first, ..rest] -> (Some(first), rest)
             []              -> (None, reports)

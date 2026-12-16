@@ -1,10 +1,10 @@
 //# A bank account that many tasks may use at once. Its balance is the
-//# state of an agent, a task that applies one change at a time, so two
+//# state of an actor, a task that applies one change at a time, so two
 //# operations never touch the balance together and there is nothing to
 //# lock.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::tasks.Owner
 end
 
@@ -27,14 +27,14 @@ impl Display for Error
     end
 end
 
-/// An account: the agent that holds its balance, `None` while the account
+/// An account: the actor that holds its balance, `None` while the account
 /// is not open. Copies of it reach the same balance.
-pub opaque type Account Agent<Option<Int>>
-    /// A new account, not yet open, whose agent runs under `owner`: a
+pub opaque type Account Actor<Option<Int>>
+    /// A new account, not yet open, whose actor runs under `owner`: a
     /// `concurrent` block's scope or a supervisor. The account works
     /// until its owner ends, and an operation after that traps.
     pub fn new(owner: Owner) -> Account
-        Account(Agent.new(owner, None))
+        Account(Actor.new(owner, None))
     end
 
     /// Opens the account with a balance of 0.
@@ -60,11 +60,11 @@ pub opaque type Account Agent<Option<Int>>
     /// The balance of an open account.
     pub fn balance(account: Account) -> Result<Int, Error>
         Account(balance) = account
-        must Agent.get(balance, fn state -> Option.to_result(state, Error.AccountNotOpen))
+        must Actor.get(balance, fn state -> Option.to_result(state, Error.AccountNotOpen))
     end
 end
 
-/// Applies `next` to the balance in the agent, in one step: the balance
+/// Applies `next` to the balance in the actor, in one step: the balance
 /// becomes the new one, or stays as it was when `next` refuses.
 fn change(
     account: Account,
@@ -72,7 +72,7 @@ fn change(
 ) -> Result<Unit, Error>
     Account(balance) = account
 
-    must Agent.get_and_update(balance, fn current ->
+    must Actor.get_and_update(balance, fn current ->
         case next(current)
             Ok(changed) -> (Ok(Unit), changed)
             Err(error)  -> (Err(error), current)

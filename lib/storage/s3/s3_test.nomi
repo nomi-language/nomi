@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::assertions.AssertionFailure
     std::calendar.OffsetDateTime
     std::duration.Duration
@@ -398,11 +398,11 @@ fn delete_from_flaky(
     first:    Int,
 ) -> http_testing.Ran<Result<Unit, storage.Error>>
     concurrent scope
-        calls = Agent.new(scope, 0)
+        calls = Actor.new(scope, 0)
 
         answer =
             fn _request: Request ->
-                n = must Agent.get_and_update(calls, fn n -> (n, n + 1))
+                n = must Actor.get_and_update(calls, fn n -> (n, n + 1))
                 status = if n < failures then first else 200
 
                 Ok(
@@ -744,11 +744,11 @@ end
 test "the store passes the conformance suite against a fake server"
     ran =
         concurrent scope
-            buckets = Agent.new(scope, 0)
+            buckets = Actor.new(scope, 0)
 
             open =
                 fn ->
-                    n = must Agent.get_and_update(buckets, fn n -> (n, n + 1))
+                    n = must Actor.get_and_update(buckets, fn n -> (n, n + 1))
                     s3.store({..config(), bucket: "bucket${n}"})
                 end
 

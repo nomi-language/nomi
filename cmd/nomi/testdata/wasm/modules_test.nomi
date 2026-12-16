@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::embed.Files
     std::streams.{Emit, Stream}
@@ -239,7 +239,7 @@ test "a stopped task's deferred call runs the import"
     // sleeps, and the inner block waits for it to unwind.
     answered =
         concurrent outer
-            answer: Agent<Option<Result<List<Value>, Error>>> = Agent.new(outer, None)
+            answer: Actor<Option<Result<List<Value>, Error>>> = Actor.new(outer, None)
 
             concurrent scope
                 started = Stream.new(scope, fn emit ->
@@ -252,14 +252,14 @@ test "a stopped task's deferred call runs the import"
                 Stream.stop(started)
             end
 
-            Agent.get(answer, fn a -> a)
+            Actor.get(answer, fn a -> a)
         end
 
     assert answered == Ok(Some(Ok([.I64(42)])))
     assert Instance.call(instance, "twice", [.I64(21)]) == Ok([.I64(42)])
 end
 
-fn report(to: Agent<Option<Result<List<Value>, Error>>>, instance: Instance)
+fn report(to: Actor<Option<Result<List<Value>, Error>>>, instance: Instance)
     answer = Instance.call(instance, "twice", [.I64(21)])
-    _ = Agent.update(to, fn _ -> Some(answer))
+    _ = Actor.update(to, fn _ -> Some(answer))
 end

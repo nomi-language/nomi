@@ -140,10 +140,10 @@ end
 ///
 /// A supervisor is a set of tasks that share a policy. Its tasks share
 /// one `max_running` limit and wait on each other for a slot, while its
-/// actors and agents take no slot. `Supervisor.flush` waits for all of
-/// them but its actors and agents, and shutdown drains all of them within
-/// one `shutdown_timeout`. Tasks under different supervisors
-/// do not affect each other. Put work under one supervisor when it
+/// actors take no slot. `Supervisor.flush` waits for all of them but its
+/// actors, and shutdown drains all of them within one
+/// `shutdown_timeout`. Tasks under different supervisors do not affect
+/// each other. Put work under one supervisor when it
 /// should be treated the same way at shutdown and on failure, not
 /// because it serves the same feature.
 ///
@@ -179,11 +179,11 @@ pub host type Supervisor
     /// knows that number. Work reaches a supervisor from call sites all
     /// over the program, so no limit would mean no limit for the whole
     /// run. A supervisor that holds one long-lived worker has
-    /// `max_running: 1`. The limit counts tasks only: an actor or agent
-    /// started under the supervisor takes no slot, since it runs for the
-    /// whole program, and starts at once even when every slot is taken. A
-    /// task started on `Actor.owner` or `Agent.owner` is one of the
-    /// supervisor's tasks and takes a slot.
+    /// `max_running: 1`. The limit counts tasks only: an actor started
+    /// under the supervisor takes no slot, since it runs for the whole
+    /// program, and starts at once even when every slot is taken. A task
+    /// started on `Actor.owner` is one of the supervisor's tasks and takes
+    /// a slot.
     ///
     /// `shutdown_timeout` is how long shutdown lets this supervisor's work
     /// run before canceling it. Work that finishes within it is never
@@ -193,11 +193,10 @@ pub host type Supervisor
     /// wait for each other. When the timeout runs out, the runtime cancels
     /// what is left, waits up to one second for it to unwind and run its
     /// deferred calls, and then abandons it, so a task that never reaches
-    /// a safe point cannot hang shutdown. Actors and agents are not work
-    /// the timeout waits for: they close after every supervisor's work has
-    /// stopped, one at a time, the one started last first, each handling
-    /// what is queued and running its `stopped` function before the next
-    /// closes. The longest timeout among their supervisors bounds that
+    /// a safe point cannot hang shutdown. Actors are not work the timeout
+    /// waits for: they close after every supervisor's work has stopped,
+    /// one at a time, the one started last first, each running what is
+    /// queued and its `stopped` function before the next closes. The longest timeout among their supervisors bounds that
     /// phase, and the actors still open when it runs out are canceled as
     /// work is. Boot's deferred calls run after the drain, so they close
     /// what the work used only once the work has stopped. A timeout past
@@ -292,17 +291,16 @@ pub host type Supervisor
     /// too. Work spawned after the call is not waited for. A stream's
     /// producer is a task like these.
     ///
-    /// An actor or an agent under `supervisor` is not waited for: it runs
-    /// until the program drains, so one supervisor can hold an agent and
-    /// the tasks that use it. Nor is a task served under `Actor.owner`,
-    /// which closes with its actor. A task `Owner.spawn` starts on
-    /// `Actor.owner(actor)` is an ordinary task of the actor's supervisor,
-    /// and is waited for.
+    /// An actor under `supervisor` is not waited for: it runs until the
+    /// program drains, so one supervisor can hold an actor and the tasks
+    /// that use it. Nor is a task served under `Actor.owner`, which closes
+    /// with its actor. A task `Owner.spawn` starts on `Actor.owner(actor)`
+    /// is an ordinary task of the actor's supervisor, and is waited for.
     ///
-    /// `flush` waits for the tasks, not for an agent's queue. A change a
-    /// task sends with `Agent.update` or another call has run by the time
-    /// the task ends. A change sent with `Agent.send` may still be queued
-    /// when `flush` returns, and a later `Agent.get` sees every change
+    /// `flush` waits for the tasks, not for an actor's queue. A change a
+    /// task sends with `Actor.update` or another call has run by the time
+    /// the task ends. A change sent with `Actor.send` may still be queued
+    /// when `flush` returns, and a later `Actor.get` sees every change
     /// queued before it.
     ///
     /// With no `bound` it waits as long as the work takes. Pass

@@ -3,7 +3,7 @@
 //# block's, wherever the call is written.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Owner, Task}
@@ -26,9 +26,9 @@ end
 test "a helper that takes an Owner starts its task in the caller's block"
     received =
         concurrent scope
-            seen = Agent.new(scope, 0)
+            seen = Actor.new(scope, 0)
             Task.await(report(scope, seen, 5))
-            Agent.get(seen, fn n -> n)
+            Actor.get(seen, fn n -> n)
         end
 
     assert received == Ok(5)
@@ -45,13 +45,13 @@ test "an Owner kept past its block starts nothing"
     assert Task.outcome(task) == expected
 end
 
-test "an agent in a named block works as in a bare one"
+test "an actor in a named block works as in a bare one"
     total =
         concurrent scope
-            tally = Agent.new(scope, 0)
+            tally = Actor.new(scope, 0)
             _ = Owner.spawn(scope, fn -> Unit)
-            _ = Agent.send(tally, fn m -> m + 4)
-            Agent.get(tally, fn n -> n)
+            _ = Actor.send(tally, fn m -> m + 4)
+            Actor.get(tally, fn n -> n)
         end
 
     assert total == Ok(4)
@@ -89,10 +89,10 @@ group "under a supervisor"
     boot app.boot()
 
     test "the same helper starts its task under the app's supervisor"
-        seen = Agent.new(Config.workers, 0)
+        seen = Actor.new(Config.workers, 0)
         Task.await(report(Config.workers, seen, 6))
 
-        assert Agent.get(seen, fn n -> n) == Ok(6)
+        assert Actor.get(seen, fn n -> n) == Ok(6)
     end
 end
 

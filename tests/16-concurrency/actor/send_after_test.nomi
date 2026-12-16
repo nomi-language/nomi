@@ -1,7 +1,7 @@
 // std/actors: a change sent later with `send_after`, and one sent only
 // when the inbox has room with `send_or_drop`.
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Owner
@@ -9,22 +9,22 @@ import
     std::timer
 end
 
-fn report(to: Agent<List<Int>>, n: Int) -> Unit
-    _ = Agent.update(to, fn list -> [..list, n])
+fn report(to: Actor<List<Int>>, n: Int) -> Unit
+    _ = Actor.update(to, fn list -> [..list, n])
 end
 
-// An agent that runs the changes `echo` makes.
-fn echoes(owner: Owner, inbox: PositiveInt = 64) -> Agent<Unit>
-    Agent.new(owner, Unit, inbox:)
+// An actor that runs the changes `echo` makes.
+fn echoes(owner: Owner, inbox: PositiveInt = 64) -> Actor<Unit>
+    Actor.new(owner, Unit, inbox:)
 end
 
 // The change that adds `n` to `seen`.
-fn echo(seen: Agent<List<Int>>, n: Int) -> (Unit) -> Unit
+fn echo(seen: Actor<List<Int>>, n: Int) -> (Unit) -> Unit
     fn _ -> report(seen, n)
 end
 
 // The change that takes five seconds, then adds `n` to `seen`.
-fn slow(seen: Agent<List<Int>>, n: Int) -> (Unit) -> Unit
+fn slow(seen: Actor<List<Int>>, n: Int) -> (Unit) -> Unit
     fn _ ->
         timer.sleep(Duration.seconds(5))
         report(seen, n)
@@ -32,13 +32,13 @@ fn slow(seen: Agent<List<Int>>, n: Int) -> (Unit) -> Unit
 end
 
 // What `seen` holds.
-fn all_of(seen: Agent<List<Int>>) -> Result<List<Int>, CallError>
-    Agent.get(seen, fn ns -> ns)
+fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, CallError>
+    Actor.get(seen, fn ns -> ns)
 end
 
 // Waits until a stamp has arrived, and takes the oldest not yet read.
-fn next(stamps: Agent<List<Duration>>) -> Result<Duration, CallError>
-    Agent.get_and_update_when_ready(stamps, fn arrived ->
+fn next(stamps: Actor<List<Duration>>) -> Result<Duration, CallError>
+    Actor.get_and_update_when_ready(stamps, fn arrived ->
         case arrived
             [first, ..rest] -> Some((first, rest))
             []              -> None
@@ -59,9 +59,9 @@ group "a change sent later"
 
         (now, later) =
             concurrent scope
-                stamps = Agent.new(scope, [])
-                Agent.send_after(stamps, Duration.seconds(5), stamp(start))
-                Agent.send_after(stamps, Duration.seconds(0), stamp(start))
+                stamps = Actor.new(scope, [])
+                Actor.send_after(stamps, Duration.seconds(5), stamp(start))
+                Actor.send_after(stamps, Duration.seconds(0), stamp(start))
                 now = next(stamps)
                 // Every task waits now, and only the pending send_after can
                 // end the wait, which is no deadlock.
@@ -72,17 +72,17 @@ group "a change sent later"
         assert later == Ok(Duration.seconds(5))
     end
 
-    test "send_after to an agent that has stopped is dropped"
+    test "send_after to an actor that has stopped is dropped"
         seen =
             concurrent outer
-                seen = Agent.new(outer, [])
+                seen = Actor.new(outer, [])
 
                 concurrent scope
                     each = echoes(scope)
-                    Agent.send_after(each, Duration.seconds(1), echo(seen, 5))
-                    Agent.stop(each)
-                    Agent.send_after(each, Duration.seconds(0), echo(seen, 7))
-                    Agent.send_after(each, Duration.seconds(1), echo(seen, 9))
+                    Actor.send_after(each, Duration.seconds(1), echo(seen, 5))
+                    Actor.stop(each)
+                    Actor.send_after(each, Duration.seconds(0), echo(seen, 7))
+                    Actor.send_after(each, Duration.seconds(1), echo(seen, 9))
                     // The timers fire on the closed inbox.
                     timer.sleep(Duration.seconds(2))
                 end
@@ -98,12 +98,12 @@ group "a change sent later"
 
         (ended, seen) =
             concurrent outer
-                seen = Agent.new(outer, [])
+                seen = Actor.new(outer, [])
 
                 concurrent scope
                     each = echoes(scope)
-                    Agent.send_after(each, Duration.hours(1), echo(seen, 5))
-                    _ = Agent.send(each, echo(seen, 1))
+                    Actor.send_after(each, Duration.hours(1), echo(seen, 5))
+                    _ = Actor.send(each, echo(seen, 1))
                 end
 
                 (Monotonic.elapsed(start), all_of(seen))
@@ -118,16 +118,16 @@ group "a change sent later"
 
         (ended, seen) =
             concurrent outer
-                seen = Agent.new(outer, [])
+                seen = Actor.new(outer, [])
 
                 concurrent scope
                     each = echoes(scope, inbox: 1)
-                    _ = Agent.send(each, slow(seen, 1))
-                    // The agent takes 1 and sleeps; 2 fills the inbox, and 3
+                    _ = Actor.send(each, slow(seen, 1))
+                    // The actor takes 1 and sleeps; 2 fills the inbox, and 3
                     // arrives a second later.
                     timer.sleep(Duration.seconds(1))
-                    _ = Agent.send(each, slow(seen, 2))
-                    Agent.send_after(each, Duration.seconds(1), slow(seen, 3))
+                    _ = Actor.send(each, slow(seen, 2))
+                    Actor.send_after(each, Duration.seconds(1), slow(seen, 3))
                     timer.sleep(Duration.seconds(2))
                 end
 
@@ -141,18 +141,18 @@ group "a change sent later"
     test "send_or_drop answers Ok(False) on a full inbox, and what it queued runs"
         (answers, seen) =
             concurrent outer
-                seen = Agent.new(outer, [])
+                seen = Actor.new(outer, [])
 
                 answers =
                     concurrent scope
                         each = echoes(scope, inbox: 2)
-                        first = Agent.send_or_drop(each, slow(seen, 1))
-                        // The agent takes 1 and sleeps.
+                        first = Actor.send_or_drop(each, slow(seen, 1))
+                        // The actor takes 1 and sleeps.
                         timer.sleep(Duration.seconds(1))
 
                         rest =
                             [2, 4, 8]
-                            |> Iter.map(fn n -> Agent.send_or_drop(each, slow(seen, n)))
+                            |> Iter.map(fn n -> Actor.send_or_drop(each, slow(seen, n)))
                             |> Iter.to_list()
 
                         [first, ..rest]

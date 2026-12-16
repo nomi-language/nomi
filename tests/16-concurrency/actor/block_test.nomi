@@ -1,7 +1,7 @@
-// std/actors: agents started inside a `concurrent` block, under no
+// std/actors: actors started inside a `concurrent` block, under no
 // supervisor, that live until the block ends.
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Task}
@@ -11,8 +11,8 @@ end
 
 // Takes one from what is left of the budget, whose value is what is left
 // and what was handed out, and answers whether there was one.
-fn take(budget: Agent<(Int, Int)>) -> Result<Bool, CallError>
-    Agent.get_and_update(budget, fn (left, spent) ->
+fn take(budget: Actor<(Int, Int)>) -> Result<Bool, CallError>
+    Actor.get_and_update(budget, fn (left, spent) ->
         if left > 0 then
             (True, (left - 1, spent + 1))
         else
@@ -24,19 +24,19 @@ end
 group "for the length of one block"
     clock Clock.Virtual
 
-    test "an agent's changes from many tasks all count"
+    test "an actor's changes from many tasks all count"
         (doubled, total) =
             concurrent scope
-                tally = Agent.new(scope, 0)
+                tally = Actor.new(scope, 0)
 
                 results =
                     Task.spawn_all(scope, 1..=100, max_running: 16, fn n ->
-                        _ = Agent.send(tally, fn total -> total + n)
+                        _ = Actor.send(tally, fn total -> total + n)
                         n * 2
                     end)
                     |> Task.await_all()
 
-                (results, Agent.get(tally, fn n -> n))
+                (results, Actor.get(tally, fn n -> n))
             end
 
         assert Iter.count(doubled) == 100
@@ -46,13 +46,13 @@ group "for the length of one block"
     test "tasks share what is left of a budget while they run"
         (granted, spent) =
             concurrent scope
-                budget = Agent.new(scope, (10, 0))
+                budget = Actor.new(scope, (10, 0))
 
                 answers =
                     Task.spawn_all(scope, 1..=25, max_running: 8, fn _ -> take(budget))
                     |> Task.await_all()
 
-                (answers, Agent.get(budget, fn (_, spent) -> spent))
+                (answers, Actor.get(budget, fn (_, spent) -> spent))
             end
 
         assert granted |> Iter.filter(fn result -> result == Ok(True)) |> Iter.count() == 10
@@ -65,58 +65,58 @@ group "for the length of one block"
 
         (ended, total) =
             concurrent outer
-                seen = Agent.new(outer, 0)
+                seen = Actor.new(outer, 0)
 
                 concurrent scope
                     // Each change takes a second, and the body finishes at
                     // once, so the changes are still queued then.
-                    echo = Agent.new(scope, Unit)
+                    echo = Actor.new(scope, Unit)
 
                     1..=40
                     |> Iter.each(fn n ->
-                        _ = Agent.send(echo, fn _ ->
+                        _ = Actor.send(echo, fn _ ->
                             timer.sleep(Duration.seconds(1))
-                            _ = Agent.update(seen, fn total -> total + n)
+                            _ = Actor.update(seen, fn total -> total + n)
                         end)
                     end)
                 end
 
-                (Monotonic.elapsed(start), Agent.get(seen, fn n -> n))
+                (Monotonic.elapsed(start), Actor.get(seen, fn n -> n))
             end
 
         assert ended == Duration.seconds(40)
         assert total == Ok(820)
     end
 
-    test "a sent change that traps ends the agent, answers Stopped, and fails the block"
+    test "a sent change that traps ends the actor, answers Stopped, and fails the block"
         (outcome, seen) =
             concurrent scope
-                seen: Agent<Option<Result<Unit, CallError>>> = Agent.new(scope, None)
+                seen: Actor<Option<Result<Unit, CallError>>> = Actor.new(scope, None)
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner_scope
-                        tally = Agent.new(inner_scope, 0)
+                        tally = Actor.new(inner_scope, 0)
                         // A text that is no number traps the change.
-                        _ = Agent.send(tally, fn n -> n + must String.to_int("none"))
-                        answer = Agent.update(tally, fn m -> m + 1)
-                        _ = Agent.update(seen, fn _ -> Some(answer))
+                        _ = Actor.send(tally, fn n -> n + must String.to_int("none"))
+                        answer = Actor.update(tally, fn m -> m + 1)
+                        _ = Actor.update(seen, fn _ -> Some(answer))
                     end
                 end)
 
-                (Task.outcome(work), Agent.get(seen, fn answer -> answer))
+                (Task.outcome(work), Actor.get(seen, fn answer -> answer))
             end
 
         assert seen == Ok(Some(Err(CallError.Stopped)))
         assert Outcome.Failed(_) = outcome
     end
 
-    test "an agent used after its block has ended answers Stopped"
+    test "an actor used after its block has ended answers Stopped"
         tally =
             concurrent scope
-                Agent.new(scope, 0)
+                Actor.new(scope, 0)
             end
 
-        assert Agent.send(tally, fn m -> m + 1) == Err(CallError.Stopped)
-        assert Agent.get(tally, fn n -> n) == Err(CallError.Stopped)
+        assert Actor.send(tally, fn m -> m + 1) == Err(CallError.Stopped)
+        assert Actor.get(tally, fn n -> n) == Err(CallError.Stopped)
     end
 end

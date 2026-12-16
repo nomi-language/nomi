@@ -3,11 +3,11 @@
 // transaction as the post; the batch job writes one notification row per
 // unnotified subscriber and enqueues its email in the same transaction as
 // the row; each email job skips a notification already sent, so running it
-// twice sends once. Deliveries are recorded in an agent in place of Mailgun,
+// twice sends once. Deliveries are recorded in an actor in place of Mailgun,
 // and the worker starts at most four a second, as the app's Mailgun limiter
 // did.
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::jobs.{self, Failure, Job, Queue, Rate, Worker}
@@ -53,7 +53,7 @@ pub struct App
     db:      Conn
     queue:   Queue
     worker:  Worker
-    sent:    Agent<List<String>>
+    sent:    Actor<List<String>>
 end
 
 pub fn boot() -> Result<App, String>
@@ -76,7 +76,7 @@ pub fn boot() -> Result<App, String>
             poll:        Duration.milliseconds(200),
             rate:        Some(Rate{count: 4, per: Duration.seconds(1), burst: 2}),
         ),
-        sent: Agent.new(mailbox, []),
+        sent: Actor.new(mailbox, []),
     })
 end
 
@@ -223,7 +223,7 @@ fn deliver(args: EmailArgs)
             None      -> "?"
         end
 
-    _ = Agent.send(App.sent, fn texts -> texts + [email])
+    _ = Actor.send(App.sent, fn texts -> texts + [email])
 end
 
 /// Add a user, returning its id.
@@ -252,7 +252,7 @@ end
 // The next delivery, looking every 50 ms, or "nothing" after `checks`
 // looks.
 fn next_delivery(checks: Int) -> String
-    taken = Agent.get_and_update(App.sent, fn sent ->
+    taken = Actor.get_and_update(App.sent, fn sent ->
         case sent
             [first, ..rest] -> (Some(first), rest)
             []              -> (None, sent)

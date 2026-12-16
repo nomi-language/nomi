@@ -3,7 +3,7 @@
 // traps answers Crashed with the trap's text and leaves the value as it
 // was.
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::tasks.Task
     std::testing.Clock
@@ -11,16 +11,16 @@ import
 end
 
 // Counts the changes run to their end, after `wait`.
-fn bump(probe: Agent<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, CallError>
-    Agent.get_and_update(probe, fn count ->
+fn bump(probe: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, CallError>
+    Actor.get_and_update(probe, fn count ->
         timer.sleep(wait)
         (count + 1, count + 1)
     end)
 end
 
 // Says it started, then waits an hour, longer than any test waits for it.
-fn stuck(probe: Agent<Int>, log: Agent<List<String>>) -> Result<Int, CallError>
-    Agent.get_and_update(probe, fn count ->
+fn stuck(probe: Actor<Int>, log: Actor<List<String>>) -> Result<Int, CallError>
+    Actor.get_and_update(probe, fn count ->
         defer note(log, "deferred call ran")
         note(log, "started")
         timer.sleep(Duration.hours(1))
@@ -29,12 +29,12 @@ fn stuck(probe: Agent<Int>, log: Agent<List<String>>) -> Result<Int, CallError>
     end)
 end
 
-fn note(log: Agent<List<String>>, line: String) -> Unit
-    _ = Agent.send(log, fn texts -> [..texts, line])
+fn note(log: Actor<List<String>>, line: String) -> Unit
+    _ = Actor.send(log, fn texts -> [..texts, line])
 end
 
-fn handled(probe: Agent<Int>) -> Result<Int, CallError>
-    Agent.get(probe, fn count -> count)
+fn handled(probe: Actor<Int>) -> Result<Int, CallError>
+    Actor.get(probe, fn count -> count)
 end
 
 fn closed() -> Result<Int, String>
@@ -48,7 +48,7 @@ group "a call and its caller"
     test "a call withdrawn while it is queued is never run"
         count =
             concurrent scope
-                probe = Agent.new(scope, 0)
+                probe = Actor.new(scope, 0)
                 first = Task.spawn(scope, fn -> bump(probe, wait: Duration.seconds(1)))
                 timer.sleep(Duration.milliseconds(10))
 
@@ -68,11 +68,11 @@ group "a call and its caller"
     test "a caller canceled while its change runs stops the change"
         (lines, count) =
             concurrent outer
-                log = Agent.new(outer, [])
+                log = Actor.new(outer, [])
 
                 count =
                     concurrent scope
-                        probe = Agent.new(scope, 0)
+                        probe = Actor.new(scope, 0)
                         _ = bump(probe)
                         caller = Task.spawn(scope, fn -> stuck(probe, log))
 
@@ -84,7 +84,7 @@ group "a call and its caller"
                         handled(probe)
                     end
 
-                (Agent.get(log, fn lines -> lines), count)
+                (Actor.get(log, fn lines -> lines), count)
             end
 
         assert lines == Ok(["started", "deferred call ran"])
@@ -94,7 +94,7 @@ group "a call and its caller"
     test "a call Task.within gives up on leaves the value as it was"
         (late, count) =
             concurrent scope
-                probe = Agent.new(scope, 0)
+                probe = Actor.new(scope, 0)
                 _ = bump(probe)
 
                 late = Task.within(Duration.seconds(1), fn ->
@@ -111,10 +111,10 @@ group "a call and its caller"
     test "a change that traps answers Crashed with the trap's text and leaves the value"
         (crashed, value) =
             concurrent scope
-                tally = Agent.new(scope, 1)
+                tally = Actor.new(scope, 1)
                 // An `Err` under `must` traps the change.
-                crashed = Agent.update(tally, fn n -> n + must closed())
-                (crashed, Agent.get(tally, fn n -> n))
+                crashed = Actor.update(tally, fn n -> n + must closed())
+                (crashed, Actor.get(tally, fn n -> n))
             end
 
         // The block did not fail at its end, or the test would have.
@@ -128,7 +128,7 @@ group "a call and its caller"
         // Longer than any default limit would be.
         answered =
             concurrent scope
-                bump(Agent.new(scope, 0), wait: Duration.minutes(10))
+                bump(Actor.new(scope, 0), wait: Duration.minutes(10))
             end
 
         assert answered == Ok(1)

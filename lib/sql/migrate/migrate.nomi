@@ -14,7 +14,7 @@
 //# runs.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::embed.Files
     std::fs.{self, Kind}
     std::matcher.Matcher
@@ -245,11 +245,11 @@ end
 
 // Runs body in a transaction on conn: committed when body answers Ok, and
 // rolled back when it answers Err. A transaction's body answers an
-// `sql.Error`, so body's own Err is kept in an agent beside it; the
+// `sql.Error`, so body's own Err is kept in an actor beside it; the
 // transaction's own Err is a begin or a commit that failed.
 fn in_transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, Error>
     concurrent scope
-        refused: Agent<Option<Error>> = Agent.new(scope, None)
+        refused: Actor<Option<Error>> = Actor.new(scope, None)
 
         answer = Conn.transaction(conn, fn tx ->
             case body(tx)
@@ -257,13 +257,13 @@ fn in_transaction<T>(conn: Conn, body: (Conn) -> Result<T, Error>) -> Result<T, 
                     Ok(value)
 
                 Err(e) ->
-                    _ = Agent.update(refused, fn _ -> Some(e))
+                    _ = Actor.update(refused, fn _ -> Some(e))
                     Err(sql.Error.Finished)
             end
         end)
 
         Result.map_err(answer, fn e ->
-            Agent.get(refused, fn r -> r)
+            Actor.get(refused, fn r -> r)
             |> Result.with_default(None)
             |> Option.with_default(database(e))
         end)
