@@ -1,6 +1,6 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in one task that takes messages: an agent behind a type of your own, and an actor when the answer has to wait."
+description: "Keep state that several tasks share and change in an agent: one task that holds the value and runs each change in turn, behind a type of your own."
 ---
 
 This page builds on tasks ([Concurrency](/concurrency/)) and supervisors
@@ -14,10 +14,8 @@ a hit counter, a cache or a rate limiter's tokens, give it to one task and
 send the task messages. It handles one at a time, so no two changes overlap
 and no locks are needed.
 
-[`std::actors`](/reference/actors/) has two such tasks. An `Agent` holds a
-value and runs the functions it is sent. It is the one to reach for. An
-`Actor` takes messages of your own design, for the cases
-[at the end of this page](#when-to-use-an-actor).
+That task is an `Agent`, from [`std::actors`](/reference/actors/). It holds
+a value, and the messages it takes are functions to run on the value.
 
 ## An agent behind a type
 
@@ -111,6 +109,9 @@ An agent runs any function it is sent, so whoever holds it can change the
 value in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
 other files have `take` and `refill`.
 
+Make each change in one step. Reading with `get` and then writing what you
+worked out with `update` loses any change another task made in between.
+
 In `main.nomi` a supervisor owns the agent, so it lives as long as the
 program. In the test a block's scope owns it, and it ends with the block.
 
@@ -171,13 +172,122 @@ did, in one step, so no two tasks take the same one of the five.
 When the block's body ends, the block lets the agent finish the changes
 already queued, then stops it, so read its last value inside the block.
 
-Use an agent in a block when the tasks must see each other's changes while
+An agent that only one block or function uses, like this one, needs no type
+around it. Use an agent in a block when the tasks must see each other's changes while
 they run. For a total at the end, have each task return its part and add
 them up, which costs no messages.
 
+## Waiting until it's ready
+
+Sometimes there is no answer yet: a pool has nothing free until something
+comes back. `Agent.get_and_update_when_ready` takes a function that can say
+so. `Some((answer, next))` answers the caller, as `get_and_update` does.
+`None` means not yet, and the caller waits. This desk lends out one key, and
+whoever asks while it is out waits their turn:
+
+```nomi-run
+import
+    std::actors.{Agent, CallError}
+    std::tasks.{Owner, Task}
+end
+
+opaque struct Desk
+    keys: Agent<List<String>>
+
+    fn new(owner: Owner, keys: List<String>) -> Desk
+        Desk{keys: Agent.new(owner, keys)}
+    end
+
+    // Waits for a free key.
+    fn borrow(desk: Desk) -> Result<String, CallError>
+        Agent.get_and_update_when_ready(desk.keys, fn keys ->
+            case keys
+                [key, ..rest] -> Some((key, rest))
+                []            -> None
+            end
+        end)
+    end
+
+    fn give_back(desk: Desk, key: String) -> Result<Unit, CallError>
+        Agent.send(desk.keys, fn keys -> [..keys, key])
+    end
+end
+
+fn main()
+    visits =
+        concurrent scope
+            desk = Desk.new(scope, ["the key"])
+
+            Task.spawn_all(scope, ["Ada", "Ben", "Cy"], max_running: 3, fn name ->
+                visit(desk, name)
+            end)
+            |> Task.await_all()
+        end
+
+    dbg visits
+end
+
+fn visit(desk: Desk, name: String) -> Result<String, CallError>
+    key = try Desk.borrow(desk)
+    try Desk.give_back(desk, key)
+    Ok("${name} had ${key}")
+end
+```
+<!-- expect
+dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
+-->
+
+Only the caller waits. The agent goes on with its other messages, which is
+how a key can come back. After each change it runs the functions still
+waiting, the oldest first, and answers those that now return `Some`.
+
+The function can run many times, so let it only look at the value and
+decide. A caller whose function never returns `Some` waits for good, unless
+it [gives up](#giving-up-on-a-call).
+
+## Working on a timer
+
+An agent can also send itself changes. `on_start:` runs each time the agent
+starts, and `Agent.send_after` sends a change once a delay has passed:
+
+```nomi-run
+import
+    std::actors.Agent
+    std::duration.Duration
+    std::timer
+end
+
+fn main()
+    ticks =
+        concurrent scope
+            ticker = Agent.new(scope, 0, on_start: tick_later)
+            timer.sleep(Duration.milliseconds(350))
+            Agent.get(ticker, fn ticks -> ticks > 0)
+        end
+
+    dbg ticks
+end
+
+fn tick_later(ticker: Agent<Int>) -> Unit
+    Agent.send_after(ticker, Duration.milliseconds(100), fn ticks -> tick(ticker, ticks))
+end
+
+// Counts one tick, and sets the timer for the next.
+fn tick(ticker: Agent<Int>, ticks: Int) -> Int
+    tick_later(ticker)
+    ticks + 1
+end
+```
+<!-- expect
+dbg line 15: ticks = Ok(True)
+-->
+
+When a supervisor starts a crashed agent again, the timer it had set is
+dropped and `on_start:` sets a new one.
+
 ## Giving up on a call
 
-`get`, `update` and `get_and_update` are calls: they wait for the agent. To
+Every function that returns an answer is a call: it waits for the agent. To
 give up after a while, wrap the call in
 [`Task.within`](/concurrency/#the-first-answer-and-a-time-limit):
 `Task.within(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
@@ -197,95 +307,9 @@ A call fails with a [`CallError`](/reference/actors/#enum-callerror):
   starts again, with the value it was started with.
 - `Stopped`, when the agent has stopped, or its owner has ended.
 
-## When to use an actor
-
-An agent answers as soon as it has run your function. Use an `Actor` when
-that doesn't fit:
-
-- **The answer has to wait.** A pool with nothing free answers once
-  something comes back.
-- **The task runs by itself.** It sends itself messages on a timer, as
-  [`std::jobs`](/reference/jobs/) does to look for work.
-- **Nobody asks it anything.** It takes events as they come, as the
-  [chat room](/http/#websockets) does.
-
-An actor has a state, an enum of the messages it takes, and a handler that
-returns the next state. This desk lends out one key, and whoever asks while
-it is out waits their turn:
-
-```nomi-run
-import
-    std::actors.{Actor, CallError, Reply}
-    std::tasks.Task
-end
-
-enum Desk
-    Borrow {reply_to: Reply<String>}
-    Return String
-end
-
-struct Keys
-    free:    List<String>
-    waiting: List<Reply<String>>
-end
-
-fn handle(keys: Keys, message: Desk) -> Keys
-    case message
-        .Borrow{reply_to:} -> hand_out({..keys, waiting: [..old, reply_to]})
-        .Return(key)       -> hand_out({..keys, free: [..old, key]})
-    end
-end
-
-// Gives a free key, if there is one, to whoever has waited longest.
-fn hand_out(keys: Keys) -> Keys
-    case (keys.free, keys.waiting)
-        ([key, ..free], [first, ..waiting]) ->
-            Reply.send(first, key)
-            {..keys, free:, waiting:}
-
-        _ ->
-            keys
-    end
-end
-
-fn main()
-    visits =
-        concurrent scope
-            desk = Actor.new(scope, Keys{free: ["the key"], waiting: []}, handle)
-
-            Task.spawn_all(scope, ["Ada", "Ben", "Cy"], max_running: 3, fn name ->
-                visit(desk, name)
-            end)
-            |> Task.await_all()
-        end
-
-    dbg visits
-end
-
-fn visit(desk: Actor<Desk>, name: String) -> Result<String, CallError>
-    key = try Actor.call(desk, fn reply_to -> .Borrow{reply_to:})
-    try Actor.cast(desk, .Return(key))
-    Ok("${name} had ${key}")
-end
-```
-<!-- expect
-dbg line 46: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
--->
-
-`Return` needs no answer, so `Actor.cast` sends it and goes on. `Borrow`
-does, so it carries a `Reply`: the address its answer goes to. The actor can
-send the answer at once or, as here, keep the address and use it later.
-
-`Actor.call` makes that address, so you give it a function that builds the
-message around it. `fn reply_to -> .Borrow{reply_to:}` runs before anything
-is sent. The call then waits until the handler passes the address to
-`Reply.send`. A handler that never does leaves its caller waiting.
-
-A call to an actor is withdrawn and fails as a call to an agent does.
-
 ## What a call costs
 
-Each call costs a send on the actor's inbox, a slot for its answer, and
+Each call costs a message to the agent's inbox, a slot for its answer, and
 switches between tasks. If the state is mostly read, ask whether it
 needs to live in the program and change at all. A value you can compute
 again, or a row in a database you already query, needs none of this.
@@ -293,25 +317,26 @@ again, or a row in a database you already query, needs none of this.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `stopped:` function given to `Actor.new` runs once with the last state
-  when the actor ends, after its queued messages, to release what the state
+- A `stopped:` function given to `Agent.new` runs once with the last value
+  when the agent ends, after its queued messages, to release what the value
   holds.
-- Agents and actors close one at a time, the last started first, so a
-  `stopped:` function can call the actors started before its own.
-- What an actor starts for itself later, as a pool opens its connections,
-  goes under [`Actor.owner(actor)`](/reference/actors/#actorowner) and
-  closes just before that actor.
-- `Actor.cast_now` never waits: it answers `Ok(False)` when the inbox is
-  full.
-- `Actor.cast_after(actor, delay, message)` sends a message later, with no
-  task waiting for it.
-- A caller can stop after the answer came and before it read it. A call
-  whose answer hands something out, as a pool lends a connection, passes
-  `unclaimed:` to get it back as a message:
-  `Actor.call(pool, unclaimed: Some(Pool.Return), fn reply_to -> .Borrow{reply_to:})`.
-- Many tasks may cast to one actor. Its inbox keeps their messages in the
-  order they arrived, so an actor is also where values from several tasks
-  come together.
+- Agents close one at a time, the last started first, so a `stopped:`
+  function can call the agents started before its own.
+- What an agent starts for itself later, as a pool opens its connections,
+  goes under [`Agent.owner(agent)`](/reference/actors/#agentowner) and
+  closes just before that agent.
+- A change never calls its own agent: the agent would wait for itself.
+  `Agent.send_after` is how it sends itself a message.
+- Callers still waiting in `get_and_update_when_ready` when the agent stops
+  or crashes get `Err(Stopped)`.
+- A caller can stop after the answer came and before it read it. When the
+  answer hands something out, as a pool lends a connection, pass
+  `get_and_update_when_ready` an `unclaimed:` function, which gets the value
+  and the answer nobody read, and returns the value with it put back.
+- To keep a list of everything that can happen to the value, write an enum
+  and one function that takes it, and send
+  `fn ledger -> changed(ledger, .Deposit(50))`. The enum can be logged, and
+  the function tested with no task running.
 
 Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 Reference: [`std::actors`](/reference/actors/).

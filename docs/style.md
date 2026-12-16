@@ -2427,9 +2427,9 @@ quote = Task.within(Duration.seconds(2), fetch_quote)
 
 ### 57. Keep shared state in an `Agent` inside an opaque type
 
-State that several callers change lives in one task from `std::actors`
-(tour: [Shared State](/shared-state/)). Hold it in an `Agent` that only its
-own file can reach, and give other files a function for each thing they can
+State that several callers change lives in an `Agent` from `std::actors`
+(tour: [Shared State](/shared-state/)). Hold it where only its own file can
+reach it, and give other files a function for each thing they can
 do, so the rules are in one place:
 
 ```nomi
@@ -2438,9 +2438,12 @@ pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
 end
 ```
 
-Use an `Actor` when an answer has to wait for a later message, when the
-task sends itself messages on a timer, or when it takes events nobody waits
-on.
+An agent that only one function or block uses, such as a counter in a
+`concurrent` block, needs no type around it.
+
+Make each change in one step, with `Agent.get_and_update` or
+`Agent.update`. A `get`, some work and then an `update` with the result
+loses what another task changed in between.
 
 ### 58. Await in the function that spawns
 
@@ -2475,7 +2478,7 @@ Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
 Values that arrive over time, such as file changes, come as a `Stream`,
 which is read with `Stream.iter` (spec §16 *Streams*). Values one task
 makes for another go through a stream of your own, `Stream.new`, and
-values from several tasks go to one actor's inbox:
+values from several tasks go to one agent:
 
 ```nomi
 Watcher.events(watcher)
