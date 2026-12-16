@@ -1,9 +1,10 @@
 // std/actors: an actor its supervisor starts again. `on_start` runs at
 // each start, and what a start sent itself with `send_after` ends with it,
-// so the timer `on_start` arms is not doubled. Callers waiting with
-// `get_and_update_when_ready` when a sent change traps answer Stopped.
+// so the timer `on_start` arms is not doubled. Callers whose function
+// answered `Wait` when a sent change traps answer Stopped.
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::duration.Duration
     std::tasks.Task
     std::testing.Clock
@@ -62,7 +63,12 @@ group "an actor its supervisor starts again"
                 second = Task.spawn(scope, fn -> ticker.take("b"))
                 timer.sleep(Duration.seconds(1))
                 ticker.crash(App.keys)
-                (Task.await(first), Task.await(second), Actor.update(App.keys, fn _ -> ["a"]))
+
+                (
+                    Task.await(first),
+                    Task.await(second),
+                    Actor.update(App.keys, fn _ -> Ready(["a"])),
+                )
             end
 
         assert first == Err(actors.Error.Stopped)

@@ -3,6 +3,7 @@
 
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.{Backoff, Restart, Supervisor}
@@ -46,7 +47,7 @@ pub fn boot() -> Result<App, String>
 end
 
 fn report(stops: Actor<List<Int>>, count: Int) -> Unit
-    _ = Actor.update(stops, fn list -> [..list, count])
+    _ = Actor.update(stops, fn list -> Ready([..list, count]))
 end
 
 pub fn count() -> Result<Int, actors.Error>
@@ -54,11 +55,11 @@ pub fn count() -> Result<Int, actors.Error>
 end
 
 pub fn count_of(counter: Actor<Int>) -> Result<Int, actors.Error>
-    Actor.get(counter, fn n -> n)
+    Actor.get(counter, fn n -> Ready(n))
 end
 
 pub fn next_id() -> Result<Int, actors.Error>
-    Actor.get_and_update(App.counter, fn n -> (n, n + 1))
+    Actor.get_and_update(App.counter, fn n -> Ready((n, n + 1)))
 end
 
 // Sends a change that traps, which ends the actor's run.

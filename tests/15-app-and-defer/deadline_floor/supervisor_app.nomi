@@ -1,5 +1,6 @@
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -26,7 +27,7 @@ end
 
 fn background() -> Unit
     timer.sleep(Duration.milliseconds(150))
-    _ = Actor.update(Config.done, fn n -> n + 1)
+    _ = Actor.update(Config.done, fn n -> Ready(n + 1))
 end
 
 /// Bounds itself to 20ms, as request work does, and hands background work
@@ -41,7 +42,7 @@ fn main()
     handler()
     _ = Supervisor.flush(Config.audit)
 
-    case Actor.get(Config.done, fn n -> n)
+    case Actor.get(Config.done, fn n -> Ready(n))
         Ok(0) or Err(_) -> io.print("background work vanished")
         Ok(n)           -> io.print("background work finished: ${n}")
     end

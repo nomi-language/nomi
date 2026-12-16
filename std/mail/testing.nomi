@@ -24,6 +24,7 @@
 
 import
     actors.Actor
+    actors.Turn.Ready
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
@@ -125,10 +126,10 @@ impl Mailer for Memory
         }
 
         _ = Actor.update(memory.state, fn state ->
-            State{
+            Ready(State{
                 sent:     List.concat(state.sent, [message]),
                 received: List.concat(state.received, [received]),
-            }
+            })
         end)
 
         Ok(Unit)
@@ -137,7 +138,8 @@ end
 
 // What the mailer has sent, nothing once its owner has ended.
 fn peek(memory: Memory) -> State
-    Actor.get(memory.state, fn state -> state) |> Result.with_default(State{sent: [], received: []})
+    Actor.get(memory.state, fn state -> Ready(state))
+    |> Result.with_default(State{sent: [], received: []})
 end
 
 /// A `Mailer` whose every send fails with `error`, for testing what a
@@ -180,7 +182,7 @@ pub opaque struct SmtpServer
     /// Every message it accepted, oldest first. It is empty once
     /// `with_smtp_server` has returned.
     pub fn received(server: SmtpServer) -> List<Received>
-        Actor.get(server.received, fn received -> received) |> Result.with_default([])
+        Actor.get(server.received, fn received -> Ready(received)) |> Result.with_default([])
     end
 end
 
@@ -415,7 +417,7 @@ fn converse(peer: Peer, rules: Rules)
                                 }
 
                                 _ = Actor.update(rules.received, fn earlier ->
-                                    List.concat(earlier, [received])
+                                    Ready(List.concat(earlier, [received]))
                                 end)
 
                                 answer({..peer, from: None, recipients: []}, "250 queued")

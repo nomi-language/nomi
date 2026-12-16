@@ -5,6 +5,7 @@
 
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::duration.Duration
     std::supervisors.Supervisor
     std::tasks.Owner
@@ -26,11 +27,11 @@ end
 // run the change.
 pub fn record(id: Int) -> Unit
     timer.sleep(Duration.milliseconds(20))
-    _ = Actor.update(OneSlot.written, fn total -> total + id)
+    _ = Actor.update(OneSlot.written, fn total -> Ready(total + id))
 end
 
 pub fn written() -> Result<Int, actors.Error>
-    Actor.get(OneSlot.written, fn total -> total)
+    Actor.get(OneSlot.written, fn total -> Ready(total))
 end
 
 fn main()

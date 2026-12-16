@@ -1,5 +1,6 @@
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::compiler
     std::supervisors.Supervisor
     supervisor_app.{self, Config}
@@ -112,6 +113,6 @@ group "supervisor work and the spawner's deadline"
         supervisor_app.handler()
         _ = Supervisor.flush(Config.audit)
 
-        assert Actor.get(Config.done, fn n -> n) == Ok(1)
+        assert Actor.get(Config.done, fn n -> Ready(n)) == Ok(1)
     end
 end

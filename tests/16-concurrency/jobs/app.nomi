@@ -7,6 +7,7 @@
 // jobs are enqueued on.
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Instant
     std::io
@@ -137,7 +138,7 @@ impl Queue for Crashing
         limit:  Int,
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
-        n = must Actor.get_and_update(queue.claims, fn n -> (n + 1, n + 1))
+        n = must Actor.get_and_update(queue.claims, fn n -> Ready((n + 1, n + 1)))
         // `must` on `None` traps.
         _ = must NonZeroInt.option_from(n - queue.crash_at)
         Queue.claim(queue.inner, worker, queues, kinds, limit, lease)
@@ -195,8 +196,8 @@ end
 pub fn next_report(checks: Int = 500) -> String
     taken = Actor.get_and_update(App.done, fn reports ->
         case reports
-            [first, ..rest] -> (Some(first), rest)
-            []              -> (None, reports)
+            [first, ..rest] -> Ready((Some(first), rest))
+            []              -> Ready((None, reports))
         end
     end)
 

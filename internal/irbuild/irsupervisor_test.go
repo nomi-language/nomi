@@ -16,6 +16,7 @@ func TestIRSupervisor_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"concurrency.md:L452", `import
   std::actors.Actor
+  std::actors.Turn.Ready
   std::supervisors.{Supervisor}
   std::tasks.Owner
   std::duration.Duration
@@ -40,7 +41,7 @@ end
 fn record_audit(id: Int) -> Unit
   // Stands in for the slow part — a write, an API call.
   timer.sleep(Duration.milliseconds(50))
-  case Actor.update(Config.written, fn total -> total + id)
+  case Actor.update(Config.written, fn total -> Ready(total + id))
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -55,7 +56,7 @@ end
 // order the two tasks got there, so it reads the sum rather than each
 // id and claiming an order.
 fn audited_total() -> Int
-  read = fn total: Int -> total
+  read = fn total: Int -> Ready(total)
   sum = Actor.get(Config.written, read)
   Result.with_default(sum, 0)
 end
@@ -68,7 +69,7 @@ fn main()
   _ = Supervisor.flush(Config.audit)
   dbg audited_total()
 end
-`, "dbg line 48: handle_order(1) = \"order 1 accepted\"\ndbg line 49: handle_order(2) = \"order 2 accepted\"\ndbg line 53: audited_total() = 3\n"},
+`, "dbg line 49: handle_order(1) = \"order 1 accepted\"\ndbg line 50: handle_order(2) = \"order 2 accepted\"\ndbg line 54: audited_total() = 3\n"},
 		{"positional and named short calls, a bound and an await", `import
   std::supervisors.{Restart, Supervisor, Wait}
   std::duration.Duration
@@ -192,7 +193,7 @@ fn main()
   dbg total(3)
   Unit
 end
-`, "dbg line 38: total(3) = 6\n"},
+`, "dbg line 39: total(3) = 6\n"},
 		{"await_all over a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
   batch = Task.spawn_each(App.audit, [1, 2], record)
@@ -200,7 +201,7 @@ fn main()
   dbg total(2)
   Unit
 end
-`, "dbg line 38: total(2) = 3\n"},
+`, "dbg line 39: total(2) = 3\n"},
 		{"a supervised task's outcome", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.{Outcome, Owner, Task}\n", 1) + `
 fn describe(o: Outcome<Unit>) -> String
   case o
@@ -222,7 +223,7 @@ fn main()
   dbg Task.outcome(u) == canceled
   Unit
 end
-`, "dbg line 45: describe(Task.outcome(t)) = \"completed\"\ndbg line 48: describe(Task.outcome(u)) = \"canceled\"\ndbg line 51: Task.outcome(u) != done = True\ndbg line 52: Task.outcome(u) == canceled = True\n"},
+`, "dbg line 46: describe(Task.outcome(t)) = \"completed\"\ndbg line 49: describe(Task.outcome(u)) = \"canceled\"\ndbg line 52: Task.outcome(u) != done = True\ndbg line 53: Task.outcome(u) == canceled = True\n"},
 		{"named arguments with holes, reordered, and reaching the last slot", `import
   std::supervisors.{GiveUp, Restart, Supervisor}
   std::duration.Duration
@@ -284,6 +285,7 @@ end
 // is replaced by the std/tasks import each program needs.
 const irSupervisorBatchHeader = `import
   std::actors.Actor
+  std::actors.Turn.Ready
   std::supervisors.{Supervisor}
 TASKS  std::duration.Duration
   std::timer
@@ -300,7 +302,7 @@ fn boot() -> Result<App, String>
 end
 
 fn record(id: Int) -> Unit
-  case Actor.update(App.seen, fn sum -> sum + id)
+  case Actor.update(App.seen, fn sum -> Ready(sum + id))
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -312,7 +314,7 @@ end
 
 // The actor sums the ids in whichever order the tasks got there.
 fn total(n: Int) -> Int
-  if n == 0 then 0 else Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0)
+  if n == 0 then 0 else Actor.get(App.seen, fn sum -> Ready(sum)) |> Result.with_default(0)
 end
 `
 

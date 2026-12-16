@@ -2434,7 +2434,7 @@ do, so the rules are in one place:
 
 ```nomi
 pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
-    Actor.update(limiter.tokens, fn _ -> tokens)
+    Actor.update(limiter.tokens, fn _ -> Ready(tokens))
 end
 ```
 

@@ -28,6 +28,7 @@
 
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::base64
     std::duration.Duration
     std::instant.Instant
@@ -495,9 +496,9 @@ fn delivered(link: Link, held: Io, bytes: Bytes, owed: Int) -> Io
 end
 
 // The link's Io as its actor holds it now; a broken one when the actor has
-// stopped. `Actor.get` runs nothing in the actor that could trap.
+// stopped. Its `get` only takes the value, which cannot trap.
 fn snapshot(link: Link) -> Io
-    case Actor.get(link.io, fn held -> held)
+    case Actor.get(link.io, fn held -> Ready(held))
         Ok(held) -> held
         Err(_)   -> Io{used: link.born, broken: Some(gone)}
     end
@@ -506,7 +507,7 @@ end
 // Runs `change` on the link's Io in its actor and answers the first part of
 // its result, or `stopped` when the actor has stopped.
 fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
-    case Actor.get_and_update(link.io, change)
+    case Actor.get_and_update(link.io, fn io -> Ready(change(io)))
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> stopped
         Err(actors.Error.Crashed(trap)) -> retrapped(trap)

@@ -97,6 +97,7 @@ func TestIRNestedPattern_VariantInsidePreludePayload(t *testing.T) {
 
 const irActorFieldSource = `import
   std::actors.Actor
+  std::actors.Turn.Ready
   std::io
 end
 
@@ -118,8 +119,8 @@ fn increment(counter: Counter, n: Int) -> Unit
 end
 
 fn ask(counter: Counter, seen: Actor<Int>) -> Int
-  _ = Actor.update(counter.count, fn count -> handle(count, Request.Report{to: seen}))
-  case Actor.get(seen, fn n -> n)
+  _ = Actor.update(counter.count, fn count -> Ready(handle(count, Request.Report{to: seen})))
+  case Actor.get(seen, fn n -> Ready(n))
     Ok(v) -> v
     Err(_) -> -1
   end

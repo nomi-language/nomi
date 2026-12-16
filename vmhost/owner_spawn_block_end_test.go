@@ -134,6 +134,7 @@ end
 func TestOwnerSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
 	src := `
 import std::actors.Actor
+import std::actors.Turn.{self, Wait}
 import std::tasks.Owner
 
 fn main() -> Unit
@@ -141,7 +142,7 @@ fn main() -> Unit
     silent = Actor.new(outer, Unit)
     concurrent scope
       _ = Owner.spawn(scope, fn ->
-        _ = Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>)
+        _ = Actor.get(silent, fn _ -> Wait as Turn<Int>)
       end)
     end
   end

@@ -5,6 +5,7 @@
 
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emit, Stream}
@@ -81,7 +82,7 @@ test "stop unwinds a producer waiting in emit and runs its defer"
                     (first, Stream.next(stream))
                 end
 
-            (first, after, Actor.get(notes, fn text -> text))
+            (first, after, Actor.get(notes, fn text -> Ready(text)))
         end
 
     assert first == Some(1)
@@ -135,11 +136,11 @@ test "a trap in the producer fails its block after the values it emitted"
                     end)
 
                     read = Iter.to_list(Stream.iter(stream))
-                    _ = Actor.update(seen, fn _ -> read)
+                    _ = Actor.update(seen, fn _ -> Ready(read))
                 end
             end)
 
-            (Task.outcome(outer), Actor.get(seen, fn read -> read))
+            (Task.outcome(outer), Actor.get(seen, fn read -> Ready(read)))
         end
 
     assert outcome is Outcome.Failed(_)
@@ -156,14 +157,14 @@ group "with a virtual clock"
 
                 stream = Stream.new(scope, buffer: 3, fn emit ->
                     Iter.each(1..=10, fn n ->
-                        _ = Actor.update(count, fn m -> m + 1)
+                        _ = Actor.update(count, fn m -> Ready(m + 1))
                         Emit.emit(emit, n)
                     end)
                 end)
 
                 // Every task waits, so the producer has gone as far as it can.
                 timer.sleep(Duration.seconds(1))
-                started = Actor.get(count, fn n -> n)
+                started = Actor.get(count, fn n -> Ready(n))
                 (started, Stream.iter(stream) |> Iter.to_list())
             end
 

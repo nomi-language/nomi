@@ -5,11 +5,23 @@
 //# and changes unless the call gives another size (`inbox: 256`).
 //#
 //# A caller reaches the value in two ways. A call (`Actor.get`,
-//# `Actor.update`, `Actor.get_and_update` and
-//# `Actor.get_and_update_when_ready`) waits for its answer. A change sent
-//# with `Actor.send`, `Actor.send_or_drop` or `Actor.send_after` returns
-//# without waiting for it to run. The actor runs them in the order they
-//# arrive, each on the value the one before it left.
+//# `Actor.update` and `Actor.get_and_update`) waits for its answer. A
+//# change sent with `Actor.send`, `Actor.send_or_drop` or `Actor.send_after`
+//# returns without waiting for it to run. The actor runs them in the order
+//# they arrive, each on the value the one before it left.
+//#
+//# A call's function answers a `Turn`: `Ready(...)` with what it found, or
+//# `Wait` when the value is not ready for it yet, such as a pool with no
+//# free connection. A caller that waits holds up no other; the actor tries
+//# it again after the value changes. A program imports the two variants on
+//# a line of their own:
+//#
+//# ```nomi
+//# import
+//#     std::actors.Actor
+//#     std::actors.Turn.{Ready, Wait}
+//# end
+//# ```
 //#
 //# An actor used by more than one file belongs in an opaque type with a
 //# function for each thing a caller can do, so no caller depends on the
@@ -27,9 +39,9 @@
 //#     fn withdraw(account: Account, amount: Int) -> Result<Bool, actors.Error>
 //#         Actor.get_and_update(account.balance, fn balance ->
 //#             if amount <= balance then
-//#                 (True, balance - amount)
+//#                 Ready((True, balance - amount))
 //#             else
-//#                 (False, balance)
+//#                 Ready((False, balance))
 //#             end
 //#         end)
 //#     end
@@ -59,12 +71,6 @@
 //# _ = Actor.send(ledgers, fn ledger -> changed(ledger, .Deposit(50)))
 //# ```
 //#
-//# A caller that must wait until the value is ready, such as for a free
-//# connection in a pool, uses `Actor.get_and_update_when_ready`: the actor
-//# tries its function when the call arrives and after each change, and
-//# answers once the function finds what it needs. A caller that waits holds
-//# up no other.
-//#
 //# An actor that changes itself on a timer arms the first change from
 //# `on_start` with `Actor.send_after`, and each change arms the next.
 //# `on_start` runs before the first call or change at each start.
@@ -89,7 +95,7 @@
 //# limit:
 //#
 //# ```nomi
-//# left = Task.within(Duration.seconds(1), fn -> Actor.get(budget, fn n -> n))
+//# left = Task.within(Duration.seconds(1), fn -> Actor.get(budget, fn n -> Ready(n)))
 //# ```
 //#
 //# `Actor.stop` closes the inbox: the actor runs what is already queued and
@@ -128,7 +134,7 @@
 //#         Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
 //#         |> Task.await_all()
 //#
-//#     (pages, Actor.get(budget, fn left -> left))
+//#     (pages, Actor.get(budget, fn left -> Ready(left)))
 //# end
 //# ```
 //#
@@ -144,6 +150,7 @@ import
     display.Display
     duration.Duration
     equatable.Equatable
+    hashable.Hashable
     int.{Int, PositiveInt}
     iter.Iter
     option.Option.{self, None, Some}
@@ -215,7 +222,7 @@ pub opaque struct Actor<T>
     //!     concurrent scope
     //!         ticker = Actor.new(scope, 0, on_start: tick)
     //!         timer.sleep(Duration.milliseconds(250))
-    //!         Actor.get(ticker, fn ticks -> ticks)
+    //!         Actor.get(ticker, fn ticks -> Turn.Ready(ticks))
     //!     end
     //!
     //! assert counted == Ok(3)
@@ -249,74 +256,97 @@ pub opaque struct Actor<T>
         actor
     end
 
-    /// Asks for the actor's value and returns what `read` makes of it. The
-    /// value is the one the actor holds when it takes the call, after every
-    /// change sent before it. `read` runs in the caller on the value the
-    /// actor answered with, since a value never changes, so a slow `read`
-    /// holds up no other caller. `Err(Stopped)` when the actor has stopped.
+    /// Answers what `read` makes of the actor's value. The actor runs `read`
+    /// on the value it holds when it takes the call, after every change sent
+    /// before it, and answers the caller once `read` answers
+    /// `Ready(answer)`. On `Wait` the caller waits, and the actor runs `read`
+    /// again after the value changes (`Turn`). `read` never changes the
+    /// value, so a `get` that is answered tries no other caller.
+    ///
+    /// `read` runs in the actor, so a slow `read` holds up every other
+    /// caller: take the value with `Ready(value)` and do slow work after the
+    /// call returns. A `read` that traps answers `Err(Crashed(message))`,
+    /// and the actor keeps its value. `Err(Stopped)` when the actor has
+    /// stopped.
     ///
     /// It is a call, so it waits until it is answered, however long that
     /// takes; `Task.within` sets a limit. A caller that stops waiting
     /// withdraws it: canceled, at the end of its block, when a `Task.within`
     /// or `Task.race` around it gives up, or by a trap.
-    pub fn get<R>(actor: Actor<T>, read: (T) -> R) -> Result<R, Error>
-        call(actor, step: reading) |> Result.map(read)
+    //! reached =
+    //!     concurrent scope
+    //!         count = Actor.new(scope, 0)
+    //!
+    //!         // Waits until the count reaches 3.
+    //!         waiting = Task.spawn(scope, fn ->
+    //!             Actor.get(count, fn n -> if n >= 3 then Turn.Ready(n) else Turn.Wait)
+    //!         end)
+    //!
+    //!         Iter.each(1..=3, fn _ -> _ = Actor.send(count, fn n -> n + 1))
+    //!         Task.await(waiting)
+    //!     end
+    //!
+    //! assert reached == Ok(3)
+    //
+    pub fn get<R>(actor: Actor<T>, read: (T) -> Turn<R>) -> Result<R, Error>
+        attempted(actor, fn caller, value ->
+            case read(value)
+                .Ready(answer) -> answered(caller, answer, Tried.Done)
+                .Wait          -> Tried.Waits
+            end
+        end)
     end
 
-    /// Replaces the actor's value with `change` of it, and returns once
-    /// `change` has run. `change` runs in the actor, one at a time, each on
-    /// the value the one before it left. A `change` that traps answers
-    /// `Err(Crashed(message))` with the trap's text and leaves the value as
-    /// it was. `Err(Stopped)` when the actor has stopped. It is a call, as
-    /// `Actor.get` is.
-    pub fn update(actor: Actor<T>, change: (T) -> T) -> Result<Unit, Error>
-        Actor.get_and_update(actor, fn value -> (Unit, change(value)))
+    /// Replaces the actor's value with the `next` that `change` answers as
+    /// `Ready(next)`, and returns once it has. On `Wait` the value stays as
+    /// it was and the caller waits (`Turn`). `change` runs in the actor, one
+    /// at a time, each on the value the one before it left. A `change` that
+    /// traps answers `Err(Crashed(message))` with the trap's text and leaves
+    /// the value as it was. `Err(Stopped)` when the actor has stopped. It is
+    /// a call, as `Actor.get` is.
+    //! left =
+    //!     concurrent scope
+    //!         budget = Actor.new(scope, 1)
+    //!
+    //!         // Spends 3 once the budget holds that much.
+    //!         spend = Task.spawn(scope, fn ->
+    //!             Actor.update(budget, fn n -> if n >= 3 then Turn.Ready(n - 3) else Turn.Wait)
+    //!         end)
+    //!
+    //!         _ = Actor.send(budget, fn n -> n + 5)
+    //!         _ = Task.await(spend)
+    //!         Actor.get(budget, fn n -> Turn.Ready(n))
+    //!     end
+    //!
+    //! assert left == Ok(3)
+    //
+    pub fn update(actor: Actor<T>, change: (T) -> Turn<T>) -> Result<Unit, Error>
+        attempted(actor, fn caller, value ->
+            case change(value)
+                .Ready(next) -> answered(caller, Unit, Tried.Answered(next))
+                .Wait        -> Tried.Waits
+            end
+        end)
     end
 
-    /// Runs `change` on the actor's value in one step: the first part of its
-    /// result goes back to the caller and the second is the next value. For
-    /// taking the next id, or a value and its removal together. It runs in
-    /// the actor and fails as `Actor.update` does.
-    pub fn get_and_update<R>(actor: Actor<T>, change: (T) -> (R, T)) -> Result<R, Error>
-        call(actor, fn caller -> answering(caller, change))
-    end
-
-    /// Waits until `attempt` answers, and returns its answer. The actor
-    /// runs `attempt` on its value: `Some((answer, next))` answers the
-    /// caller and makes `next` the value, and `None` means not yet. The
-    /// value stays as it was, the caller keeps waiting, and the actor goes
-    /// on with its inbox, so a caller that waits holds up no other call or
-    /// change.
+    /// Runs `change` on the actor's value in one step. On `Ready((answer,
+    /// next))` the caller gets `answer` and `next` becomes the value, so no
+    /// other change runs between the reading and the change: for taking the
+    /// next id, or a value and its removal together. On `Wait` the caller
+    /// waits (`Turn`). It runs in the actor and fails as `Actor.update`
+    /// does.
     ///
-    /// The actor tries a caller once when its call arrives, and again after
-    /// each change to the value, on the value that change left. Each change
-    /// tries every caller waiting, the oldest first, so a caller waiting for
-    /// something else does not hold up one that can go on. After a caller
-    /// is answered the trying starts again from the oldest, since the new
-    /// value may suit a caller passed over. A `get`, and a change that
-    /// trapped, leave the value as it was and try nobody. `attempt` may run
-    /// many times, so it only looks at the value and decides. Without a
-    /// limit from `Task.within`, a caller whose attempt never answers waits
-    /// for good.
-    ///
-    /// A caller that stops waiting, canceled or when a `Task.within` around
-    /// it gives up, takes nothing, and its attempt does not run again. An
-    /// attempt that traps answers its own caller `Err(Crashed(message))`
-    /// and leaves the value as it was, whichever change led to it. Callers
-    /// still waiting when the actor stops, or when a change sent with
-    /// `send` traps and ends it, answer `Err(Stopped)`.
-    ///
-    /// A caller can stop after its attempt answered and before it read the
+    /// A caller can stop after `change` answered and before it read the
     /// answer. `unclaimed` is for an answer that records something as
-    /// handed out, such as a pool's lent connection: once an attempt has
+    /// handed out, such as a pool's lent connection: once `change` has
     /// answered `answer`, either this call returns `Ok(answer)` or the actor
     /// runs `unclaimed(value, answer)` as a change, once, unless it has
     /// stopped. Its default keeps the value.
     //! fn borrow(desk: Actor<List<String>>) -> Result<String, Error>
-    //!     Actor.get_and_update_when_ready(desk, fn keys ->
+    //!     Actor.get_and_update(desk, fn keys ->
     //!         case keys
-    //!             [key, ..rest] -> Some((key, rest))
-    //!             []            -> None
+    //!             [key, ..rest] -> Turn.Ready((key, rest))
+    //!             []            -> Turn.Wait
     //!         end
     //!     end)
     //! end
@@ -333,14 +363,16 @@ pub opaque struct Actor<T>
     //!
     //! assert second == Ok("a")
     //
-    pub fn get_and_update_when_ready<R>(
+    pub fn get_and_update<R>(
         actor:     Actor<T>,
         unclaimed: (T, R) -> T = fn value, _ -> value,
-        attempt:   (T) -> Option<(R, T)>,
+        change:    (T) -> Turn<(R, T)>,
     ) -> Result<R, Error>
-        call(actor, back: giving_back(actor.inbox, unclaimed), fn caller ->
-            waiter = Waiter{slot: caller.slot, attempt: attempting(caller, attempt)}
-            fn held: Held<T> -> arrived(held, waiter)
+        attempted(actor, back: giving_back(actor.inbox, unclaimed), fn caller, value ->
+            case change(value)
+                .Ready((answer, next)) -> answered(caller, answer, Tried.Answered(next))
+                .Wait                  -> Tried.Waits
+            end
         end)
     end
 
@@ -354,7 +386,7 @@ pub opaque struct Actor<T>
     //!         sum = Actor.new(scope, 1)
     //!         _ = Actor.send(sum, fn n -> n + 4)
     //!         _ = Actor.send(sum, fn n -> n * 2)
-    //!         Actor.get(sum, fn n -> n)
+    //!         Actor.get(sum, fn n -> Turn.Ready(n))
     //!     end
     //!
     //! assert total == Ok(10)
@@ -407,7 +439,7 @@ pub opaque struct Actor<T>
     //!         Actor.send_after(log, Duration.milliseconds(5), fn texts -> [..texts, "later"])
     //!         _ = Actor.send(log, fn texts -> [..texts, "now"])
     //!         timer.sleep(Duration.milliseconds(100))
-    //!         Actor.get(log, fn texts -> texts)
+    //!         Actor.get(log, fn texts -> Turn.Ready(texts))
     //!     end
     //!
     //! assert seen == Ok(["now", "later"])
@@ -443,7 +475,7 @@ pub opaque struct Actor<T>
     /// A task `Owner.spawn` starts on it is an ordinary task of the actor's
     /// own owner.
     //! fn report(to: Actor<List<String>>, name: String) -> Unit
-    //!     _ = Actor.update(to, fn names -> [..names, name])
+    //!     _ = Actor.update(to, fn names -> Turn.Ready([..names, name]))
     //! end
     //!
     //! closed =
@@ -457,7 +489,7 @@ pub opaque struct Actor<T>
     //!             _ = Actor.new(Actor.owner(pool), Unit, stopped: fn _ -> report(log, "link"))
     //!         end
     //!
-    //!         Actor.get(log, fn names -> names)
+    //!         Actor.get(log, fn names -> Turn.Ready(names))
     //!     end
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
@@ -466,6 +498,47 @@ pub opaque struct Actor<T>
         ActorOwner{actor: Inbox.closer(actor.inbox)}
     end
 end
+
+/// What the function given to an actor's call answers: `Ready(answer)`
+/// with what the caller gets, or `Wait` when the value is not ready for it
+/// yet. `Actor.get`'s function answers the caller's answer,
+/// `Actor.update`'s the next value, and `Actor.get_and_update`'s both, as a
+/// pair.
+///
+/// On `Wait` the value stays as it was, the caller keeps waiting, and the
+/// actor goes on with its inbox, so a caller that waits holds up no other
+/// call or change. The actor tries a caller once when its call arrives, and
+/// again after each change to the value, on the value that change left.
+/// Each change tries every caller waiting, the oldest first, so a caller
+/// waiting for something else does not hold up one that can go on. After a
+/// caller's function changes the value the trying starts again from the
+/// oldest, since the new value may suit a caller passed over. A `get` that
+/// is answered, and a function that traps, leave the value as it was and
+/// try nobody.
+///
+/// The function may run many times, so it only looks at the value and
+/// decides. Without a limit from `Task.within`, a caller whose function
+/// never answers `Ready` waits for good. A caller that stops waiting,
+/// canceled or when a `Task.within` around it gives up, takes nothing, and
+/// its function does not run again. A function that traps answers its own
+/// caller `Err(Crashed(message))` and leaves the value as it was, whichever
+/// change led to it. Callers still waiting when the actor stops, or when a
+/// change sent with `send` traps and ends it, answer `Err(Stopped)`.
+//! wait: Turn<Int> = Turn.Wait
+//! assert Turn.Ready(3) == Turn.Ready(3)
+//! assert "${wait}" == "Wait"
+//
+pub enum Turn<T>
+    /// The answer.
+    Ready T
+    /// Not yet: the caller keeps waiting, and the function runs again after
+    /// the value changes.
+    Wait
+end
+
+derive Display for Turn<T>
+derive Equatable for Turn<T>
+derive Hashable for Turn<T>
 
 /// Why a call got no answer, or a change was not sent.
 pub enum Error
@@ -520,10 +593,10 @@ enum Letter<T>
     Closed
 end
 
-// What an actor holds: its value; the callers of `get_and_update_when_ready`
-// whose attempts said not yet, the oldest first; whether the step just taken
-// changed the value, so the callers waiting are tried again; and the length
-// past which an arrival drops the callers that left.
+// What an actor holds: its value; the callers whose functions answered
+// `Wait`, the oldest first; whether the step just taken changed the value,
+// so the callers waiting are tried again; and the length past which an
+// arrival drops the callers that left.
 struct Held<T>
     value:    T
     waiting:  Vector<Waiter<T>>
@@ -538,7 +611,7 @@ struct Caller<R>
     back: (R) -> Unit
 end
 
-// A caller of `get_and_update_when_ready`: the slot it waits on, and its
+// A caller whose function answered `Wait`: the slot it waits on, and its
 // attempt, which answers the caller itself. The answer's type is inside the
 // closure, so every waiter of an actor has one type.
 struct Waiter<T>
@@ -546,13 +619,13 @@ struct Waiter<T>
     attempt: (T) -> Tried<T>
 end
 
-// How an attempt went: it answered its caller and gives the next value,
-// its caller waits on, or its caller has gone, because it left or because
-// the attempt trapped.
+// How an attempt went: it answered its caller and gives the next value, its
+// caller waits on, or its caller is done with and the value is as it was,
+// because a `get` answered it, it left or its attempt trapped.
 enum Tried<T>
     Answered T
     Waits
-    Gone
+    Done
 end
 
 // Sends the step `step` builds for its caller, and waits until the step
@@ -580,6 +653,26 @@ fn call<T, R>(
     end
 end
 
+// The call of `get`, `update` and `get_and_update`: `attempt` runs on the
+// value when the call arrives and, while it says the caller waits, after
+// each change. It answers the caller itself.
+fn attempted<T, R>(
+    actor:   Actor<T>,
+    back:    (R) -> Unit = fn _ -> Unit,
+    attempt: (Caller<R>, T) -> Tried<T>,
+) -> Result<R, Error>
+    call(actor, back:, fn caller ->
+        tries = fn value: T -> attempt(caller, value)
+        fn held: Held<T> -> arrived(held, caller.slot, tries)
+    end)
+end
+
+// Answers the caller with `answer`, and goes on as `next` says.
+fn answered<T, R>(caller: Caller<R>, answer: R, next: Tried<T>) -> Tried<T>
+    reply(caller, answer)
+    next
+end
+
 // Answers the caller. An answer nobody will read, to a caller that has
 // stopped waiting or a second one, goes back as the caller's `back` says. A
 // step its caller stopped keeps no value, so its answer is dropped.
@@ -605,47 +698,16 @@ fn sent<T>(change: (T) -> T) -> Letter<T>
     Letter.Sent{step: fn held -> {..held, value: change(held.value), changed: True}}
 end
 
-// The step a `get` sends: it answers with the value and changes nothing.
-fn reading<T>(caller: Caller<T>) -> Step<T>
-    fn held ->
-        reply(caller, held.value)
-        held
-    end
-end
-
-// The step `get_and_update` sends: it runs `change`, answers with the first
-// part of its result and keeps the second as the value. The answer's type is
-// inside the closure, so every call's step has one type.
-fn answering<T, R>(caller: Caller<R>, change: (T) -> (R, T)) -> Step<T>
-    fn held ->
-        (answer, next) = change(held.value)
-        reply(caller, answer)
-        {..held, value: next, changed: True}
-    end
-end
-
-// A caller's attempt, which answers the caller when `attempt` has an answer.
-fn attempting<T, R>(caller: Caller<R>, attempt: (T) -> Option<(R, T)>) -> (T) -> Tried<T>
-    fn value ->
-        case attempt(value)
-            Some((answer, next)) ->
-                reply(caller, answer)
-                Tried.Answered(next)
-
-            None ->
-                Tried.Waits
-        end
-    end
-end
-
-// A caller of `get_and_update_when_ready` arrives, and is tried on its own:
-// the others have said not yet for this value already. It runs in the
-// caller's call, so a trap in the attempt answers the caller `Crashed`.
-fn arrived<T>(held: Held<T>, waiter: Waiter<T>) -> Held<T>
-    case waiter.attempt(held.value)
+// A call arrives, and its attempt is tried on its own: the callers waiting
+// have said not yet for this value already. It runs in the caller's call,
+// so a trap in the attempt answers the caller `Crashed`. Only a caller that
+// waits is kept, as a `Waiter`. A `get` answered leaves `held` as it was,
+// so it is no change and tries nobody.
+fn arrived<T>(held: Held<T>, slot: Slot, attempt: (T) -> Tried<T>) -> Held<T>
+    case attempt(held.value)
         .Answered(next) -> {..held, value: next, changed: True}
-        .Waits          -> queued(held, waiter)
-        .Gone           -> held
+        .Waits          -> queued(held, Waiter{slot:, attempt:})
+        .Done           -> held
     end
 end
 
@@ -689,20 +751,21 @@ fn settled<T>(held: Held<T>) -> Held<T>
     end
 end
 
-// Tries the callers from `at` on. One answered gives the next value, and
-// the trying starts again from the oldest. One gone is dropped: a caller
-// that left (`Slot.run` runs none for it), and one whose attempt trapped,
-// which `answer` answers `Crashed`.
+// Tries the callers from `at` on. One whose attempt changed the value gives
+// the next value, and the trying starts again from the oldest. One done
+// with is dropped and the trying goes on from the same place on the same
+// value: a `get` answered, a caller that left (`Slot.run` runs none for
+// it), and one whose attempt trapped, which `answer` answers `Crashed`.
 fn tried<T>(value: T, waiting: Vector<Waiter<T>>, at: Int) -> (T, Vector<Waiter<T>>)
     case Vector.get(waiting, at)
         None ->
             (value, waiting)
 
         Some(waiter) ->
-            case answer(waiter.slot, Tried.Gone, fn -> waiter.attempt(value))
+            case answer(waiter.slot, Tried.Done, fn -> waiter.attempt(value))
                 .Answered(next) -> tried(next, without(waiting, at), 0)
                 .Waits          -> tried(value, waiting, at + 1)
-                .Gone           -> tried(value, without(waiting, at), at)
+                .Done           -> tried(value, without(waiting, at), at)
             end
     end
 end
@@ -736,8 +799,8 @@ fn hold<T>(inbox: Inbox<Letter<T>>, held: Held<T>) -> Held<T>
 end
 
 // Runs `work` for the caller waiting on `slot`, in the actor's own task,
-// and answers what it gave: a call's next value, or an attempt for a caller
-// of `Actor.get_and_update_when_ready`. It answers `state` when the caller
+// and answers what it gave: what a call's step left, or how a waiting
+// caller's attempt went. It answers `state` when the caller
 // withdrew (`Slot.run` stops `work` running when its caller withdraws, and
 // runs none when it withdrew first) or `work` trapped, which answers the
 // caller `Crashed`. Taking the trap as a value means it fails no block.
@@ -780,16 +843,14 @@ test "callers that give up while the value stays the same do not pile up"
 
             Iter.each(1..=200, fn n ->
                 caller = Task.spawn(scope, fn ->
-                    Actor.get_and_update_when_ready(desk, fn _ ->
+                    Actor.get(desk, fn _ ->
                         _ = Actor.send(seen, fn k -> k + 1)
-                        None as Option<(Unit, Int)>
+                        Turn.Wait as Turn<Unit>
                     end)
                 end)
 
                 // The caller has arrived once its attempt is counted.
-                _ = Actor.get_and_update_when_ready(seen, fn k ->
-                    if k >= n then Some((Unit, k)) else None
-                end)
+                _ = Actor.get(seen, fn k -> if k >= n then Turn.Ready(Unit) else Turn.Wait)
 
                 Task.cancel(caller)
                 _ = Task.outcome(caller)
@@ -802,7 +863,7 @@ test "callers that give up while the value stays the same do not pile up"
                 end
             end)
 
-            (Actor.get(seen, fn k -> k), waiting)
+            (Actor.get(seen, fn k -> Turn.Ready(k)), waiting)
         end
 
     assert tried == Ok(200)

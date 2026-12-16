@@ -91,10 +91,10 @@
 // An actor is a task of the owner `Actor.new` is passed, a supervisor or
 // a block's scope, looping (`hold`) over `Inbox.take` on its inbox (64
 // letters unless the call says otherwise) and ending when the inbox
-// closes. It holds a private `Held`: the value, the callers of
-// `get_and_update_when_ready` that wait, oldest first, each its slot and
-// its attempt, whether the step just taken changed the value, and the
-// length at which that list is next pruned. The inbox holds `Letter`s: a
+// closes. It holds a private `Held`: the value, the callers whose
+// function answered `Wait`, oldest first, each its slot and its attempt,
+// whether the step just taken changed the value, and the length at which
+// that list is next pruned. The inbox holds `Letter`s: a
 // change sent with no caller, a call's step with its slot, and `Closed`,
 // which the inbox was made with and which `take` answers once it is
 // closed and drained, so a take answers a value of the type parameter on
@@ -102,8 +102,8 @@
 // letter's step is a function on `Held`. `Inbox<M>`'s parameter is
 // phantom to the builder (internal/irbuild's stdHostSpecs), since every
 // inbox is one rt handle; its functions that name `M` elsewhere cross it
-// as the machine's own value. `get_and_update_when_ready`'s `unclaimed` is
-// a default before the trailing attempt, so an omitted one is filled as in
+// as the machine's own value. `get_and_update`'s `unclaimed` is a default
+// before the trailing function, so an omitted one is filled as in
 // any cross-file call: the callback goes to the last slot and the
 // instance's accessor fills the default (`slottedOperands`,
 // `methodInstAccessors` in internal/irbuild).
@@ -136,8 +136,13 @@
 // pending or queued, when the run ends, so a restart that runs `on_start`
 // again does not double a timer.
 //
-// A caller of `get_and_update_when_ready` is tried once inside its own
-// call. After a step that changed the value, `settled` tries the callers
+// `get`, `update` and `get_and_update` send one kind of call, built by
+// `attempted`: its step runs the caller's attempt once, inside the call
+// (`arrived`). The attempt turns the function's `Turn` into a `Tried`:
+// `Answered` with the next value, `Waits`, or `Done` for a `get` that
+// was answered, which leaves the value as it was. Only an attempt that
+// waits is kept, as a `Waiter`, so a call answered at once keeps nothing.
+// After a step that changed the value, `settled` tries the callers
 // waiting, each attempt through `answer` on the caller's own slot, so a
 // caller that left is skipped and a trap answers its own caller
 // `Crashed`. A slot therefore runs as many times as its caller waits (rt's

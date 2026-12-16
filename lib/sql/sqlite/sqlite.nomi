@@ -49,6 +49,7 @@
 
 import
     std::actors.{self, Actor}
+    std::actors.Turn.Ready
     std::fs.{self, Dir}
     std::io
     std::path as file_path
@@ -273,10 +274,10 @@ impl Conn for SqliteConn
     // `Closed`.
     fn close(conn: SqliteConn) -> Result<Unit, sql.Error>
         closed = Actor.get_and_update(conn.closer, fn closed ->
-            if closed then return (Ok(Unit), True)
+            if closed then return Ready((Ok(Unit), True))
             Actor.stop(conn.turns)
             Actor.stop(conn.closer)
-            (shut(conn.connection), True)
+            Ready((shut(conn.connection), True))
         end)
 
         case closed
@@ -488,7 +489,8 @@ end
 /// `work` run in the connection's turn, in its actor's task, on behalf of
 /// this task: `Closed` once the connection is closed.
 fn taking_turn<T>(conn: SqliteConn, work: () -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    Actor.get_and_update(conn.turns, fn _ -> (work(), Unit)) |> answered(fn -> sql.Error.Closed)
+    Actor.get_and_update(conn.turns, fn _ -> Ready((work(), Unit)))
+    |> answered(fn -> sql.Error.Closed)
 end
 
 /// `work` run on a transaction's actor: once the transaction has ended,
@@ -499,7 +501,7 @@ fn leveled<T>(
     level: Level,
     work:  (Levels) -> (Result<T, sql.Error>, Levels),
 ) -> Result<T, sql.Error>
-    Actor.get_and_update(level.levels, work)
+    Actor.get_and_update(level.levels, fn levels -> Ready(work(levels)))
     |> answered(fn ->
         case engine.alive(conn.connection.engine)
             Err(.Stopped) -> sql.Error.Closed

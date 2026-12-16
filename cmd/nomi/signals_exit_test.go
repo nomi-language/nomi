@@ -24,6 +24,7 @@ func TestSignals_ABuiltProgramWhoseMainReturnsDuringTheDrainExitsWithTheSignalsS
 	entry := filepath.Join(dir, "main.nomi")
 	mustWrite(t, entry, `import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::signals.{self, Signal}
@@ -44,13 +45,13 @@ end
 
 fn work(started: Actor<Bool>) -> Unit
     defer io.print("work unwound")
-    _ = Actor.update(started, fn _ -> True)
+    _ = Actor.update(started, fn _ -> Ready(True))
     timer.sleep(Duration.seconds(60))
 end
 
 // wait_until_started returns once work has registered its deferred call.
 fn wait_until_started(started: Actor<Bool>)
-    if not (Actor.get(started, fn s -> s) |> Result.with_default(False)) then
+    if not (Actor.get(started, fn s -> Ready(s)) |> Result.with_default(False)) then
         timer.sleep(Duration.milliseconds(5))
         wait_until_started(started)
     end
