@@ -1,8 +1,8 @@
-//# A chat room for chat_test.nomi: an actor holds the room's WebSockets
+//# A chat room for chat_test.nomi: an agent holds the room's WebSockets
 //# and sends each message said to every member.
 
 import
-    std::actors.{Actor, Reply}
+    std::actors.Agent
     std::http.{Request, Response}
     std::http::testing
     std::io
@@ -10,60 +10,45 @@ import
     std::websocket.{self, WebSocket}
 end
 
-pub enum Room
-    Join {ws: WebSocket, reply_to: Reply<Unit>}
-    Leave Int
-    Say String
-end
-
 pub struct App
-    room: Actor<Room>
-end
-
-fn hold(members: Map<Int, WebSocket>, message: Room) -> Map<Int, WebSocket>
-    case message
-        .Join{ws:, reply_to:} ->
-            Reply.send(reply_to, Unit)
-            Map.put(members, WebSocket.id(ws), ws)
-
-        .Leave(id) ->
-            Map.remove(members, id)
-
-        .Say(text) ->
-            members
-            |> Map.values()
-            |> Iter.each(fn member ->
-                _ = WebSocket.send_text(member, text)
-            end)
-
-            members
-    end
+    room: Agent<Map<Int, WebSocket>>
 end
 
 pub fn boot() -> Result<App, String>
     rooms = Supervisor.new(max_running: 4)
-    Ok(App{room: Actor.new(rooms, {}, hold)})
+    Ok(App{room: Agent.new(rooms, {})})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Actor.call(App.room, fn reply_to -> Room.Join{ws:, reply_to:})
+        _ = Agent.update(App.room, fn members -> Map.put(members, WebSocket.id(ws), ws))
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message ->
             case message
                 .Text(text) ->
-                    _ = Actor.cast(App.room, Room.Say(text))
+                    _ = Agent.send(App.room, fn members -> said(members, text))
 
                 .Binary(_) ->
                     Unit
             end
         end)
 
-        _ = Actor.cast(App.room, Room.Leave(WebSocket.id(ws)))
+        _ = Agent.send(App.room, fn members -> Map.remove(members, WebSocket.id(ws)))
     end)
+end
+
+// Sends `text` to every member.
+fn said(members: Map<Int, WebSocket>, text: String) -> Map<Int, WebSocket>
+    members
+    |> Map.values()
+    |> Iter.each(fn member ->
+        _ = WebSocket.send_text(member, text)
+    end)
+
+    members
 end
 
 fn main()

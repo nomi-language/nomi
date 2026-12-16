@@ -1,16 +1,13 @@
-// std/actors: an actor's `stopped`, with the state it ends with.
+// std/actors: an agent's start and end: `on_start`, and `stopped` with the
+// value it ends with.
 import
-    std::actors.{Actor, Agent, CallError}
+    std::actors.{Agent, CallError}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Owner, Task}
     std::testing.Clock
     std::timer
-    counter_actor.{self, App}
-end
-
-fn add(sum: Int, n: Int) -> Int
-    sum + n
+    counter.{self, App}
 end
 
 fn report(to: Agent<List<Int>>, sum: Int) -> Unit
@@ -27,10 +24,10 @@ fn keep(owner: Owner) -> Owner
     owner
 end
 
-group "an actor's end"
+group "an agent's start and end"
     clock Clock.Virtual
 
-    test "stopped sees the last state, and the block waits for it"
+    test "stopped sees the last value, and the block waits for it"
         start = Monotonic.now()
 
         (ended, closed) =
@@ -38,15 +35,16 @@ group "an actor's end"
                 closed = Agent.new(outer, [])
 
                 concurrent scope
-                    total = Actor.new(
+                    total = Agent.new(
                         scope,
                         0,
-                        stopped: fn sum -> report_after(closed, Duration.seconds(1), sum),
-                        add,
+                        stopped: fn sum ->
+                            report_after(closed, Duration.seconds(1), sum)
+                        end,
                     )
 
-                    _ = Actor.cast(total, 5)
-                    _ = Actor.cast(total, 7)
+                    _ = Agent.send(total, fn sum -> sum + 5)
+                    _ = Agent.send(total, fn sum -> sum + 7)
                 end
 
                 (Monotonic.elapsed(start), Agent.get(closed, fn sums -> sums))
@@ -56,38 +54,33 @@ group "an actor's end"
         assert closed == Ok([12])
     end
 
-    test "stopped runs after Actor.stop"
+    test "stopped runs after Agent.stop"
         (seen, late) =
             concurrent scope
                 closed = Agent.new(scope, [])
-                total = Actor.new(scope, 0, stopped: fn sum -> report(closed, sum), add)
-                _ = Actor.cast(total, 3)
-                Actor.stop(total)
-                // The actor ends while the block's body still runs: a sleep
+                total = Agent.new(scope, 0, stopped: fn sum -> report(closed, sum))
+                _ = Agent.send(total, fn sum -> sum + 3)
+                Agent.stop(total)
+                // The agent ends while the block's body still runs: a sleep
                 // ends once every task waits.
                 timer.sleep(Duration.milliseconds(1))
-                (Agent.get(closed, fn sums -> sums), Actor.cast(total, 4))
+                (Agent.get(closed, fn sums -> sums), Agent.send(total, fn sum -> sum + 4))
             end
 
         assert seen == Ok([3])
         assert late == Err(CallError.Stopped)
     end
 
-    test "a cast that traps ends a block's actor without stopped"
+    test "a sent change that traps ends a block's agent without stopped"
         (outcome, closed) =
             concurrent scope
                 closed = Agent.new(scope, [])
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner
-                        total = Actor.new(inner, 0, stopped: fn sum ->
-                            report(closed, sum)
-                        end, fn sum, text: String ->
-                            sum + must String.to_int(text)
-                        end)
-
-                        _ = Actor.cast(total, "1")
-                        _ = Actor.cast(total, "none")
+                        total = Agent.new(inner, 0, stopped: fn sum -> report(closed, sum))
+                        _ = Agent.send(total, fn sum -> sum + 1)
+                        _ = Agent.send(total, fn sum -> sum + must String.to_int("none"))
                     end
                 end)
 
@@ -98,41 +91,40 @@ group "an actor's end"
         assert closed == Ok([])
     end
 
-    test "an actor on an owner that has ended never starts, and stopped never runs"
+    test "an agent on an owner that has ended never starts, and stopped never runs"
         kept =
             concurrent scope
                 keep(scope)
             end
 
-        (cast, closed) =
+        (sent, closed) =
             concurrent outer
                 closed = Agent.new(outer, [])
-                total = Actor.new(kept, 0, stopped: fn sum -> report(closed, sum), add)
-                (Actor.cast(total, 1), Agent.get(closed, fn sums -> sums))
+                total = Agent.new(kept, 0, stopped: fn sum -> report(closed, sum))
+                (Agent.send(total, fn sum -> sum + 1), Agent.get(closed, fn sums -> sums))
             end
 
-        assert cast == Err(CallError.Stopped)
+        assert sent == Err(CallError.Stopped)
         assert closed == Ok([])
     end
 
-    test "a trap in stopped is a trap of the actor's task"
+    test "a trap in stopped is a trap of the agent's task"
         (outcome, closed) =
             concurrent scope
                 closed = Agent.new(scope, [])
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner
-                        total = Actor.new(
+                        total = Agent.new(
                             inner,
                             0,
                             stopped: fn sum ->
                                 report(closed, sum)
                                 _ = must String.to_int("none")
                             end,
-                            add,
                         )
 
-                        _ = Actor.cast(total, 5)
+                        _ = Agent.send(total, fn sum -> sum + 5)
                     end
                 end)
 
@@ -142,20 +134,47 @@ group "an actor's end"
         assert closed == Ok([5])
         assert Outcome.Failed(_) = outcome
     end
+
+    test "a trap in on_start ends the task before any change"
+        (outcome, answer) =
+            concurrent scope
+                answered = Agent.new(scope, None)
+
+                work = Task.spawn(scope, fn ->
+                    concurrent inner
+                        counter = Agent.new(
+                            inner,
+                            0,
+                            on_start: fn _ ->
+                                _ = must String.to_int("none")
+                            end,
+                        )
+
+                        got = Agent.get(counter, fn n -> n)
+                        _ = Agent.update(answered, fn _ -> Some(got))
+                    end
+                end)
+
+                (Task.outcome(work), Agent.get(answered, fn got -> got))
+            end
+
+        assert Outcome.Failed(_) = outcome
+        assert answer == Ok(Some(Err(CallError.Stopped)))
+    end
 end
 
-group "an actor its supervisor restarts"
+group "an agent its supervisor restarts"
     clock Clock.Virtual
 
-    boot counter_actor.boot()
+    boot counter.boot()
 
     test "stopped runs once, at the end of the last start"
-        _ = Actor.cast(App.reporting, .Add(3))
-        // The trap ends this start with no state to hand over, and the
-        // supervisor starts the actor again from 0.
-        _ = Actor.cast(App.reporting, .Boom)
-        _ = Actor.cast(App.reporting, .Add(4))
-        Actor.stop(App.reporting)
+        _ = Agent.send(App.reporting, fn n -> n + 3)
+        // The trap ends this start with no value to hand over, and the
+        // supervisor starts the agent again from 0.
+        counter.crash(App.reporting)
+        _ = Agent.send(App.reporting, fn n -> n + 4)
+        Agent.stop(App.reporting)
 
         // A minute is long past the end of the last start.
         timer.sleep(Duration.minutes(1))

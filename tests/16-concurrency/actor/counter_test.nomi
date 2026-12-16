@@ -1,18 +1,19 @@
 // std/actors: a counter an agent holds, changed from many tasks at once,
-// handing out ids, a change that traps, and stopped.
+// handing out ids, a change that traps, an agent its supervisor starts
+// again, one it will not start again or gives up on, and stopped.
 import
     std::actors.{Agent, CallError}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Task
     std::testing.Clock
-    counter_agent.{self, App, count, next_id}
+    counter.{self, App, count, count_of, next_id}
 end
 
 group "a counter agent"
     clock Clock.Virtual
 
-    boot counter_agent.boot()
+    boot counter.boot()
 
     test "updates from many tasks at once all count"
         results =
@@ -56,6 +57,38 @@ group "a counter agent"
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The agent keeps the value it had before the change.
         assert count() == Ok(3)
+    end
+
+    test "a restarted agent takes the calls queued when a sent change trapped"
+        _ = Agent.send(App.counter, fn n -> n + 3)
+        counter.crash(App.counter)
+        // The supervisor starts the agent again on the same inbox, with the
+        // value it was started with, and the call waits for it.
+        assert count() == Ok(0)
+    end
+
+    test "an agent its supervisor will not restart answers Stopped"
+        counter.nap(App.unrestarted, Duration.seconds(1))
+        counter.crash(App.unrestarted)
+        // Queued behind the change that traps: the agent has stopped by the
+        // time it would be taken.
+        queued = Task.within(Duration.seconds(2), fn -> count_of(App.unrestarted))
+        assert queued == Ok(Err(CallError.Stopped))
+
+        assert count_of(App.unrestarted) == Err(CallError.Stopped)
+        assert Agent.send(App.unrestarted, fn n -> n + 1) == Err(CallError.Stopped)
+    end
+
+    test "an agent its supervisor gives up on answers Stopped"
+        // The first trap restarts the agent on the same inbox; the second
+        // spends the supervisor's one restart, and it gives up.
+        counter.crash(App.once_restarted)
+        counter.crash(App.once_restarted)
+        queued = Task.within(Duration.minutes(1), fn -> count_of(App.once_restarted))
+        assert queued == Ok(Err(CallError.Stopped))
+
+        assert count_of(App.once_restarted) == Err(CallError.Stopped)
+        assert Agent.send(App.once_restarted, fn n -> n + 1) == Err(CallError.Stopped)
     end
 
     test "a stopped agent answers Stopped"

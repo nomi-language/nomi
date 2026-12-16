@@ -1,71 +1,34 @@
-// std/actors: a call's `unclaimed`. Once the handler has sent a value,
-// either the call returns it or the actor receives `unclaimed(value)` as a
-// cast, once. A pool that lends items counts them right however its
-// callers stop.
+// std/actors: the `unclaimed` of `Agent.get_and_update_when_ready`. Once
+// an attempt has answered, either the call returns the answer or the agent
+// runs `unclaimed` on it, once. A pool that lends items counts them right
+// however its callers stop.
 import
-    std::actors.{Actor, CallError, Reply}
+    std::actors.{Agent, CallError}
     std::duration.Duration
-    std::tasks.{Outcome, Scope, Task}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
 end
 
-// What the pool holds: the items it has lent, and a borrower that waits
-// for an item to be freed.
-struct Pool
-    lent:    Int
-    waiting: Option<Reply<Int>>
+// Borrows an item from a pool whose value is the count it has lent, after
+// `wait`. An item nobody read goes back.
+fn borrow(pool: Agent<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, CallError>
+    Agent.get_and_update_when_ready(pool, unclaimed: give_back, fn lent ->
+        timer.sleep(wait)
+        Some((lent + 1, lent + 1))
+    end)
 end
 
-enum Message
-    // Lends an item at once.
-    Borrow {reply_to: Reply<Int>}
-    // Lends after `wait`.
-    BorrowLate {wait: Duration, reply_to: Reply<Int>}
-    // Lends nothing now: the reply waits for `Free`.
-    BorrowNext {reply_to: Reply<Int>}
-    // Waits for `wait`, then lends to the borrower waiting.
-    Free {wait: Duration}
-    Return Int
-    Lent {reply_to: Reply<Int>}
+fn give_back(lent: Int, _item: Int) -> Int
+    lent - 1
 end
 
-fn handle(pool: Pool, message: Message) -> Pool
-    case message
-        .Borrow{reply_to:} ->
-            lend(pool, reply_to)
-
-        .BorrowLate{wait:, reply_to:} ->
-            timer.sleep(wait)
-            lend(pool, reply_to)
-
-        .BorrowNext{reply_to:} ->
-            {..pool, waiting: Some(reply_to)}
-
-        .Free{wait:} ->
-            timer.sleep(wait)
-
-            case pool.waiting
-                Some(reply_to) -> lend({..pool, waiting: None}, reply_to)
-                None           -> pool
-            end
-
-        .Return(_) ->
-            {..pool, lent: old - 1}
-
-        .Lent{reply_to:} ->
-            Reply.send(reply_to, pool.lent)
-            pool
-    end
+fn return_item(pool: Agent<Int>, _item: Int) -> Unit
+    _ = Agent.send(pool, fn lent -> lent - 1)
 end
 
-fn lend(pool: Pool, reply_to: Reply<Int>) -> Pool
-    Reply.send(reply_to, pool.lent + 1)
-    {..pool, lent: old + 1}
-end
-
-fn start(owner: Scope, inbox: PositiveInt = 64) -> Actor<Message>
-    Actor.new(owner, Pool{lent: 0, waiting: None}, inbox:, handle:)
+fn lent(pool: Agent<Int>) -> Result<Int, CallError>
+    Agent.get(pool, fn n -> n)
 end
 
 // Borrows from a pool that lends at one second, cancels the caller at
@@ -75,32 +38,19 @@ end
 // is never thrown away.
 fn cancel_at(limit: Duration) -> (Outcome<Result<Int, CallError>>, Result<Int, CallError>)
     concurrent scope
-        pool = start(scope)
-
-        caller = Task.spawn(scope, fn ->
-            Actor.call(pool, unclaimed: Some(give_back), fn reply_to ->
-                .BorrowLate{wait: Duration.seconds(1), reply_to:}
-            end)
-        end)
-
+        pool = Agent.new(scope, 0)
+        caller = Task.spawn(scope, fn -> borrow(pool, wait: Duration.seconds(1)))
         timer.sleep(limit)
         Task.cancel(caller)
         got = Task.outcome(caller)
 
         case got
-            .Completed(Ok(item)) ->
-                _ = Actor.cast(pool, .Return(item))
-
-            _ ->
-                Unit
+            .Completed(Ok(item)) -> return_item(pool, item)
+            _                    -> Unit
         end
 
-        (got, Actor.call(pool, fn reply_to -> .Lent{reply_to:}))
+        (got, lent(pool))
     end
-end
-
-fn give_back(item: Int) -> Message
-    Message.Return(item)
 end
 
 group "an answer nobody read"
@@ -108,35 +58,25 @@ group "an answer nobody read"
     clock Clock.Virtual
 
     test "a caller canceled before the answer leaves nothing lent"
-        lent =
+        count =
             concurrent scope
-                pool = start(scope)
-
-                running = Task.spawn(scope, fn ->
-                    Actor.call(pool, unclaimed: Some(give_back), fn reply_to ->
-                        .BorrowLate{wait: Duration.seconds(1), reply_to:}
-                    end)
-                end)
-
+                pool = Agent.new(scope, 0)
+                running = Task.spawn(scope, fn -> borrow(pool, wait: Duration.seconds(1)))
                 timer.sleep(Duration.milliseconds(10))
-
-                queued = Task.spawn(scope, fn ->
-                    Actor.call(pool, unclaimed: Some(give_back), fn reply_to -> .Borrow{reply_to:})
-                end)
-
+                queued = Task.spawn(scope, fn -> borrow(pool))
                 timer.sleep(Duration.milliseconds(10))
                 Task.cancel(queued)
                 Task.cancel(running)
                 _ = Task.outcome(queued)
                 _ = Task.outcome(running)
-                Actor.call(pool, fn reply_to -> .Lent{reply_to:})
+                lent(pool)
             end
 
-        assert lent == Ok(0)
+        assert count == Ok(0)
     end
 
     test "a caller canceled as the answer comes gets the item or the pool takes it back"
-        // The handler answers at one second.
+        // The attempt answers at one second.
         (early, early_lent) = cancel_at(Duration.milliseconds(999))
         (on_time, on_time_lent) = cancel_at(Duration.seconds(1))
         (late, late_lent) = cancel_at(Duration.milliseconds(1001))
@@ -151,111 +91,40 @@ group "an answer nobody read"
     end
 
     test "a caller that read its answer keeps the item"
-        (got, lent) =
+        (got, count) =
             concurrent scope
-                pool = start(scope)
-
-                got = Actor.call(pool, unclaimed: Some(give_back), fn reply_to -> .Borrow{
-                    reply_to:,
-                })
-
-                (got, Actor.call(pool, fn reply_to -> .Lent{reply_to:}))
+                pool = Agent.new(scope, 0)
+                got = borrow(pool)
+                (got, lent(pool))
             end
 
         assert got == Ok(1)
-        assert lent == Ok(1)
-    end
-
-    test "a reply kept and sent after its caller left comes back to the actor"
-        lent =
-            concurrent scope
-                pool = start(scope)
-
-                borrower = Task.spawn(scope, fn ->
-                    Actor.call(pool, unclaimed: Some(give_back), fn reply_to -> .BorrowNext{
-                        reply_to:,
-                    })
-                end)
-
-                timer.sleep(Duration.milliseconds(10))
-                Task.cancel(borrower)
-                _ = Task.outcome(borrower)
-                _ = Actor.cast(pool, .Free{wait: Duration.seconds(0)})
-                // The item comes back as a cast that Free's handler queues,
-                // so it is handled after a message sent meanwhile.
-                timer.sleep(Duration.milliseconds(10))
-                Actor.call(pool, fn reply_to -> .Lent{reply_to:})
-            end
-
-        assert lent == Ok(0)
-    end
-
-    test "the actor takes an answer back while its own inbox is full"
-        lent =
-            concurrent scope
-                pool = start(scope, inbox: 1)
-
-                borrower = Task.spawn(scope, fn ->
-                    Actor.call(pool, unclaimed: Some(give_back), fn reply_to -> .BorrowNext{
-                        reply_to:,
-                    })
-                end)
-
-                timer.sleep(Duration.milliseconds(10))
-                Task.cancel(borrower)
-                _ = Task.outcome(borrower)
-
-                // The handler of Free waits a second while a second message
-                // fills the inbox, then lends to the borrower that left.
-                _ = Actor.cast(pool, .Free{wait: Duration.seconds(1)})
-                timer.sleep(Duration.milliseconds(10))
-                _ = Actor.cast(pool, .Free{wait: Duration.seconds(1)})
-                Actor.call(pool, fn reply_to -> .Lent{reply_to:})
-            end
-
-        assert lent == Ok(0)
-    end
-
-    test "a call to a stopped actor answers Stopped"
-        got =
-            concurrent scope
-                pool = start(scope)
-                Actor.stop(pool)
-                Actor.call(pool, unclaimed: Some(give_back), fn reply_to -> .Borrow{reply_to:})
-            end
-
-        assert got == Err(CallError.Stopped)
+        assert count == Ok(1)
     end
 end
 
 // On the real clock, a cancellation lands anywhere in a call: before it is
-// sent, while it is queued or handled, or after the answer came and before
-// the call returned it. Each caller computes for a different while before
-// it is canceled, and returns what it got.
+// sent, while it is queued or its attempt runs, or after the answer came
+// and before the call returned it. Each caller computes for a different
+// while before it is canceled, and returns what it got.
 test "callers canceled at any point leave nothing lent"
-    lent =
+    count =
         concurrent scope
-            pool = start(scope)
+            pool = Agent.new(scope, 0)
 
             Iter.each(1..=500, fn n ->
-                caller = Task.spawn(scope, fn ->
-                    Actor.call(pool, unclaimed: Some(give_back), fn reply_to -> .Borrow{reply_to:})
-                end)
-
+                caller = Task.spawn(scope, fn -> borrow(pool))
                 _ = Iter.reduce(1..=Int.remainder(n * 7, 2000), 0, fn total, k -> total + k)
                 Task.cancel(caller)
 
                 case Task.outcome(caller)
-                    .Completed(Ok(item)) ->
-                        _ = Actor.cast(pool, .Return(item))
-
-                    _ ->
-                        Unit
+                    .Completed(Ok(item)) -> return_item(pool, item)
+                    _                    -> Unit
                 end
             end)
 
-            Actor.call(pool, fn reply_to -> .Lent{reply_to:})
+            lent(pool)
         end
 
-    assert lent == Ok(0)
+    assert count == Ok(0)
 end

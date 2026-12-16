@@ -1,65 +1,40 @@
 // std/actors: a call belongs to its caller. A caller that stops waiting
-// withdraws its message, or stops the handler running it, and a handler
-// that traps on a call answers Crashed with the trap's text and leaves the
-// actor running.
+// withdraws its change, or stops the change running, and a change that
+// traps answers Crashed with the trap's text and leaves the value as it
+// was.
 import
-    std::actors.{Actor, Agent, CallError, Reply}
+    std::actors.{Agent, CallError}
     std::duration.Duration
-    std::tasks.{Outcome, Task}
+    std::tasks.Task
     std::testing.Clock
     std::timer
 end
 
-// The state counts the messages handled to their end.
-enum Probe
-    Bump {reply_to: Reply<Int>}
-    Handled {reply_to: Reply<Int>}
-    Sleep {wait: Duration, reply_to: Reply<Int>}
-    Stuck {log: Agent<List<String>>, reply_to: Reply<Int>}
-    Crash {reply_to: Reply<Int>}
-    Explode
-end
-
-fn handle(count: Int, message: Probe) -> Int
-    case message
-        .Bump{reply_to:} ->
-            Reply.send(reply_to, count + 1)
-            count + 1
-
-        .Handled{reply_to:} ->
-            Reply.send(reply_to, count)
-            count
-
-        .Sleep{wait:, reply_to:} ->
-            timer.sleep(wait)
-            Reply.send(reply_to, count + 1)
-            count + 1
-
-        .Stuck{log:, reply_to:} ->
-            stuck(count, log, reply_to)
-
-        .Crash{reply_to:} ->
-            // An `Err` under `must` traps the handler.
-            Reply.send(reply_to, must closed())
-            count + 1
-
-        .Explode ->
-            count + must String.to_int("none")
-    end
+// Counts the changes run to their end, after `wait`.
+fn bump(probe: Agent<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, CallError>
+    Agent.get_and_update(probe, fn count ->
+        timer.sleep(wait)
+        (count + 1, count + 1)
+    end)
 end
 
 // Says it started, then waits an hour, longer than any test waits for it.
-fn stuck(count: Int, log: Agent<List<String>>, reply_to: Reply<Int>) -> Int
-    defer note(log, "deferred call ran")
-    note(log, "started")
-    timer.sleep(Duration.hours(1))
-    note(log, "went on")
-    Reply.send(reply_to, count + 1)
-    count + 1
+fn stuck(probe: Agent<Int>, log: Agent<List<String>>) -> Result<Int, CallError>
+    Agent.get_and_update(probe, fn count ->
+        defer note(log, "deferred call ran")
+        note(log, "started")
+        timer.sleep(Duration.hours(1))
+        note(log, "went on")
+        (count + 1, count + 1)
+    end)
 end
 
 fn note(log: Agent<List<String>>, line: String) -> Unit
     _ = Agent.send(log, fn texts -> [..texts, line])
+end
+
+fn handled(probe: Agent<Int>) -> Result<Int, CallError>
+    Agent.get(probe, fn count -> count)
 end
 
 fn closed() -> Result<Int, String>
@@ -70,112 +45,70 @@ group "a call and its caller"
     // A sleep ends once every task waits, so it orders the tasks.
     clock Clock.Virtual
 
-    test "a call withdrawn while it is queued is never handled"
-        handled =
+    test "a call withdrawn while it is queued is never run"
+        count =
             concurrent scope
-                probe = Actor.new(scope, 0, handle)
-
-                first = Task.spawn(scope, fn ->
-                    Actor.call(probe, fn reply_to -> .Sleep{wait: Duration.seconds(1), reply_to:})
-                end)
-
+                probe = Agent.new(scope, 0)
+                first = Task.spawn(scope, fn -> bump(probe, wait: Duration.seconds(1)))
                 timer.sleep(Duration.milliseconds(10))
 
                 // Queued behind the first, which sleeps for a second.
-                second = Task.spawn(scope, fn -> Actor.call(probe, fn reply_to -> .Bump{reply_to:}))
+                second = Task.spawn(scope, fn -> bump(probe))
                 timer.sleep(Duration.milliseconds(10))
 
                 Task.cancel(second)
                 _ = Task.outcome(second)
                 _ = Task.await(first)
-                Actor.call(probe, fn reply_to -> .Handled{reply_to:})
+                handled(probe)
             end
 
-        assert handled == Ok(1)
+        assert count == Ok(1)
     end
 
-    test "a caller canceled while its handler runs stops the handler"
-        (lines, handled) =
+    test "a caller canceled while its change runs stops the change"
+        (lines, count) =
             concurrent outer
                 log = Agent.new(outer, [])
 
-                handled =
+                count =
                     concurrent scope
-                        probe = Actor.new(scope, 0, handle)
-                        _ = Actor.call(probe, fn reply_to -> .Bump{reply_to:})
+                        probe = Agent.new(scope, 0)
+                        _ = bump(probe)
+                        caller = Task.spawn(scope, fn -> stuck(probe, log))
 
-                        caller = Task.spawn(scope, fn ->
-                            Actor.call(probe, fn reply_to -> .Stuck{log:, reply_to:})
-                        end)
-
-                        // Once the handler has started.
+                        // Once the change has started.
                         timer.sleep(Duration.milliseconds(10))
 
                         Task.cancel(caller)
                         _ = Task.outcome(caller)
-                        Actor.call(probe, fn reply_to -> .Handled{reply_to:})
+                        handled(probe)
                     end
 
-                (Agent.get(log, fn lines -> lines), handled)
+                (Agent.get(log, fn lines -> lines), count)
             end
 
         assert lines == Ok(["started", "deferred call ran"])
-        assert handled == Ok(1)
+        assert count == Ok(1)
     end
 
-    test "a call Task.within gives up on leaves the actor's state as it was"
-        (late, handled) =
+    test "a call Task.within gives up on leaves the value as it was"
+        (late, count) =
             concurrent scope
-                probe = Actor.new(scope, 0, handle)
-                _ = Actor.call(probe, fn reply_to -> .Bump{reply_to:})
+                probe = Agent.new(scope, 0)
+                _ = bump(probe)
 
                 late = Task.within(Duration.seconds(1), fn ->
-                    Actor.call(probe, fn reply_to -> .Sleep{wait: Duration.seconds(5), reply_to:})
+                    bump(probe, wait: Duration.seconds(5))
                 end)
 
-                (late, Actor.call(probe, fn reply_to -> .Handled{reply_to:}))
+                (late, handled(probe))
             end
 
         assert Err(_) = late
-        assert handled == Ok(1)
+        assert count == Ok(1)
     end
 
-    test "a handler that traps on a call answers Crashed with the trap's text and the actor goes on"
-        (crashed, handled) =
-            concurrent scope
-                probe = Actor.new(scope, 0, handle)
-                _ = Actor.call(probe, fn reply_to -> .Bump{reply_to:})
-                crashed = Actor.call(probe, fn reply_to -> .Crash{reply_to:})
-                (crashed, Actor.call(probe, fn reply_to -> .Handled{reply_to:}))
-            end
-
-        // The block did not fail at its end, or the test would have.
-        assert crashed == Err(CallError.Crashed("line 43: `closed()` failed: the ledger is closed"))
-        assert handled == Ok(1)
-    end
-
-    test "a handler that traps on a cast ends the actor and fails the block"
-        (outcome, seen) =
-            concurrent scope
-                seen: Agent<Option<Result<Int, CallError>>> = Agent.new(scope, None)
-
-                work = Task.spawn(scope, fn ->
-                    concurrent inner_scope
-                        probe = Actor.new(inner_scope, 0, handle)
-                        _ = Actor.cast(probe, .Explode)
-                        answer = Actor.call(probe, fn reply_to -> .Handled{reply_to:})
-                        _ = Agent.update(seen, fn _ -> Some(answer))
-                    end
-                end)
-
-                (Task.outcome(work), Agent.get(seen, fn answer -> answer))
-            end
-
-        assert seen == Ok(Some(Err(CallError.Stopped)))
-        assert Outcome.Failed(_) = outcome
-    end
-
-    test "an agent's change that traps answers Crashed with the trap's text and leaves the value"
+    test "a change that traps answers Crashed with the trap's text and leaves the value"
         (crashed, value) =
             concurrent scope
                 tally = Agent.new(scope, 1)
@@ -184,18 +117,18 @@ group "a call and its caller"
                 (crashed, Agent.get(tally, fn n -> n))
             end
 
+        // The block did not fail at its end, or the test would have.
         assert crashed
-            == Err(CallError.Crashed("line 183: `closed()` failed: the ledger is closed"))
+            == Err(CallError.Crashed("line 116: `closed()` failed: the ledger is closed"))
 
         assert value == Ok(1)
     end
 
-    test "a call waits as long as its handler takes"
+    test "a call waits as long as its change takes"
+        // Longer than any default limit would be.
         answered =
             concurrent scope
-                probe = Actor.new(scope, 0, handle)
-                // Longer than any default limit would be.
-                Actor.call(probe, fn reply_to -> .Sleep{wait: Duration.minutes(10), reply_to:})
+                bump(Agent.new(scope, 0), wait: Duration.minutes(10))
             end
 
         assert answered == Ok(1)
