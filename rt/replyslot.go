@@ -280,8 +280,8 @@ func ReplySlotWithdraw(slot ReplySlot) bool {
 // ends.
 //
 // A slot runs as many times as its caller still waits: an actor tries a
-// caller of `Actor.get_and_update_when_ready` once as its call arrives and
-// again after each change. Each run makes its own cancelable context, since the last
+// caller once as its call arrives and, while the caller's function answers
+// `Wait`, again after each change. Each run makes its own cancelable context, since the last
 // run's was canceled as it ended
 // (TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn).
 //

@@ -8,6 +8,7 @@
 // did.
 import
     std::actors.Actor
+    std::actors.Turn.Ready
     std::duration.Duration
     std::io
     std::jobs.{self, Failure, Job, Queue, Rate, Worker}
@@ -254,8 +255,8 @@ end
 fn next_delivery(checks: Int) -> String
     taken = Actor.get_and_update(App.sent, fn sent ->
         case sent
-            [first, ..rest] -> (Some(first), rest)
-            []              -> (None, sent)
+            [first, ..rest] -> Ready((Some(first), rest))
+            []              -> Ready((None, sent))
         end
     end)
 

@@ -292,21 +292,20 @@ type handOff struct {
 }
 
 // handOffs are the arguments that run on another task or outlive the
-// caller there: a value a stream's producer emits to its reader; a change
-// or an attempt an actor runs on its task; the `unclaimed` of a call that
-// waits until the value is ready, which turns an answer nobody read into a
-// change the actor runs; and the value an actor starts with, which lives as
-// long as its owner, and the functions it runs as it starts and ends.
-// `Actor.get`'s `read` is none: it runs in the caller, and its result comes
-// back into the block, where the rule sees it.
+// caller there: a value a stream's producer emits to its reader; the
+// function of a call or a change, which an actor runs on its task, and
+// again after later changes while it answers `Wait`; the `unclaimed` of
+// `Actor.get_and_update`, which turns an answer nobody read into a change
+// the actor runs; and the value an actor starts with, which lives as long
+// as its owner, and the functions it runs as it starts and ends.
 var handOffs = []handOff{
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "new"}, leaves: []string{"value", "stopped", "on_start"}, owner: "owner"},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_or_drop"}, leaves: []string{"change"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "send_after"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update_when_ready"}, leaves: []string{"attempt", "unclaimed"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get"}, leaves: []string{"read"}},
 	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "update"}, leaves: []string{"change"}},
-	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update"}, leaves: []string{"change"}},
+	{fn: StdFunc{Module: "std/actors", Owner: "Actor", Name: "get_and_update"}, leaves: []string{"change", "unclaimed"}},
 	{fn: StdFunc{Module: "std/streams", Owner: "Emit", Name: "emit"}, leaves: []string{"value"}},
 }
 

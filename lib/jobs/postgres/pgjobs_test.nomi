@@ -1,5 +1,6 @@
 import
     std::actors.Actor
+    std::actors.Turn.{Ready, Wait}
     std::calendar.{Anchored, DateTime}
     std::compiler
     std::duration.Duration
@@ -101,20 +102,23 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
 
         defer Actor.stop(watcher)
 
-        opened = must Actor.get_and_update_when_ready(watcher, fn w ->
-            Option.map(w.listening, fn listening -> (listening.opened, w))
+        opened = must Actor.get(watcher, fn w ->
+            case w.listening
+                Some(listening) -> Ready(listening.opened)
+                None            -> Wait
+            end
         end)
 
-        _ = must Actor.update(watcher, fn w -> pgjobs.lost(watcher, w, before))
+        _ = must Actor.update(watcher, fn w -> Ready(pgjobs.lost(watcher, w, before)))
 
-        assert Actor.get(watcher, fn w -> Option.map(w.listening, fn l -> l.opened))
+        assert Actor.get(watcher, fn w -> Ready(Option.map(w.listening, fn l -> l.opened)))
             == Ok(Some(opened))
 
         // The listener still hears an enqueue.
         _ = must jobs.enqueue(queue, db, noop, 1)
 
         heard = Task.within(Duration.seconds(5), fn ->
-            Actor.get_and_update_when_ready(woken, fn n -> if n > 0 then Some((Unit, n)) else None)
+            Actor.get(woken, fn n -> if n > 0 then Ready(Unit) else Wait)
         end)
 
         assert heard == Ok(Ok(Unit))
@@ -467,6 +471,7 @@ fn shutdown_program(url: String) -> String
     """
     import
       std::actors.Actor
+      std::actors.Turn.Ready
       std::duration.Duration
       std::io
       std::jobs.{self, Failure, Job, Queue, Worker}
@@ -488,7 +493,7 @@ fn shutdown_program(url: String) -> String
 
     fn nap(n: Nap) -> Result<Unit, Failure>
       io.print(n.name)
-      _ = Actor.update(App.napping, fn _ -> True)
+      _ = Actor.update(App.napping, fn _ -> Ready(True))
       timer.sleep(Duration.minutes(10))
       Ok(Unit)
     end
@@ -530,7 +535,7 @@ fn shutdown_program(url: String) -> String
           Ok([row, ..]) -> Row.get<Int>(row, "n") == Ok(1)
           _             -> False
         end
-      running = claimed and Actor.get(App.napping, fn napping -> napping) == Ok(True)
+      running = claimed and Actor.get(App.napping, fn napping -> Ready(napping)) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
       running?(checks - 1)
