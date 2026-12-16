@@ -194,9 +194,9 @@
 // # Background jobs
 //
 // std/jobs and std/jobs/testing are Nomi alone. A `Job<A>` erases to a
-// `Handler` through `impl Handler for Job<A> where A: FromJson`, so a worker
-// keys a `List<Handler>` of mixed argument types by kind in a `Map`. No
-// `Handler` or `Queue` function returns `self` or takes two `self` operands,
+// `AnyJob` through `impl AnyJob for Job<A> where A: FromJson`, so a worker
+// keys a `List<AnyJob>` of mixed argument types by kind in a `Map`. No
+// `AnyJob` or `JobStore` function returns `self` or takes two `self` operands,
 // so both dispatch on interface values. `jobs.enqueue<A>` is a free function
 // writing through `Queue.insert` on the caller's `Conn`.
 //
@@ -234,25 +234,25 @@
 // one that a sooner one replaced still arrives, as one more claim. Once the
 // program starts shutting down the claimer claims nothing (`timer.slept?`
 // of no time answers `False`). The drain gives `runs` its grace period and
-// cancels what is left, then closes the claimer's inbox before the queue's
+// cancels what is left, then closes the claimer's inbox before the store's
 // actors, which were started before it: it handles what was queued, and
 // its `on_stop` calls `release` for its worker id. A task beside the handler
 // renews the lease every third of it, and is canceled when the run ends.
 //
 // A unique key is resolved in Nomi: `Unique.key_for` writes kind, key and,
 // with a period, the period's start as one JSON array, so no two part lists
-// write one key; `NewJob` carries the string and the states it is held in.
+// write one key; `NewJob` carries the string and when the key is free again.
 // A backend compares strings only. Priority orders claims before due time.
 //
 // Schedules. Given any, `Worker.start` starts a second actor in `loops`,
 // with one change, that calls `enqueue_due` per schedule and sends itself
 // the next with `send_after` at the earliest next tick, the first from
 // `on_start`; the drain drops that change. `enqueue_due` reads
-// `Queue.last_tick`,
+// `JobStore.last_tick`,
 // finds the latest tick at or before now, and passes its job to
-// `Queue.record_tick`, which records the tick and inserts the job in one
+// `JobStore.record_tick`, which records the tick and inserts the job in one
 // transaction. The job's unique key is the schedule's name and the tick,
-// held across every state, so a racing second process's duplicate is turned
+// held until the job is deleted, so a racing second process's duplicate is turned
 // away by the key; the record only spares the insert. With no record a
 // scheduler records now and enqueues nothing, which tells a new schedule
 // from one that was down. Interval ticks are whole multiples since the
@@ -281,13 +281,13 @@
 // earlier start's listener, whose reader runs on and reports it lost to
 // the new start. The drain stops the stream, so the reading task returns. A unique key
 // is a partial unique index over rows that hold one
-// (`unique_states = 'kept' OR state IN ('available', 'running')`); an insert
+// (`unique_until = 'deleted' OR state IN ('available', 'running')`); an insert
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of
 // the holder (the insert waits for an open transaction holding the key, so
 // the select sees its outcome). Ticks are rows of `<table>_schedules`,
 // upserted with `GREATEST`. `install` also runs schema_upgrade.sql's
 // `ADD COLUMN IF NOT EXISTS` statements. `std::jobs::testing.conformance` is the
-// backend suite: `Inline` passes it without the rollback rule, and
+// backend suite: `Memory` passes it without the rollback rule, and
 // lib/jobs/postgres passes all of it on `postgres.scratch()`.
 //
 // # Mail
@@ -449,7 +449,7 @@
 // server with an opaque token.
 //
 // `Memory` keeps a `Map<String, Object>` in an `Actor<State>`, as
-// `std::jobs::testing.Inline` does. `std::storage::testing.conformance` runs
+// `std::jobs::testing.Memory` does. `std::storage::testing.conformance` runs
 // each rule on a fresh store from `open`; `Memory` passes it, and the
 // corpus runs the local store through it in a sandbox and in a temporary
 // directory.

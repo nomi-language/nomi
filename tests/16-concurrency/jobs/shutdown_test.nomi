@@ -1,5 +1,5 @@
 //# A job still running when the program shuts down is handed back to its
-//# queue once the worker's grace period ends. The queue's actor is started
+//# queue once the worker's grace period ends. The store's actor is started
 //# in boot, before `main` starts the worker, so it is still open when the
 //# worker's claimer closes and releases its jobs: the program's actors
 //# close in reverse order of start. The program runs nested, since the
@@ -16,7 +16,7 @@ fn program() -> String
       std::actors.Turn.Ready
       std::io
       std::jobs.{self, Failure, Job, Worker}
-      std::jobs::testing.{Inline, JobState}
+      std::jobs::testing.{Memory, JobState}
       std::json.{FromJson, ToJson}
       std::log.Logger
       std::sql::testing.Fake
@@ -41,18 +41,18 @@ fn program() -> String
     once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
 
     struct App
-      queue:   Inline
+      store:   Memory
       worker:  Worker
       fakes:   Supervisor
       napping: Actor<Bool>
     end
 
     fn boot() -> Result<App, String>
-      queue = Inline.new(Supervisor.new(max_running: 1))
+      store = Memory.new(Supervisor.new(max_running: 1))
       Ok(App{
-        queue:,
+        store:,
         worker: Worker.new(
-          queue,
+          store,
           max_running:      1,
           poll:             Duration.milliseconds(10),
           shutdown_timeout: Duration.milliseconds(50),
@@ -68,7 +68,7 @@ fn program() -> String
     // is before its handler's task has run a line, so the handler says so
     // itself.
     fn running?(checks: Int) -> Bool
-      claimed = Inline.jobs(App.queue) |> Iter.any_match?(fn job -> job.state == JobState.Running)
+      claimed = Memory.jobs(App.store) |> Iter.any_match?(fn job -> job.state == JobState.Running)
       running = claimed and Actor.get(App.napping, fn napping -> Ready(napping)) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
@@ -77,7 +77,7 @@ fn program() -> String
 
     fn main()
       must Worker.start(App.worker, [nap_job])
-      _ = must jobs.enqueue(App.queue, Fake.new(App.fakes), nap_job, Nap{name: "Sloth"})
+      _ = must jobs.enqueue(App.store, Fake.new(App.fakes), nap_job, Nap{name: "Sloth"})
       if not running?(500) then io.print("the job never started")
     end
     """

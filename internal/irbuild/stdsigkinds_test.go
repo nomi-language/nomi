@@ -20,7 +20,7 @@ var maxSigPositionRefusals = map[string]int{
 	// (programStdModules). Its types are the program's, and a program's gen
 	// lowers the function with its own kinds, so the shared row is never
 	// lowered. std::jobs's claimer and scheduler are actors whose changes
-	// take the actor and its value, and std::jobs::testing's Inline is an
+	// take the actor and its value, and std::jobs::testing's Memory is an
 	// actor whose steps take its State.
 	"program-std module": 2164,
 }

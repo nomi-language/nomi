@@ -136,8 +136,8 @@ pub host type List<T>
     /// `Some` of the list without the element at zero-based `index`, or None
     /// when the index is outside the list. O(n): the elements before `index`
     /// are copied, and the ones after it are shared. For an index the code
-    /// knows is in range, `List.remove_at(list, index)!` returns the list and
-    /// traps on any other index.
+    /// knows is in range, `must List.remove_at(list, index)` returns the list
+    /// and traps on any other index.
     //! assert List.remove_at(["a", "b", "c"], 1) == Some(["a", "c"])
     //! assert must List.remove_at(["a", "b", "c"], 0) == ["b", "c"]
     //! assert List.remove_at(["a", "b", "c"], 3) == None

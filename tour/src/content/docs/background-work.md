@@ -434,14 +434,14 @@ runs it again if the process died before it finished, so a job's handler
 must be safe to run twice. `lib/jobs/postgres` keeps the jobs in a Postgres
 table.
 
-A test needs no database. std::jobs::testing's `Inline` queue keeps jobs in
+A test needs no database. std::jobs::testing's `Memory` keeps jobs in
 memory, std::sql::testing's `Fake` stands in for the transaction, and
 `run_queued` runs what was enqueued:
 
 ```nomi-run
 import
     std::jobs.{self, Failure, Job}
-    std::jobs::testing.{self, Inline}
+    std::jobs::testing.{self, Memory}
     std::sql::testing.Fake
 end
 
@@ -457,9 +457,9 @@ once receipt_job = Job.new("receipt", send_receipt)
 
 test "a receipt job runs once it is enqueued"
     concurrent scope
-        queue = Inline.new(scope)
-        _ = must jobs.enqueue(queue, Fake.new(scope), receipt_job, 42)
-        ran = testing.run_queued(queue, [receipt_job])
+        store = Memory.new(scope)
+        _ = must jobs.enqueue(store, Fake.new(scope), receipt_job, 42)
+        ran = testing.run_queued(store, [receipt_job])
         assert ran |> Iter.map(fn run -> run.answer) |> Iter.to_list() == [Ok(Unit)]
         Ok(Unit)
     end

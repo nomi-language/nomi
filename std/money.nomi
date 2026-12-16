@@ -190,8 +190,8 @@ pub struct Money
 
     /// The lesser of two amounts in one currency (ties return `a`): what a
     /// refund is capped at. Amounts in two currencies are
-    /// `Err(CurrencyMismatch)`; write `!` after it where the currencies are
-    /// known to match.
+    /// `Err(CurrencyMismatch)`; write `must` before it where the currencies
+    /// are known to match.
     //! assert Money.min(Money"12.50 EUR", Money"20 EUR") == Ok(Money"12.50 EUR")
     //!
     //! assert Money.min(Money"12.50 EUR", Money"20 PLN")

@@ -454,7 +454,7 @@ func TestStoredReductions_AStdBootOnlyCallOutsideBootIsReportedByBoth(t *testing
 		"main": `import
     std::io
     std::jobs.Worker
-    std::jobs::testing.Inline
+    std::jobs::testing.Memory
     std::tasks.Owner
 end
 
@@ -463,13 +463,13 @@ fn main()
 end
 
 pub fn later(owner: Owner) -> List<Worker>
-    [1, 2] |> Iter.map(fn _ -> Worker.new(Inline.new(owner), max_running: 2)) |> Iter.to_list()
+    [1, 2] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 
 test "a worker"
     concurrent scope
-        queue = Inline.new(scope)
-        w = Worker.new(queue, max_running: 2)
+        store = Memory.new(scope)
+        w = Worker.new(store, max_running: 2)
         assert Worker.id(w) != ""
         Ok(Unit)
     end
@@ -566,14 +566,14 @@ var reductionsEdits = []editStep{
 	restore("body back", "lib"),
 	replace("body calls Supervisor.new in a lambda", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn -> Supervisor.new(max_running: 2)\n    _ = g\n    2\n"),
 	restore("body back", "chain"),
-	replace("body calls a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Inline}\nend\n"),
-	replace("body calls a boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    concurrent scope\n        _ = Worker.new(Inline.new(scope), 1)\n    end\n\n    2\n"),
+	replace("body calls a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
+	replace("body calls a boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\n\n    2\n"),
 	restore("body back", "chain"),
 	// A std boot-only function no function of the program calls outside a
 	// lambda is boot-only all the same.
-	replace("imports a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Inline}\nend\n"),
-	replace("a lambda calls the boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn s: Supervisor -> Worker.new(Inline.new(s), 1)\n    _ = g\n    2\n"),
-	replace("a test body calls it", "chain", "pub fn deep() -> Int\n", "test \"a worker\"\n    concurrent scope\n        _ = Worker.new(Inline.new(scope), 1)\n    end\nend\n\npub fn deep() -> Int\n"),
+	replace("imports a boot-only std function", "chain", "import std::supervisors.Supervisor\n", "import\n    std::supervisors.Supervisor\n    std::jobs.{Worker}\n    std::jobs::testing.{Memory}\nend\n"),
+	replace("a lambda calls the boot-only std function", "chain", "pub fn plain() -> Int\n    2\n", "pub fn plain() -> Int\n    g = fn s: Supervisor -> Worker.new(Memory.new(s), 1)\n    _ = g\n    2\n"),
+	replace("a test body calls it", "chain", "pub fn deep() -> Int\n", "test \"a worker\"\n    concurrent scope\n        _ = Worker.new(Memory.new(scope), 1)\n    end\nend\n\npub fn deep() -> Int\n"),
 	replace("a body names it as a value", "chain", "    _ = g\n    2\n", "    _ = g\n    h = Worker.new\n    _ = h\n    2\n"),
 	restore("body back", "chain"),
 	replace("a once calls into another file", "lib", "fn unused_private() -> Int\n", "pub once total: Int = chain.plain()\n\nfn unused_private() -> Int\n"),

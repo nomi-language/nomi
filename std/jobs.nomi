@@ -2,7 +2,7 @@
 //# name a job is stored under, with a handler for its arguments `A`.
 //# `jobs.enqueue` writes a job on the caller's `Conn`, so it commits or
 //# rolls back with the caller's own writes, and a `Worker` claims due jobs
-//# from a `Queue` and runs them.
+//# from a `JobStore` and runs them.
 //#
 //# ```nomi
 //# struct EmailArgs
@@ -21,14 +21,14 @@
 //# fn publish(post_id: Int) -> Result<Unit, sql.Error>
 //#     Conn.transaction(App.db, fn tx ->
 //#         _ = try Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")
-//#         _ = try jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:})
+//#         _ = try jobs.enqueue(App.store, tx, email_job, EmailArgs{post_id:})
 //#         Ok(Unit)
 //#     end)
 //# end
 //# ```
 //#
-//# `Queue` is the interface a backend implements: `lib/jobs/postgres`
-//# keeps jobs in a Postgres table. std::jobs::testing has `Inline`, a queue
+//# `JobStore` is the interface a backend implements: `lib/jobs/postgres`
+//# keeps jobs in a Postgres table. std::jobs::testing has `Memory`, a store
 //# kept in memory for tests, `run_queued`, which runs the due jobs in the
 //# test's own task, and `conformance`, the suite every backend passes.
 //#
@@ -41,16 +41,16 @@
 //# ## Running jobs
 //#
 //# A `Worker` is built while boot builds the app value, since it creates
-//# two supervisors, and is started in `main` with the handlers it runs:
+//# two supervisors, and is started in `main` with the jobs it runs:
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
-//#     queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
-//#     Ok(App{..., queue:, worker: Worker.new(queue, max_running: 4)})
+//#     store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
+//#     Ok(App{..., store:, worker: Worker.new(store, max_running: 4)})
 //# end
 //#
 //# fn main()
-//#     Worker.start(App.worker, [email_job, batch_job])!
+//#     must Worker.start(App.worker, [email_job, batch_job])
 //#     ...
 //# end
 //# ```
@@ -62,7 +62,7 @@
 //# handler's task. A job that reaches `max_attempts` is discarded. At
 //# shutdown the worker claims no more jobs, gives running jobs its
 //# `shutdown_timeout`, then hands back the ones still running, so another
-//# process takes them at once. The queue must still be open then: a queue
+//# process takes them at once. The store must still be open then: a store
 //# whose actors a supervisor serves is started before the worker, as boot
 //# builds it before `main` starts the worker, and the program's actors
 //# close in reverse order of start.
@@ -71,15 +71,15 @@
 //#
 //# An enqueue with `unique` stores nothing when a job holding the same key
 //# is stored, and returns that job's id with `duplicate: True`. A key is
-//# the job's kind and the `Unique`'s `key`; by default a job holds it while
-//# it is available or running, and with `across: .Kept` for as long as the
-//# queue keeps it. A `period` makes the key one per period, counted from
+//# the job's kind and the `Unique`'s `key`; by default a job holds it
+//# until it finishes, and with `until: .Deleted` until the store deletes
+//# it. A `period` makes the key one per period, counted from
 //# the Unix epoch:
 //#
 //# ```nomi
 //# unique = Unique{key: "post:${post_id}", period: Some(Duration"10m")}
 //#
-//# enqueued = try jobs.enqueue(App.queue, tx, email_job, EmailArgs{post_id:}, unique: Some(unique))
+//# enqueued = try jobs.enqueue(App.store, tx, email_job, EmailArgs{post_id:}, unique: Some(unique))
 //# ```
 //#
 //# A worker claims the due job of the highest `priority` first, then the
@@ -108,12 +108,12 @@
 //# ```
 //#
 //# Each tick's job carries a unique key of the schedule's name and the
-//# tick's time, held while the queue keeps the job, so any number of
+//# tick's time, held until the store deletes the job, so any number of
 //# processes can run the same schedules and each tick is enqueued once,
-//# with no process leading. The queue also records each schedule's latest
+//# with no process leading. The store also records each schedule's latest
 //# tick. A scheduler that comes back after missing several ticks enqueues
 //# one job, for the latest of them, or none with `missed: .Skip`; one that
-//# starts a schedule the queue has no record of enqueues nothing until its
+//# starts a schedule the store has no record of enqueues nothing until its
 //# next tick.
 //#
 //# A cron expression is read on a wall clock in `zone`, UTC unless given.
@@ -130,15 +130,14 @@
 //# not know, so a field added with a default reads old jobs. Arguments
 //# that do not decode are discarded with the decode error. Renaming a kind
 //# leaves its stored jobs under the old name: `Job.renamed_from` gives a
-//# handler for the old name too.
+//# job of the old name to start a worker with too.
 //#
 //# ## Writing a backend
 //#
-//# Everything after `Worker` on this page is for a backend or a test queue:
-//# the `Queue` interface and the values it takes and returns (`NewJob`,
-//# `Claimed`, `Settle`), `Handler`, which a worker runs, and the pieces a
-//# worker is built from (`run_one`, `settle_for`, `backoff`,
-//# `handlers_by_kind`, `enqueue_due`).
+//# Everything after `Worker` on this page is for writing a backend or a test:
+//# the `JobStore` interface and the values it takes and returns (`NewJob`,
+//# `Claimed`, `Settled`), `AnyJob`, which a worker runs, and the pieces a
+//# worker is built from (`settle_for`, `backoff`, `enqueue_due`).
 
 import
     actors.Actor
@@ -253,7 +252,7 @@ impl Display for Failure
     end
 end
 
-/// A stored job's id, as its queue numbers it.
+/// A stored job's id, as its store numbers it.
 pub type JobId Int end
 
 derive Equatable for JobId
@@ -270,24 +269,24 @@ end
 /// may be a transaction, and the job is stored only if the transaction
 /// commits. With `unique`, an enqueue that finds a stored job holding the
 /// same key stores nothing and returns that job's id, with `duplicate`
-/// set. A failed write is the queue's `sql.Error`.
+/// set. A failed write is the store's `sql.Error`.
 //! import std::sql::testing.Fake
-//! import std::jobs::testing.Inline
+//! import std::jobs::testing.Memory
 //!
 //! job = Job.new("greet", fn _: Int -> Ok(Unit))
 //!
 //! (first, again) =
 //!     concurrent scope
-//!         queue = Inline.new(scope)
-//!         first = enqueue(queue, Fake.new(scope), job, 1, unique: Some(Unique{key: "ada"}))
-//!         (first, enqueue(queue, Fake.new(scope), job, 2, unique: Some(Unique{key: "ada"})))
+//!         store = Memory.new(scope)
+//!         first = enqueue(store, Fake.new(scope), job, 1, unique: Some(Unique{key: "ada"}))
+//!         (first, enqueue(store, Fake.new(scope), job, 2, unique: Some(Unique{key: "ada"})))
 //!     end
 //!
 //! assert Ok(Enqueued{id:, duplicate: False}) = first
 //! assert again == Ok(Enqueued{id:, duplicate: True})
 //
 pub fn enqueue<A>(
-    queue:    Queue,
+    store:    JobStore,
     conn:     Conn,
     job:      Job<A>,
     args:     A,
@@ -300,13 +299,13 @@ pub fn enqueue<A>(
         kind:  job.kind,
         args:  ToJson.to_json(args),
         run_at:,
-        max_attempts:  job.max_attempts,
-        priority:      Option.with_default(priority, job.priority),
-        unique_key:    Option.map(unique, fn u -> Unique.key_for(u, job.kind, Instant.now())),
-        unique_across: Option.map(unique, fn u -> u.across) |> Option.with_default(.Live),
+        max_attempts: job.max_attempts,
+        priority:     Option.with_default(priority, job.priority),
+        unique_key:   Option.map(unique, fn u -> Unique.key_for(u, job.kind, Instant.now())),
+        unique_until: Option.map(unique, fn u -> u.until) |> Option.with_default(.Finished),
     }
 
-    Queue.insert(queue, conn, new_job)
+    JobStore.insert(store, conn, new_job)
 end
 
 /// What an enqueue stored, or found: the job's id, and whether a stored
@@ -320,7 +319,7 @@ derive Equatable for Enqueued
 derive Debug for Enqueued
 
 /// What makes an enqueue unique: a `key`, which names the job among those
-/// of its kind, the states in which a stored job holds it, and an optional
+/// of its kind, when a stored job's key is free again, and an optional
 /// `period`, which makes the key one per period. The period is a
 /// `PositiveDuration`, since a zero or negative one has no periods to
 /// count: a typed literal, `Duration"10m"`, is checked when the program is
@@ -328,7 +327,7 @@ derive Debug for Enqueued
 /// `PositiveDuration.option_from`.
 pub struct Unique
     key:    String
-    across: UniqueStates = UniqueStates.Live
+    until:  UniqueUntil = UniqueUntil.Finished
     period: Option<PositiveDuration> = None
 
     /// The key a job of `kind` stores for `unique` when enqueued at `now`:
@@ -359,21 +358,22 @@ end
 derive Equatable for Unique
 derive Debug for Unique
 
-/// The states in which a stored job holds its unique key.
-pub enum UniqueStates
-    /// While the job is available or running: once it completes or is
-    /// discarded, the key is free.
-    Live
+/// When a stored job's unique key is free for another job.
+pub enum UniqueUntil
+    /// Once the job completes or is discarded. It holds the key while it is
+    /// available or running.
+    Finished
 
-    /// In every state, for as long as the queue keeps the job.
-    Kept
+    /// Once the store deletes the job, which it does some time after the job
+    /// finishes.
+    Deleted
 end
 
-derive Equatable for UniqueStates
-derive Debug for UniqueStates
+derive Equatable for UniqueUntil
+derive Debug for UniqueUntil
 
 /// A job a worker enqueues on a fixed interval or at the times a cron
-/// expression names. Its `name` keys its ticks in the queue, so every
+/// expression names. Its `name` keys its ticks in the store, so every
 /// process that runs a schedule gives it the same name, and two schedules
 /// never share one.
 pub opaque struct Schedule
@@ -407,8 +407,8 @@ pub opaque struct Schedule
     /// A schedule that enqueues `job` for `args` at the times `cron`
     /// names on a wall clock in `zone`, an IANA zone name, or the
     /// `calendar.Error` for a zone the time zone database does not know,
-    /// as `DateTime.from_instant_in` gives. Write `!` after it for a zone
-    /// written in the program.
+    /// as `DateTime.from_instant_in` gives. Write `must` before it for a
+    /// zone written in the program.
     //! job = Job.new("report", fn _: Int -> Ok(Unit))
     //! nightly = must Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "America/New_York")
     //! assert Schedule.cron("nightly", Cron"30 2 * * *", job, 0, zone: "Mars/Olympus") |> Result.err?()
@@ -1052,11 +1052,11 @@ end
 derive Equatable for Rate
 derive Debug for Rate
 
-/// Claims due jobs from a queue and runs them, up to `max_running` at
+/// Claims due jobs from a store and runs them, up to `max_running` at
 /// once. Build one with `Worker.new` while boot builds the app value, and
 /// start it in `main` with `Worker.start`.
 pub opaque struct Worker
-    queue:       Queue
+    store:       JobStore
     id:          String
     queues:      List<String>
     max_running: PositiveInt
@@ -1067,23 +1067,23 @@ pub opaque struct Worker
     loops:       Supervisor
     runs:        Supervisor
 
-    /// A worker for `queue`'s queues `queues`, running up to `max_running`
+    /// A worker for the jobs `store` holds in `queues`, running up to `max_running`
     /// jobs at once. Call it while boot builds the app value, since it
     /// creates the worker's two supervisors: one for the actors that claim
-    /// and schedule jobs and for the queue's watcher, one for the jobs.
+    /// and schedule jobs and for the store's watcher, one for the jobs.
     ///
     /// - `rate` holds back claims to a start rate.
     /// - `poll` is how often an idle worker looks for due jobs when the
-    ///   queue does not wake it.
+    ///   store does not wake it.
     /// - `lease` is how long a claimed job is held before another worker
     ///   may rescue it; a running job's lease is renewed every third of
     ///   it.
     /// - `shutdown_timeout` is how long running jobs get to finish at
     ///   shutdown before they are canceled and handed back.
     /// - `logger` gets a line for each job claimed, completed, retried,
-    ///   snoozed or discarded, and for each queue call that failed.
+    ///   snoozed or discarded, and for each store call that failed.
     pub fn new(
-        queue:            Queue,
+        store:            JobStore,
         max_running:      PositiveInt,
         queues:           List<String> = ["default"],
         rate:             Option<Rate> = None,
@@ -1099,7 +1099,7 @@ pub opaque struct Worker
             end
 
         Worker{
-            queue:,
+            store:,
             id:,
             queues:,
             max_running:,
@@ -1107,8 +1107,8 @@ pub opaque struct Worker
             poll:,
             lease:,
             logger:,
-            // The claimer, the scheduler and what a queue's watcher starts,
-            // which for a Postgres queue is an actor, a stream, the task
+            // The claimer, the scheduler and what a store's watcher starts,
+            // which for a Postgres store is an actor, a stream, the task
             // that reads it and the listening connection's actors. Its
             // shutdown timeout bounds the actors' close, the claimer's
             // release among them.
@@ -1122,25 +1122,25 @@ pub opaque struct Worker
         worker.id
     end
 
-    /// Starts claiming jobs of the kinds `handlers` handle, and enqueuing
+    /// Starts claiming jobs of the kinds in `jobs`, and enqueuing
     /// the jobs of `schedules` as their ticks come, and returns `Ok` at
     /// once; the worker runs until the program drains. A schedule's job
-    /// need not be one of `handlers`: another worker may run it. Two
-    /// handlers of one kind are an `Err` naming the kind, and so are two
+    /// need not be one of `jobs`: another worker may run it. Two
+    /// jobs of one kind are an `Err` naming the kind, and so are two
     /// schedules of one name, and the worker does not start. A `main` whose
-    /// lists are written in the program writes `!` after it.
+    /// lists are written in the program writes `must` before it.
     pub fn start(
         worker:    Worker,
-        handlers:  List<Handler>,
+        jobs:      List<AnyJob>,
         schedules: List<Schedule> = [],
     ) -> Result<Unit, String>
-        by_kind = try handlers_by_kind(handlers)
+        by_kind = try jobs_by_kind(jobs)
         _ = try schedules_by_name(schedules)
         kinds = Map.keys(by_kind) |> Iter.to_list()
 
         claiming = Claiming{
             worker:,
-            handlers: by_kind,
+            jobs: by_kind,
             kinds:,
             full:         False,
             next_allowed: Instant.from_seconds(0),
@@ -1157,9 +1157,9 @@ pub opaque struct Worker
             end,
         )
 
-        // A wake never waits: the queue may call it from a task the
+        // A wake never waits: the store may call it from a task the
         // claimer is itself waiting for.
-        Queue.watch(worker.queue, worker.loops, fn ->
+        JobStore.watch(worker.store, worker.loops, fn ->
             _ = Actor.send_or_drop(claimer, fn c -> claim(claimer, c, .Woken))
         end)
 
@@ -1178,7 +1178,7 @@ pub opaque struct Worker
     end
 end
 
-/// Where jobs are stored. `lib/jobs/postgres` and `std::jobs::testing.Inline`
+/// Where jobs are stored. `lib/jobs/postgres` and `std::jobs::testing.Memory`
 /// implement it, and std::jobs::testing's `conformance` suite checks each
 /// backend.
 ///
@@ -1188,21 +1188,21 @@ end
 /// cannot overwrite the run that took it over.
 ///
 /// A stored job with a `unique_key` holds it while it is available or
-/// running, or, when its `unique_across` is `Kept`, while the queue keeps
-/// it. No two stored jobs hold one key.
-pub interface Queue
+/// running, or, when its `unique_until` is `Deleted`, until the store
+/// deletes it. No two stored jobs hold one key.
+pub interface JobStore
     /// Stores `job` on `conn`, which may be a transaction: the job exists
     /// only if `conn`'s writes commit. When a stored job holds `job`'s
     /// unique key, stores nothing and returns that job's id with
     /// `duplicate: True`. A unique enqueue in a transaction still open
     /// holds its key against the others until the transaction ends.
-    fn insert(queue: self, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
+    fn insert(store: self, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
     /// Marks up to `limit` due jobs of these queues and kinds as running
     /// for `worker`, held for `lease`, each with its attempt counted, and
     /// returns them highest priority first, then oldest. Two claims never
     /// return the same job.
     fn claim(
-        queue:  self,
+        store:  self,
         worker: String,
         queues: List<String>,
         kinds:  List<String>,
@@ -1210,48 +1210,48 @@ pub interface Queue
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
     /// Extends `job`'s lease. `False` when `worker` no longer holds it.
-    fn renew(queue: self, worker: String, job: Claimed, lease: Duration) -> Result<Bool, sql.Error>
+    fn renew(store: self, worker: String, job: Claimed, lease: Duration) -> Result<Bool, sql.Error>
     /// Records how `job` ended. `False` when `worker` no longer holds it.
-    fn settle(queue: self, worker: String, job: Claimed, how: Settle) -> Result<Bool, sql.Error>
+    fn settle(store: self, worker: String, job: Claimed, how: Settled) -> Result<Bool, sql.Error>
     /// Makes every job `worker` still holds available at once, with this
     /// run's attempt not counted. Returns how many.
-    fn release(queue: self, worker: String) -> Result<Int, sql.Error>
+    fn release(store: self, worker: String) -> Result<Int, sql.Error>
     /// Makes every job whose lease ran out available again, or discarded
     /// when it used its last attempt. Returns how many.
-    fn rescue(queue: self) -> Result<Int, sql.Error>
-    /// Deletes finished jobs older than the queue keeps them. Returns how
+    fn rescue(store: self) -> Result<Int, sql.Error>
+    /// Deletes finished jobs older than the store keeps them. Returns how
     /// many.
-    fn prune(queue: self) -> Result<Int, sql.Error>
+    fn prune(store: self) -> Result<Int, sql.Error>
     /// Calls `wake` when a job may have become due, from a task under
-    /// `owner`. `wake` never waits. A queue with no way to know does
+    /// `owner`. `wake` never waits. A store with no way to know does
     /// nothing; the worker also claims on a timer.
-    fn watch(queue: self, owner: Owner, wake: () -> Unit) -> Unit
+    fn watch(store: self, owner: Owner, wake: () -> Unit) -> Unit
     /// The latest instant `record_tick` recorded for the schedule named
     /// `schedule`, or `None` when it recorded none.
-    fn last_tick(queue: self, schedule: String) -> Result<Option<Instant>, sql.Error>
+    fn last_tick(store: self, schedule: String) -> Result<Option<Instant>, sql.Error>
     /// Records `tick` for the schedule named `schedule`, unless a later
-    /// one is recorded, and stores `job` as `insert` does, on the queue's
+    /// one is recorded, and stores `job` as `insert` does, on the store's
     /// own connection and in the same transaction. Returns the insert, or
     /// `None` without a job.
     fn record_tick(
-        queue:    self,
+        store:    self,
         schedule: String,
         tick:     Instant,
         job:      Option<NewJob>,
     ) -> Result<Option<Enqueued>, sql.Error>
 end
 
-/// A job as `enqueue` hands it to a queue to store. `unique_key` is the
+/// A job as `enqueue` hands it to a store. `unique_key` is the
 /// whole key, as `Unique.key_for` writes it.
 pub struct NewJob
-    queue:         String
-    kind:          String
-    args:          Json
-    run_at:        Option<Instant>
-    max_attempts:  PositiveInt
-    priority:      Int = 0
-    unique_key:    Option<String> = None
-    unique_across: UniqueStates = UniqueStates.Live
+    queue:        String
+    kind:         String
+    args:         Json
+    run_at:       Option<Instant>
+    max_attempts: PositiveInt
+    priority:     Int = 0
+    unique_key:   Option<String> = None
+    unique_until: UniqueUntil = UniqueUntil.Finished
 end
 
 derive Equatable for NewJob
@@ -1270,13 +1270,13 @@ end
 derive Equatable for Claimed
 derive Debug for Claimed
 
-/// How a claimed job ended, as a worker hands it to its queue.
-pub enum Settle
+/// How a claimed job ended, as a worker hands it to its store.
+pub enum Settled
     /// The handler returned `Ok`.
     Completed
 
     /// Available again at `at`; the run counted as an attempt.
-    Retry {at: Instant, error: String}
+    Retried {at: Instant, error: String}
 
     /// Available again at `at`; the run did not count as an attempt.
     Snoozed {at: Instant, error: String}
@@ -1285,39 +1285,36 @@ pub enum Settle
     Discarded String
 end
 
-derive Equatable for Settle
-derive Debug for Settle
+derive Equatable for Settled
+derive Debug for Settled
 
 /// A job with its argument type erased: what a worker runs. Every
 /// `Job<A>` whose `A` is `FromJson` is one, and its `run` discards
 /// arguments that do not decode as `A`.
-pub interface Handler
-    fn kind(handler: self) -> String
-    fn timeout(handler: self) -> Duration
-    fn run(handler: self, args: Json) -> Result<Unit, Failure>
+pub interface AnyJob
+    fn kind(job: self) -> String
+    fn timeout(job: self) -> Duration
+    fn run(job: self, args: Json) -> Result<Unit, Failure>
 end
 
-impl Handler for Job<A> where A: FromJson
-    fn kind(handler: Job<A>) -> String
-        handler.kind
+impl AnyJob for Job<A> where A: FromJson
+    fn kind(job: Job<A>) -> String
+        job.kind
     end
 
-    fn timeout(handler: Job<A>) -> Duration
-        handler.timeout
+    fn timeout(job: Job<A>) -> Duration
+        job.timeout
     end
 
-    fn run(handler: Job<A>, args: Json) -> Result<Unit, Failure>
+    fn run(job: Job<A>, args: Json) -> Result<Unit, Failure>
         case FromJson.from_json<A>(args)
-            Ok(value) ->
-                handler.handler(value)
-
-            Err(error) ->
-                Err(Failure.Discard("arguments do not decode as ${handler.kind}: ${error}"))
+            Ok(value)  -> job.handler(value)
+            Err(error) -> Err(Failure.Discard("arguments do not decode as ${job.kind}: ${error}"))
         end
     end
 end
 
-/// Runs `handler` on `args` under the handler's timeout. The handler runs
+/// Runs `job`'s handler on `args` under the job's timeout. The handler runs
 /// in a task of its own: a trap returns `Retry` with the trap's message at
 /// once, and running past the timeout cancels the task and returns
 /// `Retry("timed out")`.
@@ -1325,10 +1322,10 @@ end
 //! assert run_one(ok, Json.Int(1)) == Ok(Unit)
 //! assert run_one(ok, Json.String("x")) is Err(.Discard(_))
 //
-pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
+fn run_one(job: AnyJob, args: Json) -> Result<Unit, Failure>
     concurrent scope
-        task = Task.spawn(scope, fn -> Handler.run(handler, args))
-        outcome = Task.within(Handler.timeout(handler), fn -> Task.outcome(task))
+        task = Task.spawn(scope, fn -> AnyJob.run(job, args))
+        outcome = Task.within(AnyJob.timeout(job), fn -> Task.outcome(task))
         Task.cancel(task)
 
         case outcome
@@ -1364,84 +1361,89 @@ end
 //! }
 //!
 //! now = Instant.from_seconds(0)
-//! assert settle_for(claimed, Ok(Unit), now) == Settle.Completed
-//! assert settle_for(claimed, Err(.Retry("x")), now) == Settle.Retry{at: now + backoff(2), error: "x"}
-//! assert settle_for({..claimed, attempt: 3}, Err(.Retry("x")), now) == Settle.Discarded("x")
-//! assert settle_for(claimed, Err(.Discard("bad")), now) == Settle.Discarded("bad")
+//! assert settle_for(claimed, Ok(Unit), now) == Settled.Completed
+//!
+//! assert settle_for(claimed, Err(.Retry("x")), now) == Settled.Retried{
+//!     at:    now + backoff(2),
+//!     error: "x",
+//! }
+//!
+//! assert settle_for({..claimed, attempt: 3}, Err(.Retry("x")), now) == Settled.Discarded("x")
+//! assert settle_for(claimed, Err(.Discard("bad")), now) == Settled.Discarded("bad")
 //! snooze = Failure.Snooze{message: "busy", after: Duration.seconds(60)}
 //!
-//! assert settle_for(claimed, Err(snooze), now) == Settle.Snoozed{
+//! assert settle_for(claimed, Err(snooze), now) == Settled.Snoozed{
 //!     at:    now + Duration.seconds(60),
 //!     error: "busy",
 //! }
 //
-pub fn settle_for(claimed: Claimed, answer: Result<Unit, Failure>, now: Instant) -> Settle
+pub fn settle_for(claimed: Claimed, answer: Result<Unit, Failure>, now: Instant) -> Settled
     case answer
         Ok(_) ->
-            Settle.Completed
+            Settled.Completed
 
         Err(.Discard(message)) ->
-            Settle.Discarded(message)
+            Settled.Discarded(message)
 
         Err(.Snooze{message:, after:}) ->
-            Settle.Snoozed{at: now + after, error: message}
+            Settled.Snoozed{at: now + after, error: message}
 
         Err(.Retry(message)) ->
             if claimed.attempt >= claimed.max_attempts then
-                Settle.Discarded(message)
+                Settled.Discarded(message)
             else
                 delay = backoff(claimed.attempt)
                 jitter = delay * Int.remainder(Instant.as_nanos(now), 101) / 1000
-                Settle.Retry{at: now + delay + jitter, error: message}
+                Settled.Retried{at: now + delay + jitter, error: message}
             end
     end
 end
 
-/// The handlers keyed by kind, or an `Err` naming a kind two of them
+/// The jobs keyed by kind, or an `Err` naming a kind two of them
 /// share.
 //! a = Job.new("a", fn _: Int -> Ok(Unit))
 //! b = Job.new("b", fn _: Int -> Ok(Unit))
-//! assert Result.map(handlers_by_kind([a, b]), Map.size) == Ok(2)
-//! assert handlers_by_kind([a, b, a]) == Err("two handlers for job kind a")
+//! assert Result.map(jobs_by_kind([a, b]), Map.size) == Ok(2)
+//! assert jobs_by_kind([a, b, a]) == Err("two jobs of kind a")
 //
-pub fn handlers_by_kind(handlers: List<Handler>) -> Result<Map<String, Handler>, String>
-    Iter.reduce(handlers, Ok({}), fn acc, handler ->
+fn jobs_by_kind(jobs: List<AnyJob>) -> Result<Map<String, AnyJob>, String>
+    Iter.reduce(jobs, Ok({}), fn acc, job ->
         by_kind = try acc
-        kind = Handler.kind(handler)
+        kind = AnyJob.kind(job)
 
         if Map.contains?(by_kind, kind) then
-            Err("two handlers for job kind ${kind}")
+            Err("two jobs of kind ${kind}")
         else
-            Ok(Map.put(by_kind, kind, handler))
+            Ok(Map.put(by_kind, kind, job))
         end
     end)
 end
 
 /// Enqueues `schedule`'s job for its latest tick at or before `now`, when
-/// that tick is after the latest one the queue recorded for it, and
+/// that tick is after the latest one the store recorded for it, and
 /// records the tick: what a worker does for each of its schedules at each
 /// tick, and what a test calls to step a schedule through time.
 ///
-/// - When the queue recorded no tick, it records `now` and enqueues
+/// - When the store recorded no tick, it records `now` and enqueues
 ///   nothing, so a new schedule starts with its next tick.
 /// - When ticks were missed between the one recorded and the latest, the
 ///   latest is enqueued, or nothing with `missed: .Skip`.
 /// - The job is due at its tick and unique by the schedule's name and the
-///   tick, held for as long as the queue keeps it, so a second process
+///   tick, held until the store deletes it, so a second process
 ///   that reaches the same tick stores nothing.
 //! import std::sql::testing.Fake
-//! import std::jobs::testing.Inline
+//! import std::jobs::testing.Memory
 //!
 //! sweep = Schedule.every("sweep", Duration"1h", Job.new("sweep", fn _: Int -> Ok(Unit)), 0)
 //! nine = Instant.from_seconds(9 * 3_600)
 //!
 //! (first, later, due) =
 //!     concurrent scope
-//!         queue = Inline.new(scope)
-//!         first = enqueue_due(queue, sweep, nine)
+//!         store = Memory.new(scope)
+//!         first = enqueue_due(store, sweep, nine)
 //!         // Down from 09:00 to 12:30: one job, for 12:00.
-//!         later = enqueue_due(queue, sweep, nine + Duration.minutes(210))
-//!         (first, later, Iter.map(Inline.jobs(queue), fn job -> job.run_at) |> Iter.to_list())
+//!         later = enqueue_due(store, sweep, nine + Duration.minutes(210))
+//!         (first, later, Iter.map(Memory.jobs(store), fn job -> job.run_at) |> Iter.to_list())
 //!     end
 //!
 //! assert first == Ok(None)
@@ -1449,13 +1451,13 @@ end
 //! assert due == [nine + Duration.hours(3)]
 //
 pub fn enqueue_due(
-    queue:    Queue,
+    store:    JobStore,
     schedule: Schedule,
     now:      Instant,
 ) -> Result<Option<Enqueued>, sql.Error>
-    case try Queue.last_tick(queue, schedule.name)
+    case try JobStore.last_tick(store, schedule.name)
         None ->
-            Queue.record_tick(queue, schedule.name, now, None)
+            JobStore.record_tick(store, schedule.name, now, None)
 
         Some(last) ->
             case latest_tick(schedule, last, now)
@@ -1472,7 +1474,7 @@ pub fn enqueue_due(
                             None
                         end
 
-                    Queue.record_tick(queue, schedule.name, tick, job)
+                    JobStore.record_tick(store, schedule.name, tick, job)
             end
     end
 end
@@ -1481,9 +1483,9 @@ end
 fn tick_job(schedule: Schedule, tick: Instant) -> NewJob
     {
         ..schedule.job,
-        run_at: Some(tick),
-        unique_key: Some(key_of([schedule.job.kind, "schedule:${schedule.name}", rfc3339(tick)])),
-        unique_across: UniqueStates.Kept,
+        run_at:       Some(tick),
+        unique_key:   Some(key_of([schedule.job.kind, "schedule:${schedule.name}", rfc3339(tick)])),
+        unique_until: UniqueUntil.Deleted,
     }
 end
 
@@ -1556,7 +1558,7 @@ fn schedules_by_name(schedules: List<Schedule>) -> Result<Set<String>, String>
     end)
 end
 
-// The scheduler's value: the worker it enqueues for and its schedules.
+// The scheduler's state: the worker it enqueues for and its schedules.
 struct Scheduling
     worker:    Worker
     schedules: List<Schedule>
@@ -1584,7 +1586,7 @@ fn schedule_due(scheduler: Actor<Scheduling>, scheduling: Scheduling) -> Schedul
 end
 
 fn schedule_one(worker: Worker, schedule: Schedule, now: Instant)
-    case enqueue_due(worker.queue, schedule, now)
+    case enqueue_due(worker.store, schedule, now)
         Ok(Some(enqueued)) when not enqueued.duplicate ->
             log.info(
                 worker.logger,
@@ -1618,7 +1620,7 @@ end
 // supervisor starts again after a crash knows them too.
 struct Claiming
     worker:       Worker
-    handlers:     Map<String, Handler>
+    jobs:         Map<String, AnyJob>
     kinds:        List<String>
     full:         Bool
     next_allowed: Instant
@@ -1661,14 +1663,14 @@ fn claim_due(claimer: Actor<Claiming>, claiming: Claiming) -> Claiming
         return arm(claimer, claiming, claiming.next_allowed)
     end
 
-    case Queue.claim(worker.queue, worker.id, worker.queues, claiming.kinds, 1, worker.lease)
+    case JobStore.claim(worker.store, worker.id, worker.queues, claiming.kinds, 1, worker.lease)
         Ok([claimed, ..]) ->
             log.debug(worker.logger, "jobs: claimed", fields(claimed))
 
             // A run leaves `runs`' count before `free_slot` runs, so the
             // claim its message starts does not count it.
             _ = Supervisor.spawn_with_end(worker.runs, fn ->
-                run_claimed(worker, claiming.handlers, claimed)
+                run_claimed(worker, claiming.jobs, claimed)
             end, fn ->
                 free_slot(claimer)
             end)
@@ -1728,7 +1730,7 @@ end
 // Rescue jobs whose lease ran out and prune old finished ones, after a
 // claim found nothing due.
 fn tidy(worker: Worker)
-    case Queue.rescue(worker.queue)
+    case JobStore.rescue(worker.store)
         Ok(0) ->
             Unit
 
@@ -1739,7 +1741,7 @@ fn tidy(worker: Worker)
             log.warn(worker.logger, "jobs: rescue failed", [log.string("error", "${error}")])
     end
 
-    case Queue.prune(worker.queue)
+    case JobStore.prune(worker.store)
         Ok(_) ->
             Unit
 
@@ -1749,18 +1751,18 @@ fn tidy(worker: Worker)
 end
 
 // Run one claimed job with its lease renewed, then settle it.
-fn run_claimed(worker: Worker, handlers: Map<String, Handler>, claimed: Claimed)
+fn run_claimed(worker: Worker, jobs: Map<String, AnyJob>, claimed: Claimed)
     started = Instant.now()
 
     answer =
-        case Map.get(handlers, claimed.kind)
-            Some(handler) ->
-                renewing(worker, claimed, fn -> run_one(handler, claimed.args))
+        case Map.get(jobs, claimed.kind)
+            Some(job) ->
+                renewing(worker, claimed, fn -> run_one(job, claimed.args))
 
             None ->
                 Err(
                     Failure.Snooze{
-                        message: "no handler for ${claimed.kind}",
+                        message: "this worker has no job of kind ${claimed.kind}",
                         after:   Duration.minutes(1),
                     }
                 )
@@ -1770,7 +1772,7 @@ fn run_claimed(worker: Worker, handlers: Map<String, Handler>, claimed: Claimed)
     took = Instant.between(started, Instant.now())
     report(worker, claimed, how, took)
 
-    case Queue.settle(worker.queue, worker.id, claimed, how)
+    case JobStore.settle(worker.store, worker.id, claimed, how)
         Ok(True) ->
             Unit
 
@@ -1808,7 +1810,7 @@ fn renew_every(worker: Worker, claimed: Claimed)
     Iter.loop(fn ->
         timer.sleep(worker.lease / 3)
 
-        case Queue.renew(worker.queue, worker.id, claimed, worker.lease)
+        case JobStore.renew(worker.store, worker.id, claimed, worker.lease)
             Ok(_) ->
                 Unit
 
@@ -1822,7 +1824,7 @@ fn renew_every(worker: Worker, claimed: Claimed)
     end)
 end
 
-fn report(worker: Worker, claimed: Claimed, how: Settle, took: Duration)
+fn report(worker: Worker, claimed: Claimed, how: Settled, took: Duration)
     case how
         .Completed ->
             log.info(
@@ -1831,7 +1833,7 @@ fn report(worker: Worker, claimed: Claimed, how: Settle, took: Duration)
                 fields(claimed) + [log.int("ms", Duration.as_millis(took))],
             )
 
-        .Retry{at:, error:} ->
+        .Retried{at:, error:} ->
             log.warn(
                 worker.logger,
                 "jobs: retry",
@@ -1881,12 +1883,12 @@ end
 // The claimer's end, once the drain closed its inbox and it handled what
 // was queued: hand back what is still claimed, so another worker takes it
 // at once. The drain closes the actors after the runs have had the grace
-// period and been canceled, and the claimer before the queue's actors,
+// period and been canceled, and the claimer before the store's actors,
 // which were started before it.
 fn shut_down(claiming: Claiming)
     worker = claiming.worker
 
-    case Queue.release(worker.queue, worker.id)
+    case JobStore.release(worker.store, worker.id)
         Ok(n) ->
             log.info(worker.logger, "jobs: released", [log.int("count", n)])
 

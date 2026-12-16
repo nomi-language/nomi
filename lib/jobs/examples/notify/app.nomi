@@ -1,5 +1,5 @@
 // A blog's two background jobs, ported from River to std/jobs over a
-// Postgres queue. Publishing a post enqueues a batch job in the same
+// Postgres job store. Publishing a post enqueues a batch job in the same
 // transaction as the post; the batch job writes one notification row per
 // unnotified subscriber and enqueues its email in the same transaction as
 // the row; each email job skips a notification already sent, so running it
@@ -11,7 +11,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::io
-    std::jobs.{self, Failure, Job, Queue, Rate, Worker}
+    std::jobs.{self, Failure, Job, JobStore, Rate, Worker}
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn, Row, Sql}
     std::supervisors.Supervisor
@@ -52,7 +52,7 @@ pub struct App
     context: Context
     workers: Supervisor
     db:      Conn
-    queue:   Queue
+    store:   JobStore
     worker:  Worker
     sent:    Actor<List<String>>
 end
@@ -64,15 +64,15 @@ pub fn boot() -> Result<App, String>
     db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")
-    queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
+    store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
         context: Context.root(),
         workers:,
         db:,
-        queue:,
+        store:,
         worker: Worker.new(
-            queue,
+            store,
             max_running: 1,
             poll:        Duration.milliseconds(200),
             rate:        Some(Rate{count: 4, per: Duration.seconds(1), burst: 2}),
@@ -125,7 +125,7 @@ pub fn publish(post_id: Uuid) -> Result<Unit, sql.Error>
         _ = try Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")
 
         _ = try jobs.enqueue(
-            App.queue,
+            App.store,
             tx,
             batch_job,
             BatchArgs{post_id:, notification_type: .NewPost},
@@ -151,7 +151,7 @@ pub fn fan_out(args: BatchArgs) -> Result<Unit, Failure>
                 user_id:           Some(user_id),
             }
 
-            _ = try jobs.enqueue(App.queue, tx, email_job, email)
+            _ = try jobs.enqueue(App.store, tx, email_job, email)
             Ok(Unit)
         end)
     end)

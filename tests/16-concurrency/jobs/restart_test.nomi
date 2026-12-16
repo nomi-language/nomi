@@ -6,7 +6,7 @@
 import
     std::duration.Duration
     std::jobs.{self, Worker}
-    std::jobs::testing.{Inline, JobState}
+    std::jobs::testing.{JobState, Memory}
     std::sql::testing.Fake
     std::testing.Clock
     std::timer
@@ -14,10 +14,10 @@ import
 end
 
 fn holding(state: JobState) -> Int
-    Inline.jobs(App.crashed) |> Iter.count_by(fn job -> job.state == state)
+    Memory.jobs(App.crashed) |> Iter.count_by(fn job -> job.state == state)
 end
 
-// The most jobs the queue held running at once over `checks` looks 100 ms
+// The most jobs the store held running at once over `checks` looks 100 ms
 // apart.
 fn most_running(checks: Int) -> Int
     now = holding(JobState.Running)

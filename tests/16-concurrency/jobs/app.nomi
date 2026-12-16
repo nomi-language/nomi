@@ -1,8 +1,8 @@
-// The app a worker test boots: in-memory queues, a worker over each, and an
+// The app a worker test boots: in-memory stores, a worker over each, and an
 // actor each job reports to, from which a test takes the reports as they
 // come. `rated` starts at most two jobs a second. `first` and
-// `second` are two workers over one queue, as two processes would be, for
-// the schedule tests. `crashing` runs over a queue whose second claim
+// `second` are two workers over one store, as two processes would be, for
+// the schedule tests. `crashing` runs over a store whose second claim
 // traps, which ends its claimer once. `fakes` owns the fake connections
 // jobs are enqueued on.
 import
@@ -11,8 +11,8 @@ import
     std::duration.Duration
     std::instant.Instant
     std::io
-    std::jobs.{self, Claimed, Enqueued, Failure, Job, NewJob, Queue, Rate, Settle, Worker}
-    std::jobs::testing.Inline
+    std::jobs.{self, Claimed, Enqueued, Failure, Job, JobStore, NewJob, Rate, Settled, Worker}
+    std::jobs::testing.Memory
     std::json.{FromJson, ToJson}
     std::sql.{self, Conn}
     std::sql::testing.Fake
@@ -31,34 +31,34 @@ derive FromJson for Greeting
 
 pub struct App
     context:     Context
-    queue:       Inline
+    store:       Memory
     worker:      Worker
-    rated_queue: Inline
+    rated_store: Memory
     rated:       Worker
-    shared:      Inline
+    shared:      Memory
     first:       Worker
     second:      Worker
-    crashed:     Inline
+    crashed:     Memory
     crashing:    Worker
     done:        Actor<List<String>>
     fakes:       Supervisor
 end
 
 pub fn boot() -> Result<App, String>
-    queues = Supervisor.new(max_running: 5)
-    queue = Inline.new(queues)
-    rated_queue = Inline.new(queues)
-    shared = Inline.new(queues)
-    crashed = Inline.new(queues)
+    stores = Supervisor.new(max_running: 5)
+    store = Memory.new(stores)
+    rated_store = Memory.new(stores)
+    shared = Memory.new(stores)
+    crashed = Memory.new(stores)
     reports = Supervisor.new(max_running: 1)
 
     Ok(App{
         context: Context.root(),
-        queue:,
-        worker: Worker.new(queue, max_running: 2, poll: Duration.milliseconds(50)),
-        rated_queue:,
+        store:,
+        worker: Worker.new(store, max_running: 2, poll: Duration.milliseconds(50)),
+        rated_store:,
         rated: Worker.new(
-            rated_queue,
+            rated_store,
             max_running: 4,
             poll:        Duration.milliseconds(50),
             rate:        Some(Rate{count: 2, per: Duration.seconds(1)}),
@@ -68,7 +68,7 @@ pub fn boot() -> Result<App, String>
         second: Worker.new(shared, max_running: 2, poll: Duration.seconds(1)),
         crashed:,
         crashing: Worker.new(
-            Crashing{inner: crashed, claims: Actor.new(queues, 0), crash_at: 2},
+            Crashing{inner: crashed, claims: Actor.new(stores, 0), crash_at: 2},
             max_running: 2,
             poll:        Duration.milliseconds(50),
         ),
@@ -120,70 +120,75 @@ pub once long_job = Job.new("long", timeout: Duration.hours(1), long)
 // `inner`, but its claim numbered `crash_at` traps, as a backend with a
 // bug would.
 struct Crashing
-    inner:    Inline
+    inner:    Memory
     claims:   Actor<Int>
     crash_at: Int
 end
 
-impl Queue for Crashing
-    fn insert(queue: Crashing, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
-        Queue.insert(queue.inner, conn, job)
+impl JobStore for Crashing
+    fn insert(store: Crashing, conn: Conn, job: NewJob) -> Result<Enqueued, sql.Error>
+        JobStore.insert(store.inner, conn, job)
     end
 
     fn claim(
-        queue:  Crashing,
+        store:  Crashing,
         worker: String,
         queues: List<String>,
         kinds:  List<String>,
         limit:  Int,
         lease:  Duration,
     ) -> Result<List<Claimed>, sql.Error>
-        n = must Actor.get_and_update(queue.claims, fn n -> Ready((n + 1, n + 1)))
+        n = must Actor.get_and_update(store.claims, fn n -> Ready((n + 1, n + 1)))
         // `must` on `None` traps.
-        _ = must NonZeroInt.option_from(n - queue.crash_at)
-        Queue.claim(queue.inner, worker, queues, kinds, limit, lease)
+        _ = must NonZeroInt.option_from(n - store.crash_at)
+        JobStore.claim(store.inner, worker, queues, kinds, limit, lease)
     end
 
     fn renew(
-        queue:  Crashing,
+        store:  Crashing,
         worker: String,
         job:    Claimed,
         lease:  Duration,
     ) -> Result<Bool, sql.Error>
-        Queue.renew(queue.inner, worker, job, lease)
+        JobStore.renew(store.inner, worker, job, lease)
     end
 
-    fn settle(queue: Crashing, worker: String, job: Claimed, how: Settle) -> Result<Bool, sql.Error>
-        Queue.settle(queue.inner, worker, job, how)
+    fn settle(
+        store:  Crashing,
+        worker: String,
+        job:    Claimed,
+        how:    Settled,
+    ) -> Result<Bool, sql.Error>
+        JobStore.settle(store.inner, worker, job, how)
     end
 
-    fn release(queue: Crashing, worker: String) -> Result<Int, sql.Error>
-        Queue.release(queue.inner, worker)
+    fn release(store: Crashing, worker: String) -> Result<Int, sql.Error>
+        JobStore.release(store.inner, worker)
     end
 
-    fn rescue(queue: Crashing) -> Result<Int, sql.Error>
-        Queue.rescue(queue.inner)
+    fn rescue(store: Crashing) -> Result<Int, sql.Error>
+        JobStore.rescue(store.inner)
     end
 
-    fn prune(queue: Crashing) -> Result<Int, sql.Error>
-        Queue.prune(queue.inner)
+    fn prune(store: Crashing) -> Result<Int, sql.Error>
+        JobStore.prune(store.inner)
     end
 
-    fn watch(queue: Crashing, owner: Owner, wake: () -> Unit) -> Unit
-        Queue.watch(queue.inner, owner, wake)
+    fn watch(store: Crashing, owner: Owner, wake: () -> Unit) -> Unit
+        JobStore.watch(store.inner, owner, wake)
     end
 
-    fn last_tick(queue: Crashing, schedule: String) -> Result<Option<Instant>, sql.Error>
-        Queue.last_tick(queue.inner, schedule)
+    fn last_tick(store: Crashing, schedule: String) -> Result<Option<Instant>, sql.Error>
+        JobStore.last_tick(store.inner, schedule)
     end
 
     fn record_tick(
-        queue:    Crashing,
+        store:    Crashing,
         schedule: String,
         tick:     Instant,
         job:      Option<NewJob>,
     ) -> Result<Option<Enqueued>, sql.Error>
-        Queue.record_tick(queue.inner, schedule, tick, job)
+        JobStore.record_tick(store.inner, schedule, tick, job)
     end
 end
 
@@ -216,6 +221,6 @@ end
 
 fn main()
     must Worker.start(App.worker, [greet_job, slow_job])
-    _ = jobs.enqueue(App.queue, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
+    _ = jobs.enqueue(App.store, Fake.new(App.fakes), greet_job, Greeting{name: "Ada"})
     io.print(next_report())
 end

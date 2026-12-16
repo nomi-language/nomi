@@ -199,8 +199,8 @@ pub host type Bytes
     pub host fn length(data: Bytes) -> NonNegativeInt
 
     /// Returns the byte at zero-based `index`, or None when the index is
-    /// outside the buffer. For an index that must exist, `Bytes.get(data,
-    /// index)!` returns the byte and traps on any other index.
+    /// outside the buffer. For an index that must exist, `must
+    /// Bytes.get(data, index)` returns the byte and traps on any other index.
     //! a: Byte = 97
     //! b: Byte = 98
     //! data = Bytes.from_list([a, b])

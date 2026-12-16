@@ -1,6 +1,6 @@
 -- The tables lib/jobs/postgres keeps jobs in, for a project's migrations to
 -- copy. `pgjobs.install(conn)` runs these statements, with IF NOT EXISTS,
--- for tests and small apps. A queue made with another `table:` name uses
+-- for tests and small apps. A store made with another `table:` name uses
 -- that name for the table, its indexes, its schedules table
 -- (`<table>_schedules`) and its NOTIFY channel. `schema_upgrade.sql` brings
 -- a table made from an earlier version of this file up to it.
@@ -22,7 +22,7 @@ CREATE TABLE nomi_jobs (
     finished_at   timestamptz,
     priority      integer     NOT NULL DEFAULT 0,
     unique_key    text,
-    unique_states text        CHECK (unique_states IN ('live', 'kept'))
+    unique_until text        CHECK (unique_until IN ('finished', 'deleted'))
 );
 
 -- Due jobs, highest priority first, then oldest.
@@ -31,9 +31,9 @@ CREATE INDEX nomi_jobs_lease ON nomi_jobs (locked_until)                    WHER
 CREATE INDEX nomi_jobs_done  ON nomi_jobs (finished_at)                     WHERE state IN ('completed', 'discarded');
 
 -- A job holds its unique key while it is available or running, or, when its
--- unique_states is 'kept', while the table keeps it.
+-- unique_until is 'deleted', while the table keeps it.
 CREATE UNIQUE INDEX nomi_jobs_unique ON nomi_jobs (unique_key)
-    WHERE unique_key IS NOT NULL AND (unique_states = 'kept' OR state IN ('available', 'running'));
+    WHERE unique_key IS NOT NULL AND (unique_until = 'deleted' OR state IN ('available', 'running'));
 
 -- Each schedule's latest tick a scheduler reached.
 CREATE TABLE nomi_jobs_schedules (

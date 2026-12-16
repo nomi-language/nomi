@@ -14,12 +14,12 @@ import (
 // bootOnlyApp is an app's imports, with the module %s imports beside std's,
 // and its app type.
 func bootOnlyApp(module string) string {
-	return "import\n    std::jobs.{Queue, Worker}\n    std::jobs::testing.Inline\n    std::supervisors.Supervisor\n    " + module + "\nend\n\n" + bootOnlyAppType
+	return "import\n    std::jobs.{JobStore, Worker}\n    std::jobs::testing.Memory\n    std::supervisors.Supervisor\n    " + module + "\nend\n\n" + bootOnlyAppType
 }
 
 const bootOnlyAppType = `pub struct App
     context: Context
-    queue: Queue
+    store: JobStore
     worker: Worker
 end
 
@@ -30,20 +30,20 @@ end
 func TestBootOnly_WorkerNewInAnotherModulesHandlerIsRejectedAtTheCall(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
-    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, 1)})
+    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    Ok(App{context: Context.root(), store:, worker: Worker.new(store, 1)})
 end
 
 fn main()
-    handle = handlers.routes(App.queue)
+    handle = handlers.routes(App.store)
     dbg handle(1)
 end
 `,
-		"handlers.nomi": `import std::jobs.{Queue, Worker}
+		"handlers.nomi": `import std::jobs.{JobStore, Worker}
 
-pub fn routes(queue: Queue) -> (Int) -> Int
+pub fn routes(store: JobStore) -> (Int) -> Int
     fn n ->
-        _ = Worker.new(queue, 1)
+        _ = Worker.new(store, 1)
         n
     end
 end
@@ -61,18 +61,18 @@ end
 func TestBootOnly_AFunctionReachingWorkerNewIsRejectedWhereMainCallsIt(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
-    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, 1)})
+    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    Ok(App{context: Context.root(), store:, worker: Worker.new(store, 1)})
 end
 
 fn main()
-    dbg handlers.handle(App.queue)
+    dbg handlers.handle(App.store)
 end
 `,
-		"handlers.nomi": `import std::jobs.{Queue, Worker}
+		"handlers.nomi": `import std::jobs.{JobStore, Worker}
 
-pub fn handle(queue: Queue) -> Int
-    _ = Worker.new(queue, 1)
+pub fn handle(store: JobStore) -> Int
+    _ = Worker.new(store, 1)
     1
 end
 `,
@@ -89,18 +89,18 @@ end
 func TestBootOnly_WorkerNewInBootIsAccepted(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("workers") + `fn boot() -> Result<App, String>
-    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), queue:, worker: workers.make(queue)})
+    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    Ok(App{context: Context.root(), store:, worker: workers.make(store)})
 end
 
 fn main()
     must Worker.start(App.worker, [])
 end
 `,
-		"workers.nomi": `import std::jobs.{Queue, Worker}
+		"workers.nomi": `import std::jobs.{JobStore, Worker}
 
-pub fn make(queue: Queue) -> Worker
-    Worker.new(queue, max_running: 2)
+pub fn make(store: JobStore) -> Worker
+    Worker.new(store, max_running: 2)
 end
 `,
 	})
@@ -217,7 +217,7 @@ func TestBootOnly_AStdBootOnlyFunctionReachedOnlyOutsideBootIsRejected(t *testin
 			name: "a lambda in a pub function",
 			src: `import
     std::jobs.Worker
-    std::jobs::testing.Inline
+    std::jobs::testing.Memory
     std::tasks.Owner
 end
 
@@ -226,7 +226,7 @@ fn main()
 end
 
 pub fn later(owner: Owner) -> List<Worker>
-    [1, 2] |> Iter.map(fn _ -> Worker.new(Inline.new(owner), max_running: 2)) |> Iter.to_list()
+    [1, 2] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 `,
 			want: []string{"^main.nomi:12:42: " + workerNewBecause + callMessage},
@@ -235,7 +235,7 @@ end
 			name: "a test body",
 			src: `import
     std::jobs.Worker
-    std::jobs::testing.Inline
+    std::jobs::testing.Memory
 end
 
 fn main()
@@ -244,7 +244,7 @@ end
 
 test "a worker"
     concurrent scope
-        w = Worker.new(Inline.new(scope), max_running: 2)
+        w = Worker.new(Memory.new(scope), max_running: 2)
         assert Worker.id(w) != ""
         Ok(Unit)
     end
@@ -254,14 +254,14 @@ end
 		},
 		{
 			name: "a lambda",
-			src: `import std::jobs.{Queue, Worker}
+			src: `import std::jobs.{JobStore, Worker}
 
 fn main()
     Unit
 end
 
-pub fn later(queues: List<Queue>) -> List<Worker>
-    queues |> Iter.map(fn x -> Worker.new(x, max_running: 2)) |> Iter.to_list()
+pub fn later(stores: List<JobStore>) -> List<Worker>
+    stores |> Iter.map(fn x -> Worker.new(x, max_running: 2)) |> Iter.to_list()
 end
 `,
 			want: []string{"^main.nomi:8:42: " + workerNewBecause + callMessage},
@@ -281,7 +281,7 @@ end
 			name: "a test body through the program's own helper",
 			src: `import
     std::jobs.Worker
-    std::jobs::testing.Inline
+    std::jobs::testing.Memory
     std::tasks.Owner
 end
 
@@ -290,11 +290,11 @@ fn main()
 end
 
 pub fn make_worker(owner: Owner) -> List<Worker>
-    [1] |> Iter.map(fn _ -> Worker.new(Inline.new(owner), max_running: 2)) |> Iter.to_list()
+    [1] |> Iter.map(fn _ -> Worker.new(Memory.new(owner), max_running: 2)) |> Iter.to_list()
 end
 
 pub fn first_worker(owner: Owner) -> Worker
-    Worker.new(Inline.new(owner), max_running: 2)
+    Worker.new(Memory.new(owner), max_running: 2)
 end
 
 test "a worker through a helper"
@@ -333,14 +333,14 @@ end
 func TestBootOnly_AWorkerMadeByTheEntryBootIsAcceptedInTests(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": `import
-    std::jobs.{Queue, Worker}
-    std::jobs::testing.Inline
+    std::jobs.{JobStore, Worker}
+    std::jobs::testing.Memory
     std::supervisors.Supervisor
 end
 
 ` + bootOnlyAppType + `pub fn boot() -> Result<App, String>
-    queue: Queue = Inline.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), queue:, worker: Worker.new(queue, max_running: 2)})
+    store: JobStore = Memory.new(Supervisor.new(max_running: 1))
+    Ok(App{context: Context.root(), store:, worker: Worker.new(store, max_running: 2)})
 end
 
 fn main()
