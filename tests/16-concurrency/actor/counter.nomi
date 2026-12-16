@@ -2,7 +2,7 @@
 //# rules, for counter_test.nomi and lifecycle_test.nomi.
 
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::io
     std::supervisors.{Backoff, Restart, Supervisor}
@@ -49,15 +49,15 @@ fn report(stops: Actor<List<Int>>, count: Int) -> Unit
     _ = Actor.update(stops, fn list -> [..list, count])
 end
 
-pub fn count() -> Result<Int, CallError>
+pub fn count() -> Result<Int, actors.Error>
     count_of(App.counter)
 end
 
-pub fn count_of(counter: Actor<Int>) -> Result<Int, CallError>
+pub fn count_of(counter: Actor<Int>) -> Result<Int, actors.Error>
     Actor.get(counter, fn n -> n)
 end
 
-pub fn next_id() -> Result<Int, CallError>
+pub fn next_id() -> Result<Int, actors.Error>
     Actor.get_and_update(App.counter, fn n -> (n, n + 1))
 end
 

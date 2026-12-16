@@ -19,12 +19,12 @@
 //# opaque struct Account
 //#     balance: Actor<Int>
 //#
-//#     fn deposit(account: Account, amount: Int) -> Result<Unit, CallError>
+//#     fn deposit(account: Account, amount: Int) -> Result<Unit, actors.Error>
 //#         Actor.send(account.balance, fn balance -> balance + amount)
 //#     end
 //#
 //#     // Whether the account held enough.
-//#     fn withdraw(account: Account, amount: Int) -> Result<Bool, CallError>
+//#     fn withdraw(account: Account, amount: Int) -> Result<Bool, actors.Error>
 //#         Actor.get_and_update(account.balance, fn balance ->
 //#             if amount <= balance then
 //#                 (True, balance - amount)
@@ -259,7 +259,7 @@ pub opaque struct Actor<T>
     /// takes; `Task.within` sets a limit. A caller that stops waiting
     /// withdraws it: canceled, at the end of its block, when a `Task.within`
     /// or `Task.race` around it gives up, or by a trap.
-    pub fn get<R>(actor: Actor<T>, read: (T) -> R) -> Result<R, CallError>
+    pub fn get<R>(actor: Actor<T>, read: (T) -> R) -> Result<R, Error>
         call(actor, step: reading) |> Result.map(read)
     end
 
@@ -269,7 +269,7 @@ pub opaque struct Actor<T>
     /// `Err(Crashed(message))` with the trap's text and leaves the value as
     /// it was. `Err(Stopped)` when the actor has stopped. It is a call, as
     /// `Actor.get` is.
-    pub fn update(actor: Actor<T>, change: (T) -> T) -> Result<Unit, CallError>
+    pub fn update(actor: Actor<T>, change: (T) -> T) -> Result<Unit, Error>
         Actor.get_and_update(actor, fn value -> (Unit, change(value)))
     end
 
@@ -277,7 +277,7 @@ pub opaque struct Actor<T>
     /// result goes back to the caller and the second is the next value. For
     /// taking the next id, or a value and its removal together. It runs in
     /// the actor and fails as `Actor.update` does.
-    pub fn get_and_update<R>(actor: Actor<T>, change: (T) -> (R, T)) -> Result<R, CallError>
+    pub fn get_and_update<R>(actor: Actor<T>, change: (T) -> (R, T)) -> Result<R, Error>
         call(actor, fn caller -> answering(caller, change))
     end
 
@@ -312,7 +312,7 @@ pub opaque struct Actor<T>
     /// answered `answer`, either this call returns `Ok(answer)` or the actor
     /// runs `unclaimed(value, answer)` as a change, once, unless it has
     /// stopped. Its default keeps the value.
-    //! fn borrow(desk: Actor<List<String>>) -> Result<String, CallError>
+    //! fn borrow(desk: Actor<List<String>>) -> Result<String, Error>
     //!     Actor.get_and_update_when_ready(desk, fn keys ->
     //!         case keys
     //!             [key, ..rest] -> Some((key, rest))
@@ -337,7 +337,7 @@ pub opaque struct Actor<T>
         actor:     Actor<T>,
         unclaimed: (T, R) -> T = fn value, _ -> value,
         attempt:   (T) -> Option<(R, T)>,
-    ) -> Result<R, CallError>
+    ) -> Result<R, Error>
         call(actor, back: giving_back(actor.inbox, unclaimed), fn caller ->
             waiter = Waiter{slot: caller.slot, attempt: attempting(caller, attempt)}
             fn held: Held<T> -> arrived(held, waiter)
@@ -359,11 +359,11 @@ pub opaque struct Actor<T>
     //!
     //! assert total == Ok(10)
     //
-    pub fn send(actor: Actor<T>, change: (T) -> T) -> Result<Unit, CallError>
+    pub fn send(actor: Actor<T>, change: (T) -> T) -> Result<Unit, Error>
         if Inbox.put?(actor.inbox, sent(change)) then
             Ok(Unit)
         else
-            Err(CallError.Stopped)
+            Err(Error.Stopped)
         end
     end
 
@@ -382,10 +382,10 @@ pub opaque struct Actor<T>
     //!     end
     //!
     //! assert first == Ok(True)
-    //! assert after_stop == Err(CallError.Stopped)
+    //! assert after_stop == Err(Error.Stopped)
     //
-    pub fn send_or_drop(actor: Actor<T>, change: (T) -> T) -> Result<Bool, CallError>
-        Inbox.put_now(actor.inbox, sent(change)) |> Option.to_result(CallError.Stopped)
+    pub fn send_or_drop(actor: Actor<T>, change: (T) -> T) -> Result<Bool, Error>
+        Inbox.put_now(actor.inbox, sent(change)) |> Option.to_result(Error.Stopped)
     end
 
     /// Sends `change` once `delay` has passed on the clock in force, and
@@ -468,26 +468,26 @@ pub opaque struct Actor<T>
 end
 
 /// Why a call got no answer, or a change was not sent.
-pub enum CallError
+pub enum Error
     /// The actor has stopped, so the call or change did not run.
     Stopped
-    /// The call's function trapped, with the trap's text, as
+    /// The function given to the call trapped, with the trap's text, as
     /// `Task.outcome`'s `Failed` gives it: ``line 5: `m` found nothing``.
     /// The actor keeps the value it had before the call.
     Crashed String
 end
 
-derive Equatable for CallError
+derive Equatable for Error
 
-impl Display for CallError
-    //! assert "${CallError.Stopped}" == "the actor has stopped"
-    //! crashed = CallError.Crashed("line 5: `m` found nothing")
-    //! assert "${crashed}" == "the actor crashed handling the message: line 5: `m` found nothing"
+impl Display for Error
+    //! assert "${Error.Stopped}" == "the actor has stopped"
+    //! crashed = Error.Crashed("line 5: `m` found nothing")
+    //! assert "${crashed}" == "the function given to the actor crashed: line 5: `m` found nothing"
     //
-    fn to_string(error: CallError) -> String
+    fn to_string(error: Error) -> String
         case error
             .Stopped          -> "the actor has stopped"
-            .Crashed(message) -> "the actor crashed handling the message: ${message}"
+            .Crashed(message) -> "the function given to the actor crashed: ${message}"
         end
     end
 end
@@ -563,7 +563,7 @@ fn call<T, R>(
     actor: Actor<T>,
     back:  (R) -> Unit = fn _ -> Unit,
     step:  (Caller<R>) -> Step<T>,
-) -> Result<R, CallError>
+) -> Result<R, Error>
     slot = Slot.new()
     // A deferred call does not wait, so it runs to its end however the
     // caller is stopped.
@@ -572,11 +572,11 @@ fn call<T, R>(
     letter = Letter.Call{step: step(Caller{slot:, back:}), caller: slot}
 
     if not Inbox.put?(actor.inbox, letter) then
-        Err(CallError.Stopped)
+        Err(Error.Stopped)
     else if Slot.wait?(slot) then
         Ok(Slot.value<R>(slot))
     else
-        Err(Slot.value<CallError>(slot))
+        Err(Slot.value<Error>(slot))
     end
 end
 
@@ -714,7 +714,7 @@ end
 // The run ends with callers waiting, whose attempts it held: each is told
 // the actor stopped.
 fn abandoned<T>(held: Held<T>) -> Unit
-    Iter.each(held.waiting, fn waiter -> Slot.refuse(waiter.slot, CallError.Stopped))
+    Iter.each(held.waiting, fn waiter -> Slot.refuse(waiter.slot, Error.Stopped))
 end
 
 // Runs each step on `inbox` on `held`, then tries the callers waiting,
@@ -743,14 +743,14 @@ end
 // caller `Crashed`. Taking the trap as a value means it fails no block.
 fn answer<S>(slot: Slot, state: S, work: () -> S) -> S
     // The actor stopping while `work` runs ends the call.
-    defer on error Slot.refuse(slot, CallError.Stopped)
+    defer on error Slot.refuse(slot, Error.Stopped)
 
     case Slot.run(slot, work)
         .Completed(next) ->
             next
 
         .Failed(.Panicked(message) or .Errored(message)) ->
-            Slot.refuse(slot, CallError.Crashed(message))
+            Slot.refuse(slot, Error.Crashed(message))
             state
 
         .Canceled ->
@@ -765,7 +765,7 @@ fn shut<T>(inbox: Inbox<Letter<T>>) -> Unit
 
     Iter.loop(fn ->
         case Inbox.take(inbox)
-            .Call{step: _, caller:} -> Slot.refuse(caller, CallError.Stopped)
+            .Call{step: _, caller:} -> Slot.refuse(caller, Error.Stopped)
             .Sent{step: _}          -> Unit
             .Closed                 -> break
         end

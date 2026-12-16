@@ -2,7 +2,7 @@
 // handing out ids, a change that traps, an actor its supervisor starts
 // again, one it will not start again or gives up on, and stopped.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Task
@@ -53,7 +53,7 @@ group "a counter actor"
         start = Monotonic.now()
         // A text that is no number traps the change.
         got = Actor.update(App.counter, fn n -> n + must String.to_int("none"))
-        assert Err(CallError.Crashed(_)) = got
+        assert Err(actors.Error.Crashed(_)) = got
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The actor keeps the value it had before the change.
         assert count() == Ok(3)
@@ -73,10 +73,10 @@ group "a counter actor"
         // Queued behind the change that traps: the actor has stopped by the
         // time it would be taken.
         queued = Task.within(Duration.seconds(2), fn -> count_of(App.unrestarted))
-        assert queued == Ok(Err(CallError.Stopped))
+        assert queued == Ok(Err(actors.Error.Stopped))
 
-        assert count_of(App.unrestarted) == Err(CallError.Stopped)
-        assert Actor.send(App.unrestarted, fn n -> n + 1) == Err(CallError.Stopped)
+        assert count_of(App.unrestarted) == Err(actors.Error.Stopped)
+        assert Actor.send(App.unrestarted, fn n -> n + 1) == Err(actors.Error.Stopped)
     end
 
     test "an actor its supervisor gives up on answers Stopped"
@@ -85,17 +85,17 @@ group "a counter actor"
         counter.crash(App.once_restarted)
         counter.crash(App.once_restarted)
         queued = Task.within(Duration.minutes(1), fn -> count_of(App.once_restarted))
-        assert queued == Ok(Err(CallError.Stopped))
+        assert queued == Ok(Err(actors.Error.Stopped))
 
-        assert count_of(App.once_restarted) == Err(CallError.Stopped)
-        assert Actor.send(App.once_restarted, fn n -> n + 1) == Err(CallError.Stopped)
+        assert count_of(App.once_restarted) == Err(actors.Error.Stopped)
+        assert Actor.send(App.once_restarted, fn n -> n + 1) == Err(actors.Error.Stopped)
     end
 
     test "a stopped actor answers Stopped"
         Actor.stop(App.counter)
-        assert Actor.send(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
-        assert Actor.update(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
-        assert next_id() == Err(CallError.Stopped)
-        assert count() == Err(CallError.Stopped)
+        assert Actor.send(App.counter, fn n -> n + 1) == Err(actors.Error.Stopped)
+        assert Actor.update(App.counter, fn n -> n + 1) == Err(actors.Error.Stopped)
+        assert next_id() == Err(actors.Error.Stopped)
+        assert count() == Err(actors.Error.Stopped)
     end
 end

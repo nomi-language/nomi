@@ -1,7 +1,7 @@
 // std/actors: an actor's start and end: `on_start`, and `stopped` with the
 // value it ends with.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Owner, Task}
@@ -68,7 +68,7 @@ group "an actor's start and end"
             end
 
         assert seen == Ok([3])
-        assert late == Err(CallError.Stopped)
+        assert late == Err(actors.Error.Stopped)
     end
 
     test "a sent change that traps ends a block's actor without stopped"
@@ -104,7 +104,7 @@ group "an actor's start and end"
                 (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> sums))
             end
 
-        assert sent == Err(CallError.Stopped)
+        assert sent == Err(actors.Error.Stopped)
         assert closed == Ok([])
     end
 
@@ -159,7 +159,7 @@ group "an actor's start and end"
             end
 
         assert Outcome.Failed(_) = outcome
-        assert answer == Ok(Some(Err(CallError.Stopped)))
+        assert answer == Ok(Some(Err(actors.Error.Stopped)))
     end
 end
 

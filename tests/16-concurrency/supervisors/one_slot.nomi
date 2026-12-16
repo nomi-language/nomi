@@ -4,7 +4,7 @@
 //# total the tasks wrote.
 
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::supervisors.Supervisor
     std::tasks.Owner
@@ -29,7 +29,7 @@ pub fn record(id: Int) -> Unit
     _ = Actor.update(OneSlot.written, fn total -> total + id)
 end
 
-pub fn written() -> Result<Int, CallError>
+pub fn written() -> Result<Int, actors.Error>
     Actor.get(OneSlot.written, fn total -> total)
 end
 

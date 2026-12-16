@@ -31,7 +31,7 @@
 //# and the same change gives the turn back and stops the actor.
 
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Instant
     std::sql
@@ -194,11 +194,11 @@ end
 
 // The answer of a call to the pool's actor: `Closed` once it has stopped,
 // because the pool's owner has ended.
-fn asked<T>(called: Result<T, CallError>) -> Result<T, sql.Error>
+fn asked<T>(called: Result<T, actors.Error>) -> Result<T, sql.Error>
     case called
-        Ok(answer)                   -> Ok(answer)
-        Err(CallError.Stopped)       -> Err(sql.Error.Closed)
-        Err(CallError.Crashed(trap)) -> wire.retrapped(trap)
+        Ok(answer)                      -> Ok(answer)
+        Err(actors.Error.Stopped)       -> Err(sql.Error.Closed)
+        Err(actors.Error.Crashed(trap)) -> wire.retrapped(trap)
     end
 end
 
@@ -234,9 +234,9 @@ fn in_tx<T>(
     change: (TxState) -> (Result<T, sql.Error>, TxState),
 ) -> Result<T, sql.Error>
     case Actor.get_and_update(tx.state, change)
-        Ok(answer)                   -> answer
-        Err(CallError.Stopped)       -> Err(ended(db))
-        Err(CallError.Crashed(trap)) -> wire.retrapped(trap)
+        Ok(answer)                      -> answer
+        Err(actors.Error.Stopped)       -> Err(ended(db))
+        Err(actors.Error.Crashed(trap)) -> wire.retrapped(trap)
     end
 end
 
@@ -288,7 +288,7 @@ end
 // returns the answer or the actor runs `unread` on it. A caller defers
 // `give_back` on the next line, with no call between, so no stop can land
 // after the answer and before it.
-fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, CallError>
+fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, actors.Error>
     Actor.get_and_update_when_ready(db.pool, unclaimed: unread, fn pool ->
         if pool.closed then
             Some((Err(sql.Error.Closed), pool))
@@ -310,7 +310,7 @@ fn unread(pool: Pool, answer: Result<Grant, sql.Error>) -> Pool
 end
 
 // Gives back the turn `asked_for` lent, if it lent one.
-fn give_back(db: Db, asked_for: Result<Result<Grant, sql.Error>, CallError>)
+fn give_back(db: Db, asked_for: Result<Result<Grant, sql.Error>, actors.Error>)
     case asked_for
         Ok(Ok(grant)) -> return_turn(db, grant.turn)
         _             -> Unit
@@ -327,7 +327,7 @@ end
 // statement: the turn's idle link once it passes the checks, or a new one.
 fn lent(
     db:        Db,
-    asked_for: Result<Result<Grant, sql.Error>, CallError>,
+    asked_for: Result<Result<Grant, sql.Error>, actors.Error>,
 ) -> Result<(Int, Link), sql.Error>
     answer = try asked(asked_for)
     grant = try answer
@@ -590,7 +590,7 @@ fn open_one(db: Db) -> Result<Option<Tx>, sql.Error>
 end
 
 // An open transaction, if there is one; `Closed` once the pool is closed.
-fn open_tx(db: Db) -> Result<Result<Option<Tx>, sql.Error>, CallError>
+fn open_tx(db: Db) -> Result<Result<Option<Tx>, sql.Error>, actors.Error>
     Actor.get(db.pool, fn pool ->
         if pool.closed then
             Err(sql.Error.Closed)

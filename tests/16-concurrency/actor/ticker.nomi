@@ -4,7 +4,7 @@
 //# keys.
 
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::io
     std::supervisors.{Restart, Supervisor}
@@ -38,12 +38,12 @@ pub fn crash<T>(actor: Actor<T>) -> Unit
 end
 
 // The ticks of the ticker's current start.
-pub fn ticks() -> Result<Int, CallError>
+pub fn ticks() -> Result<Int, actors.Error>
     Actor.get(App.ticker, fn n -> n)
 end
 
 // Waits until `key` is free and takes it.
-pub fn take(key: String) -> Result<String, CallError>
+pub fn take(key: String) -> Result<String, actors.Error>
     Actor.get_and_update_when_ready(App.keys, fn keys ->
         if List.contains?(keys, key) then Some((key, List.remove(keys, key))) else None
     end)

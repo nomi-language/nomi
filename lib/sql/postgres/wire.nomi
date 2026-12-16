@@ -27,7 +27,7 @@
 //# ends does not stop the reads and writes after it.
 
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::base64
     std::duration.Duration
     std::instant.Instant
@@ -507,9 +507,9 @@ end
 // its result, or `stopped` when the actor has stopped.
 fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
     case Actor.get_and_update(link.io, change)
-        Ok(answer)                   -> answer
-        Err(CallError.Stopped)       -> stopped
-        Err(CallError.Crashed(trap)) -> retrapped(trap)
+        Ok(answer)                      -> answer
+        Err(actors.Error.Stopped)       -> stopped
+        Err(actors.Error.Crashed(trap)) -> retrapped(trap)
     end
 end
 

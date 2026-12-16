@@ -3,7 +3,7 @@
 // waiting, the oldest first, and starts again from the oldest after one is
 // answered.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::tasks.{Scope, Task}
     std::testing.Clock
@@ -18,7 +18,7 @@ fn take(
     tries:  Actor<Int>,
     served: Actor<List<String>>,
     name:   String,
-) -> Result<String, CallError>
+) -> Result<String, actors.Error>
     got = Actor.get_and_update_when_ready(desk, fn keys ->
         _ = Actor.send(tries, fn n -> n + 1)
         if List.contains?(keys, key) then Some((key, List.remove(keys, key))) else None
@@ -41,7 +41,7 @@ fn desk(scope: Scope, keys: List<String>) -> Desk
 end
 
 // Starts a caller that waits for `key`, and lets it arrive.
-fn waiting(scope: Scope, at: Desk, key: String, name: String) -> Task<Result<String, CallError>>
+fn waiting(scope: Scope, at: Desk, key: String, name: String) -> Task<Result<String, actors.Error>>
     caller = Task.spawn(scope, fn -> take(at.keys, key, at.tries, at.served, name))
     // A sleep ends once every task waits, so the call has arrived.
     timer.sleep(Duration.milliseconds(1))
@@ -50,12 +50,12 @@ end
 
 // The attempts run so far. The desk has run what was sent before, and the
 // attempts' counts were sent to `tries` before it answered.
-fn tries(at: Desk) -> Result<Int, CallError>
+fn tries(at: Desk) -> Result<Int, actors.Error>
     _ = Actor.get(at.keys, fn _ -> Unit)
     Actor.get(at.tries, fn n -> n)
 end
 
-fn served(at: Desk) -> Result<List<String>, CallError>
+fn served(at: Desk) -> Result<List<String>, actors.Error>
     Actor.get(at.served, fn names -> names)
 end
 
@@ -223,7 +223,7 @@ group "callers that wait"
                 (Task.await(broken), Task.await(fine), sender, Actor.get(at.keys, fn keys -> keys))
             end
 
-        assert Err(CallError.Crashed(_)) = broken
+        assert Err(actors.Error.Crashed(_)) = broken
         assert fine == Ok("a")
         assert sender == Ok(Unit)
         assert left == Ok([])
@@ -239,8 +239,8 @@ group "callers that wait"
                 (Task.await(first), Task.await(second))
             end
 
-        assert first == Err(CallError.Stopped)
-        assert second == Err(CallError.Stopped)
+        assert first == Err(actors.Error.Stopped)
+        assert second == Err(actors.Error.Stopped)
     end
 
     test "an attempt that calls another actor waits for it on every run"

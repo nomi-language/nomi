@@ -48,7 +48,7 @@
 //# of the column's scale.
 
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::fs.{self, Dir}
     std::io
     std::path as file_path
@@ -280,9 +280,9 @@ impl Conn for SqliteConn
         end)
 
         case closed
-            Ok(answer)                   -> answer
-            Err(CallError.Stopped)       -> Ok(Unit)
-            Err(CallError.Crashed(trap)) -> retrapped(trap)
+            Ok(answer)                      -> answer
+            Err(actors.Error.Stopped)       -> Ok(Unit)
+            Err(actors.Error.Crashed(trap)) -> retrapped(trap)
         end
     end
 end
@@ -512,13 +512,13 @@ end
 /// stopped. Work that trapped in the actor (a callback of `each_row`, a
 /// transaction's body) traps the caller, whose code it was, with its text.
 fn answered<T>(
-    called:  Result<Result<T, sql.Error>, CallError>,
+    called:  Result<Result<T, sql.Error>, actors.Error>,
     stopped: () -> sql.Error,
 ) -> Result<T, sql.Error>
     case called
-        Ok(answer)                   -> answer
-        Err(CallError.Stopped)       -> Err(stopped())
-        Err(CallError.Crashed(trap)) -> retrapped(trap)
+        Ok(answer)                      -> answer
+        Err(actors.Error.Stopped)       -> Err(stopped())
+        Err(actors.Error.Crashed(trap)) -> retrapped(trap)
     end
 end
 

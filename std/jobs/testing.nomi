@@ -25,7 +25,7 @@
 //# passes: a backend's own tests run it against queues it opens.
 
 import
-    actors.{Actor, CallError}
+    actors.{self, Actor}
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -1189,7 +1189,7 @@ fn change<R>(inline: Inline, step: (State) -> (R, State)) -> Result<R, sql.Error
     Actor.get_and_update(inline.state, step) |> Result.map_err(closed)
 end
 
-fn closed(error: CallError) -> sql.Error
+fn closed(error: actors.Error) -> sql.Error
     case error
         .Stopped ->
             sql.Error.Closed

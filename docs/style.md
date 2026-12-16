@@ -189,7 +189,7 @@ error types names each for what failed: `Json.DecodeError`,
 `NumberParseError`.
 
 ```nomi
-import std::uuid.Uuid
+import std::uuid.{self, Uuid}
 
 fn read_id(text: String) -> Result<Uuid, uuid.Error>
     Uuid.parse(text)
@@ -2433,7 +2433,7 @@ reach it, and give other files a function for each thing they can
 do, so the rules are in one place:
 
 ```nomi
-pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
+pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
     Actor.update(limiter.tokens, fn _ -> tokens)
 end
 ```

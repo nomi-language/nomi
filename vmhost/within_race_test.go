@@ -45,7 +45,7 @@ func (f *finishAnyway) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 }
 
 const withinRaceProgram = `import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::tasks.{Task, TimedOut}
     std::timer
@@ -96,7 +96,7 @@ end
 
 // Borrows from a pool that counts what it has lent, answered after delay
 // ms. An answer its caller did not read goes back to the pool.
-fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, CallError>
+fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, actors.Error>
     Actor.get_and_update_when_ready(pool, unclaimed: fn lent, _ -> lent - 1, fn lent ->
         timer.sleep(Duration.milliseconds(delay))
         Some((lent + 1, lent + 1))

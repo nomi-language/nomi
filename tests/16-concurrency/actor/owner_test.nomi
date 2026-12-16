@@ -1,13 +1,13 @@
 // std/actors: `Actor.owner`, an owner whose tasks belong to an actor and
 // close just before it, whenever they were started.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::tasks.Owner
 end
 
 // The counter's value, asked through the store, which starts the counter
 // under `owner` the first time it is asked.
-fn count(store: Actor<Option<Actor<Int>>>, owner: Owner) -> Result<Int, CallError>
+fn count(store: Actor<Option<Actor<Int>>>, owner: Owner) -> Result<Int, actors.Error>
     counter = try Actor.get_and_update(store, fn held ->
         counter =
             case held
@@ -21,7 +21,7 @@ fn count(store: Actor<Option<Actor<Int>>>, owner: Owner) -> Result<Int, CallErro
     Actor.get(counter, fn n -> n)
 end
 
-fn report(to: Actor<Option<Result<Int, CallError>>>, counted: Result<Int, CallError>) -> Unit
+fn report(to: Actor<Option<Result<Int, actors.Error>>>, counted: Result<Int, actors.Error>) -> Unit
     _ = Actor.update(to, fn _ -> Some(counted))
 end
 
@@ -30,9 +30,9 @@ end
 // which starts its counter: under `Actor.owner` of itself when `owned`,
 // else under the block's scope. Answers what the worker's stopped function
 // counted as the block closed its actors.
-fn counted_at_close(owned: Bool) -> Option<Result<Int, CallError>>
+fn counted_at_close(owned: Bool) -> Option<Result<Int, actors.Error>>
     concurrent outer
-        seen: Actor<Option<Result<Int, CallError>>> = Actor.new(outer, None)
+        seen: Actor<Option<Result<Int, actors.Error>>> = Actor.new(outer, None)
 
         concurrent scope
             store = Actor.new(scope, None)
@@ -50,5 +50,5 @@ test "a stopped function reaches what an earlier actor started under itself"
 end
 
 test "what an earlier actor started under the block's scope has closed first"
-    assert counted_at_close(False) == Some(Err(CallError.Stopped))
+    assert counted_at_close(False) == Some(Err(actors.Error.Stopped))
 end

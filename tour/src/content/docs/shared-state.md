@@ -50,7 +50,7 @@ end
 
 // FILE: limiter.nomi
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::tasks.Owner
 end
 
@@ -62,7 +62,7 @@ pub opaque struct Limiter
     end
 
     // Takes a token, and answers whether there was one.
-    pub fn take(limiter: Limiter) -> Result<Bool, CallError>
+    pub fn take(limiter: Limiter) -> Result<Bool, actors.Error>
         Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
                 (True, tokens - 1)
@@ -72,7 +72,7 @@ pub opaque struct Limiter
         end)
     end
 
-    pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
+    pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, actors.Error>
         Actor.update(limiter.tokens, fn _ -> tokens)
     end
 end
@@ -187,7 +187,7 @@ whoever asks while it is out waits their turn:
 
 ```nomi-run
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::tasks.{Owner, Task}
 end
 
@@ -199,7 +199,7 @@ opaque struct Desk
     end
 
     // Waits for a free key.
-    fn borrow(desk: Desk) -> Result<String, CallError>
+    fn borrow(desk: Desk) -> Result<String, actors.Error>
         Actor.get_and_update_when_ready(desk.keys, fn keys ->
             case keys
                 [key, ..rest] -> Some((key, rest))
@@ -208,7 +208,7 @@ opaque struct Desk
         end)
     end
 
-    fn give_back(desk: Desk, key: String) -> Result<Unit, CallError>
+    fn give_back(desk: Desk, key: String) -> Result<Unit, actors.Error>
         Actor.send(desk.keys, fn keys -> [..keys, key])
     end
 end
@@ -227,7 +227,7 @@ fn main()
     dbg visits
 end
 
-fn visit(desk: Desk, name: String) -> Result<String, CallError>
+fn visit(desk: Desk, name: String) -> Result<String, actors.Error>
     key = try Desk.borrow(desk)
     try Desk.give_back(desk, key)
     Ok("${name} had ${key}")
@@ -299,7 +299,7 @@ keeps the value it had before that message.
 
 ## When a call fails
 
-A call fails with a [`CallError`](/reference/actors/#enum-callerror):
+A call fails with a [`actors.Error`](/reference/actors/#enum-error):
 
 - `Crashed(message)`, at once, when the function it sent traps, with the
   trap's text. The actor keeps its value and goes on. A trap on a send ends

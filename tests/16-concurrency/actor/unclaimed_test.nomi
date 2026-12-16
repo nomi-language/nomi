@@ -3,7 +3,7 @@
 // runs `unclaimed` on it, once. A pool that lends items counts them right
 // however its callers stop.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::tasks.{Outcome, Task}
     std::testing.Clock
@@ -12,7 +12,7 @@ end
 
 // Borrows an item from a pool whose value is the count it has lent, after
 // `wait`. An item nobody read goes back.
-fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, CallError>
+fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
     Actor.get_and_update_when_ready(pool, unclaimed: give_back, fn lent ->
         timer.sleep(wait)
         Some((lent + 1, lent + 1))
@@ -27,7 +27,7 @@ fn return_item(pool: Actor<Int>, _item: Int) -> Unit
     _ = Actor.send(pool, fn lent -> lent - 1)
 end
 
-fn lent(pool: Actor<Int>) -> Result<Int, CallError>
+fn lent(pool: Actor<Int>) -> Result<Int, actors.Error>
     Actor.get(pool, fn n -> n)
 end
 
@@ -36,7 +36,7 @@ end
 // and how many items the pool has lent after. Canceling the caller's task
 // itself, not a `Task.within` around the call, means a call that returned
 // is never thrown away.
-fn cancel_at(limit: Duration) -> (Outcome<Result<Int, CallError>>, Result<Int, CallError>)
+fn cancel_at(limit: Duration) -> (Outcome<Result<Int, actors.Error>>, Result<Int, actors.Error>)
     concurrent scope
         pool = Actor.new(scope, 0)
         caller = Task.spawn(scope, fn -> borrow(pool, wait: Duration.seconds(1)))

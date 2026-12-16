@@ -1,7 +1,7 @@
 // std/actors: actors started inside a `concurrent` block, under no
 // supervisor, that live until the block ends.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Task}
@@ -11,7 +11,7 @@ end
 
 // Takes one from what is left of the budget, whose value is what is left
 // and what was handed out, and answers whether there was one.
-fn take(budget: Actor<(Int, Int)>) -> Result<Bool, CallError>
+fn take(budget: Actor<(Int, Int)>) -> Result<Bool, actors.Error>
     Actor.get_and_update(budget, fn (left, spent) ->
         if left > 0 then
             (True, (left - 1, spent + 1))
@@ -91,7 +91,7 @@ group "for the length of one block"
     test "a sent change that traps ends the actor, answers Stopped, and fails the block"
         (outcome, seen) =
             concurrent scope
-                seen: Actor<Option<Result<Unit, CallError>>> = Actor.new(scope, None)
+                seen: Actor<Option<Result<Unit, actors.Error>>> = Actor.new(scope, None)
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner_scope
@@ -106,7 +106,7 @@ group "for the length of one block"
                 (Task.outcome(work), Actor.get(seen, fn answer -> answer))
             end
 
-        assert seen == Ok(Some(Err(CallError.Stopped)))
+        assert seen == Ok(Some(Err(actors.Error.Stopped)))
         assert Outcome.Failed(_) = outcome
     end
 
@@ -116,7 +116,7 @@ group "for the length of one block"
                 Actor.new(scope, 0)
             end
 
-        assert Actor.send(tally, fn m -> m + 1) == Err(CallError.Stopped)
-        assert Actor.get(tally, fn n -> n) == Err(CallError.Stopped)
+        assert Actor.send(tally, fn m -> m + 1) == Err(actors.Error.Stopped)
+        assert Actor.get(tally, fn n -> n) == Err(actors.Error.Stopped)
     end
 end

@@ -3,7 +3,7 @@
 // so the timer `on_start` arms is not doubled. Callers waiting with
 // `get_and_update_when_ready` when a sent change traps answer Stopped.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::tasks.Task
     std::testing.Clock
@@ -65,8 +65,8 @@ group "an actor its supervisor starts again"
                 (Task.await(first), Task.await(second), Actor.update(App.keys, fn _ -> ["a"]))
             end
 
-        assert first == Err(CallError.Stopped)
-        assert second == Err(CallError.Stopped)
+        assert first == Err(actors.Error.Stopped)
+        assert second == Err(actors.Error.Stopped)
         // The actor started again, and takes changes and callers.
         assert after == Ok(Unit)
         assert ticker.take("a") == Ok("a")

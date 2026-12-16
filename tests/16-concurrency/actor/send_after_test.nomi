@@ -1,7 +1,7 @@
 // std/actors: a change sent later with `send_after`, and one sent only
 // when the inbox has room with `send_or_drop`.
 import
-    std::actors.{Actor, CallError}
+    std::actors.{self, Actor}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Owner
@@ -32,12 +32,12 @@ fn slow(seen: Actor<List<Int>>, n: Int) -> (Unit) -> Unit
 end
 
 // What `seen` holds.
-fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, CallError>
+fn all_of(seen: Actor<List<Int>>) -> Result<List<Int>, actors.Error>
     Actor.get(seen, fn ns -> ns)
 end
 
 // Waits until a stamp has arrived, and takes the oldest not yet read.
-fn next(stamps: Actor<List<Duration>>) -> Result<Duration, CallError>
+fn next(stamps: Actor<List<Duration>>) -> Result<Duration, actors.Error>
     Actor.get_and_update_when_ready(stamps, fn arrived ->
         case arrived
             [first, ..rest] -> Some((first, rest))
