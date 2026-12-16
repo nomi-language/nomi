@@ -611,15 +611,18 @@ func (c toCell) source() (src, transcript string) {
 		t.want + "\n\n--- ok: <nil>"
 }
 
-// toImports is the import block for items, each "std::mod" or
-// "std::mod.Name", keeping only the names main uses. A module listed
+// toImports is the import block for items, each "std::mod", "std::mod.Name"
+// or "std::mod.Enum.Variant", keeping only the names main uses. A module listed
 // alone (std::io, std::parse) is imported itself.
 func toImports(main string, items []string) string {
 	byMod := map[string][]string{}
 	whole := map[string]bool{}
 	var mods []string
 	for _, it := range items {
-		mod, name, _ := strings.Cut(it, ".")
+		mod, name := it, ""
+		if i := strings.LastIndex(it, "."); i >= 0 {
+			mod, name = it[:i], it[i+1:]
+		}
 		if _, ok := byMod[mod]; !ok {
 			mods = append(mods, mod)
 			byMod[mod] = nil
