@@ -378,9 +378,10 @@ pub opaque struct Actor<T>
 
     /// Sends `change` and returns once it is queued, without waiting for it
     /// to run; `Err(Stopped)` when the actor has stopped. It runs in the
-    /// actor after the calls and changes sent before it. A `change` that
-    /// traps ends the actor, which its supervisor's restart rule may start
-    /// again with the value it was started with.
+    /// actor after the calls and changes sent before it. A `get` the same
+    /// task makes afterward sees the change. A `change` that traps ends the
+    /// actor, which its supervisor's restart rule may start again with the
+    /// value it was started with.
     //! total =
     //!     concurrent scope
     //!         sum = Actor.new(scope, 1)
