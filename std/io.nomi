@@ -881,7 +881,7 @@ pub host type Writer
 
     /// A writer that hands what is written to `write`, for code written
     /// against `Writer` that should send its bytes somewhere a function can
-    /// reach: a stream's producer, an agent, another writer. The writer is buffered, so
+    /// reach: a stream's producer, an actor, another writer. The writer is buffered, so
     /// `write` receives what accumulated when the buffer fills and on
     /// `flush` and `close`, and the boundaries of the program's writes are
     /// not kept; with `unbuffered: True` each write reaches `write` as it is

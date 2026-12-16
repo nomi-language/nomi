@@ -1,6 +1,6 @@
 //# The connections behind one `Conn`: a pool of them, from
 //# `postgres.pool`, or a single one, from `postgres.connect`, which is a
-//# pool of one that opens its link at once and keeps it. An agent under
+//# pool of one that opens its link at once and keeps it. An actor under
 //# the pool's owner holds the pool: how many more turns it may lend (one
 //# per connection it may open), its idle links, and what each lent turn
 //# holds. A statement takes a turn, with an idle link or a new one, and
@@ -10,28 +10,28 @@
 //# that outlived the pool's lifetime or idle time, is replaced, and one
 //# idle for over a second answers an empty query before it is used.
 //#
-//# A caller waits for a turn with `Agent.get_and_update_when_ready`, first
+//# A caller waits for a turn with `Actor.get_and_update_when_ready`, first
 //# come first, whose `unclaimed` gives back a turn nobody read. Once the
-//# agent has answered, either the caller reads the turn and defers the
-//# change that gives it back, with no safe point between, or the agent
+//# actor has answered, either the caller reads the turn and defers the
+//# change that gives it back, with no safe point between, or the actor
 //# runs `unread` on the answer and takes the turn back itself. A caller
 //# stopped while it waits leaves the queue and takes no turn. Every change
 //# tries the callers waiting, so a close answers each of them `Closed`.
 //#
 //# A transaction holds its turn and its link until it ends. Its state is
-//# an agent every `Conn` of the transaction and its savepoints shares: a
-//# statement on one runs in that agent, so the transaction's statements run
+//# an actor every `Conn` of the transaction and its savepoints shares: a
+//# statement on one runs in that actor, so the transaction's statements run
 //# one at a time, and one on the pool runs on another link (or, on a
 //# single connection, waits for the transaction to end). Each level of the
 //# transaction has a token, so a `Conn` whose savepoint or transaction has
-//# ended answers `Finished`. The pool's agent keeps each open transaction
+//# ended answers `Finished`. The pool's actor keeps each open transaction
 //# with its turn, for `close`.
 //#
-//# A transaction ends in its agent too: the commit or rollback runs there,
-//# and the same change gives the turn back and stops the agent.
+//# A transaction ends in its actor too: the commit or rollback runs there,
+//# and the same change gives the turn back and stops the actor.
 
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::instant.Instant
     std::sql
@@ -48,16 +48,16 @@ once idle_check = Duration.seconds(1)
 /// The connections of one pool, or the one of a single connection.
 pub opaque struct Db
     config: Result<Config, String>
-    /// What the pool's agent runs under, and a single connection's link.
-    /// The links the pool opens and each transaction's agent run under
-    /// the pool's agent (`Agent.owner`), so they close just before it.
+    /// What the pool's actor runs under, and a single connection's link.
+    /// The links the pool opens and each transaction's actor run under
+    /// the pool's actor (`Actor.owner`), so they close just before it.
     owner: Owner
     /// Whether this is one connection, which keeps its link for good.
     single: Bool
-    pool:   Agent<Pool>
+    pool:   Actor<Pool>
 end
 
-// What the pool's agent holds.
+// What the pool's actor holds.
 struct Pool
     closed: Bool
     /// How many more turns it may lend.
@@ -84,10 +84,10 @@ struct Lent
 end
 
 /// A transaction, shared by its `Conn` and every savepoint's: the number
-/// of its turn, the agent holding its state, and its link.
+/// of its turn, the actor holding its state, and its link.
 pub opaque struct Tx
     turn:  Int
-    state: Agent<TxState>
+    state: Actor<TxState>
     link:  Link
 end
 
@@ -135,7 +135,7 @@ fn db(
     idle:   List<Link>,
 ) -> Db
     start = Pool{closed: False, free: max, idle:, lent: {}, next: 1}
-    Db{config:, owner:, single:, pool: Agent.new(owner, start)}
+    Db{config:, owner:, single:, pool: Actor.new(owner, start)}
 end
 
 fn close_some(link: Option<Link>)
@@ -192,7 +192,7 @@ fn returned(pool: Pool, turn: Int) -> Pool
     end
 end
 
-// The answer of a call to the pool's agent: `Closed` once it has stopped,
+// The answer of a call to the pool's actor: `Closed` once it has stopped,
 // because the pool's owner has ended.
 fn asked<T>(called: Result<T, CallError>) -> Result<T, sql.Error>
     case called
@@ -225,22 +225,22 @@ pub fn statement<T>(
     end
 end
 
-// Runs `change` on the transaction's state, in its agent, and answers the
-// first part of its result. Once the transaction has ended, and its agent
+// Runs `change` on the transaction's state, in its actor, and answers the
+// first part of its result. Once the transaction has ended, and its actor
 // with it, `Finished`, or `Closed` when the pool is closed.
 fn in_tx<T>(
     db:     Db,
     tx:     Tx,
     change: (TxState) -> (Result<T, sql.Error>, TxState),
 ) -> Result<T, sql.Error>
-    case Agent.get_and_update(tx.state, change)
+    case Actor.get_and_update(tx.state, change)
         Ok(answer)                   -> answer
         Err(CallError.Stopped)       -> Err(ended(db))
         Err(CallError.Crashed(trap)) -> wire.retrapped(trap)
     end
 end
 
-// Why a transaction whose agent has stopped answers nothing.
+// Why a transaction whose actor has stopped answers nothing.
 fn ended(db: Db) -> sql.Error
     case asked(open_tx(db))
         Ok(Ok(_))  -> sql.Error.Finished
@@ -283,13 +283,13 @@ fn with_link<T>(db: Db, work: (Link) -> Result<T, sql.Error>) -> Result<T, sql.E
     work(link)
 end
 
-// Asks the pool's agent for a turn, waiting while none is free: `Closed`
-// once the pool is closed. Once the agent has answered, either this
-// returns the answer or the agent runs `unread` on it. A caller defers
+// Asks the pool's actor for a turn, waiting while none is free: `Closed`
+// once the pool is closed. Once the actor has answered, either this
+// returns the answer or the actor runs `unread` on it. A caller defers
 // `give_back` on the next line, with no call between, so no stop can land
 // after the answer and before it.
 fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, CallError>
-    Agent.get_and_update_when_ready(db.pool, unclaimed: unread, fn pool ->
+    Actor.get_and_update_when_ready(db.pool, unclaimed: unread, fn pool ->
         if pool.closed then
             Some((Err(sql.Error.Closed), pool))
         else if pool.free > 0 then
@@ -320,7 +320,7 @@ end
 // Gives back the turn `turn`, if it is still lent. It is sent, since
 // nothing waits for the answer.
 fn return_turn(db: Db, turn: Int)
-    _ = Agent.send(db.pool, fn pool -> returned(pool, turn))
+    _ = Actor.send(db.pool, fn pool -> returned(pool, turn))
 end
 
 // The number of the turn `asked_for` lent, and a link fit for a
@@ -346,7 +346,7 @@ end
 // the link is open still hands it over, and the pool closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
-    link = try wire.open(Agent.owner(db.pool), config)
+    link = try wire.open(Actor.owner(db.pool), config)
     defer swap(db, turn, Some(link))
     Ok(link)
 end
@@ -354,7 +354,7 @@ end
 // The turn `turn` has `link` now, and the link it had is closed. It is
 // sent, since nothing waits for the answer.
 fn swap(db: Db, turn: Int, link: Option<Link>)
-    _ = Agent.send(db.pool, fn pool ->
+    _ = Actor.send(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
             Some(lent) ->
                 close_some(lent.link)
@@ -414,7 +414,7 @@ fn fit(db: Db, link: Link) -> Result<Unit, sql.Error>
 end
 
 /// Begins a transaction on a link the pool lends it until the transaction
-/// ends. Its state is an agent under the pool's agent, which its end
+/// ends. Its state is an actor under the pool's actor, which its end
 /// stops.
 pub fn start(db: Db) -> Result<Level, sql.Error>
     asked_for = ask_turn(db)
@@ -422,17 +422,17 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     (turn, link) = try lent(db, asked_for)
     _ = try session.simple(link, "BEGIN")
 
-    state = Agent.new(
-        Agent.owner(db.pool),
+    state = Actor.new(
+        Actor.owner(db.pool),
         TxState{open: True, closed: False, tokens: [1], next_token: 2},
     )
 
-    defer on error Agent.stop(state)
+    defer on error Actor.stop(state)
     tx = Tx{turn:, state:, link:}
 
     // The turn has the transaction open on it; `False` once the pool is
     // closed.
-    began = Agent.get_and_update(db.pool, fn pool ->
+    began = Actor.get_and_update(db.pool, fn pool ->
         case Map.get(pool.lent, turn)
             Some(lent) when not pool.closed ->
                 (True, {..pool, lent: Map.put(pool.lent, turn, {..lent, tx: Some(tx)})})
@@ -506,10 +506,10 @@ fn rollback_of(at: Level) -> String
     end
 end
 
-// Ends the level `at` with `command`, in the transaction's agent. A
+// Ends the level `at` with `command`, in the transaction's actor. A
 // savepoint ends with every savepoint inside it when the command succeeds.
 // The transaction ends whether or not it does: its turn goes back to the
-// pool and its agent stops, and its link, owing the server's answer after
+// pool and its actor stops, and its link, owing the server's answer after
 // a stop, is canceled and read up to it by whatever takes it next.
 fn ended_by(
     db:      Db,
@@ -529,7 +529,7 @@ fn ended_by(
                     session.simple(link, command) |> Result.map(fn _ -> Unit)
                 end
 
-            Agent.stop(at.tx.state)
+            Actor.stop(at.tx.state)
             return_turn(db, at.tx.turn)
             (done, {..state, open: False, tokens: []})
 
@@ -591,7 +591,7 @@ end
 
 // An open transaction, if there is one; `Closed` once the pool is closed.
 fn open_tx(db: Db) -> Result<Result<Option<Tx>, sql.Error>, CallError>
-    Agent.get(db.pool, fn pool ->
+    Actor.get(db.pool, fn pool ->
         if pool.closed then
             Err(sql.Error.Closed)
         else
@@ -608,7 +608,7 @@ pub fn close(db: Db) -> Result<Unit, sql.Error>
     // Closes the pool, and its idle links at once, and answers its open
     // transactions for the caller to roll back; `None` when it was already
     // closed.
-    closing = Agent.get_and_update(db.pool, fn pool ->
+    closing = Actor.get_and_update(db.pool, fn pool ->
         if pool.closed then
             (None, pool)
         else

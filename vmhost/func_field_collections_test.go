@@ -5,8 +5,8 @@ import "testing"
 // A struct field holding a function over a Range or a Set is a value the VM
 // carries, as one over a List is. The field walk decides a Range or a Set
 // parameter as the value it is, never as a declared struct, whose walk
-// refuses the std instance's fields. std::actors' Reply holds such a
-// function, which an agent over a Range or a Set reaches.
+// refuses the std instance's fields. std::actors' private Caller holds such
+// a function, which an actor over a Range or a Set reaches.
 func TestRun_AFunctionFieldOverARangeOrASetLowers(t *testing.T) {
 	out, err := runVM(t, `import std::io
 

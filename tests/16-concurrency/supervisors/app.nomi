@@ -1,7 +1,7 @@
 // The entry file the tests boot: the app's config struct, its boot, and the
 // background work the groups run.
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -21,7 +21,7 @@ pub struct Config
     audit: Supervisor
     // Where background work reports failures nobody is awaiting. Grouped
     // work has no caller to return an Err to, so it needs a destination.
-    alerts: Agent<List<String>>
+    alerts: Actor<List<String>>
 end
 
 fn send_email(to: String) -> Result<Unit, String>
@@ -41,9 +41,9 @@ pub fn send_welcome(to: String) -> Unit
     end
 end
 
-// An alert sent after the agent has stopped, at shutdown, is dropped.
+// An alert sent after the actor has stopped, at shutdown, is dropped.
 fn report(message: String) -> Unit
-    _ = Agent.send(Config.alerts, fn texts -> texts + [message])
+    _ = Actor.send(Config.alerts, fn texts -> texts + [message])
 end
 
 pub fn record_audit(id: Int) -> Unit
@@ -56,11 +56,11 @@ pub fn slow_work() -> Unit
     report("SHOULD NOT ARRIVE")
 end
 
-// Every alert reported so far. The agent handles messages in the order
+// Every alert reported so far. The actor handles messages in the order
 // they arrive, so a report made before this call is in the answer. Each
 // test gets a fresh app value from `boot`, so the alerts are its own.
 pub fn alerts() -> List<String>
-    must Agent.get(Config.alerts, fn seen -> seen)
+    must Actor.get(Config.alerts, fn seen -> seen)
 end
 
 pub fn boot() -> Result<Config, String>
@@ -72,7 +72,7 @@ pub fn boot() -> Result<Config, String>
         context: Context.root(),
         notify:  Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 4),
         audit:   Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 2),
-        alerts:  Agent.new(letters, []),
+        alerts:  Actor.new(letters, []),
     })
 end
 

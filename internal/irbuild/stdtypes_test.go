@@ -186,10 +186,10 @@ var listedModuleStops = map[string]string{
 	"html":         "none",
 	"http":         "position: generic std type instance",
 	"http/testing": "declares a generic type",
-	// The claimer's functions take an Actor<Event>, which comes before the
+	// The claimer's functions take an Actor<Claiming>, which comes before the
 	// generic Job<A> it declares.
 	"jobs": "position: generic std type instance",
-	// Inline holds its state in an Agent<State>.
+	// Inline holds its state in an Actor<State>.
 	"jobs/testing":     "position: std type with no shared def: non-scalar field type",
 	"jwt":              "none",
 	"key_exchange":     "none",

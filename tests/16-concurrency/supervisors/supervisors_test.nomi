@@ -2,7 +2,7 @@
 //# at a checkpoint, with failures that go somewhere instead of vanishing.
 //#
 //# The shape here is the one the tour recommends — a group per shutdown
-//# policy, a dead-letter agent beside them in the app's config struct,
+//# policy, a dead-letter actor beside them in the app's config struct,
 //# and a wrapper function per unit of background work that decides what
 //# failure means.
 

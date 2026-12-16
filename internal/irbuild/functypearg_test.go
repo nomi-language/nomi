@@ -10,12 +10,12 @@ import (
 )
 
 // A function type is a type argument like any other: an actor whose
-// message is a function (`Actor<(Int) -> Int>`), a stream, an emitter, a
+// value is a function (`Actor<(Int) -> Int>`), a stream, an emitter, a
 // task, Option, Result, List or Map of functions lowers and runs, in boot, in
 // main and in a test group's boot.
 
 const funcTypeArgActorImports = `import
-    std::actors.{Actor, Reply}
+    std::actors.Actor
     std::io
     std::supervisors.{Restart, Supervisor}
 end
@@ -27,17 +27,10 @@ const funcTypeArgStreamImports = `import
 end
 `
 
-// funcTypeArgRead calls the actor with a message that replies with its
-// state and leaves it as it is.
+// funcTypeArgRead asks the actor for its function and applies it to 0.
 const funcTypeArgRead = `
 fn read(actor: Actor<(Int) -> Int>) -> Option<Int>
-    answer = Actor.call(actor, fn reply ->
-        fn n ->
-            Reply.send(reply, n)
-            n
-        end
-    end)
-    Result.to_option(answer)
+    Actor.get(actor, fn f -> f(0)) |> Result.to_option()
 end
 `
 
@@ -50,8 +43,8 @@ end
 
 pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
-    counter: Actor<(Int) -> Int> = Actor.new(workers, 0, fn s, f -> f(s))
-    _ = Actor.cast(counter, fn n -> n + 1)
+    counter: Actor<(Int) -> Int> = Actor.new(workers, value: fn n -> n)
+    _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
     Ok(App{context: Context.root(), workers:, counter:})
 end
 `
@@ -60,14 +53,14 @@ func TestIRFuncTypeArg_EveryHolderRuns(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
 		{"actor started in boot", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    _ = Actor.cast(App.counter, fn n -> n + 2)
+    _ = Actor.send(App.counter, fn f -> fn n -> f(n) + 2)
     io.print("${read(App.counter)}")
 end
 `, "Some(3)\n"},
 		{"actor started in main", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
 fn main()
-    local: Actor<(Int) -> Int> = Actor.new(App.workers, 10, fn s, f -> f(s))
-    _ = Actor.cast(local, fn n -> n * 3)
+    local: Actor<(Int) -> Int> = Actor.new(App.workers, value: fn n -> n + 10)
+    _ = Actor.send(local, fn f -> fn n -> f(n) * 3)
     io.print("${read(local)}")
 end
 `, "Some(30)\n"},
@@ -147,17 +140,31 @@ end
 }
 
 // A handler whose message parameter is only called needs no annotation: the
-// call makes the actor's message type `(Int) -> Int` (and the other
-// callbacks' open parameters likewise), and the program runs.
+// call makes the message type `(Int) -> Int` (and the other callbacks' open
+// parameters likewise), and the program runs.
 func TestIRFuncTypeArg_ACalledParameterSolvesTheType(t *testing.T) {
 	for _, tc := range []struct{ name, body, want string }{
-		{"an actor started without an annotation", funcTypeArgActorImports + funcTypeArgApp + funcTypeArgRead + `
-fn main()
-    local = Actor.new(App.workers, 10, fn s, f -> f(s))
-    _ = Actor.cast(local, fn n -> n * 3)
-    io.print("${read(local)}")
+		{"a type's parameter only a handler names", `import std::io
+
+// Folds each message it is given into its state.
+struct Folder<S, M>
+    state:  S
+    handle: (S, M) -> S
+
+    fn new(state: S, handle: (S, M) -> S) -> Folder<S, M>
+        Folder{state:, handle:}
+    end
+
+    fn give(folder: Folder<S, M>, message: M) -> Folder<S, M>
+        {..folder, state: folder.handle(folder.state, message)}
+    end
 end
-`, "Some(30)\n"},
+
+fn main()
+    local = Folder.new(10, fn s, f -> f(s))
+    io.print("${Folder.give(local, fn n -> n * 3).state}")
+end
+`, "30\n"},
 		{"a later argument and several arguments", `import std::io
 
 fn run<M>(h: (Int, M) -> Int, m: M) -> Int
@@ -205,12 +212,12 @@ func requireFuncTypeArgLowers(t *testing.T, src string) {
 	}
 }
 
-// The Todo-Backend shape: a test group boots an app holding an actor of
-// function messages, and its case casts to it and reads the state back.
+// The Todo-Backend shape: a test group boots an app holding an actor of a
+// function, and its case sends it a change and reads the value back.
 func TestIRFuncTypeArg_ATestGroupBootsTheActor(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "counter_test.nomi")
 	src := `import
-    std::actors.{Actor, Reply}
+    std::actors.Actor
     std::supervisors.{Restart, Supervisor}
 end
 ` + funcTypeArgApp + funcTypeArgRead + `
@@ -220,7 +227,7 @@ group "counter"
     boot boot()
 
     test "applies each function"
-        _ = Actor.cast(App.counter, fn n -> n * 5)
+        _ = Actor.send(App.counter, fn f -> fn n -> f(n) * 5)
         assert read(App.counter) == Some(5)
     end
 end

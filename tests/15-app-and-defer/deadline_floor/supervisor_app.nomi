@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -13,20 +13,20 @@ pub struct Config
     audit: Supervisor
     // How many background runs finished. It is held under a supervisor of
     // its own, so flushing `audit` waits for the background work alone.
-    done: Agent<Int>
+    done: Actor<Int>
 end
 
 pub fn boot() -> Result<Config, String>
     Ok(Config{
         context: Context.root(),
         audit:   Supervisor.new(max_running: 4),
-        done:    Agent.new(Supervisor.new(max_running: 1), 0),
+        done:    Actor.new(Supervisor.new(max_running: 1), 0),
     })
 end
 
 fn background() -> Unit
     timer.sleep(Duration.milliseconds(150))
-    _ = Agent.update(Config.done, fn n -> n + 1)
+    _ = Actor.update(Config.done, fn n -> n + 1)
 end
 
 /// Bounds itself to 20ms, as request work does, and hands background work
@@ -41,7 +41,7 @@ fn main()
     handler()
     _ = Supervisor.flush(Config.audit)
 
-    case Agent.get(Config.done, fn n -> n)
+    case Actor.get(Config.done, fn n -> n)
         Ok(0) or Err(_) -> io.print("background work vanished")
         Ok(n)           -> io.print("background work finished: ${n}")
     end

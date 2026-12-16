@@ -36,7 +36,7 @@
 //# written in the same transaction as the tick's job.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::instant.{Instant, Monotonic}
     std::jobs.{Claimed, Enqueued, JobId, NewJob, Queue, Settle}
@@ -503,22 +503,22 @@ fn insert_job(t: Table, conn: Conn, job: NewJob, tries: Int) -> Result<Enqueued,
     end
 end
 
-// The watcher: an agent under `owner` that listens on the table's channel
+// The watcher: an actor under `owner` that listens on the table's channel
 // and calls `wake` for each notification. Each start connects at once.
-fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Agent<Watching>
-    Agent.new(
+fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Actor<Watching>
+    Actor.new(
         owner,
         Watching{table: t, owner:, wake:, listening: None},
         stopped: unlisten,
         on_start: fn watcher ->
-            Agent.send_after(watcher, Duration.seconds(0), fn w -> connect(watcher, w))
+            Actor.send_after(watcher, Duration.seconds(0), fn w -> connect(watcher, w))
         end,
     )
 end
 
 // The watcher's value: the table it listens for, the owner the listener's
 // reader runs under, the worker's wake, and the listener while it is
-// connected. The listener runs under the watcher (`Agent.owner`), so it
+// connected. The listener runs under the watcher (`Actor.owner`), so it
 // closes just before the watcher, and ends when a start of it ends.
 struct Watching
     table:     Table
@@ -538,8 +538,8 @@ end
 // A connection that fails, or one that cannot be made, is tried again
 // after a pause; the worker also claims on a timer, so a notification lost
 // meanwhile costs at most a poll.
-fn connect(watcher: Agent<Watching>, w: Watching) -> Watching
-    case postgres.listen(Agent.owner(watcher), w.table.url, w.table.table)
+fn connect(watcher: Actor<Watching>, w: Watching) -> Watching
+    case postgres.listen(Actor.owner(watcher), w.table.url, w.table.table)
         Ok(listener) ->
             opened = Monotonic.now()
             notes = Listener.stream(w.owner, listener)
@@ -555,7 +555,7 @@ end
 // again. The reader runs under the worker, not the watcher, so a start
 // that ends leaves it reading a listener the end closed, whose stream
 // fails; the next start's listener was opened later, and stays.
-fn lost(watcher: Agent<Watching>, w: Watching, opened: Monotonic) -> Watching
+fn lost(watcher: Actor<Watching>, w: Watching, opened: Monotonic) -> Watching
     case w.listening
         Some(listening) when listening.opened == opened ->
             unlisten(w)
@@ -566,8 +566,8 @@ fn lost(watcher: Agent<Watching>, w: Watching, opened: Monotonic) -> Watching
     end
 end
 
-fn retry(watcher: Agent<Watching>, w: Watching) -> Watching
-    Agent.send_after(watcher, Duration.seconds(5), fn current -> connect(watcher, current))
+fn retry(watcher: Actor<Watching>, w: Watching) -> Watching
+    Actor.send_after(watcher, Duration.seconds(5), fn current -> connect(watcher, current))
     w
 end
 
@@ -587,7 +587,7 @@ end
 fn hear(
     notes:   Stream<Result<Notification, sql.Error>>,
     wake:    () -> Unit,
-    watcher: Agent<Watching>,
+    watcher: Actor<Watching>,
     opened:  Monotonic,
 )
     case Stream.next(notes)
@@ -596,7 +596,7 @@ fn hear(
             hear(notes, wake, watcher, opened)
 
         Some(Err(_)) ->
-            _ = Agent.send(watcher, fn w -> lost(watcher, w, opened))
+            _ = Actor.send(watcher, fn w -> lost(watcher, w, opened))
 
         None ->
             Unit

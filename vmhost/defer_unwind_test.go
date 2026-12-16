@@ -81,7 +81,7 @@ end
 // ends, ends by the drain too.
 func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
 	out, err := runDeferProgram(t, `import
-    std::actors.{Actor, Reply}
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -103,12 +103,12 @@ fn earlier()
     io.print("earlier ran")
 end
 
-// waits_forever calls an actor that never answers.
+// waits_forever calls an actor whose value never suits the call.
 fn waits_forever()
     io.print("cleanup waits")
     _ = concurrent scope
-        silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
-        Actor.call(silent, fn reply -> reply)
+        silent = Actor.new(scope, Unit)
+        Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -137,27 +137,27 @@ end
 	}
 }
 
-// agentCleanupProgram cancels a task whose two deferred calls write to an
-// agent, one by a cast and one by a call that waits for the agent's reply,
-// registered in the order first and then second, and prints what the
-// agent holds afterward.
-func agentCleanupProgram(first, second string) string {
+// actorCleanupProgram cancels a task whose two deferred calls write to an
+// actor, one by a sent change and one by a call that waits for the actor's
+// answer, registered in the order first and then second, and prints what
+// the actor holds afterward.
+func actorCleanupProgram(first, second string) string {
 	return `import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::tasks.Task
     std::timer
 end
 
-fn casted(log: Agent<List<String>>)
-    _ = Agent.send(log, fn seen -> [..seen, "cast in defer"])
+fn sent(log: Actor<List<String>>)
+    _ = Actor.send(log, fn seen -> [..seen, "sent in defer"])
 end
 
-fn called(log: Agent<List<String>>)
-    _ = Agent.update(log, fn seen -> [..seen, "call in defer"])
+fn called(log: Actor<List<String>>)
+    _ = Actor.update(log, fn seen -> [..seen, "call in defer"])
 end
 
-fn work(log: Agent<List<String>>)
+fn work(log: Actor<List<String>>)
     defer ` + first + `(log)
     defer ` + second + `(log)
     timer.sleep(Duration.seconds(5))
@@ -165,12 +165,12 @@ end
 
 fn main()
     concurrent scope
-        log = Agent.new(scope, [])
+        log = Actor.new(scope, [])
         t = Task.spawn(scope, fn -> work(log))
         timer.sleep(Duration.milliseconds(50))
         Task.cancel(t)
         timer.sleep(Duration.milliseconds(50))
-        dbg Agent.get(log, fn seen -> seen)
+        dbg Actor.get(log, fn seen -> seen)
         Unit
     end
 end
@@ -178,53 +178,53 @@ end
 }
 
 // A canceled task's deferred calls are shielded from the cancellation: a
-// call to an agent, which waits for the agent's reply, is not withdrawn by
-// it, in either order with a cast.
-func TestDefer_ACanceledTasksCleanupCallsAnAgent(t *testing.T) {
+// call to an actor, which waits for the actor's answer, is not withdrawn by
+// it, in either order with a sent change.
+func TestDefer_ACanceledTasksCleanupCallsAnActor(t *testing.T) {
 	for _, c := range []struct{ first, second, want string }{
-		{"casted", "called", `Ok(["call in defer", "cast in defer"])`},
-		{"called", "casted", `Ok(["cast in defer", "call in defer"])`},
+		{"sent", "called", `Ok(["call in defer", "sent in defer"])`},
+		{"called", "sent", `Ok(["sent in defer", "call in defer"])`},
 	} {
 		t.Run(c.second+" first", func(t *testing.T) {
-			out, err := runDeferProgram(t, agentCleanupProgram(c.first, c.second))
+			out, err := runDeferProgram(t, actorCleanupProgram(c.first, c.second))
 			if err != nil {
 				t.Fatalf("the run failed: %v\noutput:\n%s", err, out)
 			}
-			if want := "Agent.get(log, fn seen -> seen) = " + c.want; !strings.Contains(out, want) {
+			if want := "Actor.get(log, fn seen -> seen) = " + c.want; !strings.Contains(out, want) {
 				t.Errorf("want %q in:\n%s", want, out)
 			}
 		})
 	}
 }
 
-// A canceled task's deferred call sleeps and then writes to an agent, and
+// A canceled task's deferred call sleeps and then writes to an actor, and
 // both finish: the sleep does not wake for the cancellation.
 func TestDefer_ACanceledTasksCleanupSleepsAndThenWrites(t *testing.T) {
 	out, err := runDeferProgram(t, `import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::tasks.Task
     std::timer
 end
 
-fn later(log: Agent<List<String>>)
+fn later(log: Actor<List<String>>)
     timer.sleep(Duration.seconds(1))
-    _ = Agent.update(log, fn seen -> [..seen, "after the sleep"])
+    _ = Actor.update(log, fn seen -> [..seen, "after the sleep"])
 end
 
-fn work(log: Agent<List<String>>)
+fn work(log: Actor<List<String>>)
     defer later(log)
     timer.sleep(Duration.hours(1))
 end
 
 fn main()
     concurrent scope
-        log = Agent.new(scope, [])
+        log = Actor.new(scope, [])
         t = Task.spawn(scope, fn -> work(log))
         timer.sleep(Duration.milliseconds(50))
         Task.cancel(t)
         timer.sleep(Duration.seconds(2))
-        dbg Agent.get(log, fn seen -> seen)
+        dbg Actor.get(log, fn seen -> seen)
         Unit
     end
 end
@@ -232,7 +232,7 @@ end
 	if err != nil {
 		t.Fatalf("the run failed: %v\noutput:\n%s", err, out)
 	}
-	if want := `Agent.get(log, fn seen -> seen) = Ok(["after the sleep"])`; !strings.Contains(out, want) {
+	if want := `Actor.get(log, fn seen -> seen) = Ok(["after the sleep"])`; !strings.Contains(out, want) {
 		t.Errorf("want %q in:\n%s", want, out)
 	}
 }
@@ -244,7 +244,7 @@ end
 // bubble would fail on one left blocked).
 func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
 	out, err := runDeferProgram(t, `import
-    std::actors.{Actor, Reply}
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -262,11 +262,11 @@ fn boot() -> Result<Config, String>
     Ok(Config{context: Context.root(), workers:})
 end
 
-// waits_forever calls an actor that never answers.
+// waits_forever calls an actor whose value never suits the call.
 fn waits_forever()
     _ = concurrent scope
-        silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
-        Actor.call(silent, fn reply -> reply)
+        silent = Actor.new(scope, Unit)
+        Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>)
     end
     io.print("SHOULD NOT PRINT")
 end
@@ -306,17 +306,17 @@ end
 // the bubble's goroutines all exit.
 func TestDefer_ACleanupWaitNothingCanEndIsADeadlock(t *testing.T) {
 	p, err := vmhost.LoadSource("main", `import
-    std::actors.{Actor, Reply}
+    std::actors.Actor
     std::duration.Duration
     std::tasks.Task
     std::timer
 end
 
-fn waits(never: Actor<Reply<Int>>)
-    _ = Actor.call(never, fn reply -> reply)
+fn waits(never: Actor<Unit>)
+    _ = Actor.get_and_update_when_ready(never, fn _ -> None as Option<(Int, Unit)>)
 end
 
-fn work(never: Actor<Reply<Int>>)
+fn work(never: Actor<Unit>)
     defer waits(never)
     timer.sleep(Duration.hours(1))
 end
@@ -325,7 +325,7 @@ end
 // messages when the cleanup calls it.
 fn main()
     concurrent outer
-        never = Actor.new(outer, Unit, fn s, _: Reply<Int> -> s)
+        never = Actor.new(outer, Unit)
 
         concurrent scope
             t = Task.spawn(scope, fn -> work(never))
@@ -356,36 +356,35 @@ end
 	}
 }
 
-// An actor's call handler stopped because its caller withdrew the call
+// A call's change stopped because its caller withdrew the call
 // (Task.within gave up) runs its deferred calls shielded from that stop: a
-// cleanup that sleeps and then writes to an agent finishes.
-func TestDefer_AWithdrawnCallsHandlerCleanupFinishes(t *testing.T) {
+// cleanup that sleeps and then writes to an actor finishes.
+func TestDefer_AWithdrawnCallsChangeCleanupFinishes(t *testing.T) {
 	out, err := runDeferProgram(t, `import
-    std::actors.{Actor, Agent, Reply}
+    std::actors.Actor
     std::duration.Duration
     std::tasks.Task
     std::timer
 end
 
-fn note(log: Agent<List<String>>)
+fn note(log: Actor<List<String>>)
     timer.sleep(Duration.seconds(1))
-    _ = Agent.update(log, fn seen -> [..seen, "handler cleanup"])
+    _ = Actor.update(log, fn seen -> [..seen, "change cleanup"])
 end
 
-fn handle(log: Agent<List<String>>, state: Int, reply: Reply<Int>) -> Int
+fn slow_change(log: Actor<List<String>>, n: Int) -> Int
     defer note(log)
     timer.sleep(Duration.hours(1))
-    Reply.send(reply, state)
-    state
+    n
 end
 
 fn main()
     concurrent scope
-        log = Agent.new(scope, [])
-        slow = Actor.new(scope, 0, fn state, reply: Reply<Int> -> handle(log, state, reply))
-        dbg Task.within(Duration.seconds(1), fn -> Actor.call(slow, fn reply -> reply))
+        log = Actor.new(scope, [])
+        slow = Actor.new(scope, 0)
+        dbg Task.within(Duration.seconds(1), fn -> Actor.update(slow, fn n -> slow_change(log, n)))
         timer.sleep(Duration.seconds(5))
-        dbg Agent.get(log, fn seen -> seen)
+        dbg Actor.get(log, fn seen -> seen)
         Unit
     end
 end
@@ -395,7 +394,7 @@ end
 	}
 	for _, want := range []string{
 		"= Err(TimedOut)",
-		`Agent.get(log, fn seen -> seen) = Ok(["handler cleanup"])`,
+		`Actor.get(log, fn seen -> seen) = Ok(["change cleanup"])`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("want %q in:\n%s", want, out)

@@ -42,7 +42,7 @@ import (
 // therefore rides a panic, exactly as a Nomi fault does, and is recovered at
 // the boundaries that can act on it, each classifying it with endingOf: the
 // task goroutine's own wrapper, a supervised task's attempt
-// (runSupervisedBody), and a call's handler run on the actor's goroutine
+// (runSupervisedBody), and a call's step run on the actor's goroutine
 // (ReplySlotRun).
 //
 // A panicking task must not kill the process, and it is safe to swallow one
@@ -231,7 +231,7 @@ func EnterScope(parent *Frame) *Frame {
 // ScopeExit runs on every path and cannot tell the two apart. ScopeExit
 // then finds nothing left to cancel or wait for.
 //
-// A task Owner.spawn starts while the block ends (one an actor's handler
+// A task Owner.spawn starts while the block ends (one an actor's step
 // started) is waited for before the next actor closes. Once the first actor
 // closes, the block serves nothing new: `Owner.serve` answers as on a block
 // that has ended. A task its starter canceled is waited for only as long as
@@ -751,7 +751,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 // in the VM, swallowed rather than allowed to kill the process for the
 // reason the file header gives, and reported as `Panicked` so the two are
 // told apart in an Outcome. A block's task (spawnScopeTask), a supervised
-// task's run (runSupervisedBody) and a call's handler (ReplySlotRun)
+// task's run (runSupervisedBody) and a call's step (ReplySlotRun)
 // classify with it.
 func endingOf(r any) (tag uint8, fail Failure) {
 	switch r := r.(type) {

@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::io
     std::supervisors.Supervisor
@@ -22,7 +22,7 @@ struct Cfg
     context: Context
 
     audit: Supervisor
-    done:  Agent<List<String>>
+    done:  Actor<List<String>>
     tag:   String
 end
 
@@ -30,14 +30,14 @@ fn boot() -> Result<Cfg, String>
     Ok(Cfg{
         context: Context.root(),
         audit:   Supervisor.new(max_running: 4),
-        done:    Agent.new(Supervisor.new(max_running: 1), []),
+        done:    Actor.new(Supervisor.new(max_running: 1), []),
         tag:     "root",
     })
 end
 
 // report puts what a producer saw at the end of `Cfg.done`.
 fn report(seen: String) -> Unit
-    _ = Agent.update(Cfg.done, fn all -> all + [seen])
+    _ = Actor.update(Cfg.done, fn all -> all + [seen])
     Unit
 end
 
@@ -167,7 +167,7 @@ end
 fn drain(label: String) -> Unit
     first =
         Cfg.done
-        |> Agent.get_and_update(fn all ->
+        |> Actor.get_and_update(fn all ->
             case all
                 [seen, ..rest] -> (Some(seen), rest)
                 []             -> (None, [])

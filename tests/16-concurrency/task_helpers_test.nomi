@@ -1,7 +1,7 @@
 // std's helpers over tasks and timers: each is timed by the virtual clock,
 // so an elapsed time says which task the helper waited for.
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Failure, Outcome, Task}
@@ -23,23 +23,23 @@ end
 
 // Sleeps `seconds`, then answers `Ok(seconds)`, or `Err` for 2; it adds
 // to `stopped` that it ended, however it ended.
-fn job(seconds: Int, stopped: Agent<List<Int>>) -> Result<Int, String>
+fn job(seconds: Int, stopped: Actor<List<Int>>) -> Result<Int, String>
     defer tell(stopped, seconds)
     timer.sleep(Duration.seconds(seconds))
     if seconds == 2 then Err("two") else Ok(seconds)
 end
 
-fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.send(log, fn items -> items + [value])
+fn tell<T>(log: Actor<List<T>>, value: T)
+    _ = Actor.send(log, fn items -> items + [value])
 end
 
 // Runs `body` with a log that any task may add to, and answers its value
 // and what was logged by the time it returned.
-fn logging<T, R>(body: (Agent<List<T>>) -> R) -> (R, List<T>)
+fn logging<T, R>(body: (Actor<List<T>>) -> R) -> (R, List<T>)
     concurrent scope
-        log: Agent<List<T>> = Agent.new(scope, [])
+        log: Actor<List<T>> = Actor.new(scope, [])
         value = body(log)
-        (value, must Agent.get(log, fn entries -> entries))
+        (value, must Actor.get(log, fn entries -> entries))
     end
 end
 
@@ -243,7 +243,7 @@ end
 
 // A job for `timer.every`: adds to `runs` when it started, then takes
 // `seconds`.
-fn tick(runs: Agent<List<Int>>, start: Monotonic, seconds: Int) -> Unit
+fn tick(runs: Actor<List<Int>>, start: Monotonic, seconds: Int) -> Unit
     tell(runs, elapsed_seconds(start))
     timer.sleep(Duration.seconds(seconds))
 end

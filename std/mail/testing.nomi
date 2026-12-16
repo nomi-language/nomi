@@ -23,7 +23,7 @@
 //# opens.
 
 import
-    actors.Agent
+    actors.Actor
     base64
     bool.Bool.{self, False, True}
     bytes.{Byte, Bytes}
@@ -90,14 +90,14 @@ end
 //! end
 //
 pub opaque struct Memory
-    state: Agent<State>
+    state: Actor<State>
 
-    /// A mailer that has sent nothing. It keeps what it sends in an agent
+    /// A mailer that has sent nothing. It keeps what it sends in an actor
     /// under `owner`, a `concurrent` block's scope or a supervisor, and
     /// once the owner has ended it holds nothing and keeps nothing sent.
     pub fn new(owner: Owner) -> Memory
         Memory{
-            state: Agent.new(owner, State{sent: [], received: []}),
+            state: Actor.new(owner, State{sent: [], received: []}),
         }
     end
 
@@ -124,7 +124,7 @@ impl Mailer for Memory
             username: None,
         }
 
-        _ = Agent.update(memory.state, fn state ->
+        _ = Actor.update(memory.state, fn state ->
             State{
                 sent:     List.concat(state.sent, [message]),
                 received: List.concat(state.received, [received]),
@@ -137,7 +137,7 @@ end
 
 // What the mailer has sent, nothing once its owner has ended.
 fn peek(memory: Memory) -> State
-    Agent.get(memory.state, fn state -> state) |> Result.with_default(State{sent: [], received: []})
+    Actor.get(memory.state, fn state -> state) |> Result.with_default(State{sent: [], received: []})
 end
 
 /// A `Mailer` whose every send fails with `error`, for testing what a
@@ -168,7 +168,7 @@ end
 /// An SMTP server `with_smtp_server` runs.
 pub opaque struct SmtpServer
     config:   SmtpConfig
-    received: Agent<List<Received>>
+    received: Actor<List<Received>>
 
     /// A config that reaches the server: its port, STARTTLS with roots
     /// that trust its certificate when it offers it, and its credentials
@@ -180,7 +180,7 @@ pub opaque struct SmtpServer
     /// Every message it accepted, oldest first. It is empty once
     /// `with_smtp_server` has returned.
     pub fn received(server: SmtpServer) -> List<Received>
-        Agent.get(server.received, fn received -> received) |> Result.with_default([])
+        Actor.get(server.received, fn received -> received) |> Result.with_default([])
     end
 end
 
@@ -248,7 +248,7 @@ pub fn with_smtp_server<T>(
     }
 
     concurrent scope
-        received: Agent<List<Received>> = Agent.new(scope, [])
+        received: Actor<List<Received>> = Actor.new(scope, [])
         server = SmtpServer{config:, received:}
         rules = Rules{tls: server_tls, credentials:, received:}
         serving = Task.spawn(scope, fn -> accept_each(listener, rules))
@@ -262,7 +262,7 @@ end
 struct Rules
     tls:         Option<ServerConfig>
     credentials: Option<Credentials>
-    received:    Agent<List<Received>>
+    received:    Actor<List<Received>>
 end
 
 // One connection's state.
@@ -414,7 +414,7 @@ fn converse(peer: Peer, rules: Rules)
                                     username: peer.username,
                                 }
 
-                                _ = Agent.update(rules.received, fn earlier ->
+                                _ = Actor.update(rules.received, fn earlier ->
                                     List.concat(earlier, [received])
                                 end)
 

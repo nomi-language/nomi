@@ -216,7 +216,7 @@ patterns.
 ### 16-concurrency
 
 Structured concurrency: `concurrent`, `async`, `await`, task lifetime rules,
-actors, agents, streams, cancellation, timeouts, and pipeline/concurrency
+actors, streams, cancellation, timeouts, and pipeline/concurrency
 examples.
 
 ### 17-typed-literals

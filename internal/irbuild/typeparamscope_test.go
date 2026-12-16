@@ -140,21 +140,21 @@ end
 			want: "Some(1)\nSome(a)\n",
 		},
 		{
-			// std::actors' Agent shape: a block whose functions name the
-			// type's parameter, calling a function of another generic type's
-			// block that declares a parameter of its own spelled alike.
-			name: "AgentShape",
+			// A block whose functions name the type's parameter, calling a
+			// function of another generic type's block that declares a
+			// parameter of its own spelled alike.
+			name: "GenericBlockCallsGenericBlock",
 			src: `import std::io
 
 struct Letter<M>
     message: M
 end
 
-struct Actor<M>
+struct Mailbox<M>
     letters: List<Letter<M>>
 
-    fn start<S>(state: S, handle: (S, M) -> S, message: M) -> (Actor<M>, S)
-        (Actor{letters: [Letter{message:}]}, serve(state, handle, message))
+    fn start<S>(state: S, handle: (S, M) -> S, message: M) -> (Mailbox<M>, S)
+        (Mailbox{letters: [Letter{message:}]}, serve(state, handle, message))
     end
 end
 
@@ -162,13 +162,13 @@ fn serve<S, M>(state: S, handle: (S, M) -> S, message: M) -> S
     handle(state, message)
 end
 
-struct Agent<S>
-    actor: Actor<(S) -> S>
-    state: S
+struct Keeper<S>
+    mailbox: Mailbox<(S) -> S>
+    state:   S
 
-    fn start(state: S, change: (S) -> S) -> Agent<S>
-        (actor, next) = Actor.start(state, apply, change)
-        Agent{actor:, state: next}
+    fn start(state: S, change: (S) -> S) -> Keeper<S>
+        (mailbox, next) = Mailbox.start(state, apply, change)
+        Keeper{mailbox:, state: next}
     end
 end
 
@@ -177,8 +177,8 @@ fn apply<S>(state: S, change: (S) -> S) -> S
 end
 
 fn main()
-    io.print(Agent.start(1, fn n -> n + 1).state)
-    io.print(Agent.start("a", fn s -> s + "b").state)
+    io.print(Keeper.start(1, fn n -> n + 1).state)
+    io.print(Keeper.start("a", fn s -> s + "b").state)
 end
 `,
 			want: "2\nab\n",

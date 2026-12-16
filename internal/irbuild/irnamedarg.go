@@ -437,7 +437,7 @@ func (bl *irScalarBuilder) instanceMemberHome(t *ast.Call, fd *ast.FuncDef) ([]k
 		var home defaultHome
 		if withheld {
 			// A function with type parameters of its own
-			// (`Actor.new<S>`): the instance the owner builds at the
+			// (`Actor.get<R>`): the instance the owner builds at the
 			// call's type arguments, whose accessors fill the slots as
 			// they fill the same call written positionally
 			// (siblingMethodPlan).

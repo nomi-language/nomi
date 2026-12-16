@@ -125,8 +125,8 @@ end`, "Scope", "u\n    end"},
 // block, as a bare one does.
 func TestTaskLifetime_AVariantHandedToAnotherTaskLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, param, call, what, at string }{
-		{"Actor.cast of Some(t)", "out: Actor<Option<Task<Int>>>", "Actor.cast(out, Some(t))", "Task<T>", "(t))"},
-		{"Reply.send of Ok(t)", "out: Reply<Result<Task<Int>, String>>", "Reply.send(out, Ok(t))", "Task<T>", "(t))"},
+		{"Actor.new of Some(t)", "owner: Owner", "Actor.new(owner, Some(t))", "Task<T>", "(t))"},
+		{"Emit.emit of Ok(t)", "out: Emit<Result<Task<Int>, String>>", "Emit.emit(out, Ok(t))", "Task<T>", "(t))"},
 		{"Emit.emit of Some(scope)", "out: Emit<Option<Scope>>", "Emit.emit(out, Some(scope))", "Scope", "(scope))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -144,8 +144,8 @@ end`
 }
 
 // A function that captures a handle or the scope does not leave inside a
-// variant's payload either, and `Actor.call`'s `unclaimed`, which may run in
-// the actor's task, is a hand-off.
+// variant's payload either, as the block's value or as an actor's first
+// value.
 func TestTaskLifetime_ACapturingFunctionInAVariantLeaves(t *testing.T) {
 	for _, tc := range []struct {
 		name, src, what, captured, at string
@@ -165,18 +165,13 @@ fn f() -> Later
         .Run(fn -> Task.spawn(scope, fn -> 2))
     end
 end`, "Scope", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
-		{"Actor.call's unclaimed", `enum Msg
-    Back Int
-    Ask {reply: Reply<Int>}
-end
-
-fn f(out: Actor<Msg>) -> Unit
+		{"Actor.new of Some of a lambda", `fn f(owner: Owner) -> Unit
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
-        _ = Actor.call(out, unclaimed: Some(fn n -> Msg.Back(n + Task.await(t))), fn reply -> .Ask{reply:})
+        _ = Actor.new(owner, Some(fn -> Task.await(t)))
         _ = Task.await(t)
     end
-end`, "Task<T>", "t", "fn n -> Msg.Back"},
+end`, "Task<T>", "t", "fn -> Task.await(t)))"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := captureImports + tc.src
@@ -187,7 +182,7 @@ end`, "Task<T>", "t", "fn n -> Msg.Back"},
 
 // A variant that carries a value awaited from a task leaves nothing the
 // block owns, a variant that holds a handle and stays in the block is no
-// escape, and an agent the block's own scope owns may start with one.
+// escape, and an actor the block's own scope owns may start with one.
 func TestTaskLifetime_VariantsThatCarryNothingOwned_OK(t *testing.T) {
 	for _, tc := range []struct{ name, src string }{
 		{"Some of an awaited value", `fn f() -> Option<Int>
@@ -221,10 +216,10 @@ end`},
         Task.await(t)
     end
 end`},
-		{"Agent.new on the block's scope with Some(t)", `fn f() -> Unit
+		{"Actor.new on the block's scope with Some(t)", `fn f() -> Unit
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
-        _ = Agent.new(scope, Some(t))
+        _ = Actor.new(scope, Some(t))
         _ = Task.await(t)
     end
 end`},

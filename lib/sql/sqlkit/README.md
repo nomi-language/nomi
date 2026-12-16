@@ -463,7 +463,7 @@ end
 Every request shares that one `Conn`. While one request's
 `Conn.transaction` is open, a statement another request sends through
 `App.db` waits for the transaction to end and then runs outside it, on
-either driver: SQLite's connection is an agent that runs one call at a
+either driver: SQLite's connection is an actor that runs one call at a
 time, and Postgres's pool gives
 the transaction a connection of its own. Inside the transaction, use the
 `tx` it passes, not `App.db`.

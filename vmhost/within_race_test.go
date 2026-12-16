@@ -45,7 +45,7 @@ func (f *finishAnyway) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 }
 
 const withinRaceProgram = `import
-    std::actors.{Actor, Reply}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::tasks.{Task, TimedOut}
     std::timer
@@ -94,38 +94,21 @@ fn sleeps_with_a_cleanup() -> Int
     1
 end
 
-enum Pool
-    Borrow {reply: Reply<Int>, delay: Int}
-    Return Int
-    Lent {reply: Reply<Int>}
-end
-
-// A pool that counts what it has lent. A borrow is answered after its
-// delay.
-fn lend(lent: Int, message: Pool) -> Int
-    case message
-        .Borrow{reply:, delay:} ->
-            timer.sleep(Duration.milliseconds(delay))
-            Reply.send(reply, lent + 1)
-            lent + 1
-
-        .Return(_) ->
-            lent - 1
-
-        .Lent{reply:} ->
-            Reply.send(reply, lent)
-            lent
-    end
+// Borrows from a pool that counts what it has lent, answered after delay
+// ms. An answer its caller did not read goes back to the pool.
+fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, CallError>
+    Actor.get_and_update_when_ready(pool, unclaimed: fn lent, _ -> lent - 1, fn lent ->
+        timer.sleep(Duration.milliseconds(delay))
+        Some((lent + 1, lent + 1))
+    end)
 end
 
 // Borrows from pool within 10 ms, the answer coming after delay ms, and
 // gives back what it got. Answers whether it got one.
-fn borrow_within?(pool: Actor<Pool>, delay: Int) -> Bool
-    call = fn -> Actor.call(pool, unclaimed: Some(Pool.Return), fn reply -> .Borrow{reply:, delay:})
-
-    case Task.within(Duration.milliseconds(10), call)
-        Ok(Ok(conn)) ->
-            _ = Actor.cast(pool, .Return(conn))
+fn borrow_within?(pool: Actor<Int>, delay: Int) -> Bool
+    case Task.within(Duration.milliseconds(10), fn -> borrow(pool, delay))
+        Ok(Ok(_)) ->
+            _ = Actor.send(pool, fn lent -> lent - 1)
             True
 
         _ ->
@@ -138,7 +121,7 @@ end
 // the end, and how many borrows got an answer.
 pub fn pool_after_borrows_within(rounds: Int) -> (Int, Int)
     concurrent scope
-        pool = Actor.new(scope, 0, lend)
+        pool = Actor.new(scope, 0)
 
         borrowed =
             1..=(rounds * 3)
@@ -146,7 +129,7 @@ pub fn pool_after_borrows_within(rounds: Int) -> (Int, Int)
             |> Iter.filter(fn x -> x)
             |> Iter.count()
 
-        (must Actor.call(pool, fn reply -> .Lent{reply:}), borrowed)
+        (must Actor.get(pool, fn lent -> lent), borrowed)
     end
 end
 
@@ -222,7 +205,7 @@ func TestWithin_ABodyStoppedBeforeItReturnsTimesOut(t *testing.T) {
 	}
 }
 
-// An Actor.call with `unclaimed` inside within, its answer coming before
+// A call with `unclaimed` inside within, its answer coming before
 // the wait runs out, as it runs out and after: every answer the pool sent
 // is either returned by within or handed back, so the pool has lent
 // nothing at the end. The answers that come as the wait runs out are

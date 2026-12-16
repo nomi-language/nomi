@@ -150,9 +150,9 @@ type supervisor struct {
 	// ordinary counts the enrolled tasks that serve no actor's inbox
 	// (server.servesActor): what `Supervisor.flush` waits for, what the
 	// drain gives a grace period and then cancels, and what takes a
-	// `max_running` slot (runInSlot). An actor's task, an agent's among
-	// them, runs until its inbox closes, and that closes with every
-	// supervisor's actors (served.go), so none of the three counts it.
+	// `max_running` slot (runInSlot). An actor's task runs until its inbox
+	// closes, and that closes with every supervisor's actors (served.go),
+	// so none of the three counts it.
 	//
 	// The spawning goroutine adds before the worker starts, so a flush
 	// that begins after the spawn returned always sees the task. Adding
@@ -523,10 +523,10 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 // runInSlot runs a task's body under the restart policy. An ordinary task
 // (supervisor.ordinary) runs it while it holds one of the supervisor's
 // `max_running` slots, its restarts included, and then lets the slot go.
-// An actor's task, an agent's among them, takes no slot: `max_running`
-// limits the supervisor's tasks, and an actor runs until the drain closes
-// its inbox, so a slot it held would be gone from the tasks for the whole
-// run, and a one-slot supervisor holding an agent would run none. A task
+// An actor's task takes no slot: `max_running` limits the supervisor's
+// tasks, and an actor runs until the drain closes its inbox, so a slot it
+// held would be gone from the tasks for the whole run, and a one-slot
+// supervisor holding an actor would run none. A task
 // `Owner.spawn` starts on `Actor.owner` is ordinary and takes a slot, as a
 // stream's producer does. served is the task's entry when it serves a
 // queue.
@@ -862,8 +862,8 @@ func (g *supervisor) recordFatal(err error) {
 // The tasks it waits for are the ones the drain gives a grace period
 // (supervisor.ordinary): those `Owner.spawn` and `Task.spawn_each` start,
 // a stream's producer, and a task `Owner.spawn` starts on `Actor.owner`,
-// which is an ordinary task of the actor's supervisor. An actor's task, an
-// agent's among them, and an actor's helper are not waited for: each runs
+// which is an ordinary task of the actor's supervisor. An actor's task and
+// an actor's helper are not waited for: each runs
 // until the drain closes its inbox, so a flush of a supervisor that holds
 // one would never end.
 //

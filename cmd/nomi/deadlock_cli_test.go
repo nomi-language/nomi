@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// deadlockProgram's spawned task calls an actor that never answers, and
-// the actor waits for its next message.
+// deadlockProgram's spawned task calls an actor whose value never suits
+// the call, and the actor waits for its next message.
 const deadlockProgram = `import
-  std::actors.{Actor, Reply}
+  std::actors.Actor
   std::io
   std::tasks.Task
 end
@@ -18,8 +18,8 @@ end
 fn main()
   got =
     concurrent scope
-      silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
-      t = Task.spawn(scope, fn -> Actor.call(silent, fn reply -> reply))
+      silent = Actor.new(scope, Unit)
+      t = Task.spawn(scope, fn -> Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>))
       Task.await(t)
     end
   io.print("${got}")
@@ -61,14 +61,14 @@ func TestBuildCommand_ADeadlockedProgramReportsAndExitsOne(t *testing.T) {
 }
 
 const deadlockFixture = `import
-  std::actors.{Actor, Reply}
+  std::actors.Actor
 end
 
 test "waits on itself"
   got =
     concurrent scope
-      silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
-      Actor.call(silent, fn reply -> reply)
+      silent = Actor.new(scope, Unit)
+      Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>)
     end
   assert got == Ok(1)
 end

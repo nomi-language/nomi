@@ -16,19 +16,19 @@
 //# (`2026-10-24 16:59:52`), so it compares in time order with
 //# `CURRENT_TIMESTAMP`.
 //#
-//# A connection is an agent: every statement and transaction runs in its
+//# A connection is an actor: every statement and transaction runs in its
 //# task, one at a time, on behalf of the task that sent it, and stops
 //# when that task stops waiting for it. `Conn.transaction` on the
 //# connection runs `BEGIN`, its body and `COMMIT` in one turn of the
-//# agent, so a statement from another task waits for the transaction and
+//# actor, so a statement from another task waits for the transaction and
 //# never runs inside it. Inside, the body's `Conn` runs its statements on a
-//# small agent of the transaction's own, which ends with it, so a `Conn`
+//# small actor of the transaction's own, which ends with it, so a `Conn`
 //# kept after its body is `Finished`. A transaction inside one is a
 //# savepoint. A body that returns `Err`, traps or is stopped rolls back,
 //# and the connection goes on. A trap in code the connection ran for a
 //# caller (a body, an `each_row` callback) traps that caller with its text.
 //#
-//# `Conn.close` does not wait for the agent, so it works from inside a
+//# `Conn.close` does not wait for the actor, so it works from inside a
 //# transaction too: it closes the engine at once, which rolls back a
 //# transaction open in any task, and every later call is `Closed`.
 //#
@@ -48,7 +48,7 @@
 //# of the column's scale.
 
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::fs.{self, Dir}
     std::io
     std::path as file_path
@@ -70,39 +70,39 @@ end
 
 /// A connection to one SQLite database, or a transaction or savepoint on
 /// it: what `open`, `memory` and their `start` forms return, and what
-/// `Conn.transaction` hands its body. `turns` is the agent whose task runs
+/// `Conn.transaction` hands its body. `turns` is the actor whose task runs
 /// the connection's statements and transactions one at a time, `closer`
 /// the one that closes it once, and `level` which level of a transaction
 /// this is.
 pub opaque struct SqliteConn
     connection: Connection
-    turns:      Agent<Unit>
-    closer:     Agent<Bool>
+    turns:      Actor<Unit>
+    closer:     Actor<Bool>
     level:      Option<Level>
 end
 
-/// A level of a transaction: the agent its statements run on, its depth
+/// A level of a transaction: the actor its statements run on, its depth
 /// (1 for the transaction, more for each savepoint inside it) and its
 /// token. A level is open while its token is on the stack at its depth.
 struct Level
-    levels: Agent<Levels>
+    levels: Actor<Levels>
     depth:  Int
     token:  Int
 end
 
-/// What a transaction's agent holds: the token of each open level, the
+/// What a transaction's actor holds: the token of each open level, the
 /// transaction's first, and the last token given.
 struct Levels
     stack: List<Int>
     last:  Int
 end
 
-/// The connection `c`, with its agents started under `owner`.
+/// The connection `c`, with its actors started under `owner`.
 fn started(owner: Owner, c: Connection) -> Conn
     SqliteConn{
         connection: c,
-        turns:      Agent.new(owner, Unit),
-        closer:     Agent.new(owner, False),
+        turns:      Actor.new(owner, Unit),
+        closer:     Actor.new(owner, False),
         level:      None,
     }
 end
@@ -272,10 +272,10 @@ impl Conn for SqliteConn
     // a transaction open in any task, whose statements then answer
     // `Closed`.
     fn close(conn: SqliteConn) -> Result<Unit, sql.Error>
-        closed = Agent.get_and_update(conn.closer, fn closed ->
+        closed = Actor.get_and_update(conn.closer, fn closed ->
             if closed then return (Ok(Unit), True)
-            Agent.stop(conn.turns)
-            Agent.stop(conn.closer)
+            Actor.stop(conn.turns)
+            Actor.stop(conn.closer)
             (shut(conn.connection), True)
         end)
 
@@ -314,7 +314,7 @@ end
 /// `ROLLBACK` when it returns `Err`. A body that traps, or a caller that
 /// stops waiting, leaves by an error exit, and the deferred `ROLLBACK`
 /// ends the transaction: the engine's instance still holds the journal it
-/// reads. The transaction's agent ends with the block, so a `Conn` the
+/// reads. The transaction's actor ends with the block, so a `Conn` the
 /// body kept is `Finished` from then on.
 fn transact<T>(conn: SqliteConn, body: (Conn) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     c = conn.connection
@@ -323,7 +323,7 @@ fn transact<T>(conn: SqliteConn, body: (Conn) -> Result<T, sql.Error>) -> Result
 
     answer =
         concurrent scope
-            levels = Agent.new(scope, Levels{stack: [1], last: 1})
+            levels = Actor.new(scope, Levels{stack: [1], last: 1})
             body({..conn, level: Some(Level{levels:, depth: 1, token: 1})})
         end
 
@@ -354,7 +354,7 @@ end
 /// `SAVEPOINT`, then `body` with the savepoint's `Conn`, then `RELEASE`
 /// when it returns `Ok`, or `ROLLBACK TO` and `RELEASE` when it returns
 /// `Err`. A body that traps or is stopped leaves by an error exit, and the
-/// savepoint is rolled back on the transaction's agent by a cast, which
+/// savepoint is rolled back on the transaction's actor by a cast, which
 /// does not wait.
 fn savepoint<T>(
     conn:  SqliteConn,
@@ -420,7 +420,7 @@ end
 /// stopped: a cast, since a stopped task's cleanup cannot wait for an
 /// answer.
 fn abandon_savepoint(c: Connection, inner: Level)
-    _ = Agent.send(inner.levels, fn levels ->
+    _ = Actor.send(inner.levels, fn levels ->
         ended(c, inner, levels, False).second
     end)
 end
@@ -468,7 +468,7 @@ fn statement(c: Connection, text: String) -> Result<Unit, sql.Error>
 end
 
 /// Runs `work` where a statement on `conn` runs: on the connection, in its
-/// turn; on a transaction or savepoint, on the transaction's agent, and
+/// turn; on a transaction or savepoint, on the transaction's actor, and
 /// only on a level that may run a statement.
 fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> Result<T, sql.Error>
     case conn.level
@@ -485,21 +485,21 @@ fn entered<T>(conn: SqliteConn, work: (Connection) -> Result<T, sql.Error>) -> R
     end
 end
 
-/// `work` run in the connection's turn, in its agent's task, on behalf of
+/// `work` run in the connection's turn, in its actor's task, on behalf of
 /// this task: `Closed` once the connection is closed.
 fn taking_turn<T>(conn: SqliteConn, work: () -> Result<T, sql.Error>) -> Result<T, sql.Error>
-    Agent.get_and_update(conn.turns, fn _ -> (work(), Unit)) |> answered(fn -> sql.Error.Closed)
+    Actor.get_and_update(conn.turns, fn _ -> (work(), Unit)) |> answered(fn -> sql.Error.Closed)
 end
 
-/// `work` run on a transaction's agent: once the transaction has ended,
-/// and its agent with it, `Finished`, or `Closed` when the connection
+/// `work` run on a transaction's actor: once the transaction has ended,
+/// and its actor with it, `Finished`, or `Closed` when the connection
 /// closed.
 fn leveled<T>(
     conn:  SqliteConn,
     level: Level,
     work:  (Levels) -> (Result<T, sql.Error>, Levels),
 ) -> Result<T, sql.Error>
-    Agent.get_and_update(level.levels, work)
+    Actor.get_and_update(level.levels, work)
     |> answered(fn ->
         case engine.alive(conn.connection.engine)
             Err(.Stopped) -> sql.Error.Closed
@@ -508,8 +508,8 @@ fn leveled<T>(
     end)
 end
 
-/// The answer of a call to an agent: `stopped()` when the agent has
-/// stopped. Work that trapped in the agent (a callback of `each_row`, a
+/// The answer of a call to an actor: `stopped()` when the actor has
+/// stopped. Work that trapped in the actor (a callback of `each_row`, a
 /// transaction's body) traps the caller, whose code it was, with its text.
 fn answered<T>(
     called:  Result<Result<T, sql.Error>, CallError>,

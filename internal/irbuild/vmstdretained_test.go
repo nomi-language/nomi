@@ -190,14 +190,14 @@ func TestIRRetainedStdPopulationRuns(t *testing.T) {
 // binary's timeout.
 func TestVMCoverage_TheProbeBoundStopsAWaitAndASpin(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "main.nomi")
-	src := `import std::actors.{Actor, Reply}
+	src := `import std::actors.Actor
 
-// The actor's handler never replies, so the call waits for an answer it
-// can never get.
+// The actor's value never suits the call, so the call waits for an answer
+// it can never get.
 fn wait(n: Int) -> Int
     concurrent scope
-        a: Actor<Reply<Int>> = Actor.new(scope, n, fn s, _reply -> s)
-        must Actor.call(a, fn reply -> reply)
+        a = Actor.new(scope, n)
+        must Actor.get_and_update_when_ready(a, fn _ -> None as Option<(Int, Int)>)
     end
 end
 

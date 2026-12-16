@@ -1,11 +1,11 @@
-//# Test-only. An agent whose state holds a value of an interface this
+//# Test-only. An actor whose state holds a value of an interface this
 //# module declares and the program implements, kept in a struct this module
-//# declares: the agent's type is std::actors' generic `Agent` at a type that
+//# declares: the actor's type is std::actors' generic `Actor` at a type that
 //# holds the interface. Loaded only by a test binary with
 //# NOMI_STD_FIXTURES=1 (std.FixturesLoaded).
 
 import
-    actors.Agent
+    actors.Actor
     int.Int
     results.Result.{Err, Ok}
     strings.String
@@ -16,19 +16,19 @@ pub interface Named
     fn name(named: self) -> String
 end
 
-/// An agent that holds a name and how many times it was counted.
+/// An actor that holds a name and how many times it was counted.
 pub struct Counter
-    agent: Agent<(Named, Int)>
+    actor: Actor<(Named, Int)>
 end
 
-/// Counts `named` `times` times in an agent, then answers its name and the
+/// Counts `named` `times` times in an actor, then answers its name and the
 /// count.
 pub fn count(named: Named, times: Int) -> String
     got =
         concurrent scope
-            counter = Counter{agent: Agent.new(scope, (named, 0))}
+            counter = Counter{actor: Actor.new(scope, (named, 0))}
             bump(counter, times)
-            Agent.get(counter.agent, fn held -> "${Named.name(held.first)} ${held.second}")
+            Actor.get(counter.actor, fn held -> "${Named.name(held.first)} ${held.second}")
         end
 
     case got
@@ -37,10 +37,10 @@ pub fn count(named: Named, times: Int) -> String
     end
 end
 
-// Counts `times` more in `counter`'s agent.
+// Counts `times` more in `counter`'s actor.
 fn bump(counter: Counter, times: Int)
     if times > 0 then
-        _ = Agent.update(counter.agent, fn (named, n) -> (named, n + 1))
+        _ = Actor.update(counter.actor, fn (named, n) -> (named, n + 1))
         bump(counter, times - 1)
     end
 end

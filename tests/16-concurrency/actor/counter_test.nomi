@@ -1,8 +1,8 @@
-// std/actors: a counter an agent holds, changed from many tasks at once,
-// handing out ids, a change that traps, an agent its supervisor starts
+// std/actors: a counter an actor holds, changed from many tasks at once,
+// handing out ids, a change that traps, an actor its supervisor starts
 // again, one it will not start again or gives up on, and stopped.
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.Task
@@ -10,7 +10,7 @@ import
     counter.{self, App, count, count_of, next_id}
 end
 
-group "a counter agent"
+group "a counter actor"
     clock Clock.Virtual
 
     boot counter.boot()
@@ -21,7 +21,7 @@ group "a counter agent"
                 Task.spawn_all(
                     scope,
                     1..=100,
-                    fn _ -> Agent.update(App.counter, fn n -> n + 1),
+                    fn _ -> Actor.update(App.counter, fn n -> n + 1),
                     max_running: 16,
                 )
                 |> Task.await_all()
@@ -44,43 +44,43 @@ group "a counter agent"
     end
 
     test "get reads the state in the caller"
-        _ = Agent.send(App.counter, fn n -> n + 4)
-        assert Agent.get(App.counter, fn n -> "count ${n}") == Ok("count 4")
+        _ = Actor.send(App.counter, fn n -> n + 4)
+        assert Actor.get(App.counter, fn n -> "count ${n}") == Ok("count 4")
     end
 
     test "a change that traps answers Crashed at once"
-        assert Agent.update(App.counter, fn m -> m + 3) == Ok(Unit)
+        assert Actor.update(App.counter, fn m -> m + 3) == Ok(Unit)
         start = Monotonic.now()
         // A text that is no number traps the change.
-        got = Agent.update(App.counter, fn n -> n + must String.to_int("none"))
+        got = Actor.update(App.counter, fn n -> n + must String.to_int("none"))
         assert Err(CallError.Crashed(_)) = got
         assert Monotonic.elapsed(start) == Duration.seconds(0)
-        // The agent keeps the value it had before the change.
+        // The actor keeps the value it had before the change.
         assert count() == Ok(3)
     end
 
-    test "a restarted agent takes the calls queued when a sent change trapped"
-        _ = Agent.send(App.counter, fn n -> n + 3)
+    test "a restarted actor takes the calls queued when a sent change trapped"
+        _ = Actor.send(App.counter, fn n -> n + 3)
         counter.crash(App.counter)
-        // The supervisor starts the agent again on the same inbox, with the
+        // The supervisor starts the actor again on the same inbox, with the
         // value it was started with, and the call waits for it.
         assert count() == Ok(0)
     end
 
-    test "an agent its supervisor will not restart answers Stopped"
+    test "an actor its supervisor will not restart answers Stopped"
         counter.nap(App.unrestarted, Duration.seconds(1))
         counter.crash(App.unrestarted)
-        // Queued behind the change that traps: the agent has stopped by the
+        // Queued behind the change that traps: the actor has stopped by the
         // time it would be taken.
         queued = Task.within(Duration.seconds(2), fn -> count_of(App.unrestarted))
         assert queued == Ok(Err(CallError.Stopped))
 
         assert count_of(App.unrestarted) == Err(CallError.Stopped)
-        assert Agent.send(App.unrestarted, fn n -> n + 1) == Err(CallError.Stopped)
+        assert Actor.send(App.unrestarted, fn n -> n + 1) == Err(CallError.Stopped)
     end
 
-    test "an agent its supervisor gives up on answers Stopped"
-        // The first trap restarts the agent on the same inbox; the second
+    test "an actor its supervisor gives up on answers Stopped"
+        // The first trap restarts the actor on the same inbox; the second
         // spends the supervisor's one restart, and it gives up.
         counter.crash(App.once_restarted)
         counter.crash(App.once_restarted)
@@ -88,13 +88,13 @@ group "a counter agent"
         assert queued == Ok(Err(CallError.Stopped))
 
         assert count_of(App.once_restarted) == Err(CallError.Stopped)
-        assert Agent.send(App.once_restarted, fn n -> n + 1) == Err(CallError.Stopped)
+        assert Actor.send(App.once_restarted, fn n -> n + 1) == Err(CallError.Stopped)
     end
 
-    test "a stopped agent answers Stopped"
-        Agent.stop(App.counter)
-        assert Agent.send(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
-        assert Agent.update(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
+    test "a stopped actor answers Stopped"
+        Actor.stop(App.counter)
+        assert Actor.send(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
+        assert Actor.update(App.counter, fn n -> n + 1) == Err(CallError.Stopped)
         assert next_id() == Err(CallError.Stopped)
         assert count() == Err(CallError.Stopped)
     end

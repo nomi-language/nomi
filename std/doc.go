@@ -89,52 +89,68 @@
 // headers, which the unused-import check counts as a use.
 //
 // An actor is a task of the owner `Actor.new` is passed, a supervisor or
-// a block's scope, looping over `Inbox.take` on its inbox (64 messages
-// unless the call says otherwise), folding each message into its state,
-// ending when the inbox closes. The inbox holds `Letter`s: a cast's
-// message, a call's with its slot, and `Closed`, which the inbox was made
-// with and which `take` answers once it is closed and drained, so a take
-// answers a value of the type parameter on its own and the generated
-// adapter builds no Option around one. `Inbox<M>`'s parameter is phantom
-// to the builder (internal/irbuild's stdHostSpecs), since every inbox is
-// one rt handle; its functions that name `M` elsewhere cross it as the
-// machine's own value. The inbox size is a default before
-// the trailing handler, so an omitted one is filled as in any cross-file
-// call: the callback goes to the last slot and the instance's accessor
-// fills the default (`slottedOperands`, `methodInstAccessors` in
-// internal/irbuild).
+// a block's scope, looping (`hold`) over `Inbox.take` on its inbox (64
+// letters unless the call says otherwise) and ending when the inbox
+// closes. It holds a private `Held`: the value, the callers of
+// `get_and_update_when_ready` that wait, oldest first, each its slot and
+// its attempt, whether the step just taken changed the value, and the
+// length at which that list is next pruned. The inbox holds `Letter`s: a
+// change sent with no caller, a call's step with its slot, and `Closed`,
+// which the inbox was made with and which `take` answers once it is
+// closed and drained, so a take answers a value of the type parameter on
+// its own and the generated adapter builds no Option around one. Each
+// letter's step is a function on `Held`. `Inbox<M>`'s parameter is
+// phantom to the builder (internal/irbuild's stdHostSpecs), since every
+// inbox is one rt handle; its functions that name `M` elsewhere cross it
+// as the machine's own value. `get_and_update_when_ready`'s `unclaimed` is
+// a default before the trailing attempt, so an omitted one is filled as in
+// any cross-file call: the callback goes to the last slot and the
+// instance's accessor fills the default (`slottedOperands`,
+// `methodInstAccessors` in internal/irbuild).
 //
-// A cast's handler runs in the actor's task, so its trap ends the actor.
-// `Actor.call` puts a `Slot` in its letter and waits on it. The slot is a
-// `host type` of the nested internal module std/actors/host, since a
-// module lowered with each program declares no `host type`; it holds a
-// value of any type, so a `Letter<M>` carries it whatever the call
-// answers. The caller's `defer on error`, which runs when the caller traps
-// or is canceled and does not wait, withdraws from it. The actor runs a
-// call's handler with `Slot.run` (rt's ReplySlotRun): in the actor's own
+// A sent change runs in the actor's task, so its trap ends the run. A call
+// puts a `Slot` in its letter and waits on it. The slot is a `host type`
+// of the nested internal module std/actors/host, since a module lowered
+// with each program declares no `host type`; it holds a value of any type,
+// so a `Letter<T>` carries it whatever the call answers. The caller's
+// `defer on error`, which runs when the caller traps or is canceled and
+// does not wait, withdraws from it. The actor runs a call's step with
+// `Slot.run` (rt's ReplySlotRun, through `answer`): in the actor's own
 // task, stopped as a canceled task is when the caller withdraws, and not
-// run at all when it withdrew first. Its `Outcome` gives the next state,
-// or keeps the old one when the handler trapped (the caller gets
-// `Crashed` with the trap's text from the `Failed` outcome, and the trap
-// fails no block) or was stopped. The handler's `Reply.send` answers the
-// slot and the actor's `Crashed` or `Stopped` refuses it; neither waits.
-// An answer the slot refuses, or the caller's withdrawal finds and did not
-// return, goes back to the actor when the call passed `unclaimed`: the
-// call wraps it in a closure the `Reply` carries, which casts the message
-// with `Inbox.hand_back` (rt's ActorInboxHandBack). That never waits, past
-// the inbox's size, since the actor's own task may hand an answer back
-// into its own full inbox. `Actor.cast_now`, and `Agent.send_or_drop`
-// through it, puts with `Inbox.put_now` (rt's ActorInboxPutNow), which
-// answers whether the inbox had room and never waits. `Actor.cast_after`
-// puts with `Inbox.put_after` (rt's
-// ActorInboxPutAfter): a runtime timer, no task, that queues the message
-// as a hand-back does once it fires, and drops it on an inbox closed by
-// then. A message the actor's own task sent belongs to that run of the
-// task: rt drops it, pending or queued, when the run ends, so a restart
-// that runs `state` again does not double a timer.
-
+// run at all when it withdrew first. Its `Outcome` gives the next `Held`,
+// or keeps the old one when the step trapped (the caller gets `Crashed`
+// with the trap's text from the `Failed` outcome, and the trap fails no
+// block) or was stopped. The step answers the slot with `Slot.answer?`,
+// and the actor's `Crashed` or `Stopped` refuses it; neither waits. An
+// answer the slot refuses, or the caller's withdrawal finds and did not
+// return, goes to the caller's `back`. For a call given `unclaimed`, that
+// sends the change `unclaimed` makes of it with `Inbox.hand_back` (rt's
+// ActorInboxHandBack), which never waits, past the inbox's size, since the
+// actor's own task may hand an answer back into its own full inbox.
+// `Actor.send_or_drop` puts with `Inbox.put_now` (rt's ActorInboxPutNow),
+// which answers whether the inbox had room and never waits.
+// `Actor.send_after` puts with `Inbox.put_after` (rt's ActorInboxPutAfter):
+// a runtime timer, no task, that queues the change as a hand-back does
+// once it fires, and drops it on an inbox closed by then. A change the
+// actor's own task sent belongs to that run of the task: rt drops it,
+// pending or queued, when the run ends, so a restart that runs `on_start`
+// again does not double a timer.
+//
+// A caller of `get_and_update_when_ready` is tried once inside its own
+// call. After a step that changed the value, `settled` tries the callers
+// waiting, each attempt through `answer` on the caller's own slot, so a
+// caller that left is skipped and a trap answers its own caller
+// `Crashed`. A slot therefore runs as many times as its caller waits (rt's
+// ReplySlotRun makes each run's context afresh). An arrival that finds the
+// list at its prune length first drops the callers that left, found by a
+// `Slot.run` of nothing, which runs nothing on a withdrawn slot. A run that
+// ends with a trap or a cancellation (a `defer on error` per letter), and
+// the run's end, refuse each caller still waiting `Stopped`, since a
+// deferred call has no trap text. `on_start` runs at the start of each
+// run, before the first take.
+//
 // An actor that will not run again shuts its inbox (`shut`): it closes
-// the inbox and answers each queued call `Stopped`, so a later cast or
+// the inbox and answers each queued call `Stopped`, so a later change or
 // call answers `Stopped` too. `Actor.new` starts the actor with
 // `Owner.serve`, the one function both owners answer, passing the
 // inbox's `Closer` (`Inbox.closer`, rt's Closer: the inbox with its
@@ -160,8 +176,8 @@
 // already closed and empty, so `shut` does nothing there; a task the drain
 // cancels runs nothing, and its inbox is already closed.
 //
-// `Actor.owner(actor)` and `Agent.owner(agent)` answer a third `Owner`,
-// std::actors' `ActorOwner`, which holds the actor's `Closer`. Its `serve`
+// `Actor.owner(actor)` answers a third `Owner`, std::actors'
+// `ActorOwner`, which holds the actor's `Closer`. Its `serve`
 // calls `Closer.start_serving?` and its `spawn` `Closer.start`, std::tasks'
 // `host fn`s, which the machine answers on the actor's own owner, read
 // from rt (rt's ActorOwnerOf), with the actor as the task's parent: the
@@ -169,28 +185,6 @@
 // its run (rt/served.go, "An actor's helpers"). A spawn is an ordinary
 // task of the actor's owner, and on an actor that has closed or ended
 // nothing starts.
-//
-// `Actor.build` and `Agent.new` start their task through one private
-// `started`, whose loop (`hold`) runs each message, a cast's in the task
-// and a call's through `answer`, then a `settle` step outside the call,
-// and hands the state from before a message to `lost` when the run ends
-// with a trap or a cancellation (a `defer on error` per message). An
-// actor's `settle` and `lost` do nothing. An agent is an actor over a
-// private `Held`: the value, the callers of `Agent.get_and_update_when_ready` that wait,
-// oldest first, each its slot and its attempt, whether the message just
-// taken changed the value, and the length at which the list is next
-// pruned. Its messages are functions on `Held`. A caller of `get_and_update_when_ready` is
-// tried once inside its own call. The agent's `settle` tries the callers
-// waiting after a message that changed the value, each attempt through
-// `answer` on the caller's own slot, so a caller that left is skipped and
-// a trap answers its own caller `Crashed`. A slot therefore runs as many
-// times as its caller waits (rt's ReplySlotRun makes each run's context
-// afresh). An arrival that finds the list at its prune length first drops
-// the callers that left, found by a `Slot.run` of nothing, which runs
-// nothing on a withdrawn slot. The agent's `lost` and its end refuse each
-// caller still waiting `Stopped`, since a deferred call has no trap text.
-// `Agent.new`'s `on_start` runs in `started`'s first state, so at each
-// start, and a change it sends with `send_after` belongs to that run.
 //
 // # Background jobs
 //
@@ -212,13 +206,13 @@
 // what the queue's watcher starts; `runs` holds the jobs, with
 // `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
-// handler reads app fields. The claimer is an agent of a private
+// handler reads app fields. The claimer is an actor of a private
 // `Claiming`, and each change it runs calls one `claim` with an `Event`:
-// `Woken` (from the queue's `watch`, sent with `Agent.send_or_drop`, so a
+// `Woken` (from the queue's `watch`, sent with `Actor.send_or_drop`, so a
 // wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
 // (its own, sent with `send_after`). `on_start` sends the first `Woken`
 // with `send_after` at once, at each start. Each change captures the
-// agent, which `claim` passes on to what arms a timer or starts a run.
+// actor, which `claim` passes on to what arms a timer or starts a run.
 // Each change claims one job at a time while a slot is free and the
 // rate's `next_allowed` has passed, spawning
 // each under `runs` with `Supervisor.spawn_with_end`, whose `ended` sends
@@ -236,7 +230,7 @@
 // program starts shutting down the claimer claims nothing (`timer.slept?`
 // of no time answers `False`). The drain gives `runs` its grace period and
 // cancels what is left, then closes the claimer's inbox before the queue's
-// agents, which were started before it: it handles what was queued, and
+// actors, which were started before it: it handles what was queued, and
 // its `stopped` calls `release` for its worker id. A task beside the handler
 // renews the lease every third of it, and is canceled when the run ends.
 //
@@ -245,7 +239,7 @@
 // write one key; `NewJob` carries the string and the states it is held in.
 // A backend compares strings only. Priority orders claims before due time.
 //
-// Schedules. Given any, `Worker.start` starts a second agent in `loops`,
+// Schedules. Given any, `Worker.start` starts a second actor in `loops`,
 // with one change, that calls `enqueue_due` per schedule and sends itself
 // the next with `send_after` at the earliest next tick, the first from
 // `on_start`; the drain drops that change. `enqueue_due` reads
@@ -271,9 +265,9 @@
 // Postgres. lib/jobs/postgres is Nomi over lib/sql/postgres. Renew, settle
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
-// statement. The watcher is an agent whose changes connect and report a
+// statement. The watcher is an actor whose changes connect and report a
 // listener lost. `on_start` sends the first connect with `send_after`.
-// A connect opens a listener under the watcher (`Agent.owner`), known by
+// A connect opens a listener under the watcher (`Actor.owner`), known by
 // when it was opened, and starts a task under the worker's `loops` that
 // reads `Listener.stream`, wakes the worker for each notification, and
 // sends `lost` with that time when the stream ends with an error. `lost`
@@ -449,7 +443,7 @@
 // temporary files) and decodes `%XX`. S3's `ListObjectsV2` pages on the
 // server with an opaque token.
 //
-// `Memory` keeps a `Map<String, Object>` in an `Agent<State>`, as
+// `Memory` keeps a `Map<String, Object>` in an `Actor<State>`, as
 // `std::jobs::testing.Inline` does. `std::storage::testing.conformance` runs
 // each rule on a fresh store from `open`; `Memory` passes it, and the
 // corpus runs the local store through it in a sandbox and in a temporary

@@ -7,7 +7,7 @@ import (
 
 // Supervisors in retained bodies: the Tour program that spawns into a
 // supervisor declared in boot and flushes it before reading the audit
-// agent, and focused programs for positional and named short calls to
+// actor, and focused programs for positional and named short calls to
 // std's defaulted `Supervisor.new`, an explicit flush bound, a supervised
 // task's await, a constructor boot calls, calendar's defaulted
 // Time.new, the prelude `with_default` pair
@@ -15,7 +15,7 @@ import (
 func TestIRSupervisor_CompletePrograms(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"concurrency.md:L452", `import
-  std::actors.Agent
+  std::actors.Actor
   std::supervisors.{Supervisor}
   std::tasks.Owner
   std::duration.Duration
@@ -27,20 +27,20 @@ struct Config
 
   audit: Supervisor
   // The sum of what the audit tasks wrote, so ` + "`main`" + ` can look.
-  written: Agent<Int>
+  written: Actor<Int>
 end
 
 fn boot() -> Result<Config, String>
   Ok(Config{context: Context.root(),
     audit: Supervisor.new(max_running: 4),
-    written: Agent.new(Supervisor.new(max_running: 1), 0),
+    written: Actor.new(Supervisor.new(max_running: 1), 0),
   })
 end
 
 fn record_audit(id: Int) -> Unit
   // Stands in for the slow part — a write, an API call.
   timer.sleep(Duration.milliseconds(50))
-  case Agent.update(Config.written, fn total -> total + id)
+  case Actor.update(Config.written, fn total -> total + id)
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -51,12 +51,12 @@ fn handle_order(id: Int) -> String
   "order ${Display.to_string(id)} accepted"
 end
 
-// Both ids are in the agent's sum by the time this runs, in whichever
+// Both ids are in the actor's sum by the time this runs, in whichever
 // order the two tasks got there, so it reads the sum rather than each
 // id and claiming an order.
 fn audited_total() -> Int
   read = fn total: Int -> total
-  sum = Agent.get(Config.written, read)
+  sum = Actor.get(Config.written, read)
   Result.with_default(sum, 0)
 end
 
@@ -283,7 +283,7 @@ end
 // irSupervisorBatchHeader is the app for the batch and outcome programs; TASKS
 // is replaced by the std/tasks import each program needs.
 const irSupervisorBatchHeader = `import
-  std::actors.Agent
+  std::actors.Actor
   std::supervisors.{Supervisor}
 TASKS  std::duration.Duration
   std::timer
@@ -292,15 +292,15 @@ end
 struct App
   context: Context
   audit: Supervisor
-  seen: Agent<Int>
+  seen: Actor<Int>
 end
 
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), audit: Supervisor.new(max_running: 2), seen: Agent.new(Supervisor.new(max_running: 1), 0)})
+  Ok(App{context: Context.root(), audit: Supervisor.new(max_running: 2), seen: Actor.new(Supervisor.new(max_running: 1), 0)})
 end
 
 fn record(id: Int) -> Unit
-  case Agent.update(App.seen, fn sum -> sum + id)
+  case Actor.update(App.seen, fn sum -> sum + id)
     Ok(_) -> Unit
     Err(_) -> Unit
   end
@@ -310,9 +310,9 @@ fn nap() -> Unit
   timer.sleep(Duration.milliseconds(5))
 end
 
-// The agent sums the ids in whichever order the tasks got there.
+// The actor sums the ids in whichever order the tasks got there.
 fn total(n: Int) -> Int
-  if n == 0 then 0 else Agent.get(App.seen, fn sum -> sum) |> Result.with_default(0)
+  if n == 0 then 0 else Actor.get(App.seen, fn sum -> sum) |> Result.with_default(0)
 end
 `
 

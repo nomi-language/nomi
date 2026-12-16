@@ -1,6 +1,6 @@
 ---
 title: "Shared State"
-description: "Keep state that several tasks share and change in an agent: one task that holds the value and runs each change in turn, behind a type of your own."
+description: "Keep state that several tasks share and change in an actor: one task that holds the value and runs each change in turn, behind a type of your own."
 ---
 
 This page builds on tasks ([Concurrency](/concurrency/)) and supervisors
@@ -14,12 +14,12 @@ a hit counter, a cache or a rate limiter's tokens, give it to one task and
 send the task messages. It handles one at a time, so no two changes overlap
 and no locks are needed.
 
-That task is an `Agent`, from [`std::actors`](/reference/actors/). It holds
+That task is an `Actor`, from [`std::actors`](/reference/actors/). It holds
 a value, and the messages it takes are functions to run on the value.
 
-## An agent behind a type
+## An actor behind a type
 
-Put the agent in an opaque type, and write a function for each thing a
+Put the actor in an opaque type, and write a function for each thing a
 caller can do. This rate limiter hands out tokens until none are left:
 
 ```nomi-run
@@ -50,20 +50,20 @@ end
 
 // FILE: limiter.nomi
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::tasks.Owner
 end
 
 pub opaque struct Limiter
-    tokens: Agent<Int>
+    tokens: Actor<Int>
 
     pub fn new(owner: Owner, tokens: Int) -> Limiter
-        Limiter{tokens: Agent.new(owner, tokens)}
+        Limiter{tokens: Actor.new(owner, tokens)}
     end
 
     // Takes a token, and answers whether there was one.
     pub fn take(limiter: Limiter) -> Result<Bool, CallError>
-        Agent.get_and_update(limiter.tokens, fn tokens ->
+        Actor.get_and_update(limiter.tokens, fn tokens ->
             if tokens > 0 then
                 (True, tokens - 1)
             else
@@ -73,7 +73,7 @@ pub opaque struct Limiter
     end
 
     pub fn refill(limiter: Limiter, tokens: Int) -> Result<Unit, CallError>
-        Agent.update(limiter.tokens, fn _ -> tokens)
+        Actor.update(limiter.tokens, fn _ -> tokens)
     end
 end
 
@@ -96,47 +96,47 @@ ok the last token is the last one taken
 test result: ok. 1 passed, 0 failed
 -->
 
-`Agent.get_and_update` runs its function on the tokens. The function returns
-a pair: the answer for the caller, and the value the agent holds next.
+`Actor.get_and_update` runs its function on the tokens. The function returns
+a pair: the answer for the caller, and the value the actor holds next.
 Asking and changing are one step, so two callers never take the same token.
 
-- `Agent.get` reads the value.
-- `Agent.update` changes it, and returns once the change has run.
-- `Agent.send` returns once the change is queued. It waits only while the
+- `Actor.get` reads the value.
+- `Actor.update` changes it, and returns once the change has run.
+- `Actor.send` returns once the change is queued. It waits only while the
   inbox is full.
 
-An agent runs any function it is sent, so whoever holds it can change the
+An actor runs any function it is sent, so whoever holds it can change the
 value in any way. Here only `limiter.nomi` can: `Limiter` is opaque, and
 other files have `take` and `refill`.
 
 Make each change in one step. Reading with `get` and then writing what you
 worked out with `update` loses any change another task made in between.
 
-In `main.nomi` a supervisor owns the agent, so it lives as long as the
+In `main.nomi` a supervisor owns the actor, so it lives as long as the
 program. In the test a block's scope owns it, and it ends with the block.
 
-## An agent in a block
+## An actor in a block
 
-[`Agent.new(scope, 5)`](/reference/actors/#agentnew) starts an agent owned
+[`Actor.new(scope, 5)`](/reference/actors/#actornew) starts an actor owned
 by a block, as the block's tasks are. Here eight tasks fetch pages and share
 a budget of five fetches:
 
 ```nomi-run
 import
-    std::actors.Agent
+    std::actors.Actor
     std::tasks.Task
 end
 
 fn main()
     (pages, left) =
         concurrent scope
-            budget = Agent.new(scope, 5)
+            budget = Actor.new(scope, 5)
 
             pages =
                 Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
                 |> Task.await_all()
 
-            (pages, Agent.get(budget, fn left -> left))
+            (pages, Actor.get(budget, fn left -> left))
         end
 
     fetched = pages |> Iter.filter(fn page -> page != "skipped") |> Iter.count()
@@ -146,8 +146,8 @@ fn main()
 end
 
 // Takes one from the budget if any is left, and fetches only then.
-fn fetch(page: Int, budget: Agent<Int>) -> String
-    took = Agent.get_and_update(budget, fn left ->
+fn fetch(page: Int, budget: Actor<Int>) -> String
+    took = Actor.get_and_update(budget, fn left ->
         if left > 0 then
             (True, left - 1)
         else
@@ -166,41 +166,41 @@ dbg line 20: fetched = 5
 dbg line 21: left = Ok(0)
 -->
 
-`Agent.get_and_update` takes one from the budget and answers whether it
+`Actor.get_and_update` takes one from the budget and answers whether it
 did, in one step, so no two tasks take the same one of the five.
 
-When the block's body ends, the block lets the agent finish the changes
+When the block's body ends, the block lets the actor finish the changes
 already queued, then stops it, so read its last value inside the block.
 
-An agent that only one block or function uses, like this one, needs no type
-around it. Use an agent in a block when the tasks must see each other's changes while
+An actor that only one block or function uses, like this one, needs no type
+around it. Use an actor in a block when the tasks must see each other's changes while
 they run. For a total at the end, have each task return its part and add
 them up, which costs no messages.
 
 ## Waiting until it's ready
 
 Sometimes there is no answer yet: a pool has nothing free until something
-comes back. `Agent.get_and_update_when_ready` takes a function that can say
+comes back. `Actor.get_and_update_when_ready` takes a function that can say
 so. `Some((answer, next))` answers the caller, as `get_and_update` does.
 `None` means not yet, and the caller waits. This desk lends out one key, and
 whoever asks while it is out waits their turn:
 
 ```nomi-run
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::tasks.{Owner, Task}
 end
 
 opaque struct Desk
-    keys: Agent<List<String>>
+    keys: Actor<List<String>>
 
     fn new(owner: Owner, keys: List<String>) -> Desk
-        Desk{keys: Agent.new(owner, keys)}
+        Desk{keys: Actor.new(owner, keys)}
     end
 
     // Waits for a free key.
     fn borrow(desk: Desk) -> Result<String, CallError>
-        Agent.get_and_update_when_ready(desk.keys, fn keys ->
+        Actor.get_and_update_when_ready(desk.keys, fn keys ->
             case keys
                 [key, ..rest] -> Some((key, rest))
                 []            -> None
@@ -209,7 +209,7 @@ opaque struct Desk
     end
 
     fn give_back(desk: Desk, key: String) -> Result<Unit, CallError>
-        Agent.send(desk.keys, fn keys -> [..keys, key])
+        Actor.send(desk.keys, fn keys -> [..keys, key])
     end
 end
 
@@ -237,7 +237,7 @@ end
 dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
 -->
 
-Only the caller waits. The agent goes on with its other messages, which is
+Only the caller waits. The actor goes on with its other messages, which is
 how a key can come back. After each change it runs the functions still
 waiting, the oldest first, and answers those that now return `Some`.
 
@@ -247,12 +247,12 @@ it [gives up](#giving-up-on-a-call).
 
 ## Working on a timer
 
-An agent can also send itself changes. `on_start:` runs each time the agent
-starts, and `Agent.send_after` sends a change once a delay has passed:
+An actor can also send itself changes. `on_start:` runs each time the actor
+starts, and `Actor.send_after` sends a change once a delay has passed:
 
 ```nomi-run
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::timer
 end
@@ -260,20 +260,20 @@ end
 fn main()
     ticks =
         concurrent scope
-            ticker = Agent.new(scope, 0, on_start: tick_later)
+            ticker = Actor.new(scope, 0, on_start: tick_later)
             timer.sleep(Duration.milliseconds(350))
-            Agent.get(ticker, fn ticks -> ticks > 0)
+            Actor.get(ticker, fn ticks -> ticks > 0)
         end
 
     dbg ticks
 end
 
-fn tick_later(ticker: Agent<Int>) -> Unit
-    Agent.send_after(ticker, Duration.milliseconds(100), fn ticks -> tick(ticker, ticks))
+fn tick_later(ticker: Actor<Int>) -> Unit
+    Actor.send_after(ticker, Duration.milliseconds(100), fn ticks -> tick(ticker, ticks))
 end
 
 // Counts one tick, and sets the timer for the next.
-fn tick(ticker: Agent<Int>, ticks: Int) -> Int
+fn tick(ticker: Actor<Int>, ticks: Int) -> Int
     tick_later(ticker)
     ticks + 1
 end
@@ -282,19 +282,19 @@ end
 dbg line 15: ticks = Ok(True)
 -->
 
-When a supervisor starts a crashed agent again, the timer it had set is
+When a supervisor starts a crashed actor again, the timer it had set is
 dropped and `on_start:` sets a new one.
 
 ## Giving up on a call
 
-Every function that returns an answer is a call: it waits for the agent. To
+Every function that returns an answer is a call: it waits for the actor. To
 give up after a while, wrap the call in
 [`Task.within`](/concurrency/#the-first-answer-and-a-time-limit):
 `Task.within(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
 
 A call belongs to its caller. If the caller stops waiting, because it was
 canceled or a `Task.within` around it ran out, its message is withdrawn: one
-still queued is never run, and one already running is stopped. The agent
+still queued is never run, and one already running is stopped. The actor
 keeps the value it had before that message.
 
 ## When a call fails
@@ -302,14 +302,14 @@ keeps the value it had before that message.
 A call fails with a [`CallError`](/reference/actors/#enum-callerror):
 
 - `Crashed(message)`, at once, when the function it sent traps, with the
-  trap's text. The agent keeps its value and goes on. A trap on a send ends
-  the agent instead, and a supervisor's restart rule decides whether it
+  trap's text. The actor keeps its value and goes on. A trap on a send ends
+  the actor instead, and a supervisor's restart rule decides whether it
   starts again, with the value it was started with.
-- `Stopped`, when the agent has stopped, or its owner has ended.
+- `Stopped`, when the actor has stopped, or its owner has ended.
 
 ## What a call costs
 
-Each call costs a message to the agent's inbox, a slot for its answer, and
+Each call costs a message to the actor's inbox, a slot for its answer, and
 switches between tasks. If the state is mostly read, ask whether it
 needs to live in the program and change at all. A value you can compute
 again, or a row in a database you already query, needs none of this.
@@ -317,17 +317,17 @@ again, or a row in a database you already query, needs none of this.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `stopped:` function given to `Agent.new` runs once with the last value
-  when the agent ends, after its queued messages, to release what the value
+- A `stopped:` function given to `Actor.new` runs once with the last value
+  when the actor ends, after its queued messages, to release what the value
   holds.
-- Agents close one at a time, the last started first, so a `stopped:`
-  function can call the agents started before its own.
-- What an agent starts for itself later, as a pool opens its connections,
-  goes under [`Agent.owner(agent)`](/reference/actors/#agentowner) and
-  closes just before that agent.
-- A change never calls its own agent: the agent would wait for itself.
-  `Agent.send_after` is how it sends itself a message.
-- Callers still waiting in `get_and_update_when_ready` when the agent stops
+- Actors close one at a time, the last started first, so a `stopped:`
+  function can call the actors started before its own.
+- What an actor starts for itself later, as a pool opens its connections,
+  goes under [`Actor.owner(actor)`](/reference/actors/#actorowner) and
+  closes just before that actor.
+- A change never calls its own actor: the actor would wait for itself.
+  `Actor.send_after` is how it sends itself a message.
+- Callers still waiting in `get_and_update_when_ready` when the actor stops
   or crashes get `Err(Stopped)`.
 - A caller can stop after the answer came and before it read it. When the
   answer hands something out, as a pool lends a connection, pass

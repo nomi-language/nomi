@@ -1,8 +1,8 @@
-//# A chat room for chat_test.nomi: an agent holds the room's WebSockets
+//# A chat room for chat_test.nomi: an actor holds the room's WebSockets
 //# and sends each message said to every member.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::http.{Request, Response}
     std::http::testing
     std::io
@@ -11,32 +11,32 @@ import
 end
 
 pub struct App
-    room: Agent<Map<Int, WebSocket>>
+    room: Actor<Map<Int, WebSocket>>
 end
 
 pub fn boot() -> Result<App, String>
     rooms = Supervisor.new(max_running: 4)
-    Ok(App{room: Agent.new(rooms, {})})
+    Ok(App{room: Actor.new(rooms, {})})
 end
 
 /// Joins the room, says `joined` once the room holds the connection, and
 /// says each text message to the room until the client leaves.
 pub fn join(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Agent.update(App.room, fn members -> Map.put(members, WebSocket.id(ws), ws))
+        _ = Actor.update(App.room, fn members -> Map.put(members, WebSocket.id(ws), ws))
         _ = WebSocket.send_text(ws, "joined")
 
         _ = WebSocket.each(ws, fn message ->
             case message
                 .Text(text) ->
-                    _ = Agent.send(App.room, fn members -> said(members, text))
+                    _ = Actor.send(App.room, fn members -> said(members, text))
 
                 .Binary(_) ->
                     Unit
             end
         end)
 
-        _ = Agent.send(App.room, fn members -> Map.remove(members, WebSocket.id(ws)))
+        _ = Actor.send(App.room, fn members -> Map.remove(members, WebSocket.id(ws)))
     end)
 end
 

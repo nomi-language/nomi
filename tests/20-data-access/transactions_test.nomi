@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::fs
     std::sql.{self, Conn, Dialect, Row, Sql, Statement, Value}
     std::sql::testing.{self, Fake}
@@ -75,15 +75,15 @@ test "each_row stops when the callback answers False"
     (result, seen) =
         concurrent scope
             fake = Fake.new(scope, answer: fn _, _ -> Ok(rows))
-            seen: Agent<List<Int>> = Agent.new(scope, [])
+            seen: Actor<List<Int>> = Actor.new(scope, [])
 
             result = Conn.each_row(fake, Sql"SELECT n", fn row ->
                 n = Row.get<Int>(row, "n") |> Result.with_default(0)
-                _ = Agent.update(seen, fn list -> list + [n])
+                _ = Actor.update(seen, fn list -> list + [n])
                 n < 2
             end)
 
-            (result, Agent.get(seen, fn ns -> ns))
+            (result, Actor.get(seen, fn ns -> ns))
         end
 
     assert result == Ok(Unit)
@@ -255,17 +255,17 @@ end
 test "the suite closes every connection it opens"
     (failures, opened) =
         concurrent scope
-            opened: Agent<List<Fake>> = Agent.new(scope, [])
+            opened: Actor<List<Fake>> = Actor.new(scope, [])
 
             open =
                 fn ->
                     fake = Fake.new(scope, answer: testing.conformance_answer)
-                    _ = Agent.update(opened, fn fakes -> fakes + [fake])
+                    _ = Actor.update(opened, fn fakes -> fakes + [fake])
                     Ok(fake)
                 end
 
             failures = testing.conformance(open)
-            closed = Agent.get(opened, fn fakes -> Iter.map(fakes, Fake.closed?) |> Iter.to_list())
+            closed = Actor.get(opened, fn fakes -> Iter.map(fakes, Fake.closed?) |> Iter.to_list())
             (failures, closed)
         end
 
@@ -439,14 +439,14 @@ test "close ends every transaction, refuses everything after, and a second close
     concurrent scope
         fake = Fake.new(scope)
         assert insert(fake, "Ada") == Ok(Unit)
-        handles: Agent<List<Conn>> = Agent.new(scope, [])
+        handles: Actor<List<Conn>> = Actor.new(scope, [])
 
         answer = Conn.transaction(fake, fn tx ->
-            _ = Agent.update(handles, fn conns -> conns + [tx])
+            _ = Actor.update(handles, fn conns -> conns + [tx])
             try insert(tx, "Grace")
 
             Conn.transaction(tx, fn sp ->
-                _ = Agent.update(handles, fn conns -> conns + [sp])
+                _ = Actor.update(handles, fn conns -> conns + [sp])
                 Conn.close(fake)
             end)
         end)
@@ -455,7 +455,7 @@ test "close ends every transaction, refuses everything after, and a second close
         assert answer == Err(sql.Error.Closed)
         assert Conn.close(fake) == Ok(Unit)
         assert Fake.closed?(fake)
-        assert Ok([tx, sp]) = Agent.get(handles, fn conns -> conns)
+        assert Ok([tx, sp]) = Actor.get(handles, fn conns -> conns)
 
         // The open transaction's write is gone; the committed one stays.
         assert names(Fake.committed(fake)) == [Value.Text("Ada")]

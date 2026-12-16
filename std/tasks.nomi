@@ -469,7 +469,7 @@ pub interface Owner
     /// Starts `body` as a task of `owner` that serves a queue, whose
     /// closing end is `inbox`: the task reads the queue until it closes. It
     /// is for code that builds an actor-like type, as std::actors builds
-    /// `Actor` and `Agent`. The owner closes `inbox` as it ends, a block
+    /// `Actor`. The owner closes `inbox` as it ends, a block
     /// when its body finishes and a supervisor when the program drains it,
     /// and the task handles what is queued before it ends. A stream's queue
     /// closes first. An actor's inbox closes after the owner's other tasks

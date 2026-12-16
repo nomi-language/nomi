@@ -50,7 +50,7 @@ const fsWatchImports = `    std::duration.Duration
 // until the task is canceled.
 func TestFsWatch_VirtualClock(t *testing.T) {
 	t.Setenv("NOMI_COLOR", "never")
-	src := "import\n" + fsWatchImports + `    std::actors.Agent
+	src := "import\n" + fsWatchImports + `    std::actors.Actor
     std::fs::testing.{self, Sandbox}
     std::supervisors.{FlushOutcome, Wait}
     std::tasks.Outcome
@@ -113,18 +113,18 @@ group "watching under the virtual clock"
     test "watch_each runs its handler in the calling task until it is canceled"
         ran = testing.run(Sandbox{dirs: ["d"]}, fn ->
             concurrent scope
-                seen = Agent.new(scope, [])
+                seen = Actor.new(scope, [])
 
                 task = Task.spawn(scope, fn ->
                     fs.watch_each("d", options: {interval: Duration.seconds(1)}, fn e ->
-                        _ = Agent.update(seen, fn es -> [e, ..es])
+                        _ = Actor.update(seen, fn es -> [e, ..es])
                     end)
                 end)
 
                 timer.sleep(Duration.milliseconds(1))
                 _ = fs.write_text("d/a.txt", "a")
                 timer.sleep(Duration.seconds(2))
-                got = Agent.get(seen, fn es -> es)
+                got = Actor.get(seen, fn es -> es)
                 Task.cancel(task)
                 (got, Task.outcome(task) is Outcome.Canceled)
             end

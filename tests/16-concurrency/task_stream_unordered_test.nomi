@@ -1,9 +1,9 @@
 // `Task.stream(..., ordered: False)` under the virtual clock: results come
 // as the calls finish, with the bound, the backpressure and the early stop
 // of the ordered stream. An elapsed time says which tasks ran together, and
-// a log in an agent says what started when.
+// a log in an actor says what started when.
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Failure, Outcome, Task}
@@ -17,8 +17,8 @@ fn after<T>(seconds: Int, value: T) -> T
     value
 end
 
-fn tell<T>(log: Agent<List<T>>, value: T)
-    _ = Agent.send(log, fn items -> items + [value])
+fn tell<T>(log: Actor<List<T>>, value: T)
+    _ = Actor.send(log, fn items -> items + [value])
 end
 
 fn elapsed_seconds(start: Monotonic) -> Int
@@ -27,13 +27,13 @@ end
 
 // Adds to `log` that the call for `n` started, then answers `n` a second
 // later.
-fn logged(log: Agent<List<String>>, n: Int) -> Int
+fn logged(log: Actor<List<String>>, n: Int) -> Int
     tell(log, "start ${n}")
     after(1, n)
 end
 
 // Takes `n` after ten seconds, and adds that to `log`.
-fn take_slowly(log: Agent<List<String>>, n: Int) -> Int
+fn take_slowly(log: Actor<List<String>>, n: Int) -> Int
     timer.sleep(Duration.seconds(10))
     tell(log, "took ${n}")
     n
@@ -41,7 +41,7 @@ end
 
 // Sleeps `seconds`, then answers it; it adds to `stopped` that it ended,
 // however it ended.
-fn job(seconds: Int, stopped: Agent<List<Int>>) -> Int
+fn job(seconds: Int, stopped: Actor<List<Int>>) -> Int
     defer tell(stopped, seconds)
     after(seconds, seconds)
 end
@@ -54,11 +54,11 @@ end
 
 // Runs `body` with a log that any task may add to, and answers its value
 // and what was logged by the time it returned.
-fn logging<T, R>(body: (Agent<List<T>>) -> R) -> (R, List<T>)
+fn logging<T, R>(body: (Actor<List<T>>) -> R) -> (R, List<T>)
     concurrent scope
-        log: Agent<List<T>> = Agent.new(scope, [])
+        log: Actor<List<T>> = Actor.new(scope, [])
         value = body(log)
-        (value, must Agent.get(log, fn entries -> entries))
+        (value, must Actor.get(log, fn entries -> entries))
     end
 end
 

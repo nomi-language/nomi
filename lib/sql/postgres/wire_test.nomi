@@ -1,5 +1,5 @@
 import
-    std::actors.Agent
+    std::actors.Actor
     std::base64
     std::bytes.Builder
     std::duration.Duration
@@ -367,13 +367,13 @@ end
 // `SELECT 1`, noting its text in `seen`, a task for each connection, until
 // `listener` closes or the server's task is canceled, which cancels the
 // connections' tasks too.
-fn trusting_server(listener: net.Listener, seen: Agent<List<String>>)
+fn trusting_server(listener: net.Listener, seen: Actor<List<String>>)
     concurrent connections
         accepting(connections, listener, seen)
     end
 end
 
-fn accepting(owner: Owner, listener: net.Listener, seen: Agent<List<String>>)
+fn accepting(owner: Owner, listener: net.Listener, seen: Actor<List<String>>)
     case net.Listener.accept(listener)
         Ok(conn) ->
             _ = Owner.spawn(owner, fn -> answer_queries(conn, seen))
@@ -384,12 +384,12 @@ fn accepting(owner: Owner, listener: net.Listener, seen: Agent<List<String>>)
     end
 end
 
-fn answer_queries(conn: Connection, seen: Agent<List<String>>)
+fn answer_queries(conn: Connection, seen: Actor<List<String>>)
     defer Connection.close(conn)
     _ = queries(conn, seen)
 end
 
-fn queries(conn: Connection, seen: Agent<List<String>>) -> Result<Unit, String>
+fn queries(conn: Connection, seen: Actor<List<String>>) -> Result<Unit, String>
     (_, rest) = try read_startup(conn, Bytes.from_list([]))
     _ = try accept(conn)
     answered(conn, seen, rest)
@@ -397,14 +397,14 @@ end
 
 // Answers each simple query in `buffer` and after it, until the client
 // says it is done (`Terminate`, 88).
-fn answered(conn: Connection, seen: Agent<List<String>>, buffer: Bytes) -> Result<Unit, String>
+fn answered(conn: Connection, seen: Actor<List<String>>, buffer: Bytes) -> Result<Unit, String>
     case messages.frame_at(buffer, 0)
         Some((88, _, _)) ->
             Ok(Unit)
 
         Some((kind, body, next)) ->
             if kind == 81 then
-                _ = Agent.update(seen, fn so_far -> so_far + [text_after_nul(body)])
+                _ = Actor.update(seen, fn so_far -> so_far + [text_after_nul(body)])
                 try send(conn, "C", String.to_bytes("SELECT 1") + Bytes.from_list([0]))
                 try send(conn, "Z", String.to_bytes("I"))
             end
@@ -439,7 +439,7 @@ test "a statement waiting for a pool's only connection gives its place up when i
     listener = must net.listen("127.0.0.1:0")
 
     concurrent scope
-        seen: Agent<List<String>> = Agent.new(scope, [])
+        seen: Actor<List<String>> = Actor.new(scope, [])
         server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
@@ -462,13 +462,13 @@ test "callers waiting for a pool's only connection get it in the order they aske
     listener = must net.listen("127.0.0.1:0")
 
     concurrent scope
-        seen: Agent<List<String>> = Agent.new(scope, [])
+        seen: Actor<List<String>> = Actor.new(scope, [])
         server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
         db = pool_of(scope, listener, 1)
         defer sql.close_quietly(db)
-        order: Agent<List<Int>> = Agent.new(scope, [])
+        order: Actor<List<Int>> = Actor.new(scope, [])
 
         holder = Task.spawn(scope, fn -> holding(db, Duration.milliseconds(300)))
         timer.sleep(Duration.milliseconds(50))
@@ -485,15 +485,15 @@ test "callers waiting for a pool's only connection get it in the order they aske
             Ok(Unit),
         ]
 
-        assert Agent.get(order, fn so_far -> so_far) == Ok([1, 2, 3])
+        assert Actor.get(order, fn so_far -> so_far) == Ok([1, 2, 3])
         Ok(Unit)
     end
 end
 
 // Notes `n` in `order` in a transaction, which holds the pool's turn.
-fn recorded(db: Conn, order: Agent<List<Int>>, n: Int) -> Result<Unit, sql.Error>
+fn recorded(db: Conn, order: Actor<List<Int>>, n: Int) -> Result<Unit, sql.Error>
     Conn.transaction(db, fn _ ->
-        _ = Agent.update(order, fn so_far -> so_far + [n])
+        _ = Actor.update(order, fn so_far -> so_far + [n])
         Ok(Unit)
     end)
 end
@@ -502,7 +502,7 @@ test "a task canceled while its transaction holds a pool's only connection gives
     listener = must net.listen("127.0.0.1:0")
 
     concurrent scope
-        seen: Agent<List<String>> = Agent.new(scope, [])
+        seen: Actor<List<String>> = Actor.new(scope, [])
         server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
@@ -522,7 +522,7 @@ test "a listener's wait cut short leaves it working, and closing it ends a wait 
     (_, port) = must net.split_host_port(net.Listener.address(listener))
 
     concurrent scope
-        seen: Agent<List<String>> = Agent.new(scope, [])
+        seen: Actor<List<String>> = Actor.new(scope, [])
         server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
@@ -547,7 +547,7 @@ test "a transaction canceled in its body is rolled back on the server by its def
     listener = must net.listen("127.0.0.1:0")
 
     concurrent scope
-        seen: Agent<List<String>> = Agent.new(scope, [])
+        seen: Actor<List<String>> = Actor.new(scope, [])
         server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)
@@ -560,7 +560,7 @@ test "a transaction canceled in its body is rolled back on the server by its def
 
         // The rollback ran before the turn came back.
         assert Task.within(Duration.seconds(5), fn -> Conn.exec(db, Sql"SELECT 1")) == Ok(Ok(1))
-        assert Agent.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
+        assert Actor.get(seen, fn so_far -> so_far) == Ok(["BEGIN", "ROLLBACK", "SELECT 1"])
         Ok(Unit)
     end
 end
@@ -569,7 +569,7 @@ test "callers canceled at any moment around their turn leave every turn in the p
     listener = must net.listen("127.0.0.1:0")
 
     concurrent scope
-        seen: Agent<List<String>> = Agent.new(scope, [])
+        seen: Actor<List<String>> = Actor.new(scope, [])
         server = Task.spawn(scope, fn -> trusting_server(listener, seen))
         defer Task.cancel(server)
         defer net.Listener.close(listener)

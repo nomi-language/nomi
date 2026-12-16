@@ -1,10 +1,10 @@
-//# `Supervisor.flush` waits for a supervisor's tasks and not for the agent
-//# it holds beside them: the agent runs until the program drains. The agent
+//# `Supervisor.flush` waits for a supervisor's tasks and not for the actor
+//# it holds beside them: the actor runs until the program drains. The actor
 //# takes none of the supervisor's `max_running` slots, so a supervisor of
-//# one slot that holds an agent still runs its tasks.
+//# one slot that holds an actor still runs its tasks.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::supervisors.{Supervisor, Wait}
     std::tasks.Owner
@@ -14,12 +14,12 @@ import
     shared.{self, Shared, record, written}
 end
 
-group "a supervisor that holds an agent"
+group "a supervisor that holds an actor"
     clock Clock.Virtual
 
     boot shared.boot()
 
-    test "flush waits for the tasks and not for the agent"
+    test "flush waits for the tasks and not for the actor"
         _ = Owner.spawn(Shared.audit, fn -> record(1))
         _ = Owner.spawn(Shared.audit, fn -> record(2))
 
@@ -27,12 +27,12 @@ group "a supervisor that holds an agent"
         assert written() == 3
     end
 
-    test "with only the agent, flush returns at once"
+    test "with only the actor, flush returns at once"
         assert Supervisor.flush(Shared.audit, Wait.UpTo(Duration.seconds(0))) == .Flushed
     end
 
-    test "a task started on the agent's owner is waited for"
-        _ = Owner.spawn(Agent.owner(Shared.written), fn -> record(5))
+    test "a task started on the actor's owner is waited for"
+        _ = Owner.spawn(Actor.owner(Shared.written), fn -> record(5))
 
         assert Supervisor.flush(Shared.audit) == .Flushed
         assert written() == 5
@@ -57,12 +57,12 @@ group "a supervisor that holds an agent"
     end
 end
 
-group "a supervisor of one slot that holds an agent"
+group "a supervisor of one slot that holds an actor"
     clock Clock.Virtual
 
     boot one_slot.boot()
 
-    test "the agent takes no slot, so the tasks run"
+    test "the actor takes no slot, so the tasks run"
         _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(1))
         _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(2))
 

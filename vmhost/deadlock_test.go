@@ -10,12 +10,12 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-const deadlockProgram = `import std::actors.{Actor, Reply}
+const deadlockProgram = `import std::actors.Actor
 
 pub fn wait_forever() -> Option<Int>
   concurrent scope
-    silent = Actor.new(scope, Unit, fn s, _: Reply<Int> -> s)
-    Actor.call(silent, fn reply -> reply) |> Result.to_option()
+    silent = Actor.new(scope, Unit)
+    Actor.get_and_update_when_ready(silent, fn _ -> None as Option<(Int, Unit)>) |> Result.to_option()
   end
 end
 

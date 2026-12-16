@@ -96,29 +96,30 @@ func TestIRNestedPattern_VariantInsidePreludePayload(t *testing.T) {
 }
 
 const irActorFieldSource = `import
-  std::actors.{Actor, Reply}
+  std::actors.Actor
   std::io
 end
 
 enum Request
   Increment Int
-  Get {reply: Reply<Int>}
+  Report {to: Actor<Int>}
   Explode
 end
 
 struct Counter
-  inbox: Actor<Request>
+  count: Actor<Int>
 end
 
 fn increment(counter: Counter, n: Int) -> Unit
-  case Actor.cast(counter.inbox, Request.Increment(n))
+  case Actor.send(counter.count, fn count -> handle(count, Request.Increment(n)))
     Ok(_) -> Unit
     Err(_) -> Unit
   end
 end
 
-fn ask(counter: Counter) -> Int
-  case Actor.call(counter.inbox, fn reply -> Request.Get{reply:})
+fn ask(counter: Counter, seen: Actor<Int>) -> Int
+  _ = Actor.update(counter.count, fn count -> handle(count, Request.Report{to: seen}))
+  case Actor.get(seen, fn n -> n)
     Ok(v) -> v
     Err(_) -> -1
   end
@@ -127,8 +128,8 @@ end
 fn handle(count: Int, request: Request) -> Int
   case Some(request)
     Some(Request.Increment(n)) -> count + n
-    Some(Request.Get{reply:}) ->
-      Reply.send(reply, count)
+    Some(Request.Report{to:}) ->
+      _ = Actor.send(to, fn _ -> count)
       count
     Some(Request.Explode) -> count / must NonZeroInt.option_from(count - count)
     None -> -1
@@ -137,18 +138,18 @@ end
 
 fn main()
   got = concurrent scope
-    counter = Counter{inbox: Actor.new(scope, 0, handle)}
+    counter = Counter{count: Actor.new(scope, 0)}
     increment(counter, 5)
     increment(counter, 7)
-    ask(counter)
+    ask(counter, Actor.new(scope, 0))
   end
   io.print(got)
 end
 `
 
-// A struct field holding an actor of an enum whose struct-shaped variant
-// holds a Reply of Int: construction, field reads through the struct, and
-// the nested patterns over the message.
+// A struct field holding an actor, and an enum whose struct-shaped variant
+// holds an actor of Int: construction, field reads through the struct, and
+// the nested patterns over the request.
 func TestIRNestedPattern_HandleFieldsInStructsAndVariants(t *testing.T) {
 	names := irRetainedFuncNames(t, irActorFieldSource)
 	for _, fn := range []string{"increment", "ask", "handle", "main"} {

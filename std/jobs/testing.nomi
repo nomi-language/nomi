@@ -25,7 +25,7 @@
 //# passes: a backend's own tests run it against queues it opens.
 
 import
-    actors.{Agent, CallError}
+    actors.{Actor, CallError}
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -105,23 +105,23 @@ derive Equatable for StoredJob
 //! assert kinds == ["count"]
 //
 pub opaque struct Inline
-    state:     Agent<State>
+    state:     Actor<State>
     retention: Duration
 
     /// An empty queue that keeps finished jobs for `retention`, held by an
-    /// agent under `owner`: a test's `concurrent` block's scope, or a
+    /// actor under `owner`: a test's `concurrent` block's scope, or a
     /// supervisor its app's `boot` makes. Once the owner has ended, every
     /// call on the queue is `Err(.Closed)`, and it holds no jobs.
     pub fn new(owner: Owner, retention: Duration = Duration.hours(24 * 7)) -> Inline
         Inline{
-            state: Agent.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
+            state: Actor.new(owner, State{next_id: 1, jobs: [], watchers: [], ticks: {}}),
             retention:,
         }
     end
 
     /// Every job held, in the order they were enqueued.
     pub fn jobs(inline: Inline) -> List<StoredJob>
-        Agent.get(inline.state, fn state -> state.jobs) |> Result.with_default([])
+        Actor.get(inline.state, fn state -> state.jobs) |> Result.with_default([])
     end
 end
 
@@ -1182,11 +1182,11 @@ fn id_of(JobId(n)) -> Int
     n
 end
 
-// Runs `step` on the queue's state in its agent, and answers the first part
+// Runs `step` on the queue's state in its actor, and answers the first part
 // of its result: `Err(.Closed)` once the queue's owner has ended. A step
 // that traps traps the caller.
 fn change<R>(inline: Inline, step: (State) -> (R, State)) -> Result<R, sql.Error>
-    Agent.get_and_update(inline.state, step) |> Result.map_err(closed)
+    Actor.get_and_update(inline.state, step) |> Result.map_err(closed)
 end
 
 fn closed(error: CallError) -> sql.Error

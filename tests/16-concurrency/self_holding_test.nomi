@@ -1,24 +1,24 @@
-// A type may hold an agent of itself: a struct whose field holds an agent
+// A type may hold an actor of itself: a struct whose field holds an actor
 // of the struct, and an enum whose variant does.
-import std::actors.Agent
+import std::actors.Actor
 
 struct Node
-    parent: Option<Agent<Node>>
+    parent: Option<Actor<Node>>
     n:      Int
 end
 
 enum Link
-    To Agent<Link>
+    To Actor<Link>
     End
 end
 
-test "a struct field holds an agent of its own struct"
+test "a struct field holds an actor of its own struct"
     got =
         concurrent scope
-            root = Agent.new(scope, Node{parent: None, n: 1})
-            child = Agent.new(scope, Node{parent: Some(root), n: 2})
-            _ = Agent.update(child, fn node -> {..node, n: 7})
-            Agent.get(child, fn node -> node)
+            root = Actor.new(scope, Node{parent: None, n: 1})
+            child = Actor.new(scope, Node{parent: Some(root), n: 2})
+            _ = Actor.update(child, fn node -> {..node, n: 7})
+            Actor.get(child, fn node -> node)
         end
 
     assert Ok(node) = got
@@ -26,12 +26,12 @@ test "a struct field holds an agent of its own struct"
     assert node.parent is Some(_)
 end
 
-test "a variant carries an agent of its own enum"
+test "a variant carries an actor of its own enum"
     got =
         concurrent scope
-            links = Agent.new(scope, Link.End)
-            _ = Agent.update(links, fn _ -> Link.To(links))
-            Agent.get(links, fn link -> link)
+            links = Actor.new(scope, Link.End)
+            _ = Actor.update(links, fn _ -> Link.To(links))
+            Actor.get(links, fn link -> link)
         end
 
     assert got is Ok(.To(_))

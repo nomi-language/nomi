@@ -7,7 +7,7 @@
 //# savepoints above all, and names each rule a driver breaks.
 
 import
-    actors.Agent
+    actors.Actor
     bool.Bool.{self, False, True}
     display.Display
     duration.Duration
@@ -53,14 +53,14 @@ end
 //! end
 //
 pub opaque struct Fake
-    state:   Agent<State>
+    state:   Actor<State>
     id:      Int
     dialect: Dialect
     answer:  (Statement, List<Statement>) -> Result<List<Row>, sql.Error>
 
     /// A fake connection with nothing recorded. By default it calls itself
     /// `Dialect.Other("fake")` and responds to every statement with no rows.
-    /// It keeps its record in an agent under `owner`, a `concurrent`
+    /// It keeps its record in an actor under `owner`, a `concurrent`
     /// block's scope or a supervisor, and once the owner has ended it is
     /// closed and its record is empty.
     //! rows: List<Row> = [Row.new("SELECT 1 AS n", [("n", Value.Int(1))])]
@@ -87,7 +87,7 @@ pub opaque struct Fake
             closed:  False,
         }
 
-        Fake{state: Agent.new(owner, first), id: 0, dialect:, answer:}
+        Fake{state: Actor.new(owner, first), id: 0, dialect:, answer:}
     end
 
     /// Everything sent, in order: each statement as `Statement`'s `Display`
@@ -204,7 +204,7 @@ impl Conn for Fake
     // The connection's level stays, with the committed statements; every
     // transaction and savepoint ends.
     fn close(conn: Fake) -> Result<Unit, sql.Error>
-        _ = Agent.update(conn.state, fn state ->
+        _ = Actor.update(conn.state, fn state ->
             if state.closed then
                 state
             else
@@ -316,17 +316,17 @@ fn answer_nothing(_: Statement, _: List<Statement>) -> Result<List<Row>, sql.Err
     Ok([])
 end
 
-// Runs `change` on the fake's state in its agent, one change at a time
+// Runs `change` on the fake's state in its actor, one change at a time
 // whichever Conn of the fake sends it, and answers what `change` gives
 // back. A fake whose owner has ended is closed.
 fn changed<T>(fake: Fake, change: (State) -> (Result<T, sql.Error>, State)) -> Result<T, sql.Error>
-    Agent.get_and_update(fake.state, change) |> Result.with_default(Err(sql.Error.Closed))
+    Actor.get_and_update(fake.state, change) |> Result.with_default(Err(sql.Error.Closed))
 end
 
 // The fake's state, closed and empty once its owner has ended.
 fn peek(fake: Fake) -> State
     ended = State{log: [], statements: [], levels: [], next_id: 0, closed: True}
-    Agent.get(fake.state, fn state -> state) |> Result.with_default(ended)
+    Actor.get(fake.state, fn state -> state) |> Result.with_default(ended)
 end
 
 // Where the level `id` stands among the open ones, as `depth` says, or why
@@ -381,7 +381,7 @@ fn run(fake: Fake, statement: Statement) -> Result<List<Row>, sql.Error>
     result = answer(statement, visible)
 
     if result is Ok(_) then
-        _ = Agent.update(fake.state, fn state -> {..state, levels: with_effect(old, statement)})
+        _ = Actor.update(fake.state, fn state -> {..state, levels: with_effect(old, statement)})
     end
 
     result
@@ -743,18 +743,18 @@ end
 
 // A body that adds its Conn to `handles` and then runs `body`, so the rule
 // can use the Conn after its transaction has returned.
-fn keeping<T>(handles: Agent<List<Conn>>, body: (Conn) -> Result<T, sql.Error>) -> (
+fn keeping<T>(handles: Actor<List<Conn>>, body: (Conn) -> Result<T, sql.Error>) -> (
     Conn
 ) -> Result<T, sql.Error>
     fn tx ->
-        _ = Agent.update(handles, fn conns -> conns + [tx])
+        _ = Actor.update(handles, fn conns -> conns + [tx])
         body(tx)
     end
 end
 
 // The Conns the bodies added to `handles`, in order.
-fn handed(handles: Agent<List<Conn>>) -> List<Conn>
-    Agent.get(handles, fn conns -> conns) |> Result.with_default([])
+fn handed(handles: Actor<List<Conn>>) -> List<Conn>
+    Actor.get(handles, fn conns -> conns) |> Result.with_default([])
 end
 
 // Runs body on conn as a function that holds a connection does: the close
@@ -935,18 +935,18 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
 
                 counted =
                     concurrent scope
-                        calls = Agent.new(scope, 0)
+                        calls = Actor.new(scope, 0)
 
                         stop =
                             fn _: Row ->
-                                _ = Agent.update(calls, fn count -> count + 1)
+                                _ = Actor.update(calls, fn count -> count + 1)
                                 False
                             end
 
                         ran = Conn.each_row(conn, read_all(), stop)
 
                         Result.map(ran, fn _ ->
-                            Agent.get(calls, fn n -> n) |> Result.with_default(0)
+                            Actor.get(calls, fn n -> n) |> Result.with_default(0)
                         end)
                     end
 
@@ -1074,7 +1074,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
             "a transaction's Conn kept after its body returns is Finished",
             fn conn ->
                 concurrent scope
-                    handles: Agent<List<Conn>> = Agent.new(scope, [])
+                    handles: Actor<List<Conn>> = Actor.new(scope, [])
                     failed: Result<Unit, sql.Error> = Err(sql.Error.Timeout)
                     committed = Conn.transaction(conn, keeping(handles, fn _ -> Ok(Unit)))
                     try step(committed, "the committed transaction")
@@ -1126,7 +1126,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
             "closing a transaction closes its connection",
             fn conn ->
                 concurrent scope
-                    handles: Agent<List<Conn>> = Agent.new(scope, [])
+                    handles: Actor<List<Conn>> = Actor.new(scope, [])
 
                     answer = Conn.transaction(
                         conn,
@@ -1151,7 +1151,7 @@ fn checks() -> List<(String, (Conn) -> Result<Unit, String>)>
             "closing a connection ends its transaction",
             fn conn ->
                 concurrent scope
-                    handles: Agent<List<Conn>> = Agent.new(scope, [])
+                    handles: Actor<List<Conn>> = Actor.new(scope, [])
 
                     answer = Conn.transaction(
                         conn,

@@ -9,16 +9,15 @@ import (
 )
 
 // A supervisor's `max_running` slots are its ordinary tasks' (runInSlot):
-// an actor's task, an agent's among them, takes none, before or after a
-// restart, and a task spawned on `Actor.owner` takes one like any task.
-// Each case runs in a virtual-time case (endedCase), so a backoff costs no
+// an actor's task takes none, before or after a restart, and a task
+// spawned on `Actor.owner` takes one like any task. Each case runs in a virtual-time case (endedCase), so a backoff costs no
 // real time, a wait that never ends times out on the bubble's clock, and
 // synctest.Wait orders a step after every task has blocked.
 
 // slotActor starts an actor under sup that answers each message, a reply
 // queue, with 1, and answers whether the supervisor served it.
 func slotActor(fr *Frame, sup Supervisor, log *closeLog) (*testActor, bool) {
-	a := &testActor{name: "agent", inbox: newQueue(4)}
+	a := &testActor{name: "actor", inbox: newQueue(4)}
 	answer := func(f *Frame, v any) { testPut(f, Site{}, v.(*queue), int64(1)) }
 	if !SupervisorServe(fr, Site{}, sup, Closer{}, a.closer(), a.body(log, answer, nil), nil) {
 		return nil, false

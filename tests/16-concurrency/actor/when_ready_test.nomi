@@ -1,9 +1,9 @@
-// std/actors: `Agent.get_and_update_when_ready`. A caller waits until its attempt finds
-// what it needs in the agent's value. Each change tries every caller
+// std/actors: `Actor.get_and_update_when_ready`. A caller waits until its attempt finds
+// what it needs in the actor's value. Each change tries every caller
 // waiting, the oldest first, and starts again from the oldest after one is
 // answered.
 import
-    std::actors.{Agent, CallError}
+    std::actors.{Actor, CallError}
     std::duration.Duration
     std::tasks.{Scope, Task}
     std::testing.Clock
@@ -13,31 +13,31 @@ end
 // Waits until `key` is in the desk and takes it. Each attempt is counted
 // in `tries`, and each caller answered is logged in `served`.
 fn take(
-    desk:   Agent<List<String>>,
+    desk:   Actor<List<String>>,
     key:    String,
-    tries:  Agent<Int>,
-    served: Agent<List<String>>,
+    tries:  Actor<Int>,
+    served: Actor<List<String>>,
     name:   String,
 ) -> Result<String, CallError>
-    got = Agent.get_and_update_when_ready(desk, fn keys ->
-        _ = Agent.send(tries, fn n -> n + 1)
+    got = Actor.get_and_update_when_ready(desk, fn keys ->
+        _ = Actor.send(tries, fn n -> n + 1)
         if List.contains?(keys, key) then Some((key, List.remove(keys, key))) else None
     end)
 
-    _ = Agent.update(served, fn names -> [..names, name])
+    _ = Actor.update(served, fn names -> [..names, name])
     got
 end
 
-// The agents a test reads: the desk of keys, the count of attempts and the
+// The actors a test reads: the desk of keys, the count of attempts and the
 // callers answered, in order.
 struct Desk
-    keys:   Agent<List<String>>
-    tries:  Agent<Int>
-    served: Agent<List<String>>
+    keys:   Actor<List<String>>
+    tries:  Actor<Int>
+    served: Actor<List<String>>
 end
 
 fn desk(scope: Scope, keys: List<String>) -> Desk
-    Desk{keys: Agent.new(scope, keys), tries: Agent.new(scope, 0), served: Agent.new(scope, [])}
+    Desk{keys: Actor.new(scope, keys), tries: Actor.new(scope, 0), served: Actor.new(scope, [])}
 end
 
 // Starts a caller that waits for `key`, and lets it arrive.
@@ -51,12 +51,12 @@ end
 // The attempts run so far. The desk has run what was sent before, and the
 // attempts' counts were sent to `tries` before it answered.
 fn tries(at: Desk) -> Result<Int, CallError>
-    _ = Agent.get(at.keys, fn _ -> Unit)
-    Agent.get(at.tries, fn n -> n)
+    _ = Actor.get(at.keys, fn _ -> Unit)
+    Actor.get(at.tries, fn n -> n)
 end
 
 fn served(at: Desk) -> Result<List<String>, CallError>
-    Agent.get(at.served, fn names -> names)
+    Actor.get(at.served, fn names -> names)
 end
 
 group "callers that wait"
@@ -77,8 +77,8 @@ group "callers that wait"
             concurrent scope
                 at = desk(scope, [])
                 caller = waiting(scope, at, "a", "first")
-                _ = Agent.send(at.keys, fn keys -> [..keys, "b", "a"])
-                (Task.await(caller), Agent.get(at.keys, fn keys -> keys))
+                _ = Actor.send(at.keys, fn keys -> [..keys, "b", "a"])
+                (Task.await(caller), Actor.get(at.keys, fn keys -> keys))
             end
 
         assert got == Ok("a")
@@ -91,10 +91,10 @@ group "callers that wait"
                 at = desk(scope, [])
                 older = waiting(scope, at, "a", "older")
                 newer = waiting(scope, at, "b", "newer")
-                _ = Agent.send(at.keys, fn keys -> [..keys, "b"])
+                _ = Actor.send(at.keys, fn keys -> [..keys, "b"])
                 newer_got = Task.await(newer)
                 order = served(at)
-                _ = Agent.send(at.keys, fn keys -> [..keys, "a"])
+                _ = Actor.send(at.keys, fn keys -> [..keys, "a"])
                 (Task.await(older), newer_got, order)
             end
 
@@ -111,7 +111,7 @@ group "callers that wait"
 
                 // Takes "y" and leaves an "x" in its place.
                 swapper = Task.spawn(scope, fn ->
-                    Agent.get_and_update_when_ready(at.keys, fn keys ->
+                    Actor.get_and_update_when_ready(at.keys, fn keys ->
                         if List.contains?(keys, "y") then
                             Some((Unit, [..List.remove(keys, "y"), "x"]))
                         else
@@ -122,11 +122,11 @@ group "callers that wait"
 
                 timer.sleep(Duration.milliseconds(1))
                 last = waiting(scope, at, "x", "last")
-                _ = Agent.send(at.keys, fn keys -> [..keys, "y"])
+                _ = Actor.send(at.keys, fn keys -> [..keys, "y"])
                 swapped = Task.await(swapper)
                 first_got = Task.await(first)
                 waited = served(at)
-                _ = Agent.send(at.keys, fn keys -> [..keys, "x"])
+                _ = Actor.send(at.keys, fn keys -> [..keys, "x"])
                 (swapped, first_got, waited, Task.await(last))
             end
 
@@ -147,17 +147,17 @@ group "callers that wait"
                 arrived = tries(at)
                 third = waiting(scope, at, "c", "third")
                 one_more = tries(at)
-                _ = Agent.get(at.keys, fn keys -> keys)
+                _ = Actor.get(at.keys, fn keys -> keys)
                 after_get = tries(at)
 
-                _ = Agent.update(at.keys, fn keys ->
+                _ = Actor.update(at.keys, fn keys ->
                     [..keys, must String.to_int("none") |> Int.to_string()]
                 end)
 
                 after_trap = tries(at)
-                _ = Agent.send(at.keys, fn keys -> keys)
+                _ = Actor.send(at.keys, fn keys -> keys)
                 after_change = tries(at)
-                _ = Agent.send(at.keys, fn _ -> ["a", "b", "c"])
+                _ = Actor.send(at.keys, fn _ -> ["a", "b", "c"])
                 _ = (Task.await(first), Task.await(second), Task.await(third))
                 [arrived, one_more, after_get, after_trap, after_change]
             end
@@ -175,8 +175,8 @@ group "callers that wait"
                     take(at.keys, "a", at.tries, at.served, "gave up")
                 end)
 
-                _ = Agent.send(at.keys, fn keys -> [..keys, "a"])
-                (gave_up, Agent.get(at.keys, fn keys -> keys))
+                _ = Actor.send(at.keys, fn keys -> [..keys, "a"])
+                (gave_up, Actor.get(at.keys, fn keys -> keys))
             end
 
         assert gave_up is Err(_)
@@ -195,7 +195,7 @@ group "callers that wait"
                 end)
 
                 arrived = tries(at)
-                _ = Agent.send(at.keys, fn keys -> [..keys, "b"])
+                _ = Actor.send(at.keys, fn keys -> [..keys, "b"])
                 last = waiting(scope, at, "b", "last")
                 ((arrived, tries(at)), Task.await(last))
             end
@@ -212,15 +212,15 @@ group "callers that wait"
                 at = desk(scope, [])
 
                 broken = Task.spawn(scope, fn ->
-                    Agent.get_and_update_when_ready(at.keys, fn keys ->
+                    Actor.get_and_update_when_ready(at.keys, fn keys ->
                         if keys == ["a"] then Some((must String.to_int("none"), keys)) else None
                     end)
                 end)
 
                 timer.sleep(Duration.milliseconds(1))
                 fine = waiting(scope, at, "a", "fine")
-                sender = Agent.update(at.keys, fn _ -> ["a"])
-                (Task.await(broken), Task.await(fine), sender, Agent.get(at.keys, fn keys -> keys))
+                sender = Actor.update(at.keys, fn _ -> ["a"])
+                (Task.await(broken), Task.await(fine), sender, Actor.get(at.keys, fn keys -> keys))
             end
 
         assert Err(CallError.Crashed(_)) = broken
@@ -229,13 +229,13 @@ group "callers that wait"
         assert left == Ok([])
     end
 
-    test "callers still waiting when the agent stops answer Stopped"
+    test "callers still waiting when the actor stops answer Stopped"
         (first, second) =
             concurrent scope
                 at = desk(scope, [])
                 first = waiting(scope, at, "a", "first")
                 second = waiting(scope, at, "b", "second")
-                Agent.stop(at.keys)
+                Actor.stop(at.keys)
                 (Task.await(first), Task.await(second))
             end
 
@@ -243,18 +243,18 @@ group "callers that wait"
         assert second == Err(CallError.Stopped)
     end
 
-    test "an attempt that calls another agent waits for it on every run"
+    test "an attempt that calls another actor waits for it on every run"
         got =
             concurrent scope
-                keys: Agent<List<String>> = Agent.new(scope, [])
-                open = Agent.new(scope, False)
+                keys: Actor<List<String>> = Actor.new(scope, [])
+                open = Actor.new(scope, False)
 
                 caller = Task.spawn(scope, fn ->
                     Task.within(Duration.seconds(30), fn ->
-                        Agent.get_and_update_when_ready(keys, fn held ->
-                            // The open agent answers after a second, so the
+                        Actor.get_and_update_when_ready(keys, fn held ->
+                            // The open actor answers after a second, so the
                             // attempt waits for it each time it runs.
-                            open? = must Agent.get_and_update(open, fn flag ->
+                            open? = must Actor.get_and_update(open, fn flag ->
                                 timer.sleep(Duration.seconds(1))
                                 (flag, flag)
                             end)
@@ -265,8 +265,8 @@ group "callers that wait"
                 end)
 
                 timer.sleep(Duration.seconds(5))
-                _ = Agent.update(open, fn _ -> True)
-                _ = Agent.send(keys, fn _ -> ["a"])
+                _ = Actor.update(open, fn _ -> True)
+                _ = Actor.send(keys, fn _ -> ["a"])
                 Task.await(caller)
             end
 

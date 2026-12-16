@@ -4,7 +4,7 @@
 //# `Stream.next` loses no value.
 
 import
-    std::actors.Agent
+    std::actors.Actor
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emit, Stream}
@@ -65,7 +65,7 @@ end
 test "stop unwinds a producer waiting in emit and runs its defer"
     (first, after, unwound) =
         concurrent scope
-            notes = Agent.new(scope, "")
+            notes = Actor.new(scope, "")
 
             // The inner block ends once the stopped producer has unwound.
             (first, after) =
@@ -81,7 +81,7 @@ test "stop unwinds a producer waiting in emit and runs its defer"
                     (first, Stream.next(stream))
                 end
 
-            (first, after, Agent.get(notes, fn text -> text))
+            (first, after, Actor.get(notes, fn text -> text))
         end
 
     assert first == Some(1)
@@ -125,7 +125,7 @@ end
 test "a trap in the producer fails its block after the values it emitted"
     (outcome, read) =
         concurrent scope
-            seen: Agent<List<Int>> = Agent.new(scope, [])
+            seen: Actor<List<Int>> = Actor.new(scope, [])
 
             outer = Task.spawn(scope, fn ->
                 concurrent inner
@@ -135,11 +135,11 @@ test "a trap in the producer fails its block after the values it emitted"
                     end)
 
                     read = Iter.to_list(Stream.iter(stream))
-                    _ = Agent.update(seen, fn _ -> read)
+                    _ = Actor.update(seen, fn _ -> read)
                 end
             end)
 
-            (Task.outcome(outer), Agent.get(seen, fn read -> read))
+            (Task.outcome(outer), Actor.get(seen, fn read -> read))
         end
 
     assert outcome is Outcome.Failed(_)
@@ -152,18 +152,18 @@ group "with a virtual clock"
     test "the producer runs at most buffer + 1 values ahead of its reader"
         (started, read) =
             concurrent scope
-                count = Agent.new(scope, 0)
+                count = Actor.new(scope, 0)
 
                 stream = Stream.new(scope, buffer: 3, fn emit ->
                     Iter.each(1..=10, fn n ->
-                        _ = Agent.update(count, fn m -> m + 1)
+                        _ = Actor.update(count, fn m -> m + 1)
                         Emit.emit(emit, n)
                     end)
                 end)
 
                 // Every task waits, so the producer has gone as far as it can.
                 timer.sleep(Duration.seconds(1))
-                started = Agent.get(count, fn n -> n)
+                started = Actor.get(count, fn n -> n)
                 (started, Stream.iter(stream) |> Iter.to_list())
             end
 
@@ -291,8 +291,8 @@ fn count_from(emit: Emit<Int>, n: Int) -> Unit
     count_from(emit, n + 1)
 end
 
-fn note(notes: Agent<String>, text: String) -> Unit
-    _ = Agent.send(notes, fn _ -> text)
+fn note(notes: Actor<String>, text: String) -> Unit
+    _ = Actor.send(notes, fn _ -> text)
 end
 
 fn keep(owner: Owner) -> Owner
