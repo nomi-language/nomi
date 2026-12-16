@@ -2,6 +2,7 @@ package rt
 
 import (
 	"context"
+	"runtime"
 	"testing"
 	"time"
 )
@@ -79,6 +80,30 @@ func TestScopeFinish_RaisesARegisteredTasksTrap(t *testing.T) {
 	}
 	if err.Msg != "boom" || !err.Awaited {
 		t.Errorf("the block failed with %q (awaited %v), want the task's %q as awaited", err.Msg, err.Awaited, "boom")
+	}
+}
+
+// TestScopeServe_RecordsItsTrapBeforeItLeavesTheList: a served task that
+// traps is listed in its block until its failure is recorded, so a block
+// that ends as the task traps finds one or the other (ScopeFinish). The
+// task leaves the list on its own goroutine, so many rounds look for a
+// moment at which neither holds.
+func TestScopeServe_RecordsItsTrapBeforeItLeavesTheList(t *testing.T) {
+	for range 2000 {
+		fr := EnterScope(NewFrame(context.Background()))
+		ch := newQueue(1)
+		reader(fr, ch, func() { Trap("boom") })
+		ch.close()
+		for listed := true; listed; runtime.Gosched() {
+			fr.scope.served.mu.Lock()
+			listed = len(fr.scope.served.list) > 0
+			fr.scope.served.mu.Unlock()
+		}
+		recorded := len(fr.scope.failuresSoFar())
+		ScopeExit(fr, Site{})
+		if recorded != 1 {
+			t.Fatal("the task left the block's list before its trap was recorded")
+		}
 	}
 }
 

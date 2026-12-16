@@ -264,6 +264,11 @@ func ScopeFinish(fr *Frame, site Site) {
 		}
 		s.waitAtEnd(fr, site, &e.task.end)
 	}
+	// An actor that ended on its own closed the helpers it had left, which
+	// closeNext then passes over.
+	for _, e := range s.served.actors() {
+		s.waitAtEnd(fr, site, &e.task.end)
+	}
 	failed := s.failuresSoFar()
 	s.cancel()
 	if waitLatches(fr, wait{kind: waitBlock, site: site}, &s.live) == wonDeadlock {
@@ -555,7 +560,7 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 	if !sc.s.enroll() {
 		return canceledTask[T]()
 	}
-	return spawnScopeTask(fr, site, sc.s, nil, body)
+	return spawnScopeTask(fr, site, sc.s, nil, nil, body)
 }
 
 // ScopeStart is std's internal `Scope.start(scope, body)`, `Owner.spawn`
@@ -569,7 +574,7 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 	if !sc.s.enroll() {
 		return canceledTask[T]()
 	}
-	h := spawnScopeTask(fr, site, sc.s, nil, body)
+	h := spawnScopeTask(fr, site, sc.s, nil, nil, body)
 	sc.s.addStarted(&h.t.taskEnd)
 	return h
 }
@@ -599,10 +604,7 @@ func ScopeServe(fr *Frame, site Site, sc Scope, of, inbox Closer, body func(*Fra
 		if !s.enroll() {
 			return false
 		}
-		h := spawnScopeTask(fr, site, s, nil, func(taskFr *Frame) Unit {
-			defer s.served.remove(e)
-			return body(taskFr)
-		})
+		h := spawnScopeTask(fr, site, s, nil, func() { s.served.remove(e) }, body)
 		e.task, e.scope = &h.t.taskEnd, s
 		return true
 	})
@@ -659,16 +661,20 @@ func (s *blockScope) enroll() bool {
 //  2. Open `end`, which publishes the outcome and wakes the awaiters. After
 //     the recover, so an awaiter never finds a task open that has not
 //     settled.
-//  3. `cancel()`, releasing the derived context. After the publish, because a
+//  3. `ended`, which a served task's start gives and every other leaves nil:
+//     it takes the task off the block's served tasks. After the publish, so
+//     a block that ends finds the task listed, and waits for it, until its
+//     failure is recorded (ScopeFinish).
+//  4. `cancel()`, releasing the derived context. After the publish, because a
 //     context leak is cheap and an unpublished outcome is a hang.
-//  4. Count the task out of the block's `live` latch, which is what
+//  5. Count the task out of the block's `live` latch, which is what
 //     `ScopeExit` waits for, so the block cannot proceed until every step
 //     above has run.
-//  5. Take the task's record out of the registry. Outermost, so every wake
+//  6. Take the task's record out of the registry. Outermost, so every wake
 //     above is recorded while the task still counts as running (package
 //     doc, "Deadlock").
 //
-// Between the third and fourth, taskEnded takes the task off the live count
+// Between the fourth and fifth, taskEnded takes the task off the live count
 // (runtimecounts.go), so a block that has exited counts none of its tasks.
 //
 // # The body's frame
@@ -693,7 +699,7 @@ func (s *blockScope) enroll() bool {
 // wait is on the task's `ctx`, which is the `fr.ctx` of the frame this body
 // will run on, so this wait obeys the one deadline chokepoint like every other
 // blocking operation in this package rather than reading a second clock.
-func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, body func(*Frame) T) Task[T] {
+func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, ended func(), body func(*Frame) T) Task[T] {
 	ctx, cancel := context.WithCancel(s.ctx)
 	t := newTaskState[T](cancel)
 	t.scope = s
@@ -713,6 +719,9 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 		defer s.live.add(-1)
 		defer taskEnded()
 		defer cancel()
+		if ended != nil {
+			defer ended()
+		}
 		defer t.settle()
 		defer func() {
 			if r := recover(); r != nil {
@@ -969,7 +978,7 @@ func TaskSpawnAll[T, U any](fr *Frame, site Site, sc Scope, src Seq[T], f func(*
 		// each body see its own element. Go 1.22+ scopes a range variable per
 		// iteration, but the parameter here is explicit rather than relying on
 		// that: this closure outlives the loop by construction.
-		out = append(out, spawnScopeTask(fr, site, sc.s, sem, func(taskFr *Frame) U {
+		out = append(out, spawnScopeTask(fr, site, sc.s, sem, nil, func(taskFr *Frame) U {
 			return f(taskFr, item)
 		}))
 	}
