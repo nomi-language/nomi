@@ -1329,6 +1329,23 @@ func stdEnumDef(d *typeDef) (int, bool) {
 	return 0, false
 }
 
+// hasStdEnumSpec reports whether the std enum origin.name has a row in
+// stdEnumSpecs or namedPayloadSpecs: a process-wide def whose layout the
+// row decides, which only the std paths may build.
+func hasStdEnumSpec(origin, name string) bool {
+	for i := range stdEnumSpecs {
+		if stdEnumSpecs[i].origin == origin && stdEnumSpecs[i].nomi == name {
+			return true
+		}
+	}
+	for _, s := range namedPayloadSpecs {
+		if s.origin == origin && s.nomi == name {
+			return true
+		}
+	}
+	return false
+}
+
 // projectStdEnum is inferred.go's projection for a monomorphic stdlib enum:
 // the type the checker solved for an unannotated position.
 //

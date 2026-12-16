@@ -121,3 +121,53 @@ end
 		t.Fatalf("checked %d retained constructors; want both", checked)
 	}
 }
+
+// A std enum with no spec row (std::actors' Turn, std::presence's
+// Presence) is declared and lowered as a program's own enum is, so its
+// variants imported by name lower as a program's own do, as values and
+// as patterns.
+func TestIRVariantValues_ImportedStdVariantsLower(t *testing.T) {
+	const src = `import
+    std::actors.Turn.{self, Ready, Wait}
+    std::io
+    std::presence.Presence.{self, Absent, Present}
+end
+
+fn ready(n: Int) -> Turn<Int>
+    if n > 0 then Ready(n) else Wait
+end
+
+fn shown(turn: Turn<Int>) -> String
+    case turn
+        Ready(n) -> "ready ${n}"
+        Wait     -> "wait"
+    end
+end
+
+fn present(s: String) -> Presence<String>
+    if s == "" then Absent else Present(s)
+end
+
+fn main()
+    io.print(shown(ready(3)))
+    io.print(shown(ready(0)))
+    io.print("${present("x")} ${present("")}")
+end
+`
+	path := filepath.Join(t.TempDir(), "main.nomi")
+	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Analyze(path)
+	if err != nil {
+		t.Fatalf("the front end rejects the fixture, so nothing below is tested: %v", err)
+	}
+	declined := map[string]string{}
+	p.Declines.Observed = func(fn, reason string) { declined[fn] = reason }
+	if _, _, err := GenerateIR(p); err != nil {
+		t.Fatal(err)
+	}
+	if len(declined) != 0 {
+		t.Fatalf("the builder declined: %v", declined)
+	}
+}
