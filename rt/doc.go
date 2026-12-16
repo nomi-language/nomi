@@ -41,7 +41,7 @@
 // # Calls to an actor
 //
 // A call to an std::actors actor is one ReplySlot (replyslot.go), a one-shot
-// slot the caller waits on and the handler answers. It is waiting, then
+// slot the caller waits on and the call's step, run by the actor, answers. It is waiting, then
 // answered or withdrawn, and an answered slot is claimed when the caller
 // takes it or withdrawn when the caller leaves first. Each move is made
 // under the slot's lock, so an answer and a withdrawal that race have one
@@ -50,10 +50,11 @@
 // slot the caller withdrew from, or to one answered already, is refused
 // (ReplySlotAnswer answers false), and a withdrawal from a slot answered says
 // the caller did not return the answer (ReplySlotWithdraw answers true).
-// Either side then hands the answer back to the actor, as std/actors'
-// `unclaimed` asks, with ActorInboxHandBack (actorinbox.go): it queues the
-// message past the inbox's size and never waits, so an actor handing back
-// from its own task does not wait on its own full inbox.
+// Either side then gives the answer back, and when the call passed
+// std/actors' `unclaimed`, the actor gets it as a change, put with
+// ActorInboxHandBack (actorinbox.go): it queues the change past the
+// inbox's size and never waits, so an actor handing back from its own task
+// does not wait on its own full inbox.
 //
 // An actor's inbox is an ActorInbox: the bounded queue (queue.go) under
 // entry points of its own, so a put, a take, a timer's put and the close a
@@ -61,23 +62,23 @@
 // and a wait on an inbox reads in a deadlock's report as an actor's
 // (waitMessage, waitInboxRoom).
 //
-// ReplySlotRun runs the call's handler on the actor's own goroutine, on a
+// ReplySlotRun runs the call's step on the actor's own goroutine, on a
 // frame whose context is the actor's and also ends when the caller
 // withdraws, from the withdrawing goroutine, so no goroutine waits per
 // call. The context is part of the slot, and the Go context a wait selects
-// on is made only when the handler waits, so a handler that never waits
-// costs no context. A withdrawal sets the frame's stop flag, the actor's
-// own, so the body stops at its next safe point and its deferred calls
-// run, as a canceled task's do, and the flag is the actor's again when the
-// body ends. A
-// withdrawal while the handler runs, before it answers, makes the run
-// Canceled however the handler ended, so the actor keeps its earlier state;
-// an answer the stopped handler sent is dropped, since nothing was handed
+// on is made only when the step waits, so a step that never waits costs
+// no context. A withdrawal sets the frame's stop flag, the actor's own, so
+// the body stops at its next safe point and its deferred calls run, as a
+// canceled task's do, and the flag is the actor's again when the body
+// ends. A withdrawal while the step runs, before it answers, makes the run
+// Canceled however the step ended, so the actor keeps its earlier value;
+// an answer the stopped step sent is dropped, since nothing was handed
 // out. A cancellation of the actor's own task while the body runs is not
 // the body's answer: it unwinds the actor
 // (TestReplySlotRun_TheActorsOwnCancellationPassesThrough). A slot whose
-// caller still waits runs again, as an agent tries a caller of
-// `Agent.get_and_update_when_ready` after each change, each run on a context of its own.
+// caller still waits runs again, as an actor tries a caller of
+// `Actor.get_and_update_when_ready` after each change, each run on a
+// context of its own.
 //
 // SupervisorSpawnWithEnd and SupervisorServe are how a task a supervisor
 // owns learns that it will not run again. Its ended function runs in the
@@ -281,7 +282,7 @@
 // drain of the supervisors, which a shutdown signal starts and which
 // closes each queue a supervisor's task serves (SupervisorServe,
 // queue.feedUntilClosed), and a pending ActorInboxPutAfter (std::actors'
-// `Actor.cast_after`), whose timer puts from a goroutine of its own, until
+// `Actor.send_after`), whose timer puts from a goroutine of its own, until
 // it fires or, when the actor sent it itself, its run's end drops it
 // (served.go, "What a run sends itself"). Each
 // counts itself on its queue while it can put or close

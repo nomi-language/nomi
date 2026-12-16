@@ -31,7 +31,7 @@ import (
 // An actor holds what it calls when it is started, so what it calls was
 // started before it and is still open while it closes, whichever owner
 // holds each: std::jobs' claimer, started in `main` under the worker's
-// supervisor, releases its jobs to a queue agent `boot` started under
+// supervisor, releases its jobs to a queue actor `boot` started under
 // another one. A call to an actor that has closed answers `Stopped` at
 // once.
 //
@@ -70,8 +70,8 @@ import (
 //
 // # What a run sends itself
 //
-// A message the task sends its own queue with a delay (`Actor.cast_after`
-// from the actor's handler or its first state, ActorInboxPutAfter) belongs
+// A message the task sends its own queue with a delay (`Actor.send_after`
+// from a change or the actor's `on_start`, ActorInboxPutAfter) belongs
 // to the run that sent it, as a helper does. The run's end, endRun or
 // remove, drops it (dropRun): a timer still pending is stopped and stops
 // counting as a feeder of the queue, and a message queued and not yet
@@ -123,8 +123,7 @@ type server struct {
 	after map[*time.Timer]struct{}
 }
 
-// servesActor reports whether e's task serves an actor's inbox, an agent's
-// among them. Such a task is no ordinary task of its supervisor: it takes
+// servesActor reports whether e's task serves an actor's inbox. Such a task is no ordinary task of its supervisor: it takes
 // no `max_running` slot, and a flush and the drain's grace period do not
 // wait for it (supervisor.ordinary). A nil e, a task that serves no queue,
 // never does.

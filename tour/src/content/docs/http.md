@@ -659,12 +659,12 @@ it whenever it likes. A handler accepts one with `websocket.accept`, which
 returns the `101 Switching Protocols` response and then runs its function
 over the connection, on the request's task, until the function returns.
 `WebSocket.receive` returns `Ok(None)` once the client has closed, and any
-task may call `WebSocket.send`, so an agent can hold a room's connections
+task may call `WebSocket.send`, so an actor can hold a room's connections
 and broadcast to them:
 
 ```nomi-run compile-only
 import
-    std::actors.Agent
+    std::actors.Actor
     std::http.{self, Request, Response, Server}
     std::supervisors.Supervisor
     std::websocket.{self, WebSocket}
@@ -672,12 +672,12 @@ end
 
 struct App
     web:     Supervisor
-    members: Agent<Map<Int, WebSocket>>
+    members: Actor<Map<Int, WebSocket>>
 end
 
 fn boot(Startup) -> Result<App, String>
     web = Supervisor.new(max_running: 256)
-    Ok(App{web:, members: Agent.new(web, {})})
+    Ok(App{web:, members: Actor.new(web, {})})
 end
 
 fn main() -> Result<Unit, http.Error>
@@ -688,15 +688,15 @@ end
 
 fn chat(request: Request) -> Response
     websocket.accept(request, fn ws ->
-        _ = Agent.send(App.members, fn members -> Map.put(members, WebSocket.id(ws), ws))
+        _ = Actor.send(App.members, fn members -> Map.put(members, WebSocket.id(ws), ws))
 
         _ = WebSocket.each(ws, fn message ->
             if .Text(text) = message then
-                _ = Agent.send(App.members, fn members -> broadcast(members, text))
+                _ = Actor.send(App.members, fn members -> broadcast(members, text))
             end
         end)
 
-        _ = Agent.send(App.members, fn members -> Map.remove(members, WebSocket.id(ws)))
+        _ = Actor.send(App.members, fn members -> Map.remove(members, WebSocket.id(ws)))
     end)
 end
 

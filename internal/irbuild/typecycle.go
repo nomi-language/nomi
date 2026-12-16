@@ -27,7 +27,7 @@ import (
 // a generic instance over one of the group's declarations (`struct Parent { p:
 // Pair<Int, Child> }` with Pair in a finished file). Its mirror of Child is
 // pending in the group, as a member's would be, and so is its mirror of an
-// interface of the group's (`struct Holder { a: Agent<(Named, Int)> }`); the
+// interface of the group's (`struct Holder { a: Actor<(Named, Int)> }`); the
 // instance waits for the group's layout too (deferInstLayout), as does every
 // instance a member builds while fields are resolved: an instance laid out
 // then would read a declaration with no fields as zero-sized.
@@ -171,8 +171,8 @@ func (r *typeRegistry) deferringGroup(from, to int) *typeGroup {
 // and not yet its interface signatures, which are resolved after every
 // member's types are laid out, and `from` waits on the group as for a type
 // (waitsOn). So a finished file building a generic instance over the
-// interface for `to`'s fields (`struct Holder { a: Agent<(Named, Int)> }`
-// with Agent in that file) holds the interface's existential.
+// interface for `to`'s fields (`struct Holder { a: Actor<(Named, Int)> }`
+// with Actor in that file) holds the interface's existential.
 func (r *typeRegistry) defersIfaceMirror(from, to int) bool {
 	grp := r.gens[to].building
 	return grp != nil && grp.state >= groupResolving && grp.state <= groupLaidOut && r.waitsOn(from, grp)

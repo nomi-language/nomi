@@ -1004,7 +1004,7 @@
 // a slot out before one it names finds the same accessors the call written
 // positionally does (`namedCallHome`): an owner function's, generic or not,
 // through the site that call reaches (`ownerMemberHome`), and a generic
-// type's function with type parameters of its own (`Actor.new<S>`) through
+// type's function with type parameters of its own (`Actor.get<R>`) through
 // the instance its file builds at the call's type arguments
 // (`instanceMemberHome`, `methodInstHome`). A std module
 // lowered with the program (`programStdModules`) is another file here:

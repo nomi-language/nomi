@@ -51,7 +51,7 @@ end
 A program that uses the driver has the effects of `std::net` (it dials
 the server), `std::tls` (when the connection is TLS), `std::actors` and
 `std::tasks` (the pool, each connection and each transaction is an actor
-or an agent under the owner it is given), `std::streams`
+or an actor under the owner it is given), `std::streams`
 (`Listener.stream`), `std::random` (the SCRAM nonce) and
 `std::instant` (the pool's ages and the reads' deadlines);
 `postgres.scratch()` adds `std::process` and `std::timer`. `nomi
@@ -191,9 +191,9 @@ list of ids, and an array column reads as a `List<T>`
 | `auth.nomi` | SCRAM-SHA-256, with or without channel binding, and MD5, as functions from the server's message to the client's. |
 | `types.nomi` | Each type's binary and text form, by OID. |
 | `failures.nomi` | The `sql.Error` of each SQLSTATE. |
-| `wire.nomi` | One connection, its reads and writes run by an agent: opening it, sending, reading, canceling. |
+| `wire.nomi` | One connection, its reads and writes run by an actor: opening it, sending, reading, canceling. |
 | `session.nomi` | Statements on one connection: prepared, bound and executed, or simple. |
-| `pooled.nomi` | The pool, an actor that lends its connections in the order asked, and transactions, each an agent. |
+| `pooled.nomi` | The pool, an actor that lends its connections in the order asked, and transactions, each an actor. |
 | `scratch.nomi` | The throwaway server. |
 | `describe.nomi` | What sqlkit asks of a schema. |
 

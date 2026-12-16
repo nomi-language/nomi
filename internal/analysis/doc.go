@@ -371,7 +371,7 @@
 // a later argument that solves their slot's type parameter on its own
 // (typedOnItsOwn): a checked literal, and a lambda whose unannotated
 // parameter's type no earlier argument gives (lambdaWaitsFor), so
-// `Actor.build(owner, fn me -> ..., handle)` types `me` from `handle`.
+// `drive(fn none -> ..., step)` types `none` from `step`.
 //
 // A pipe stage is the call it means: `x |> f(a)` is `f(x, a)`. Each step
 // checkCallExpr takes before a direct call reaches the shared path, a
@@ -760,7 +760,7 @@
 // the file is built. The checks that recognize a std function by the
 // symbol a later pass resolved read StdFuncOf of its declaration too:
 // `Task.spawn` and `Task.spawn_all` (structured concurrency),
-// `Actor.cast`, `Reply.send`, `Emit.emit` and the other hand-offs (a value
+// `Actor.send`, `Emit.emit` and the other hand-offs (a value
 // a `concurrent` block owns, or a function that captures one, handed out
 // of it alone or in a holder, a variant's payload among them by the
 // call's record, CalleeVariant, task_lifetime.go), `Supervisor.new` (boot

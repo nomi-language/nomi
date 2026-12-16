@@ -189,9 +189,9 @@ func (c *checker) routeCalleeHint(callee ast.Node, want, have Type) string {
 //     takes it from the literal, which is then checked first, as written;
 //   - a lambda whose unannotated parameter's type names a type parameter
 //     that no argument before it can give and an argument after it solves
-//     on its own: in `Actor.build(scope, fn me -> ..., tick)`, tick's
-//     `(Ticker, Tick) -> Ticker` gives `me` its `Actor<Tick>`, so `.Tick`
-//     in the lambda's body has its enum.
+//     on its own: in `drive(fn none -> emit(none, .Tick), step, .Tick)`,
+//     step's `(Int, Tick) -> Int` gives `none` its `Option<Tick>`, so
+//     `.Tick` in the lambda's body has its enum.
 //
 // An argument solves a parameter on its own when its type does not hang on
 // the slot it fills: a name of a value whose type has no type parameter, a

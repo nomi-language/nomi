@@ -7,7 +7,7 @@ import (
 )
 
 // ReplySlot is std/actors/host's `Slot`: the one answer a call to an
-// actor gets, and the link between the call's caller and the handler the
+// actor gets, and the link between the call's caller and the step the
 // actor runs for it (package doc, "Calls to an actor").
 //
 // A one-field struct over the slot, so the value is copyable and nothing a
@@ -29,7 +29,7 @@ type slotState uint8
 const (
 	// slotWaiting: no answer yet, and the caller still wants one.
 	slotWaiting slotState = iota
-	// slotAnswered: the handler answered, or the actor refused the call,
+	// slotAnswered: the step answered, or the actor refused the call,
 	// and the caller has not taken it.
 	slotAnswered
 	// slotClaimed: the caller's wait took the answer.
@@ -47,33 +47,33 @@ type replySlot struct {
 	refused bool
 	// q holds the caller's entry while it waits (ReplySlotWait).
 	q waitq
-	// stop is call while the handler for the call runs (ReplySlotRun),
+	// stop is call while the step for the call runs (ReplySlotRun),
 	// which a withdrawal stops; nil otherwise.
 	stop *callContext
-	// stopped says the caller withdrew while the handler ran, before it
-	// answered: the run answers Canceled, however the handler ended, so
-	// the actor keeps its earlier state.
+	// stopped says the caller withdrew while the step ran, before it
+	// answered: the run answers Canceled, however the step ended, so
+	// the actor keeps its earlier value.
 	stopped bool
-	// call is the context of the frame the handler runs on.
+	// call is the context of the frame the step runs on.
 	call callContext
 }
 
-// callContext is the context of the frame a call's handler runs on
+// callContext is the context of the frame a call's step runs on
 // (ReplySlotRun): the actor's frame's context, which the caller's
 // withdrawal also ends. It is part of the slot, so a call makes nothing
 // for it. A Go context a wait can select on is made only when something
-// asks for the Done channel: a wait in the handler, or a context derived
+// asks for the Done channel: a wait in the step, or a context derived
 // from this one. A withdrawal cancels that context if it was made, and
 // otherwise marks this one ended, so the Done channel made later is
 // already closed.
 type callContext struct {
 	// Context is the actor's frame's, whose deadline and values the
-	// handler's frame has.
+	// step's frame has.
 	context.Context
 	s *replySlot
-	// flag is the handler's frame's stop flag, which a withdrawal sets.
+	// flag is the step's frame's stop flag, which a withdrawal sets.
 	flag *atomic.Bool
-	// withdrawn is set by the caller's withdrawal while the handler runs.
+	// withdrawn is set by the caller's withdrawal while the step runs.
 	withdrawn atomic.Bool
 	// made is the context Done made, nil until then. It is made, and a
 	// withdrawal reads it, with s.mu held.
@@ -128,7 +128,7 @@ func (c *callContext) Value(key any) any {
 	return c.Context.Value(key)
 }
 
-// stop ends the context for a withdrawal while the handler runs, and then
+// stop ends the context for a withdrawal while the step runs, and then
 // sets the frame's stop flag, so a safe point that sees the flag finds the
 // context ended. Called with s.mu held.
 func (c *callContext) stop() {
@@ -146,17 +146,17 @@ func ReplySlotNew() ReplySlot {
 
 // ReplySlotAnswer is `Slot.answer?(slot, value)`: hands v to the caller,
 // waking it if it waits. It answers false when no caller will read v and
-// the handler that sent it keeps its state, so the value is the actor's to
-// take back: the caller withdrew before the handler ran or after it ended,
-// or the slot holds an answer already. A value sent by a handler its
+// the value the step that sent it gave is kept, so the answer is the
+// actor's to take back: the caller withdrew before the step ran or after it ended,
+// or the slot holds an answer already. A value sent by a step its
 // caller's withdrawal is stopping answers true: the run answers Canceled,
-// the actor keeps its earlier state, and nothing was handed out.
+// the actor keeps its earlier value, and nothing was handed out.
 func ReplySlotAnswer(slot ReplySlot, v Value) bool {
 	return slot.s.fill(v, false)
 }
 
 // ReplySlotRefuse is `Slot.refuse(slot, error)`: tells the caller why no
-// answer will come, the actor stopped or the handler trapped. A slot
+// answer will come, the actor stopped or the step trapped. A slot
 // answered or withdrawn already keeps what it has.
 func ReplySlotRefuse(slot ReplySlot, e Value) Unit {
 	slot.s.fill(e, true)
@@ -242,7 +242,7 @@ func ReplySlotValue(slot ReplySlot) Value {
 }
 
 // ReplySlotWithdraw is `Slot.withdraw?(slot)`: the caller leaves without
-// returning its answer. A handler running for the call is stopped, as a
+// returning its answer. A step running for the call is stopped, as a
 // canceled task is, and a call still queued is never run. It answers true
 // when an answer had arrived, taken by the caller's wait or not, which the
 // caller did not return: std::actors withdraws only when a call fails or
@@ -266,7 +266,7 @@ func ReplySlotWithdraw(slot ReplySlot) bool {
 }
 
 // ReplySlotRun is `Slot.run(slot, body)`, which std::actors runs a call's
-// handler with: body runs on fr's own goroutine until it ends or the
+// step with: body runs on fr's own goroutine until it ends or the
 // caller withdraws, and the answer is how it ended, as `Task.outcome`
 // answers a task's.
 //
@@ -279,9 +279,9 @@ func ReplySlotWithdraw(slot ReplySlot) bool {
 // only when a wait in the body asks for it, and released when the body
 // ends.
 //
-// A slot runs as many times as its caller still waits: an agent tries a
-// caller of `Agent.get_and_update_when_ready` once as its call arrives and again after
-// each change. Each run makes its own cancelable context, since the last
+// A slot runs as many times as its caller still waits: an actor tries a
+// caller of `Actor.get_and_update_when_ready` once as its call arrives and
+// again after each change. Each run makes its own cancelable context, since the last
 // run's was canceled as it ended
 // (TestReplySlotRun_ASecondRunWaitsOnAContextOfItsOwn).
 //

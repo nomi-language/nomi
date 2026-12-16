@@ -42,7 +42,7 @@ end
 - `sqlite.open(owner, path)` opens (or creates) a database file;
   `sqlite.memory(owner)` is a fresh in-memory database that lives as long
   as its connection, what a test opens for each case. A connection is an
-  agent (std::actors), started under `owner`: a `concurrent` block's
+  actor (std::actors), started under `owner`: a `concurrent` block's
   scope, where it ends with the block, so close it there with
   `defer sql.close_quietly(db)`, or a `Supervisor` an app's `boot` makes,
   to keep in an app field. `sqlite.open_in(owner, dir, name)` opens the database
@@ -63,7 +63,7 @@ end
   refuses it.
 - One `Conn` is meant to be shared by every task of a program, as an app
   keeps it in an app field for every request. Each statement, and each
-  transaction whole, is one call to the connection's agent, which runs
+  transaction whole, is one call to the connection's actor, which runs
   them one at a time: a transaction has the connection to itself until its
   body returns. A statement or a transaction from another task meanwhile
   waits for the transaction to end, then runs outside it; it never fails
@@ -228,7 +228,7 @@ open on a machine compiles it, about half a second.
 - **Effects.** A program that opens its databases with `open_in` reaches
   `std::actors`, `std::calendar` (the machine's zone), `std::instant`,
   `std::random`, `std::supervisors` and `std::tasks` (the owners a
-  connection's agents start under), `std::timer` and `std::wasm` in the
+  connection's actors start under), `std::timer` and `std::wasm` in the
   driver's code, and no `std::fs`: the files are reached through the
   `Dir`, which the program's own `fs.open_dir` opened. Its `[dependencies]` entry can say so:
 
