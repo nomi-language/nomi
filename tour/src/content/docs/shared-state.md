@@ -246,6 +246,10 @@ Only the caller waits. The actor goes on with its other messages, which is
 how a key can come back. After each change it runs the functions still
 waiting, the oldest first, and answers those that now return `Ready`.
 
+`give_back` uses `send` because it needs no answer, and a queued `send`
+still runs if its caller is canceled. An `update` would be withdrawn, and
+the key lost.
+
 `Actor.get` and `Actor.update` take `Wait` too. A `get` that waits for a
 total to reach 100 is
 `Actor.get(total, fn n -> if n >= 100 then Ready(n) else Wait)`.
