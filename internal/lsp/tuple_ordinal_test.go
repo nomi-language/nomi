@@ -40,7 +40,7 @@ func TestTupleOrdinal_Completion(t *testing.T) {
 	}{
 		{"tuple", "fn f(t: (Int, String, Bool)) -> Int\n    t." + cursorMark + "\nend\n", []string{"first", "second", "third"}, []string{"fourth"}},
 		{"named tuple", decls + "fn f(p: Pair) -> Int\n    p." + cursorMark + "\nend\n", []string{"first", "second"}, []string{"third"}},
-		{"accessor", "fn f(ps: List<(Int, String)>) -> List<String>\n    ps |> Iter.map(." + cursorMark + ") |> Iter.to_list()\nend\n", []string{"first", "second"}, []string{"third"}},
+		{"lambda", "fn f(ps: List<(Int, String)>) -> List<String>\n    ps |> Iter.map(fn p -> p." + cursorMark + ") |> Iter.to_list()\nend\n", []string{"first", "second"}, []string{"third"}},
 		{"struct", decls + "fn f(h: Holder) -> Int\n    h." + cursorMark + "\nend\n", []string{"first"}, []string{"second"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

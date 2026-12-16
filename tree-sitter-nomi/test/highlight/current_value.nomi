@@ -1,16 +1,16 @@
 // `old` in the value of a field or key of an update is the value already
 // there, and an ordinary name anywhere else.
 fn bump(p: {n: Int, s: String, tags: List<String>}) -> {n: Int, s: String, tags: List<String>}
-    {..p, n: old + 1, s: String.trim(old), tags: old |> List.reverse()}
+    {..p, n: old + 1, s: String.trim(old), tags: [..old, p.s]}
     //       ^^^ keyword
     //                               ^^^ keyword
-    //                                           ^^^ keyword
+    //                                              ^^^ keyword
 end
 
 fn add(m: Map<String, List<Int>>) -> Map<String, List<Int>>
-    {..m, "a" => [0, old], "b" => old}
-    //                ^^^ keyword
-    //                             ^^^ keyword
+    {..m, "a" => [0, ..old], "b" => [..old, 1]}
+    //                  ^^^ keyword
+    //                                  ^^^ keyword
 end
 
 fn grow(old: Int) -> {x: Int}
