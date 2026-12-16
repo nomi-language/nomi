@@ -80,9 +80,9 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 	if o.Tag != TagFailed {
 		t.Fatalf("a panicking task reported tag %d, want TagFailed (%d)", o.Tag, TagFailed)
 	}
-	// `Panicked`, not `Errored`: a Go panic that is not a *rt.Error means a
+	// `Panicked`, not `Trapped`: a Go panic that is not a *rt.Error means a
 	// defect in rt or the VM, and std/tasks reserves `Panicked` for
-	// exactly that. Classifying it as `Errored` would make it indistinguishable
+	// exactly that. Classifying it as `Trapped` would make it indistinguishable
 	// from a division by zero in an Outcome.
 	if o.Failed.Tag != TagPanicked {
 		t.Errorf("a Go panic reported failure tag %d, want TagPanicked (%d)", o.Failed.Tag, TagPanicked)
@@ -99,7 +99,7 @@ func TestConcurrent_APanickingTaskDoesNotKillTheProcess(t *testing.T) {
 // TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt pins the mapping the file
 // header states, in both directions:
 //
-//	Task.outcome -> Failed(Errored(<the fault's own text>)), program continues
+//	Task.outcome -> Failed(Trapped(<the fault's own text>)), program continues
 //	Task.await   -> the fault propagates with that exact text
 //
 // Both halves, because a runtime that classified correctly and swallowed the
@@ -111,8 +111,8 @@ func TestConcurrent_ANomiFaultIsErroredAndAwaitInheritsIt(t *testing.T) {
 		defer exit()
 		h := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap(text); return 0 })
 		o := TaskOutcomeOf(fr, Site{}, h)
-		if o.Tag != TagFailed || o.Failed.Tag != TagErrored {
-			t.Fatalf("outcome is %+v, want Failed(Errored(...))", o)
+		if o.Tag != TagFailed || o.Failed.Tag != TagTrapped {
+			t.Fatalf("outcome is %+v, want Failed(Trapped(...))", o)
 		}
 		// Verbatim, including the `line N:` prefix. The report is the body's
 		// own fault text with nothing wrapping it, so a wrapper here

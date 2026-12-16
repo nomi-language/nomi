@@ -9,7 +9,7 @@ import (
 )
 
 // Supervisors run on rt's supervisor runtime. A Supervisor is rt.Supervisor
-// itself: std's `new_exact` and `flush_bounded` are generated adapters
+// itself: std's `new_exact` and `flush` are generated adapters
 // (internal/stdlibadapters) that build and read it, so a supervisor made in
 // boot has rt's registry, semaphore, restart policy and drain. A supervised task body is a retained function
 // value run on the frame rt gives the task; its handle is a `Task<Unit>`.

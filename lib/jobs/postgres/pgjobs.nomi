@@ -9,7 +9,7 @@
 //#     workers = Supervisor.new(max_running: 16)
 //#     db = postgres.pool(workers, url)
 //#     defer on error sql.close_quietly(db)
-//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
+//#     queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., workers:, db:, queue:, worker: Worker.new(queue, max_running: 4)})
 //# }
 //# ```
@@ -509,7 +509,7 @@ fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Actor<Watching>
     Actor.new(
         owner,
         Watching{table: t, owner:, wake:, listening: None},
-        stopped: unlisten,
+        on_stop: unlisten,
         on_start: fn watcher ->
             Actor.send_after(watcher, Duration.seconds(0), fn w -> connect(watcher, w))
         end,
@@ -518,7 +518,7 @@ end
 
 // The watcher's value: the table it listens for, the owner the listener's
 // reader runs under, the worker's wake, and the listener while it is
-// connected. The listener runs under the watcher (`Actor.owner`), so it
+// connected. The listener runs under the watcher (`Actor.as_owner`), so it
 // closes just before the watcher, and ends when a start of it ends.
 struct Watching
     table:     Table
@@ -539,7 +539,7 @@ end
 // after a pause; the worker also claims on a timer, so a notification lost
 // meanwhile costs at most a poll.
 fn connect(watcher: Actor<Watching>, w: Watching) -> Watching
-    case postgres.listen(Actor.owner(watcher), w.table.url, w.table.table)
+    case postgres.listen(Actor.as_owner(watcher), w.table.url, w.table.table)
         Ok(listener) ->
             opened = Monotonic.now()
             notes = Listener.stream(w.owner, listener)

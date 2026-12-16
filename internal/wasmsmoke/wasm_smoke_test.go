@@ -92,7 +92,7 @@ fn main()
     Task.await(a) + Task.await(b)
   end
   _ = Owner.spawn(Config.work, fn -> timer.sleep(Duration.milliseconds(10)))
-  _ = Supervisor.flush(Config.work)
+  Supervisor.flush(Config.work)
   dbg total
 end
 `

@@ -179,7 +179,7 @@ func EnterBoot(parent *Frame) *Frame {
 // a tightened one into the app-field cell. But every blocking operation in
 // this package also waits on `fr.ctx`: `TimerSleep`, the queue's waits
 // (queue.go), the task waits (`TaskAwait`, `TaskOutcomeOf`,
-// `TaskAwaitAll`), `CancelIfDone`, `SupervisorFlushBounded`, and the batch
+// `TaskAwaitAll`), `CancelIfDone`, `SupervisorFlush`, and the batch
 // semaphore in `spawnScopeTask`. Without this function nothing puts the Nomi deadline onto
 // that context, so a rebind bounds what a program can read and nothing it can
 // wait on.

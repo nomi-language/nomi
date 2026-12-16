@@ -147,7 +147,7 @@ fn main()
     dbg handle_order(2)
 
     // Wait for the audit trail only here, at the end.
-    _ = Supervisor.flush(Config.audit)
+    Supervisor.flush(Config.audit)
     dbg audited_total()
 end
 
@@ -363,10 +363,10 @@ meanwhile, so these tasks' last calls are answered.
 
 Then actors close one at a time, the last started first,
 whichever supervisor holds them. Each handles the messages already queued
-and runs its `stopped:` function before the next one closes, so it can
+and runs its `on_stop:` function before the next one closes, so it can
 still call those started before it. The longest `shutdown_timeout` among
 their supervisors bounds this step. [Shared State](/shared-state/) covers
-`stopped:` and `Actor.owner`, which holds what an actor starts for itself.
+`on_stop:` and `Actor.as_owner`, which holds what an actor starts for itself.
 
 Work still running when its bound runs out is canceled, and the program
 waits up to a second for it to run its deferred calls. Anything a canceled
@@ -393,29 +393,28 @@ a limit it always returns `Flushed`, so the examples assign it to `_`:
 test "signup sends a welcome email"
     signup("ada@example.com")
 
-    _ = Supervisor.flush(Config.notify)
+    Supervisor.flush(Config.notify)
 
     assert was_sent_to("ada@example.com")
 end
 ```
 
-To limit how long it waits, pass a `Wait`:
+To limit how long it waits, put `Task.within` around it:
 
 ```nomi
-case Supervisor.flush(Config.notify, Wait.UpTo(Duration.seconds(5)))
-    .Flushed  -> report_sent()
-    .TimedOut -> carry_on()
+case Task.within(Duration.seconds(5), fn -> Supervisor.flush(Config.notify))
+    Ok(_)         -> report_sent()
+    Err(TimedOut) -> carry_on()
 end
 ```
 
 It returns as soon as the work is done, so a flush that usually takes 3 ms
-still takes 3 ms. `TimedOut` cancels nothing: the work carries on until it
-finishes or shutdown stops it.
+still takes 3 ms. `TimedOut` ends the wait and not the work, which carries on
+until it finishes or shutdown stops it.
 
 A context deadline around the call is different: when it passes, it stops
 all the code under it and returns nothing
 ([A deadline aborts](/concurrency/#a-deadline-aborts-it-doesnt-return)).
-Use `Wait.UpTo` when you want to find out and then decide.
 
 Outside tests, call flush at a checkpoint, such as before you report that
 the queued notifications went out.

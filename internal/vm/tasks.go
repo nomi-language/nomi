@@ -292,7 +292,7 @@ func (m *Machine) serveInBlock(name string, pos ir.Pos, sc rt.Scope, of, inbox r
 }
 
 // closerStartHost is std's internal `Closer.start(actor, body)`,
-// `Owner.spawn` on `Actor.owner(actor)`: body runs as an ordinary task of
+// `Owner.spawn` on `Actor.as_owner(actor)`: body runs as an ordinary task of
 // the owner the actor runs under, as that owner's `Owner.spawn` runs it. On
 // an actor that has closed or ended it never runs, and the handle is
 // already Canceled (rt.ActorOwnerOf).
@@ -318,7 +318,7 @@ func closerStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 }
 
 // closerStartServingHost is std's internal `Closer.start_serving?(actor,
-// inbox, body, ended)`, `Owner.serve` on `Actor.owner(actor)`: body runs as
+// inbox, body, ended)`, `Owner.serve` on `Actor.as_owner(actor)`: body runs as
 // a task of the owner the actor runs under that serves inbox, as that
 // owner's `Owner.serve` runs it, and belongs to the actor, which it closes
 // just before (rt.ScopeServe, rt.SupervisorServe). It answers False,
@@ -465,11 +465,11 @@ func outcomeValue(o rt.Outcome[any]) any {
 	case rt.TagCanceled:
 		return outcomeDesc.NewVariant(1)
 	}
-	kind := "Errored"
+	kind := "Trapped"
 	if o.Failed.Tag == rt.TagPanicked {
 		kind = "Panicked"
 	}
-	tag := 1 // Errored
+	tag := 1 // Trapped
 	if kind == "Panicked" {
 		tag = 0
 	}

@@ -315,7 +315,7 @@ keeps the state it had before that message.
 
 A call fails with a [`actors.Error`](/reference/actors/#enum-error):
 
-- `Crashed(message)`, at once, when the function it sent traps, with the
+- `Trapped(message)`, at once, when the function it sent traps, with the
   trap's text. The actor keeps its state and goes on. A trap on a send ends
   the actor instead, and a supervisor's restart rule decides whether it
   starts again, with the state it was started with and not the last one it
@@ -332,13 +332,13 @@ again, or a row in a database you already query, needs none of this.
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A `stopped:` function given to `Actor.new` runs once with the last state
+- An `on_stop:` function given to `Actor.new` runs once with the last state
   when the actor ends, after its queued messages, to release what the state
   holds.
-- Actors close one at a time, the last started first, so a `stopped:`
+- Actors close one at a time, the last started first, so an `on_stop:`
   function can call the actors started before its own.
 - What an actor starts for itself later, as a pool opens its connections,
-  goes under [`Actor.owner(actor)`](/reference/actors/#actorowner) and
+  goes under [`Actor.as_owner(actor)`](/reference/actors/#actoras_owner) and
   closes just before that actor.
 - A change never calls its own actor: the actor would wait for itself.
   `Actor.send_after` is how it sends itself a message.
@@ -349,7 +349,7 @@ again, or a row in a database you already query, needs none of this.
   work on it after the call returns.
 - A caller can stop after the answer came and before it read it. When the
   answer hands something out, as a pool lends a connection, pass
-  `get_and_update` an `unclaimed:` function, which gets the state and the
+  `get_and_update` an `on_undelivered:` function, which gets the state and the
   answer nobody read, and returns the state with it put back.
 - To keep a list of everything that can happen to the state, write an enum
   and one function that takes it, and send

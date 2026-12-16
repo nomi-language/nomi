@@ -131,7 +131,7 @@ row:
 error: Post has no field 'body'
   --> queries.nomi:36:13
    |
-36 |             body: runtime.text("post_row", row, 2)?,
+36 |             body: try runtime.text("post_row", row, 2),
    |             ^^^^
 ```
 
@@ -167,10 +167,10 @@ fn user_by_email(conn: sql.Conn, email: String) -> Result<Option<User>, sql.Erro
     )
 
     runtime.optional(conn, "user_by_email", statement, fn row -> Ok(User{
-            id:         runtime.int("user_by_email", row, 0)?,
-            email:      runtime.text("user_by_email", row, 1)?,
-            name:       runtime.text_null("user_by_email", row, 2)?,
-            created_at: runtime.timestamptz("user_by_email", row, 3)?,
+            id:         try runtime.int("user_by_email", row, 0),
+            email:      try runtime.text("user_by_email", row, 1),
+            name:       try runtime.text_null("user_by_email", row, 2),
+            created_at: try runtime.timestamptz("user_by_email", row, 3),
         }))
 end
 ```
@@ -320,7 +320,7 @@ an `Option`, is an error at the column's reader in the generated file:
 error: Int does not implement SqlNumeric (required by `where T: SqlNumeric`)
    --> queries.nomi:142:26
     |
-142 |             revenue: runtime.numeric_scaled("revenue_since", row, 3, 2)?,
+142 |             revenue: try runtime.numeric_scaled("revenue_since", row, 3, 2),
     |                          ^^^^^^^
 ```
 
@@ -422,8 +422,8 @@ group "the shop"
     end
 
     test "a user reads back as its row", db
-        id = queries.insert_user(db, "ada@example.com", Some("Ada"))?
-        assert Some(User{id: read_id, email:, name:}) = queries.user_by_email(db, "ada@example.com")?
+        id = try queries.insert_user(db, "ada@example.com", Some("Ada"))
+        assert Some(User{id: read_id, email:, name:}) = try queries.user_by_email(db, "ada@example.com")
         assert read_id == id
     end
 end

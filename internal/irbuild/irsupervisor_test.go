@@ -66,12 +66,12 @@ fn main()
   dbg handle_order(2)
 
   // Only here, at the end, do we wait for the audit trail.
-  _ = Supervisor.flush(Config.audit)
+  Supervisor.flush(Config.audit)
   dbg audited_total()
 end
 `, "dbg line 49: handle_order(1) = \"order 1 accepted\"\ndbg line 50: handle_order(2) = \"order 2 accepted\"\ndbg line 54: audited_total() = 3\n"},
 		{"positional and named short calls, a bound and an await", `import
-  std::supervisors.{Restart, Supervisor, Wait}
+  std::supervisors.{Restart, Supervisor}
   std::duration.Duration
   std::tasks.{Owner, Task}
   std::timer
@@ -106,12 +106,12 @@ fn main()
   Task.await(t)
   dbg "awaited"
   _ = Owner.spawn(App.retry, fn -> nap())
-  flushed = Supervisor.flush(App.retry, Wait.UpTo(Duration.seconds(5)))
+  flushed = Task.within(Duration.seconds(5), fn -> Supervisor.flush(App.retry))
   dbg flushed
   dbg App.label
   Unit
 end
-`, "dbg line 35: \"awaited\" = \"awaited\"\ndbg line 38: flushed = Flushed\ndbg line 39: App.label = \"app\"\n"},
+`, "dbg line 35: \"awaited\" = \"awaited\"\ndbg line 38: flushed = Ok(Unit)\ndbg line 39: App.label = \"app\"\n"},
 		{"a constructor boot calls with one named argument", `import
   std::supervisors.{Supervisor}
   std::duration.Duration
@@ -137,7 +137,7 @@ fn main()
   dbg Supervisor.flush(App.jobs)
   Unit
 end
-`, "dbg line 23: Supervisor.flush(App.jobs) = Flushed\n"},
+`, "dbg line 23: Supervisor.flush(App.jobs) = Unit\n"},
 		{"short calls to calendar's defaulted Time.new", `import std::calendar.{Error, Time}
 
 fn noon() -> Result<Time, Error>
@@ -189,7 +189,7 @@ end
 		{"spawn_all into a supervisor", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
   _ = Task.spawn_each(App.audit, [1, 2, 3], record)
-  _ = Supervisor.flush(App.audit)
+  Supervisor.flush(App.audit)
   dbg total(3)
   Unit
 end
@@ -275,7 +275,7 @@ fn main()
   dbg Supervisor.flush(App.d)
   Unit
 end
-`, "dbg line 46: Supervisor.flush(App.b) = Flushed\ndbg line 47: Supervisor.flush(App.c) = Flushed\ndbg line 48: Supervisor.flush(App.a) = Flushed\ndbg line 49: Supervisor.flush(App.d) = Flushed\n"},
+`, "dbg line 46: Supervisor.flush(App.b) = Unit\ndbg line 47: Supervisor.flush(App.c) = Unit\ndbg line 48: Supervisor.flush(App.a) = Unit\ndbg line 49: Supervisor.flush(App.d) = Unit\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) { verifyLambdaProgram(t, tc.src, tc.want) })
 	}
@@ -365,7 +365,7 @@ fn main()
   Unit
 end
 `
-		verifyLambdaProgram(t, src, "dbg line 17: Supervisor.flush(App.s) = Flushed\n")
+		verifyLambdaProgram(t, src, "dbg line 17: Supervisor.flush(App.s) = Unit\n")
 		p, err := AnalyzeSource("main.nomi", src)
 		if err != nil {
 			t.Fatalf("the front end now rejects this, so the count below is untested: %v", err)
@@ -412,7 +412,7 @@ fn show() -> Unit
 end
 fn main()
   show()
-  _ = Supervisor.flush(App.s)
+  Supervisor.flush(App.s)
   Unit
 end
 `, "dbg line 17: Task.outcome(t) = Completed(Unit)\ndbg line 18: ok() = Ok(Unit)\ndbg line 19: Unit = Unit\n")

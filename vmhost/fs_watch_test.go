@@ -53,7 +53,6 @@ func TestFsWatch_VirtualClock(t *testing.T) {
 	src := "import\n" + fsWatchImports + `    std::actors.Actor
     std::actors.Turn.Ready
     std::fs::testing.{self, Sandbox}
-    std::supervisors.{FlushOutcome, Wait}
     std::tasks.Outcome
     std::testing.Clock
     std::timer
@@ -81,7 +80,7 @@ group "watching under the virtual clock"
             removed = next(w)
             Watcher.stop(w)
             ended = next(w)
-            flushed = Supervisor.flush(App.watchers, Wait.UpTo(Duration.seconds(10)))
+            flushed = Task.within(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
             (created, modified, renamed, removed, ended, flushed)
         end)
 
@@ -91,7 +90,7 @@ group "watching under the virtual clock"
         assert renamed == [Some(Event.Removed{path: "d/a.txt"}), Some(Event.Created{path: "d/b.txt"})]
         assert removed == Some(Event.Removed{path: "d/b.txt"})
         assert ended == None
-        assert flushed == FlushOutcome.Flushed
+        assert flushed == Ok(Unit)
     end
 
     test "a consumer that falls behind loses nothing"

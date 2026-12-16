@@ -4,14 +4,14 @@
 //# code or AWS SDK.
 //#
 //# ```nomi
-//# store = s3.store(s3.Config{
+//# store = try s3.store(s3.Config{
 //#     endpoint: Url"https://nyc3.digitaloceanspaces.com",
 //#     bucket: "photos",
 //#     credentials: s3.Credentials{access_key: key, secret_key: Secret.new(secret)},
 //#     acl: Some("public-read"),
-//# })?
+//# })
 //#
-//# Store.put(store, "posts/a.jpg", data, "image/jpeg")?
+//# try Store.put(store, "posts/a.jpg", data, "image/jpeg")
 //# ```
 //#
 //# The endpoint is required: this is an S3-protocol client, not an AWS

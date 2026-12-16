@@ -45,7 +45,7 @@
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
-//#     queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
+//#     queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., queue:, worker: Worker.new(queue, max_running: 4)})
 //# end
 //#
@@ -1151,7 +1151,7 @@ pub opaque struct Worker
         claimer = Actor.new(
             worker.loops,
             claiming,
-            stopped: shut_down,
+            on_stop: shut_down,
             on_start: fn claimer ->
                 Actor.send_after(claimer, Duration.seconds(0), fn c -> claim(claimer, c, .Woken))
             end,
@@ -1334,7 +1334,7 @@ pub fn run_one(handler: Handler, args: Json) -> Result<Unit, Failure>
         case outcome
             Ok(.Completed(result))          -> result
             Ok(.Failed(.Panicked(message))) -> Err(Failure.Retry("trapped: ${message}"))
-            Ok(.Failed(.Errored(message)))  -> Err(Failure.Retry("trapped: ${message}"))
+            Ok(.Failed(.Trapped(message)))  -> Err(Failure.Retry("trapped: ${message}"))
             Ok(.Canceled)                   -> Err(Failure.Retry("canceled"))
             Err(_)                          -> Err(Failure.Retry("timed out"))
         end

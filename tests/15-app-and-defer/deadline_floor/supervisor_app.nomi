@@ -40,7 +40,7 @@ end
 
 fn main()
     handler()
-    _ = Supervisor.flush(Config.audit)
+    Supervisor.flush(Config.audit)
 
     case Actor.get(Config.done, fn n -> Ready(n))
         Ok(0) or Err(_) -> io.print("background work vanished")

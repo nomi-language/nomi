@@ -49,8 +49,8 @@ pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
     workers = Supervisor.new(max_running: 16)
     db = postgres.pool(workers, url)
-    pgjobs.install(db) |> Result.map_err(fn e -> "${e}")?
-    queue = pgjobs.queue(db, url) |> Result.map_err(fn e -> "${e}")?
+    pgjobs.install(db) |> try Result.map_err(fn e -> "${e}")
+    queue = pgjobs.queue(db, url) |> try Result.map_err(fn e -> "${e}")
     Ok(App{context: Context.root(), workers:, db:, queue:, worker: Worker.new(queue, max_running: 4)})
 end
 
@@ -61,8 +61,8 @@ end
 
 fn publish(post_id: Int) -> Result<Unit, sql.Error>
     Conn.transaction(App.db, fn tx ->
-        _ = Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")?
-        _ = jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id:})?
+        _ = try Conn.exec(tx, Sql"UPDATE posts SET published = true WHERE id = ${post_id}")
+        _ = try jobs.enqueue(App.queue, tx, notify_job, NotifyArgs{post_id:})
         Ok(Unit)
     end)
 end

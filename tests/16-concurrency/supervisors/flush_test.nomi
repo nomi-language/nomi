@@ -6,8 +6,8 @@
 import
     std::actors.Actor
     std::duration.Duration
-    std::supervisors.{Supervisor, Wait}
-    std::tasks.Owner
+    std::supervisors.Supervisor
+    std::tasks.{Owner, Task, TimedOut}
     std::testing.Clock
     std::timer
     one_slot.{self, OneSlot}
@@ -23,18 +23,18 @@ group "a supervisor that holds an actor"
         _ = Owner.spawn(Shared.audit, fn -> record(1))
         _ = Owner.spawn(Shared.audit, fn -> record(2))
 
-        assert Supervisor.flush(Shared.audit) == .Flushed
+        Supervisor.flush(Shared.audit)
         assert written() == 3
     end
 
     test "with only the actor, flush returns at once"
-        assert Supervisor.flush(Shared.audit, Wait.UpTo(Duration.seconds(0))) == .Flushed
+        assert Task.within(Duration.seconds(5), fn -> Supervisor.flush(Shared.audit)) == Ok(Unit)
     end
 
     test "a task started on the actor's owner is waited for"
-        _ = Owner.spawn(Actor.owner(Shared.written), fn -> record(5))
+        _ = Owner.spawn(Actor.as_owner(Shared.written), fn -> record(5))
 
-        assert Supervisor.flush(Shared.audit) == .Flushed
+        Supervisor.flush(Shared.audit)
         assert written() == 5
     end
 
@@ -44,15 +44,17 @@ group "a supervisor that holds an actor"
             _ = Owner.spawn(Shared.audit, fn -> record(4))
         end)
 
-        assert Supervisor.flush(Shared.audit) == .Flushed
+        Supervisor.flush(Shared.audit)
         assert written() == 4
     end
 
-    test "a bound reports TimedOut and cancels nothing"
+    test "a flush given up on cancels nothing"
         _ = Owner.spawn(Shared.audit, fn -> record(6))
 
-        assert Supervisor.flush(Shared.audit, Wait.UpTo(Duration.milliseconds(5))) == .TimedOut
-        assert Supervisor.flush(Shared.audit) == .Flushed
+        assert Task.within(Duration.milliseconds(5), fn -> Supervisor.flush(Shared.audit))
+            == Err(TimedOut)
+
+        Supervisor.flush(Shared.audit)
         assert written() == 6
     end
 end
@@ -66,7 +68,7 @@ group "a supervisor of one slot that holds an actor"
         _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(1))
         _ = Owner.spawn(OneSlot.audit, fn -> one_slot.record(2))
 
-        assert Supervisor.flush(OneSlot.audit) == .Flushed
+        Supervisor.flush(OneSlot.audit)
         assert one_slot.written() == Ok(3)
     end
 end

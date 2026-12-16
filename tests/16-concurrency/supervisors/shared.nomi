@@ -7,7 +7,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::io
-    std::supervisors.{FlushOutcome, Supervisor}
+    std::supervisors.Supervisor
     std::tasks.Owner
     std::timer
 end
@@ -38,8 +38,6 @@ fn main()
     _ = Owner.spawn(Shared.audit, fn -> record(1))
     _ = Owner.spawn(Shared.audit, fn -> record(2))
 
-    case Supervisor.flush(Shared.audit)
-        FlushOutcome.Flushed  -> io.print("flushed, total ${written()}")
-        FlushOutcome.TimedOut -> io.print("timed out")
-    end
+    Supervisor.flush(Shared.audit)
+    io.print("flushed, total ${written()}")
 end

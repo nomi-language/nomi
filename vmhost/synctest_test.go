@@ -330,7 +330,7 @@ end
 fn main() -> Unit
   _ = Owner.spawn(Config.notify, fn -> note(1))
   _ = Owner.spawn(Config.notify, fn -> note(2))
-  _ = Supervisor.flush(Config.notify)
+  Supervisor.flush(Config.notify)
   io.print("flushed")
 end
 `)

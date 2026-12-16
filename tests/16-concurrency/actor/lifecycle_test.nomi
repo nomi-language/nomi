@@ -1,4 +1,4 @@
-// std/actors: an actor's start and end: `on_start`, and `stopped` with the
+// std/actors: an actor's start and end: `on_start`, and `on_stop` with the
 // value it ends with.
 import
     std::actors.{self, Actor}
@@ -28,7 +28,7 @@ end
 group "an actor's start and end"
     clock Clock.Virtual
 
-    test "stopped sees the last value, and the block waits for it"
+    test "on_stop sees the last value, and the block waits for it"
         start = Monotonic.now()
 
         (ended, closed) =
@@ -39,7 +39,7 @@ group "an actor's start and end"
                     total = Actor.new(
                         scope,
                         0,
-                        stopped: fn sum ->
+                        on_stop: fn sum ->
                             report_after(closed, Duration.seconds(1), sum)
                         end,
                     )
@@ -55,11 +55,11 @@ group "an actor's start and end"
         assert closed == Ok([12])
     end
 
-    test "stopped runs after Actor.stop"
+    test "on_stop runs after Actor.stop"
         (seen, late) =
             concurrent scope
                 closed = Actor.new(scope, [])
-                total = Actor.new(scope, 0, stopped: fn sum -> report(closed, sum))
+                total = Actor.new(scope, 0, on_stop: fn sum -> report(closed, sum))
                 _ = Actor.send(total, fn sum -> sum + 3)
                 Actor.stop(total)
                 // The actor ends while the block's body still runs: a sleep
@@ -72,14 +72,14 @@ group "an actor's start and end"
         assert late == Err(actors.Error.Stopped)
     end
 
-    test "a sent change that traps ends a block's actor without stopped"
+    test "a sent change that traps ends a block's actor without on_stop"
         (outcome, closed) =
             concurrent scope
                 closed = Actor.new(scope, [])
 
                 work = Task.spawn(scope, fn ->
                     concurrent inner
-                        total = Actor.new(inner, 0, stopped: fn sum -> report(closed, sum))
+                        total = Actor.new(inner, 0, on_stop: fn sum -> report(closed, sum))
                         _ = Actor.send(total, fn sum -> sum + 1)
                         _ = Actor.send(total, fn sum -> sum + must String.to_int("none"))
                     end
@@ -92,7 +92,7 @@ group "an actor's start and end"
         assert closed == Ok([])
     end
 
-    test "an actor on an owner that has ended never starts, and stopped never runs"
+    test "an actor on an owner that has ended never starts, and on_stop never runs"
         kept =
             concurrent scope
                 keep(scope)
@@ -101,7 +101,7 @@ group "an actor's start and end"
         (sent, closed) =
             concurrent outer
                 closed = Actor.new(outer, [])
-                total = Actor.new(kept, 0, stopped: fn sum -> report(closed, sum))
+                total = Actor.new(kept, 0, on_stop: fn sum -> report(closed, sum))
                 (Actor.send(total, fn sum -> sum + 1), Actor.get(closed, fn sums -> Ready(sums)))
             end
 
@@ -109,7 +109,7 @@ group "an actor's start and end"
         assert closed == Ok([])
     end
 
-    test "a trap in stopped is a trap of the actor's task"
+    test "a trap in on_stop is a trap of the actor's task"
         (outcome, closed) =
             concurrent scope
                 closed = Actor.new(scope, [])
@@ -119,7 +119,7 @@ group "an actor's start and end"
                         total = Actor.new(
                             inner,
                             0,
-                            stopped: fn sum ->
+                            on_stop: fn sum ->
                                 report(closed, sum)
                                 _ = must String.to_int("none")
                             end,
@@ -169,7 +169,7 @@ group "an actor its supervisor restarts"
 
     boot counter.boot()
 
-    test "stopped runs once, at the end of the last start"
+    test "on_stop runs once, at the end of the last start"
         _ = Actor.send(App.reporting, fn n -> n + 3)
         // The trap ends this start with no value to hand over, and the
         // supervisor starts the actor again from 0.

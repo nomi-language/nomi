@@ -11,7 +11,7 @@
 //# idle for over a second answers an empty query before it is used.
 //#
 //# A caller waits for a turn with `Actor.get_and_update`, first come first:
-//# its function answers `Wait` while no turn is free, and its `unclaimed`
+//# its function answers `Wait` while no turn is free, and its `on_undelivered`
 //# gives back a turn nobody read. Once the actor has answered, either the
 //# caller reads the turn and defers the change that gives it back, with no
 //# safe point between, or the actor runs `unread` on the answer and takes
@@ -52,7 +52,7 @@ pub opaque struct Db
     config: Result<Config, String>
     /// What the pool's actor runs under, and a single connection's link.
     /// The links the pool opens and each transaction's actor run under
-    /// the pool's actor (`Actor.owner`), so they close just before it.
+    /// the pool's actor (`Actor.as_owner`), so they close just before it.
     owner: Owner
     /// Whether this is one connection, which keeps its link for good.
     single: Bool
@@ -200,7 +200,7 @@ fn asked<T>(called: Result<T, actors.Error>) -> Result<T, sql.Error>
     case called
         Ok(answer)                      -> Ok(answer)
         Err(actors.Error.Stopped)       -> Err(sql.Error.Closed)
-        Err(actors.Error.Crashed(trap)) -> wire.retrapped(trap)
+        Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
     end
 end
 
@@ -238,7 +238,7 @@ fn in_tx<T>(
     case Actor.get_and_update(tx.state, fn state -> Ready(change(state)))
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> Err(ended(db))
-        Err(actors.Error.Crashed(trap)) -> wire.retrapped(trap)
+        Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
     end
 end
 
@@ -291,7 +291,7 @@ end
 // `give_back` on the next line, with no call between, so no stop can land
 // after the answer and before it.
 fn ask_turn(db: Db) -> Result<Result<Grant, sql.Error>, actors.Error>
-    Actor.get_and_update(db.pool, unclaimed: unread, fn pool ->
+    Actor.get_and_update(db.pool, on_undelivered: unread, fn pool ->
         if pool.closed then
             Ready((Err(sql.Error.Closed), pool))
         else if pool.free > 0 then
@@ -348,7 +348,7 @@ end
 // the link is open still hands it over, and the pool closes it.
 fn opened(db: Db, turn: Int) -> Result<Link, sql.Error>
     config = db.config |> try Result.map_err(fn reason -> sql.Error.Connection{message: reason})
-    link = try wire.open(Actor.owner(db.pool), config)
+    link = try wire.open(Actor.as_owner(db.pool), config)
     defer swap(db, turn, Some(link))
     Ok(link)
 end
@@ -425,7 +425,7 @@ pub fn start(db: Db) -> Result<Level, sql.Error>
     _ = try session.simple(link, "BEGIN")
 
     state = Actor.new(
-        Actor.owner(db.pool),
+        Actor.as_owner(db.pool),
         TxState{open: True, closed: False, tokens: [1], next_token: 2},
     )
 

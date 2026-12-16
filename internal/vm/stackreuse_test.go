@@ -51,7 +51,7 @@ end
 	if err := p.Run(context.Background(), &out, nil, false); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if got := out.String(); !strings.Contains(got, "Failed(Errored(") || !strings.Contains(got, "found nothing") {
-		t.Fatalf("the trapping task ended %q; want Failed(Errored(...)) with the trap's fault", got)
+	if got := out.String(); !strings.Contains(got, "Failed(Trapped(") || !strings.Contains(got, "found nothing") {
+		t.Fatalf("the trapping task ended %q; want Failed(Trapped(...)) with the trap's fault", got)
 	}
 }

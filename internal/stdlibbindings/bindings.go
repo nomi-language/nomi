@@ -645,7 +645,7 @@ func RtFuncs() []Binding {
 		{Name: "timer.sleep", Fn: rt.TimerSleep, World: Outside},
 		{Name: "timer.slept?", Fn: rt.TimerSlept, World: Outside},
 		{Name: "supervisors.Supervisor.new_exact", Fn: rt.SupervisorNewExact, World: Inside},
-		{Name: "supervisors.Supervisor.flush_bounded", Fn: rt.SupervisorFlushBounded, World: Outside},
+		{Name: "supervisors.Supervisor.flush", Fn: rt.SupervisorFlush, World: Outside},
 		{Name: "supervisors.Supervisor.unfinished", Fn: rt.SupervisorUnfinished, World: Inside, Held: true},
 		{Name: "actors/host.Slot.new", Fn: rt.ReplySlotNew, World: Inside},
 		{Name: "actors/host.Slot.answer?", Fn: rt.ReplySlotAnswer, World: Inside, Held: true},

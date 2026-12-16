@@ -19,7 +19,7 @@
 //#
 //# `io.read_line()` returns `Ok(None)` at the end of the input, so a loop
 //# ends on `Ok(Some(line)) = io.read_line() else { break }`, and an
-//# `io.read_line()?` does not treat the end as a failure.
+//# `try io.read_line()` does not treat the end as a failure.
 //#
 //# The three standard streams are also values: `once` constants
 //# `io.stdin: Reader`, `io.stdout: Writer` and `io.stderr: Writer`, of the
@@ -793,7 +793,7 @@ pub host type Writer
     /// what it holds. A closed writer is left alone, so `discard` after a
     /// `close` does nothing.
     ///
-    /// A writer must be closed with `Writer.close(w)?` on the success path:
+    /// A writer must be closed with `try Writer.close(w)` on the success path:
     /// the close commits the write and reports a failed close. Defer the
     /// discard on the line after the writer is made, and it throws the
     /// output away when the function leaves any other way, by an `Err` or a
@@ -1186,7 +1186,7 @@ pub host type File
     /// Closes the file. A second close is `Closed`, as is every call on a
     /// closed file. A write reaches the file as it is made, so nothing is
     /// lost by a deferred `File.close_quietly`; end the success path with
-    /// `File.close(f)?` when a failed close should be reported.
+    /// `try File.close(f)` when a failed close should be reported.
     pub host fn close(f: File) -> Result<Unit, Error>
 
     /// Closes the file and ignores the outcome: the form for a `defer`.

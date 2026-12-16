@@ -63,8 +63,8 @@ host type Inbox<M>
 end
 
 /// One call's answer, or the refusal that says why none will come. The
-/// caller waits on it, the handler answers it, and the caller withdraws
-/// from it when it leaves without the answer. Each move is atomic, so an
+/// caller waits on it, the call's function answers it, and the caller
+/// withdraws from it when it leaves without the answer. Each move is atomic, so an
 /// answer and a withdrawal that race have one order. It holds a value of
 /// any type, so a message on an actor's inbox carries it whatever the call
 /// answers: std::actors reads it back as the type it put in.
@@ -73,9 +73,9 @@ host type Slot
     host fn new() -> Slot
 
     /// Hands `value` to the caller, waking it if it waits. False when no
-    /// caller will read it and the handler that sent it keeps its state:
-    /// the caller withdrew before the handler ran or after it ended, or the
-    /// slot holds an answer already. A value sent by a handler that the
+    /// caller will read it and the function that sent it keeps its state:
+    /// the caller withdrew before the function ran or after it ended, or the
+    /// slot holds an answer already. A value sent by a function that the
     /// caller's withdrawal is stopping answers True, since the actor keeps
     /// its earlier state and handed nothing out.
     host fn answer?<A>(slot: Slot, value: A) -> Bool
@@ -93,7 +93,7 @@ host type Slot
     /// which, or once `withdraw?` is True.
     host fn value<A>(slot: Slot) -> A
 
-    /// The caller leaves without its answer. A handler running for the
+    /// The caller leaves without its answer. A function running for the
     /// call is stopped as a canceled task is, and a call still queued is
     /// never run. True when an answer had arrived that the caller did not
     /// take.

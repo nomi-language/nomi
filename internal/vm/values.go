@@ -317,7 +317,7 @@ var (
 	})
 	failureDesc = enumDesc("tasks.Failure", []rt.VariantSpec{
 		{Name: "Panicked", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
-		{Name: "Errored", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
+		{Name: "Trapped", Shape: rt.VariantPositional, Fields: []rt.FieldSpec{{Type: rt.SlotRef}}},
 	})
 	startupDesc = structDesc("startup.Startup", []rt.FieldSpec{
 		{Name: "env", Type: rt.SlotRef}, {Name: "args", Type: rt.SlotRef}})

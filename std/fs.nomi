@@ -514,7 +514,7 @@ derive Equatable for Access
 /// A `File` on `path` for reads and writes at a position (`io.File`):
 /// `File.read_at`, `File.write_at`, `File.seek`. A write reaches the file
 /// as it is made, so there is nothing to give up: defer `File.close_quietly`
-/// on the next line, and end the success path with `File.close(f)?` when a
+/// on the next line, and end the success path with `try File.close(f)` when a
 /// failed close should be reported.
 ///
 /// ```nomi
@@ -1927,7 +1927,7 @@ pub opaque struct Dir
 
     /// A writer over the file at `path` under `dir`, as `fs.create` makes
     /// it. Defer `Writer.discard` on the next line, and end the success path
-    /// with `Writer.close(w)?`.
+    /// with `try Writer.close(w)`.
     //! import std::fs::testing.{self, Sandbox}
     //!
     //! d = testing.dir(Sandbox{})

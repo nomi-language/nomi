@@ -54,7 +54,7 @@ end
 /// statement, so a program that must fail early calls `Conn.ping` on it.
 /// Statements run on any connection of the pool, and a transaction on one
 /// it holds until it ends. The pool opens its connections under itself
-/// (`Actor.owner`), so as its owner ends they close just before the pool,
+/// (`Actor.as_owner`), so as its owner ends they close just before the pool,
 /// after every actor started before them: a worker's `stopped` function
 /// can still run statements on it.
 pub fn pool(owner: Owner, url: String) -> Conn
@@ -73,7 +73,7 @@ pub fn connect(owner: Owner, url: String) -> Result<Conn, sql.Error>
 end
 
 /// The URL of a fresh empty database on a throwaway server, for tests:
-/// `postgres.connect(scope, postgres.scratch()?)`. The first call in a process
+/// `postgres.connect(scope, try postgres.scratch())`. The first call in a process
 /// starts the server, with the `initdb` and `postgres` on `PATH`, in a
 /// temporary directory and on a free local port; it stops and its directory
 /// is removed when the process ends. Each call makes another database on
@@ -97,7 +97,7 @@ pub opaque struct Listener
         case Actor.get_and_update(h.turn, fn _ -> Ready((heard(h), Unit)))
             Ok(answer)                      -> answer
             Err(actors.Error.Stopped)       -> Err(sql.Error.Closed)
-            Err(actors.Error.Crashed(trap)) -> wire.retrapped(trap)
+            Err(actors.Error.Trapped(trap)) -> wire.retrapped(trap)
         end
     end
 

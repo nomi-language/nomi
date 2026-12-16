@@ -132,7 +132,7 @@ group "Task.await_all_ok"
                 Task.outcome(waiter)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
@@ -173,7 +173,7 @@ group "Task.race"
                 Task.outcome(racer)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
         assert elapsed_seconds(start) == 1
     end
@@ -237,7 +237,7 @@ group "Task.within"
                 Task.outcome(waiter)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
     end
 end
@@ -298,7 +298,7 @@ group "timer.every"
                 Task.outcome(ticker)
             end
 
-        assert Outcome.Failed(Failure.Errored(fault)) = ended
+        assert Outcome.Failed(Failure.Trapped(fault)) = ended
         assert String.contains?(fault, "found nothing")
     end
 end

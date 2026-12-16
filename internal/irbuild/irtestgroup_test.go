@@ -226,7 +226,7 @@ group "virtual"
 
   test "a group's work is flushed in virtual time"
     _ = Owner.spawn(App.work, fn -> slow())
-    _ = Supervisor.flush(App.work)
+    Supervisor.flush(App.work)
     assert 2 == 2
   end
 end

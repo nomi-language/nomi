@@ -184,18 +184,18 @@ end
 
 fn main() -> Unit
     supervisor_spawn()
-    _ = Supervisor.flush(Cfg.audit)
+    Supervisor.flush(Cfg.audit)
     drain("Owner.spawn")
 
     supervisor_spawn_all()
-    _ = Supervisor.flush(Cfg.audit)
+    Supervisor.flush(Cfg.audit)
     drain("Task.spawn_each")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
     io.print("Task.spawn_all out of scope = ${task_all_outlives_scope()}")
 
     context_spawn()
-    _ = Supervisor.flush(Cfg.audit)
+    Supervisor.flush(Cfg.audit)
     drain("Owner.spawn context")
 
     io.print("joined inside scope = ${joined_inside_scope()}")

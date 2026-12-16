@@ -41,7 +41,7 @@ pub fn boot() -> Result<App, String>
         counter:        Actor.new(workers, 0),
         unrestarted:    Actor.new(temporary, 0),
         once_restarted: Actor.new(restarts_once, 0),
-        reporting:      Actor.new(restarts, 0, stopped: fn count -> report(stops, count)),
+        reporting:      Actor.new(restarts, 0, on_stop: fn count -> report(stops, count)),
         stops:,
     })
 end

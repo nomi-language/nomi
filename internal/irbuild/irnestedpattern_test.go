@@ -351,7 +351,7 @@ fn spawn_into() -> Unit
 end
 fn main()
   spawn_into()
-  _ = Supervisor.flush(App.s)
+  Supervisor.flush(App.s)
   Unit
 end
 `
@@ -406,7 +406,7 @@ fn idle(n: Int) -> Unit
   Unit
 end
 fn main()
-  _ = Supervisor.flush(App.s)
+  Supervisor.flush(App.s)
   io.print("done")
 end
 `

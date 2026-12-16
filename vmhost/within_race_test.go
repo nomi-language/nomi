@@ -98,7 +98,7 @@ end
 // Borrows from a pool that counts what it has lent, answered after delay
 // ms. An answer its caller did not read goes back to the pool.
 fn borrow(pool: Actor<Int>, delay: Int) -> Result<Int, actors.Error>
-    Actor.get_and_update(pool, unclaimed: fn lent, _ -> lent - 1, fn lent ->
+    Actor.get_and_update(pool, on_undelivered: fn lent, _ -> lent - 1, fn lent ->
         timer.sleep(Duration.milliseconds(delay))
         Ready((lent + 1, lent + 1))
     end)
@@ -206,7 +206,7 @@ func TestWithin_ABodyStoppedBeforeItReturnsTimesOut(t *testing.T) {
 	}
 }
 
-// A call with `unclaimed` inside within, its answer coming before
+// A call with `on_undelivered` inside within, its answer coming before
 // the wait runs out, as it runs out and after: every answer the pool sent
 // is either returned by within or handed back, so the pool has lent
 // nothing at the end. The answers that come as the wait runs out are

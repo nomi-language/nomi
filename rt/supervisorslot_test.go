@@ -10,7 +10,7 @@ import (
 
 // A supervisor's `max_running` slots are its ordinary tasks' (runInSlot):
 // an actor's task takes none, before or after a restart, and a task
-// spawned on `Actor.owner` takes one like any task. Each case runs in a virtual-time case (endedCase), so a backoff costs no
+// spawned on `Actor.as_owner` takes one like any task. Each case runs in a virtual-time case (endedCase), so a backoff costs no
 // real time, a wait that never ends times out on the bubble's clock, and
 // synctest.Wait orders a step after every task has blocked.
 
@@ -42,7 +42,7 @@ func askActor(fr *Frame, inbox *queue) bool {
 // for good, and the flush would time out.
 func TestSupervisorSlots_AOneSlotSupervisorWithAnActorRunsATask(t *testing.T) {
 	var served, ran, answered bool
-	var out FlushOutcome
+	var flushed bool
 	endedCase(t, func(fr *Frame) {
 		sup := newTestSupervisor(fr, 1, DefaultShutdownTimeout)
 		var log closeLog
@@ -54,14 +54,14 @@ func TestSupervisorSlots_AOneSlotSupervisorWithAnActorRunsATask(t *testing.T) {
 			ran = true
 			return Unit{}
 		})
-		out = SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: Duration(time.Minute)})
+		flushed = flushedWithin(fr, sup, Duration(time.Minute))
 		answered = askActor(fr, actor.inbox)
 	})
 	if !served {
 		t.Fatal("the supervisor refused to serve the actor")
 	}
-	if out.Tag != TagFlushed || !ran {
-		t.Errorf("the flush answered tag %d with the task run %v, want Flushed(%d) and run: the actor held the only slot", out.Tag, ran, TagFlushed)
+	if !flushed || !ran {
+		t.Errorf("the flush finished: %v, the task ran: %v, want both: the actor held the only slot", flushed, ran)
 	}
 	if !answered {
 		t.Error("the actor did not answer after the task ran")
@@ -72,7 +72,7 @@ func TestSupervisorSlots_AOneSlotSupervisorWithAnActorRunsATask(t *testing.T) {
 // starts at once and answers while the task still runs.
 func TestSupervisorSlots_AFullSupervisorStartsAnActorAtOnce(t *testing.T) {
 	var served, answered bool
-	var out FlushOutcome
+	var flushed bool
 	endedCase(t, func(fr *Frame) {
 		sup := newTestSupervisor(fr, 1, DefaultShutdownTimeout)
 		holding, release := make(chan struct{}), make(chan struct{})
@@ -89,7 +89,7 @@ func TestSupervisorSlots_AFullSupervisorStartsAnActorAtOnce(t *testing.T) {
 			answered = askActor(fr, actor.inbox)
 		}
 		close(release)
-		out = SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: Duration(time.Minute)})
+		flushed = flushedWithin(fr, sup, Duration(time.Minute))
 	})
 	if !served {
 		t.Fatal("the supervisor refused to serve the actor")
@@ -97,19 +97,19 @@ func TestSupervisorSlots_AFullSupervisorStartsAnActorAtOnce(t *testing.T) {
 	if !answered {
 		t.Error("an actor started on a full supervisor did not answer while the task held the slot: it waited for a slot")
 	}
-	if out.Tag != TagFlushed {
-		t.Errorf("the flush answered tag %d, want Flushed(%d)", out.Tag, TagFlushed)
+	if !flushed {
+		t.Errorf("the flush did not finish")
 	}
 }
 
-// A task spawned on `Actor.owner` is an ordinary task of the actor's
+// A task spawned on `Actor.as_owner` is an ordinary task of the actor's
 // supervisor and waits for a slot like any: with the one slot held, it
 // has not run once every task has blocked, and it runs after the holder
 // ends. That the holder had the slot at all says the actor took none.
 func TestSupervisorSlots_ATaskOnAnActorsOwnerWaitsForASlot(t *testing.T) {
 	var served, open, ownedBySup bool
 	var early string
-	var waiting FlushOutcome
+	var flushed bool
 	var events endedEvents
 	endedCase(t, func(fr *Frame) {
 		sup := newTestSupervisor(fr, 1, DefaultShutdownTimeout)
@@ -138,18 +138,18 @@ func TestSupervisorSlots_ATaskOnAnActorsOwnerWaitsForASlot(t *testing.T) {
 		})
 		synctest.Wait()
 		early = events.String()
-		waiting = flushNow(fr, on)
+		flushed = flushNow(fr, on)
 		close(release)
-		SupervisorFlushBounded(fr, on, Wait{Tag: TagUpTo, UpTo: Duration(time.Minute)})
+		flushedWithin(fr, on, Duration(time.Minute))
 	})
 	if !served || !open || !ownedBySup {
 		t.Fatalf("the actor: served %v, open %v, owned by a supervisor %v", served, open, ownedBySup)
 	}
 	if early != "" {
-		t.Errorf("with the one slot held, the tasks had already done %q: the task on Actor.owner took no slot", early)
+		t.Errorf("with the one slot held, the tasks had already done %q: the task on Actor.as_owner took no slot", early)
 	}
-	if waiting.Tag != TagTimedOut {
-		t.Errorf("a flush while the task waited for its slot answered tag %d, want TimedOut(%d)", waiting.Tag, TagTimedOut)
+	if flushed {
+		t.Errorf("a flush finished while the task waited for its slot")
 	}
 	if got, want := events.String(), "holder helper"; got != want {
 		t.Errorf("the tasks ran as %q, want %q", got, want)
@@ -190,7 +190,7 @@ func TestSupervisorSlots_ARestartedActorTakesNoSlot(t *testing.T) {
 		}
 		answered = askActor(fr, inbox)
 		close(release)
-		SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: Duration(time.Minute)})
+		flushedWithin(fr, sup, Duration(time.Minute))
 		synctest.Wait()
 	})
 	if !served {

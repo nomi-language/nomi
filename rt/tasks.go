@@ -35,7 +35,7 @@ package rt
 const (
 	// Failure's variants, in std/tasks.nomi declaration order.
 	TagPanicked uint8 = 1
-	TagErrored  uint8 = 2
+	TagTrapped  uint8 = 2
 
 	// Outcome's variants, in std/tasks.nomi declaration order.
 	TagCompleted uint8 = 1
@@ -47,7 +47,7 @@ const (
 //
 //	pub enum Failure {
 //	  Panicked String
-//	  Errored String
+//	  Trapped String
 //	}
 //
 // Monomorphic, so the two String payloads share one field — the same slot
@@ -59,7 +59,7 @@ const (
 // rather than an omission here: being canceled is not a failure, so it is
 // Outcome's own third variant instead.
 type Failure struct {
-	// Tag is 1 for Panicked and 2 for Errored. 0 means never constructed.
+	// Tag is 1 for Panicked and 2 for Trapped. 0 means never constructed.
 	Tag uint8
 	// Msg is the message either variant carries. Reading it without checking
 	// Tag is the caller's bug; `case` lowering never does.
@@ -114,8 +114,8 @@ func Canceled[T any]() Outcome[T] { return Outcome[T]{Tag: TagCanceled} }
 // Failed builds the failure variant.
 func Failed[T any](f Failure) Outcome[T] { return Outcome[T]{Tag: TagFailed, Failed: f} }
 
-// Panicked and Errored build Failure's two variants.
+// Panicked and Trapped build Failure's two variants.
 func Panicked(msg string) Failure { return Failure{Tag: TagPanicked, Msg: msg} }
 
-// Errored builds the ordinary-error failure.
-func Errored(msg string) Failure { return Failure{Tag: TagErrored, Msg: msg} }
+// Trapped builds the ordinary-error failure.
+func Trapped(msg string) Failure { return Failure{Tag: TagTrapped, Msg: msg} }

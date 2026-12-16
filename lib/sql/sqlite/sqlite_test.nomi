@@ -675,7 +675,7 @@ group "a connection's turns"
 
             trap =
                 case Task.outcome(task)
-                    .Failed(.Panicked(message) or .Errored(message)) -> message
+                    .Failed(.Panicked(message) or .Trapped(message)) -> message
                     _ -> "the task did not fail"
                 end
 

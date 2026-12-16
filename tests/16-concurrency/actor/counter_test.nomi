@@ -49,12 +49,12 @@ group "a counter actor"
         assert Actor.get(App.counter, fn n -> Ready("count ${n}")) == Ok("count 4")
     end
 
-    test "a change that traps answers Crashed at once"
+    test "a change that traps answers Trapped at once"
         assert Actor.update(App.counter, fn m -> Ready(m + 3)) == Ok(Unit)
         start = Monotonic.now()
         // A text that is no number traps the change.
         got = Actor.update(App.counter, fn n -> Ready(n + must String.to_int("none")))
-        assert Err(actors.Error.Crashed(_)) = got
+        assert Err(actors.Error.Trapped(_)) = got
         assert Monotonic.elapsed(start) == Duration.seconds(0)
         // The actor keeps the value it had before the change.
         assert count() == Ok(3)

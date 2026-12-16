@@ -29,14 +29,14 @@ group "named task groups"
 
         // The flush is what makes background work testable. Without it the
         // alternative is sleeping and hoping.
-        _ = Supervisor.flush(Config.audit)
+        Supervisor.flush(Config.audit)
 
         assert "audited 7" in alerts()
     end
 
     test "a failure nobody awaits still goes somewhere"
         _ = Owner.spawn(Config.notify, fn -> send_welcome(""))
-        _ = Supervisor.flush(Config.notify)
+        Supervisor.flush(Config.notify)
 
         assert alerts()
             |> Iter.any_match?(fn text -> String.contains?(text, "no address"))
@@ -46,7 +46,7 @@ group "named task groups"
         // No max_running on this call: the group's limit is the only one,
         // because work reaches a group from call sites all over the program.
         _ = Task.spawn_each(Config.notify, ["a@example.com", "b@example.com"], send_welcome)
-        _ = Supervisor.flush(Config.notify)
+        Supervisor.flush(Config.notify)
 
         // Both succeeded, so nothing was reported.
         assert Iter.count(alerts()) == 0
@@ -67,7 +67,7 @@ group "named task groups"
         _ = Owner.spawn(Config.notify, fn -> send_welcome("keeper@example.com"))
 
         Task.cancel(doomed)
-        _ = Supervisor.flush(Config.notify)
+        Supervisor.flush(Config.notify)
 
         // The canceled task never reported, and the sibling was untouched
         // — a canceled task is not a failed one, so nothing was alerted.
@@ -89,7 +89,7 @@ group "named task groups"
     test "a spawn in an assertion's subject"
         assert Task.await(Owner.spawn(Config.audit, fn -> record_audit(3))) == Unit
         assert Iter.count(Task.spawn_each(Config.audit, [4, 5], record_audit)) == 2
-        _ = Supervisor.flush(Config.audit)
+        Supervisor.flush(Config.audit)
 
         assert Iter.count(alerts()) == 3
     end

@@ -8,7 +8,7 @@
 //# violated constraint's name. `Conn.transaction` runs a body in a
 //# transaction, or in a savepoint when the connection already is one.
 //# A connection is closed with `defer sql.close_quietly(conn)` on the line
-//# after it is opened, and `Conn.close(conn)?` on the success path when a
+//# after it is opened, and `try Conn.close(conn)` on the success path when a
 //# failed close should be reported.
 //#
 //# std holds no driver. The first-party drivers and the checked-SQL library
@@ -771,7 +771,7 @@ pub opaque struct Row
     /// type is `Err(.Decode)`, whose `expected` is what `from_sql` returned
     /// and `found` the value's `Value.kind`, and NULL read as a type that is
     /// not an `Option` is `Err(.UnexpectedNull)`. `T` is inferred from the
-    /// expected type (`n: Int = Row.get(row, "n")?`) or given
+    /// expected type (`n: Int = try Row.get(row, "n")`) or given
     /// (`Row.get<Int>(row, "n")`).
     //! row = Row.new("SELECT n, t", [("n", Value.Int(1)), ("t", Value.Null)])
     //! n: Int = try Row.get(row, "n")
@@ -1016,7 +1016,7 @@ end
 /// Close `conn` and drop a failed close: `Conn.close` for a `defer`,
 /// which cannot return anything. Defer it on the line after the
 /// connection is opened, so the connection is closed however the function
-/// ends; end the success path with `Conn.close(conn)?` when a failed close
+/// ends; end the success path with `try Conn.close(conn)` when a failed close
 /// should be reported, since a close after a close does nothing (Conn's
 /// rules).
 ///

@@ -74,9 +74,7 @@ func TestSupervisorSpawnAndFlushRunTheWork(t *testing.T) {
 			return Unit{}
 		})
 	}
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("flush reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
-	}
+	SupervisorFlush(fr, sup)
 	if got := ran.Load(); got != 5 {
 		t.Errorf("%d of 5 tasks ran by the time flush returned; flush is not waiting for enrolled work", got)
 	}
@@ -105,9 +103,7 @@ func TestSupervisorTaskReadsTheSpawnersContextValues(t *testing.T) {
 		stopped = taskFr.Context().Err() != nil
 		return Unit{}
 	})
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("flush reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
-	}
+	SupervisorFlush(fr, sup)
 	if got != "machine data" {
 		t.Errorf("the task's context reads %v for the spawner's value, want %q", got, "machine data")
 	}
@@ -249,90 +245,26 @@ func measurePeak(t *testing.T, fr *Frame, maxRunning int64, n int) int64 {
 			return Unit{}
 		})
 	}
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("flush did not complete: tag %d", out.Tag)
-	}
+	SupervisorFlush(fr, sup)
 	mu.Lock()
 	defer mu.Unlock()
 	return peak
 }
 
-// TestSupervisorFlushBoundReportsRatherThanUnwinds pins the asymmetry std draws
-// between a flush bound and an ambient deadline: the bound returns a value
-// either way, and nothing is canceled.
-//
-// The second half is the one a "did it time out?" assertion would miss. A flush
-// that timed out by canceling would report TimedOut too, and the work would
-// then be gone — so the test waits for the abandoned task to finish afterward
-// and asserts it did its work.
-func TestSupervisorFlushBoundReportsRatherThanUnwinds(t *testing.T) {
-	fr, done := supervisorFixture(t)
-	defer done()
-
-	sup := newTestSupervisor(fr, 1, Duration(2*time.Second))
-	finished := make(chan struct{})
-	var didWork atomic.Bool
-	_ = SupervisorSpawn(fr, Site{}, sup, func(taskFr *Frame) Unit {
-		TimerSleep(taskFr, Duration(60*time.Millisecond))
-		didWork.Store(true)
-		close(finished)
-		return Unit{}
-	})
-
-	out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: Duration(5 * time.Millisecond)})
-	if out.Tag != TagTimedOut {
-		t.Fatalf("a 5ms bound over a 60ms task reported tag %d, want TimedOut(%d)", out.Tag, TagTimedOut)
-	}
-
-	select {
-	case <-finished:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the task never finished, so the bound canceled it — a flush bound must not cancel")
-	}
-	if !didWork.Load() {
-		t.Error("the task did not complete its work; the flush bound canceled rather than reported")
-	}
-
-	// The paired positive: an unbounded flush on the same supervisor reports
-	// Flushed, so TimedOut above is not simply what this function always says.
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Errorf("an unbounded flush of finished work reported tag %d, want Flushed", out.Tag)
-	}
+// flushedWithin reports whether every ordinary task of sup has finished
+// within d, without stopping any: a flush a test gives up on.
+func flushedWithin(fr *Frame, sup Supervisor, d Duration) bool {
+	w := wait{ctx: fr.ctx, timed: true, after: d, afterWon: 1}
+	return waitLatches(fr, w, &sup.s.ordinary) == 0
 }
 
-// TestSupervisorFlushOfAnIdleSupervisorIsFlushed: with nothing enrolled a
-// bounded flush is Flushed, even with a bound of 0, every time. A flush that
-// learned the supervisor was idle from a goroutine it started answered
-// TimedOut whenever its timer fired first, which a bound of 0 or 1 ms on a
-// busy machine (or on Windows) did.
-func TestSupervisorFlushOfAnIdleSupervisorIsFlushed(t *testing.T) {
-	fr, done := supervisorFixture(t)
-	defer done()
-
-	sup := newTestSupervisor(fr, 1, Duration(time.Second))
-	_ = SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit { return Unit{} })
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("an unbounded flush reported tag %d, want Flushed", out.Tag)
-	}
-	timedOut := 0
-	for range 200 {
-		if SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: 0}).Tag != TagFlushed {
-			timedOut++
-		}
-	}
-	if timedOut != 0 {
-		t.Errorf("%d of 200 flushes of an idle supervisor with a bound of 0 timed out", timedOut)
-	}
-}
-
-// flushNow is a flush with a bound of 0: Flushed when no ordinary task is
-// outstanding, and TimedOut, at once, when one is.
-func flushNow(fr *Frame, sup Supervisor) FlushOutcome {
-	return SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: 0})
+// flushNow reports whether no ordinary task of sup is outstanding.
+func flushNow(fr *Frame, sup Supervisor) bool {
+	return flushedWithin(fr, sup, 0)
 }
 
 // TestSupervisorFlush_AnActorAloneIsNoWork: a supervisor whose only task is
-// an actor, open and waiting on its inbox, is Flushed at once. The actor
+// an actor, open and waiting on its inbox, counts as finished at once. The actor
 // runs until the drain closes its inbox, so a flush that waited for it
 // never returned.
 func TestSupervisorFlush_AnActorAloneIsNoWork(t *testing.T) {
@@ -343,8 +275,8 @@ func TestSupervisorFlush_AnActorAloneIsNoWork(t *testing.T) {
 	var log closeLog
 	actor := serveActor(t, fr, sup, "actor", &log, nil, nil)
 
-	if out := flushNow(fr, sup); out.Tag != TagFlushed {
-		t.Fatalf("a flush of a supervisor holding only an actor reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
+	if !flushNow(fr, sup) {
+		t.Fatalf("a flush of a supervisor holding only an actor waits")
 	}
 	if actor.ended() || actor.inbox.isClosed() {
 		t.Error("the flush ended the actor; a flush stops nothing")
@@ -352,7 +284,7 @@ func TestSupervisorFlush_AnActorAloneIsNoWork(t *testing.T) {
 }
 
 // TestSupervisorFlush_AnActorsHelperIsNoWork: a helper served under an
-// actor (`Owner.serve` on `Actor.owner`) closes with the actor, so a flush
+// actor (`Owner.serve` on `Actor.as_owner`) closes with the actor, so a flush
 // does not wait for it either.
 func TestSupervisorFlush_AnActorsHelperIsNoWork(t *testing.T) {
 	fr, done := supervisorFixture(t)
@@ -363,8 +295,8 @@ func TestSupervisorFlush_AnActorsHelperIsNoWork(t *testing.T) {
 	pool := serveActor(t, fr, sup, "pool", &log, nil, nil)
 	link := serveUnder(t, fr, sup, pool.closer(), "link", &log, nil, nil)
 
-	if out := flushNow(fr, sup); out.Tag != TagFlushed {
-		t.Fatalf("a flush of a supervisor holding an actor and its helper reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
+	if !flushNow(fr, sup) {
+		t.Fatalf("a flush of a supervisor holding an actor and its helper waits")
 	}
 	if link.ended() || pool.ended() {
 		t.Error("the flush ended the actor or its helper; a flush stops nothing")
@@ -373,9 +305,9 @@ func TestSupervisorFlush_AnActorsHelperIsNoWork(t *testing.T) {
 
 // TestSupervisorFlush_WaitsForATaskBesideAnActor: with an actor under the
 // same supervisor, a flush still waits for an ordinary task that is
-// running. While the task runs, a flush with a bound reports TimedOut and
-// stops nothing; the task then calls the actor, is answered and ends, and
-// an unbounded flush reports Flushed with the call answered. Every step is
+// running. While the task runs, a flush given up on stops
+// nothing; the task then calls the actor, is answered and ends, and
+// a flush returns with the call answered. Every step is
 // ordered by an event the task or the test sends.
 func TestSupervisorFlush_WaitsForATaskBesideAnActor(t *testing.T) {
 	fr, done := supervisorFixture(t)
@@ -401,13 +333,11 @@ func TestSupervisorFlush_WaitsForATaskBesideAnActor(t *testing.T) {
 	})
 
 	<-running
-	if out := flushNow(fr, sup); out.Tag != TagTimedOut {
-		t.Fatalf("a bounded flush while an ordinary task runs reported tag %d, want TimedOut(%d)", out.Tag, TagTimedOut)
+	if flushNow(fr, sup) {
+		t.Fatalf("a flush while an ordinary task runs waits for nothing")
 	}
 	close(release)
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("an unbounded flush reported tag %d, want Flushed(%d)", out.Tag, TagFlushed)
-	}
+	SupervisorFlush(fr, sup)
 	if !answered {
 		t.Error("flush returned before the ordinary task's call to the actor was answered")
 	}
@@ -525,9 +455,7 @@ func TestSupervisorRestartDispositions(t *testing.T) {
 				}
 				return Unit{}
 			})
-			if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-				t.Fatalf("flush did not complete: tag %d", out.Tag)
-			}
+			SupervisorFlush(fr, sup)
 			if got := runs.Load(); got != c.wantRuns {
 				t.Errorf("the body ran %d time(s), want %d — %s", got, c.wantRuns, c.reasoning)
 			}
@@ -553,9 +481,7 @@ func TestSupervisorPermanentReturnIsReportedAsAFailure(t *testing.T) {
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(0), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
 	h := SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit { return Unit{} })
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("flush did not complete: tag %d", out.Tag)
-	}
+	SupervisorFlush(fr, sup)
 	if h.t.tag != TagFailed {
 		t.Fatalf("a permanent worker that returned settled at tag %d, want Failed(%d)", h.t.tag, TagFailed)
 	}
@@ -563,9 +489,9 @@ func TestSupervisorPermanentReturnIsReportedAsAFailure(t *testing.T) {
 	if h.t.fail.Msg != want {
 		t.Errorf("the synthesized failure reads\n  %q\nwant\n  %q", h.t.fail.Msg, want)
 	}
-	if h.t.fail.Tag != TagErrored {
-		t.Errorf("it is tagged %d; it must be Errored(%d) so it reports and restarts through the ordinary path rather than needing a fourth outcome",
-			h.t.fail.Tag, TagErrored)
+	if h.t.fail.Tag != TagTrapped {
+		t.Errorf("it is tagged %d; it must be Trapped(%d) so it reports and restarts through the ordinary path rather than needing a fourth outcome",
+			h.t.fail.Tag, TagTrapped)
 	}
 }
 
@@ -595,9 +521,7 @@ func TestSupervisorCanceledTaskIsNotAFailure(t *testing.T) {
 	})
 	<-entered
 	TaskCancel(h)
-	if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-		t.Fatalf("flush did not complete after the cancel: tag %d", out.Tag)
-	}
+	SupervisorFlush(fr, sup)
 	if got := TaskOutcomeOf(fr, Site{}, h); got.Tag != TagCanceled {
 		t.Errorf("outcome is tag %d, want Canceled(%d)", got.Tag, TagCanceled)
 	}
@@ -625,9 +549,7 @@ func TestSupervisorGiveUpExitRecordsRatherThanExits(t *testing.T) {
 			Trap("the downstream is gone")
 			return Unit{}
 		})
-		if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-			t.Fatalf("flush did not complete: tag %d", out.Tag)
-		}
+		SupervisorFlush(fr, sup)
 		return SupervisorFatal()
 	}
 
@@ -711,7 +633,7 @@ func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 		body func(*Frame) Unit
 		want uint8
 	}{
-		{"a Nomi fault is Errored", func(*Frame) Unit { Trap("boom"); return Unit{} }, TagFailed},
+		{"a Nomi fault is Trapped", func(*Frame) Unit { Trap("boom"); return Unit{} }, TagFailed},
 		{"a Go panic is Failed too", func(*Frame) Unit { panic("go-level") }, TagFailed},
 		{"a clean return is Completed", func(*Frame) Unit { return Unit{} }, TagCompleted},
 	} {
@@ -728,9 +650,7 @@ func TestSupervisorClassifiesLikeTaskSpawn(t *testing.T) {
 			defer done()
 			sup := newTestSupervisor(fr, 1, Duration(time.Second))
 			sh := SupervisorSpawn(fr, Site{}, sup, c.body)
-			if out := SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever}); out.Tag != TagFlushed {
-				t.Fatalf("flush did not complete: tag %d", out.Tag)
-			}
+			SupervisorFlush(fr, sup)
 
 			if blockOutcome != c.want || sh.t.tag != c.want {
 				t.Fatalf("block settled at %d and supervisor at %d, want %d for both", blockOutcome, sh.t.tag, c.want)

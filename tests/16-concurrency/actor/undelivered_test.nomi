@@ -1,6 +1,6 @@
-// std/actors: the `unclaimed` of `Actor.get_and_update`. Once its
+// std/actors: the `on_undelivered` of `Actor.get_and_update`. Once its
 // function has answered, either the call returns the answer or the actor
-// runs `unclaimed` on it, once. A pool that lends items counts them right
+// runs `on_undelivered` on it, once. A pool that lends items counts them right
 // however its callers stop.
 import
     std::actors.{self, Actor}
@@ -14,7 +14,7 @@ end
 // Borrows an item from a pool whose value is the count it has lent, after
 // `wait`. An item nobody read goes back.
 fn borrow(pool: Actor<Int>, wait: Duration = Duration.seconds(0)) -> Result<Int, actors.Error>
-    Actor.get_and_update(pool, unclaimed: give_back, fn lent ->
+    Actor.get_and_update(pool, on_undelivered: give_back, fn lent ->
         timer.sleep(wait)
         Ready((lent + 1, lent + 1))
     end)

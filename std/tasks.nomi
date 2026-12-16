@@ -36,7 +36,7 @@ pub enum Failure
     Panicked String
     /// A trap in the task's body, with the fault's text and line:
     /// ``line 5: `m` found nothing``.
-    Errored String
+    Trapped String
 end
 
 /// How a task ended, as `Task.outcome` returns it.
@@ -54,14 +54,14 @@ end
 
 /// The handle of a running or finished task. `T` is the type its body
 /// returns. A body that can fail returns a `Result`, and
-/// `Task.await(task)?` propagates its `Err` as any call's.
+/// `try Task.await(task)` propagates its `Err` as any call's.
 ///
 /// A task belongs to the `concurrent` block whose `Scope` started it, and
 /// the compiler holds it there. A handle that is bound and never awaited or
 /// canceled, by `Task.await`, `Task.await_all`, `Task.outcome` or
 /// `Task.cancel`, in the function that binds it, is an error, and so is one
 /// that leaves its block by being returned or handed to another task
-/// (cast to an actor, sent as a reply, emitted on a stream). For a task
+/// (captured by a change sent to an actor, emitted on a stream). For a task
 /// nobody awaits, use `Owner.spawn`. `_ = Task.await(t)` waits for a task
 /// and discards its value.
 pub host type Task<T>
@@ -83,7 +83,7 @@ pub host type Task<T>
     /// Waits for `task` and returns its value.
     ///
     /// An `Err` the body returned is a value and arrives here like any
-    /// other, so `Task.await(t)?` propagates it.
+    /// other, so `try Task.await(t)` propagates it.
     ///
     /// A task that failed has no value, because its body trapped. Awaiting
     /// it traps with the task's fault, as the trap would have ended the
@@ -426,7 +426,7 @@ end
 pub host type Closer
     // Starts `body` as an ordinary task of the owner the actor whose inbox
     // `actor` closes runs under, as that owner's `Owner.spawn` does:
-    // `Owner.spawn` for std::actors' `Actor.owner`. On an actor that has
+    // `Owner.spawn` for std::actors' `Actor.as_owner`. On an actor that has
     // closed or ended the task never runs, and the handle is already
     // `Canceled`.
     host fn start(actor: Closer, body: () -> Unit) -> Task<Unit>
@@ -436,7 +436,7 @@ pub host type Closer
     // `inbox` just before the actor's, and the actor's run ending closes it
     // too. `ended` runs as that owner's `serve` runs it. Answers `False`,
     // starting nothing, on an actor that has closed or ended.
-    // `Owner.serve` for `Actor.owner`.
+    // `Owner.serve` for `Actor.as_owner`.
     host fn start_serving?(
         actor: Closer,
         inbox: Closer,
@@ -446,7 +446,7 @@ pub host type Closer
 end
 
 /// What owns a task: a `concurrent` block's `Scope`, a `Supervisor`, or
-/// an actor through std::actors' `Actor.owner`. A function that takes an
+/// an actor through std::actors' `Actor.as_owner`. A function that takes an
 /// `owner: Owner` starts its tasks under the owner its caller passes, a
 /// block's scope in a script or a test and a supervisor in an
 /// application.

@@ -355,8 +355,8 @@ func TestReplySlotRun_ATrapIsFailed(t *testing.T) {
 		Trap("line 3: boom")
 		return 1
 	})
-	if out.Tag != TagFailed || out.Failed.Tag != TagErrored || out.Failed.Msg != "line 3: boom" {
-		t.Errorf("the answer is tag %d with failure {%d, %q}, want Failed(Errored(\"line 3: boom\"))",
+	if out.Tag != TagFailed || out.Failed.Tag != TagTrapped || out.Failed.Msg != "line 3: boom" {
+		t.Errorf("the answer is tag %d with failure {%d, %q}, want Failed(Trapped(\"line 3: boom\"))",
 			out.Tag, out.Failed.Tag, out.Failed.Msg)
 	}
 }

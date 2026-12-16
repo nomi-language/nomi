@@ -68,7 +68,7 @@ end
 fn why(o: Outcome<Int>) -> String
     case o
         Outcome.Failed(.Panicked(m)) -> "panicked:${m}"
-        Outcome.Failed(.Errored(m))  -> "errored:${m}"
+        Outcome.Failed(.Trapped(m))  -> "errored:${m}"
         Outcome.Completed(_)         -> "none"
         Outcome.Canceled             -> "none"
     end
@@ -117,7 +117,7 @@ end
 // by TestOutcome_ConcretePayloadBindingIsAPreExistingGap rather than worked
 // around silently.
 fn broke_with(msg: String) -> Outcome<Int>
-    Outcome.Failed(Failure.Errored(msg))
+    Outcome.Failed(Failure.Trapped(msg))
 end
 
 fn panicked_with(msg: String) -> Outcome<Int>

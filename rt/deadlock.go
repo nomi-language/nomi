@@ -61,7 +61,7 @@ const (
 	// waitMessage is an actor waiting for a message on its inbox
 	// (actorinbox.go).
 	waitMessage
-	// waitInboxRoom is a cast or a call waiting for room on an actor's full
+	// waitInboxRoom is a sent change or a call waiting for room on an actor's full
 	// inbox.
 	waitInboxRoom
 	// waitKinds ends the kinds, for the test that each one reads in a

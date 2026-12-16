@@ -99,7 +99,7 @@ end
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if want := "after\nFailed(Errored(\"line 7: `NonZeroInt.option_from(zero)` found nothing\"))\n"; got != want {
+	if want := "after\nFailed(Trapped(\"line 7: `NonZeroInt.option_from(zero)` found nothing\"))\n"; got != want {
 		t.Fatalf("output = %q, want %q", got, want)
 	}
 }

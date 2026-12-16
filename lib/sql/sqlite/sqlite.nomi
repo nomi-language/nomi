@@ -150,11 +150,11 @@ end
 /// `Err(.Connection)`.
 ///
 /// ```nomi
-/// data = fs.open_dir("data")?
+/// data = try fs.open_dir("data")
 /// defer Dir.close(data)
 ///
 /// concurrent scope
-///     db = sqlite.open_in(scope, data, "todos.db")?
+///     db = try sqlite.open_in(scope, data, "todos.db")
 ///     defer sql.close_quietly(db)
 ///     ...
 /// end
@@ -283,7 +283,7 @@ impl Conn for SqliteConn
         case closed
             Ok(answer)                      -> answer
             Err(actors.Error.Stopped)       -> Ok(Unit)
-            Err(actors.Error.Crashed(trap)) -> retrapped(trap)
+            Err(actors.Error.Trapped(trap)) -> retrapped(trap)
         end
     end
 end
@@ -355,8 +355,8 @@ end
 /// `SAVEPOINT`, then `body` with the savepoint's `Conn`, then `RELEASE`
 /// when it returns `Ok`, or `ROLLBACK TO` and `RELEASE` when it returns
 /// `Err`. A body that traps or is stopped leaves by an error exit, and the
-/// savepoint is rolled back on the transaction's actor by a cast, which
-/// does not wait.
+/// savepoint is rolled back on the transaction's actor by a sent change,
+/// which this task does not wait for.
 fn savepoint<T>(
     conn:  SqliteConn,
     level: Level,
@@ -418,7 +418,7 @@ fn ended(
 end
 
 /// The savepoint `inner` rolled back after its body trapped or was
-/// stopped: a cast, since a stopped task's cleanup cannot wait for an
+/// stopped: sent, not called, since a stopped task's cleanup cannot wait for an
 /// answer.
 fn abandon_savepoint(c: Connection, inner: Level)
     _ = Actor.send(inner.levels, fn levels ->
@@ -520,7 +520,7 @@ fn answered<T>(
     case called
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> Err(stopped())
-        Err(actors.Error.Crashed(trap)) -> retrapped(trap)
+        Err(actors.Error.Trapped(trap)) -> retrapped(trap)
     end
 end
 

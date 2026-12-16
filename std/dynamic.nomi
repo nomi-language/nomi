@@ -57,7 +57,7 @@ pub host type Dynamic
 
     /// The value at a dotted path of field names: `Dynamic.path(d, "a.b.c")`
     /// is
-    /// `d |> Dynamic.field("a")? |> Dynamic.field("b")? |> Dynamic.field("c")`.
+    /// `d |> try Dynamic.field("a") |> try Dynamic.field("b") |> Dynamic.field("c")`.
     /// A path names fields only; use `index` for a list. An empty segment
     /// (`"a..b"`) is an `Err`.
     //! import std::json.Json

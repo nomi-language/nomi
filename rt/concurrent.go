@@ -55,21 +55,21 @@ import (
 //
 // # The failure taxonomy is std's
 //
-// `Completed | Canceled | Failed(Panicked | Errored)`. An `Err` a body returned
+// `Completed | Canceled | Failed(Panicked | Trapped)`. An `Err` a body returned
 // deliberately is `Completed(Err(e))` and is not a failure — std/tasks.nomi says
 // so in as many words, and that distinction is why the enum exists. `Failed` is the
 // unplanned.
 //
 // The mapping below is what a program observes:
 //
-//	Task.outcome on a body doing `1 / 0`  ->  Failed(Errored("line 7: division by zero"))
+//	Task.outcome on a body doing `1 / 0`  ->  Failed(Trapped("line 7: division by zero"))
 //	                                          program continues, exit 0
 //	Task.await   on the same body         ->  `line 7: division by zero`, exit 1
 //
-// So `Errored` carries the fault text verbatim including its `line N:` prefix,
+// So `Trapped` carries the fault text verbatim including its `line N:` prefix,
 // and awaiting a failed task reproduces exactly what running the body inline
 // would have printed. A Nomi fault is a panic carrying `*Error`, so `*Error`
-// maps to `Errored` and any other panic to `Panicked`: `Panicked` is reserved
+// maps to `Trapped` and any other panic to `Panicked`: `Panicked` is reserved
 // for a Go-level panic, and nothing in Nomi source panics on demand, so an
 // end-to-end program cannot exercise it.
 //
@@ -594,7 +594,7 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 // whose every task waits, that frame among them, is deadlocked.
 //
 // of is the actor the task belongs to, for `Owner.serve` on
-// `Actor.owner(actor)`, an actor of this block; a zero Closer for one of
+// `Actor.as_owner(actor)`, an actor of this block; a zero Closer for one of
 // the block's own. The block closes such a helper just before that actor
 // (served.go), and starts one while its actors close as long as that actor
 // is open.
@@ -611,7 +611,7 @@ func ScopeServe(fr *Frame, site Site, sc Scope, of, inbox Closer, body func(*Fra
 }
 
 // CanceledTask is a task that never ran, settled Canceled: what
-// `Owner.spawn` on `Actor.owner(actor)` answers once the actor has closed
+// `Owner.spawn` on `Actor.as_owner(actor)` answers once the actor has closed
 // or ended, as a spawn on a block that has ended answers.
 func CanceledTask[T any]() Task[T] {
 	return canceledTask[T]()
@@ -649,7 +649,7 @@ func (s *blockScope) enroll() bool {
 // that applies the caller's function to one item, plus a semaphore shared across
 // the batch. It is shared because the four deferred actions below decide how a task's
 // outcome is classified, and two copies of that classification are two things
-// that can disagree about whether a Go panic is `Panicked` or `Errored`.
+// that can disagree about whether a Go panic is `Panicked` or `Trapped`.
 //
 // # The goroutine's deferred actions, in the order they run
 //
@@ -754,7 +754,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 
 // endingOf classifies what a body's recover caught, r not nil: a
 // cancellation's unwind is TagCanceled, and anything else TagFailed with its
-// Failure. A Nomi fault is `Errored`, with its text, since a Nomi runtime
+// Failure. A Nomi fault is `Trapped`, with its text, since a Nomi runtime
 // error is reported that way (the file header) and `Panicked` is std's name
 // for a bug rather than for arithmetic. Any other panic is a defect in rt or
 // in the VM, swallowed rather than allowed to kill the process for the
@@ -767,7 +767,7 @@ func endingOf(r any) (tag uint8, fail Failure) {
 	case canceled:
 		return TagCanceled, Failure{}
 	case *Error:
-		return TagFailed, Errored(r.Msg)
+		return TagFailed, Trapped(r.Msg)
 	default:
 		return TagFailed, Panicked(fmt.Sprint(r))
 	}

@@ -160,7 +160,7 @@ end
 	if err != nil {
 		t.Fatalf("the spawner failed; the task's fault must stay the task's: %v", err)
 	}
-	want := fmt.Sprintf("Errored(%q)\nafter\n", rt.CallDepthError(5).Error())
+	want := fmt.Sprintf("Trapped(%q)\nafter\n", rt.CallDepthError(5).Error())
 	if out != want {
 		t.Fatalf("output %q, want %q", out, want)
 	}

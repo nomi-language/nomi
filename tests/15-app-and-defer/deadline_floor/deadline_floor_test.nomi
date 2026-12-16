@@ -111,7 +111,7 @@ group "supervisor work and the spawner's deadline"
 
     test "background work does not inherit the spawner's deadline"
         supervisor_app.handler()
-        _ = Supervisor.flush(Config.audit)
+        Supervisor.flush(Config.audit)
 
         assert Actor.get(Config.done, fn n -> Ready(n)) == Ok(1)
     end

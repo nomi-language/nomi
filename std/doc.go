@@ -78,7 +78,7 @@
 // (std/actors/host's `Inbox` and `Slot`, rt's ActorInbox and ReplySlot)
 // and what `Owner.serve` and `Owner.spawn` call: `Scope.start_serving?`,
 // `Supervisor.start_serving?`, and `Closer.start` and
-// `Closer.start_serving?` for `Actor.owner`. A
+// `Closer.start_serving?` for `Actor.as_owner`. A
 // `Logger` is an opaque struct over a private `Sink`: text, JSON, discard,
 // or the recorder's, which writes each record as one JSON array (time in
 // nanoseconds, level, message, then `[key, kind, value]` per field) that
@@ -102,7 +102,7 @@
 // letter's step is a function on `Held`. `Inbox<M>`'s parameter is
 // phantom to the builder (internal/irbuild's stdHostSpecs), since every
 // inbox is one rt handle; its functions that name `M` elsewhere cross it
-// as the machine's own value. `get_and_update`'s `unclaimed` is a default
+// as the machine's own value. `get_and_update`'s `on_undelivered` is a default
 // before the trailing function, so an omitted one is filled as in
 // any cross-file call: the callback goes to the last slot and the
 // instance's accessor fills the default (`slottedOperands`,
@@ -118,13 +118,13 @@
 // `Slot.run` (rt's ReplySlotRun, through `answer`): in the actor's own
 // task, stopped as a canceled task is when the caller withdraws, and not
 // run at all when it withdrew first. Its `Outcome` gives the next `Held`,
-// or keeps the old one when the step trapped (the caller gets `Crashed`
+// or keeps the old one when the step trapped (the caller gets `Trapped`
 // with the trap's text from the `Failed` outcome, and the trap fails no
 // block) or was stopped. The step answers the slot with `Slot.answer?`,
-// and the actor's `Crashed` or `Stopped` refuses it; neither waits. An
+// and the actor's `Trapped` or `Stopped` refuses it; neither waits. An
 // answer the slot refuses, or the caller's withdrawal finds and did not
-// return, goes to the caller's `back`. For a call given `unclaimed`, that
-// sends the change `unclaimed` makes of it with `Inbox.hand_back` (rt's
+// return, goes to the caller's `back`. For a call given `on_undelivered`, that
+// sends the change `on_undelivered` makes of it with `Inbox.hand_back` (rt's
 // ActorInboxHandBack), which never waits, past the inbox's size, since the
 // actor's own task may hand an answer back into its own full inbox.
 // `Actor.send_or_drop` puts with `Inbox.put_now` (rt's ActorInboxPutNow),
@@ -145,7 +145,7 @@
 // After a step that changed the value, `settled` tries the callers
 // waiting, each attempt through `answer` on the caller's own slot, so a
 // caller that left is skipped and a trap answers its own caller
-// `Crashed`. A slot therefore runs as many times as its caller waits (rt's
+// `Trapped`. A slot therefore runs as many times as its caller waits (rt's
 // ReplySlotRun makes each run's context afresh). An arrival that finds the
 // list at its prune length first drops the callers that left, found by a
 // `Slot.run` of nothing, which runs nothing on a withdrawn slot. A run that
@@ -170,7 +170,7 @@
 // other tasks have ended (a block's spawned tasks, `Scope.start`, or every
 // supervisor's ordinary tasks after their grace period), one at a time,
 // the actor started last first, each ended before the next closes. So an
-// actor's `stopped` function finds the actors started before it open,
+// actor's `on_stop` function finds the actors started before it open,
 // whichever owner holds them. A block's task runs `ended` as it ends, on a
 // trap or a cancel among other ways; a supervisor runs `ended` once the
 // task has ended for good: it completed, or it failed and the restart rule
@@ -181,7 +181,7 @@
 // already closed and empty, so `shut` does nothing there; a task the drain
 // cancels runs nothing, and its inbox is already closed.
 //
-// `Actor.owner(actor)` answers a third `Owner`, std::actors'
+// `Actor.as_owner(actor)` answers a third `Owner`, std::actors'
 // `ActorOwner`, which holds the actor's `Closer`. Its `serve`
 // calls `Closer.start_serving?` and its `spawn` `Closer.start`, std::tasks'
 // `host fn`s, which the machine answers on the actor's own owner, read
@@ -236,7 +236,7 @@
 // of no time answers `False`). The drain gives `runs` its grace period and
 // cancels what is left, then closes the claimer's inbox before the queue's
 // actors, which were started before it: it handles what was queued, and
-// its `stopped` calls `release` for its worker id. A task beside the handler
+// its `on_stop` calls `release` for its worker id. A task beside the handler
 // renews the lease every third of it, and is canceled when the run ends.
 //
 // A unique key is resolved in Nomi: `Unique.key_for` writes kind, key and,
@@ -272,7 +272,7 @@
 // changes nothing; the table name option rewrites `nomi_jobs` in each
 // statement. The watcher is an actor whose changes connect and report a
 // listener lost. `on_start` sends the first connect with `send_after`.
-// A connect opens a listener under the watcher (`Actor.owner`), known by
+// A connect opens a listener under the watcher (`Actor.as_owner`), known by
 // when it was opened, and starts a task under the worker's `loops` that
 // reads `Listener.stream`, wakes the worker for each notification, and
 // sends `lost` with that time when the stream ends with an error. `lost`

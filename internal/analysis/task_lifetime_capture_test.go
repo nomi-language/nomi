@@ -273,7 +273,7 @@ end`},
 
 // Each hand-off row names the parameters whose arguments leave: the
 // function of a call or a change, which an actor runs, `get_and_update`'s
-// `unclaimed`, and the value an actor starts with and the functions it
+// `on_undelivered`, and the value an actor starts with and the functions it
 // runs as it starts and ends. A capturing function there leaves the block,
 // and so does a handle.
 func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
@@ -288,14 +288,14 @@ func TestTaskLifetime_AHandOffRowsArgumentLeaves(t *testing.T) {
 			"Task<T>", "t", "fn _"},
 		{"Actor.get_and_update's change", "a: Actor<Int>", "Actor.get_and_update(a, fn n -> Ready((n, n + Task.await(t))))",
 			"Task<T>", "t", "fn n"},
-		{"Actor.get_and_update's unclaimed", "a: Actor<Int>",
-			"Actor.get_and_update(a, unclaimed: fn n, _ -> n + Task.await(t), fn n -> Ready((0, n)))",
+		{"Actor.get_and_update's on_undelivered", "a: Actor<Int>",
+			"Actor.get_and_update(a, on_undelivered: fn n, _ -> n + Task.await(t), fn n -> Ready((0, n)))",
 			"Task<T>", "t", "fn n, _"},
 		{"Actor.new's initial_state", "owner: Owner", "Actor.new(owner, initial_state: fn -> Owner.spawn(scope, fn -> Unit))",
 			"Scope", "scope", "fn -> Owner.spawn(scope, fn -> Unit))"},
 		{"Actor.new's on_start", "owner: Owner", "Actor.new(owner, 0, on_start: fn _me -> Task.cancel(t))",
 			"Task<T>", "t", "fn _me"},
-		{"Actor.new's stopped", "owner: Owner", "Actor.new(owner, 0, stopped: fn _last -> Task.cancel(t))",
+		{"Actor.new's on_stop", "owner: Owner", "Actor.new(owner, 0, on_stop: fn _last -> Task.cancel(t))",
 			"Task<T>", "t", "fn _last"},
 		{"Actor.send_after's change", "a: Actor<Int>", "Actor.send_after(a, Duration.seconds(1), fn n -> n + Task.await(t))",
 			"Task<T>", "t", "fn n"},

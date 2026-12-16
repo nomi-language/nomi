@@ -20,7 +20,7 @@ import (
 //     and rt.Map[K, V], each converted element by element to and from the
 //     VM's forms (an Option or Result record, *rt.List[any], rt.Map[any, any]).
 //   - rt's tagged-struct encoding of a std enum (rt.Json, rt.Ordering,
-//     rt.Restart, rt.Backoff, rt.GiveUp, rt.Wait, rt.FlushOutcome): a Go
+//     rt.Restart, rt.Backoff, rt.GiveUp): a Go
 //     struct whose first field is `Tag uint8`, 1-based in declaration order,
 //     with one Go field per payload. The Nomi value is an enum record. An
 //     adapter package's enum crosses the same way (taggedLayout).

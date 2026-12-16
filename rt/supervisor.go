@@ -390,7 +390,7 @@ func SupervisorSpawnWithEnd(fr *Frame, site Site, sup Supervisor, body, ended fu
 // answer `Stopped`.
 //
 // of is the actor the task belongs to, for `Owner.serve` on
-// `Actor.owner(actor)`, an actor of sup; a zero Closer for one of the
+// `Actor.as_owner(actor)`, an actor of sup; a zero Closer for one of the
 // supervisor's own. The drain closes such a helper just before that actor,
 // and starts one while the actors close as long as that actor is open; the
 // helper ends with the actor's run (served.go).
@@ -527,7 +527,7 @@ func supervisorEnroll(fr *Frame, site Site, sup Supervisor, body, ended func(*Fr
 // tasks, and an actor runs until the drain closes its inbox, so a slot it
 // held would be gone from the tasks for the whole run, and a one-slot
 // supervisor holding an actor would run none. A task
-// `Owner.spawn` starts on `Actor.owner` is ordinary and takes a slot, as a
+// `Owner.spawn` starts on `Actor.as_owner` is ordinary and takes a slot, as a
 // stream's producer does. served is the task's entry when it serves a
 // queue.
 func (g *supervisor) runInSlot(t *task[Unit], body func(*Frame) Unit, base *Frame, site Site, rec *taskRec, served *server) {
@@ -640,10 +640,10 @@ func (g *supervisor) runWithRestarts(t *task[Unit], body func(*Frame) Unit, base
 				// happened rather than the body, and only the runtime cannot
 				// be written around.
 				//
-				// Synthesized as an ordinary Errored failure so it reports and
+				// Synthesized as an ordinary Trapped failure so it reports and
 				// restarts through exactly the same path as any other, rather
 				// than needing a fourth outcome.
-				failure = Errored("permanent task returned on its own; work under this supervisor is expected to run until it is stopped")
+				failure = Trapped("permanent task returned on its own; work under this supervisor is expected to run until it is stopped")
 				break
 			}
 			t.tag = TagCompleted
@@ -788,7 +788,7 @@ func failureKindName(f Failure) string {
 	if f.Tag == TagPanicked {
 		return "panicked"
 	}
-	return "errored"
+	return "trapped"
 }
 
 // reportTaskFailure is the runtime's diagnostic path for a failure in
@@ -855,35 +855,25 @@ func (g *supervisor) recordFatal(err error) {
 	}
 }
 
-// SupervisorFlushBounded is `std/supervisors`' module-private `flush_bounded`:
-// block until every ordinary task outstanding under the supervisor has
-// finished, or until the bound runs out.
+// SupervisorFlush is std/supervisors' `Supervisor.flush`: block until every
+// ordinary task outstanding under the supervisor has finished.
 //
 // The tasks it waits for are the ones the drain gives a grace period
 // (supervisor.ordinary): those `Owner.spawn` and `Task.spawn_each` start,
-// a stream's producer, and a task `Owner.spawn` starts on `Actor.owner`,
+// a stream's producer, and a task `Owner.spawn` starts on `Actor.as_owner`,
 // which is an ordinary task of the actor's supervisor. An actor's task and
-// an actor's helper are not waited for: each runs
-// until the drain closes its inbox, so a flush of a supervisor that holds
-// one would never end.
+// an actor's helper are not waited for: each runs until the drain closes its
+// inbox, so a flush of a supervisor that holds one would never end.
 //
-// It does not cancel, and that is the whole distinction from the
-// `shutdown_timeout:` budget: shutdown cancels what is left when it expires,
-// and this never cancels anything. It waits and reports.
+// It never cancels the work. A caller that stops waiting, canceled or under
+// a `Task.within` that ran out, leaves the tasks running, and the drain's
+// `shutdown_timeout:` is still what bounds them.
 //
 // "Outstanding" means enrolled by the time you call: `spawn` enrolls before it
 // returns, so work started on an earlier line is always included, and work a
 // flushed task spawns is waited for too. Work that arrives afterward is not:
 // this is a checkpoint, not a barrier that closes the supervisor.
-//
-// The bound and the ambient deadline end differently and that asymmetry is
-// std's: the bound is the caller asking "did it finish?" and getting an answer
-// either way, so it returns `TimedOut`; the frame's context is a ceiling on the
-// surrounding work, so exceeding it unwinds.
-//
-// The public `Supervisor.flush` is the Nomi body over this that supplies
-// `bound: Wait = Wait.Forever`. See SupervisorNewExact for why.
-func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome {
+func SupervisorFlush(fr *Frame, sup Supervisor) Unit {
 	g := sup.s
 	if g == nil {
 		Trap("Supervisor.flush: supervisor has no runtime state")
@@ -891,23 +881,15 @@ func SupervisorFlushBounded(fr *Frame, sup Supervisor, bound Wait) FlushOutcome 
 
 	// A wait object's wait, so a task blocked here counts as waiting for its
 	// own supervisor's drain (taskRegistry.settled). Never part of a
-	// deadlock's report: a flush always could end (wait.couldWake). A
-	// supervisor with no ordinary task is Flushed whatever the bound, a bound
-	// of 0 too, since the latch is read before the timer starts.
-	w := wait{kind: waitFlush, timed: bound.Tag == TagUpTo, after: bound.UpTo, afterWon: 1}
+	// deadlock's report: a flush always could end (wait.couldWake).
+	w := wait{kind: waitFlush}
 	if fr != nil {
 		w.ctx = fr.ctx
 	}
-	switch waitLatches(fr, w, &g.ordinary) {
-	case 0:
-		return FlushOutcome{Tag: TagFlushed}
-	case 1:
-		// Nothing is canceled: the work carries on, and shutdown's drain is
-		// still what eventually bounds it.
-		return FlushOutcome{Tag: TagTimedOut}
+	if waitLatches(fr, w, &g.ordinary) != 0 {
+		raiseCanceled(fr)
 	}
-	raiseCanceled(fr)
-	panic("unreachable")
+	return Unit{}
 }
 
 // SupervisorUnfinished is `std/supervisors`' module-private `unfinished`:

@@ -112,7 +112,7 @@ func TestSupervisorEnded_RunsOnceWhenTheTaskEndsForGood(t *testing.T) {
 					events.add("ended")
 					return Unit{}
 				})
-				SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+				SupervisorFlush(fr, sup)
 				tag = h.t.tag
 			})
 			if got := events.String(); got != c.want {
@@ -142,7 +142,7 @@ func TestSupervisorEnded_NotRunForACanceledTask(t *testing.T) {
 			}, ended)
 			<-entered
 			TaskCancel(h)
-			SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+			SupervisorFlush(fr, sup)
 		}},
 		{"canceled while it waits to restart", func(fr *Frame, sup Supervisor, ended func(*Frame) Unit) {
 			failed := make(chan struct{})
@@ -154,7 +154,7 @@ func TestSupervisorEnded_NotRunForACanceledTask(t *testing.T) {
 			<-failed
 			TimerSleep(fr, Duration(100*time.Millisecond))
 			TaskCancel(h)
-			SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+			SupervisorFlush(fr, sup)
 		}},
 		{"canceled by the drain", func(fr *Frame, sup Supervisor, ended func(*Frame) Unit) {
 			_ = SupervisorSpawnWithEnd(fr, Site{}, sup, func(taskFr *Frame) Unit {
@@ -182,7 +182,7 @@ func TestSupervisorEnded_NotRunForACanceledTask(t *testing.T) {
 // go: under a supervisor of one slot, the first task's ended function
 // waits for the second task, which can run only once the slot is free.
 func TestSupervisorEnded_HoldsNoSlot(t *testing.T) {
-	var out FlushOutcome
+	var flushed bool
 	endedCase(t, func(fr *Frame) {
 		sup := endedSupervisor(fr, TagTemporary)
 		started, release := make(chan struct{}), make(chan struct{})
@@ -200,12 +200,12 @@ func TestSupervisorEnded_HoldsNoSlot(t *testing.T) {
 			once.Do(func() { close(release) })
 			return Unit{}
 		})
-		out = SupervisorFlushBounded(fr, sup, Wait{Tag: TagUpTo, UpTo: Duration(time.Minute)})
+		flushed = flushedWithin(fr, sup, Duration(time.Minute))
 		// Let a first task stuck on the slot end before the drain.
 		once.Do(func() { close(release) })
 	})
-	if out.Tag != TagFlushed {
-		t.Errorf("the flush answered tag %d, want Flushed(%d): the ended function held the slot the second task needed", out.Tag, TagFlushed)
+	if !flushed {
+		t.Errorf("the flush did not finish: the ended function held the slot the second task needed")
 	}
 }
 
@@ -237,7 +237,7 @@ func TestSupervisorEnded_RunsAfterTheTaskLeavesTheUnfinishedCount(t *testing.T) 
 		TimerSleep(fr, Duration(100*time.Millisecond))
 		seen = append(seen, SupervisorUnfinished(sup))
 		close(release)
-		SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+		SupervisorFlush(fr, sup)
 		seen = append(seen, SupervisorUnfinished(sup))
 	})
 	// At the spawn's return, during the backoff, in ended, after the flush.
@@ -258,13 +258,13 @@ func TestSupervisorEnded_ATrapInItIsReportedAndContained(t *testing.T) {
 			Trap("the end broke")
 			return Unit{}
 		})
-		SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+		SupervisorFlush(fr, sup)
 		tag = h.t.tag
 		_ = SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit {
 			after = true
 			return Unit{}
 		})
-		SupervisorFlushBounded(fr, sup, Wait{Tag: TagForever})
+		SupervisorFlush(fr, sup)
 	})
 	if !strings.Contains(diag, "after it ended: the end broke") {
 		t.Errorf("the trap was not reported; the diagnostic output reads %q", diag)

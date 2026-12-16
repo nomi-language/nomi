@@ -14,10 +14,10 @@ package irbuild
 // source, f, max_running)` to `rt.TaskSpawnAll`, and std's internal
 // `Scope.start(scope, body)` to `rt.ScopeStart` and
 // `Scope.start_serving?(scope, inbox, body)` to `rt.ScopeServe`, and
-// `Actor.owner`'s `Closer.start` and `Closer.start_serving?` to the
+// `Actor.as_owner`'s `Closer.start` and `Closer.start_serving?` to the
 // machine's choice of the two by the actor's owner (ownerSpawn,
-// ownerSpawnAll, one lowering for both owners). The two module-private externs
-// the Nomi bodies call, `new_exact` and `flush_bounded`, are frame-taking rt
+// ownerSpawnAll, one lowering for both owners). The host functions `flush` and
+// `new_exact`, which the Nomi body of `new` calls, are frame-taking rt
 // hosts (irFrameHost). The VM runs all of them on the rt supervisor
 // runtime.
 //
@@ -93,7 +93,7 @@ var irStreamKinds = sync.OnceValue(func() []kind {
 // body)`, `Scope.start_serving?(scope, inbox, body)`, `Closer.start(actor,
 // body)` and `Closer.start_serving?(actor, inbox, body, ended)`, the
 // owners' halves of `Owner.spawn` and `Owner.serve`, the last two for
-// `Actor.owner(actor)`. The owner, a Scope, a Supervisor or an actor's
+// `Actor.as_owner(actor)`. The owner, a Scope, a Supervisor or an actor's
 // Closer, comes first, start_serving?'s inbox, a Closer, next, and each operand
 // after them is a zero-parameter function (a lambda literal or any other
 // function value). Task.spawn's body answers any value, and the call a

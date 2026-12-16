@@ -1195,7 +1195,7 @@ fn closed(error: actors.Error) -> sql.Error
         .Stopped ->
             sql.Error.Closed
 
-        .Crashed(trap) ->
+        .Trapped(trap) ->
             trapped: Result<sql.Error, String> = Err(trap)
             must trapped
     end

@@ -139,14 +139,14 @@ group "tasks"
 
     test "a failing outcome comparison shows its rows"
         done = Owner.spawn(App.work, fn -> report("quick"))
-        _ = Supervisor.flush(App.work)
+        Supervisor.flush(App.work)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(done) == canceled
     end
 
     test "any and all over a drained list"
         _ = Owner.spawn(App.work, fn -> report("audited 7"))
-        _ = Supervisor.flush(App.work)
+        Supervisor.flush(App.work)
         seen = drain()
         assert Iter.any_match?(seen, fn m -> m == "audited 7")
         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
@@ -155,7 +155,7 @@ group "tasks"
 
     test "a failing any shows its operand"
         _ = Owner.spawn(App.work, fn -> report("x"))
-        _ = Supervisor.flush(App.work)
+        Supervisor.flush(App.work)
         assert drain() |> Iter.all_match?(fn m -> m == "y")
     end
 end

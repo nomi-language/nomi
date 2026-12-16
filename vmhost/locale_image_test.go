@@ -237,7 +237,7 @@ end
 
 fn main()
     _ = Owner.spawn(App.web, fn -> handle())
-    _ = Supervisor.flush(App.web)
+    Supervisor.flush(App.web)
 end
 `
 	p := loadWithLocales(t, src, "en", "pl")

@@ -930,13 +930,13 @@ var stdIntrinsicOwners = []struct {
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	// `new_exact` and `flush_bounded`, the host functions under `new` and
-	// `flush`, take the ordinary route.
+	// `new_exact`, the host function under `new`, and `flush` take the
+	// ordinary route.
 	// `Owner.spawn` and `Owner.serve` for a Supervisor.
 	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start", "spawn_with_end", "start_serving?"}},
 	// `Owner.spawn` and `Owner.serve` for a block's Scope.
 	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start", "start_serving?"}},
-	// `Owner.spawn` and `Owner.serve` for `Actor.owner(actor)`, on the
+	// `Owner.spawn` and `Owner.serve` for `Actor.as_owner(actor)`, on the
 	// actor's Closer.
 	{analysis.StdType{Module: "std/tasks", Name: "Closer"}, armOwner, []string{"start", "start_serving?"}},
 	// Every other Reader function takes the ordinary route.

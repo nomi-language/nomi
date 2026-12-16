@@ -79,6 +79,6 @@ end
 
 fn main()
     _ = Owner.spawn(Config.audit, fn -> record_audit(7))
-    _ = Supervisor.flush(Config.audit)
+    Supervisor.flush(Config.audit)
     alerts() |> Iter.each(io.print)
 end

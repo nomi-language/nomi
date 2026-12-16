@@ -1,6 +1,6 @@
 // std/actors: a call belongs to its caller. A caller that stops waiting
 // withdraws its change, or stops the change running, and a change that
-// traps answers Crashed with the trap's text and leaves the value as it
+// traps answers Trapped with the trap's text and leaves the value as it
 // was.
 import
     std::actors.{self, Actor}
@@ -109,7 +109,7 @@ group "a call and its caller"
         assert count == Ok(1)
     end
 
-    test "a change that traps answers Crashed with the trap's text and leaves the value"
+    test "a change that traps answers Trapped with the trap's text and leaves the value"
         (crashed, value) =
             concurrent scope
                 tally = Actor.new(scope, 1)
@@ -120,7 +120,7 @@ group "a call and its caller"
 
         // The block did not fail at its end, or the test would have.
         assert crashed
-            == Err(actors.Error.Crashed("line 117: `closed()` failed: the ledger is closed"))
+            == Err(actors.Error.Trapped("line 117: `closed()` failed: the ledger is closed"))
 
         assert value == Ok(1)
     end

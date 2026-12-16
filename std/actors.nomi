@@ -77,7 +77,7 @@
 //#
 //# ## Crashes and restarts
 //#
-//# A call whose function traps answers its caller `Err(Crashed(message))`,
+//# A call whose function traps answers its caller `Err(Trapped(message))`,
 //# with the trap's text, and the actor keeps its state as it was. A change
 //# sent with `send` has no caller to tell, so a trap in it ends the actor.
 //# Under a supervisor, its restart rule decides whether the actor starts
@@ -110,14 +110,14 @@
 //# supervisor's after every supervisor's tasks have had their
 //# `shutdown_timeout` and been canceled. So a task's last calls are
 //# answered. The actors then close one at a time, the one started last
-//# first, each running what is queued and then `stopped` before the next
-//# closes, so an actor's `stopped` can call the actors started before it,
+//# first, each running what is queued and then `on_stop` before the next
+//# closes, so an actor's `on_stop` can call the actors started before it,
 //# whichever owner holds them. Start an actor after what it calls: a queue
 //# in `boot`, the worker that calls it in `main`. A call to an actor that
 //# has closed answers `Err(Stopped)` at once.
 //#
 //# What an actor starts for itself later, such as a pool's connections,
-//# goes under `Actor.owner(actor)`: those tasks close just before the
+//# goes under `Actor.as_owner(actor)`: those tasks close just before the
 //# actor, whenever they were started, so an actor started before them that
 //# calls this one still finds them open.
 //#
@@ -140,7 +140,7 @@
 //#
 //# When the block's body finishes, the actor runs what is already queued
 //# and ends. Read its final state with a call before the body finishes, or
-//# in `stopped` as it ends. A sent change that traps ends it, and the block
+//# in `on_stop` as it ends. A sent change that traps ends it, and the block
 //# fails when its body finishes. For a total at the end, have each task
 //# return its part and add them up.
 
@@ -185,7 +185,7 @@ pub opaque struct Actor<T>
     /// call or change answer `Err(Stopped)`, and the block fails when its
     /// body finishes, as if it had awaited the actor's task.
     ///
-    /// `stopped` runs once, in the actor's task, with the last state, after
+    /// `on_stop` runs once, in the actor's task, with the last state, after
     /// the inbox has closed and everything queued has run: when the owner
     /// begins to end, or after `Actor.stop`. It is where an actor releases
     /// what its state holds, and it can call the actors started before this
@@ -193,9 +193,9 @@ pub opaque struct Actor<T>
     /// block waits for it and the longest shutdown timeout among the
     /// supervisors' bounds the actors' close. A trap in it is a trap of the
     /// actor's task. When a sent change's trap ends the task, the state is
-    /// gone and `stopped` does not run; a supervisor that starts the actor
+    /// gone and `on_stop` does not run; a supervisor that starts the actor
     /// again runs it at the end of the last start. An actor on an owner that
-    /// has ended never starts, and `stopped` never runs.
+    /// has ended never starts, and `on_stop` never runs.
     ///
     /// `on_start` runs in the actor's task each time the task starts, a
     /// restart included, before the first call or change. It is where an
@@ -231,7 +231,7 @@ pub opaque struct Actor<T>
     pub fn new(
         owner:         Owner,
         initial_state: T,
-        stopped:       (T) -> Unit = fn _ -> Unit,
+        on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
         inbox:         PositiveInt = 64,
     ) -> Actor<T>
@@ -240,13 +240,13 @@ pub opaque struct Actor<T>
         first = Held{state: initial_state, waiting: [], changed: False, prune_at: pruning_at(0)}
 
         // A trap in `on_start` leaves no state, so the callers waiting are
-        // not refused and `stopped` does not run.
+        // not refused and `on_stop` does not run.
         work =
             fn ->
                 on_start(actor)
                 last = hold(actor.inbox, first)
                 abandoned(last)
-                stopped(last.state)
+                on_stop(last.state)
             end
 
         // Once the task will not run again, nothing more will read its
@@ -266,7 +266,7 @@ pub opaque struct Actor<T>
     ///
     /// `read` runs in the actor, so a slow `read` holds up every other
     /// caller: take the state with `Ready(state)` and do slow work after the
-    /// call returns. A `read` that traps answers `Err(Crashed(message))`,
+    /// call returns. A `read` that traps answers `Err(Trapped(message))`,
     /// and the actor keeps its state. `Err(Stopped)` when the actor has
     /// stopped.
     ///
@@ -302,7 +302,7 @@ pub opaque struct Actor<T>
     /// `Ready(next)`, and returns once it has. On `Wait` the state stays as
     /// it was and the caller waits (`Turn`). `change` runs in the actor, one
     /// at a time, each on the state the one before it left. A `change` that
-    /// traps answers `Err(Crashed(message))` with the trap's text and leaves
+    /// traps answers `Err(Trapped(message))` with the trap's text and leaves
     /// the state as it was. `Err(Stopped)` when the actor has stopped. It is
     /// a call, as `Actor.get` is.
     //! left =
@@ -338,10 +338,10 @@ pub opaque struct Actor<T>
     /// does.
     ///
     /// A caller can stop after `change` answered and before it read the
-    /// answer. `unclaimed` is for an answer that records something as
+    /// answer. `on_undelivered` is for an answer that records something as
     /// handed out, such as a pool's lent connection: once `change` has
     /// answered `answer`, either this call returns `Ok(answer)` or the actor
-    /// runs `unclaimed(state, answer)` as a change, once, unless it has
+    /// runs `on_undelivered(state, answer)` as a change, once, unless it has
     /// stopped. Its default keeps the state.
     //! fn borrow(desk: Actor<List<String>>) -> Result<String, Error>
     //!     Actor.get_and_update(desk, fn keys ->
@@ -365,11 +365,11 @@ pub opaque struct Actor<T>
     //! assert second == Ok("a")
     //
     pub fn get_and_update<R>(
-        actor:     Actor<T>,
-        unclaimed: (T, R) -> T = fn state, _ -> state,
-        change:    (T) -> Turn<(R, T)>,
+        actor:          Actor<T>,
+        on_undelivered: (T, R) -> T = fn state, _ -> state,
+        change:         (T) -> Turn<(R, T)>,
     ) -> Result<R, Error>
-        attempted(actor, back: giving_back(actor.inbox, unclaimed), fn caller, state ->
+        attempted(actor, back: giving_back(actor.inbox, on_undelivered), fn caller, state ->
             case change(state)
                 .Ready((answer, next)) -> answered(caller, answer, Tried.Answered(next))
                 .Wait                  -> Tried.Waits
@@ -463,10 +463,10 @@ pub opaque struct Actor<T>
     ///
     /// When the actor's owner ends, the helpers close just before the
     /// actor, the one started last first, whenever they were started. So
-    /// an actor started before a helper, whose `stopped` function calls
+    /// an actor started before a helper, whose `on_stop` function calls
     /// this actor, finds the helper open too. A helper's own helpers close
     /// before it. A helper may start while the owner's actors close, as
-    /// long as `actor` has not closed, so a `stopped` function's call can
+    /// long as `actor` has not closed, so an `on_stop` function's call can
     /// open a fresh connection; the owner's time bound still holds it.
     ///
     /// On an actor that has closed or ended nothing starts, as on an owner
@@ -485,10 +485,10 @@ pub opaque struct Actor<T>
     //!         log = Actor.new(outer, [])
     //!
     //!         concurrent scope
-    //!             pool = Actor.new(scope, Unit, stopped: fn _ -> report(log, "pool"))
-    //!             _ = Actor.new(scope, Unit, stopped: fn _ -> report(log, "worker"))
+    //!             pool = Actor.new(scope, Unit, on_stop: fn _ -> report(log, "pool"))
+    //!             _ = Actor.new(scope, Unit, on_stop: fn _ -> report(log, "worker"))
     //!             // Started last, and closed just before the pool.
-    //!             _ = Actor.new(Actor.owner(pool), Unit, stopped: fn _ -> report(log, "link"))
+    //!             _ = Actor.new(Actor.as_owner(pool), Unit, on_stop: fn _ -> report(log, "link"))
     //!         end
     //!
     //!         Actor.get(log, fn names -> Turn.Ready(names))
@@ -496,7 +496,7 @@ pub opaque struct Actor<T>
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
     //
-    pub fn owner(actor: Actor<T>) -> Owner
+    pub fn as_owner(actor: Actor<T>) -> Owner
         ActorOwner{actor: Inbox.closer(actor.inbox)}
     end
 end
@@ -523,7 +523,7 @@ end
 /// never answers `Ready` waits for good. A caller that stops waiting,
 /// canceled or when a `Task.within` around it gives up, takes nothing, and
 /// its function does not run again. A function that traps answers its own
-/// caller `Err(Crashed(message))` and leaves the state as it was, whichever
+/// caller `Err(Trapped(message))` and leaves the state as it was, whichever
 /// change led to it. Callers still waiting when the actor stops, or when a
 /// change sent with `send` traps and ends it, answer `Err(Stopped)`.
 //! wait: Turn<Int> = Turn.Wait
@@ -549,25 +549,25 @@ pub enum Error
     /// The function given to the call trapped, with the trap's text, as
     /// `Task.outcome`'s `Failed` gives it: ``line 5: `m` found nothing``.
     /// The actor keeps the state it had before the call.
-    Crashed String
+    Trapped String
 end
 
 derive Equatable for Error
 
 impl Display for Error
     //! assert "${Error.Stopped}" == "the actor has stopped"
-    //! crashed = Error.Crashed("line 5: `m` found nothing")
-    //! assert "${crashed}" == "the function given to the actor crashed: line 5: `m` found nothing"
+    //! trapped = Error.Trapped("line 5: `m` found nothing")
+    //! assert "${trapped}" == "the function given to the actor trapped: line 5: `m` found nothing"
     //
     fn to_string(error: Error) -> String
         case error
             .Stopped          -> "the actor has stopped"
-            .Crashed(message) -> "the function given to the actor crashed: ${message}"
+            .Trapped(message) -> "the function given to the actor trapped: ${message}"
         end
     end
 end
 
-// The owner `Actor.owner` answers: the actor whose inbox `actor` closes.
+// The owner `Actor.as_owner` answers: the actor whose inbox `actor` closes.
 struct ActorOwner
     actor: Closer
 end
@@ -631,7 +631,7 @@ enum Tried<T>
 end
 
 // Sends the step `step` builds for its caller, and waits until the step
-// answers it: `Err(Crashed(message))` when the step traps, and
+// answers it: `Err(Trapped(message))` when the step traps, and
 // `Err(Stopped)` when the actor stopped before it ran. A caller that stops
 // waiting withdraws the call, and an answer it did not read goes `back`.
 fn call<T, R>(
@@ -671,14 +671,14 @@ end
 
 // Answers the caller with `answer`, and goes on as `next` says.
 fn answered<T, R>(caller: Caller<R>, answer: R, next: Tried<T>) -> Tried<T>
-    reply(caller, answer)
+    hand_over(caller, answer)
     next
 end
 
 // Answers the caller. An answer nobody will read, to a caller that has
 // stopped waiting or a second one, goes back as the caller's `back` says. A
 // step its caller stopped keeps no state, so its answer is dropped.
-fn reply<R>(caller: Caller<R>, value: R) -> Unit
+fn hand_over<R>(caller: Caller<R>, value: R) -> Unit
     if not Slot.answer?(caller.slot, value) then caller.back(value)
 end
 
@@ -689,10 +689,10 @@ fn withdraw<R>(slot: Slot, back: (R) -> Unit) -> Unit
 end
 
 // What gives an answer nobody read back to the actor, as the change
-// `unclaimed` makes of it. It never waits: it may run in the actor's own
+// `on_undelivered` makes of it. It never waits: it may run in the actor's own
 // task, whose inbox may be full.
-fn giving_back<T, R>(inbox: Inbox<Letter<T>>, unclaimed: (T, R) -> T) -> (R) -> Unit
-    fn answer -> Inbox.hand_back(inbox, sent(fn state -> unclaimed(state, answer)))
+fn giving_back<T, R>(inbox: Inbox<Letter<T>>, on_undelivered: (T, R) -> T) -> (R) -> Unit
+    fn answer -> Inbox.hand_back(inbox, sent(fn state -> on_undelivered(state, answer)))
 end
 
 // A change, as the letter `send` puts in the inbox.
@@ -702,7 +702,7 @@ end
 
 // A call arrives, and its attempt is tried on its own: the callers waiting
 // have said not yet for this state already. It runs in the caller's call,
-// so a trap in the attempt answers the caller `Crashed`. Only a caller that
+// so a trap in the attempt answers the caller `Trapped`. Only a caller that
 // waits is kept, as a `Waiter`. A `get` answered leaves `held` as it was,
 // so it is no change and tries nobody.
 fn arrived<T>(held: Held<T>, slot: Slot, attempt: (T) -> Tried<T>) -> Held<T>
@@ -757,7 +757,7 @@ end
 // the next state, and the trying starts again from the oldest. One done
 // with is dropped and the trying goes on from the same place on the same
 // state: a `get` answered, a caller that left (`Slot.run` runs none for
-// it), and one whose attempt trapped, which `answer` answers `Crashed`.
+// it), and one whose attempt trapped, which `answer` answers `Trapped`.
 fn tried<T>(state: T, waiting: Vector<Waiter<T>>, at: Int) -> (T, Vector<Waiter<T>>)
     case Vector.get(waiting, at)
         None ->
@@ -805,7 +805,7 @@ end
 // caller's attempt went. It answers `state` when the caller
 // withdrew (`Slot.run` stops `work` running when its caller withdraws, and
 // runs none when it withdrew first) or `work` trapped, which answers the
-// caller `Crashed`. Taking the trap as a value means it fails no block.
+// caller `Trapped`. Taking the trap as a value means it fails no block.
 fn answer<S>(slot: Slot, state: S, work: () -> S) -> S
     // The actor stopping while `work` runs ends the call.
     defer on error Slot.refuse(slot, Error.Stopped)
@@ -814,8 +814,8 @@ fn answer<S>(slot: Slot, state: S, work: () -> S) -> S
         .Completed(next) ->
             next
 
-        .Failed(.Panicked(message) or .Errored(message)) ->
-            Slot.refuse(slot, Error.Crashed(message))
+        .Failed(.Panicked(message) or .Trapped(message)) ->
+            Slot.refuse(slot, Error.Trapped(message))
             state
 
         .Canceled ->
@@ -860,7 +860,7 @@ test "callers that give up while the state stays the same do not pile up"
 
             waiting = call(desk, fn caller ->
                 fn held: Held<Int> ->
-                    reply(caller, Vector.length(held.waiting))
+                    hand_over(caller, Vector.length(held.waiting))
                     held
                 end
             end)

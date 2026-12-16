@@ -26,7 +26,7 @@ import (
 // tasks have ended, or once every supervisor's ordinary tasks have had their
 // grace period and been canceled. The actors then close one at a time, the
 // one started last first (closeNext), and the owner waits for each to end,
-// its queued messages handled and its `stopped` function run, before it
+// its queued messages handled and its `on_stop` function run, before it
 // closes the next. Erlang's supervisor stops its children in this order.
 // An actor holds what it calls when it is started, so what it calls was
 // started before it and is still open while it closes, whichever owner
@@ -41,7 +41,7 @@ import (
 //
 // # An actor's helpers
 //
-// A task served under `Actor.owner(actor)` (ActorOwnerOf) belongs to that
+// A task served under `Actor.as_owner(actor)` (ActorOwnerOf) belongs to that
 // actor, its parent: a connection a pool opens on a caller's task, long
 // after the pool started. It is listed in the parent's set, and in the
 // close order it sits at the parent's place, not at its own start: the set
@@ -50,14 +50,14 @@ import (
 // started last among the owner's own to its helper started last, and on to
 // that helper's own, and closes the first that has none open. So a
 // connection opened during `main` still serves the worker that `main`
-// started before it, whose `stopped` function goes through the pool.
+// started before it, whose `on_stop` function goes through the pool.
 //
 // Once the first actor closes, the set starts nothing more of its own: a
 // serve then answers false, and std's `Owner.serve` runs `ended` at once,
-// as on an owner that has ended. So an actor's `stopped` function that
+// as on an owner that has ended. So an actor's `on_stop` function that
 // starts an actor adds no step to the end. A helper of an actor the set
 // has not closed still starts, since it closes before that actor and the
-// phase's time bound holds it: an actor's `stopped` function may call a
+// phase's time bound holds it: an actor's `on_stop` function may call a
 // pool that opens a fresh connection. A helper of an actor that has closed
 // or ended does not start.
 //
@@ -107,7 +107,7 @@ type server struct {
 	// (runWithRestarts).
 	closed atomic.Bool
 
-	// parent is the actor the task belongs to (`Actor.owner`), nil for one
+	// parent is the actor the task belongs to (`Actor.as_owner`), nil for one
 	// of the owner's own, and parentRun the parent's run that started it.
 	// Fixed at start.
 	parent    *server
@@ -371,7 +371,7 @@ func (e *server) closeQueue() {
 }
 
 // ActorOwnerOf answers the owner the actor whose inbox actor closes runs
-// under, a Scope or a Supervisor, for `Actor.owner(actor)`'s `Owner.spawn`
+// under, a Scope or a Supervisor, for `Actor.as_owner(actor)`'s `Owner.spawn`
 // and `Owner.serve`, and whether the actor is open: started, not ended for
 // good and not closed by its owner. A task started under that owner with
 // actor as its parent (ScopeServe, SupervisorServe) is the actor's helper.

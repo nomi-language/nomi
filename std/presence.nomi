@@ -114,7 +114,7 @@ pub enum Presence<T>
     end
 
     /// Converts Presence to Option: Present(v) becomes Some(v), and Absent
-    /// becomes None. Where absence is a failure, `Presence.to_option(p)?`
+    /// becomes None. Where absence is a failure, `try Presence.to_option(p)`
     /// propagates it.
     //! assert Presence.to_option(Presence.Present(3)) == Option.Some(3)
     //! absent: Presence<Int> = Presence.Absent

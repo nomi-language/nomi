@@ -278,7 +278,7 @@ group "under a supervisor"
         assert Stream.next(stream) == Some(1)
         Stream.stop(stream)
         assert Stream.next(stream) == None
-        assert Supervisor.flush(Config.workers) == .Flushed
+        Supervisor.flush(Config.workers)
     end
 end
 

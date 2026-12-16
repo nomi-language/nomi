@@ -642,14 +642,14 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 		return args(hInt(limit), hDur(timeout), restart(r), exponential(10, int64(15*time.Minute)), giveUp(g))
 	}
 
-	// A supervisor with a task still running, so a bounded flush times out.
+	// A supervisor with a task still running, for `unfinished` to count and a flush to wait on.
 	busy := rt.SupervisorNewExact(boot, rt.SmallInt(1), rt.DefaultShutdownTimeout, rt.Restart{Tag: rt.TagTemporary},
 		rt.Backoff{Tag: rt.TagExponential, MaxRestarts: rt.SmallInt(1), MaxElapsed: rt.Duration(time.Minute)}, rt.GiveUp{Tag: rt.TagReport})
 	release := make(chan struct{})
 	rt.SupervisorSpawn(boot, rt.Site{}, busy, func(*rt.Frame) rt.Unit { <-release; return rt.Unit{} })
 	p.t.Cleanup(func() {
 		close(release)
-		rt.SupervisorFlushBounded(rt.NewFrame(context.Background()), busy, rt.Wait{Tag: rt.TagForever})
+		rt.SupervisorFlush(rt.NewFrame(context.Background()), busy)
 	})
 	// A canceled TASK frame: timer.sleep on it unwinds the task with rt's
 	// cancellation panic rather than trapping, and both sides must let that
@@ -667,10 +667,9 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	rt.TaskCancel(task)
 	p.t.Cleanup(func() {
 		close(finish)
-		rt.SupervisorFlushBounded(rt.NewFrame(context.Background()), holder, rt.Wait{Tag: rt.TagForever})
+		rt.SupervisorFlush(rt.NewFrame(context.Background()), holder)
 	})
 	idle := idleSupervisor{idleSupervisorValue()}
-	wait := func(v string, payload any) any { return hVariant("supervisors.Wait", v, payload) }
 
 	return map[string][]hostCase{
 		"timer.sleep": {
@@ -702,11 +701,9 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: good(1, 0, "Temporary", "Report")}, // not in boot
 			{args: args(hInt(1), hDur(0), restart("Temporary"), undeclared, giveUp("Report")), frame: boot},
 		},
-		"supervisors.Supervisor.flush_bounded": {
-			{args: args(idle, wait("Forever", nil))},
-			{args: args(idle, wait("UpTo", hDur(int64(time.Millisecond))))},
-			{args: args(busy, wait("UpTo", hDur(int64(time.Millisecond))))},
-			{args: args(busy, wait("UpTo", hDur(0)))},
+		"supervisors.Supervisor.flush": {
+			{args: args(idle)},
+			{args: args(busy), frame: inTask},
 		},
 		"supervisors.Supervisor.unfinished": cases(args(idle), args(busy)),
 	}

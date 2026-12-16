@@ -8,16 +8,16 @@
 //#
 //# A task that holds a link is the only one sending on it, but the link's
 //# `Io` stays consistent whatever stops the task. Each read and each write
-//# is a cast the actor runs whole in its own task, which no caller's stop
-//# interrupts: a task stopped while it waits for what a read took withdraws
-//# only its wait, and the bytes stay in the `Io` for the next task. Frames
-//# are taken out of it by a call, so a statement whose answer comes in one
-//# read costs one round trip to the actor: the write and the read are casts
-//# queued ahead of it. A link whose exchange was stopped owes
-//# `ReadyForQuery` messages: the stopped task's deferred `abandon` casts
-//# the cancel request to the actor, which sends it on a connection of its
-//# own, and the next task to take the link reads up to them (`ready`).
-//# `close` stops the actor.
+//# is a change sent to the actor, which runs it whole in its own task, where
+//# no caller's stop interrupts it: a task stopped while it waits for what a
+//# read took withdraws only its wait, and the bytes stay in the `Io` for the
+//# next task. Frames are taken out of it by a call, so a statement whose
+//# answer comes in one read costs one round trip to the actor: the write and
+//# the read are queued ahead of it. A link whose exchange was stopped owes
+//# `ReadyForQuery` messages: the stopped task's deferred `abandon` has the
+//# actor send the cancel request, on a connection of its own, and the next
+//# task to take the link reads up to them (`ready`). `close` stops the
+//# actor.
 //#
 //# A read waits on the server for at most `poll` before it is tried
 //# again, so a task waiting on a slow statement or a quiet listener reaches
@@ -465,7 +465,7 @@ fn password(config: Config) -> Result<String, sql.Error>
 end
 
 /// Sends `bytes`, one or more messages, which owe `owed` `ReadyForQuery`
-/// messages in answer. The write is a cast, so it is counted however the
+/// messages in answer. The write is sent to the actor, so it is counted however the
 /// sending task ends, and the sender waits for no answer: a write that
 /// fails breaks the link, which the `receive` after it answers.
 pub fn send(link: Link, bytes: Bytes, owed: Int) -> Result<Unit, sql.Error>
@@ -510,7 +510,7 @@ fn changed<R>(link: Link, stopped: R, change: (Io) -> (R, Io)) -> R
     case Actor.get_and_update(link.io, fn io -> Ready(change(io)))
         Ok(answer)                      -> answer
         Err(actors.Error.Stopped)       -> stopped
-        Err(actors.Error.Crashed(trap)) -> retrapped(trap)
+        Err(actors.Error.Trapped(trap)) -> retrapped(trap)
     end
 end
 
@@ -524,7 +524,7 @@ end
 /// The next messages the server sent, up to and including a
 /// `ReadyForQuery`, waiting for one; a notification goes to the link's
 /// heard ones instead. `deadline` bounds the wait, for opening a link.
-/// Each try is a read cast to the link's actor and a call that takes what
+/// Each try is a read sent to the link's actor and a call that takes what
 /// it holds, behind the write and the read before it: one round trip when
 /// the answer comes in one read.
 pub fn receive(link: Link, deadline: Option<Instant>) -> Result<List<Message>, sql.Error>
@@ -570,7 +570,7 @@ pub fn hear(link: Link, stopping: () -> Bool) -> Result<Option<Heard>, sql.Error
 end
 
 // Reads once into the link's Io, waiting up to `poll`, unless it already
-// holds a whole message: a cast, so what the read takes from the
+// holds a whole message: sent, not called, so what the read takes from the
 // connection is kept however this task ends.
 fn pull(link: Link)
     _ = Actor.send(link.io, fn held -> absorbed(link, held))
@@ -698,9 +698,9 @@ pub fn ready(link: Link) -> Result<(TxStatus, Instant), sql.Error>
 end
 
 /// Cancels on the server, from a deferred call, an exchange the calling
-/// task stopped before the server answered it all: a cast, since nothing
-/// waits for the answer, which the link's actor runs after the writes and
-/// reads the task sent before it, sending the cancel request on a
+/// task stopped before the server answered it all. It is sent, since
+/// nothing waits for the answer: the link's actor runs it after the writes
+/// and reads the task sent before it, and sends the cancel request on a
 /// connection of its own.
 pub fn abandon(link: Link)
     _ = Actor.send(link.io, fn held -> abandoned(link, held))

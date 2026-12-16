@@ -243,7 +243,7 @@ group "callers that wait"
                 )
             end
 
-        assert Err(actors.Error.Crashed(_)) = broken
+        assert Err(actors.Error.Trapped(_)) = broken
         assert fine == Ok("a")
         assert sender == Ok(Unit)
         assert left == Ok([])
@@ -350,7 +350,7 @@ group "callers that wait"
         assert got == Ok("a")
     end
 
-    test "a get whose function traps answers Crashed, and the actor keeps its value"
+    test "a get whose function traps answers Trapped, and the actor keeps its value"
         (crashed, left) =
             concurrent scope
                 count = Actor.new(scope, 5)
@@ -359,7 +359,7 @@ group "callers that wait"
                 (crashed, Actor.get(count, fn n -> Ready(n)))
             end
 
-        assert Err(actors.Error.Crashed(_)) = crashed
+        assert Err(actors.Error.Trapped(_)) = crashed
         assert left == Ok(6)
     end
 

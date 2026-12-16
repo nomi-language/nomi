@@ -34,7 +34,7 @@
 //
 // Functions that run Nomi code take `fr *Frame` first (see frame.go).
 // Runtime faults are panics carrying *Error, recovered at the VM's boundary.
-// A task's end, a supervised task's attempt and a call's handler run with
+// A task's end, a supervised task's attempt and a call's function run with
 // ReplySlotRun recover theirs, and a cancellation's, and classify them with
 // one function (endingOf in concurrent.go) into std's `Outcome`.
 //
@@ -51,7 +51,7 @@
 // (ReplySlotAnswer answers false), and a withdrawal from a slot answered says
 // the caller did not return the answer (ReplySlotWithdraw answers true).
 // Either side then gives the answer back, and when the call passed
-// std/actors' `unclaimed`, the actor gets it as a change, put with
+// std/actors' `on_undelivered`, the actor gets it as a change, put with
 // ActorInboxHandBack (actorinbox.go): it queues the change past the
 // inbox's size and never waits, so an actor handing back from its own task
 // does not wait on its own full inbox.
@@ -104,7 +104,7 @@
 // actor's task ended before the next inbox closes. The order is the order
 // of start across the program, so an actor finds what it calls, which was
 // started before it, still open as it handles what is queued and runs its
-// `stopped` function, whichever owner holds each. A supervisor's drain
+// `on_stop` function, whichever owner holds each. A supervisor's drain
 // takes every supervisor's ordinary tasks first (their grace period, then
 // cancel and unwind), then closes the actors of all of them in that order
 // within the longest shutdown_timeout among their supervisors, and cancels
@@ -114,13 +114,13 @@
 // counts the supervisor's tasks alone; the grace period and
 // `Supervisor.flush` do not wait for it; the supervisor's cancel does not
 // stop it; and once the drain has closed its inbox the supervisor does not
-// restart it. A task `Owner.spawn` starts on `Actor.owner` and a stream's
+// restart it. A task `Owner.spawn` starts on `Actor.as_owner` and a stream's
 // producer are ordinary tasks and take a slot. Once the actors begin to
 // close, an owner serves nothing new of its own (servers.start answers
 // false).
 //
 // A task served with an actor as its parent (the `of` Closer, from
-// std::actors' `Actor.owner`, which ActorOwnerOf resolves to the actor's
+// std::actors' `Actor.as_owner`, which ActorOwnerOf resolves to the actor's
 // owner) is that actor's helper, listed in the same set. It closes just
 // before its parent, the helper started last first, whenever it started,
 // and a helper's own helpers before it (closeNext goes down from the actor
@@ -164,10 +164,10 @@
 // # Cleanups after a stop
 //
 // A deferred call that runs while its task is being stopped (canceled,
-// past its deadline, a call's handler whose caller withdrew) runs on
+// past its deadline, a call's function whose caller withdrew) runs on
 // Unstoppable's frame. It has no safe point, and its context keeps the
 // stopped one's values and drops its cancellation, so every wait in the
-// cleanup runs to its end: a timer, a queue, a task, an actor's reply, an
+// cleanup runs to its end: a timer, a queue, a task, an actor's answer, an
 // adapter that reads the frame's context. Only the final stop the context
 // carries ends those waits (withFinalStop), and only time running out sets
 // one: the host's context of an activation (NewHostFrame), a test case's
