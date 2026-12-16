@@ -1,0 +1,38 @@
+// A type may hold an agent of itself: a struct whose field holds an agent
+// of the struct, and an enum whose variant does.
+import std::actors.Agent
+
+struct Node
+    parent: Option<Agent<Node>>
+    n:      Int
+end
+
+enum Link
+    To Agent<Link>
+    End
+end
+
+test "a struct field holds an agent of its own struct"
+    got =
+        concurrent scope
+            root = Agent.new(scope, Node{parent: None, n: 1})
+            child = Agent.new(scope, Node{parent: Some(root), n: 2})
+            _ = Agent.update(child, fn node -> {..node, n: 7})
+            Agent.get(child, fn node -> node)
+        end
+
+    assert Ok(node) = got
+    assert node.n == 7
+    assert node.parent is Some(_)
+end
+
+test "a variant carries an agent of its own enum"
+    got =
+        concurrent scope
+            links = Agent.new(scope, Link.End)
+            _ = Agent.update(links, fn _ -> Link.To(links))
+            Agent.get(links, fn link -> link)
+        end
+
+    assert got is Ok(.To(_))
+end

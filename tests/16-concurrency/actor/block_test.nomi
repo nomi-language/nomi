@@ -1,7 +1,7 @@
-// std/actors: an agent and an actor started inside a `concurrent` block,
-// under no supervisor, that live until the block ends.
+// std/actors: agents started inside a `concurrent` block, under no
+// supervisor, that live until the block ends.
 import
-    std::actors.{Actor, Agent, CallError, Reply}
+    std::actors.{Agent, CallError}
     std::duration.Duration
     std::instant.Monotonic
     std::tasks.{Outcome, Task}
@@ -9,24 +9,16 @@ import
     std::timer
 end
 
-enum Budget
-    Take {reply_to: Reply<Bool>}
-    Spent {reply_to: Reply<Int>}
-end
-
-// The state is what is left and what was handed out.
-fn handle(state: (Int, Int), message: Budget) -> (Int, Int)
-    (left, spent) = state
-
-    case message
-        .Take{reply_to:} ->
-            Reply.send(reply_to, left > 0)
-            if left > 0 then (left - 1, spent + 1) else state
-
-        .Spent{reply_to:} ->
-            Reply.send(reply_to, spent)
-            state
-    end
+// Takes one from what is left of the budget, whose value is what is left
+// and what was handed out, and answers whether there was one.
+fn take(budget: Agent<(Int, Int)>) -> Result<Bool, CallError>
+    Agent.get_and_update(budget, fn (left, spent) ->
+        if left > 0 then
+            (True, (left - 1, spent + 1))
+        else
+            (False, (left, spent))
+        end
+    end)
 end
 
 group "for the length of one block"
@@ -54,15 +46,13 @@ group "for the length of one block"
     test "tasks share what is left of a budget while they run"
         (granted, spent) =
             concurrent scope
-                budget = Actor.new(scope, (10, 0), handle)
+                budget = Agent.new(scope, (10, 0))
 
                 answers =
-                    Task.spawn_all(scope, 1..=25, max_running: 8, fn _ ->
-                        Actor.call(budget, fn reply_to -> .Take{reply_to:})
-                    end)
+                    Task.spawn_all(scope, 1..=25, max_running: 8, fn _ -> take(budget))
                     |> Task.await_all()
 
-                (answers, Actor.call(budget, fn reply_to -> .Spent{reply_to:}))
+                (answers, Agent.get(budget, fn (_, spent) -> spent))
             end
 
         assert granted |> Iter.filter(fn result -> result == Ok(True)) |> Iter.count() == 10
@@ -70,18 +60,7 @@ group "for the length of one block"
         assert spent == Ok(10)
     end
 
-    test "a call is answered inside the block"
-        seen =
-            concurrent scope
-                budget = Actor.new(scope, (3, 0), handle)
-                _ = Actor.call(budget, fn reply_to -> .Take{reply_to:})
-                Actor.call(budget, fn reply_to -> .Spent{reply_to:})
-            end
-
-        assert seen == Ok(1)
-    end
-
-    test "messages queued when the body finishes are handled before the block ends"
+    test "changes queued when the body finishes run before the block ends"
         start = Monotonic.now()
 
         (ended, total) =
@@ -89,16 +68,16 @@ group "for the length of one block"
                 seen = Agent.new(outer, 0)
 
                 concurrent scope
-                    // Each message takes a second, and the body finishes at
-                    // once, so the messages are still queued then.
-                    echo = Actor.new(scope, Unit, fn _, n: Int ->
-                        timer.sleep(Duration.seconds(1))
-                        _ = Agent.update(seen, fn total -> total + n)
-                    end)
+                    // Each change takes a second, and the body finishes at
+                    // once, so the changes are still queued then.
+                    echo = Agent.new(scope, Unit)
 
                     1..=40
                     |> Iter.each(fn n ->
-                        _ = Actor.cast(echo, n)
+                        _ = Agent.send(echo, fn _ ->
+                            timer.sleep(Duration.seconds(1))
+                            _ = Agent.update(seen, fn total -> total + n)
+                        end)
                     end)
                 end
 
@@ -109,7 +88,7 @@ group "for the length of one block"
         assert total == Ok(820)
     end
 
-    test "a cast that traps ends the agent, answers Stopped, and fails the block"
+    test "a sent change that traps ends the agent, answers Stopped, and fails the block"
         (outcome, seen) =
             concurrent scope
                 seen: Agent<Option<Result<Unit, CallError>>> = Agent.new(scope, None)

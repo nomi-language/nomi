@@ -1,39 +1,23 @@
-// std/actors: `Actor.owner`, an owner whose tasks belong to an actor and
+// std/actors: `Agent.owner`, an owner whose tasks belong to an agent and
 // close just before it, whenever they were started.
 import
-    std::actors.{Actor, Agent, CallError, Reply}
+    std::actors.{Agent, CallError}
     std::tasks.Owner
 end
 
-// The store's state: the owner it starts its counter under, and the
-// counter once a caller has first asked for it.
-struct Store
-    owner:   Owner
-    counter: Option<Agent<Int>>
-end
+// The counter's value, asked through the store, which starts the counter
+// under `owner` the first time it is asked.
+fn count(store: Agent<Option<Agent<Int>>>, owner: Owner) -> Result<Int, CallError>
+    counter = try Agent.get_and_update(store, fn held ->
+        counter =
+            case held
+                Some(c) -> c
+                None    -> Agent.new(owner, 41)
+            end
 
-enum Ask
-    Counter {reply_to: Reply<Agent<Int>>}
-end
+        (counter, Some(counter))
+    end)
 
-// Answers the counter, which the first ask starts.
-fn keep(store: Store, ask: Ask) -> Store
-    case ask
-        .Counter{reply_to:} ->
-            counter =
-                case store.counter
-                    Some(c) -> c
-                    None    -> Agent.new(store.owner, 41)
-                end
-
-            Reply.send(reply_to, counter)
-            {..store, counter: Some(counter)}
-    end
-end
-
-// The counter's value, asked through the store.
-fn count(store: Actor<Ask>) -> Result<Int, CallError>
-    counter = try Actor.call(store, fn reply_to -> .Counter{reply_to:})
     Agent.get(counter, fn n -> n)
 end
 
@@ -41,41 +25,30 @@ fn report(to: Agent<Option<Result<Int, CallError>>>, counted: Result<Int, CallEr
     _ = Agent.update(to, fn _ -> Some(counted))
 end
 
-fn idle(state: Unit, _message: Unit) -> Unit
-    state
-end
-
 // A store started first and a worker started second, whose stopped
 // function counts through the store. The block's body then asks the store,
-// which starts its counter: under `Actor.owner` of itself when `owned`,
+// which starts its counter: under `Agent.owner` of itself when `owned`,
 // else under the block's scope. Answers what the worker's stopped function
-// counted as the block closed its actors.
+// counted as the block closed its agents.
 fn counted_at_close(owned: Bool) -> Option<Result<Int, CallError>>
     concurrent outer
         seen: Agent<Option<Result<Int, CallError>>> = Agent.new(outer, None)
 
         concurrent scope
-            store = Actor.build(
-                scope,
-                fn me ->
-                    owner: Owner = if owned then Actor.owner(me) else scope
-                    Store{owner:, counter: None}
-                end,
-                keep,
-            )
-
-            _ = Actor.new(scope, Unit, stopped: fn _ -> report(seen, count(store)), idle)
-            _ = count(store)
+            store = Agent.new(scope, None)
+            owner: Owner = if owned then Agent.owner(store) else scope
+            _ = Agent.new(scope, Unit, stopped: fn _ -> report(seen, count(store, owner)))
+            _ = count(store, owner)
         end
 
         must Agent.get(seen, fn counted -> counted)
     end
 end
 
-test "a stopped function reaches what an earlier actor started under itself"
+test "a stopped function reaches what an earlier agent started under itself"
     assert counted_at_close(True) == Some(Ok(41))
 end
 
-test "what an earlier actor started under the block's scope has closed first"
+test "what an earlier agent started under the block's scope has closed first"
     assert counted_at_close(False) == Some(Err(CallError.Stopped))
 end

@@ -53,7 +53,7 @@ end
 /// statement, so a program that must fail early calls `Conn.ping` on it.
 /// Statements run on any connection of the pool, and a transaction on one
 /// it holds until it ends. The pool opens its connections under itself
-/// (`Actor.owner`), so as its owner ends they close just before the pool,
+/// (`Agent.owner`), so as its owner ends they close just before the pool,
 /// after every actor started before them: a worker's `stopped` function
 /// can still run statements on it.
 pub fn pool(owner: Owner, url: String) -> Conn

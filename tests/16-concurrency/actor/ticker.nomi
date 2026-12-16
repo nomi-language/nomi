@@ -1,5 +1,5 @@
 //# Agents under a supervisor that restarts them, for
-//# agent_restart_test.nomi: one that ticks itself every ten seconds with
+//# restart_test.nomi: one that ticks itself every ten seconds with
 //# `send_after`, armed from `on_start`, and one whose callers wait for
 //# keys.
 

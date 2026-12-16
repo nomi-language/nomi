@@ -1,9 +1,10 @@
 import
+    std::actors.Agent
     std::calendar.{Anchored, DateTime}
     std::compiler
     std::duration.Duration
     std::fs
-    std::instant.Instant
+    std::instant.{Instant, Monotonic}
     std::jobs.{self, Cron, Failure, Job, Queue, Schedule, Settle}
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
@@ -79,6 +80,44 @@ test "an enqueue notifies the table's channel at commit, not before"
         after = Task.within(Duration.seconds(5), fn -> Stream.next(heard))
         assert Result.map(during, Result.err?) == Ok(True)
         assert after == Ok(Some(Ok(Notification{channel: "nomi_jobs", payload: "default"})))
+
+        Ok(Unit)
+    end
+end
+
+// A watcher's start that ends closes its listener, whose reader, which
+// runs on, reports the listener lost once the next start has its own.
+test "a lost listener the watcher no longer holds leaves its listener connected"
+    concurrent scope
+        (db, queue, url) = must fresh(scope)
+        woken = Agent.new(scope, 0)
+        table = pgjobs.Table{db:, url:, table: "nomi_jobs", retention: Duration.hours(1)}
+
+        before = Monotonic.now()
+
+        watcher = pgjobs.watcher(table, scope, fn ->
+            _ = Agent.send_or_drop(woken, fn n -> n + 1)
+        end)
+
+        defer Agent.stop(watcher)
+
+        opened = must Agent.get_and_update_when_ready(watcher, fn w ->
+            Option.map(w.listening, fn listening -> (listening.opened, w))
+        end)
+
+        _ = must Agent.update(watcher, fn w -> pgjobs.lost(watcher, w, before))
+
+        assert Agent.get(watcher, fn w -> Option.map(w.listening, fn l -> l.opened))
+            == Ok(Some(opened))
+
+        // The listener still hears an enqueue.
+        _ = must jobs.enqueue(queue, db, noop, 1)
+
+        heard = Task.within(Duration.seconds(5), fn ->
+            Agent.get_and_update_when_ready(woken, fn n -> if n > 0 then Some((Unit, n)) else None)
+        end)
+
+        assert heard == Ok(Ok(Unit))
 
         Ok(Unit)
     end
@@ -427,6 +466,7 @@ fn shutdown_program(url: String) -> String
 
     """
     import
+      std::actors.Agent
       std::duration.Duration
       std::io
       std::jobs.{self, Failure, Job, Queue, Worker}
@@ -448,6 +488,7 @@ fn shutdown_program(url: String) -> String
 
     fn nap(n: Nap) -> Result<Unit, Failure>
       io.print(n.name)
+      _ = Agent.update(App.napping, fn _ -> True)
       timer.sleep(Duration.minutes(10))
       Ok(Unit)
     end
@@ -455,9 +496,10 @@ fn shutdown_program(url: String) -> String
     once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
 
     struct App
-      db:     Conn
-      queue:  Queue
-      worker: Worker
+      db:      Conn
+      queue:   Queue
+      worker:  Worker
+      napping: Agent<Bool>
     end
 
     fn boot() -> Result<App, String>
@@ -474,17 +516,21 @@ fn shutdown_program(url: String) -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
+        napping: Agent.new(Supervisor.new(max_running: 1), False),
       })
     end
 
-    // Whether the table holds a running job, looking every 10 ms, at most
-    // `checks` times.
+    // Whether the job's handler has started, looking every 10 ms, at most
+    // `checks` times. A row is `running` from the moment it is claimed,
+    // which is before its handler's task has run a line, so the handler
+    // says so itself.
     fn running?(checks: Int) -> Bool
-      running =
+      claimed =
         case Conn.query(App.db, Sql"SELECT count(*) AS n FROM nomi_jobs WHERE state = 'running'")
           Ok([row, ..]) -> Row.get<Int>(row, "n") == Ok(1)
           _             -> False
         end
+      running = claimed and Agent.get(App.napping, fn napping -> napping) == Ok(True)
       if running or checks == 0 then return running
       timer.sleep(Duration.milliseconds(10))
       running?(checks - 1)

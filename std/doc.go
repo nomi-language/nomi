@@ -123,9 +123,10 @@
 // call wraps it in a closure the `Reply` carries, which casts the message
 // with `Inbox.hand_back` (rt's ActorInboxHandBack). That never waits, past
 // the inbox's size, since the actor's own task may hand an answer back
-// into its own full inbox. `Actor.cast_now` puts with `Inbox.put_now`
-// (rt's ActorInboxPutNow), which answers whether the inbox had room and
-// never waits. `Actor.cast_after` puts with `Inbox.put_after` (rt's
+// into its own full inbox. `Actor.cast_now`, and `Agent.send_or_drop`
+// through it, puts with `Inbox.put_now` (rt's ActorInboxPutNow), which
+// answers whether the inbox had room and never waits. `Actor.cast_after`
+// puts with `Inbox.put_after` (rt's
 // ActorInboxPutAfter): a runtime timer, no task, that queues the message
 // as a hand-back does once it fires, and drops it on an inbox closed by
 // then. A message the actor's own task sent belongs to that run of the
@@ -211,11 +212,15 @@
 // what the queue's watcher starts; `runs` holds the jobs, with
 // `max_running`. Both have the worker's shutdown timeout. Handlers arrive in
 // `Worker.start`, in `main`, because boot runs what it references and a
-// handler reads app fields. The claimer is an actor (`Actor.build`) whose
-// messages are `Woken` (from the queue's `watch`, sent with `cast_now`, so a
+// handler reads app fields. The claimer is an agent of a private
+// `Claiming`, and each change it runs calls one `claim` with an `Event`:
+// `Woken` (from the queue's `watch`, sent with `Agent.send_or_drop`, so a
 // wake never waits), `SlotFreed` (from each run as it ends) and `TimerDue`
-// (its own, sent with `cast_after`). Each message claims one job at a time
-// while a slot is free and the rate's `next_allowed` has passed, spawning
+// (its own, sent with `send_after`). `on_start` sends the first `Woken`
+// with `send_after` at once, at each start. Each change captures the
+// agent, which `claim` passes on to what arms a timer or starts a run.
+// Each change claims one job at a time while a slot is free and the
+// rate's `next_allowed` has passed, spawning
 // each under `runs` with `Supervisor.spawn_with_end`, whose `ended` sends
 // `SlotFreed`. A slot is free while `runs` has fewer than `max_running`
 // unfinished tasks (`Supervisor.unfinished`, rt's SupervisorUnfinished),
@@ -240,10 +245,11 @@
 // write one key; `NewJob` carries the string and the states it is held in.
 // A backend compares strings only. Priority orders claims before due time.
 //
-// Schedules. Given any, `Worker.start` starts a second actor in `loops`,
-// with one message, that calls `enqueue_due` per schedule and sends itself
-// the next with `cast_after` at the earliest next tick; the drain drops
-// that message. `enqueue_due` reads `Queue.last_tick`,
+// Schedules. Given any, `Worker.start` starts a second agent in `loops`,
+// with one change, that calls `enqueue_due` per schedule and sends itself
+// the next with `send_after` at the earliest next tick, the first from
+// `on_start`; the drain drops that change. `enqueue_due` reads
+// `Queue.last_tick`,
 // finds the latest tick at or before now, and passes its job to
 // `Queue.record_tick`, which records the tick and inserts the job in one
 // transaction. The job's unique key is the schedule's name and the tick,
@@ -265,12 +271,16 @@
 // Postgres. lib/jobs/postgres is Nomi over lib/sql/postgres. Renew, settle
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
-// statement. The watcher is an actor whose messages are `Connect` and
-// `Lost`: `Connect` opens a listener under the worker's `loops` and starts a
-// task that reads `Listener.stream` and wakes the worker for each
-// notification, and casts `Lost` when the stream ends with an error; `Lost`
-// closes the listener and sends `Connect` five seconds later with
-// `cast_after`. The drain stops the stream, so the reading task returns. A unique key
+// statement. The watcher is an agent whose changes connect and report a
+// listener lost. `on_start` sends the first connect with `send_after`.
+// A connect opens a listener under the watcher (`Agent.owner`), known by
+// when it was opened, and starts a task under the worker's `loops` that
+// reads `Listener.stream`, wakes the worker for each notification, and
+// sends `lost` with that time when the stream ends with an error. `lost`
+// closes the listener and connects again five seconds later with
+// `send_after`, but only for the listener it holds: a restart ends the
+// earlier start's listener, whose reader runs on and reports it lost to
+// the new start. The drain stops the stream, so the reading task returns. A unique key
 // is a partial unique index over rows that hold one
 // (`unique_states = 'kept' OR state IN ('available', 'running')`); an insert
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of
