@@ -32,7 +32,7 @@ import
     duration.Duration
     equatable.Equatable
     html.Html
-    http::host as http_host
+    http::host
     io.{Reader, Writer}
     iter.Iter
     lists.{List, NonEmptyList}
@@ -224,12 +224,12 @@ pub fn with_smtp_server<T>(
     body:        (SmtpServer) -> T,
 ) -> T
     listener = must net.listen("127.0.0.1:0")
-    (host, port) = must net.split_host_port(Listener.address(listener))
+    (host_name, port) = must net.split_host_port(Listener.address(listener))
 
     (server_tls, client_tls) =
         if starttls then
             (cert, key) =
-                case http_host.test_certificate()
+                case host.test_certificate()
                     [c, k] -> (c, k)
                     _      -> ("", "")
                 end
@@ -241,7 +241,7 @@ pub fn with_smtp_server<T>(
         end
 
     config = SmtpConfig{
-        host:,
+        host:     host_name,
         port:     String.to_int(port) |> Option.with_default(0),
         security: if starttls then Security.StartTls else Security.Off,
         credentials:,

@@ -547,9 +547,10 @@ end
 /// `.nomi-storage/types/`. It reaches only what is under `dir`, so code
 /// handed it has no `std::fs` of its own, and a test hands it a `Dir` from
 /// `std::fs::testing.dir` to keep the store in memory.
-//! import std::fs::testing.{self, Sandbox}
+//! import std::fs
+//! import std::fs::testing.Sandbox
 //!
-//! d = testing.dir(Sandbox{})
+//! d = fs::testing.dir(Sandbox{})
 //! defer Dir.close(d)
 //!
 //! store = local_dir(d, public_base: Some(Url"/files/"))
@@ -559,7 +560,7 @@ end
 //! assert Dir.read_text(d, ".nomi-storage/types/a/b.txt") == Ok("text/plain")
 //! assert Result.map(Store.list(store, ListOptions{}), fn l -> Iter.count(l.objects)) == Ok(1)
 //!
-//! import std::storage::testing as storage_testing
+//! import std::storage
 //!
 //! // A store in a fresh directory under `root`, so each rule starts empty.
 //! fresh =
@@ -570,11 +571,11 @@ end
 //!         |> Result.map_err(fn e -> Error.Backend{code: "Io", message: "${e}"})
 //!     end
 //!
-//! assert storage_testing.conformance(fn -> fresh(d)) == []
+//! assert storage::testing.conformance(fn -> fresh(d)) == []
 //!
 //! fn on_disk(
-//!     check: (Dir) -> List<storage_testing.Broken>,
-//! ) -> Result<List<storage_testing.Broken>, io.Error>
+//!     check: (Dir) -> List<storage::testing.Broken>,
+//! ) -> Result<List<storage::testing.Broken>, io.Error>
 //!     path = try fs.make_temp_dir()
 //!     defer fs.remove_all_quietly(path)
 //!     root = try fs.open_dir(path)
@@ -582,7 +583,7 @@ end
 //!     Ok(check(root))
 //! end
 //!
-//! assert on_disk(fn root -> storage_testing.conformance(fn -> fresh(root))) == Ok([])
+//! assert on_disk(fn root -> storage::testing.conformance(fn -> fresh(root))) == Ok([])
 //
 pub fn local_dir(dir: Dir, public_base: Option<Url> = None) -> Store
     Local{root: ".", dir: Some(dir), public_base:}
