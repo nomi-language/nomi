@@ -1,24 +1,145 @@
 ---
 title: "Concurrency"
-description: "Run work at the same time with `concurrent` blocks and tasks: batches, the first answers of several, errors, cancellation, time limits, and streams of values."
+description: "Run work at the same time: one function over a list, the first answers of several, `concurrent` blocks, errors, cancellation, time limits, and streams of values."
 ---
 
-A task runs a function at the same time as the code that started it. Every
-task has an owner, which waits for the task, stops it, or reports its
-failure. You can't start a task that nothing owns.
+A task runs a function at the same time as the code that started it. This page
+is about tasks that end before the function that started them returns.
 
-This page is about work that ends before the function that started it
-returns. Its owner is a `concurrent` block. The next two pages cover the other
-owners:
+Start with [`Task.spawn_all`](#running-a-batch), which runs one function over a
+list of work. When the pieces of work differ from each other, use a
+[`concurrent` block](#concurrent-taskspawn-taskawait).
 
-- A *task pool* runs tasks that go on after the function returns
-  ([Background Work](/background-work/)).
-- A *supervisor* holds actors, which keep state that several tasks change
-  ([Shared State](/shared-state/)).
+## Running a batch
+
+[`Task.spawn_all`](/reference/tasks/#taskspawn_all) runs a function on every
+item of a list, each call in a task of its own. This program counts the words
+of several files at once:
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::fs
+    std::io
+    std::tasks.Task
+end
+
+fn main()
+    paths = ["b.txt", "a.txt", "missing.txt"]
+
+    counts = paths |> Task.spawn_all(words, max_running: 8) |> Iter.to_list()
+    dbg counts
+
+    all_or_nothing = paths |> Task.spawn_all_ok(words, max_running: 8)
+    dbg all_or_nothing
+end
+
+// How many words a file holds.
+fn words(path: String) -> Result<Int, io.Error>
+    path
+    |> try fs.read_text()
+    |> String.words()
+    |> Iter.count()
+    |> Ok()
+end
+
+// FILE: a.txt
+the cat sat
+on the mat
+
+// FILE: b.txt
+a dog
+```
+<!-- expect
+dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
+dbg line 14: all_or_nothing = Err(NotFound{path: "missing.txt"})
+-->
+
+The results come in the order of the list, not the order the calls finished.
+The missing file is an `Err` in the list, and the other two still finish.
+
+[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) is for a batch where
+one `Err` makes the rest useless. It returns `Ok` with every value in order, or
+the first `Err` to arrive, after it has stopped the calls still running.
+
+`max_running` is how many calls run at once, and it is required. Tasks are
+cheap, but what they talk to is not: ten thousand queries at once use up the
+connection pool. Choose what the service behind the tasks can take, such as a
+database pool's size or an API's rate limit. For work that only uses the CPU,
+use the number of cores. If you don't know, start low. A limit that is too low
+is only slower.
+
+`Task.spawn_all` is lazy, as `Iter.map` is: nothing runs until something reads
+the results. When you want only what the calls do, read them with
+`Iter.each`:
+
+```nomi
+users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
+```
+
+The list can also be a source that never ends, or a
+[stream](#a-stream-of-values). Items are read only as there is room to start
+them.
+
+## The first answers
+
+Sometimes you don't need every result. With `ordered: False`,
+`Task.spawn_all` gives each result as its call finishes, so the first one you
+read is the fastest:
+
+```nomi-run
+import
+    std::duration.Duration
+    std::tasks.Task
+    std::timer
+end
+
+fn main()
+    answers =
+        [("eu", 300), ("us", 20), ("ap", 600), ("sa", 150)]
+        |> Task.spawn_all(ask, max_running: 4, ordered: False)
+
+    first = Iter.first(answers)
+    dbg first
+
+    first_two = answers |> Iter.take(2) |> Iter.to_list()
+    dbg first_two
+end
+
+// Stands in for a request to a mirror that takes `delay` ms to answer.
+fn ask((mirror, delay): (String, Int)) -> String
+    timer.sleep(Duration.milliseconds(delay))
+    mirror
+end
+```
+<!-- expect
+dbg line 13: first = Some("us")
+dbg line 16: first_two = ["us", "sa"]
+-->
+
+When you stop reading, the calls still running are canceled, and the pipeline
+waits for them to stop. Each read of `answers` asks the mirrors again.
+
+Here `max_running` is how many calls compete, so set it to at least the number
+you want to compare.
+
+`ordered: False` also suits a long list whose order doesn't matter. In order,
+one slow call can hold up the start of later ones.
+
+To wait for whichever of several different things happens first, make a list
+of functions, and wrap their answers in an enum of your own:
+
+```nomi
+next =
+    [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
+    |> Task.spawn_all(fn wait -> wait(), max_running: 2, ordered: False)
+    |> Iter.first()
+```
 
 ## `concurrent`, `Task.spawn`, `Task.await`
 
-This program looks up two things at once:
+When the calls differ, start each one yourself in a `concurrent` block. This
+program looks up two things at once:
 
 ```nomi-run
 import
@@ -65,9 +186,14 @@ time.
 - [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
   returns its result.
 
-The compiler checks two rules. You await or cancel every task you bind, and
-neither a handle nor `scope` leaves the block. So when the block ends, all its
-tasks have ended too.
+Every task has an owner, which waits for it, stops it, or reports its failure.
+Here it is the block. The compiler checks two rules: you await or cancel every
+task you bind, and neither a handle nor `scope` leaves the block. So when the
+block ends, all its tasks have ended too.
+
+Other owners let work go on after the function returns. A *task pool* runs
+tasks ([Background Work](/background-work/)), and a *supervisor* holds actors,
+which keep state that several tasks change ([Shared State](/shared-state/)).
 
 Most functions open a block of their own. One that starts a task for its
 caller's block takes the scope as a parameter:
@@ -99,138 +225,6 @@ Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
 
 </div>
-
-## Running a batch
-
-Tasks are cheap to start, since they are not operating system threads. What
-they talk to is not: ten thousand queries at once use up the connection pool.
-
-[`Task.spawn_all`](/reference/tasks/#taskspawn_all) runs one function on every
-item of a list, with a limit on how many run at once. `Task.await_all`
-collects the results, and `Task.await_all_ok` stops at the first `Err`:
-
-```nomi-run
-// FILE: main.nomi
-import
-    std::fs
-    std::io
-    std::tasks.Task
-end
-
-fn main()
-    paths = ["b.txt", "a.txt", "missing.txt"]
-
-    counts =
-        concurrent scope
-            Task.spawn_all(scope, paths, words, max_running: 8)
-            |> Task.await_all()
-        end
-
-    dbg counts
-
-    all_or_nothing =
-        concurrent scope
-            Task.spawn_all(scope, paths, words, max_running: 8)
-            |> Task.await_all_ok()
-        end
-
-    dbg all_or_nothing
-end
-
-// How many words a file holds.
-fn words(path: String) -> Result<Int, io.Error>
-    path
-    |> try fs.read_text()
-    |> String.words()
-    |> Iter.count()
-    |> Ok()
-end
-
-// FILE: a.txt
-the cat sat
-on the mat
-
-// FILE: b.txt
-a dog
-```
-<!-- expect
-dbg line 16: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
-dbg line 24: all_or_nothing = Err(NotFound{path: "missing.txt"})
--->
-
-[`Task.await_all`](/reference/tasks/#taskawait_all) returns every result, in
-the order of the list and not the order they finished. The missing file is an
-`Err` in the list, and the other two still finish.
-
-[`Task.await_all_ok`](/reference/tasks/#taskawait_all_ok) is for a batch
-where one `Err` makes the rest useless. It returns `Ok` with every value in
-order, or the first `Err` to finish, after canceling the tasks still running
-and waiting for them to stop.
-
-`max_running` is required. For work that only uses the CPU, use the number of
-cores. Otherwise choose what the service behind the tasks can take: a
-database pool's size, or an API's rate limit. If you don't know, start low. A
-limit that is too low is only slower.
-
-## The first answers
-
-Sometimes you don't need every result.
-[`Task.stream`](/reference/tasks/#taskstream) runs a function on every item too,
-and is a pipeline stage. With `ordered: False` it yields each result as its
-call finishes, so the first one you read is the fastest:
-
-```nomi-run
-import
-    std::duration.Duration
-    std::tasks.Task
-    std::timer
-end
-
-fn main()
-    answers =
-        [("eu", 300), ("us", 20), ("ap", 600), ("sa", 150)]
-        |> Task.stream(ask, max_running: 4, ordered: False)
-
-    first = Iter.first(answers)
-    dbg first
-
-    first_two = answers |> Iter.take(2) |> Iter.to_list()
-    dbg first_two
-end
-
-// Stands in for a request to a mirror that takes `delay` ms to answer.
-fn ask((mirror, delay): (String, Int)) -> String
-    timer.sleep(Duration.milliseconds(delay))
-    mirror
-end
-```
-<!-- expect
-dbg line 13: first = Some("us")
-dbg line 16: first_two = ["us", "sa"]
--->
-
-When you stop reading, the calls still running are canceled, and the pipeline
-waits for them to stop. You open no `concurrent` block, because the stage owns
-the tasks it starts. Nothing runs until something reads the results, and each
-read of `answers` asks the mirrors again.
-
-`max_running` is how many calls compete, so set it to at least the number you
-want to compare.
-
-To wait for whichever of several different things happens first, make a list
-of functions, and wrap their answers in an enum of your own:
-
-```nomi
-next =
-    [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
-    |> Task.stream(fn wait -> wait(), max_running: 2, ordered: False)
-    |> Iter.first()
-```
-
-`Task.stream` also suits a source too long to start at once, since it reads the
-source only as you read the results. Without `ordered: False` they come in the
-source's order. Then one slow call holds up the start of later ones, so for a
-whole list whose results you want in order, `Task.spawn_all` can be faster.
 
 ## Errors cancel siblings
 
@@ -276,9 +270,9 @@ The block returns after about 10 ms, and the five-second sleep is canceled.
 The order of the awaits matters, because the block sees an `Err` only when you
 await the task that returned it. Swap the two awaits, and the program waits
 the full five seconds for `long` before it returns `Err("boom")`. So await
-first the task you most want to hear from, or use
-[`Task.await_all_ok`](#running-a-batch), which sees the first `Err` as soon as
-it happens.
+first the task you most want to hear from. For a list of work,
+[`Task.spawn_all_ok`](#running-a-batch) sees the first `Err` as soon as it
+arrives.
 
 Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation).
 
@@ -404,7 +398,7 @@ dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
 
 When the time runs out it cancels the function and waits for it to stop, so
 the second call returns after 200 ms with nothing left running. Like
-`Task.stream`, it needs no `concurrent` block.
+`Task.spawn_all`, it needs no `concurrent` block.
 
 To put one limit on several tasks, open the block inside the function:
 
@@ -473,18 +467,17 @@ Spec: [Streams](/spec/concurrency/#streams).
 
 | You want | Use |
 | --- | --- |
+| One function's result for every item of a list | `Task.spawn_all` |
+| The same, stopping at the first `Err` | `Task.spawn_all_ok` |
+| The first result, or the first few | `Task.spawn_all` with `ordered: False` |
 | Several different results | `Task.spawn` and `Task.await` in a `concurrent` block |
-| One function's result for every item of a list | `Task.spawn_all` and `Task.await_all` in a block |
-| The same, stopping at the first `Err` | `Task.spawn_all` and `Task.await_all_ok` in a block |
-| The first result, or the first few | `Task.stream` with `ordered: False` |
-| Results from a source too long to start at once | `Task.stream` |
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` on a block or a supervisor |
 | Work that goes on after you return | `Task.spawn` on a task pool ([Background Work](/background-work/)) |
 | State that several tasks change | `Actor.new` on a block or a supervisor ([Shared State](/shared-state/)) |
 
 A function whose first argument is an owner leaves something
-running when it returns, so you say what owns it. `Task.stream` and
+running when it returns, so you say what owns it. `Task.spawn_all` and
 `timer.with_timeout` own the tasks they start, so you can call them anywhere.
 
 [Background Work](/background-work/) is next. It keeps work running after

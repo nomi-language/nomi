@@ -2471,12 +2471,12 @@ A body that does more is `fn ->` and its lines.
 
 ### 59. Give every batch a `max_running`
 
-Start a batch with `Task.spawn_all`, whose `max_running` bounds what the
-tasks talk to, never with a `Task.spawn` per item, which runs them all at
-once (tour: [Running a batch](/concurrency/#running-a-batch)):
+Run one function over many items with `Task.spawn_all`, whose `max_running`
+bounds what the tasks talk to, never with a `Task.spawn` per item, which runs
+them all at once (tour: [Running a batch](/concurrency/#running-a-batch)):
 
 ```nomi
-Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
+ids |> Task.spawn_all(fetch_user, max_running: 8) |> Iter.to_list()
 ```
 
 ### 60. Read values that arrive over time from a stream

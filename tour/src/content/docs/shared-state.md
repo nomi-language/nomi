@@ -28,9 +28,9 @@ fn main()
         concurrent scope
             hits = Actor.new(scope, 0)
 
-            _ =
-                Task.spawn_all(scope, 1..=100, max_running: 8, fn _ -> visit(hits))
-                |> Task.await_all()
+            1..=100
+            |> Task.spawn_all(fn _ -> visit(hits), max_running: 8)
+            |> Iter.each(fn _ -> Unit)
 
             Actor.get(hits, fn n -> Ready(n))
         end
@@ -198,10 +198,9 @@ fn main()
         concurrent scope
             desk = Desk.new(scope, ["the key"])
 
-            Task.spawn_all(scope, ["Ada", "Ben", "Cy"], max_running: 3, fn name ->
-                visit(desk, name)
-            end)
-            |> Task.await_all()
+            ["Ada", "Ben", "Cy"]
+            |> Task.spawn_all(fn name -> visit(desk, name), max_running: 3)
+            |> Iter.to_list()
         end
 
     dbg visits
@@ -214,7 +213,7 @@ fn visit(desk: Desk, name: String) -> Result<String, actors.Error>
 end
 ```
 <!-- expect
-dbg line 40: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
+dbg line 39: visits = [Ok("Ada had the key"), Ok("Ben had the key"), Ok("Cy had the key")]
 -->
 
 Only the caller waits. The actor goes on with its other messages, which is
