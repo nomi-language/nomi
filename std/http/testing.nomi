@@ -168,7 +168,7 @@ pub fn chunks(response: Response) -> List<Bytes>
                     _ = Writer.close(w)
                 end)
 
-                Stream.iter(sent)
+                sent
                 |> Iter.filter(fn bytes -> Bytes.length(bytes) > 0)
                 |> Iter.to_list()
             end

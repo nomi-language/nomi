@@ -2515,7 +2515,7 @@ end
 /// watcher = try fs.watch(App.watchers, "config")
 ///
 /// _ = Supervisor.spawn(App.watchers, fn ->
-///     Stream.iter(Watcher.events(watcher))
+///     Watcher.events(watcher)
 ///     |> Iter.each(fn event ->
 ///         case event
 ///             .Modified{path:} -> reload(path)

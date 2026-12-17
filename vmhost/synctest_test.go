@@ -155,7 +155,7 @@ end
 fn main() -> Unit
   total = concurrent scope
     values = Stream.new(scope, buffer: 1, produce)
-    Stream.iter(values) |> Iter.sum()
+    Iter.sum(values)
   end
   io.print(Display.to_string(total))
 end

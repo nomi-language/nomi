@@ -445,7 +445,7 @@ end
 fn main()
     concurrent scope
         pages = Stream.new(scope, buffer: 1, fetch_pages)
-        Stream.iter(pages) |> Iter.each(fn page -> io.print("${page}"))
+        Iter.each(pages, fn page -> io.print("${page}"))
     end
 end
 ```
@@ -456,10 +456,13 @@ end
 -->
 
 The producer runs at most `buffer` values ahead of the reader, then waits,
-so a slow reader slows the producer down. `Stream.iter` reads to the end, and
-`Stream.next` reads one value. The producer is canceled by `Stream.stop` or at
-the end of its block, so a reader that wants only the first few values does
-not wait for the rest.
+so a slow reader slows the producer down. The producer is canceled by
+`Stream.stop` or at the end of its block, so a reader that wants only the
+first few values does not wait for the rest.
+
+A stream is an `Iter`, so `Iter.each`, `Iter.map` and the rest work on it.
+Unlike a list, it gives each value once: after `Iter.take(pages, 2)`, the next
+read starts at the third. `Stream.next` reads a single value.
 
 std hands out streams too: [`signals.stream`](/reference/signals/) for
 signals, and a file watcher's `Watcher.events` for changes to files.

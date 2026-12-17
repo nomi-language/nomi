@@ -20,7 +20,7 @@ test "values arrive in the order they were emitted"
     read =
         concurrent scope
             stream = Stream.new(scope, buffer: 2, fn emit -> emit_all(emit, 1..=20))
-            Stream.iter(stream) |> Iter.to_list()
+            Iter.to_list(stream)
         end
 
     assert read == Iter.to_list(1..=20)
@@ -31,7 +31,7 @@ test "the end of the producer ends the stream after its values"
         concurrent scope
             stream = Stream.new(scope, buffer: 4, fn emit -> emit_all(emit, [1, 2, 3]))
             first = Stream.next(stream)
-            rest = Stream.iter(stream) |> Iter.to_list()
+            rest = Iter.to_list(stream)
             (first, rest, Stream.next(stream), Stream.next(stream))
         end
 
@@ -42,8 +42,8 @@ test "a consumer that stops early leaves the rest in the stream"
     (first, rest) =
         concurrent scope
             stream = Stream.new(scope, buffer: 4, fn emit -> emit_all(emit, [1, 2, 3]))
-            first = Stream.iter(stream) |> Iter.first()
-            (first, Stream.iter(stream) |> Iter.to_list())
+            first = stream |> Iter.first()
+            (first, Iter.to_list(stream))
         end
 
     assert first == Some(1)
@@ -54,7 +54,7 @@ test "iter with take, then stop"
     (taken, after) =
         concurrent scope
             stream = Stream.new(scope, fn emit -> count_from(emit, 1))
-            taken = Stream.iter(stream) |> Iter.take(3) |> Iter.to_list()
+            taken = stream |> Iter.take(3) |> Iter.to_list()
             Stream.stop(stream)
             (taken, Stream.next(stream))
         end
@@ -135,7 +135,7 @@ test "a trap in the producer fails its block after the values it emitted"
                         _ = must Iter.find([1], fn n -> n > 5)
                     end)
 
-                    read = Iter.to_list(Stream.iter(stream))
+                    read = Iter.to_list(stream)
                     _ = Actor.update(seen, fn _ -> Ready(read))
                 end
             end)
@@ -165,7 +165,7 @@ group "with a virtual clock"
                 // Every task waits, so the producer has gone as far as it can.
                 timer.sleep(Duration.seconds(1))
                 started = Actor.get(count, fn n -> Ready(n))
-                (started, Stream.iter(stream) |> Iter.to_list())
+                (started, Iter.to_list(stream))
             end
 
         assert started == Ok(4)
@@ -236,7 +236,7 @@ group "with a virtual clock"
                     end)
                 end)
 
-                Stream.iter(stream)
+                stream
                 |> Iter.map(fn n -> (n, Duration.as_seconds(Monotonic.elapsed(start))))
                 |> Iter.to_list()
             end
@@ -269,7 +269,7 @@ group "under a supervisor"
 
     test "a supervisor's stream hands over its values and ends"
         stream = Stream.new(Config.workers, fn emit -> emit_all(emit, ["a", "b"]))
-        assert Stream.iter(stream) |> Iter.to_list() == ["a", "b"]
+        assert Iter.to_list(stream) == ["a", "b"]
         assert Stream.next(stream) == None
     end
 

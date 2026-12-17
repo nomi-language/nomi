@@ -2482,25 +2482,23 @@ Task.spawn_all(scope, ids, fetch_user, max_running: 8) |> Task.await_all()
 ### 60. Read values that arrive over time from a stream
 
 Values that arrive over time, such as file changes, come as a `Stream`,
-which is read with `Stream.iter` (spec §16 *Streams*). Values one task
+which is an `Iter` (spec §16 *Streams*). Values one task
 makes for another go through a stream of your own, `Stream.new`, and
 values from several tasks go to one actor:
 
 ```nomi
-Watcher.events(watcher)
-|> Stream.iter()
-|> Iter.each(rebuild)
+Iter.each(Watcher.events(watcher), rebuild)
 ```
 
 ### 61. Let the owner end a stream
 
-Read a stream with `Stream.iter`, which ends when the producer returns,
-rather than a loop that calls `Stream.next` and breaks on `None`. A stream
+Read a stream with `Iter.each` or another `Iter` function, which ends when
+the producer returns, rather than a loop that calls `Stream.next` and breaks on `None`. A stream
 ends with its owner, so one that should end at shutdown is made on a
 supervisor, and nothing closes it by hand:
 
 ```nomi
-total = Stream.iter(readings) |> Iter.sum()
+total = Iter.sum(readings)
 ```
 
 ## Visibility

@@ -10971,7 +10971,7 @@ The deferred calls a stopped task runs as it unwinds have no safe point, and the
 
 Taught in [Concurrency](/concurrency/#a-stream-of-values).
 
-`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
+`Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
 - **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
 - **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `timer.with_timeout` around it that runs out, has taken no value, which stays for the next read. `timer.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
@@ -10996,7 +10996,7 @@ fn main()
             timer.sleep(Duration.hours(1))
         end)
 
-        Stream.iter(squares) |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
+        squares |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
 
         case timer.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
             Ok(next) -> io.print("then ${next}")

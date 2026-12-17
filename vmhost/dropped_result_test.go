@@ -147,7 +147,7 @@ fn main()
             end)
 
             defer Stream.stop(stream)
-            Stream.iter(stream) |> Iter.take(3) |> Iter.to_list()
+            stream |> Iter.take(3) |> Iter.to_list()
         end
 
     io.print("${firsts}")
