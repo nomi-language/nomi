@@ -10788,7 +10788,7 @@ Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
 
 Control flow in the block is scoped to the block, as in a lambda: `return`, `try`, `break` and `continue` leave the block, not the enclosing function. Any exit other than reaching the end cancels every task still running in the block before the exit continues outward.
 
-`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of the block `scope` names, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.await_all_ok`, `Task.race`, `Task.with_timeout`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/). `Task.race`, `Task.with_timeout` and `Task.stream` take no scope: each runs its tasks in a block of its own.
+`Task<T>`, from `std::tasks`, is the handle of a running task; `T` is its body's result. `Task.spawn(scope, body)` starts `body`, a function of no parameters, as a task of the block `scope` names, and returns its `Task<T>` at once. The body runs alongside the code that started it, and the values it captures are shared, immutably. `Task.await(task)` waits for the task and returns its `T`. The other task operations (`Task.spawn_all`, `Task.await_all`, `Task.await_all_ok`, `Task.race`, `Task.stream`, `Task.outcome`, `Task.cancel`) are in [std::tasks](/reference/tasks/). `Task.race` and `Task.stream` take no scope, and neither does [`timer.with_timeout`](/reference/timer/#timerwith_timeout), which runs one function with a time limit: each runs its tasks in a block of its own.
 
 A task belongs to the block whose scope started it, wherever the call is written: in the block's body, in a function the scope is passed to (`fn fetch_all(scope: Scope, ...)`), in a task's body, or in a block nested inside. The block waits for it or cancels it, and its failure and cancellation are those of any task of that block. Canceling the task whose body started it does not cancel it.
 
@@ -10941,13 +10941,13 @@ A call's function answers a `Turn` (`std::actors`): `Ready(...)`, or `Wait` when
 Cancellation has two sources. Both stop the work at its next safe point (*Safe points* below), and the stop unwinds the task, running its deferred calls on the way out.
 
 - **The block exits early.** When a `concurrent` block exits by `try`, `return`, `break` or `continue`, it cancels every task still running in it. User code does not see this: the canceled body stops and unwinds.
-- **A time limit or the embedder.** `Task.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
+- **A time limit or the embedder.** `timer.with_timeout(timeout, body)` runs `body` as a task of a block of its own and cancels it when `timeout` runs out first. The task settles `Canceled`, and the call answers `Err(TimedOut)`. An embedder that ends a run or a call stops the work under it, and its call answers its own context's error.
 
-A time limit is a value: the code after `Task.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
+A time limit is a value: the code after `timer.with_timeout` runs whether the body finished or not, and a `case` on the result says what a timeout means.
 
 ```nomi
 fn fetch_both() -> Result<(Int, Int), TimedOut>
-    Task.with_timeout(Duration.milliseconds(50), both)
+    timer.with_timeout(Duration.milliseconds(50), both)
 end
 
 fn both() -> (Int, Int)
@@ -10974,7 +10974,7 @@ Taught in [Concurrency](/concurrency/#a-stream-of-values).
 `Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, started as `Owner.serve` starts one, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. `Stream.iter` reads the rest as an `Iter`.
 
 - **Stopping is cancellation.** `Stream.stop`, and the owner ending (a block's body finishing, a supervisor's drain), cancel the producer wherever it waits, and it unwinds through its deferred calls. Values not yet read are dropped, and `next` answers `None` from then on.
-- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `Task.with_timeout` around it that runs out, has taken no value, which stays for the next read. `Task.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
+- **`next` takes a value or nothing.** A `next` stopped while it waits, by a cancel or by a `timer.with_timeout` around it that runs out, has taken no value, which stays for the next read. `timer.with_timeout(d, fn -> Stream.next(s))` is how to wait with a limit.
 - **A trap in the producer** fails as any task of its owner fails, and `next` answers the values emitted before it, then `None`.
 - **A stream holds no task handle**, so it may leave the block that made it (rule 3 of *Static guarantees*). Read after its owner has ended, it answers `None`.
 - **A stream has one producer.** Values from several tasks meet in one actor (`std::actors`), whose inbox holds the changes they send in the order they arrived and runs them one at a time. A change sent with `Actor.send` waits while the inbox is full, as `Emit.emit` waits on a full buffer.
@@ -10986,7 +10986,6 @@ import
     std::duration.Duration
     std::io
     std::streams.{Emit, Stream}
-    std::tasks.Task
     std::timer
 end
 
@@ -10999,7 +10998,7 @@ fn main()
 
         Stream.iter(squares) |> Iter.take(3) |> Iter.each(fn n -> io.print("${n}")) // 1, 4, 9
 
-        case Task.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
+        case timer.with_timeout(Duration.milliseconds(10), fn -> Stream.next(squares))
             Ok(next) -> io.print("then ${next}")
             Err(_)   -> io.print("nothing more within 10 ms") // printed
         end
@@ -11019,7 +11018,7 @@ line 9: every task is waiting, so none can run again:
 
 The waits it counts are `Task.await`, `Task.outcome` and `Task.await_all`, an actor's call, a change waiting for room in an inbox, `Emit.emit` waiting for room in a stream's buffer, `Stream.next`, the end of a `concurrent` block, a `max_running` slot, and a `once` another task is computing. It reports only when nothing else could still end one of them. These could, so a program waiting on one is not reported, and runs until it ends or is stopped:
 
-- a timer: `Task.with_timeout`;
+- a timer: `timer.with_timeout`;
 - a task in a call outside the program: a socket, a process, standard input, a file, `timer.sleep`, a supervisor's restart delay;
 - a stream std feeds from outside the program (`signals.stream`, `Watcher.events`), or an actor's inbox a pending `Actor.send_after` sends to;
 - `Supervisor.flush`, and anything while the program shuts down;
@@ -11066,7 +11065,7 @@ A supervised task may open its own `concurrent` block; the block owns the tasks 
 
 #### Flushing and shutdown
 
-`Supervisor.flush(supervisor)` waits for the supervisor's tasks that are not actors: those `Supervisor.spawn` and `Task.spawn_each` started before the call, the work they spawn before they end, and a stream's producer. It does not wait for an actor, which runs until the drain closes it, nor for a task served under `Actor.as_owner`, which closes with its actor. A task `Owner.spawn` starts on `Actor.as_owner(actor)` is an ordinary task of the actor's supervisor, and flush waits for it. Flush cancels nothing. `Task.with_timeout(d, fn -> Supervisor.flush(supervisor))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks and not for the actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
+`Supervisor.flush(supervisor)` waits for the supervisor's tasks that are not actors: those `Supervisor.spawn` and `Task.spawn_each` started before the call, the work they spawn before they end, and a stream's producer. It does not wait for an actor, which runs until the drain closes it, nor for a task served under `Actor.as_owner`, which closes with its actor. A task `Owner.spawn` starts on `Actor.as_owner(actor)` is an ordinary task of the actor's supervisor, and flush waits for it. Flush cancels nothing. `timer.with_timeout(d, fn -> Supervisor.flush(supervisor))` limits the wait and answers `Err(TimedOut)` when it runs out, with the work still running. Flush waits for the tasks and not for the actor's queue: a change a task sends with `Actor.update` or another call has run by the time the task ends, a change sent with `Actor.send` may still be queued, and a later `Actor.get` sees every change queued before it.
 
 The program drains every supervisor when `main` returns or the process receives `SIGINT` or `SIGTERM`. The drain ends the supervisors' tasks in two phases. First, streams close and every other task that is not an actor gets its supervisor's `shutdown_timeout`. Supervisors drain at the same time, each within its own `shutdown_timeout`; when a budget runs out, the remaining work is canceled, and shutdown waits up to one second for it to unwind and run its deferred calls before abandoning it, which ends a deferred call still waiting. Actors stay open through this phase, so a task's last calls and changes are answered. Second, the actors of every supervisor close one at a time, the one started last first, whichever supervisor holds it, each running what is queued and running its `on_stop` function before the next closes, as a block closes its own. An actor's `on_stop` function can therefore call what was started before it: a worker started in `main` can still reach a queue `boot` made. The longest `shutdown_timeout` among their supervisors bounds this phase; when it runs out, the actors still open are canceled as the first phase's work is. An actor the drain closed is not started again, and no actor starts once the second phase has begun, except under `Actor.as_owner` of an actor still open. Such a task closes just before its actor, as in a block, and a supervisor that starts an actor again starts it with none of the tasks its last start had. Boot's deferred calls run after that (§15 *Cleanup and boot failure*). A second interrupt exits at once. When the drain starts, a terminal std::terminal holds in raw mode, or with echo off for a password, is put back in the mode it had before, so a program interrupted there leaves the terminal as it found it ([std::terminal](/reference/terminal/)).
 

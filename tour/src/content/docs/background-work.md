@@ -230,14 +230,14 @@ shutdown.
 
 A supervised task runs as long as it needs, until the program shuts down.
 To give its work a time limit, use
-[`Task.with_timeout`](/concurrency/#a-time-limit-and-the-first-answer) inside the
+[`timer.with_timeout`](/concurrency/#a-time-limit-and-the-first-answer) inside the
 task, and decide there what a timeout means:
 
 ```nomi
 _ = Supervisor.spawn(Config.notify, fn -> sync_prices())
 
 fn sync_prices() -> Unit
-    case Task.with_timeout(Duration.minutes(5), fetch_prices)
+    case timer.with_timeout(Duration.minutes(5), fetch_prices)
         Ok(prices)    -> save_prices(prices)
         Err(TimedOut) -> log.warn(Config.alerts, "price sync took over 5 minutes")
     end
@@ -365,10 +365,10 @@ test "signup sends a welcome email"
 end
 ```
 
-To limit how long it waits, put `Task.with_timeout` around it:
+To limit how long it waits, put `timer.with_timeout` around it:
 
 ```nomi
-case Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Config.notify))
+case timer.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Config.notify))
     Ok(_)         -> report_sent()
     Err(TimedOut) -> carry_on()
 end

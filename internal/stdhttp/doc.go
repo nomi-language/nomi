@@ -65,7 +65,7 @@
 // `std::http::host.request_on` (`networkRequestHost` in internal/vm, lowered
 // by `requestOn`), on a frame that stops when the client goes away
 // (rt.EnterRequest). With the server's `request_timeout` the handler's call
-// runs under `Task.with_timeout`, through the `timeout` middleware, so a handler
+// runs under `timer.with_timeout`, through the `timeout` middleware, so a handler
 // past it is stopped and answered 503, and the response is then written
 // with no bound but the write timeouts: a streamed body or a WebSocket
 // outlives it. Every write to

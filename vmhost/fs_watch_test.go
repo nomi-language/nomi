@@ -26,7 +26,7 @@ fn boot() -> Result<App, String>
 end
 
 fn next(w: Watcher) -> Option<Event>
-    must Task.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
+    must timer.with_timeout(Duration.seconds(5), fn -> Stream.next(Watcher.events(w)))
 end
 `
 
@@ -36,7 +36,7 @@ const fsWatchImports = `    std::duration.Duration
     std::io
     std::streams.Stream
     std::supervisors.Supervisor
-    std::tasks.Task
+    std::timer
 `
 
 // A watcher under the virtual clock: a supervised `fs.watch` over a sandbox
@@ -51,9 +51,8 @@ func TestFsWatch_VirtualClock(t *testing.T) {
 	src := "import\n" + fsWatchImports + `    std::actors.Actor
     std::actors.Turn.Ready
     std::fs::testing.{self, Sandbox}
-    std::tasks.Outcome
+    std::tasks.{Outcome, Task}
     std::testing.Clock
-    std::timer
 end
 ` + fsWatchApp + `
 fn main()
@@ -78,7 +77,7 @@ group "watching under the virtual clock"
             removed = next(w)
             Watcher.stop(w)
             ended = next(w)
-            flushed = Task.with_timeout(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
+            flushed = timer.with_timeout(Duration.seconds(10), fn -> Supervisor.flush(App.watchers))
             (created, modified, renamed, removed, ended, flushed)
         end)
 

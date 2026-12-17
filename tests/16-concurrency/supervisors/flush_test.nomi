@@ -7,9 +7,9 @@ import
     std::actors.Actor
     std::duration.Duration
     std::supervisors.Supervisor
-    std::tasks.{Owner, Task, TimedOut}
+    std::tasks.Owner
     std::testing.Clock
-    std::timer
+    std::timer.{self, TimedOut}
     one_slot.{self, OneSlot}
     shared.{self, Shared, record, written}
 end
@@ -28,7 +28,7 @@ group "a supervisor that holds an actor"
     end
 
     test "with only the actor, flush returns at once"
-        assert Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Shared.audit))
+        assert timer.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(Shared.audit))
             == Ok(Unit)
     end
 
@@ -52,7 +52,7 @@ group "a supervisor that holds an actor"
     test "a flush given up on cancels nothing"
         _ = Owner.spawn(Shared.audit, fn -> record(6))
 
-        assert Task.with_timeout(Duration.milliseconds(5), fn -> Supervisor.flush(Shared.audit))
+        assert timer.with_timeout(Duration.milliseconds(5), fn -> Supervisor.flush(Shared.audit))
             == Err(TimedOut)
 
         Supervisor.flush(Shared.audit)

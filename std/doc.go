@@ -206,7 +206,7 @@
 // writing through `Queue.insert` on the caller's `Conn`.
 //
 // `run_one` runs the handler in a task and waits for its `Task.outcome`
-// under `Task.with_timeout(timeout)`, so it sees a trap at once and a timeout
+// under `timer.with_timeout(timeout)`, so it sees a trap at once and a timeout
 // before the handler ends; then it cancels the task, which reaches a host
 // call in progress through the frame it runs on. The timeout is the
 // worker's.
@@ -490,7 +490,7 @@
 // pages are read with std/xml. Each attempt is signed afresh; one that ends
 // `Unavailable` (transport failure, 429 or 5xx) retries after 100 ms, then
 // 400 ms, plus up to half again from the clock's nanoseconds. A retry
-// checks no time limit; a `Task.with_timeout` around the call cancels the
+// checks no time limit; a `timer.with_timeout` around the call cancels the
 // task, which unwinds it. Tests sign AWS's three published examples and
 // use std/http/testing, including a fake server over a `Memory` that runs
 // the conformance suite and refuses a request whose escaped path differs

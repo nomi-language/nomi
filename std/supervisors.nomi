@@ -275,11 +275,11 @@ pub host type Supervisor
     /// when `flush` returns, and a later `Actor.get` sees every change
     /// queued before it.
     ///
-    /// It waits as long as the work takes. `Task.with_timeout` around it limits the
+    /// It waits as long as the work takes. `timer.with_timeout` around it limits the
     /// wait, and `Err(TimedOut)` means the work carries on:
     ///
     /// ```nomi
-    /// case Task.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.notify))
+    /// case timer.with_timeout(Duration.seconds(5), fn -> Supervisor.flush(App.notify))
     ///     Ok(_)         -> report_sent()
     ///     Err(TimedOut) -> carry_on()
     /// end

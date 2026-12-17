@@ -519,11 +519,11 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 }
 
 // ScopeSpawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
-// the spawn under `Task.with_timeout`: ScopeSpawn, with the task's Go context
+// the spawn under `timer.with_timeout`: ScopeSpawn, with the task's Go context
 // (Frame.Context) answering a deadline wait from now, or the deadline it
 // already had when that is earlier, so a Go host function under the body
 // learns when its work will be canceled. The deadline ends nothing:
-// `Task.with_timeout` cancels the task when its wait runs out, and the task ends
+// `timer.with_timeout` cancels the task when its wait runs out, and the task ends
 // as any canceled task does. A wait of zero or less is a deadline already
 // reached.
 func ScopeSpawnWithTimeout[T any](fr *Frame, site Site, sc Scope, wait Duration, body func(*Frame) T) Task[T] {

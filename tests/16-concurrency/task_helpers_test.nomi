@@ -205,13 +205,13 @@ group "Task.race"
     end
 end
 
-group "Task.with_timeout"
+group "timer.with_timeout"
     clock Clock.Virtual
 
     test "a body that finishes in time answers Ok"
         start = Monotonic.now()
 
-        assert Task.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
+        assert timer.with_timeout(Duration.seconds(5), fn -> after(2, "done")) == Ok("done")
         assert elapsed_seconds(start) == 2
     end
 
@@ -219,7 +219,7 @@ group "Task.with_timeout"
         start = Monotonic.now()
 
         (got, stopped) = logging(fn stopped ->
-            Task.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
+            timer.with_timeout(Duration.seconds(3), fn -> job(10, stopped))
         end)
 
         assert got is Err(_)
@@ -231,7 +231,7 @@ group "Task.with_timeout"
         ended =
             concurrent scope
                 waiter = Task.spawn(scope, fn ->
-                    Task.with_timeout(Duration.seconds(5), fn -> trap_after(1))
+                    timer.with_timeout(Duration.seconds(5), fn -> trap_after(1))
                 end)
 
                 Task.outcome(waiter)

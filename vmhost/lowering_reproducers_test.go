@@ -1345,7 +1345,7 @@ end
 	},
 	{
 		name: "gapTupleOfMarker",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "tuple"
     t = (TimedOut, 1)
@@ -1355,7 +1355,7 @@ end
 	},
 	{
 		name: "gapRecordOfMarker",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "record"
     r = {e: TimedOut, n: 1}
@@ -1365,7 +1365,7 @@ end
 	},
 	{
 		name: "gapWithIndexOfMarkers",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "with_index"
     assert Iter.with_index([TimedOut]) |> Iter.count() == 1
@@ -1374,7 +1374,7 @@ end
 	},
 	{
 		name: "gapZipOfMarkers",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "zip"
     assert Iter.zip([TimedOut], [1]) |> Iter.count() == 1
@@ -1383,7 +1383,7 @@ end
 	},
 	{
 		name: "gapToSetOfMarkers",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "to_set"
     assert Iter.to_set([TimedOut]) |> Iter.count() == 1
@@ -1392,7 +1392,7 @@ end
 	},
 	{
 		name: "gapMarkerPayloadPattern",
-		src: `import std::tasks.TimedOut
+		src: `import std::timer.TimedOut
 
 test "marker payload"
     r: Result<Int, TimedOut> = Err(TimedOut)

@@ -220,11 +220,11 @@ func TestSignals_AWaitWithATimeLimit(t *testing.T) {
     std::io
     std::signals.{self, Signal}
     std::streams.Stream
-    std::tasks.Task
+    std::timer
 end
 
 fn wait(hups: Stream<Signal>, timeout: Duration) -> String
-    case Task.with_timeout(timeout, fn -> Stream.next(hups))
+    case timer.with_timeout(timeout, fn -> Stream.next(hups))
         Ok(got) -> show(got)
         Err(_)  -> "tick"
     end

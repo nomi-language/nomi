@@ -296,7 +296,7 @@ func SupervisorNewExact(
 ) Supervisor {
 	if shutdownTimeout < 0 {
 		// A negative budget has already passed, as a negative duration has
-		// for timer.sleep and Task.with_timeout: no grace
+		// for timer.sleep and timer.with_timeout: no grace
 		// period.
 		shutdownTimeout = 0
 	}
@@ -857,7 +857,7 @@ func (g *supervisor) recordFatal(err error) {
 // inbox, so a flush of a supervisor that holds one would never end.
 //
 // It never cancels the work. A caller that stops waiting, canceled or under
-// a `Task.with_timeout` that ran out, leaves the tasks running, and the drain's
+// a `timer.with_timeout` that ran out, leaves the tasks running, and the drain's
 // `shutdown_timeout:` is still what bounds them.
 //
 // "Outstanding" means enrolled by the time you call: `spawn` enrolls before it

@@ -151,7 +151,7 @@ func TestSupervisorNewOutsideBootIsAFault(t *testing.T) {
 
 // TestSupervisorNewTakesANegativeBudgetAsNone pins a negative shutdown
 // budget as no grace period, the meaning a negative duration has for
-// timer.sleep and Task.with_timeout. A max_running of 0 is
+// timer.sleep and timer.with_timeout. A max_running of 0 is
 // not reachable here: std declares it a PositiveInt.
 func TestSupervisorNewTakesANegativeBudgetAsNone(t *testing.T) {
 	fr, done := supervisorFixture(t)

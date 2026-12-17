@@ -46,7 +46,7 @@ The [cheat sheet](/cheat-sheet/) lists the rules in one place.
 | `defprotocol Speak`, `defimpl Speak, for: Dog` | `interface Speak`, `impl Speak for Dog` |
 | `alias MyApp.Db.Posts`, then `Posts.find(1)` | `import db::posts`, then `posts.find(1)`: a file is used by its path's last part. `import db` imports the directory, and `db::posts.find(1)` reaches the file through it. |
 | `Supervisor` | `Supervisor.new` in `boot` |
-| `Task.yield_many(tasks, timeout)`, or racing tasks | `Task.with_timeout(timeout, f)`, `Err(TimedOut)` when the time runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running. |
+| `Task.yield_many(tasks, timeout)`, or racing tasks | `timer.with_timeout(timeout, f)`, `Err(TimedOut)` when the time runs out, and `Task.race([..])`, the first body to finish. Both cancel what is still running. |
 | `Agent.start_link(fn -> 0 end)`, `Agent.update`, `Agent.get` | `Actor.new(supervisor, 0)` in `boot`, `Actor.update`, `Actor.get`, from `std::actors`. The owner is an argument, a supervisor or a block's `scope`, not the calling process. |
 | `GenServer` with client functions, `call`, `cast` and `terminate` | An `Actor` inside an opaque type, with a function for each thing a caller can do: `Actor.get_and_update` where it would `call`, `Actor.send` where it would `cast`. `Actor.new`'s `on_stop:` function gets the last state. See [Shared State](/shared-state/). |
 | `GenServer` that replies later (`:noreply`, then `GenServer.reply`) | The function given to `Actor.get`, `Actor.update` or `Actor.get_and_update` returns `Wait` until it has an answer, then `Ready(...)`: [Waiting until it's ready](/shared-state/#waiting-until-its-ready) |

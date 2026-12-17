@@ -138,11 +138,11 @@
 // Canceled. ScopeStart is `Owner.spawn` on a block: a task the block's
 // normal end waits for before it cancels the rest (ScopeFinish).
 // ScopeServe is `Owner.serve` on a block ("Ending what an owner serves").
-// ScopeSpawnWithTimeout is the spawn under `Task.with_timeout`: its task's Go context
+// ScopeSpawnWithTimeout is the spawn under `timer.with_timeout`: its task's Go context
 // answers Deadline with the moment the wait runs out, or the earlier
 // deadline it already had, so Go code under the body (a dialer, an HTTP
 // client) bounds its work by it. The deadline ends nothing itself;
-// `Task.with_timeout` cancels the task, which ends its context as any cancel
+// `timer.with_timeout` cancels the task, which ends its context as any cancel
 // does.
 //
 // A frame's Go context carries what the machine gives every frame: its

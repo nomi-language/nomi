@@ -439,7 +439,7 @@ type stdMarkerSpec struct {
 // nil-inner case is a family of its own with its own check
 // (`decl.InnerTypeExpr == nil`) rather than a row with an empty spelling.
 var stdMarkerSpecs = []stdMarkerSpec{
-	{origin: "std/tasks", nomi: "TimedOut", form: formDistinct},
+	{origin: "std/timer", nomi: "TimedOut", form: formDistinct},
 }
 
 // stdMarkerDefs is the process-wide *typeDef per spec, keyed by spec index.
