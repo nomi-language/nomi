@@ -231,8 +231,9 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey, own map[string]*Fi
 			}
 		}
 	}
-	// A derive's block that writes no function (a derived Equatable,
-	// Hashable, Debug or Display, derivesByShape) is on neither map, and supplies its
+	// A block that writes no function (a derived Equatable, Hashable, Debug
+	// or Display, or the impl of an interface that declares none, as
+	// `impl TaskOwner for Scope end`) is on neither map, and supplies its
 	// interface all the same: each such block of the files idx folds
 	// (own), which their types record (FileAnalysis.ImplBlocks).
 	for home, fa := range own {
@@ -242,7 +243,7 @@ func recordImplsByIdentity(idx *ProjectImplIndex, filesByKey, own map[string]*Fi
 		for recv, byIface := range fa.ImplBlocks {
 			for iface, blocks := range byIface {
 				for _, b := range blocks {
-					if b == nil || b.Block == nil || !derivesByShape(b.Block) {
+					if b == nil || b.Block == nil || len(b.Block.Items) > 0 {
 						continue
 					}
 					module := ""

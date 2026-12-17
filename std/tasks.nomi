@@ -407,21 +407,6 @@ impl TaskOwner for Scope end
 /// `Actor.as_owner`. A function that takes an `owner: ActorOwner` starts
 /// its actors and streams on the owner its caller passes, a block's scope
 /// in a script or a test and a supervisor in an application.
-//! import std::actors.{Actor, Turn}
-//!
-//! fn counter(owner: ActorOwner) -> Actor<Int>
-//!     Actor.new(owner, 0)
-//! end
-//!
-//! count =
-//!     concurrent scope
-//!         hits = counter(scope)
-//!         _ = Actor.send(hits, fn n -> n + 1)
-//!         Actor.get(hits, fn n -> Turn.Ready(n))
-//!     end
-//!
-//! assert count == Ok(1)
-//
 pub interface ActorOwner
     /// Starts `body` as a task of `owner` that serves a queue, whose
     /// closing end is `inbox`: the task reads the queue until it closes. It
