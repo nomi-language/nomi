@@ -1,11 +1,13 @@
 package tourpackages
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -177,6 +179,11 @@ func packageSections(m Package) (string, error) {
 		if err != nil {
 			return "", err
 		}
+		if name == pkgcache.ManifestName {
+			if text, err = placedManifest(m, text); err != nil {
+				return "", err
+			}
+		}
 		out.WriteString("\n// FILE: " + dir + "/" + name + "\n")
 		out.Write(text)
 		if len(text) > 0 && text[len(text)-1] != '\n' {
@@ -191,6 +198,25 @@ func packageSections(m Package) (string, error) {
 		out.WriteString("\n// FILE: " + dir + "/" + name + " (base64)\n" + virtualproject.Base64Body(data))
 	}
 	return out.String(), nil
+}
+
+// placedManifest is m's nomi.toml with each entry that names a tour package
+// by its directory in this repository naming it by its directory beside m's
+// under PackagesDir: lib/jobs/sqlite's `../../sql/sqlite` is `../sqlite`
+// there.
+func placedManifest(m Package, text []byte) ([]byte, error) {
+	mf, err := pkgcache.ParseManifest(text)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range mf.Requires {
+		for _, other := range Packages {
+			if r.Dir != "" && path.Join(m.Dir, r.Dir) == other.Dir {
+				text = bytes.ReplaceAll(text, []byte(strconv.Quote(r.Dir)), []byte(strconv.Quote("../"+other.Name)))
+			}
+		}
+	}
+	return text, nil
 }
 
 // packageSources is the paths, in fsys, of the files of the package at its

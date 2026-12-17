@@ -40,9 +40,10 @@
 // "tour_packages/sqlite" }`), and the reader sees that tab. Source puts the
 // package's files at that directory, with each tour package those name,
 // and changes nothing the block holds, so the loader reads what the tabs
-// show. A tour package's own nomi.toml names another by its directory
-// beside it (sqlkit's `migrate = { dir = "../migrate" }`), as in this
-// repository's lib/, so it reaches the same directory under PackagesDir.
+// show. A tour package's own nomi.toml names another by its directory in
+// this repository's lib/ (sqlitejobs' `sqlite = { dir = "../../sql/sqlite"
+// }`), and Source writes the entry as the directory beside it under
+// PackagesDir (`../sqlite`).
 // An entry from a directory of the block's own names the same place from
 // there (`../tour_packages/play`), and an entry whose dir is anywhere else
 // is a package of the block's own, which Source leaves alone.

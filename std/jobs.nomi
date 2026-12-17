@@ -29,9 +29,9 @@
 //#
 //# `JobStore` is the interface a backend implements: `lib/jobs/postgres`
 //# keeps jobs in a Postgres table, and `lib/jobs/sqlite` in a SQLite
-//# database. std::jobs::testing has `Memory`, a store
-//# kept in memory for tests, `run_queued`, which runs the due jobs in the
-//# test's own task, and `conformance`, the suite every backend passes.
+//# database. std::jobs::testing has `Memory`, a store kept in memory for
+//# tests, `run_queued`, which runs the due jobs in the test's own task, and
+//# `conformance`, the suite every backend passes.
 //#
 //# ## Delivery
 //#
@@ -1182,8 +1182,8 @@ pub opaque struct Worker
 end
 
 /// Where jobs are stored. `lib/jobs/postgres`, `lib/jobs/sqlite` and
-/// `std::jobs::testing.Memory` implement it, and std::jobs::testing's `conformance` suite checks each
-/// backend.
+/// `std::jobs::testing.Memory` implement it, and std::jobs::testing's
+/// `conformance` suite checks each backend.
 ///
 /// `claim`, `renew`, `settle` and `release` act for the worker named
 /// `worker`, and `renew` and `settle` change a job only while that worker

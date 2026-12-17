@@ -403,19 +403,102 @@ change itself. The job is stored only if the transaction commits. A
 runs it again if the process died before it finished, so a job's handler
 must be safe to run twice.
 
-To keep the jobs in a Postgres table, add two packages to your project, the
-job store and the database driver:
+This program saves an order and its receipt job in one transaction. The jobs
+are in a SQLite database, kept in memory so that the example runs in this
+page:
+
+```nomi-run
+// FILE: main.nomi
+import
+    std::duration.Duration
+    std::io
+    std::jobs.{self, Failure, Job, JobStore, Worker}
+    std::sql.{self, Conn, Sql}
+    std::supervisors.Supervisor
+    std::timer
+    sqlite
+    sqlitejobs
+end
+
+struct App
+    db:     Conn
+    store:  JobStore
+    worker: Worker
+end
+
+fn boot() -> Result<App, sql.Error>
+    owner = Supervisor.new(max_running: 4)
+    db = try sqlite.memory(owner)
+    defer on error sql.close_quietly(db)
+    try sqlitejobs.install(db)
+    _ = try Conn.exec(db, Sql"CREATE TABLE orders (item TEXT, price INTEGER CHECK (price > 0))")
+    store = try sqlitejobs.store(owner, db)
+    Ok(App{db:, store:, worker: Worker.new(store, max_running: 2)})
+end
+
+once receipt_job = Job.new("receipt", send_receipt)
+
+fn send_receipt(item: String) -> Result<Unit, Failure>
+    io.print("sending the receipt for ${item}")
+    Ok(Unit)
+end
+
+// Saves the order and its receipt job together, or neither.
+fn place_order(item: String, price: Int) -> Result<Unit, sql.Error>
+    Conn.transaction(App.db, fn tx ->
+        _ = try jobs.enqueue(App.store, tx, receipt_job, item)
+        _ = try Conn.exec(tx, Sql"INSERT INTO orders VALUES (${item}, ${price})")
+        Ok(Unit)
+    end)
+end
+
+fn main()
+    must Worker.start(App.worker, [receipt_job])
+
+    // The database refuses this price, so its receipt job goes too.
+    dbg place_order("cake", -1)
+
+    must place_order("tea", 4)
+
+    // Give the worker time to send the receipt before the program ends.
+    timer.sleep(Duration.seconds(1))
+end
+
+// FILE: nomi.toml
+[package]
+name = "orders"
+entry_points = ["main"]
+
+[dependencies]
+sqlite = { dir = "tour_packages/sqlite" }
+sqlitejobs = { dir = "tour_packages/sqlitejobs" }
+```
+<!-- expect
+dbg line 48: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
+sending the receipt for tea
+-->
+
+The cake order enqueues its job first, and then the database refuses the
+price. The transaction rolls back and takes the job with it, so only the
+tea's receipt is sent. To keep jobs across a crash, open a file with
+`sqlite.open(owner, "app.db")` instead of `sqlite.memory(owner)`.
+
+In your own project, add the job store and the database driver:
 
 ```console
-$ nomi add github.com/nomi-language/nomi/lib/jobs/postgres
-$ nomi add github.com/nomi-language/nomi/lib/sql/postgres
+$ nomi add github.com/nomi-language/nomi/lib/jobs/sqlite
+$ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 ```
 
-`pgjobs.store(db, url)` then returns the store to enqueue on. The
-[pgjobs manual](https://github.com/nomi-language/nomi/tree/main/lib/jobs/postgres#readme)
-has a whole program, from making the table to starting the worker.
+For Postgres, add `lib/jobs/postgres` and `lib/sql/postgres` from the same
+repository, and make the store with `pgjobs.store(db, url)`. The
+[sqlitejobs](https://github.com/nomi-language/nomi/tree/main/lib/jobs/sqlite#readme)
+and
+[pgjobs](https://github.com/nomi-language/nomi/tree/main/lib/jobs/postgres#readme)
+manuals say how to create the tables in a migration, and what else each
+store does.
 
-A test needs no database.
+A test of what a job does needs no database.
 [`std::jobs::testing`](/reference/jobs/testing/) has a `Memory` store, which
 keeps jobs in memory, and `run_queued`, which runs what was enqueued.
 [`std::sql::testing`](/reference/sql/testing/)'s `Fake` stands in for the
