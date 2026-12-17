@@ -4101,11 +4101,10 @@ end
 /// pipe, outside it, to log the id it sets.
 //! import std::http.{self, Body, Method, Request, Response, Status}
 //! import std::log
-//! import std::log::testing as log_testing
 //!
 //! hello = fn _: Request -> Response{status: Status.created, body: Body.Text("hello")}
 //!
-//! got = log_testing.run(fn logger ->
+//! got = log::testing.run(fn logger ->
 //!     app = hello |> http.log_requests(logger) |> http.request_id()
 //!     request = http::testing.request(Method.Post, "/items?x=1")
 //!     app({..request, headers: Headers[("X-Request-Id", "req-7")]})
