@@ -45,10 +45,9 @@
 //# handler returns it: `log_requests` logs the handshake, `compress`
 //# leaves a `1xx` response alone, `timeout` bounds only the handler's
 //# return, and `limit_body` limits a body the handshake does not have.
-//# `Server.request_timeout` is a deadline for the request's whole task,
-//# the connection's life included, so a server that serves WebSockets
-//# leaves it unset or sets it longer than any connection. When the program
-//# shuts down, each connection is closed with 1001.
+//# `Server.request_timeout` also bounds only the handler's return, so a
+//# connection lives past it. When the program shuts down, each connection
+//# is closed with 1001.
 
 import
     bool.Bool.{self, False, True}
