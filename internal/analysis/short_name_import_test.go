@@ -208,3 +208,44 @@ func TestShortNameImport_ADependencysImportsAreItsOwn(t *testing.T) {
 		t.Errorf("each module's imports through its own names:\n  %s", strings.Join(errs, "\n  "))
 	}
 }
+
+// A path below the name of a package's file of its own name reaches a file
+// at that package's root: from another package, and inside the package
+// through its own name. What an import of the longer path refuses, the
+// path refuses. A file of a dependency named like a top-level std module
+// is reached so, and the hint for the two imports says to.
+func TestShortNameImport_APathBelowAPackagesFileOfItsName(t *testing.T) {
+	dep := filepath.Join(t.TempDir(), "greet")
+	greetModule(t, dep, true)
+	writeTestFile(t, filepath.Join(dep, "jobs.nomi"), "pub fn count() -> Int\n    1\nend\n")
+	writeTestFile(t, filepath.Join(dep, "plugin", "nomi.toml"), "[package]\nname = \"plugin\"\n")
+	writeTestFile(t, filepath.Join(dep, "plugin", "x.nomi"), "pub fn f() -> Int\n    2\nend\n")
+	root, entry := shortNameProject(t, "import greet\n\nfn main()\n    _ = (greet.hello(\"you\"), greet::words.word(), greet::jobs.count())\nend\n", dep)
+	if errs := projectErrors(t, root, entry); len(errs) != 0 {
+		t.Errorf("the front end rejects paths below greet:\n  %s", strings.Join(errs, "\n  "))
+	}
+	own := filepath.Join(dep, "main.nomi")
+	writeTestFile(t, own, "import greet\n\nfn main()\n    _ = (greet.hello(\"you\"), greet::words.word())\nend\n")
+	if errs := projectErrors(t, dep, own); len(errs) != 0 {
+		t.Errorf("the front end rejects paths below greet inside greet:\n  %s", strings.Join(errs, "\n  "))
+	}
+
+	check := func(src string, want ...string) {
+		t.Helper()
+		root, entry := shortNameProject(t, src, dep)
+		errs := projectErrors(t, root, entry)
+		if len(errs) == 0 {
+			t.Fatalf("the front end admits %q", src)
+		}
+		if strings.Join(errs, "\n") != strings.Join(want, "\n") {
+			t.Errorf("got\n  %s\nwant\n  %s", strings.Join(errs, "\n  "), strings.Join(want, "\n  "))
+		}
+	}
+	check("import greet\n\nfn main()\n    _ = (greet.hello(\"\"), greet::word.word(), greet::plugin::x.f())\nend\n",
+		"4:27: `greet::word` names no file: greet has no word.nomi below it; did you mean `greet::words`?",
+		"4:47: `greet::plugin::x` is in another package's directory: plugin/ holds a nomi.toml")
+	check("import\n    std::jobs\n    greet::jobs\nend\n\nfn main()\n    _ = jobs.count()\nend\n",
+		"3:12: 'jobs' is already imported on line 2 from std::jobs; two imports cannot bind one name; import `greet` in place of `greet::jobs` and write `greet::jobs`")
+	check("import\n    greet::jobs\n    std::jobs\nend\n\nfn main()\n    _ = jobs.count()\nend\n",
+		"3:10: 'jobs' is already imported on line 2 from greet::jobs; two imports cannot bind one name; import `greet` in place of `greet::jobs` and write `greet::jobs`")
+}

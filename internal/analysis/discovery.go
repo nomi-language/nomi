@@ -351,10 +351,9 @@ func importPathsOf(node ast.Node) [][]string {
 }
 
 // importStmtPaths appends to out the path stmt imports and, after it, the
-// path of each file its PathUses reach when it names a directory: the
-// import's path with the use's segments after it. Whether it names a
-// directory is resolution's to say; a path that names no file loads
-// nothing.
+// path of each file its PathUses reach below the name it binds: the
+// import's path with the use's segments after it. A path that names no
+// file loads nothing.
 func importStmtPaths(out [][]string, stmt *ast.ImportStmt) [][]string {
 	path := importStmtPath(stmt)
 	out = append(out, path)

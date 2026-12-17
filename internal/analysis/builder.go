@@ -3920,15 +3920,15 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 		// field-access can find members regardless of b.modules state
 		// (notably for nested aliases that don't touch b.modules).
 		var modScope *Scope
+		var miss *importMiss
 		if len(modPathStrings) == 1 && modPathStrings[0] == "std" {
 			// The standard library's root is a directory.
-			b.defineDirectoryImport(n, scope, nested, modPathStrings, b.stdDirectory(), bindName, sym.Pos)
+			b.defineDirectoryImport(n, scope, nested, modPathStrings, b.stdDirectory(nil), bindName, sym.Pos)
 			return
 		}
 		if stdScope := b.resolveStdlibImport(modPathStrings); stdScope != nil {
 			modScope = stdScope
 		} else {
-			var miss *importMiss
 			modScope, _, miss = b.resolveImportOrMiss(modPathStrings)
 			if modScope == nil {
 				// A path that names a directory and no file binds the
@@ -3941,6 +3941,12 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			b.reportMissingModule(n, n.ModulePath, miss)
 		}
 		sym.ModuleScope = modScope
+		if (modScope != nil || miss == nil) && len(n.PathUses) > 0 {
+			// A path below the file's name reaches a file as one below a
+			// directory's does (spec §14 *Directory imports*). What is
+			// below the file is listed only for an error (reachError).
+			sym.Directory = pathBinding(n, modPathStrings, nil)
+		}
 		b.recordImportPath(n, modPathStrings, sym)
 		shortBound := b.bindShortName(scope, sym, n)
 		b.define(sym.Pos, sym)
@@ -3968,6 +3974,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 			}
 			b.modules[bindName] = modScope
 			b.moduleSyms[bindName] = sym
+		}
+		if sym.Directory != nil {
+			b.reachBelow(sym, n, scope, nested)
 		}
 	} else {
 		// Selective import: import models.{User, Point} (with optional aliases).
@@ -4326,6 +4335,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 					Node:        n,
 					ModuleScope: modScope,
 				}
+				if modScope != nil && len(n.PathUses) > 0 {
+					sym.Directory = pathBinding(n, modulePath, nil)
+				}
 				shortBound := b.bindShortName(scope, sym, n)
 				b.define(sym.Pos, sym)
 				// As a plain `import std::io` does, the binding replaces
@@ -4352,6 +4364,9 @@ func (b *builder) defineImport(n *ast.ImportStmt, scope *Scope, nested bool) {
 						ModuleScope: modScope,
 					}
 					b.define(selfSym.Pos, selfSym)
+				}
+				if sym.Directory != nil {
+					b.reachBelow(sym, n, scope, nested)
 				}
 			}
 		}

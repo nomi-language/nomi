@@ -3136,14 +3136,16 @@ func (c *checker) reportMissingFileMember(n *ast.FieldAccess) bool {
 }
 
 // fileObjectScope returns the member scope of the file API object a field
-// access's object names (`duration` in `duration.seconds`), or nil when the
-// object is not a file API object.
+// access's object names (`duration` in `duration.seconds`, a path such as
+// `admin::users`), or nil when the object is not a file API object.
 func (c *checker) fileObjectScope(obj ast.Node) *Scope {
 	var pos Pos
 	switch o := obj.(type) {
 	case *ast.Ident:
 		pos = Pos{Line: o.Line, Col: o.Col}
 	case *ast.TypeIdent:
+		pos = Pos{Line: o.Line, Col: o.Col}
+	case *ast.FilePath:
 		pos = Pos{Line: o.Line, Col: o.Col}
 	default:
 		return nil
@@ -3195,6 +3197,8 @@ func moduleObjectName(obj ast.Node) string {
 		return o.Name
 	case *ast.TypeIdent:
 		return o.Name
+	case *ast.FilePath:
+		return o.Spelling()
 	}
 	return "<module>"
 }
@@ -4662,6 +4666,8 @@ func calleeText(n ast.Node) string {
 			return calleeText(v.Object)
 		}
 		return calleeText(v.Object) + "." + v.Field.Name
+	case *ast.FilePath:
+		return v.Spelling()
 	}
 	return "?"
 }

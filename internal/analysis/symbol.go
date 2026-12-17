@@ -284,9 +284,10 @@ type Symbol struct {
 	// is keyed by (OwningType, Name); this field lets a symbol reached by any
 	// other path report which type it belongs to.
 	OwningType string
-	// Directory is what a SymbolDirectory binds: the directory, and the
-	// files the import's scope reaches through it. Nil for every other
-	// symbol.
+	// Directory is what is below the name a SymbolDirectory, or the
+	// SymbolModule a path-only or `self` import of a file, binds: what is
+	// there, and the files the import's scope reaches below the name (spec
+	// §14 *Directory imports*). Nil for every other symbol.
 	Directory *DirectoryBinding
 	// ImportedPackage is the package a name in an import's path names, on
 	// the symbol recorded for that name (recordImportPath): the bound name
