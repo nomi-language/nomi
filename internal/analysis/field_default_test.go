@@ -688,6 +688,8 @@ end
 // `app-fields.md`'s "Settings per environment" block adds
 // three, on the top-level struct `Config` (deployment, database_url,
 // max_connections), its development defaults.
+// `http.md`'s trace ID block adds one, on the top-level struct `App`
+// (`trace_id`).
 //
 // std/passwords and std/jwt add ten, all on top-level structs: `Pbkdf2`'s
 // three parameters, `Phc`'s `version` and `params`, and `Validation`'s
@@ -696,7 +698,7 @@ end
 var fieldDefaultDenominator = map[string]int{
 	"std":             332,
 	"tests":           76,
-	"tour (nomi-run)": 26,
+	"tour (nomi-run)": 27,
 	"tour (nomi)":     0,
 }
 

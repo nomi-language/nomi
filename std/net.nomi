@@ -17,10 +17,9 @@
 //# path, which a local server such as Postgres or Docker listens on, and
 //# give the same `Connection` and `Listener`, and `net.inherited_listeners`
 //# gives the listeners a service manager such as systemd started the
-//# program with. Dialing runs under the context in force, and a
-//# connection's reads and writes stop when the task that opened it is
-//# canceled. std::tls runs TLS over the same `Connection`. Datagrams, UDP
-//# and Unix, are std::udp's.
+//# program with. A dial, and a connection's reads and writes, stop when the
+//# task that opened the connection is canceled. std::tls runs TLS over the
+//# same `Connection`. Datagrams, UDP and Unix, are std::udp's.
 
 import
     bool.Bool.{self, False, True}
@@ -418,9 +417,9 @@ end
 //! assert net.join_host_port("::1", "80") == "[::1]:80"
 //
 pub fn join_host_port(host: String, port: String) -> String
-    import std
+    import std::http::host.join_host_port
 
-    std::http::host.join_host_port(host, port)
+    join_host_port(host, port)
 end
 
 /// A mail exchanger a domain names.

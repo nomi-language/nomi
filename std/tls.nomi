@@ -761,9 +761,9 @@ end
 
 /// Whether the peer's certificate covers `host`, a name or an IP address.
 pub fn verify_hostname(conn: Connection, host: String) -> Result<Unit, Error>
-    import std
+    import std::http::host.tls_verify_hostname
 
-    case std::http::host.tls_verify_hostname(Connection.handle_of(conn), host)
+    case tls_verify_hostname(Connection.handle_of(conn), host)
         ""     -> Ok(Unit)
         reason -> Err(Error.Verification{reason:, certificates: []})
     end
