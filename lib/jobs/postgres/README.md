@@ -31,9 +31,9 @@ end
 pub struct App
     context: Context
     workers: Supervisor
-    db: Conn
-    store: JobStore
-    worker: Worker
+    db:      Conn
+    store:   JobStore
+    worker:  Worker
 end
 
 pub struct NotifyArgs
@@ -49,13 +49,23 @@ pub fn boot() -> Result<App, String>
     url = "postgres://localhost/app"
     workers = Supervisor.new(max_running: 16)
     db = postgres.pool(workers, url)
+    defer on error sql.close_quietly(db)
     pgjobs.install(db) |> try Result.map_err(fn e -> "${e}")
     store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
-    Ok(App{context: Context.root(), workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
+
+    Ok(
+        App{
+            context: Context.root(),
+            workers:,
+            db:,
+            store:,
+            worker: Worker.new(store, max_running: 4),
+        }
+    )
 end
 
 fn main()
-    Worker.start(App.worker, [notify_job])!
+    must Worker.start(App.worker, [notify_job])
     // ... serve requests that call publish
 end
 

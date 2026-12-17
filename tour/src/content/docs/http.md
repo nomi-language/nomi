@@ -608,11 +608,13 @@ API whose clients send a bearer token instead of a cookie,
 ## Storing files
 
 Uploaded files go in a [`Store`](/reference/storage/), which keeps each
-file whole under a key. `storage.local(root)` keeps them in a directory,
-`lib/storage/s3` in a bucket on any S3-protocol server, and
-`std::storage::testing.Memory` in memory for tests. Code that stores files takes
-a `Store`, so boot picks the backend and the rest of the code doesn't
-change. `Store.url` returns where a file can be fetched, and
+file whole under a key. `storage.local(root)` keeps them in a directory, and
+`std::storage::testing.Memory` in memory for tests. To keep them in a bucket
+on any S3-protocol server, run
+`nomi add github.com/nomi-language/nomi/lib/storage/s3` and follow
+[its manual](https://github.com/nomi-language/nomi/tree/main/lib/storage/s3#readme).
+Code that stores files takes a `Store`, so boot picks the backend and the
+rest of the code doesn't change. `Store.url` returns where a file can be fetched, and
 `storage.handler` serves a store's files through the app with their stored
 content type:
 

@@ -401,12 +401,25 @@ receipt. A longer timeout won't fix it. Instead, enqueue a job with
 change itself. The job is stored only if the transaction commits. A
 `Worker`, built in boot and started in `main`, runs each stored job, and
 runs it again if the process died before it finished, so a job's handler
-must be safe to run twice. `lib/jobs/postgres` keeps the jobs in a Postgres
-table.
+must be safe to run twice.
 
-A test needs no database. std::jobs::testing's `Memory` keeps jobs in
-memory, std::sql::testing's `Fake` stands in for the transaction, and
-`run_queued` runs what was enqueued:
+To keep the jobs in a Postgres table, add two packages to your project, the
+job store and the database driver:
+
+```console
+$ nomi add github.com/nomi-language/nomi/lib/jobs/postgres
+$ nomi add github.com/nomi-language/nomi/lib/sql/postgres
+```
+
+`pgjobs.store(db, url)` then returns the store to enqueue on. The
+[pgjobs manual](https://github.com/nomi-language/nomi/tree/main/lib/jobs/postgres#readme)
+has a whole program, from making the table to starting the worker.
+
+A test needs no database.
+[`std::jobs::testing`](/reference/jobs/testing/) has a `Memory` store, which
+keeps jobs in memory, and `run_queued`, which runs what was enqueued.
+[`std::sql::testing`](/reference/sql/testing/)'s `Fake` stands in for the
+transaction:
 
 ```nomi-run
 import
