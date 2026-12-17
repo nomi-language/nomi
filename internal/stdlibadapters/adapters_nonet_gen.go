@@ -112,27 +112,23 @@ func (b *bound) fn404Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return false, errNoNet
 }
 
-func (b *bound) fn908(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn911(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn913Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn916Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn915Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn918Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn918(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn921(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn926Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn928Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn929Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -140,11 +136,7 @@ func (b *bound) fn931Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return false, errNoNet
 }
 
-func (b *bound) fn933Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn935Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn934Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -156,7 +148,7 @@ func (b *bound) fn938Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return false, errNoNet
 }
 
-func (b *bound) fn940Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn939Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -169,10 +161,6 @@ func (b *bound) fn943Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 }
 
 func (b *bound) fn944Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn945Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -192,11 +180,15 @@ func (b *bound) fn949Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return false, errNoNet
 }
 
+func (b *bound) fn950Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
 func (b *bound) fn951Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn953Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn952Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -204,59 +196,63 @@ func (b *bound) fn954Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) 
 	return false, errNoNet
 }
 
-func (b *bound) fn955(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn956Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn957Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn958(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn964(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn967(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn966Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn969Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn968Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn971Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn970Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn973Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn976Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn979Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn978Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn981Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn981(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn984(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn991Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn994Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn993Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn996Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn995Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn998Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn996(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn999(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn1001Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1003Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1004Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -264,11 +260,11 @@ func (b *bound) fn1006Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1008Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1009Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1009Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1011Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -276,15 +272,11 @@ func (b *bound) fn1012Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1014Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1015Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1016Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1018Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1017Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -292,7 +284,11 @@ func (b *bound) fn1019Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1024Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1021Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1022Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -300,67 +296,63 @@ func (b *bound) fn1027Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1029Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1030Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1031Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1032Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1033Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1034Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1035Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1036Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1042Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1038Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1047Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1045Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1049Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1050Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1051Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1052Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1053Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1054Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1055Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1056Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1057Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1058Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1059Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1060Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1061Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1062Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1063Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1064Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1065Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1067Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1066Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -368,7 +360,7 @@ func (b *bound) fn1068Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1069Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1070Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -376,11 +368,11 @@ func (b *bound) fn1071Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1075Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1072Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1077Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1074Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -392,27 +384,31 @@ func (b *bound) fn1080Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1082Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1081Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1084Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1083Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1088Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1085Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1090Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1087Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1092Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1091Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1094Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1093Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1095Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -420,51 +416,47 @@ func (b *bound) fn1097Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1101Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1100Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1103Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1104Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1105Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1106Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
-}
-
-func (b *bound) fn1106(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNet
-}
-
-func (b *bound) fn1107(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
-	return nil, errNoNet
 }
 
 func (b *bound) fn1108Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1110Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1109(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNet
+}
+
+func (b *bound) fn1110(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+	return nil, errNoNet
+}
+
+func (b *bound) fn1111Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1112Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1113Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1114Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1115Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1120Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1117Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1122Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1124Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1123Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -472,7 +464,11 @@ func (b *bound) fn1125Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1126Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1127Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1128Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -484,51 +480,47 @@ func (b *bound) fn1132Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1133Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1134Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
 func (b *bound) fn1135Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1137(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn1136Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1137Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1138Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1140(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn1141Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1144Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1142Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1145Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1143Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1146Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1148Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1151Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1150Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1153Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1152Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1154Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1156Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1155Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -536,23 +528,23 @@ func (b *bound) fn1157Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1158Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1159Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1159(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn1160Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1161Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1162(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn1163Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1165Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1167Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1166Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -564,7 +556,7 @@ func (b *bound) fn1170Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1172Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1171Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -572,19 +564,15 @@ func (b *bound) fn1173Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1178Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1175Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1180Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1176Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
 func (b *bound) fn1181Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1182Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -596,15 +584,19 @@ func (b *bound) fn1184Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
+func (b *bound) fn1185Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
 func (b *bound) fn1186Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1188Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1187Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1190Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1189Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -624,27 +616,27 @@ func (b *bound) fn1196Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1201Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1197Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1203Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1199Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1204(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
+func (b *bound) fn1204Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1206Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1207(fr *rt.Frame, args []rt.Value) (_ rt.Value, err error) {
 	return nil, errNoNet
 }
 
-func (b *bound) fn1205Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1207Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1209Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1208Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -652,15 +644,19 @@ func (b *bound) fn1210Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1211Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1212Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1217Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1213Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1218Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1214Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1220Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -668,11 +664,7 @@ func (b *bound) fn1221Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1223Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
-	return false, errNoNet
-}
-
-func (b *bound) fn1225Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1224Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -684,27 +676,31 @@ func (b *bound) fn1228Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 	return false, errNoNet
 }
 
-func (b *bound) fn1230Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1229Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1234Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1231Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1235Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1233Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1236Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1237Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1240Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1238Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
-func (b *bound) fn1242Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+func (b *bound) fn1239Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1243Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }
 
@@ -717,5 +713,9 @@ func (b *bound) fn1248Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error)
 }
 
 func (b *bound) fn1251Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
+	return false, errNoNet
+}
+
+func (b *bound) fn1254Regs(fr *rt.Frame, s *hostadapt.Slots) (_ bool, err error) {
 	return false, errNoNet
 }

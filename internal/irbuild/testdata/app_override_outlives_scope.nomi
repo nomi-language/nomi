@@ -3,8 +3,8 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.{Owner, Scope, Task}
+    std::supervisors.{Supervisor, TaskPool}
+    std::tasks.{Scope, Task}
     std::timer
 end
 
@@ -18,15 +18,15 @@ end
 // Each line below is a producer that reads the override after the scope ends,
 // plus two controls.
 struct Cfg
-    audit: Supervisor
+    audit: TaskPool
     done:  Actor<List<String>>
     tag:   String
 end
 
 fn boot() -> Result<Cfg, String>
     Ok(Cfg{
-        audit: Supervisor.new(max_running: 4),
-        done:  Actor.new(Supervisor.new(max_running: 1), []),
+        audit: TaskPool.new(max_running: 4),
+        done:  Actor.new(Supervisor.new(), []),
         tag:   "root",
     })
 end
@@ -37,7 +37,7 @@ fn report(seen: String) -> Unit
     Unit
 end
 
-// PRODUCER 1: `Owner.spawn`. The supervisor owns the task, not the call
+// PRODUCER 1: `Task.spawn` on a pool. The pool owns the task, not the call
 // that spawned it, so the task runs after `handler` has returned.
 fn supervised_body() -> Unit
     timer.sleep(Duration.milliseconds(60))
@@ -46,11 +46,11 @@ end
 
 fn supervisor_spawn() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Owner.spawn(Cfg.audit, fn -> supervised_body())
+    _ = Task.spawn(Cfg.audit, fn -> supervised_body())
     Unit
 end
 
-// PRODUCER 2: `Task.spawn_each`, which is the same enrollment per item.
+// PRODUCER 2: `Task.spawn` on a pool for each item, from a lambda.
 fn supervised_each(_n: Int) -> Unit
     timer.sleep(Duration.milliseconds(60))
     report(Cfg.tag)
@@ -58,8 +58,10 @@ end
 
 fn supervisor_spawn_all() -> Unit
     with Cfg.tag = "handler-override"
-    _ = Task.spawn_each(Cfg.audit, [1], supervised_each)
-    Unit
+
+    Iter.each([1], fn n ->
+        _ = Task.spawn(Cfg.audit, fn -> supervised_each(n))
+    end)
 end
 
 // PRODUCER 3: `Task.spawn` inside a `concurrent` block. This is the case a
@@ -146,12 +148,12 @@ end
 
 fn main() -> Unit
     supervisor_spawn()
-    Supervisor.flush(Cfg.audit)
-    drain("Owner.spawn")
+    TaskPool.flush(Cfg.audit)
+    drain("Task.spawn on a pool")
 
     supervisor_spawn_all()
-    Supervisor.flush(Cfg.audit)
-    drain("Task.spawn_each")
+    TaskPool.flush(Cfg.audit)
+    drain("Task.spawn on a pool per item")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
     io.print("Task.spawn_all out of scope = ${task_all_outlives_scope()}")

@@ -70,14 +70,14 @@ const irGroupGapsTaskSource = `import
     std::actors.Actor
     std::actors.Turn.Ready
     std::duration.Duration
-    std::supervisors.Supervisor
-    std::tasks.{Outcome, Owner, Task}
+    std::supervisors.{Supervisor, TaskPool}
+    std::tasks.{Outcome, Task}
     std::testing.Clock
     std::timer
 end
 
 pub struct App
-    work:    Supervisor
+    work:    TaskPool
     alerts:  Actor<List<String>>
 end
 
@@ -116,8 +116,8 @@ end
 
 pub fn boot() -> Result<App, String>
     Ok(App{
-        work:    Supervisor.new(max_running: 2),
-        alerts:  Actor.new(Supervisor.new(max_running: 1), []),
+        work:    TaskPool.new(max_running: 2),
+        alerts:  Actor.new(Supervisor.new(), []),
     })
 end
 
@@ -129,22 +129,22 @@ group "tasks"
     boot boot()
 
     test "a canceled task reports Canceled"
-        doomed = Owner.spawn(App.work, fn -> slow())
+        doomed = Task.spawn(App.work, fn -> slow())
         Task.cancel(doomed)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(doomed) == canceled
     end
 
     test "a failing outcome comparison shows its rows"
-        done = Owner.spawn(App.work, fn -> report("quick"))
-        Supervisor.flush(App.work)
+        done = Task.spawn(App.work, fn -> report("quick"))
+        TaskPool.flush(App.work)
         canceled: Outcome<Unit> = .Canceled
         assert Task.outcome(done) == canceled
     end
 
     test "any and all over a drained list"
-        _ = Owner.spawn(App.work, fn -> report("audited 7"))
-        Supervisor.flush(App.work)
+        _ = Task.spawn(App.work, fn -> report("audited 7"))
+        TaskPool.flush(App.work)
         seen = drain()
         assert Iter.any_match?(seen, fn m -> m == "audited 7")
         assert Iter.all_match?(seen, fn m -> String.contains?(m, "audited"))
@@ -152,8 +152,8 @@ group "tasks"
     end
 
     test "a failing any shows its operand"
-        _ = Owner.spawn(App.work, fn -> report("x"))
-        Supervisor.flush(App.work)
+        _ = Task.spawn(App.work, fn -> report("x"))
+        TaskPool.flush(App.work)
         assert drain() |> Iter.all_match?(fn m -> m == "y")
     end
 end

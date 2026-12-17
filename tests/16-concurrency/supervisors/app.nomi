@@ -5,8 +5,8 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.{Supervisor, TaskPool}
+    std::tasks.Task
     std::timer
 end
 
@@ -14,10 +14,10 @@ pub struct Config
     // One group per shutdown policy, not per feature. `notify` owns every
     // outbound notification — not one group per email, and not one per
     // request, since the email has to outlive the request.
-    notify: Supervisor
+    notify: TaskPool
     // A separate group because audits deserve a different budget: losing
     // one matters more than losing a welcome email.
-    audit: Supervisor
+    audit: TaskPool
     // Where background work reports failures nobody is awaiting. Grouped
     // work has no caller to return an Err to, so it needs a destination.
     alerts: Actor<List<String>>
@@ -63,19 +63,19 @@ pub fn alerts() -> List<String>
 end
 
 pub fn boot() -> Result<Config, String>
-    // The alerts live under a supervisor of their own, so flushing `notify`
-    // or `audit` waits for the work alone.
-    letters = Supervisor.new(max_running: 1)
+    // The alerts live under a supervisor, which holds actors, so flushing
+    // `notify` or `audit` waits for the work alone.
+    letters = Supervisor.new()
 
     Ok(Config{
-        notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 4),
-        audit:  Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 2),
+        notify: TaskPool.new(shutdown_timeout: Duration.milliseconds(200), max_running: 4),
+        audit:  TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 2),
         alerts: Actor.new(letters, []),
     })
 end
 
 fn main()
-    _ = Owner.spawn(Config.audit, fn -> record_audit(7))
-    Supervisor.flush(Config.audit)
+    _ = Task.spawn(Config.audit, fn -> record_audit(7))
+    TaskPool.flush(Config.audit)
     alerts() |> Iter.each(io.print)
 end

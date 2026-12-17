@@ -99,7 +99,7 @@ type BootFnFact[K comparable] struct {
 }
 
 // BootTarget is a function a body calls or names: a project file's (Fn),
-// or std's, with its depth from Supervisor.new (0 when it is not boot-only)
+// or std's, with its depth from an owner's `new` (0 when it is not boot-only)
 // and the steps of its chain, which are the same in every program
 // (stdBootFact).
 type BootTarget[K comparable] struct {
@@ -107,11 +107,13 @@ type BootTarget[K comparable] struct {
 	Std      bool
 	StdDepth int
 	StdSteps []string
-	// Display is how a diagnostic names it (bootName).
+	// Display is how a diagnostic names it (bootName): `TaskPool.new` or
+	// `Supervisor.new` for an owner's `new`.
 	Display string
 }
 
-// BootCallFact is one call, to Supervisor.new or to Target.
+// BootCallFact is one call: to `TaskPool.new` or `Supervisor.new` when
+// Supervisor is set, which Target.Display names, else to Target.
 type BootCallFact[K comparable] struct {
 	Line, Col  int
 	Supervisor bool

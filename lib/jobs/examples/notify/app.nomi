@@ -57,8 +57,8 @@ end
 
 pub fn boot() -> Result<App, String>
     url = postgres.scratch() |> try Result.map_err(fn e -> "${e}")
-    workers = Supervisor.new(max_running: 16)
-    mailbox = Supervisor.new(max_running: 1)
+    workers = Supervisor.new()
+    mailbox = Supervisor.new()
     db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")

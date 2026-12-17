@@ -16,7 +16,6 @@ import (
 
 const droppedResultPrelude = `import
     std::supervisors.Supervisor
-    std::tasks.{Owner, Scope}
 end
 
 typealias Saved Result<Int, String>
@@ -40,10 +39,6 @@ end
 fn run_with<T>(x: T, body: () -> Unit) -> T
     body()
     x
-end
-
-fn uses(_s: Scope, _owner: Owner) -> Unit
-    Unit
 end
 
 fn keep(_sup: Supervisor) -> Unit
@@ -74,8 +69,6 @@ func TestDroppedResult_AResultIsRefused(t *testing.T) {
 		{"a capture at Iter.each", "    Iter.each([1, 2], fn x -> add(x, 1))", "Result<Int, String>"},
 		{"a function value at Iter.each", "    f = fn n: Int -> risky(n)\n    Iter.each([1, 2], f)", "Result<Int, String>"},
 		{"a pipe into Iter.each", "    [1, 2] |> Iter.each(risky)", "Result<Int, String>"},
-		{"a lambda at Owner.spawn on a scope", "    concurrent scope\n        _ = Owner.spawn(scope, fn -> risky(1))\n        uses(scope, sup)\n    end", "Result<Int, String>"},
-		{"a named function at Owner.spawn on a supervisor", "    _ = Owner.spawn(sup, fn -> risky(2))", "Result<Int, String>"},
 		{"a lambda at a user generic function", "    _ = run_with(1, fn -> risky(1))", "Result<Int, String>"},
 		{"a function of an alias of Result", "    Iter.each([1, 2], saved)", "Result<Int, String>"},
 	}
@@ -104,7 +97,6 @@ func TestDroppedResult_OtherResultsAreDropped(t *testing.T) {
 		"    Iter.each([1, 2], count)",
 		"    Iter.each([1, 2], fn n -> count(n))",
 		"    Iter.each([1, 2], fn n -> _ = risky(n))",
-		"    _ = Owner.spawn(sup, fn -> count(1))",
 		"    _ = run_with(1, fn -> count(1))",
 	} {
 		dropped, other := droppedResultErrors(t, body)

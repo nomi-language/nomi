@@ -254,10 +254,10 @@ var stdHostSpecs = []stdHostSpec{
 	// is what needs the representation. See rt/boolmarker.go.
 	{origin: "std/bool", nomi: "True", goType: reflect.TypeFor[rt.BoolTrue](), marker: true},
 	{origin: "std/bool", nomi: "False", goType: reflect.TypeFor[rt.BoolFalse](), marker: true},
-	// `Supervisor`, std/supervisors' owner for work that outlives the call that
-	// started it, origin-identified for the reason `Dynamic` is.
-	// An app-struct field such as `Config.audit: Supervisor` needs it for its
-	// layout.
+	// `Supervisor`, std/supervisors' owner of actors and streams that
+	// outlive the call that started them, origin-identified for the reason
+	// `Dynamic` is. An app-struct field such as `Config.services: Supervisor`
+	// needs it for its layout.
 	//
 	// A LEAF whose payload rt owns, which is what `rtOpaque` says: `rt.Supervisor`
 	// is a one-field struct over an unexported `*supervisor`, so the VALUE is
@@ -270,11 +270,14 @@ var stdHostSpecs = []stdHostSpec{
 	// `new_exact`, an rt symbol for each function, and a drain wired into both
 	// the program and the test harness.
 	{origin: "std/supervisors", nomi: "Supervisor", goType: reflect.TypeFor[rt.Supervisor]()},
+	// `TaskPool`, std/supervisors' owner of tasks, the other handle over
+	// rt's supervisor, for the reason `Supervisor` is.
+	{origin: "std/supervisors", nomi: "TaskPool", goType: reflect.TypeFor[rt.TaskPool]()},
 	// `Scope`, std/tasks' name for a `concurrent` block, the value a block
 	// that binds a name hands its body, for the reason `Supervisor` is.
 	{origin: "std/tasks", nomi: "Scope", goType: reflect.TypeFor[rt.Scope]()},
 	// `Closer`, std/tasks' closing end of a queue with no element type,
-	// which `Owner.serve` takes, for the reason `Supervisor` is.
+	// which `ActorOwner.serve` takes, for the reason `Supervisor` is.
 	{origin: "std/tasks", nomi: "Closer", goType: reflect.TypeFor[rt.Closer]()},
 	// `Regex`, std/regex's compiled pattern, origin-identified, and a type that
 	// belongs to a CO-LOCATED ADAPTER rather than to the toolchain.

@@ -204,8 +204,8 @@ func EnterScope(parent *Frame) *Frame {
 }
 
 // ScopeFinish is the normal end of a `concurrent { }` block, before its
-// ScopeExit. First the block waits for each task ScopeStart started, so
-// `Owner.spawn`'s work runs to its end. Then it ends the tasks ScopeServe
+// ScopeExit. First the block waits for each task ScopeStart started, so the
+// work of a `_ = Task.spawn(scope, body)` runs to its end. Then it ends the tasks ScopeServe
 // started, as the supervisors' drain ends theirs (served.go): it closes each
 // stream's queue and waits for its task, then closes each actor's inbox,
 // the one started last first, and waits for that actor to handle what is
@@ -225,9 +225,9 @@ func EnterScope(parent *Frame) *Frame {
 // ScopeExit runs on every path and cannot tell the two apart. ScopeExit
 // then finds nothing left to cancel or wait for.
 //
-// A task Owner.spawn starts while the block ends (one an actor's step
+// A task ScopeStart starts while the block ends (one an actor's step
 // started) is waited for before the next actor closes. Once the first actor
-// closes, the block serves nothing new: `Owner.serve` answers as on a block
+// closes, the block serves nothing new: `ActorOwner.serve` answers as on a block
 // that has ended. A task its starter canceled is waited for only as long as
 // it takes to stop. The waits end with the block's context, which only an
 // ancestor's cancellation ends before the cancel here.
@@ -510,7 +510,7 @@ func ScopeOf(fr *Frame) Scope {
 // A block whose context has ended (the block has ended or is ending, or what
 // it runs under was canceled) gets no new task: the call runs nothing and
 // answers a task already settled Canceled, so a Scope kept past its block as
-// an `Owner` traps nowhere. The block's end cancels the context before it
+// a `TaskOwner` traps nowhere. The block's end cancels the context before it
 // waits for its tasks, and enroll counts a task in only while the context
 // has not ended, so the wait never misses a task.
 func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task[T] {
@@ -562,8 +562,8 @@ func (c deadlineContext) Deadline() (time.Time, bool) {
 	return c.at, true
 }
 
-// ScopeStart is std's internal `Scope.start(scope, body)`, `Owner.spawn`
-// for a Scope: body runs as a task of the block sc names, as ScopeSpawn
+// ScopeStart is `_ = Task.spawn(scope, body)`, a spawn whose handle is
+// discarded: body runs as a task of the block sc names, as ScopeSpawn
 // runs one, and the block's normal end waits for it to finish
 // (ScopeFinish). The request is registered before the call returns, so the
 // block's body cannot finish first. On a block whose context has ended it
@@ -579,7 +579,7 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 }
 
 // ScopeServe is std's internal `Scope.start_serving?(scope, inbox, body)`,
-// under std::tasks' `Owner.serve` for a Scope: body runs as a task of the
+// under std::tasks' `ActorOwner.serve` for a Scope: body runs as a task of the
 // block sc names, as ScopeSpawn runs one, and the block's normal end closes
 // inbox and waits for the task (ScopeFinish), so a task that reads inbox
 // until it closes handles what is queued and ends. The request is
@@ -592,7 +592,7 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 // comes from the block's own frame, a task of the program, so a program
 // whose every task waits, that frame among them, is deadlocked.
 //
-// of is the actor the task belongs to, for `Owner.serve` on
+// of is the actor the task belongs to, for `ActorOwner.serve` on
 // `Actor.as_owner(actor)`, an actor of this block; a zero Closer for one of
 // the block's own. The block closes such a helper just before that actor
 // (served.go), and starts one while its actors close as long as that actor
@@ -607,13 +607,6 @@ func ScopeServe(fr *Frame, site Site, sc Scope, of, inbox Closer, body func(*Fra
 		e.task, e.scope = &h.t.taskEnd, s
 		return true
 	})
-}
-
-// CanceledTask is a task that never ran, settled Canceled: what
-// `Owner.spawn` on `Actor.as_owner(actor)` answers once the actor has closed
-// or ended, as a spawn on a block that has ended answers.
-func CanceledTask[T any]() Task[T] {
-	return canceledTask[T]()
 }
 
 // canceledTask is a task that never ran, settled Canceled: what a spawn on
@@ -642,8 +635,8 @@ func (s *blockScope) enroll() bool {
 // spawnScopeTask starts one task in a scope that has counted it into its
 // live latch, and returns its handle.
 //
-// Shared by `Task.spawn` (ScopeSpawn), `Task.spawn_all`, `Scope.start`
-// (ScopeStart) and `Scope.start_serving?` (ScopeServe), which differ only
+// Shared by `Task.spawn` (ScopeSpawn and ScopeStart), `Task.spawn_all` and
+// `Scope.start_serving?` (ScopeServe), which differ only
 // in what they hand it: `spawn` a body closing over nothing and no limit, `spawn_all` a body
 // that applies the caller's function to one item, plus a semaphore shared across
 // the batch. It is shared because the four deferred actions below decide how a task's
@@ -1024,16 +1017,15 @@ func TaskAwaitAll[T any](fr *Frame, site Site, batch *List[Task[T]]) *List[T] {
 		// That is `Task.await_all`'s stated rule and the reason it watches every
 		// task rather than awaiting in order.
 		//
-		// A group-owned batch — handles from `Task.spawn_each` on a supervisor — has no
+		// A pool-owned batch — handles from `Task.spawn` on a TaskPool — has no
 		// scope, and none is required. std permits awaiting these outside any
-		// block because nothing cancels them at block exit: the supervisor owns
-		// them (16-concurrency/supervisors_test.nomi: "Safe for group-owned work
-		// in a way it is not for block-owned tasks"). Trapping here with
+		// block because nothing cancels them at block exit: the pool owns
+		// them. Trapping here with
 		// `Task.await_all: no enclosing concurrent block` would reject a valid
 		// program.
 		//
 		// There is nothing to short-circuit on in that case, and that is a fact
-		// about supervisors rather than a degradation: a supervisor's failure
+		// about pools rather than a degradation: a pool's failure
 		// policy is its own (report, restart, or give up), so a sibling's death
 		// never reaches the awaiter.
 		//

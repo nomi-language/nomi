@@ -346,9 +346,8 @@
 // "Qualified calls from their records"), a call of a std function the VM
 // implements itself reaches `call`'s arm for it from the std function the
 // record names (`intrinsicArm` over `stdIntrinsicOwners`: Task's host
-// functions, std's internal
-// `Supervisor.start`, `Scope.start`, `Closer.start`
-// and each owner's `start_serving?`, and `Reader.from_chunks`; a std
+// functions, std's internal `TaskPool.spawn_with_end`, each owner's
+// `start_serving?`, and `Reader.from_chunks`; a std
 // function with a Nomi body on those owners, such as `Task.stream`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own

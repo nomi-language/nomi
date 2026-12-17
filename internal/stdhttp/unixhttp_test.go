@@ -9,16 +9,16 @@ const unixHTTPProgram = `import std::fs
 import std::http.{self, Body, Client, ClientOptions, Listener, Request, Response, Server, Transport}
 import std::io
 import std::net
-import std::supervisors.Supervisor
-import std::tasks.Owner
+import std::supervisors.TaskPool
+import std::tasks.Task
 import std::url.Url
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 fn show(request: Request) -> Response
@@ -28,7 +28,7 @@ end
 fn main()
     path = "DIR/api.sock"
     listener = must http.listen(Server{listener: Some(must net.listen_unix(path))})
-    _ = Owner.spawn(App.web, fn -> http.serve(listener, show, App.web))
+    _ = Task.spawn(App.web, fn -> http.serve(listener, show, App.web))
     io.print("address ${Listener.address(listener) == path}")
 
     client = Client.new(ClientOptions{transport: {..Transport.default, unix_socket: Some(path)}})

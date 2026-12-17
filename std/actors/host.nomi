@@ -65,7 +65,7 @@ host type Inbox<M>
     /// when nothing was kept.
     host fn kept<K>(inbox: Inbox<M>, none: K) -> K
 
-    /// What `Owner.serve` takes to close the inbox when the owner begins to
+    /// What `ActorOwner.serve` takes to close the inbox when the owner begins to
     /// end, or a supervisor's drain starts.
     host fn closer(inbox: Inbox<M>) -> Closer
 end

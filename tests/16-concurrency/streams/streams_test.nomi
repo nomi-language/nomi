@@ -9,8 +9,7 @@ import
     std::duration.Duration
     std::instant.Monotonic
     std::streams.{Emit, Stream}
-    std::supervisors.Supervisor
-    std::tasks.{Outcome, Owner, Task}
+    std::tasks.{ActorOwner, Outcome, Task}
     std::testing.Clock
     std::timer
     app.{self, Config}
@@ -278,7 +277,6 @@ group "under a supervisor"
         assert Stream.next(stream) == Some(1)
         Stream.stop(stream)
         assert Stream.next(stream) == None
-        Supervisor.flush(Config.workers)
     end
 end
 
@@ -296,6 +294,6 @@ fn note(notes: Actor<String>, text: String) -> Unit
     _ = Actor.send(notes, fn _ -> text)
 end
 
-fn keep(owner: Owner) -> Owner
+fn keep(owner: ActorOwner) -> ActorOwner
     owner
 end

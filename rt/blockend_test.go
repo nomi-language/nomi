@@ -8,7 +8,7 @@ import (
 )
 
 // A block's normal end (ScopeFinish) lets a task ScopeServe started
-// finish, as std::tasks' `Owner.serve` for a Scope relies on, and fails with the
+// finish, as std::tasks' `ActorOwner.serve` for a Scope relies on, and fails with the
 // first task failure no code observed. A block that unwinds (ScopeExit
 // alone) does neither.
 

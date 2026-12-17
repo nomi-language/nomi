@@ -14,16 +14,16 @@ import (
 const channelBindingProgram = `import std::hex
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.Supervisor
-import std::tasks.Owner
+import std::supervisors.TaskPool
+import std::tasks.Task
 import std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots, ServerConfig, Version}
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 fn shown(result: Result<Bytes, String>) -> String
@@ -49,7 +49,7 @@ end
 fn over(version: Version, certificate: Certificate, trusted: ClientConfig) -> Unit
     server = ServerConfig{certificates: [certificate], max_version: Some(version)}
     secure = must tls.listen("127.0.0.1:0", server)
-    _ = Owner.spawn(App.web, fn -> net.serve(secure, answer, App.web))
+    _ = Task.spawn(App.web, fn -> net.serve(secure, answer, App.web))
     conn = must tls.dial(net.Listener.address(secure), trusted)
     _ = Writer.write_text(Connection.writer(conn), "go\n")
     io.print("${version}|server|${must Reader.read_line(Connection.reader(conn)) |> Option.with_default("-")}")

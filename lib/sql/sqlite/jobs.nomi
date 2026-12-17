@@ -6,7 +6,7 @@
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
-//#     workers = Supervisor.new(max_running: 16)
+//#     workers = Supervisor.new()
 //#     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
 //#     defer on error sql.close_quietly(db)
 //#     store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
@@ -51,7 +51,7 @@ import
     std::jobs.{Claimed, Enqueued, JobId, JobStore, NewJob, Settled}
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Statement}
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 embed schema `jobs_schema.sql`
@@ -65,7 +65,7 @@ embed schema `jobs_schema.sql`
 /// when `nomi_jobs` or `nomi_jobs_schedules` is: `install`, or `jobs_schema.sql`
 /// run as a migration, creates them.
 pub fn store(
-    owner:     Owner,
+    owner:     ActorOwner,
     db:        Conn,
     retention: Duration = Duration.hours(24 * 7),
 ) -> Result<JobStore, sql.Error>
@@ -292,7 +292,7 @@ impl JobStore for Table
         Conn.exec(t.db, statement)
     end
 
-    fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
+    fn watch(t: Table, owner: ActorOwner, wake: () -> Unit) -> Unit
         _ = owner
         _ = Actor.send(t.watchers, fn wakes -> wakes + [wake])
     end

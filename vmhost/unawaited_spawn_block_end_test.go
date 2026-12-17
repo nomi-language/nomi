@@ -11,21 +11,21 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// A task `Owner.spawn` starts on a block's scope is one the block waits for
-// when its body returns. A trap or a cancellation leaving the block cancels
-// it, and a task its starter canceled is not waited for.
+// A task `_ = Task.spawn(scope, body)` starts on a block's scope is one the
+// block waits for when its body returns. A trap or a cancellation leaving
+// the block cancels it, and a task its starter canceled is not waited for.
 
 // A helper hands a short task to the caller's scope and returns; the block
 // ends only after the task has run to its end.
-func TestOwnerSpawn_ABlockWaitsForAHelpersTask(t *testing.T) {
+func TestUnawaitedSpawn_ABlockWaitsForAHelpersTask(t *testing.T) {
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Owner, Scope}
+import std::tasks.{Scope, Task}
 import std::timer
 
 fn hand_off(scope: Scope)
-  _ = Owner.spawn(scope, fn ->
+  _ = Task.spawn(scope, fn ->
     timer.sleep(Duration.seconds(30))
     io.print("task finished")
   end)
@@ -41,20 +41,20 @@ fn main() -> Unit
 end
 `
 	_, elapsed := runInBubble(t, src, "body returns\ntask finished\nblock ended with 1")
-	assertVirtualized(t, elapsed, "a block waiting for its Owner.spawn task")
+	assertVirtualized(t, elapsed, "a block waiting for its unawaited task")
 }
 
 // A block that a trap leaves, and one a cancellation from outside stops
 // while it waits at its end, cancel the task: it never prints.
-func TestOwnerSpawn_ATrapOrACancelLeavingTheBlockCancelsTheTask(t *testing.T) {
+func TestUnawaitedSpawn_ATrapOrACancelLeavingTheBlockCancelsTheTask(t *testing.T) {
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Outcome, Owner, Scope, Task}
+import std::tasks.{Outcome, Scope, Task}
 import std::timer
 
 fn hand_off(scope: Scope, name: String)
-  _ = Owner.spawn(scope, fn ->
+  _ = Task.spawn(scope, fn ->
     timer.sleep(Duration.hours(1))
     io.print("${name} finished")
   end)
@@ -102,16 +102,16 @@ end
 
 // A task its starter canceled with Task.cancel does not hold the block:
 // it stops, and the block ends without its hour-long sleep finishing.
-func TestOwnerSpawn_ACanceledHandleIsNotWaitedFor(t *testing.T) {
+func TestUnawaitedSpawn_ACanceledHandleIsNotWaitedFor(t *testing.T) {
 	src := `
 import std::duration.Duration
 import std::io
-import std::tasks.{Owner, Task}
+import std::tasks.Task
 import std::timer
 
 fn main() -> Unit
   concurrent scope
-    handle = Owner.spawn(scope, fn ->
+    handle = Task.spawn(scope, fn ->
       timer.sleep(Duration.hours(1))
       io.print("slept")
     end)
@@ -124,24 +124,24 @@ end
 	if strings.Contains(out, "slept") {
 		t.Errorf("the canceled task ran to its end: %q", out)
 	}
-	assertVirtualized(t, elapsed, "a canceled Owner.spawn task")
+	assertVirtualized(t, elapsed, "a canceled task on a scope")
 }
 
 // A block whose only work left is a task that waits for an answer nothing
 // will send is a deadlock: the block's end waits for the task, and the run
 // stops with the report rather than hanging. The actor the task calls
 // belongs to an outer block, so it is still taking messages.
-func TestOwnerSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
+func TestUnawaitedSpawn_ABlockWaitingOnATaskNothingCanWakeIsADeadlock(t *testing.T) {
 	src := `
 import std::actors.Actor
 import std::actors.Turn.{self, Wait}
-import std::tasks.Owner
+import std::tasks.Task
 
 fn main() -> Unit
   concurrent outer
     silent = Actor.new(outer, Unit)
     concurrent scope
-      _ = Owner.spawn(scope, fn ->
+      _ = Task.spawn(scope, fn ->
         _ = Actor.get(silent, fn _ -> Wait as Turn<Int>)
       end)
     end

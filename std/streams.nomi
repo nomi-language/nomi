@@ -1,6 +1,7 @@
 //# Streams: values a task produces and the code that made the stream reads,
 //# one at a time. `Stream.new(owner, produce)` runs `produce` as a task
-//# under `owner`, a `concurrent` block's scope or a supervisor, and the
+//# under `owner`, an `ActorOwner`: a `concurrent` block's scope or a
+//# supervisor, and the
 //# producer hands each value over with `Emit.emit`. `Stream.next` reads the
 //# next value, and a stream is an `Iter`, so `Iter.each` and the rest read
 //# it to its end. The producer runs at most `buffer` values ahead of its
@@ -15,7 +16,7 @@ import
     lists.List
     option.Option.{self, None, Some}
     streams::host.Queue
-    tasks.{Owner, Task}
+    tasks.{ActorOwner, Task}
     unit.Unit
 end
 
@@ -61,7 +62,6 @@ pub opaque struct Stream<T>
     /// from the start. The values emitted before the trap are still read.
     /// Under `Restart.Permanent`, `produce` starts again each time it
     /// returns, so give a stream's supervisor `Temporary` or `Transient`.
-    /// The producer takes none of a supervisor's `max_running` slots.
     /// On an owner that has ended, `produce` never runs and the stream is
     /// empty.
     //! numbers =
@@ -75,10 +75,10 @@ pub opaque struct Stream<T>
     //!
     //! assert numbers == [1, 2, 3]
     //
-    pub fn new(owner: Owner, buffer: PositiveInt = 16, produce: (Emit<T>) -> Unit) -> Stream<T>
+    pub fn new(owner: ActorOwner, buffer: PositiveInt = 16, produce: (Emit<T>) -> Unit) -> Stream<T>
         stream: Stream<T> = Stream{values: Queue.new(buffer), halt: Queue.new(1)}
 
-        Owner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
+        ActorOwner.serve(owner, Queue.closer(stream.halt), fn -> run(stream, produce), fn ->
             finish(stream)
         end)
 

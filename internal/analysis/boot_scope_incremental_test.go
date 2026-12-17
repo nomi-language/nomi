@@ -28,7 +28,7 @@ end
 	bootOnly := `import std::supervisors.Supervisor
 
 pub fn make() -> Int
-    _ = Supervisor.new(max_running: 1)
+    _ = Supervisor.new()
     1
 end
 `
@@ -53,7 +53,7 @@ end
 	dm.Update(libURI, bootOnly)
 	dm.PropagateChange(libURI)
 	errs := bootErrors(dm, mainURI)
-	want := "`make` creates a supervisor (`Supervisor.new` at lib.nomi:4), so it can only be called while `boot` builds the app value"
+	want := "`make` creates a task pool or a supervisor (`Supervisor.new` at lib.nomi:4), so it can only be called while `boot` builds the app value"
 	if len(errs) != 1 || !strings.HasPrefix(errs[0], want) {
 		t.Fatalf("after the edit main reports %q; want one error starting %q", errs, want)
 	}
@@ -69,7 +69,7 @@ end
 func bootErrors(dm *analysis.DocumentManager, uri string) []string {
 	var out []string
 	for _, e := range analysis.InstalledForTest(dm, uri).TypeErrors {
-		if strings.Contains(e.Message, "creates a supervisor") || strings.Contains(e.Message, "a supervisor here") {
+		if strings.Contains(e.Message, "creates a task pool or a supervisor") || strings.Contains(e.Message, "a supervisor here") {
 			out = append(out, e.Message)
 		}
 	}

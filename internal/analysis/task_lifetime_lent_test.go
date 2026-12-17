@@ -9,7 +9,7 @@ import (
 
 // lentDecls declares functions that open a block and give its scope to a
 // function the caller passes, whose answer is theirs.
-const lentDecls = `import std::tasks.{Owner, Scope, Task}
+const lentDecls = `import std::tasks.{Scope, Task}
 
 fn group<T>(body: (Scope) -> T) -> T
     concurrent scope
@@ -62,8 +62,8 @@ func TestTaskLifetime_NothingLeavesAFunctionLentAScope(t *testing.T) {
 			"Task<T>" + leaves + "group` gives its scope to", "[start"},
 		{"a lambda that returns early", "group(fn s ->\n        return Some(start(s))\n    end)",
 			"Task<T>" + leaves + "group` gives its scope to", "(start(s))"},
-		{"a function that captures the scope", "group(fn s ->\n        fn -> Owner.spawn(s, fn -> Unit)\n    end)",
-			"this function captures `s`, which" + leaves + "group` gives its scope to", "fn -> Owner"},
+		{"a function that captures the scope", "group(fn s ->\n        fn -> Task.spawn(s, fn -> Unit)\n    end)",
+			"this function captures `s`, which" + leaves + "group` gives its scope to", "fn -> Task.spawn(s, fn -> Unit)"},
 		{"a function by name", "Task.outcome(group(start))",
 			"Task<T>" + leaves + "group` gives its scope to: `T` is `Task<Int>` here", "group(start)"},
 		{"a function value", "[start] |> Iter.map(group) |> Iter.to_list() |> Task.await_all()",

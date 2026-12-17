@@ -1,8 +1,9 @@
 //# An actor is a task that holds state and runs functions on it, one at
 //# a time. Nothing else touches the state, so the tasks that share it need
-//# no locks. `Actor.new(owner, initial_state)` starts one under `owner`, a
-//# supervisor or a `concurrent` block's scope. Its inbox holds 64 calls and
-//# changes unless the call gives another size (`inbox: 256`).
+//# no locks. `Actor.new(owner, initial_state)` starts one under `owner`, an
+//# `ActorOwner`: a supervisor or a `concurrent` block's scope. Its inbox
+//# holds 64 calls and changes unless the call gives another size
+//# (`inbox: 256`).
 //#
 //# A caller reaches the state in two ways. A call (`Actor.get`,
 //# `Actor.update` and `Actor.get_and_update`) waits for its answer. A
@@ -107,9 +108,9 @@
 //# ## Owners and closing
 //#
 //# When its owner ends, an actor's inbox closes after the owner's other
-//# tasks have ended: a block's after the tasks `Owner.spawn` started, and a
-//# supervisor's after every supervisor's tasks have had their
-//# `shutdown_timeout` and been canceled. So a task's last calls are
+//# tasks have ended: a block's after the tasks `_ = Task.spawn` started,
+//# and a supervisor's after every pool's and supervisor's tasks have had
+//# their `shutdown_timeout` and been canceled. So a task's last calls are
 //# answered. The actors then close one at a time, the one started last
 //# first, each running what is queued and then `on_stop` before the next
 //# closes, so an actor's `on_stop` can call the actors started before it,
@@ -157,7 +158,7 @@ import
     option.Option.{self, None, Some}
     results.Result.{self, Err, Ok}
     strings.String
-    tasks.{Closer, Owner, Task}
+    tasks.{ActorOwner, Closer, Task}
     unit.Unit
     vectors.Vector
 end
@@ -240,7 +241,7 @@ pub opaque struct Actor<T>
     //! assert counted == Ok(3)
     //
     pub fn new(
-        owner:         Owner,
+        owner:         ActorOwner,
         initial_state: T,
         on_stop:       (T) -> Unit = fn _ -> Unit,
         on_start:      (Actor<T>) -> Unit = fn _ -> Unit,
@@ -281,7 +282,7 @@ pub opaque struct Actor<T>
                 Inbox.keep(actor.inbox, nothing)
             end
 
-        Owner.serve(owner, Inbox.closer(actor.inbox), work, ended)
+        ActorOwner.serve(owner, Inbox.closer(actor.inbox), work, ended)
 
         actor
     end
@@ -486,9 +487,10 @@ pub opaque struct Actor<T>
         Inbox.close(actor.inbox)
     end
 
-    /// An owner whose tasks belong to `actor`, its helpers: what an actor
-    /// starts for itself on a caller's task, long after it started, such as
-    /// the connections a pool opens when a caller first needs one.
+    /// An owner whose actors and streams belong to `actor`, its helpers:
+    /// what an actor starts for itself on a caller's task, long after it
+    /// started, such as the connections a pool opens when a caller first
+    /// needs one.
     ///
     /// When the actor's owner ends, the helpers close just before the
     /// actor, the one started last first, whenever they were started. So
@@ -503,8 +505,8 @@ pub opaque struct Actor<T>
     /// crashed, its helpers end with it: each runs what is queued and
     /// ends. A supervisor that starts the actor again starts it with no
     /// helpers, and those started from then on belong to the new start.
-    /// A task `Owner.spawn` starts on it is an ordinary task of the actor's
-    /// own owner.
+    /// It starts no task: a task an actor starts goes on a `TaskPool` and
+    /// sends its result back.
     //! fn report(to: Actor<List<String>>, name: String) -> Unit
     //!     _ = Actor.update(to, fn names -> Turn.Ready([..names, name]))
     //! end
@@ -525,8 +527,8 @@ pub opaque struct Actor<T>
     //!
     //! assert closed == Ok(["worker", "link", "pool"])
     //
-    pub fn as_owner(actor: Actor<T>) -> Owner
-        ActorOwner{actor: Inbox.closer(actor.inbox)}
+    pub fn as_owner(actor: Actor<T>) -> ActorOwner
+        Helpers{actor: Inbox.closer(actor.inbox)}
     end
 end
 
@@ -597,16 +599,12 @@ impl Display for Error
 end
 
 // The owner `Actor.as_owner` answers: the actor whose inbox `actor` closes.
-struct ActorOwner
+struct Helpers
     actor: Closer
 end
 
-impl Owner for ActorOwner
-    fn spawn(owner: ActorOwner, body: () -> Unit) -> Task<Unit>
-        Closer.start(owner.actor, body)
-    end
-
-    fn serve(owner: ActorOwner, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
+impl ActorOwner for Helpers
+    fn serve(owner: Helpers, inbox: Closer, body: () -> Unit, ended: () -> Unit) -> Unit
         if not Closer.start_serving?(owner.actor, inbox, body, ended) then ended()
     end
 end

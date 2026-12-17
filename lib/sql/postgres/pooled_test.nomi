@@ -3,7 +3,7 @@ import
     std::actors.Turn.Ready
     std::duration.Duration
     std::sql.{self, Conn, Row, Sql}
-    std::tasks.{Owner, Task}
+    std::tasks.Task
     std::timer
     postgres
 end
@@ -62,7 +62,7 @@ test "on one connection a statement beside an open transaction waits for it to e
 
                     // Started once the transaction holds the connection, the
                     // write cannot run until it ends. The block waits for it.
-                    _ = Owner.spawn(scope, fn ->
+                    _ = Task.spawn(scope, fn ->
                         _ = Conn.exec(db, Sql"INSERT INTO t VALUES (2)")
                     end)
 

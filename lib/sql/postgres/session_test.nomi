@@ -3,12 +3,12 @@ import
     std::instant.Instant
     std::json.Json
     std::sql.{self, Conn, Row, Sql, Value}
-    std::tasks.Owner
+    std::tasks.ActorOwner
     std::uuid.Uuid
     postgres
 end
 
-fn fresh(owner: Owner) -> Result<Conn, sql.Error>
+fn fresh(owner: ActorOwner) -> Result<Conn, sql.Error>
     postgres.connect(owner, try postgres.scratch())
 end
 

@@ -125,7 +125,7 @@ end`, "Scope", "u\n    end"},
 // block, as a bare one does.
 func TestTaskLifetime_AVariantHandedToAnotherTaskLeaves(t *testing.T) {
 	for _, tc := range []struct{ name, param, call, what, at string }{
-		{"Actor.new of Some(t)", "owner: Owner", "Actor.new(owner, Some(t))", "Task<T>", "(t))"},
+		{"Actor.new of Some(t)", "owner: ActorOwner", "Actor.new(owner, Some(t))", "Task<T>", "(t))"},
 		{"Emit.emit of Ok(t)", "out: Emit<Result<Task<Int>, String>>", "Emit.emit(out, Ok(t))", "Task<T>", "(t))"},
 		{"Emit.emit of Some(scope)", "out: Emit<Option<Scope>>", "Emit.emit(out, Some(scope))", "Scope", "(scope))"},
 	} {
@@ -165,7 +165,7 @@ fn f() -> Later
         .Run(fn -> Task.spawn(scope, fn -> 2))
     end
 end`, "Scope", "scope", "fn -> Task.spawn(scope, fn -> 2))"},
-		{"Actor.new of Some of a lambda", `fn f(owner: Owner) -> Unit
+		{"Actor.new of Some of a lambda", `fn f(owner: ActorOwner) -> Unit
     concurrent scope
         t = Task.spawn(scope, fn -> 1)
         _ = Actor.new(owner, Some(fn -> Task.await(t)))

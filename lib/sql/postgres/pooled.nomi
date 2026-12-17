@@ -37,7 +37,7 @@ import
     std::duration.Duration
     std::instant.Instant
     std::sql
-    std::tasks.Owner
+    std::tasks.ActorOwner
     std::timer
     postgres::config.{self, Config}
     postgres::scratch
@@ -55,7 +55,7 @@ pub opaque struct Db
     /// What the pool's actor runs under, and a single connection's link.
     /// The links the pool opens and each transaction's actor run under
     /// the pool's actor (`Actor.as_owner`), so they close just before it.
-    owner: Owner
+    owner: ActorOwner
     /// Whether this is one connection, which keeps its link for good.
     single: Bool
     pool:   Actor<Pool>
@@ -115,7 +115,7 @@ end
 
 /// A pool of up to `config`'s `pool_max_conns` connections under `owner`,
 /// which opens each when a statement first needs it.
-pub fn pool(owner: Owner, config: Result<Config, String>) -> Db
+pub fn pool(owner: ActorOwner, config: Result<Config, String>) -> Db
     max =
         case config
             Ok(c)  -> c.max_conns
@@ -126,13 +126,13 @@ pub fn pool(owner: Owner, config: Result<Config, String>) -> Db
 end
 
 /// One connection under `owner`, opened now.
-pub fn single(owner: Owner, config: Config) -> Result<Db, sql.Error>
+pub fn single(owner: ActorOwner, config: Config) -> Result<Db, sql.Error>
     link = try wire.open(owner, config)
     Ok(db(owner, Ok(config), True, 1, [link]))
 end
 
 fn db(
-    owner:  Owner,
+    owner:  ActorOwner,
     config: Result<Config, String>,
     single: Bool,
     max:    PositiveInt,
@@ -678,7 +678,7 @@ fn select_one(db: Db) -> Result<Unit, sql.Error>
     with_link(db, fn link -> session.simple(link, "SELECT 1") |> Result.map(fn _ -> Unit))
 end
 
-fn pool_of_one(owner: Owner) -> Db
+fn pool_of_one(owner: ActorOwner) -> Db
     url = must scratch.database()
     pool(owner, Ok({..must config.parse(url), max_conns: 1}))
 end

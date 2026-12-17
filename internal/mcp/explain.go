@@ -218,8 +218,9 @@ var explanations = map[string]string{
 		"its running tasks. Reading the handle (`Task.inspect(t)`, `Iter.count(handles)`), copying it to another name " +
 		"(`u = [t]`, `_ = t`), passing it to a function the program declares, or settling it inside a lambda that " +
 		"captures it (`check = fn -> Task.outcome(t)`), which may never run, does not settle it. A function may return " +
-		"the handle as its result instead, and its caller settles what it binds from the call. For a task nobody " +
-		"awaits, write `Owner.spawn(scope, body)` instead of `_ = Task.spawn(scope, body)`.",
+		"the handle as its result instead, and its caller settles what it binds from the call. A task nobody awaits " +
+		"is `_ = Task.spawn(owner, body)` with a body that returns `Unit`; one whose body returns a value is this " +
+		"error, so await the task, or have its body handle its result and return `Unit`.",
 	"escapes-block": "A value a `concurrent` block owns, a `Task` from `Task.spawn` in it or the `Scope` it binds " +
 		"(`concurrent scope`), or a function that captures one, leaves the block: as the block's value, as the value of a " +
 		"`return` inside it, as a value it hands to another task (`Emit.emit`, an actor's change, or the first value of " +
@@ -228,9 +229,13 @@ var explanations = map[string]string{
 		"inside it, names it, and a name the block binds to such a function carries it too. The block cancels or waits " +
 		"for its tasks at its end, so nothing outside it may hold them, and a task started on its scope after it has " +
 		"ended is canceled. Await the task inside the block and let its result leave instead, or capture that result, " +
-		"or start the work under a `Supervisor`, whose tasks outlive the block. Pass the scope to a function that takes " +
-		"an `Owner` rather than keeping it. A capturing function used inside the block (`Iter.each`, a task's body) is " +
-		"no escape.",
+		"or start the work on a `TaskPool`, whose tasks outlive the block. Pass the scope to a function that takes " +
+		"a `TaskOwner` or an `ActorOwner` rather than keeping it. A capturing function used inside the block " +
+		"(`Iter.each`, a task's body) is no escape.",
+	"owner-kind": "An owner of the wrong kind is passed: a `Supervisor` to `Task.spawn` or another function that takes a " +
+		"`TaskOwner`, or a `TaskPool` to `Actor.new`, `Stream.new` or another function that takes an `ActorOwner`. A " +
+		"`TaskPool` runs tasks, at most `max_running` at once, and a `Supervisor` holds actors and streams. Pass the " +
+		"other owner, or create one of the right kind in `boot`. A block's `Scope` is both.",
 	"infinite-iterator": "An `Iter` that never ends is consumed whole (`Iter.to_list`, `Iter.count`, ...), " +
 		"so the program never finishes. Limit it first with `Iter.take(n)` or `Iter.take_while`.",
 	"reserved-name": "A declaration reuses a name the language reserves for a built-in type (`Int`, `String`, ...). " +
@@ -278,9 +283,9 @@ var explanations = map[string]string{
 		"the parameter's type and the argument's. Pass a value of the parameter's type, or convert the value first; the help says " +
 		"how when one conversion is right for the two types.",
 	"dropped-result": "A generic call, or a call of an interface's function, passes a function whose result is a `Result` " +
-		"where a function returning `Unit` is expected, such as `Iter.each(xs, save)` or `Owner.spawn(owner, fn -> send(mail))`. " +
+		"where a function returning `Unit` is expected, such as `Iter.each(xs, save)`. " +
 		"The call drops any other result, but dropping a `Result` would lose its `Err` without anyone seeing it. Handle the " +
-		"error in the function's body, or discard it there with `_ =`: `fn -> _ = send(mail)`.",
+		"error in the function's body, or discard it there with `_ =`: `fn x -> _ = save(x)`.",
 	"unmet-bound": "A generic call's type argument does not implement an interface a `where` bound of the callee requires " +
 		"of it. The message names the type, the interface it lacks and the bound; a type that shares its name with another " +
 		"is named through its file (`lib.Error`). Write the impl for the type, or pass a value of a type that has one.",

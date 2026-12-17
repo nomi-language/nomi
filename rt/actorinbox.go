@@ -103,7 +103,7 @@ func ActorInboxKept(in ActorInbox, none Value) Value {
 	return *in.kept
 }
 
-// ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `Owner.serve`
+// ActorInboxCloser is `Inbox.closer(inbox)`: the Closer `ActorOwner.serve`
 // takes, which closes this inbox as the owner ends, after the owner's other
 // tasks and in reverse order of start among its actors (served.go).
 func ActorInboxCloser(in ActorInbox) Closer {

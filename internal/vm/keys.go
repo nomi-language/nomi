@@ -160,6 +160,10 @@ func (kc *keyCaller) HashRecord(r *rt.Record) (uint64, bool) {
 	return 0, false
 }
 
+// taskStartName is the crossing of `_ = Task.spawn(owner, body)`, a spawn
+// whose handle the program discards (taskSpawnHost's spawnStarted).
+const taskStartName = "vm.task_start"
+
 // hashValueName is the crossing hashValueHost answers.
 const hashValueName = "vm.hash_value"
 

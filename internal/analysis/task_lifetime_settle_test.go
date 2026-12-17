@@ -120,16 +120,39 @@ func TestTaskLifetime_OtherUses_Errors(t *testing.T) {
 	}
 }
 
-// A task a supervisor owns is not held to Rule 2: its handle needs no use.
-func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
-	src := `import
-  std::supervisors.Supervisor
-  std::tasks.{Owner, Task}
+// A handle is held to Rule 2 on a pool whose task returns a value, which
+// nobody would read, and on a TaskOwner, which may be a block's scope.
+func TestTaskSettle_AValueOnAPoolOrAnyTaskOnATaskOwnerIsSettled(t *testing.T) {
+	for _, c := range []struct{ owner, body string }{
+		{"pool: TaskPool", "Err(1)"},
+		{"pool: TaskOwner", "Unit"},
+	} {
+		src := `import
+  std::supervisors.TaskPool
+  std::tasks.{Task, TaskOwner}
 end
 
-fn start(sup: Supervisor) -> Int
+fn start(` + c.owner + `) -> String
+    s = Task.spawn(pool, fn -> ` + c.body + `)
+    Task.inspect(s)
+end`
+		if _, ok := notSettled(analyzeConcurrentRaw(src))["s"]; !ok {
+			t.Errorf("%s, body %s: the unsettled handle is not reported", c.owner, c.body)
+		}
+	}
+}
+
+// A task of a Unit body a pool owns is not held to Rule 2: its handle needs
+// no use.
+func TestTaskLifetime_SupervisedTaskNeedsNoSettling_OK(t *testing.T) {
+	src := `import
+  std::supervisors.TaskPool
+  std::tasks.Task
+end
+
+fn start(pool: TaskPool) -> Int
   concurrent scope
-    s = Owner.spawn(sup, fn -> Unit)
+    s = Task.spawn(pool, fn -> Unit)
     _ = Task.inspect(s)
     t = Task.spawn(scope, fn -> 42)
     0
