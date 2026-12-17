@@ -29,9 +29,9 @@ import
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::streams.{Emit, Stream}
     std::tasks.Owner
+    postgres
     postgres::config
     postgres::pooled.{self, Db, Level}
-    postgres::scratch as scratch_server
     postgres::session
     postgres::wire.{self, Link}
 end
@@ -80,7 +80,7 @@ end
 /// it. A machine with no `initdb` or `postgres` on `PATH`, or no POSIX
 /// shell, returns `Err(.Connection)` saying so.
 pub fn scratch() -> Result<String, sql.Error>
-    scratch_server.database()
+    postgres::scratch.database()
 end
 
 /// A connection of its own that listens on one channel, from `listen`.

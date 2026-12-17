@@ -1,18 +1,10 @@
-# sqlitejobs
+# Background jobs in SQLite
 
-A durable job store for `std/jobs`, kept in a SQLite database, over
-[`lib/sql/sqlite`](../../sql/sqlite). `sqlitejobs.store(owner, db)` returns
-a `JobStore`, std/jobs' interface, so code written against `JobStore` runs
-on it unchanged. It is written in Nomi.
-
-```sh
-nomi add github.com/nomi-language/nomi/lib/jobs/sqlite
-nomi add github.com/nomi-language/nomi/lib/sql/sqlite
-```
-
-A release `nomi` adds them with those commands; with a `nomi` built from
-source, add each by its directory in a checkout of
-the repository: `nomi add ../nomi/lib/jobs/sqlite`.
+`sqlite::jobs` is a durable job store for `std::jobs`, kept in a SQLite
+database. `sqlite::jobs.store(owner, db)` returns a `JobStore`, std::jobs'
+interface, so code written against `JobStore` runs on it unchanged. It is
+part of the [SQLite driver's package](README.md), so `import sqlite`
+reaches both.
 
 A job is enqueued in the same transaction as the write it follows, and a
 worker started in `main` runs it:
@@ -25,7 +17,6 @@ import
     std::sql.{self, Conn, Sql}
     std::supervisors.Supervisor
     sqlite
-    sqlitejobs
 end
 
 pub struct App
@@ -49,8 +40,8 @@ pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 16)
     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
     defer on error sql.close_quietly(db)
-    sqlitejobs.install(db) |> try Result.map_err(fn e -> "${e}")
-    store = sqlitejobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
+    sqlite::jobs.install(db) |> try Result.map_err(fn e -> "${e}")
+    store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
 
     Ok(
         App{
@@ -84,23 +75,23 @@ end
 
 ## What it does
 
-- `sqlitejobs.store(owner, db)` returns a `JobStore` in the table
+- `sqlite::jobs.store(owner, db)` returns a `JobStore` in the table
   `nomi_jobs` of the database `db` is connected to. An enqueue writes on
   the `Conn` it is given, so the job exists only if that transaction
   commits. `owner` runs the actor that wakes the workers, so the store is
   built in boot, under a supervisor, before the workers start.
-- `schema.sql` is the tables and their indexes, for a project's migrations
-  to copy. `sqlitejobs.install(conn)` runs it; every statement in it is
-  `IF NOT EXISTS`, so it is safe on tables that already exist.
-- `sqlitejobs.store` checks for `nomi_jobs` and `nomi_jobs_schedules`
+- `jobs_schema.sql` is the tables and their indexes, for a project's
+  migrations to copy. `sqlite::jobs.install(conn)` runs it; every statement
+  in it is `IF NOT EXISTS`, so it is safe on tables that already exist.
+- `sqlite::jobs.store` checks for `nomi_jobs` and `nomi_jobs_schedules`
   before it answers a `JobStore`, and is an error naming the one that is
   missing, so a project's boot fails before any worker starts:
 
   ```console
-  database error SQLITE_ERROR: sqlitejobs: the tables nomi_jobs and
-  nomi_jobs_schedules do not exist. Call sqlitejobs.install(conn) before
-  sqlitejobs.store, or create them in a migration from lib/jobs/sqlite's
-  schema.sql.
+  database error SQLITE_ERROR: sqlite::jobs: the tables nomi_jobs and
+  nomi_jobs_schedules do not exist. Call sqlite::jobs.install(conn) before
+  sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's
+  jobs_schema.sql.
   ```
 
 - A claim is one `UPDATE ... RETURNING` statement, highest `priority`
@@ -130,14 +121,14 @@ end
 - Finished jobs are deleted once they are older than `retention` (a
   `store` argument, 7 days unless given), by any worker after a claim
   finds nothing due, 1,000 rows at a time.
-- `sqlitejobs.overdue(conn, older_than)` lists up to 100 jobs, oldest
+- `sqlite::jobs.overdue(conn, older_than)` lists up to 100 jobs, oldest
   first, due for longer than `older_than` that no worker has claimed.
 - Each failed run is kept on the row in `errors`, with its attempt and
   time.
-- It passes `std/jobs/testing`'s conformance suite, on an in-memory
+- It passes `std::jobs::testing`'s conformance suite, on an in-memory
   database and on two connections to one file.
 
 ## Not built
 
 - A rate shared across processes, and a web UI.
-- A rate limit is per worker process, as `std/jobs`'s `Rate` says.
+- A rate limit is per worker process, as `std::jobs`'s `Rate` says.

@@ -262,6 +262,12 @@ to `engine/sqlite3.wasm.sha256`, which a test holds the committed module
 to; the same amalgamation and zig build the same bytes. The compile
 options are listed at the top of the script.
 
+## Background jobs
+
+`sqlite::jobs` keeps `std::jobs`' queue in a SQLite database:
+`sqlite::jobs.store(owner, db)` is a `JobStore`. [JOBS.md](JOBS.md) is its
+manual.
+
 ## Describing statements
 
 `sqlite/describe` is for tools: `describe.describe(migrations, statements)`

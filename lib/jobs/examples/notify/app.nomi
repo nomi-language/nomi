@@ -17,7 +17,6 @@ import
     std::supervisors.Supervisor
     std::timer
     std::uuid.Uuid
-    pgjobs
     postgres
 end
 
@@ -64,7 +63,7 @@ pub fn boot() -> Result<App, String>
     db = postgres.pool(workers, url)
     defer on error sql.close_quietly(db)
     create_tables(db) |> try Result.map_err(fn e -> "${e}")
-    store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
+    store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
         context: Context.root(),
@@ -82,7 +81,7 @@ pub fn boot() -> Result<App, String>
 end
 
 fn create_tables(db: Conn) -> Result<Unit, sql.Error>
-    try pgjobs.install(db)
+    try postgres::jobs.install(db)
 
     _ = try Conn.exec(
         db,

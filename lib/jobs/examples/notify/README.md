@@ -1,8 +1,8 @@
 # notify
 
-An app's notification emails, ported from River to `std/jobs` over
-[`lib/jobs/postgres`](../../postgres). It is the acceptance program for
-both.
+An app's notification emails, ported from River to `std::jobs` over
+[`postgres::jobs`](../../../sql/postgres/JOBS.md). It is the acceptance
+program for both.
 
 - Publishing a post enqueues a batch job in the same transaction as the
   post, so a publish that rolls back enqueues nothing.

@@ -90,8 +90,9 @@ func TestLibModules(t *testing.T) {
 	t.Run("sqlite", func(t *testing.T) {
 		passesWith(t, []string{"TZ=America/New_York"}, root, "test", filepath.Join("lib", "sql", "sqlite"))
 	})
-	t.Run("jobs/sqlite", func(t *testing.T) {
-		passes(t, root, "test", filepath.Join("lib", "jobs", "sqlite"))
+	// A real worker over the sqlite package's job store.
+	t.Run("jobs/examples/sqlite_worker", func(t *testing.T) {
+		passes(t, root, "test", filepath.Join("lib", "jobs", "examples", "sqlite_worker"))
 	})
 	t.Run("sqlkit", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "sql", "sqlkit"))
@@ -129,12 +130,8 @@ func TestLibModules(t *testing.T) {
 		requireScratchPostgres(t)
 		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "sql", "migrate"))
 	})
-	// The jobs queue over Postgres and the example that ports an app's
-	// notifications to it run on the same scratch servers.
-	t.Run("jobs/postgres", func(t *testing.T) {
-		requireScratchPostgres(t)
-		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "jobs", "postgres"))
-	})
+	// The example that ports an app's notifications to postgres::jobs runs
+	// on the same scratch servers.
 	t.Run("jobs/examples/notify", func(t *testing.T) {
 		requireScratchPostgres(t)
 		passes(t, root, "test", "--timeout", scratchTimeout, filepath.Join("lib", "jobs", "examples", "notify"))

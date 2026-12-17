@@ -27,9 +27,9 @@
 //# end
 //# ```
 //#
-//# `JobStore` is the interface a backend implements: `lib/jobs/postgres`
-//# keeps jobs in a Postgres table, and `lib/jobs/sqlite` in a SQLite
-//# database. std::jobs::testing has `Memory`, a store kept in memory for
+//# `JobStore` is the interface a backend implements. The Postgres driver's
+//# package has one, `postgres::jobs`, and the SQLite driver's has
+//# `sqlite::jobs`. std::jobs::testing has `Memory`, a store kept in memory for
 //# tests, `run_queued`, which runs the due jobs in the test's own task, and
 //# `conformance`, the suite every backend passes.
 //#
@@ -46,7 +46,7 @@
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
-//#     store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
+//#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., store:, worker: Worker.new(store, max_running: 4)})
 //# end
 //#
@@ -1181,7 +1181,7 @@ pub opaque struct Worker
     end
 end
 
-/// Where jobs are stored. `lib/jobs/postgres`, `lib/jobs/sqlite` and
+/// Where jobs are stored. `postgres::jobs`, `sqlite::jobs` and
 /// `std::jobs::testing.Memory` implement it, and std::jobs::testing's
 /// `conformance` suite checks each backend.
 ///

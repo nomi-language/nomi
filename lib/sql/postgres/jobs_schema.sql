@@ -1,9 +1,9 @@
--- The tables lib/jobs/postgres keeps jobs in, for a project's migrations to
--- copy. `pgjobs.install(conn)` runs these statements, with IF NOT EXISTS,
--- for tests and small apps. A store made with another `table:` name uses
--- that name for the table, its indexes, its schedules table
--- (`<table>_schedules`) and its NOTIFY channel. `schema_upgrade.sql` brings
--- a table made from an earlier version of this file up to it.
+-- The tables lib/sql/postgres keeps jobs in, for a project's migrations to
+-- copy. `postgres::jobs.install(conn)` runs these statements, with IF NOT
+-- EXISTS, for tests and small apps. A store made with another `table:` name
+-- uses that name for the table, its indexes, its schedules table
+-- (`<table>_schedules`) and its NOTIFY channel. `jobs_schema_upgrade.sql`
+-- brings a table made from an earlier version of this file up to it.
 
 CREATE TABLE nomi_jobs (
     id            bigserial   PRIMARY KEY,

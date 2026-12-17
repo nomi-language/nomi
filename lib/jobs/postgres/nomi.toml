@@ -1,5 +1,0 @@
-[package]
-name = "pgjobs"
-
-[dependencies]
-postgres = { dir = "../../sql/postgres" }

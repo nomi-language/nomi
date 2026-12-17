@@ -83,22 +83,6 @@ func TestSource_AnEntryOfAPackagesDirectoryAttachesIt(t *testing.T) {
 	}
 }
 
-// A tour package that names another by a path through lib/ names it, as
-// placed, by the directory beside its own.
-func TestSource_APlacedPackageNamesItsNeighbors(t *testing.T) {
-	src := "// FILE: main.nomi\nimport sqlitejobs\n\n" + manifest(tourpackages.Entry("sqlitejobs"))
-	got, err := tourpackages.Source(src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if dirs := attached(t, src, got); strings.Join(dirs, " ") != "sqlite sqlitejobs" {
-		t.Errorf("attached %q, want sqlitejobs and the driver it names", dirs)
-	}
-	if !strings.Contains(got, "\nsqlite = { dir = \"../sqlite\" }\n") || strings.Contains(got, "../../sql") {
-		t.Error("sqlitejobs' nomi.toml does not name the driver beside it")
-	}
-}
-
 // A dir entry that names anywhere else is a package of the block's own,
 // which Source leaves alone, beside an entry of a tour package's directory;
 // an entry in a package of the block's own names a tour package from its

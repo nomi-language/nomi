@@ -3,5 +3,4 @@ name = "notify"
 entry_points = ["app"]
 
 [dependencies]
-pgjobs = { dir = "../../postgres" }
 postgres = { dir = "../../../sql/postgres" }

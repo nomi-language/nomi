@@ -1,6 +1,6 @@
 //# A durable `std::jobs` store in a SQLite database, over lib/sql/sqlite.
-//# `sqlitejobs.store(owner, db)` returns a `JobStore` whose jobs live in the
-//# `nomi_jobs` table of the database `db` is connected to; an enqueue
+//# `sqlite::jobs.store(owner, db)` returns a `JobStore` whose jobs live in
+//# the `nomi_jobs` table of the database `db` is connected to; an enqueue
 //# writes on the caller's `Conn`, so it commits or rolls back with the
 //# caller's transaction.
 //#
@@ -9,15 +9,15 @@
 //#     workers = Supervisor.new(max_running: 16)
 //#     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
 //#     defer on error sql.close_quietly(db)
-//#     store = sqlitejobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
+//#     store = sqlite::jobs.store(workers, db) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
 //# end
 //# ```
 //#
-//# `schema.sql` beside this file is the tables, for a project's migrations
-//# to copy; `sqlitejobs.install(conn)` runs it where they are missing, for
-//# tests and small apps. `store` checks the tables first and returns an
-//# error saying how to create one that is missing.
+//# `jobs_schema.sql` beside this file is the tables, for a project's
+//# migrations to copy; `sqlite::jobs.install(conn)` runs it where they are
+//# missing, for tests and small apps. `store` checks the tables first and
+//# returns an error saying how to create one that is missing.
 //#
 //# A claim is one `UPDATE ... RETURNING` statement, and SQLite runs one
 //# write at a time on a database, so workers on any number of connections
@@ -54,7 +54,7 @@ import
     std::tasks.Owner
 end
 
-embed schema `schema.sql`
+embed schema `jobs_schema.sql`
 
 /// A job store in the `nomi_jobs` table of the database `db` is connected
 /// to. Finished jobs are deleted once they are older than `retention`. The
@@ -62,7 +62,7 @@ embed schema `schema.sql`
 /// build the store in boot, under a supervisor, before the workers.
 ///
 /// It checks `db` first, and is an error naming the table that is missing
-/// when `nomi_jobs` or `nomi_jobs_schedules` is: `install`, or `schema.sql`
+/// when `nomi_jobs` or `nomi_jobs_schedules` is: `install`, or `jobs_schema.sql`
 /// run as a migration, creates them.
 pub fn store(
     owner:     Owner,
@@ -74,7 +74,7 @@ pub fn store(
     Ok(Table{db:, retention:, watchers: Actor.new(owner, none)})
 end
 
-// An error naming the tables of schema.sql that `db` lacks. The indexes
+// An error naming the tables of jobs_schema.sql that `db` lacks. The indexes
 // only make it faster or are an enqueue's to name, and are not checked.
 fn check_schema(db: Conn) -> Result<Unit, sql.Error>
     rows = try Conn.query(
@@ -100,15 +100,15 @@ fn check_schema(db: Conn) -> Result<Unit, sql.Error>
     Err(
         sql.Error.Database{
             code:    "SQLITE_ERROR",
-            message: "sqlitejobs: ${what}. Call sqlitejobs.install(conn) before sqlitejobs.store, or create them in a migration from lib/jobs/sqlite's schema.sql.",
+            message: "sqlite::jobs: ${what}. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql.",
         }
     )
 end
 
-/// Create the tables and indexes `schema.sql` declares where they are
+/// Create the tables and indexes `jobs_schema.sql` declares where they are
 /// missing, by running that file.
 pub fn install(conn: Conn) -> Result<Unit, sql.Error>
-    text = must Files.read_text(schema, "schema.sql")
+    text = must Files.read_text(schema, "jobs_schema.sql")
     _ = try Conn.exec(conn, Statement{parts: [text], params: []})
     Ok(Unit)
 end
@@ -410,7 +410,7 @@ fn claimed_of(row: Row) -> Result<Claimed, sql.Error>
         |> try Result.map_err(fn e ->
             sql.Error.Database{
                 code:    "SQLITE_MISMATCH",
-                message: "sqlitejobs: the arguments of job ${id} are not JSON: ${e}",
+                message: "sqlite::jobs: the arguments of job ${id} are not JSON: ${e}",
             }
         end)
 
