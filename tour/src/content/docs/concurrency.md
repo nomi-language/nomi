@@ -1,32 +1,27 @@
 ---
 title: "Concurrency"
-description: "Run work at the same time: one function over a list, the first answers of several, `concurrent` blocks, errors, cancellation, time limits, and streams of values."
+description: "Run work at the same time: one function over a list, a few different things in a `concurrent` block, what happens when a task goes wrong, and how to stop work early."
 ---
 
-A task is a function that runs at the same time as the code that started it.
-Tasks are cheap, so a program can run thousands of them.
+A *task* is a function that runs at the same time as the code that started
+it. Tasks are cheap, so a program can run thousands of them.
 
-Every task has an owner. The owner waits for the task, stops it when it is no
-longer needed, and hears about it if it breaks. You can't start a task that
-nothing owns. This page and the next two cover three kinds of work, each with
-its own owner:
+The next three pages are about tasks, in order of how long the work lasts:
 
-| The work | What owns it | Page |
-| --- | --- | --- |
-| Ends before your function returns | A `concurrent` block | This one |
-| Goes on after your function returns | A task pool | [Background Work](/background-work/) |
-| Keeps state that several tasks change | An actor, on a block or a supervisor | [Shared State](/shared-state/) |
+| Page | The work |
+| --- | --- |
+| Concurrency, this page | Ends before your function returns |
+| [Background Work](/background-work/) | Goes on after your function returns |
+| [Shared State](/shared-state/) | Keeps state that several tasks change |
 
-Most programs need only this page, and it has two tools.
-[`Task.spawn_all`](#running-a-batch) runs one function on every item of a
-list. A [`concurrent` block](#concurrent-taskspawn-taskawait) runs a few
-different things at once.
+Most programs need only this page.
 
-## Running a batch
+## One function over a list
 
+The most common need is the same work for every item of a list.
 [`Task.spawn_all`](/reference/tasks/#taskspawn_all) runs a function on every
-item of a list, each call in a task of its own. This program counts the words
-of several files at once:
+item, each call in a task of its own. This program counts the words of three
+files at once:
 
 ```nomi-run
 // FILE: main.nomi
@@ -67,87 +62,31 @@ dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 dbg line 14: all_or_nothing = Err(NotFound{path: "missing.txt"})
 -->
 
-The results come in the order of the list, whichever call finished first.
-The missing file is an `Err` in the list, and the other two still finish.
+- The results come in the order of the list, whichever call finished first.
+- An `Err` is a result like any other. The missing file doesn't stop the
+  other two.
+- `max_running: 8` lets at most eight calls run at once.
 
-[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) is for a batch where
-one `Err` makes the rest useless. It returns `Ok` with every value in order, or
-the first `Err` to arrive, after it has stopped the calls still running.
+[`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok), the second call
+in the program, is for a batch where one `Err` makes the rest useless. It
+returns `Ok` with every value in order, or the first `Err` to arrive. It
+stops the calls still running before it returns.
 
-You open no block for either one. `Task.spawn_all` owns the tasks it starts,
-and they have all ended by the time you have read the last result.
-
-`max_running` is how many calls run at once, and it is required. Tasks are
-cheap, but what they talk to is not: ten thousand queries at once use up the
-connection pool. Choose what the service behind the tasks can take, such as a
-database pool's size or an API's rate limit. For work that only uses the CPU,
-use the number of cores. If you don't know, start low. A limit that is too low
-is only slower.
+`max_running` is required. Tasks are cheap, but what they talk to is not: ten
+thousand queries at once use up the connection pool. Choose what the service
+behind the tasks can take, such as a database pool's size or an API's rate
+limit. For work that only uses the CPU, use the number of cores. If you don't
+know, start low. A limit that is too low is only slower.
 
 `Task.spawn_all` is lazy, as `Iter.map` is: nothing runs until something reads
-the results. When you want only what the calls do, read them with
+the results. When you want only what the calls do, read the results with
 `Iter.each`:
 
 ```nomi
 users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
 ```
 
-## The first answers
-
-Sometimes you don't need every result. With `ordered: False`,
-`Task.spawn_all` gives each result as its call finishes, so the first one you
-read is the fastest:
-
-```nomi-run
-import
-    std::duration.Duration
-    std::tasks.Task
-    std::timer
-end
-
-fn main()
-    answers =
-        [("eu", 300), ("us", 20), ("ap", 600), ("sa", 150)]
-        |> Task.spawn_all(ask, max_running: 4, ordered: False)
-
-    first = Iter.first(answers)
-    dbg first
-
-    first_two = answers |> Iter.take(2) |> Iter.to_list()
-    dbg first_two
-end
-
-// Stands in for a request to a mirror that takes `delay` ms to answer.
-fn ask((mirror, delay): (String, Int)) -> String
-    timer.sleep(Duration.milliseconds(delay))
-    mirror
-end
-```
-<!-- expect
-dbg line 13: first = Some("us")
-dbg line 16: first_two = ["us", "sa"]
--->
-
-When you stop reading, the calls still running are canceled, and the pipeline
-waits for them to stop. Each read of `answers` asks the mirrors again.
-
-Here `max_running` is how many calls compete, so set it to at least the number
-you want to compare.
-
-`ordered: False` also suits a long list whose order doesn't matter. In order,
-one slow call can hold up the start of later ones.
-
-To wait for whichever of several different things happens first, make a list
-of functions, and wrap their answers in an enum of your own:
-
-```nomi
-next =
-    [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
-    |> Task.spawn_all(fn wait -> wait(), max_running: 2, ordered: False)
-    |> Iter.first()
-```
-
-## `concurrent`, `Task.spawn`, `Task.await`
+## Different things at once
 
 `Task.spawn_all` is one function, many times. When the pieces of work differ,
 start each one yourself in a `concurrent` block. This program looks up two
@@ -190,42 +129,46 @@ Ada has 3 orders
 Each lookup takes 50 ms, and so does the block, since they run at the same
 time.
 
-- `concurrent scope` ... `end` owns every task started on `scope`, the name
-  its first line gives it. The block's value is its last expression.
+- `concurrent scope` ... `end` is the block. Its value is its last
+  expression.
 - [`Task.spawn(scope, fn -> ...)`](/reference/tasks/#taskspawn) starts the
-  function as a task of that block and returns a handle, a `Task<T>`, at
-  once.
+  function as a task and returns a `Task<T>` at once.
 - [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
   returns its result.
 
-The block is the owner of these tasks. The compiler checks that you await or
-cancel every task you start, and that no task leaves the block. So when the
-block ends, all its tasks have ended too, and nothing you forgot about is
-still running.
+Every task has an *owner*, which waits for the task and stops it when it is no
+longer needed. Here the owner is the block, and `scope` is its name. The
+compiler checks that you await or cancel every task you start, and that no
+task leaves the block. So when the block ends, all its tasks have ended too.
 
-A function that starts tasks for its caller's block takes the scope as a
-parameter, `scope: Scope`.
+`Task.spawn_all` needs no block because it opens one of its own.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A task you bind to a name is awaited, canceled or read with
-  [`Task.outcome`](#when-a-task-fails) on every path to the end of the block.
-  An await in only one branch of an `if` does not count.
+- A task you bind to a name is awaited or canceled on every path to the end
+  of the block. An await in only one branch of an `if` does not count.
 - For a task nobody awaits, write `_ = Task.spawn(scope, fn -> ...)`. Its
   body returns `Unit`, and the block waits for it at its end.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
+- A function that starts tasks for its caller's block takes the scope as a
+  parameter, `scope: Scope`.
 
 Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
 
 </div>
 
-## Errors cancel siblings
+## When a task goes wrong
 
-In a block, a `try` on an await stops the rest. When it sees an `Err`, the
-block cancels the other tasks, waits for them to stop, and returns the error:
+A task can go wrong in two ways, and they are handled differently.
+
+### It returns an `Err`
+
+An `Err` is a value, so `Task.await` hands it to you like any other result.
+When a `try` on an await sees one, it leaves the block. The block then
+cancels its other tasks, waits for them to stop, and returns the error:
 
 ```nomi-run
 import
@@ -263,26 +206,24 @@ dbg line 17: outcome = Err("boom")
 
 The block returns after about 10 ms, and the five-second sleep is canceled.
 
-The order of the awaits matters, because the block sees an `Err` only when you
-await the task that returned it. Swap the two awaits, and the program waits
-the full five seconds for `long` before it returns `Err("boom")`. So await
-first the task you most want to hear from. For a list of work,
-[`Task.spawn_all_ok`](#running-a-batch) sees the first `Err` as soon as it
+The block sees an `Err` only when you await the task that returned it. Swap
+the two awaits, and the program waits the full five seconds for `long` before
+it returns `Err("boom")`. So await first the task you most want to hear from.
+`Task.spawn_all_ok` has no such order: it sees the first `Err` as soon as it
 arrives.
 
 Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation).
 
-## When a task fails
+### It traps
 
-An `Err` is a value the task returned. A task *fails* when it traps. A trap is
-a stop your code asked for, such as a `must` on `None`, a `todo` or an
-`unreachable`
+A trap is a stop your code asked for, such as a `must` on `None`, a `todo` or
+an `unreachable`
 ([Where a run can still stop](/runtime-failures/#where-a-run-can-still-stop)).
+A task that traps has *failed*, and has no value to return.
 
-`Task.await` on a task that trapped traps too, since there is no value to
-return. So a trap passes from each await to the task or block around it. A
-task's trap that nobody read fails the block when the block ends. If nothing
-handles a trap, the program ends with a report.
+So `Task.await` on a failed task traps too. The trap passes to the block, and
+from the block to the function around it. If nothing handles it, the program
+ends with a report.
 
 [`Task.outcome`](/reference/tasks/#taskoutcome) handles it. It waits as
 `Task.await` does, returns how the task ended, and never traps:
@@ -298,15 +239,112 @@ end
 | Outcome | Meaning |
 | --- | --- |
 | `Completed` | The function returned. An `Err` it returned counts too. |
-| `Canceled` | Something stopped it: `Task.cancel`, a time limit that ran out, or shutdown. |
+| `Canceled` | Something stopped it. |
 | `Failed` | It trapped. |
-
-A task pool handles traps as well: it reports them, and can run the task again
-([Background Work](/background-work/#restarting-work-that-breaks)).
 
 Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
 
-## Canceling one task
+## Stopping work early
+
+Sometimes the work is no longer needed: you have your answer, or the time
+ran out. In each case below, Nomi cancels the tasks still running and waits
+for them to stop, so nothing is left behind.
+
+### The first answer
+
+With `ordered: False`, `Task.spawn_all` gives each result as its call
+finishes, so the first one you read is the fastest:
+
+```nomi-run
+import
+    std::duration.Duration
+    std::tasks.Task
+    std::timer
+end
+
+fn main()
+    answers =
+        [("eu", 300), ("us", 20), ("ap", 600), ("sa", 150)]
+        |> Task.spawn_all(ask, max_running: 4, ordered: False)
+
+    first = Iter.first(answers)
+    dbg first
+
+    first_two = answers |> Iter.take(2) |> Iter.to_list()
+    dbg first_two
+end
+
+// Stands in for a request to a mirror that takes `delay` ms to answer.
+fn ask((mirror, delay): (String, Int)) -> String
+    timer.sleep(Duration.milliseconds(delay))
+    mirror
+end
+```
+<!-- expect
+dbg line 13: first = Some("us")
+dbg line 16: first_two = ["us", "sa"]
+-->
+
+When you stop reading, the calls still running are canceled. Each read of
+`answers` asks the mirrors again.
+
+Here `max_running` is how many calls compete, so set it to at least the
+number you want to compare.
+
+To wait for whichever of several different things happens first, make a list
+of functions, and wrap their answers in an enum of your own:
+
+```nomi
+next =
+    [fn -> Arrived.Order(next_order()), fn -> Arrived.Refund(next_refund())]
+    |> Task.spawn_all(fn wait -> wait(), max_running: 2, ordered: False)
+    |> Iter.first()
+```
+
+### A time limit
+
+[`timer.with_timeout`](/reference/timer/#timerwith_timeout) runs any function
+with a time limit. It returns `Ok` with the function's value, or
+`Err(TimedOut)` when the time runs out first:
+
+```nomi-run
+import
+    std::duration.Duration
+    std::timer
+end
+
+// Stands in for a request that takes `delay` ms.
+fn fetch_rates(delay: Int) -> String
+    timer.sleep(Duration.milliseconds(delay))
+    "today's rates"
+end
+
+fn main()
+    limit = Duration.milliseconds(200)
+    dbg timer.with_timeout(limit, fn -> fetch_rates(10))
+    dbg timer.with_timeout(limit, fn -> fetch_rates(5_000))
+end
+```
+<!-- expect
+dbg line 14: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
+dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
+-->
+
+The second call returns after 200 ms, with nothing left running.
+
+To put one limit on several tasks, open the block inside the function:
+
+```nomi
+timer.with_timeout(Duration.seconds(2), fn ->
+    concurrent scope
+        name = Task.spawn(scope, fn -> fetch_name(7))
+        orders = Task.spawn(scope, fn -> count_orders(7))
+        (Task.await(name), Task.await(orders))
+    end
+end)
+```
+
+### One task
 
 [`Task.cancel`](/reference/tasks/#taskcancel) stops one task and leaves the
 others running:
@@ -341,78 +379,21 @@ end
 dbg line 17: outcome = Canceled
 -->
 
-This returns at once, without the 30-second wait. A canceled task stops at
-its next function call, loop round or wait, so your code never has to check
-whether it was canceled. Canceling a task also cancels everything it runs in
-`concurrent` blocks of its own.
+This returns at once, without the 30-second wait.
+
+### What canceling does
+
+A canceled task stops at its next function call, loop round or wait, so your
+code never has to check whether it was canceled. It runs its deferred calls on
+the way out. Everything it started in blocks of its own is canceled with it.
 
 Nomi values are immutable, so a task that stops halfway can't leave in-memory
 data half written. Writes it made outside the program, to a file or a
 database, stay made.
 
-<div class="tour-details">
-<p class="tour-details-label">Fine print</p>
+Spec: [Safe points](/spec/concurrency/#safe-points).
 
-- A canceled task doesn't see the cancellation as a value. It runs its
-  deferred calls on the way out.
-- A call to a std function the runtime implements, such as `String.repeat`,
-  isn't interrupted. The task stops once it returns.
-
-Spec: [Errors and cancellation](/spec/concurrency/#errors-and-cancellation),
-[Safe points](/spec/concurrency/#safe-points).
-
-</div>
-
-## A time limit
-
-[`timer.with_timeout`](/reference/timer/#timerwith_timeout) runs any function
-with a time limit. It returns `Ok` with the function's value, or
-`Err(TimedOut)` when the time runs out first:
-
-```nomi-run
-import
-    std::duration.Duration
-    std::timer
-end
-
-// Stands in for a request that takes `delay` ms.
-fn fetch_rates(delay: Int) -> String
-    timer.sleep(Duration.milliseconds(delay))
-    "today's rates"
-end
-
-fn main()
-    limit = Duration.milliseconds(200)
-    dbg timer.with_timeout(limit, fn -> fetch_rates(10))
-    dbg timer.with_timeout(limit, fn -> fetch_rates(5_000))
-end
-```
-<!-- expect
-dbg line 14: timer.with_timeout(limit, fn -> fetch_rates(10)) = Ok("today's rates")
-dbg line 15: timer.with_timeout(limit, fn -> fetch_rates(5_000)) = Err(TimedOut)
--->
-
-When the time runs out it cancels the function and waits for it to stop, so
-the second call returns after 200 ms with nothing left running. Like
-`Task.spawn_all`, it needs no `concurrent` block.
-
-To put one limit on several tasks, open the block inside the function:
-
-```nomi
-timer.with_timeout(Duration.seconds(2), fn ->
-    concurrent scope
-        name = Task.spawn(scope, fn -> fetch_name(7))
-        orders = Task.spawn(scope, fn -> count_orders(7))
-        (Task.await(name), Task.await(orders))
-    end
-end)
-```
-
-The limit stops the tasks of blocks opened inside the function. A task the
-function starts on a block around the `with_timeout` call, or on a task pool,
-belongs to that owner and runs on.
-
-## A stream of values
+## Values that arrive over time
 
 Sometimes one task makes values and another reads them as they come: pages
 of results, lines of a log, notifications from a database. A
@@ -446,13 +427,13 @@ end
 -->
 
 The producer runs at most `buffer` values ahead of the reader, then waits,
-so a slow reader slows the producer down. The producer is canceled by
-`Stream.stop` or at the end of its block, so a reader that wants only the
-first few values does not wait for the rest.
+so a slow reader slows the producer down. The producer is canceled when its
+block ends, so a reader that wants only the first few values does not wait
+for the rest.
 
-A stream is an `Iter`, so `Iter.each`, `Iter.map` and the rest work on it.
-Unlike a list, it gives each value once: after `Iter.take(pages, 2)`, the next
-read starts at the third. `Stream.next` reads a single value.
+A stream is an `Iter`, so `Iter.each`, `Iter.map` and `Task.spawn_all` work
+on it. Unlike a list, it gives each value once: after `Iter.take(pages, 2)`,
+the next read starts at the third.
 
 std hands out streams too: [`signals.stream`](/reference/signals/) for
 signals, and a file watcher's `Watcher.events` for changes to files.
@@ -465,16 +446,12 @@ Spec: [Streams](/spec/concurrency/#streams).
 | --- | --- |
 | One function's result for every item of a list | `Task.spawn_all` |
 | The same, stopping at the first `Err` | `Task.spawn_all_ok` |
-| The first result, or the first few | `Task.spawn_all` with `ordered: False` |
 | Several different results | `Task.spawn` and `Task.await` in a `concurrent` block |
+| The first result, or the first few | `Task.spawn_all` with `ordered: False` |
 | A time limit | `timer.with_timeout` |
-| Values from one task as it makes them | `Stream.new` on a block or a supervisor |
-| Work that goes on after you return | `Task.spawn` on a task pool ([Background Work](/background-work/)) |
-| State that several tasks change | `Actor.new` on a block or a supervisor ([Shared State](/shared-state/)) |
+| Values from one task as it makes them | `Stream.new` |
+| Work that goes on after you return | A task pool ([Background Work](/background-work/)) |
+| State that several tasks change | An actor ([Shared State](/shared-state/)) |
 
-A function whose first argument is an owner leaves something running when it
-returns, so you say what owns it. `Task.spawn_all` and `timer.with_timeout`
-take none, because everything they start has ended when they are done.
-
-[Background Work](/background-work/) is next. It keeps work running after
-the call that started it, on a task pool.
+[Background Work](/background-work/) is next. Its tasks have an owner that
+outlives the function that started them.

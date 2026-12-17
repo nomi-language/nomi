@@ -1,17 +1,17 @@
 ---
 title: "Background Work"
-description: "Keep work running after the call that started it, on a task pool: limit and restart what it runs, shut down cleanly, and test it."
+description: "Keep work running after the call that started it, on a task pool: declare pools, decide what happens when the work goes wrong, run workers, shut down cleanly, and test it."
 ---
 
-The tasks on the [Concurrency](/concurrency/) page end before the function
-that started them returns. Some work shouldn't make its caller wait: the
+Every task on the [Concurrency](/concurrency/) page ends before the function
+that started it returns. Some work shouldn't make its caller wait: the
 welcome email after a signup, the audit record of a request, a worker that
 runs as long as the program.
 
 That work goes on a *task pool*. A pool is an owner that lives as long as the
 program, so your function returns and the pool's tasks keep running.
 
-## Starting work that outlives the call
+## Starting work in the background
 
 This program accepts an order, and writes its audit record in the background:
 
@@ -60,9 +60,11 @@ done
 - `boot` makes the pool, and the app struct keeps it, so any function can
   read it as `Config.audit` ([App Fields & Defer](/app-fields/)).
 - `Task.spawn` is the same function as in a block. Its first argument is the
-  owner, and here that is the pool. `_ =` says nobody will await the task.
+  owner, and here that is the pool.
+- `_ =` says nobody will await the task.
 - [`TaskPool.flush`](/reference/supervisors/#taskpoolflush) waits until the
-  pool's tasks have finished.
+  pool's tasks have finished. Without it, `main` would return and the program
+  would start [shutting down](#shutdown).
 
 One function can use both owners. This one needs two values before it can
 respond, so it waits for them in a block. The audit can finish later, so it
@@ -83,7 +85,7 @@ fn handle_order(id: Int) -> Response
 end
 ```
 
-## Declaring your pools
+## Declaring pools
 
 A pool is a set of rules for the tasks on it: how many run at once, how long
 shutdown waits for them, and what happens when one breaks. Make a pool for
@@ -112,30 +114,31 @@ fn boot() -> Result<Config, String>
 end
 ```
 
-- `max_running:` is required. It is how many of the pool's tasks can run at
+- `max_running:` is required. It is how many of the pool's tasks run at
   once; the others wait their turn. Choose it as for
-  [a batch](/concurrency/#running-a-batch).
-- `shutdown_timeout:` is how long the program waits for this pool's work when it [shuts down](#shutdown). The default is five seconds. Give slow
-  work more, like a large upload, and work you can lose less, like a
-  notification.
-- `restart:` says whether a task that breaks runs again
-  ([Restarting work that breaks](#restarting-work-that-breaks)).
+  [a batch](/concurrency/#one-function-over-a-list).
+- `shutdown_timeout:` is how long the program waits for this pool's work
+  when it [shuts down](#shutdown). The default is five seconds. Give slow
+  work more, and work you can lose less.
 
 Group work by how it should be handled, not by feature. The `notify` pool
-handles all outgoing notifications, so they share one limit. A long-lived
-worker gets a pool of its own with `max_running: 1`, since it never gives its
-place back.
+takes every outgoing notification, so they share one limit.
 
-Pools are built while `boot` runs, in `boot` or in a function it calls.
-`TaskPool.new` anywhere else is a compile error. If each request built its
-own `max_running: 8` pool, a thousand requests could run eight thousand
-tasks against the same database.
+Pools are made while `boot` runs. `TaskPool.new` anywhere else is a compile
+error. If each request made its own `max_running: 8` pool, a thousand
+requests could run eight thousand tasks against the same database.
 
 Spec: [Supervision](/spec/concurrency/#supervision).
 
-## An `Err` nobody would see
+## When background work goes wrong
 
-Here is a common bug with background work:
+In a block, the code that awaits a task sees what went wrong. Nobody awaits a
+background task, so you decide ahead of time what happens. As
+[in a block](/concurrency/#when-a-task-goes-wrong), there are two cases.
+
+### It returns an `Err`
+
+This is a common bug with background work:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
@@ -157,53 +160,10 @@ fn send_welcome(user: User) -> Unit
 end
 ```
 
-## Waiting for a pool's task
+### It traps
 
-Most pool tasks are started and left. A pool's task can also return a value,
-and you can await it. Use this to limit some work across the whole program. Here any number of requests can ask for a
-report, and at most two are built at once:
-
-```nomi
-// In boot:
-reports = TaskPool.new(max_running: 2)
-
-fn report_for(id: Int) -> Result<Report, TimedOut>
-    timer.with_timeout(Duration.seconds(10), fn ->
-        Task.spawn(Config.reports, fn -> build_report(id)) |> Task.await()
-    end)
-end
-```
-
-- When the time runs out, only the wait ends. The pool finishes the report.
-- Don't await a task from another task of the same pool. The first one keeps
-  its place while it waits, so when every place is taken that way, none of
-  them can go on. Give the inner work a pool of its own.
-
-## Stopping a task and limiting its time
-
-A pool's task runs as long as it needs, until the program shuts down. To
-limit it, use [`timer.with_timeout`](/concurrency/#a-time-limit) inside the
-task, and decide there what a timeout means:
-
-```nomi
-_ = Task.spawn(Config.notify, sync_prices)
-
-fn sync_prices() -> Unit
-    case timer.with_timeout(Duration.minutes(5), fetch_prices)
-        Ok(prices)    -> save_prices(prices)
-        Err(TimedOut) -> log.warn(Config.alerts, "price sync took over 5 minutes")
-    end
-end
-```
-
-To stop one task, keep its handle and call `Task.cancel`, as
-[in a block](/concurrency/#canceling-one-task).
-
-## Restarting work that breaks
-
-A task fails when it [traps](/concurrency/#when-a-task-fails), such as at a
-`must` on `None`. By default the pool reports the failure
-and does not run the task again. Choose another rule when it should:
+A task that traps has failed. The pool reports the failure, and by default
+does not run the task again. Choose another rule when it should:
 
 ```nomi
 // One-shot work: the built-in schedule, then give up and report it.
@@ -225,16 +185,27 @@ outbox = TaskPool.new(
 | `Transient` | Runs again | Done | Work with an end, such as sending an email |
 | `Permanent` | Runs again | Reported, and runs again | A worker that should never stop |
 
-A `Permanent` worker that returns has a bug, so its return is reported too. A
-task that you or shutdown canceled never runs again, under any rule.
+An `Err` is not a failure, so it restarts nothing. A task you canceled, or
+that shutdown canceled, never runs again.
 
-An `Err` is not a failure, so it restarts nothing. A task can retry its own
-`Err` values in a loop. It can't catch a trap in its own code, so a restart is
-the only retry for one.
+Each restart waits longer than the one before, so a task that fails at once
+doesn't use up the CPU. The pool gives up after `max_restarts` restarts or
+after `max_elapsed` spent retrying, whichever comes first
+([`Backoff`](/reference/supervisors/#enum-backoff) has the delays and the
+defaults). Then `on_give_up` decides what happens:
 
-### A worker that runs forever
+- `GiveUp.Report`, the default, reports the failure and carries on. The
+  pool's other tasks keep running.
+- `GiveUp.Exit` shuts the program down with a non-zero status. Use it when
+  the program is no use without that task, and something outside will start
+  the process again.
 
-Write a long-lived worker as if it runs forever.
+Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
+
+## A worker that runs forever
+
+Some background work never ends: it drains a queue, or syncs something every
+minute. Write it as a function that runs forever.
 [`timer.every`](/reference/timer/#timerevery) runs a job, waits, and runs it
 again:
 
@@ -244,28 +215,56 @@ fn outbox_worker()
 end
 ```
 
+Give the worker a pool of its own with `max_running: 1` and
+`Restart.Permanent`, as the `outbox` pool above has. A worker never gives its
+place back, so on a shared pool it would hold up other work.
+
 When the program starts shutting down, `timer.every` returns as soon as the
-job in progress does. Canceling the worker interrupts the wait. Put cleanup in
-a `defer`, which runs however the work ends.
+job in progress does. Put cleanup in a `defer`, which runs however the work
+ends.
 
-### When restarts stop
+## Limiting and stopping a task
 
-A task that fails at once and restarts at once would use up the CPU and fill
-the logs. So each restart waits longer than the one before, and the
-pool gives up after `max_restarts` restarts or after `max_elapsed` spent
-retrying, whichever comes first. The
-[`Backoff`](/reference/supervisors/#enum-backoff) reference has the delays
-and the defaults. Then `on_give_up` decides what happens:
+A pool's task runs as long as it needs. To limit it, use
+[`timer.with_timeout`](/concurrency/#a-time-limit) inside the task, and
+decide there what a timeout means:
 
-- `GiveUp.Report`, the default, reports the failure and carries on. The
-  pool's other tasks keep running. This suits the welcome email.
-- `GiveUp.Exit` shuts the program down and exits with a non-zero status. This
-  suits an outbox worker, where the program is no use if the queue isn't
-  processed. It doesn't start the program again; whatever started the process
-  decides that. Where nothing will, such as in a desktop app, use
-  `GiveUp.Report`.
+```nomi
+_ = Task.spawn(Config.notify, sync_prices)
 
-Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
+fn sync_prices() -> Unit
+    case timer.with_timeout(Duration.minutes(5), fetch_prices)
+        Ok(prices)    -> save_prices(prices)
+        Err(TimedOut) -> log.warn(Config.alerts, "price sync took over 5 minutes")
+    end
+end
+```
+
+To stop one task, keep what `Task.spawn` returns and call `Task.cancel` on
+it.
+
+## Waiting for a pool's task
+
+A pool's task can return a value, and you can await it. Use this to limit
+some work across the whole program. Here any number of requests can ask for a
+report, and at most two reports are built at once:
+
+```nomi
+// In boot:
+reports = TaskPool.new(max_running: 2)
+
+fn report_for(id: Int) -> Result<Report, TimedOut>
+    timer.with_timeout(Duration.seconds(10), fn ->
+        Task.spawn(Config.reports, fn -> build_report(id)) |> Task.await()
+    end)
+end
+```
+
+When the time runs out, only the wait ends. The pool finishes the report.
+
+Don't await a task from another task of the same pool. The first keeps its
+place while it waits, so when every place is taken that way, none can go on.
+Give the inner work a pool of its own.
 
 ## Shutdown
 
@@ -273,20 +272,20 @@ Shutdown starts when `main` returns, or when the process gets `SIGINT`
 (Ctrl-C) or `SIGTERM` (a container being stopped).
 
 1. Each pool's tasks get its `shutdown_timeout:` to finish what they
-   started. The pools wait in parallel, so a 30-second timeout and a
+   started. The pools wait at the same time, so a 30-second timeout and a
    200 ms timeout don't add up.
 2. Work still running then is canceled, and the program waits up to a second
    for it to run its deferred calls.
-3. Boot's deferred calls run last.
+3. [Actors](/shared-state/#when-an-actor-stops) stop.
+4. Boot's deferred calls run.
 
 Anything a canceled task already did stays done, so a write with several
-steps can be left half finished. [Actors](/shared-state/#when-an-actor-stops)
-stop between the second step and the third.
+steps can be left half finished.
 
-A second Ctrl-C skips the wait and exits immediately. A program can't catch
+A second Ctrl-C skips the wait and exits at once. A program can't catch
 `SIGINT` or `SIGTERM`, so it always stops when asked. Signals that mean "do
-something and keep running", such as `SIGHUP` to reread configuration, arrive
-as values of a stream from [`std::signals`](/reference/signals/).
+something and keep running", such as `SIGHUP`, arrive as values of a stream
+from [`std::signals`](/reference/signals/).
 
 Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 
@@ -306,10 +305,6 @@ test "signup sends a welcome email"
 end
 ```
 
-Flush is useful outside tests too, before you report that the queued
-notifications went out. Put `timer.with_timeout` around it to limit the wait.
-When the time runs out only the wait ends, and the work carries on.
-
 To test restarts and workers, use
 [`clock Clock.Virtual`](/testing/#virtual-time). The waits are the same as in
 production, but they take no real time.
@@ -325,4 +320,4 @@ if the program died before it finished. [Jobs](/jobs/) shows how, after
 [Databases](/databases/).
 
 [Shared State](/shared-state/) is next. It keeps state that several tasks
-change in an actor, on a `Supervisor`.
+change in an actor.

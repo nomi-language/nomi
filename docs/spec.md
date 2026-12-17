@@ -10782,7 +10782,7 @@ Every task has an owner, a `concurrent` block, a task pool or a supervisor, and 
 
 ### `concurrent` and tasks
 
-Taught in [Concurrency](/concurrency/#concurrent-taskspawn-taskawait).
+Taught in [Concurrency](/concurrency/#different-things-at-once).
 
 `concurrent` and a name on one line, a body below it and `end`, is a block expression that opens a task scope. `concurrent scope` binds `scope`, in the body only, to the block's `Scope` from `std::tasks`, the value that owns the block's tasks. The name is the author's choice, and a nested block names its own. A `concurrent` with no name is the error `` a concurrent block names its scope: `concurrent scope` ``. The block's value is its last expression. `concurrent` is an ordinary name anywhere else, so a binding named `concurrent` read at the end of a line goes in parentheses. Every task of the block has finished or been canceled before the block's value is produced.
 
@@ -10905,7 +10905,7 @@ end
 
 ### Errors and cancellation
 
-Taught in [Concurrency](/concurrency/#errors-cancel-siblings).
+Taught in [Concurrency](/concurrency/#it-returns-an-err).
 
 A task's error is a value. A fallible body returns `Result<T, E>`, and the code that awaits it decides what to do:
 
@@ -10973,7 +10973,7 @@ The deferred calls a stopped task runs as it unwinds have no safe point, and the
 
 ### Streams
 
-Taught in [Concurrency](/concurrency/#a-stream-of-values).
+Taught in [Concurrency](/concurrency/#values-that-arrive-over-time).
 
 `Stream<T>`, from `std::streams`, is values a task produces, read one at a time by the code that holds the stream. `Stream.new(owner, produce)` runs `produce` as a task under `owner`, and returns the stream at once. The producer hands each value over with `Emit.emit`, which waits while `buffer` values (16 unless the call gives another) are unread. `Stream.next` answers `Some` of the next value, waiting for one, and `None` once the producer has returned and its values are read. A stream is an `Iter` of the values not yet read: a read takes them, so one that stops early leaves the rest to the next, and one that goes to the end waits for the producer to return.
 
@@ -11030,7 +11030,7 @@ The waits it counts are `Task.await`, `Task.outcome`, the next result of `Task.s
 
 ### Supervision
 
-Taught in [Background Work](/background-work/#declaring-your-pools).
+Taught in [Background Work](/background-work/#declaring-pools).
 
 Work that outlives the call that starts it is owned by a value the application makes in `boot`. `std::supervisors` has two: a `TaskPool` runs tasks, and a `Supervisor` holds actors and streams. Each is one policy for the work under it: a shutdown budget (`shutdown_timeout`, with a default for ordinary background work) and a restart policy. A pool also has `max_running`, a `PositiveInt` that bounds how many of its tasks run at once. It is required, because no default bound is safe for an unknown downstream. A supervisor has no bound: an actor or a stream runs as long as something uses it.
 

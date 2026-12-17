@@ -2473,7 +2473,7 @@ A body that does more is `fn ->` and its lines.
 
 Run one function over many items with `Task.spawn_all`, whose `max_running`
 bounds what the tasks talk to, never with a `Task.spawn` per item, which runs
-them all at once (tour: [Running a batch](/concurrency/#running-a-batch)):
+them all at once (tour: [One function over a list](/concurrency/#one-function-over-a-list)):
 
 ```nomi
 ids |> Task.spawn_all(fetch_user, max_running: 8) |> Iter.to_list()
