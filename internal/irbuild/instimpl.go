@@ -100,6 +100,11 @@ func writePortableKind(b *strings.Builder, k kind) {
 			b.WriteString(":" + stdIfaceSpecs[i].module + "." + stdIfaceSpecs[i].nomi)
 			break
 		}
+		if k.iface == structIfaceDef() {
+			// Process-wide too, over a declaration no file holds.
+			b.WriteString(":" + structIfaceModule + "." + structIfaceName)
+			break
+		}
 		writeDeclKey(b, k.iface.decl)
 		if len(k.iface.instArgs) > 0 {
 			b.WriteString("<" + portableArgsKey(k.iface.instArgs) + ">")
