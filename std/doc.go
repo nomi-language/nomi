@@ -23,8 +23,8 @@
 // games, over std::picture and std::canvas),
 // lib/sql/postgres (the Postgres driver, over std::net and std::tls),
 // lib/sql/migrate (the migration runner sqlkit's `migrate` calls),
-// lib/sql/sqlkit, lib/jobs/postgres and lib/storage/s3, which are Nomi
-// alone over std and the drivers. No lib package binds Go.
+// lib/sql/sqlkit, lib/jobs/postgres, lib/jobs/sqlite and lib/storage/s3,
+// which are Nomi alone over std and the drivers. No lib package binds Go.
 //
 // Each lib package is a directory of this repository with its own
 // nomi.toml, and holds no Go. One release tag versions the repository, so
@@ -293,9 +293,27 @@
 // the holder (the insert waits for an open transaction holding the key, so
 // the select sees its outcome). Ticks are rows of `<table>_schedules`,
 // upserted with `GREATEST`. `install` also runs schema_upgrade.sql's
-// `ADD COLUMN IF NOT EXISTS` statements. `std::jobs::testing.conformance` is the
-// backend suite: `Memory` passes it without the rollback rule, and
-// lib/jobs/postgres passes all of it on `postgres.scratch()`.
+// `ADD COLUMN IF NOT EXISTS` statements.
+//
+// SQLite. lib/jobs/sqlite is Nomi over lib/sql/sqlite, with the same
+// statements where SQLite has them. `install` runs schema.sql, which an
+// `embed` declaration carries, so the tables are written once. A claim is
+// one `UPDATE ... WHERE id IN (SELECT ... LIMIT n) RETURNING`, never a
+// select then an update, which a second connection's write would make
+// busy; RETURNING has no order, so the claim sorts. Every time is
+// `Instant.now()` bound as a parameter, written as the driver's UTC text,
+// which sorts in time order with or without a fraction. Queue and kind
+// lists are JSON arrays read by `json_each`. With no `NOTIFY`, the store
+// is an actor under the owner `store` takes, holding each worker's wake;
+// an insert that stores a job sends it, with `send_or_drop`, a change that
+// calls them. The woken claim runs on the store's connection, which runs a
+// statement only after a transaction open on it ends, so it sees the
+// enqueue once committed. Ticks are upserted with `max`.
+//
+// `std::jobs::testing.conformance` is the backend suite: `Memory` passes
+// it without the rollback rule, lib/jobs/postgres passes all of it on
+// `postgres.scratch()`, and lib/jobs/sqlite on an in-memory database and
+// on two connections to one file.
 //
 // # Mail
 //

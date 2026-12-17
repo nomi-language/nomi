@@ -14,7 +14,8 @@ import (
 
 // TestLibModules runs the first-party packages under lib/ as their checkout
 // runs them: `nomi test` on the sqlite and postgres drivers, on migrate, on
-// sqlkit, on the Postgres jobs queue and its notify example, on the S3
+// sqlkit, on the SQLite jobs queue, on the Postgres one and its notify
+// example, on the S3
 // storage backend and its MinIO project (skipped without `minio` on PATH),
 // `nomi tool sqlkit generate --check` and `nomi test .` in the shop
 // example, `nomi test` on image, and `nomi effects --check` on every
@@ -88,6 +89,9 @@ func TestLibModules(t *testing.T) {
 	// zone with daylight saving, whatever the machine running this is set to.
 	t.Run("sqlite", func(t *testing.T) {
 		passesWith(t, []string{"TZ=America/New_York"}, root, "test", filepath.Join("lib", "sql", "sqlite"))
+	})
+	t.Run("jobs/sqlite", func(t *testing.T) {
+		passes(t, root, "test", filepath.Join("lib", "jobs", "sqlite"))
 	})
 	t.Run("sqlkit", func(t *testing.T) {
 		passes(t, root, "test", filepath.Join("lib", "sql", "sqlkit"))

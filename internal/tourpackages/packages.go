@@ -43,6 +43,8 @@ var Packages = []Package{
 	// postgres driver, for its tools and tests.
 	{Name: "migrate", Dir: "lib/sql/migrate", Requires: []string{"postgres", "sqlite"}},
 	{Name: "sqlkit", Dir: "lib/sql/sqlkit", Requires: []string{"migrate", "postgres", "sqlite"}},
+	// sqlitejobs is std::jobs' store in a SQLite database.
+	{Name: "sqlitejobs", Dir: "lib/jobs/sqlite", Requires: []string{"sqlite"}},
 	// play is the book's companion library for animations and small games,
 	// over std::picture and std::canvas.
 	{Name: "play", Dir: "lib/play"},

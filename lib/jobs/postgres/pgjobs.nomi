@@ -4,14 +4,14 @@
 //# commits or rolls back with the caller's transaction.
 //#
 //# ```nomi
-//# fn boot() -> Result<App, String> {
+//# fn boot() -> Result<App, String>
 //#     url = "postgres://localhost/app"
 //#     workers = Supervisor.new(max_running: 16)
 //#     db = postgres.pool(workers, url)
 //#     defer on error sql.close_quietly(db)
 //#     store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
-//# }
+//# end
 //# ```
 //#
 //# `schema.sql` beside this file is the table, for a project's migrations to
