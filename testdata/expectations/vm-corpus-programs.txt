@@ -16,7 +16,6 @@
 16-concurrency/owner/app.nomi
 16-concurrency/streams/app.nomi
 16-concurrency/supervisors/app.nomi
-16-concurrency/supervisors/one_slot.nomi
 16-concurrency/supervisors/shared.nomi
 19-locales/app_locale/main.nomi
 19-locales/listed_locales/main.nomi

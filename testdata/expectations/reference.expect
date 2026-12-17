@@ -12,7 +12,7 @@
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
 records 101
-declared-cases 1621
+declared-cases 1617
 failing 0
 C actors
 E 0
@@ -1701,11 +1701,11 @@ T ok testing.odd_keys
 C streams
 E 0
 N 4
-H d1b2923860403a639272b0bd8d3ea8b4867883ea1dad64b955025b6fc3451d3e
+H ec59feedf564287325407dd7a37d2a8a804a0b29933cd903d10274c203ecde98
+T ok struct Stream
 T ok Stream.new
 T ok Stream.next
 T ok Stream.stop
-T ok Stream.iter
 C strings
 E 0
 N 66
@@ -1803,21 +1803,16 @@ T ok system.runtime
 T ok system.nomi_release
 C tasks
 E 0
-N 13
-H d893c5b1406c8388c4222b6da93f959fd38ca07b0fcdeb6a91749c1543a9f16e
+N 8
+H 6921bff992cf6833a443cba3b5e024c3154866b7bae2fb42c32994d292e3b279
 T ok Task.spawn
 T ok Task.await
 T ok Task.spawn_all
-T ok Task.spawn_each
-T ok Task.await_all
-T ok Task.await_all_ok
-T ok Task.race
-T ok Task.with_timeout
-T ok Task.stream
+T ok Task.spawn_all_ok
 T ok Task.outcome
 T ok Task.inspect (impl Debug for Task<T>)
 T ok type Scope
-T ok interface Owner
+T ok interface TaskOwner
 C terminal
 E 0
 N 8
@@ -1837,10 +1832,11 @@ H 6398852afff1a9f28089291a1efc524b98c389acc9dc39228bc270b4fb7929f2
 T ok testing.check
 C timer
 E 0
-N 2
-H 772936954fc7749f3b81fbcc65ca15ef3b1ec6dc521d3baa6890758365706329
+N 3
+H b1ab27360607c3c84106839b957e1dc29eec34e216ef4c96ee6af6b5d335bd4f
 T ok timer.sleep
 T ok timer.every
+T ok timer.with_timeout
 C tls
 E 0
 N 7

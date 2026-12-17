@@ -307,7 +307,6 @@
 05-calendar-and-time/times_test.nomi:literal Time"23:45:12.5" at 17:12 failure	ran
 06-collections/any_value_in_a_container_test.nomi:shown	ran
 06-collections/any_value_in_a_container_test.nomi:tasks.Scope.serve	ran
-06-collections/any_value_in_a_container_test.nomi:tasks.Scope.spawn	ran
 06-collections/contains_test.nomi:Equatable.equal? for Tag	ran
 06-collections/contains_test.nomi:all_present?	ran
 06-collections/contains_test.nomi:all_present?	ran
@@ -1454,6 +1453,10 @@
 13-iterators-and-pipes/iter_test.nomi:leaf_node	ran
 13-iterators-and-pipes/iter_values_test.nomi:Equatable.equal? for Feed	ran
 13-iterators-and-pipes/iter_values_test.nomi:Iter.each_while? for Countdown	ran
+13-iterators-and-pipes/iter_values_test.nomi:Iter.each_while? for One<(Int) -> Int>	ran
+13-iterators-and-pipes/iter_values_test.nomi:Iter.each_while? for One<Unit>	ran
+13-iterators-and-pipes/iter_values_test.nomi:boxed	ran
+13-iterators-and-pipes/iter_values_test.nomi:boxed	ran
 13-iterators-and-pipes/iter_values_test.nomi:doubled	ran
 13-iterators-and-pipes/iter_values_test.nomi:evens	ran
 13-iterators-and-pipes/iter_values_test.nomi:first_of	ran
@@ -1671,14 +1674,12 @@
 15-app-and-defer/with_overrides/with_overrides_test.nomi:sequential	ran
 16-concurrency/actor/block_test.nomi:take	ran
 16-concurrency/actor/block_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/block_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/call_test.nomi:bump	ran
 16-concurrency/actor/call_test.nomi:closed	ran
 16-concurrency/actor/call_test.nomi:handled	ran
 16-concurrency/actor/call_test.nomi:note	ran
 16-concurrency/actor/call_test.nomi:stuck	ran
 16-concurrency/actor/call_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/call_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/counter.nomi:boot	ran
 16-concurrency/actor/counter.nomi:boot failure	ran
 16-concurrency/actor/counter.nomi:count	ran
@@ -1689,18 +1690,15 @@
 16-concurrency/actor/counter.nomi:next_id	ran
 16-concurrency/actor/counter.nomi:report	ran
 16-concurrency/actor/counter.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/actor/counter.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/actor/lifecycle_test.nomi:keep	ran
 16-concurrency/actor/lifecycle_test.nomi:report	ran
 16-concurrency/actor/lifecycle_test.nomi:report_after	ran
 16-concurrency/actor/lifecycle_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/lifecycle_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/owner_test.nomi:`must` failure Error	ran
 16-concurrency/actor/owner_test.nomi:count	ran
 16-concurrency/actor/owner_test.nomi:counted_at_close	ran
 16-concurrency/actor/owner_test.nomi:report	ran
 16-concurrency/actor/owner_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/owner_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/send_after_test.nomi:all_of	ran
 16-concurrency/actor/send_after_test.nomi:echo	ran
 16-concurrency/actor/send_after_test.nomi:echoes	ran
@@ -1709,14 +1707,12 @@
 16-concurrency/actor/send_after_test.nomi:slow	ran
 16-concurrency/actor/send_after_test.nomi:stamp	ran
 16-concurrency/actor/send_after_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/send_after_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/ticker.nomi:boot	ran
 16-concurrency/actor/ticker.nomi:boot failure	ran
 16-concurrency/actor/ticker.nomi:crash	ran
 16-concurrency/actor/ticker.nomi:crash	ran
 16-concurrency/actor/ticker.nomi:main	ran
 16-concurrency/actor/ticker.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/actor/ticker.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/actor/ticker.nomi:take	ran
 16-concurrency/actor/ticker.nomi:tick_later	ran
 16-concurrency/actor/ticker.nomi:ticks	ran
@@ -1728,14 +1724,12 @@
 16-concurrency/actor/undelivered_test.nomi:lent	ran
 16-concurrency/actor/undelivered_test.nomi:return_item	ran
 16-concurrency/actor/undelivered_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/undelivered_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/when_ready_test.nomi:`must` failure Error	ran
 16-concurrency/actor/when_ready_test.nomi:desk	ran
 16-concurrency/actor/when_ready_test.nomi:look	ran
 16-concurrency/actor/when_ready_test.nomi:served	ran
 16-concurrency/actor/when_ready_test.nomi:take	ran
 16-concurrency/actor/when_ready_test.nomi:tasks.Scope.serve	ran
-16-concurrency/actor/when_ready_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/actor/when_ready_test.nomi:tries	ran
 16-concurrency/actor/when_ready_test.nomi:waiting	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:has_diagnostic?	ran
@@ -1744,7 +1738,6 @@
 16-concurrency/concurrent_runtime_test.nomi:nested_outer_body	ran
 16-concurrency/concurrent_runtime_test.nomi:short_fail	ran
 16-concurrency/concurrent_runtime_test.nomi:tasks.Scope.serve	ran
-16-concurrency/concurrent_runtime_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/jobs/app.nomi:FromJson.from_json for Greeting	ran
 16-concurrency/jobs/app.nomi:Greeting.mood default	ran
 16-concurrency/jobs/app.nomi:JobStore.claim for Crashing	ran
@@ -1770,17 +1763,14 @@
 16-concurrency/jobs/app.nomi:report	ran
 16-concurrency/jobs/app.nomi:slow	ran
 16-concurrency/jobs/app.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/jobs/app.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/jobs/jobs_test.nomi:eventually?	ran
 16-concurrency/jobs/jobs_test.nomi:eventually? default 1	ran
 16-concurrency/jobs/jobs_test.nomi:known_jobs	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
 16-concurrency/jobs/jobs_test.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/jobs/jobs_test.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/jobs/restart_test.nomi:holding	ran
 16-concurrency/jobs/restart_test.nomi:most_running	ran
 16-concurrency/jobs/restart_test.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/jobs/restart_test.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/jobs/schedules_test.nomi:`must` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:`must` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:again	ran
@@ -1833,7 +1823,6 @@
 16-concurrency/jobs/schedules_test.nomi:nine	ran
 16-concurrency/jobs/schedules_test.nomi:stepped	ran
 16-concurrency/jobs/schedules_test.nomi:tasks.Scope.serve	ran
-16-concurrency/jobs/schedules_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/jobs/schedules_test.nomi:ticks	ran
 16-concurrency/jobs/shutdown_test.nomi:program	ran
 16-concurrency/owner/app.nomi:boot	ran
@@ -1842,28 +1831,27 @@
 16-concurrency/owner/app.nomi:put	ran
 16-concurrency/owner/app.nomi:report	ran
 16-concurrency/owner/app.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/owner/app.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/owner/owner_test.nomi:bind_then_fail	ran
+16-concurrency/owner/owner_test.nomi:discard_then_fail	ran
+16-concurrency/owner/owner_test.nomi:fail	ran
+16-concurrency/owner/owner_test.nomi:help_then_fail	ran
 16-concurrency/owner/owner_test.nomi:keep	ran
+16-concurrency/owner/owner_test.nomi:note_later	ran
+16-concurrency/owner/owner_test.nomi:start_note	ran
 16-concurrency/owner/owner_test.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/owner/owner_test.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/owner/owner_test.nomi:tasks.Scope.serve	ran
-16-concurrency/owner/owner_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/self_holding_test.nomi:tasks.Scope.serve	ran
-16-concurrency/self_holding_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/streams/app.nomi:boot	ran
 16-concurrency/streams/app.nomi:boot failure	ran
 16-concurrency/streams/app.nomi:main	ran
 16-concurrency/streams/app.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/streams/app.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/streams/streams_test.nomi:count_from	ran
 16-concurrency/streams/streams_test.nomi:emit_all	ran
 16-concurrency/streams/streams_test.nomi:emit_all	ran
 16-concurrency/streams/streams_test.nomi:keep	ran
 16-concurrency/streams/streams_test.nomi:note	ran
 16-concurrency/streams/streams_test.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/streams/streams_test.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/streams/streams_test.nomi:tasks.Scope.serve	ran
-16-concurrency/streams/streams_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/supervisors/app.nomi:`must` failure Error	ran
 16-concurrency/supervisors/app.nomi:alerts	ran
 16-concurrency/supervisors/app.nomi:boot	ran
@@ -1875,75 +1863,67 @@
 16-concurrency/supervisors/app.nomi:send_welcome	ran
 16-concurrency/supervisors/app.nomi:slow_work	ran
 16-concurrency/supervisors/app.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/supervisors/app.nomi:supervisors.Supervisor.spawn	ran
-16-concurrency/supervisors/one_slot.nomi:boot	ran
-16-concurrency/supervisors/one_slot.nomi:boot failure	ran
-16-concurrency/supervisors/one_slot.nomi:main	ran
-16-concurrency/supervisors/one_slot.nomi:record	ran
-16-concurrency/supervisors/one_slot.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/supervisors/one_slot.nomi:supervisors.Supervisor.spawn	ran
-16-concurrency/supervisors/one_slot.nomi:written	ran
 16-concurrency/supervisors/shared.nomi:`must` failure Error	ran
 16-concurrency/supervisors/shared.nomi:boot	ran
 16-concurrency/supervisors/shared.nomi:boot failure	ran
 16-concurrency/supervisors/shared.nomi:main	ran
 16-concurrency/supervisors/shared.nomi:record	ran
 16-concurrency/supervisors/shared.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/supervisors/shared.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/supervisors/shared.nomi:written	ran
-16-concurrency/supervisors/supervisors_test.nomi:supervisors.Supervisor.serve	ran
-16-concurrency/supervisors/supervisors_test.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/task_helpers_test.nomi:`must` failure Error	ran
+16-concurrency/task_helpers_test.nomi:after	ran
 16-concurrency/task_helpers_test.nomi:after	ran
 16-concurrency/task_helpers_test.nomi:after	ran
 16-concurrency/task_helpers_test.nomi:elapsed_seconds	ran
 16-concurrency/task_helpers_test.nomi:every_until	ran
+16-concurrency/task_helpers_test.nomi:first	ran
+16-concurrency/task_helpers_test.nomi:first	ran
+16-concurrency/task_helpers_test.nomi:first	ran
+16-concurrency/task_helpers_test.nomi:first	ran
 16-concurrency/task_helpers_test.nomi:job	ran
 16-concurrency/task_helpers_test.nomi:logging	ran
 16-concurrency/task_helpers_test.nomi:logging	ran
 16-concurrency/task_helpers_test.nomi:logging	ran
 16-concurrency/task_helpers_test.nomi:logging	ran
 16-concurrency/task_helpers_test.nomi:logging	ran
+16-concurrency/task_helpers_test.nomi:logging	ran
 16-concurrency/task_helpers_test.nomi:tasks.Scope.serve	ran
-16-concurrency/task_helpers_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/task_helpers_test.nomi:tell	ran
 16-concurrency/task_helpers_test.nomi:tick	ran
 16-concurrency/task_helpers_test.nomi:trap_after	ran
-16-concurrency/task_stream_test.nomi:`must` failure Error	ran
-16-concurrency/task_stream_test.nomi:after	ran
-16-concurrency/task_stream_test.nomi:elapsed_seconds	ran
-16-concurrency/task_stream_test.nomi:job	ran
-16-concurrency/task_stream_test.nomi:logged	ran
-16-concurrency/task_stream_test.nomi:logging	ran
-16-concurrency/task_stream_test.nomi:logging	ran
-16-concurrency/task_stream_test.nomi:starts_at_each_take	ran
-16-concurrency/task_stream_test.nomi:take_slowly	ran
-16-concurrency/task_stream_test.nomi:tasks.Scope.serve	ran
-16-concurrency/task_stream_test.nomi:tasks.Scope.spawn	ran
-16-concurrency/task_stream_test.nomi:tell	ran
-16-concurrency/task_stream_test.nomi:tell	ran
-16-concurrency/task_stream_test.nomi:trap_after	ran
-16-concurrency/task_stream_unordered_test.nomi:`must` failure Error	ran
-16-concurrency/task_stream_unordered_test.nomi:after	ran
-16-concurrency/task_stream_unordered_test.nomi:after	ran
-16-concurrency/task_stream_unordered_test.nomi:elapsed_seconds	ran
-16-concurrency/task_stream_unordered_test.nomi:job	ran
-16-concurrency/task_stream_unordered_test.nomi:logged	ran
-16-concurrency/task_stream_unordered_test.nomi:logging	ran
-16-concurrency/task_stream_unordered_test.nomi:logging	ran
-16-concurrency/task_stream_unordered_test.nomi:starts_at_each_take	ran
-16-concurrency/task_stream_unordered_test.nomi:take_slowly	ran
-16-concurrency/task_stream_unordered_test.nomi:tasks.Scope.serve	ran
-16-concurrency/task_stream_unordered_test.nomi:tasks.Scope.spawn	ran
-16-concurrency/task_stream_unordered_test.nomi:tell	ran
-16-concurrency/task_stream_unordered_test.nomi:tell	ran
-16-concurrency/task_stream_unordered_test.nomi:trap_after	ran
+16-concurrency/task_spawn_all_test.nomi:`must` failure Error	ran
+16-concurrency/task_spawn_all_test.nomi:after	ran
+16-concurrency/task_spawn_all_test.nomi:elapsed_seconds	ran
+16-concurrency/task_spawn_all_test.nomi:job	ran
+16-concurrency/task_spawn_all_test.nomi:logged	ran
+16-concurrency/task_spawn_all_test.nomi:logging	ran
+16-concurrency/task_spawn_all_test.nomi:logging	ran
+16-concurrency/task_spawn_all_test.nomi:logging	ran
+16-concurrency/task_spawn_all_test.nomi:logging	ran
+16-concurrency/task_spawn_all_test.nomi:starts_at_each_take	ran
+16-concurrency/task_spawn_all_test.nomi:take_slowly	ran
+16-concurrency/task_spawn_all_test.nomi:tasks.Scope.serve	ran
+16-concurrency/task_spawn_all_test.nomi:tell	ran
+16-concurrency/task_spawn_all_test.nomi:tell	ran
+16-concurrency/task_spawn_all_test.nomi:trap_after	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:`must` failure Error	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:after	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:after	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:elapsed_seconds	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:job	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:logged	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:logging	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:logging	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:starts_at_each_take	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:take_slowly	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:tasks.Scope.serve	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:tell	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:tell	ran
+16-concurrency/task_spawn_all_unordered_test.nomi:trap_after	ran
 16-concurrency/unobserved_failure_test.nomi:helper	ran
 16-concurrency/unobserved_failure_test.nomi:helper_reads	ran
 16-concurrency/unobserved_failure_test.nomi:outcome_of_unread	ran
 16-concurrency/unobserved_failure_test.nomi:read	ran
-16-concurrency/unobserved_failure_test.nomi:tasks.Scope.serve	ran
-16-concurrency/unobserved_failure_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/unobserved_failure_test.nomi:unread	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Count	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Shape	ran
@@ -2705,7 +2685,6 @@
 20-data-access/storage_test.nomi:fresh_local	ran
 20-data-access/storage_test.nomi:serve	ran
 20-data-access/storage_test.nomi:tasks.Scope.serve	ran
-20-data-access/storage_test.nomi:tasks.Scope.spawn	ran
 20-data-access/transactions_test.nomi:Conn.close for NeverCloses	ran
 20-data-access/transactions_test.nomi:Conn.close for NoTransactions	ran
 20-data-access/transactions_test.nomi:Conn.dialect for NeverCloses	ran
@@ -2737,7 +2716,6 @@
 20-data-access/transactions_test.nomi:insert	ran
 20-data-access/transactions_test.nomi:names	ran
 20-data-access/transactions_test.nomi:tasks.Scope.serve	ran
-20-data-access/transactions_test.nomi:tasks.Scope.spawn	ran
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 127:12 failure	ran
@@ -2755,7 +2733,6 @@
 20-data-access/websocket_chat/chat.nomi:main	ran
 20-data-access/websocket_chat/chat.nomi:said	ran
 20-data-access/websocket_chat/chat.nomi:supervisors.Supervisor.serve	ran
-20-data-access/websocket_chat/chat.nomi:supervisors.Supervisor.spawn	ran
 20-data-access/websocket_compression_test.nomi:`must` failure Error	ran
 20-data-access/websocket_compression_test.nomi:`must` failure Error	ran
 20-data-access/websocket_compression_test.nomi:echo	ran
@@ -2837,7 +2814,6 @@ exercism/bank-account/bank_account.nomi:withdrawn	ran
 exercism/bank-account/bank_account_test.nomi:replay	ran
 exercism/bank-account/bank_account_test.nomi:run	ran
 exercism/bank-account/bank_account_test.nomi:tasks.Scope.serve	ran
-exercism/bank-account/bank_account_test.nomi:tasks.Scope.spawn	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree<Int>.from	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree<Int>.insert	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree<Int>.sorted	ran
@@ -3972,6 +3948,7 @@ std/actors.nomi:Actor<Unit>.send_after	ran
 std/actors.nomi:Actor<Unit>.send_or_drop	ran
 std/actors.nomi:Actor<Unit>.stop	ran
 std/actors.nomi:Actor<Unit>.update	ran
+std/actors.nomi:ActorOwner.serve for Helpers	ran
 std/actors.nomi:Debug.inspect for Actor<(Int, Int)>	ran
 std/actors.nomi:Debug.inspect for Actor<Bool>	ran
 std/actors.nomi:Debug.inspect for Actor<Claiming>	ran
@@ -3996,8 +3973,6 @@ std/actors.nomi:Debug.inspect for Actor<State>	ran
 std/actors.nomi:Debug.inspect for Actor<String>	ran
 std/actors.nomi:Debug.inspect for Actor<Unit>	ran
 std/actors.nomi:Display.to_string for Error	ran
-std/actors.nomi:Owner.serve for ActorOwner	ran
-std/actors.nomi:Owner.spawn for ActorOwner	ran
 std/actors.nomi:answer	ran
 std/actors.nomi:answer	ran
 std/actors.nomi:answer	ran
@@ -4208,6 +4183,7 @@ std/actors.nomi:attempted default 2	ran
 std/actors.nomi:attempted default 2	ran
 std/actors.nomi:attempted default 2	ran
 std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
 std/actors.nomi:call	ran
 std/actors.nomi:call	ran
 std/actors.nomi:call	ran
@@ -4263,6 +4239,7 @@ std/actors.nomi:call	ran
 std/actors.nomi:call	ran
 std/actors.nomi:call	ran
 std/actors.nomi:call	ran
+std/actors.nomi:call default 2	ran
 std/actors.nomi:call default 2	ran
 std/actors.nomi:call default 2	ran
 std/actors.nomi:call default 2	ran
@@ -5395,7 +5372,6 @@ std/http/testing.nomi:open_websocket default 2	ran
 std/http/testing.nomi:open_websocket default 3	ran
 std/http/testing.nomi:request	ran
 std/http/testing.nomi:tasks.Scope.serve	ran
-std/http/testing.nomi:tasks.Scope.spawn	ran
 std/http/testing.nomi:with_server	ran
 std/http/testing.nomi:with_server	ran
 std/http/testing.nomi:with_server	ran
@@ -5489,7 +5465,7 @@ std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
 std/jobs.nomi:literal Duration"15m" at 393:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1440:37 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1441:37 failure	ran
 std/jobs.nomi:literal Duration"1h" at 337:48 failure	ran
 std/jobs.nomi:look_after	ran
 std/jobs.nomi:minute_field	ran
@@ -5515,7 +5491,6 @@ std/jobs.nomi:schedules_by_name	ran
 std/jobs.nomi:settle_for	ran
 std/jobs.nomi:shut_down	ran
 std/jobs.nomi:supervisors.Supervisor.serve	ran
-std/jobs.nomi:supervisors.Supervisor.spawn	ran
 std/jobs.nomi:template	ran
 std/jobs.nomi:tick_job	ran
 std/jobs.nomi:tidy	ran
@@ -6116,7 +6091,6 @@ std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:tasks.Scope.serve	ran
-std/sql/testing.nomi:tasks.Scope.spawn	ran
 std/sql/testing.nomi:times	ran
 std/sql/testing.nomi:times_after	ran
 std/sql/testing.nomi:times_before	ran
@@ -6202,7 +6176,7 @@ std/storage/testing.nomi:Store.url for Memory	ran
 std/storage/testing.nomi:all_bytes	ran
 std/storage/testing.nomi:bytes	ran
 std/storage/testing.nomi:change	ran
-std/storage/testing.nomi:check Url literal at 63:49 failure	ran
+std/storage/testing.nomi:check Url literal at 63:54 failure	ran
 std/storage/testing.nomi:checks	ran
 std/storage/testing.nomi:conformance	ran
 std/storage/testing.nomi:expect	ran
@@ -6235,31 +6209,31 @@ std/streams.nomi:Emit<Event>.emit	ran
 std/streams.nomi:Emit<Int>.emit	ran
 std/streams.nomi:Emit<Signal>.emit	ran
 std/streams.nomi:Emit<String>.emit	ran
-std/streams.nomi:Stream<Bytes>.iter	ran
+std/streams.nomi:Iter.each_while? for Stream<Bytes>	ran
+std/streams.nomi:Iter.each_while? for Stream<Display>	ran
+std/streams.nomi:Iter.each_while? for Stream<Event>	ran
+std/streams.nomi:Iter.each_while? for Stream<Int>	ran
+std/streams.nomi:Iter.each_while? for Stream<Signal>	ran
+std/streams.nomi:Iter.each_while? for Stream<String>	ran
 std/streams.nomi:Stream<Bytes>.new	LINKING: a declaration this module did not retain
 std/streams.nomi:Stream<Bytes>.new default 2	ran
 std/streams.nomi:Stream<Bytes>.next	ran
 std/streams.nomi:Stream<Bytes>.stop	ran
-std/streams.nomi:Stream<Display>.iter	ran
 std/streams.nomi:Stream<Display>.new	ran
 std/streams.nomi:Stream<Display>.new default 2	ran
 std/streams.nomi:Stream<Display>.next	ran
 std/streams.nomi:Stream<Display>.stop	ran
-std/streams.nomi:Stream<Event>.iter	ran
 std/streams.nomi:Stream<Event>.new	LINKING: a declaration this module did not retain
 std/streams.nomi:Stream<Event>.new default 2	ran
 std/streams.nomi:Stream<Event>.next	ran
 std/streams.nomi:Stream<Event>.stop	ran
-std/streams.nomi:Stream<Int>.iter	ran
 std/streams.nomi:Stream<Int>.new	LINKING: a declaration this module did not retain
 std/streams.nomi:Stream<Int>.new default 2	ran
 std/streams.nomi:Stream<Int>.next	ran
 std/streams.nomi:Stream<Int>.stop	ran
-std/streams.nomi:Stream<Signal>.iter	ran
 std/streams.nomi:Stream<Signal>.new	LINKING: a declaration this module did not retain
 std/streams.nomi:Stream<Signal>.next	ran
 std/streams.nomi:Stream<Signal>.stop	ran
-std/streams.nomi:Stream<String>.iter	ran
 std/streams.nomi:Stream<String>.new	ran
 std/streams.nomi:Stream<String>.new default 2	ran
 std/streams.nomi:Stream<String>.next	ran
@@ -6277,6 +6251,12 @@ std/streams.nomi:finish	ran
 std/streams.nomi:finish	ran
 std/streams.nomi:finish	ran
 std/streams.nomi:halted	ran
+std/streams.nomi:read_while?	ran
+std/streams.nomi:read_while?	ran
+std/streams.nomi:read_while?	ran
+std/streams.nomi:read_while?	ran
+std/streams.nomi:read_while?	ran
+std/streams.nomi:read_while?	ran
 std/streams.nomi:run	ran
 std/streams.nomi:run	ran
 std/streams.nomi:run	ran

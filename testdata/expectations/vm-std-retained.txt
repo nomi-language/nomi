@@ -754,15 +754,19 @@ strings.nomi:strings.String.pad_start default 3	ran
 supervisors.nomi:Supervisor.inspect	ran
 supervisors.nomi:Supervisor.new	ran
 supervisors.nomi:Supervisor.serve	ran
-supervisors.nomi:Supervisor.spawn	ran
+supervisors.nomi:TaskPool.inspect	ran
+supervisors.nomi:TaskPool.new	ran
+supervisors.nomi:supervisors.Supervisor.new default 1	ran
 supervisors.nomi:supervisors.Supervisor.new default 2	ran
 supervisors.nomi:supervisors.Supervisor.new default 3	ran
 supervisors.nomi:supervisors.Supervisor.new default 4	ran
-supervisors.nomi:supervisors.Supervisor.new default 5	ran
+supervisors.nomi:supervisors.TaskPool.new default 2	ran
+supervisors.nomi:supervisors.TaskPool.new default 3	ran
+supervisors.nomi:supervisors.TaskPool.new default 4	ran
+supervisors.nomi:supervisors.TaskPool.new default 5	ran
 tasks.nomi:Closer.inspect	ran
 tasks.nomi:Scope.inspect	ran
 tasks.nomi:Scope.serve	ran
-tasks.nomi:Scope.spawn	ran
 timer.nomi:every	blocks
 unit.nomi:Unit.equal?	ran
 unit.nomi:Unit.hash	ran
