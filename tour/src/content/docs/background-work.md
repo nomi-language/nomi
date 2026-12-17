@@ -230,7 +230,7 @@ shutdown.
 
 A supervised task runs as long as it needs, until the program shuts down.
 To give its work a time limit, use
-[`timer.with_timeout`](/concurrency/#a-time-limit-and-the-first-answer) inside the
+[`timer.with_timeout`](/concurrency/#a-time-limit) inside the
 task, and decide there what a timeout means:
 
 ```nomi
@@ -246,7 +246,7 @@ end
 
 ## Restarting work that breaks
 
-A supervised task fails when it [traps](/concurrency/#errors-cancel-siblings),
+A supervised task fails when it [traps](/concurrency/#when-a-task-fails),
 such as at a `must` on `None`. By default the supervisor reports the failure
 and does not run the task again. Choose another restart rule in `boot` when
 it should:

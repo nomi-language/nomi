@@ -138,36 +138,63 @@ group "Task.await_all_ok"
     end
 end
 
-group "Task.race"
+// Runs every body at once and answers the first to finish.
+fn first<T>(bodies: List<() -> T>) -> Option<T>
+    bodies
+    |> Task.stream(fn body -> body(), max_running: 8, ordered: False)
+    |> Iter.first()
+end
+
+group "the first result of an unordered Task.stream"
     clock Clock.Virtual
 
     test "the first body to finish answers"
         start = Monotonic.now()
-        winner = Task.race([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
+        winner = first([fn -> after(5, "five"), fn -> after(2, "two"), fn -> after(9, "nine")])
 
-        assert winner == "two"
+        assert winner == Some("two")
         assert elapsed_seconds(start) == 2
+    end
+
+    test "Iter.take answers with the first few, in the order they finish"
+        start = Monotonic.now()
+
+        winners =
+            [5, 2, 9, 4]
+            |> Task.stream(fn n -> after(n, n), max_running: 4, ordered: False)
+            |> Iter.take(2)
+            |> Iter.to_list()
+
+        assert winners == [2, 4]
+        assert elapsed_seconds(start) == 4
+    end
+
+    test "the functions may return Unit, or a function"
+        assert first([fn -> Unit]) == Some(Unit)
+
+        add = must first([fn -> fn n: Int -> n + 1])
+        assert add(1) == 2
     end
 
     test "the losers are canceled and waited for"
         start = Monotonic.now()
 
         (winner, stopped) = logging(fn stopped ->
-            Task.race([fn -> job(10, stopped), fn -> job(1, stopped), fn -> job(30, stopped)])
+            first([fn -> job(10, stopped), fn -> job(1, stopped), fn -> job(30, stopped)])
         end)
 
-        assert winner == Ok(1)
+        assert winner == Some(Ok(1))
         assert elapsed_seconds(start) == 1
         assert Iter.sort(stopped) == [1, 10, 30]
     end
 
-    test "a body that traps first ends the race with its fault"
+    test "a body that traps first ends the walk with its fault"
         start = Monotonic.now()
 
         ended =
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([fn -> trap_after(1), fn -> after(5, Ok(5))])
+                    first([fn -> trap_after(1), fn -> after(5, Ok(5))])
                 end)
 
                 Task.outcome(racer)
@@ -179,9 +206,9 @@ group "Task.race"
     end
 
     test "a loser is canceled before it can trap"
-        winner = Task.race([fn -> trap_after(3), fn -> after(1, Ok(1))])
+        winner = first([fn -> trap_after(3), fn -> after(1, Ok(1))])
 
-        assert winner == Ok(1)
+        assert winner == Some(Ok(1))
     end
 
     test "canceling the caller cancels every body"
@@ -190,7 +217,7 @@ group "Task.race"
         (ended, stopped) = logging(fn stopped ->
             concurrent scope
                 racer = Task.spawn(scope, fn ->
-                    Task.race([fn -> job(10, stopped), fn -> job(20, stopped)])
+                    first([fn -> job(10, stopped), fn -> job(20, stopped)])
                 end)
 
                 timer.sleep(Duration.seconds(1))

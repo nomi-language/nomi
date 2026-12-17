@@ -13,10 +13,11 @@ import (
 	"github.com/nomi-language/nomi/vmhost"
 )
 
-// These tests hold `timer.with_timeout` and `Task.race` to the body that returned:
-// a body that returned answers its value however its end and the timer's
-// interleave, a body stopped before it returned answers the timeout, and a
-// race answers one contender's value.
+// These tests hold `timer.with_timeout` and the first result of an
+// unordered `Task.stream` to the body that returned: a body that returned
+// answers its value however its end and the timer's interleave, a body
+// stopped before it returned answers the timeout, and the first result is
+// one contender's value.
 
 // finishAnyway answers `finish_anyway()`: it waits until its task is
 // canceled, as an operation that has started and cannot be called off, and
@@ -134,16 +135,23 @@ pub fn pool_after_borrows_within(rounds: Int) -> (Int, Int)
     end
 end
 
+// Runs every body at once and answers the first value.
+fn first(bodies: List<() -> Int>) -> Int
+    bodies
+    |> Task.stream(fn body -> body(), max_running: 4, ordered: False)
+    |> must Iter.first()
+end
+
 // The quick contender wins, and the other, which returns after its cancel,
 // is waited for and loses.
 pub fn race_with_a_contender_past_its_cancel() -> Int
-    Task.race([fn -> finish_anyway(), fn -> 7])
+    first([fn -> finish_anyway(), fn -> 7])
 end
 
 // Contenders that all return at once: one of their values, every round.
 pub fn race_of_contenders_returning_together(rounds: Int) -> Int
     1..=rounds
-    |> Iter.map(fn _ -> Task.race([fn -> 1, fn -> 2, fn -> 3, fn -> 4]))
+    |> Iter.map(fn _ -> first([fn -> 1, fn -> 2, fn -> 3, fn -> 4]))
     |> Iter.reject(fn n -> n >= 1 and n <= 4)
     |> Iter.count()
 end

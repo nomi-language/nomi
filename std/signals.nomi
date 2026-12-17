@@ -31,6 +31,7 @@
 //# ([Concurrency](/spec/concurrency/)).
 
 import
+    bool.Bool.False
     display.Display
     equatable.Equatable
     iter.Iter
@@ -170,7 +171,7 @@ end
 // stream or its owner ending ends it, and a signal that arrives after
 // `stream` returns is a value, never the signal's default action. The
 // producer emits nothing until `stream` has seen it subscribe, so the
-// race below takes no value.
+// wait below takes no value.
 fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
     names = wanted |> Iter.map(Display.to_string) |> Iter.to_list()
     live: Queue<Unit> = Queue.new(1)
@@ -193,7 +194,11 @@ fn subscribed(owner: Owner, wanted: List<Signal>) -> Stream<Signal>
 
     // On an owner that has ended the producer never runs, and the stream
     // ends at once.
-    Task.race([fn -> wait(live), fn -> ended(arrivals)])
+    _ =
+        [fn -> wait(live), fn -> ended(arrivals)]
+        |> Task.stream(fn body -> body(), max_running: 2, ordered: False)
+        |> Iter.first()
+
     _ = Queue.put?(go, Unit)
     arrivals
 end

@@ -8,7 +8,7 @@
 //# `Stream.next` waits with a time limit and loses no value.
 
 import
-    bool.Bool
+    bool.Bool.{self, False}
     int.PositiveInt
     iter.Iter
     lists.List
@@ -157,10 +157,10 @@ end
 // stop finds the stream stopped and runs nothing.
 fn run<T>(stream: Stream<T>, produce: (Emit<T>) -> Unit) -> Unit
     if not stopped?(stream) then
-        Task.race([
-            fn -> produce(Emit{values: stream.values}),
-            fn -> halted(stream.halt),
-        ])
+        _ =
+            [fn -> produce(Emit{values: stream.values}), fn -> halted(stream.halt)]
+            |> Task.stream(fn body -> body(), max_running: 2, ordered: False)
+            |> Iter.first()
     end
 end
 

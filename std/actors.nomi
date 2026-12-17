@@ -89,8 +89,8 @@
 //# change answer `Err(Stopped)`.
 //#
 //# A call belongs to its caller. A caller that stops waiting, because it is
-//# canceled, its block ends, a `timer.with_timeout` or `Task.race` around it gives
-//# up, or it traps, withdraws its call. A call still queued never runs, and
+//# canceled, its block ends, a `timer.with_timeout` around it gives up, or it
+//# traps, withdraws its call. A call still queued never runs, and
 //# one running is stopped as a canceled task is, its deferred calls run, and
 //# the actor keeps the state it had before the call. `timer.with_timeout` sets a
 //# limit:
@@ -302,7 +302,7 @@ pub opaque struct Actor<T>
     /// It is a call, so it waits until it is answered, however long that
     /// takes; `timer.with_timeout` sets a limit. A caller that stops waiting
     /// withdraws it: canceled, at the end of its block, when a `timer.with_timeout`
-    /// or `Task.race` around it gives up, or by a trap.
+    /// around it gives up, or by a trap.
     //! reached =
     //!     concurrent scope
     //!         count = Actor.new(scope, 0)

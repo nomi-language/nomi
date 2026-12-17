@@ -291,7 +291,7 @@ dropped and `on_start:` sets a new one. The count goes on from where it was
 
 Every function that returns an answer is a call: it waits for the actor. To
 give up after a while, wrap the call in
-[`timer.with_timeout`](/concurrency/#a-time-limit-and-the-first-answer):
+[`timer.with_timeout`](/concurrency/#a-time-limit):
 `timer.with_timeout(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
 
 A call belongs to its caller. If the caller stops waiting, because it was
@@ -304,7 +304,7 @@ keeps the state it had before that message.
 A call fails with an [`actors.Error`](/reference/actors/#enum-error):
 
 - `Trapped(message)`, at once, when the function it sent
-  [traps](/concurrency/#errors-cancel-siblings), with the trap's text. The
+  [traps](/concurrency/#when-a-task-fails), with the trap's text. The
   actor keeps its state and goes on.
 - `Stopped`, when the actor has stopped, or its owner has ended.
 

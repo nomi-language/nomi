@@ -634,12 +634,13 @@ type userIterSource struct {
 
 // userSource is the `each_while?` u, a named source's own `impl Iter`,
 // declares, and the element it pushes, when the retained pipeline can walk
-// it: iterUserEachWhile's recognition, a retained element, and a
-// source-written body the VM can link. A written `known_count` or
+// it: iterUserEachWhile's recognition, an element any other source may have
+// (Unit and a function among them), and a source-written body the VM can
+// link. A written `known_count` or
 // `infinite?` override the VM cannot link declines.
 func (bl *irScalarBuilder) userSource(sk kind, u userIterImpl) (*userIterSource, kind) {
 	each, elem, ok := bl.g.iterUserEachWhile(u, sk)
-	if !ok || !irRetainedValueKind(elem) {
+	if !ok || (elem != kindUnit && !irCallableValueKind(elem)) {
 		return nil, kindInvalid
 	}
 	src := &userIterSource{each: each}

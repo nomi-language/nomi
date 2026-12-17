@@ -4,10 +4,10 @@
 //# is written, while `Task.await` waits for its value;
 //# `Task.spawn_all` and `Task.await_all` do the same for many at once,
 //# with a bound on how many run together, and `Task.await_all_ok` stops
-//# at the first task that answers `Err`. `Task.race` answers with the
-//# first of several bodies to finish. `Task.stream` is a lazy pipeline
+//# at the first task that answers `Err`. `Task.stream` is a lazy pipeline
 //# stage that runs a function over a source's elements as tasks, a bounded
-//# number at once, in order or as they finish. `Task.outcome` returns how a
+//# number at once, in order or as they finish, and a consumer that stops
+//# at the first results cancels the rest. `Task.outcome` returns how a
 //# task ended as a value (`Outcome`: completed, canceled or failed), and
 //# `Task.cancel` stops one. `Owner.spawn` starts a task nobody awaits,
 //# under a block's scope or a `Supervisor`, whichever the caller passes,
@@ -21,8 +21,8 @@ import
     duration.Duration
     int.{Int, NonNegativeInt, PositiveInt}
     iter.Iter
-    lists.{List, NonEmptyList}
-    option.Option
+    lists.List
+    option.Option.{self, Some}
     results.Result.{self, Err, Ok}
     timer
     unit.Unit
@@ -211,42 +211,6 @@ pub host type Task<T>
         end
     end
 
-    /// Runs every body in `bodies` as a task and answers with the value of
-    /// the first to finish. The others are canceled, and `race` waits for
-    /// them to stop before it returns. A body that traps first ends the race
-    /// with its fault, as awaiting it would.
-    ///
-    /// Every body starts at once, so `race` takes no `max_running`: a race
-    /// of three bodies runs three tasks. The tasks belong to a `concurrent`
-    /// block of its own, so none outlives the call, and canceling the
-    /// caller cancels them.
-    //! winner = Task.race([
-    //!     fn ->
-    //!         timer.sleep(Duration.hours(1))
-    //!         "slow"
-    //!     end,
-    //!     fn -> "fast",
-    //! ])
-    //!
-    //! assert winner == "fast"
-    //
-    pub fn race<T>(bodies: NonEmptyList<() -> T>) -> T
-        size = NonEmptyList.length(bodies)
-
-        concurrent scope
-            runners = Task.spawn_all(scope, bodies, fn body -> body(), max_running: size)
-            first = Task.first_ended(runners)
-
-            runners
-            |> Iter.with_index()
-            |> Iter.reject(fn (index, _) -> index == first)
-            |> Iter.map(fn (_, runner) -> runner)
-            |> stop_all()
-
-            Task.await(must Iter.get(runners, first))
-        end
-    end
-
     /// Lazy: yields `f(x)` for each element `x` of `source`, with each call
     /// of `f` running as a task and at most `max_running` of them at once.
     /// The results come in the source's order, or with `ordered: False` in
@@ -277,6 +241,21 @@ pub host type Task<T>
     //!     |> Iter.to_list()
     //!
     //! assert firsts == [10, 20]
+    //!
+    //! // The first call to finish answers, and the others are canceled.
+    //! fastest =
+    //!     [Duration.hours(1), Duration.milliseconds(1)]
+    //!     |> Task.stream(
+    //!         fn wait ->
+    //!             timer.sleep(wait)
+    //!             wait
+    //!         end,
+    //!         max_running: 2,
+    //!         ordered:     False,
+    //!     )
+    //!     |> Iter.first()
+    //!
+    //! assert fastest == Some(Duration.milliseconds(1))
     //!
     //! // As each call finishes, so the order may differ from run to run.
     //! squares =

@@ -349,7 +349,7 @@
 // functions, std's internal
 // `Supervisor.start`, `Scope.start`, `Closer.start`
 // and each owner's `start_serving?`, and `Reader.from_chunks`; a std
-// function with a Nomi body on those owners, such as `Task.race`, is
+// function with a Nomi body on those owners, such as `Task.stream`, is
 // lowered from its body), so a program's own `Task` and an owner imported
 // under another name are told apart by identity, a call the record gives to a program's own
 // `fn` stays out of the route for std's Range functions

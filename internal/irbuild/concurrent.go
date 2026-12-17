@@ -43,7 +43,7 @@ var taskFuncs = map[string]taskFn{
 	"outcome":   {args: 1},
 	"cancel":    {args: 1},
 	"await_all": {args: 1},
-	// std's own waits on how tasks ended, under Task.race, timer.with_timeout,
+	// std's own waits on how tasks ended, under timer.with_timeout,
 	// Task.await_all_ok and Task.stream.
 	"first_ended":   {args: 1},
 	"ended_within?": {args: 2},
