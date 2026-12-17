@@ -11,14 +11,23 @@
 # T <transcript line>, verbatim
 population reference
 what one record per stdlib reference page carrying interactive tests, each editor run as the tour's worker runs it (vmhost.StdlibReference). A `T` line is an editor's outcome and its label: the entry heading, its impl context, and #n for an entry's later editors, and `[not run in the browser: <classes>]` for a prompt the page shows as code since it reaches an effect the browser lacks; it runs here natively. N is the page's editor count.
-records 102
+records 101
 declared-cases 1621
 failing 0
 C actors
 E 0
-N 1
-H 569c1b583fa74513313d659110f084036edcd7d5f25b45569545ca0e5bcc125d
-T ok CallError.to_string (impl Display for CallError)
+N 10
+H aa8ca33a73289e2f0f63cc0bb0efce83de6b045612f91c6cd17ca47d237cd6b9
+T ok Actor.new
+T ok Actor.get
+T ok Actor.update
+T ok Actor.get_and_update
+T ok Actor.send
+T ok Actor.send_or_drop
+T ok Actor.send_after
+T ok Actor.as_owner
+T ok enum Turn
+T ok Error.to_string (impl Display for Error)
 C angle
 E 0
 N 28
@@ -302,33 +311,18 @@ T ok type TimePattern
 T ok type DateTimePattern
 C canvas
 E 0
-N 6
-H bebf422dd9ead2ef6424e58a86bf1145015e0bdf5ac2f0e01753a96ecde1ddf2
+N 10
+H b209fbfe3cce18b17fc83352b9003c59584f8b4b8203ec6fe2a423656e0c7605
 T ok struct Stage
 T ok enum Key
 T ok Key.from_code
 T ok Key.code
+T ok struct Stick
+T ok enum Button
+T ok struct Controller
+T ok Controller.idle
 T ok struct Input
 T ok canvas.idle
-C channels
-E 0
-N 15
-H 56414fcd928cd51dd00d10f3e59399ce9bd15c1a37a0097dc18a40c7e4a1accd
-T ok Channel.buffered
-T ok Channel.unbuffered
-T ok Channel.select
-T ok Sender.send
-T ok Sender.close
-T ok Sender.close_on_drain
-T ok Sender.inspect (impl Debug for Sender<T>)
-T ok Receiver.receive
-T ok Receiver.receive_within
-T ok Receiver.iter
-T ok Receiver.inspect (impl Debug for Receiver<T>)
-T ok Arm.receive
-T ok Arm.send
-T ok Arm.after
-T ok Arm.inspect (impl Debug for Arm<R>)
 C checksum
 E 0
 N 14
@@ -434,17 +428,6 @@ E 0
 N 1
 H ff0a1b6514bb2273879732cfc46038a211d8ef12993ce73256ad3c725ed80ed4
 T ok interface Contains
-C context
-E 0
-N 7
-H 04dc629bc3cf92d155506feb79e86568bf6f6e9b984e49cf3955cbf7374e28b6
-T ok Context.root
-T ok Context.deadline
-T ok Context.deadline_remaining
-T ok Context.with_deadline
-T ok Context.with_timeout
-T ok Context.with_value
-T ok Context.value
 C csv
 E 0
 N 14
@@ -626,8 +609,8 @@ T ok type PositiveFloat
 T ok PositiveFloat.sqrt
 C fs
 E 0
-N 84
-H 5cfe48653b03d5a0fb36fe561a83c330bbd128b338a9486099ead6853c9e626c
+N 85
+H 1a5f450bc4093024d14dfc4d03a739e7b44f353c28d37282ff6d2be776dd8447
 T ok enum WriteMode
 T ok fs.read
 T ok fs.read_text
@@ -711,6 +694,7 @@ T ok Dir.make_temp_file
 T ok Dir.subdir
 T ok Dir.close
 T ok Dir.watch_each
+T ok fs.watch
 T ok fs.watch_each
 C fs/testing
 E 0
@@ -1072,8 +1056,8 @@ T ok Iter.product
 T ok Iter.product_by
 C jobs
 E 0
-N 15
-H 1a68ccecaaa0c19b3ba267a150f0be30f95967ab8e4db60fdc4f20fb6e47bf39
+N 13
+H 4feb4a4770d6cf2b5f6e1490e6f437dfcab580d287e962649cdf80d6331e4c9c
 T ok Job.new
 T ok Job.renamed_from
 T ok enum Failure
@@ -1084,18 +1068,16 @@ T ok Schedule.cron
 T ok struct Cron
 T ok Cron.parse
 T ok Cron.next_after
-T ok jobs.run_one
 T ok jobs.backoff
 T ok jobs.settle_for
-T ok jobs.handlers_by_kind
 T ok jobs.enqueue_due
 C jobs/testing
 E 0
 N 5
-H b2fce6fc3a61e5233b877ff0d957a8d72d2069b0bbbeca6f452163a6b025fd65
-T ok struct Inline
+H cad20c6f4049942842b55270721a0115fdfbd897145bda53c528ba358013e9a4
+T ok struct Memory
 T ok testing.run_queued
-T ok testing.decodes
+T ok testing.decode_args
 T ok testing.conformance
 T ok testing.rules
 C json
@@ -1605,10 +1587,10 @@ T ok NonEmptySet.union
 C signals
 E 0
 N 3
-H 5295a1d1c4b1427b98a149321e26d8bd70197a8b3838fab334778946be8c3ca4
+H 3f16a0b37fdb3611ee8f493e28ad3c9f95ae329b752f3028afb46f8a888bb203
 T ok Signal.to_string (impl Display for Signal)
 T ok Error.to_string (impl Display for Error)
-T ok signals.receiver
+T ok signals.stream
 C signatures
 E 0
 N 17
@@ -1656,8 +1638,9 @@ T ok struct Playing
 T ok sound.at
 C sql
 E 0
-N 20
-H da0d0131579c36a5506b23570c6f30a1c013a72146d72def2d719e21c7b0c53a
+N 21
+H f73116f3d159e865ecea5da996b6fc0cc0a35f7b38ca449684c6dcbcb838fdc2
+T ok interface Conn
 T ok struct Statement
 T ok Statement.join
 T ok Statement.list
@@ -1715,6 +1698,14 @@ T ok testing.conformance
 T ok testing.rules
 T ok testing.invalid_keys
 T ok testing.odd_keys
+C streams
+E 0
+N 4
+H d1b2923860403a639272b0bd8d3ea8b4867883ea1dad64b955025b6fc3451d3e
+T ok Stream.new
+T ok Stream.next
+T ok Stream.stop
+T ok Stream.iter
 C strings
 E 0
 N 66
@@ -1812,18 +1803,21 @@ T ok system.runtime
 T ok system.nomi_release
 C tasks
 E 0
-N 10
-H 199fb886df56176d10f18766c8e433571f0e161cfcf26dcbfb7c939a2f13e334
+N 13
+H d893c5b1406c8388c4222b6da93f959fd38ca07b0fcdeb6a91749c1543a9f16e
 T ok Task.spawn
 T ok Task.await
 T ok Task.spawn_all
+T ok Task.spawn_each
 T ok Task.await_all
 T ok Task.await_all_ok
 T ok Task.race
-T ok Task.within
+T ok Task.with_timeout
 T ok Task.stream
 T ok Task.outcome
 T ok Task.inspect (impl Debug for Task<T>)
+T ok type Scope
+T ok interface Owner
 C terminal
 E 0
 N 8
@@ -1994,11 +1988,12 @@ T ok NonEmptyVector.to_set
 T ok NonEmptyVector.concat
 C wasm
 E 0
-N 15
-H b4e7be7fbc659de3711eafc3185e9a1f958001f9266b6b1eff6e7a95238f20d6
+N 17
+H 3e99f72f7752bd4eb9ad19540312db01bf5495b434f2a06234fb434400165eaf
 T ok struct CompileError
 T ok enum Value
 T ok enum Trap
+T ok Import.plain
 T ok Instance.call
 T ok Instance.run
 T ok Instance.read
@@ -2010,6 +2005,7 @@ T ok Memory.write
 T ok Memory.size
 T ok wasm.compile
 T ok wasm.instantiate
+T ok wasm.instantiate_with
 T ok wasm.run
 C websocket
 E 0

@@ -306,6 +306,8 @@
 05-calendar-and-time/times_test.nomi:literal Time"23:30:00" at 28:23 failure	ran
 05-calendar-and-time/times_test.nomi:literal Time"23:45:12.5" at 17:12 failure	ran
 06-collections/any_value_in_a_container_test.nomi:shown	ran
+06-collections/any_value_in_a_container_test.nomi:tasks.Scope.serve	ran
+06-collections/any_value_in_a_container_test.nomi:tasks.Scope.spawn	ran
 06-collections/contains_test.nomi:Equatable.equal? for Tag	ran
 06-collections/contains_test.nomi:all_present?	ran
 06-collections/contains_test.nomi:all_present?	ran
@@ -511,11 +513,6 @@
 09-functions-and-control-flow/call_semantics_test.nomi:trailing	ran
 09-functions-and-control-flow/call_semantics_test.nomi:transform	ran
 09-functions-and-control-flow/call_semantics_test.nomi:two_skip	ran
-09-functions-and-control-flow/captures_test.nomi:above	ran
-09-functions-and-control-flow/captures_test.nomi:apply2	ran
-09-functions-and-control-flow/captures_test.nomi:halve	ran
-09-functions-and-control-flow/captures_test.nomi:noisy	ran
-09-functions-and-control-flow/captures_test.nomi:tens	ran
 09-functions-and-control-flow/closures_and_lambdas_test.nomi:apply	ran
 09-functions-and-control-flow/closures_and_lambdas_test.nomi:double	ran
 09-functions-and-control-flow/closures_and_lambdas_test.nomi:make_adder	ran
@@ -526,11 +523,11 @@
 09-functions-and-control-flow/nested_fn_try_test.nomi:find	ran
 09-functions-and-control-flow/nested_fn_try_test.nomi:parse	ran
 09-functions-and-control-flow/nested_statements_test.nomi:case_subject	ran
+09-functions-and-control-flow/nested_statements_test.nomi:differs?	ran
 09-functions-and-control-flow/nested_statements_test.nomi:double	ran
 09-functions-and-control-flow/nested_statements_test.nomi:find	ran
 09-functions-and-control-flow/nested_statements_test.nomi:find_nested	ran
 09-functions-and-control-flow/nested_statements_test.nomi:guarded	ran
-09-functions-and-control-flow/nested_statements_test.nomi:has?	ran
 09-functions-and-control-flow/nested_statements_test.nomi:id	ran
 09-functions-and-control-flow/nested_statements_test.nomi:loop_else_both_break	ran
 09-functions-and-control-flow/nested_statements_test.nomi:loop_else_branches	ran
@@ -566,17 +563,6 @@
 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:search default 3	ran
 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:write	ran
 09-functions-and-control-flow/parameter_types_from_defaults/search.nomi:write default 2	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:base	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:chain	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:chain default 2	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:chain default 3	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:span	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:span default 2	ran
-09-functions-and-control-flow/partial_defaults/partial_defaults_test.nomi:span default 3	ran
-09-functions-and-control-flow/partial_defaults/spans.nomi:base	ran
-09-functions-and-control-flow/partial_defaults/spans.nomi:span	ran
-09-functions-and-control-flow/partial_defaults/spans.nomi:span default 2	ran
-09-functions-and-control-flow/partial_defaults/spans.nomi:span default 3	ran
 09-functions-and-control-flow/tail_calls_test.nomi:Stepper.step for Down	ran
 09-functions-and-control-flow/tail_calls_test.nomi:count	ran
 09-functions-and-control-flow/tail_calls_test.nomi:even?	ran
@@ -642,6 +628,7 @@
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:option.Option<Int>.hash	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:shown	ran
 10-generics-and-type-wrappers/covariant_conversion_test.nomi:sizes	ran
+10-generics-and-type-wrappers/covariant_conversion_test.nomi:took	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:check Route literal at 33:19 failure	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:first	ran
 10-generics-and-type-wrappers/default_type_arguments/default_type_arguments_test.nomi:has_diagnostic?	ran
@@ -892,6 +879,10 @@
 10-generics-and-type-wrappers/type_parameter_fields/test_helpers.nomi:hover_signature	ran
 10-generics-and-type-wrappers/type_parameter_fields/type_parameter_fields_test.nomi:HasName.name for Tag	ran
 10-generics-and-type-wrappers/type_parameter_fields/type_parameter_fields_test.nomi:name_of	ran
+10-generics-and-type-wrappers/type_witnesses/domain.nomi:token_key	ran
+10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi:accepts_marker?	ran
+10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi:marker_key	ran
+10-generics-and-type-wrappers/type_witnesses/type_witnesses_test.nomi:trace_key	ran
 10-generics-and-type-wrappers/type_wrappers_test.nomi:run	ran
 10-generics-and-type-wrappers/type_wrappers_test.nomi:shape_size	ran
 11-interfaces-and-impls/block_impl_diagnostics_test.nomi:only	ran
@@ -1062,6 +1053,63 @@
 11-interfaces-and-impls/defaults_through_the_type/shapes.nomi:Shape.doubled for Span	ran
 11-interfaces-and-impls/defaults_through_the_type/shapes.nomi:Shape.doubled for Square	ran
 11-interfaces-and-impls/defaults_through_the_type/shapes.nomi:Shape.doubled for Tile	ran
+11-interfaces-and-impls/dispatched_generic_cross_file/dispatched_generic_cross_file_test.nomi:all	ran
+11-interfaces-and-impls/dispatched_generic_cross_file/impls.nomi:Runner.within for Remote	ran
+11-interfaces-and-impls/dispatched_generic_cross_file/impls.nomi:Runner.within for Remote	ran
+11-interfaces-and-impls/dispatched_generic_cross_file/runners.nomi:Runner.within for Local	ran
+11-interfaces-and-impls/dispatched_generic_cross_file/runners.nomi:Runner.within for Local	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Gets.get for Point	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Gets.get for Point	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.label for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.label for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.label for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.pair for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.tagged for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Failing	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Plain	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:Runner.within for Tagged<String>	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:choose	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:count	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:lift	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:lift	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:lift	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:show_point	ran
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:through	LINKING: a declaration this module did not retain
+11-interfaces-and-impls/dispatched_generic_functions_test.nomi:through	ran
 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:has?	ran
 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:hashes_alike?	ran
 11-interfaces-and-impls/existential_equality/existential_bounds_test.nomi:kinds	ran
@@ -1421,7 +1469,6 @@
 13-iterators-and-pipes/option_iter_test.nomi:half	ran
 13-iterators-and-pipes/option_iter_test.nomi:total	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:apply	ran
-13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:divide	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:length_by	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:length_by default 2	ran
 13-iterators-and-pipes/pipe_head_expected/pipe_head_expected_test.nomi:length_of	ran
@@ -1543,19 +1590,6 @@
 15-app-and-defer/config_pattern/app.nomi:load	ran
 15-app-and-defer/config_pattern/prod.nomi:configure	ran
 15-app-and-defer/config_pattern/test.nomi:configure	ran
-15-app-and-defer/context_module_values/context_module_values_test.nomi:stored_qualified	ran
-15-app-and-defer/context_module_values/context_module_values_test.nomi:stored_token	ran
-15-app-and-defer/context_module_values/other.nomi:make	ran
-15-app-and-defer/context_module_values/other.nomi:stored	ran
-15-app-and-defer/context_values_test.nomi:accepts_marker?	ran
-15-app-and-defer/context_values_test.nomi:lookup_marker	ran
-15-app-and-defer/context_values_test.nomi:trace_key	ran
-15-app-and-defer/deadline_floor/deadline_floor_test.nomi:escape_program	ran
-15-app-and-defer/deadline_floor/supervisor_app.nomi:background	ran
-15-app-and-defer/deadline_floor/supervisor_app.nomi:boot	ran
-15-app-and-defer/deadline_floor/supervisor_app.nomi:boot failure	ran
-15-app-and-defer/deadline_floor/supervisor_app.nomi:handler	ran
-15-app-and-defer/deadline_floor/supervisor_app.nomi:main	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.database_url default	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.deployment default	ran
 15-app-and-defer/effects/app.nomi:EffectsApp.max_connections default	ran
@@ -1635,141 +1669,282 @@
 15-app-and-defer/with_overrides/with_overrides_test.nomi:labeled	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:labeler	ran
 15-app-and-defer/with_overrides/with_overrides_test.nomi:sequential	ran
-16-concurrency/actor/counter_actor.nomi:boot	ran
-16-concurrency/actor/counter_actor.nomi:boot failure	ran
-16-concurrency/actor/counter_actor.nomi:get	ran
-16-concurrency/actor/counter_actor.nomi:handle	ran
-16-concurrency/actor/counter_actor.nomi:main	ran
-16-concurrency/actor/counter_agent.nomi:boot	ran
-16-concurrency/actor/counter_agent.nomi:boot failure	ran
-16-concurrency/actor/counter_agent.nomi:count	ran
-16-concurrency/actor/counter_agent.nomi:main	ran
-16-concurrency/actor/counter_agent.nomi:next_id	ran
+16-concurrency/actor/block_test.nomi:take	ran
+16-concurrency/actor/block_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/block_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/call_test.nomi:bump	ran
+16-concurrency/actor/call_test.nomi:closed	ran
+16-concurrency/actor/call_test.nomi:handled	ran
+16-concurrency/actor/call_test.nomi:note	ran
+16-concurrency/actor/call_test.nomi:stuck	ran
+16-concurrency/actor/call_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/call_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/counter.nomi:boot	ran
+16-concurrency/actor/counter.nomi:boot failure	ran
+16-concurrency/actor/counter.nomi:count	ran
+16-concurrency/actor/counter.nomi:count_of	ran
+16-concurrency/actor/counter.nomi:crash	ran
+16-concurrency/actor/counter.nomi:main	ran
+16-concurrency/actor/counter.nomi:nap	ran
+16-concurrency/actor/counter.nomi:next_id	ran
+16-concurrency/actor/counter.nomi:report	ran
+16-concurrency/actor/counter.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/actor/counter.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/actor/lifecycle_test.nomi:keep	ran
+16-concurrency/actor/lifecycle_test.nomi:report	ran
+16-concurrency/actor/lifecycle_test.nomi:report_after	ran
+16-concurrency/actor/lifecycle_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/lifecycle_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/owner_test.nomi:`must` failure Error	ran
+16-concurrency/actor/owner_test.nomi:count	ran
+16-concurrency/actor/owner_test.nomi:counted_at_close	ran
+16-concurrency/actor/owner_test.nomi:report	ran
+16-concurrency/actor/owner_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/owner_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/send_after_test.nomi:all_of	ran
+16-concurrency/actor/send_after_test.nomi:echo	ran
+16-concurrency/actor/send_after_test.nomi:echoes	ran
+16-concurrency/actor/send_after_test.nomi:next	ran
+16-concurrency/actor/send_after_test.nomi:report	ran
+16-concurrency/actor/send_after_test.nomi:slow	ran
+16-concurrency/actor/send_after_test.nomi:stamp	ran
+16-concurrency/actor/send_after_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/send_after_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/ticker.nomi:boot	ran
+16-concurrency/actor/ticker.nomi:boot failure	ran
+16-concurrency/actor/ticker.nomi:crash	ran
+16-concurrency/actor/ticker.nomi:crash	ran
+16-concurrency/actor/ticker.nomi:main	ran
+16-concurrency/actor/ticker.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/actor/ticker.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/actor/ticker.nomi:take	ran
+16-concurrency/actor/ticker.nomi:tick_later	ran
+16-concurrency/actor/ticker.nomi:ticks	ran
+16-concurrency/actor/ticker.nomi:trap_at_first	ran
+16-concurrency/actor/ticker.nomi:trap_on_second	ran
+16-concurrency/actor/undelivered_test.nomi:borrow	ran
+16-concurrency/actor/undelivered_test.nomi:cancel_at	ran
+16-concurrency/actor/undelivered_test.nomi:give_back	ran
+16-concurrency/actor/undelivered_test.nomi:lent	ran
+16-concurrency/actor/undelivered_test.nomi:return_item	ran
+16-concurrency/actor/undelivered_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/undelivered_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/when_ready_test.nomi:`must` failure Error	ran
+16-concurrency/actor/when_ready_test.nomi:desk	ran
+16-concurrency/actor/when_ready_test.nomi:look	ran
+16-concurrency/actor/when_ready_test.nomi:served	ran
+16-concurrency/actor/when_ready_test.nomi:take	ran
+16-concurrency/actor/when_ready_test.nomi:tasks.Scope.serve	ran
+16-concurrency/actor/when_ready_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/actor/when_ready_test.nomi:tries	ran
+16-concurrency/actor/when_ready_test.nomi:waiting	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:has_diagnostic?	ran
 16-concurrency/concurrent_diagnostics/test_helpers.nomi:hover_signature	ran
-16-concurrency/concurrent_runtime_test.nomi:consume	ran
 16-concurrency/concurrent_runtime_test.nomi:long_sleep	ran
 16-concurrency/concurrent_runtime_test.nomi:nested_outer_body	ran
-16-concurrency/concurrent_runtime_test.nomi:produce	ran
 16-concurrency/concurrent_runtime_test.nomi:short_fail	ran
+16-concurrency/concurrent_runtime_test.nomi:tasks.Scope.serve	ran
+16-concurrency/concurrent_runtime_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/jobs/app.nomi:FromJson.from_json for Greeting	ran
 16-concurrency/jobs/app.nomi:Greeting.mood default	ran
+16-concurrency/jobs/app.nomi:JobStore.claim for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.insert for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.last_tick for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.prune for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.record_tick for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.release for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.renew for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.rescue for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.settle for Crashing	ran
+16-concurrency/jobs/app.nomi:JobStore.watch for Crashing	ran
 16-concurrency/jobs/app.nomi:ToJson.to_json for Greeting	ran
+16-concurrency/jobs/app.nomi:`must` failure Error	ran
 16-concurrency/jobs/app.nomi:app.Greeting.to_json_field	ran
 16-concurrency/jobs/app.nomi:boot	ran
 16-concurrency/jobs/app.nomi:boot failure	ran
 16-concurrency/jobs/app.nomi:greet	ran
+16-concurrency/jobs/app.nomi:long	ran
 16-concurrency/jobs/app.nomi:main	ran
 16-concurrency/jobs/app.nomi:next_report	ran
+16-concurrency/jobs/app.nomi:next_report default 1	ran
+16-concurrency/jobs/app.nomi:report	ran
 16-concurrency/jobs/app.nomi:slow	ran
+16-concurrency/jobs/app.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/jobs/app.nomi:supervisors.Supervisor.spawn	ran
 16-concurrency/jobs/jobs_test.nomi:eventually?	ran
 16-concurrency/jobs/jobs_test.nomi:eventually? default 1	ran
-16-concurrency/jobs/jobs_test.nomi:handlers	ran
+16-concurrency/jobs/jobs_test.nomi:known_jobs	ran
 16-concurrency/jobs/jobs_test.nomi:states	ran
+16-concurrency/jobs/jobs_test.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/jobs/jobs_test.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/jobs/restart_test.nomi:holding	ran
+16-concurrency/jobs/restart_test.nomi:most_running	ran
+16-concurrency/jobs/restart_test.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/jobs/restart_test.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/jobs/schedules_test.nomi:`must` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:`must` failure Error	ran
 16-concurrency/jobs/schedules_test.nomi:again	ran
 16-concurrency/jobs/schedules_test.nomi:at	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 129:24 failure	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 145:25 failure	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 155:24 failure	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 171:22 failure	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 182:47 failure	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 192:43 failure	ran
-16-concurrency/jobs/schedules_test.nomi:check Cron literal at 200:39 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 143:24 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 159:25 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 169:24 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 185:22 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 196:47 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 206:43 failure	ran
+16-concurrency/jobs/schedules_test.nomi:check Cron literal at 214:39 failure	ran
 16-concurrency/jobs/schedules_test.nomi:hourly	ran
 16-concurrency/jobs/schedules_test.nomi:hourly default 1	ran
 16-concurrency/jobs/schedules_test.nomi:kinds	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-02-27T00:00:00Z[UTC]" at 194:29 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-01T00:00:00Z[UTC]" at 195:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-07T00:00:00-05:00[America/New_York]" at 131:30 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-07T02:30:00-05:00[America/New_York]" at 132:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T00:00:00-05:00[America/New_York]" at 137:15 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T00:00:00Z[UTC]" at 196:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T01:40:00-05:00[America/New_York]" at 147:31 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T01:45:00-05:00[America/New_York]" at 148:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:00:00-04:00[America/New_York]" at 133:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:00:00-04:00[America/New_York]" at 140:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:00:00-04:00[America/New_York]" at 149:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:15:00-04:00[America/New_York]" at 150:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-09T02:30:00-04:00[America/New_York]" at 134:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-15T00:00:00Z[UTC]" at 197:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-01T09:00:00Z[UTC]" at 53:8 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-05T16:00:00Z[UTC]" at 184:31 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-05T17:00:00Z[UTC]" at 185:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-08T09:00:00Z[UTC]" at 186:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-08T13:00:00Z[UTC]" at 187:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-08T17:00:00Z[UTC]" at 188:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-10-31T00:00:00-04:00[America/New_York]" at 157:30 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-10-31T01:30:00-04:00[America/New_York]" at 158:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T00:00:00-04:00[America/New_York]" at 163:15 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T00:00:00-04:00[America/New_York]" at 172:15 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T01:00:00-04:00[America/New_York]" at 175:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T01:30:00-04:00[America/New_York]" at 159:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T01:30:00-04:00[America/New_York]" at 166:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T02:00:00-05:00[America/New_York]" at 176:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T03:00:00-05:00[America/New_York]" at 177:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-02T01:30:00-05:00[America/New_York]" at 160:12 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal DateTime"2028-02-29T00:00:00Z[UTC]" at 201:42 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 206:49 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 45:30 failure	ran
-16-concurrency/jobs/schedules_test.nomi:literal Duration"1m" at 254:51 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-02-27T00:00:00Z[UTC]" at 208:29 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-01T00:00:00Z[UTC]" at 209:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-07T00:00:00-05:00[America/New_York]" at 145:30 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-07T02:30:00-05:00[America/New_York]" at 146:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T00:00:00-05:00[America/New_York]" at 151:15 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T00:00:00Z[UTC]" at 210:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T01:40:00-05:00[America/New_York]" at 161:31 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T01:45:00-05:00[America/New_York]" at 162:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:00:00-04:00[America/New_York]" at 147:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:00:00-04:00[America/New_York]" at 154:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:00:00-04:00[America/New_York]" at 163:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-08T03:15:00-04:00[America/New_York]" at 164:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-09T02:30:00-04:00[America/New_York]" at 148:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-03-15T00:00:00Z[UTC]" at 211:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-01T09:00:00Z[UTC]" at 55:8 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-05T16:00:00Z[UTC]" at 198:31 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-05T17:00:00Z[UTC]" at 199:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-08T09:00:00Z[UTC]" at 200:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-08T13:00:00Z[UTC]" at 201:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-06-08T17:00:00Z[UTC]" at 202:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-10-31T00:00:00-04:00[America/New_York]" at 171:30 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-10-31T01:30:00-04:00[America/New_York]" at 172:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T00:00:00-04:00[America/New_York]" at 177:15 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T00:00:00-04:00[America/New_York]" at 186:15 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T01:00:00-04:00[America/New_York]" at 189:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T01:30:00-04:00[America/New_York]" at 173:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T01:30:00-04:00[America/New_York]" at 180:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T02:00:00-05:00[America/New_York]" at 190:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-01T03:00:00-05:00[America/New_York]" at 191:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2026-11-02T01:30:00-05:00[America/New_York]" at 174:12 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal DateTime"2028-02-29T00:00:00Z[UTC]" at 215:42 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 221:53 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1h" at 47:30 failure	ran
+16-concurrency/jobs/schedules_test.nomi:literal Duration"1m" at 292:51 failure	ran
 16-concurrency/jobs/schedules_test.nomi:new_york	ran
 16-concurrency/jobs/schedules_test.nomi:nine	ran
 16-concurrency/jobs/schedules_test.nomi:stepped	ran
+16-concurrency/jobs/schedules_test.nomi:tasks.Scope.serve	ran
+16-concurrency/jobs/schedules_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/jobs/schedules_test.nomi:ticks	ran
-16-concurrency/message_loop/counter_app.nomi:boot	ran
-16-concurrency/message_loop/counter_app.nomi:boot failure	ran
-16-concurrency/message_loop/counter_app.nomi:explode	ran
-16-concurrency/message_loop/counter_app.nomi:get	ran
-16-concurrency/message_loop/counter_app.nomi:increment	ran
-16-concurrency/message_loop/counter_app.nomi:main	ran
-16-concurrency/message_loop/counter_app.nomi:serve	ran
-16-concurrency/message_loop/counter_app.nomi:start	ran
-16-concurrency/select_test.nomi:fill	ran
-16-concurrency/select_test.nomi:seconds_since	ran
-16-concurrency/select_test.nomi:send_later	ran
-16-concurrency/select_test.nomi:take_rotating	ran
+16-concurrency/jobs/shutdown_test.nomi:program	ran
+16-concurrency/owner/app.nomi:boot	ran
+16-concurrency/owner/app.nomi:boot failure	ran
+16-concurrency/owner/app.nomi:main	ran
+16-concurrency/owner/app.nomi:put	ran
+16-concurrency/owner/app.nomi:report	ran
+16-concurrency/owner/app.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/owner/app.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/owner/owner_test.nomi:keep	ran
+16-concurrency/owner/owner_test.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/owner/owner_test.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/owner/owner_test.nomi:tasks.Scope.serve	ran
+16-concurrency/owner/owner_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/self_holding_test.nomi:tasks.Scope.serve	ran
+16-concurrency/self_holding_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/streams/app.nomi:boot	ran
+16-concurrency/streams/app.nomi:boot failure	ran
+16-concurrency/streams/app.nomi:main	ran
+16-concurrency/streams/app.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/streams/app.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/streams/streams_test.nomi:count_from	ran
+16-concurrency/streams/streams_test.nomi:emit_all	ran
+16-concurrency/streams/streams_test.nomi:emit_all	ran
+16-concurrency/streams/streams_test.nomi:keep	ran
+16-concurrency/streams/streams_test.nomi:note	ran
+16-concurrency/streams/streams_test.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/streams/streams_test.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/streams/streams_test.nomi:tasks.Scope.serve	ran
+16-concurrency/streams/streams_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/supervisors/app.nomi:`must` failure Error	ran
+16-concurrency/supervisors/app.nomi:alerts	ran
 16-concurrency/supervisors/app.nomi:boot	ran
 16-concurrency/supervisors/app.nomi:boot failure	ran
-16-concurrency/supervisors/app.nomi:drain_alerts	ran
 16-concurrency/supervisors/app.nomi:main	ran
 16-concurrency/supervisors/app.nomi:record_audit	ran
 16-concurrency/supervisors/app.nomi:report	ran
 16-concurrency/supervisors/app.nomi:send_email	ran
 16-concurrency/supervisors/app.nomi:send_welcome	ran
 16-concurrency/supervisors/app.nomi:slow_work	ran
+16-concurrency/supervisors/app.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/supervisors/app.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/supervisors/one_slot.nomi:boot	ran
+16-concurrency/supervisors/one_slot.nomi:boot failure	ran
+16-concurrency/supervisors/one_slot.nomi:main	ran
+16-concurrency/supervisors/one_slot.nomi:record	ran
+16-concurrency/supervisors/one_slot.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/supervisors/one_slot.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/supervisors/one_slot.nomi:written	ran
+16-concurrency/supervisors/shared.nomi:`must` failure Error	ran
+16-concurrency/supervisors/shared.nomi:boot	ran
+16-concurrency/supervisors/shared.nomi:boot failure	ran
+16-concurrency/supervisors/shared.nomi:main	ran
+16-concurrency/supervisors/shared.nomi:record	ran
+16-concurrency/supervisors/shared.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/supervisors/shared.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/supervisors/shared.nomi:written	ran
+16-concurrency/supervisors/supervisors_test.nomi:supervisors.Supervisor.serve	ran
+16-concurrency/supervisors/supervisors_test.nomi:supervisors.Supervisor.spawn	ran
+16-concurrency/task_helpers_test.nomi:`must` failure Error	ran
 16-concurrency/task_helpers_test.nomi:after	ran
 16-concurrency/task_helpers_test.nomi:after	ran
-16-concurrency/task_helpers_test.nomi:count_out	ran
 16-concurrency/task_helpers_test.nomi:elapsed_seconds	ran
 16-concurrency/task_helpers_test.nomi:every_until	ran
 16-concurrency/task_helpers_test.nomi:job	ran
+16-concurrency/task_helpers_test.nomi:logging	ran
+16-concurrency/task_helpers_test.nomi:logging	ran
+16-concurrency/task_helpers_test.nomi:logging	ran
+16-concurrency/task_helpers_test.nomi:logging	ran
+16-concurrency/task_helpers_test.nomi:logging	ran
+16-concurrency/task_helpers_test.nomi:tasks.Scope.serve	ran
+16-concurrency/task_helpers_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/task_helpers_test.nomi:tell	ran
 16-concurrency/task_helpers_test.nomi:tick	ran
 16-concurrency/task_helpers_test.nomi:trap_after	ran
+16-concurrency/task_stream_test.nomi:`must` failure Error	ran
 16-concurrency/task_stream_test.nomi:after	ran
-16-concurrency/task_stream_test.nomi:drained	ran
-16-concurrency/task_stream_test.nomi:drained	ran
 16-concurrency/task_stream_test.nomi:elapsed_seconds	ran
 16-concurrency/task_stream_test.nomi:job	ran
 16-concurrency/task_stream_test.nomi:logged	ran
+16-concurrency/task_stream_test.nomi:logging	ran
+16-concurrency/task_stream_test.nomi:logging	ran
 16-concurrency/task_stream_test.nomi:starts_at_each_take	ran
 16-concurrency/task_stream_test.nomi:take_slowly	ran
+16-concurrency/task_stream_test.nomi:tasks.Scope.serve	ran
+16-concurrency/task_stream_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/task_stream_test.nomi:tell	ran
 16-concurrency/task_stream_test.nomi:tell	ran
 16-concurrency/task_stream_test.nomi:trap_after	ran
+16-concurrency/task_stream_unordered_test.nomi:`must` failure Error	ran
 16-concurrency/task_stream_unordered_test.nomi:after	ran
 16-concurrency/task_stream_unordered_test.nomi:after	ran
-16-concurrency/task_stream_unordered_test.nomi:drained	ran
-16-concurrency/task_stream_unordered_test.nomi:drained	ran
 16-concurrency/task_stream_unordered_test.nomi:elapsed_seconds	ran
 16-concurrency/task_stream_unordered_test.nomi:job	ran
 16-concurrency/task_stream_unordered_test.nomi:logged	ran
+16-concurrency/task_stream_unordered_test.nomi:logging	ran
+16-concurrency/task_stream_unordered_test.nomi:logging	ran
 16-concurrency/task_stream_unordered_test.nomi:starts_at_each_take	ran
 16-concurrency/task_stream_unordered_test.nomi:take_slowly	ran
+16-concurrency/task_stream_unordered_test.nomi:tasks.Scope.serve	ran
+16-concurrency/task_stream_unordered_test.nomi:tasks.Scope.spawn	ran
 16-concurrency/task_stream_unordered_test.nomi:tell	ran
 16-concurrency/task_stream_unordered_test.nomi:tell	ran
 16-concurrency/task_stream_unordered_test.nomi:trap_after	ran
+16-concurrency/unobserved_failure_test.nomi:helper	ran
+16-concurrency/unobserved_failure_test.nomi:helper_reads	ran
+16-concurrency/unobserved_failure_test.nomi:outcome_of_unread	ran
+16-concurrency/unobserved_failure_test.nomi:read	ran
+16-concurrency/unobserved_failure_test.nomi:tasks.Scope.serve	ran
+16-concurrency/unobserved_failure_test.nomi:tasks.Scope.spawn	ran
+16-concurrency/unobserved_failure_test.nomi:unread	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Count	ran
 17-typed-literals/fragments_test.nomi:Literal.from_fragments for Shape	ran
 17-typed-literals/html_templates_test.nomi:Display.to_string for Badge	ran
@@ -2069,7 +2244,7 @@
 19-locales/date_format_test.nomi:literal TimeFields"jm" at 73:46 failure	ran
 19-locales/date_format_test.nomi:literal TimeFields"jm" at 74:46 failure	ran
 19-locales/date_format_test.nomi:literal TimePattern"HH:mm:ss.SSS" at 102:13 failure	ran
-19-locales/list_format_test.nomi:literal Locale"de" at 45:33 failure	ran
+19-locales/list_format_test.nomi:literal Locale"de" at 45:39 failure	ran
 19-locales/list_format_test.nomi:literal Locale"de" at 47:25 failure	ran
 19-locales/list_format_test.nomi:literal Locale"en" at 12:46 failure	ran
 19-locales/list_format_test.nomi:literal Locale"en" at 13:46 failure	ran
@@ -2257,12 +2432,12 @@
 19-locales/money_test.nomi:literal Money"9.995 EUR" at 171:28 failure	ran
 19-locales/money_test.nomi:literal Money"9.995 EUR" at 175:27 failure	ran
 19-locales/money_test.nomi:literal Money"999 JPY" at 148:30 failure	ran
-19-locales/number_format_test.nomi:literal Locale"ar-EG" at 109:61 failure	ran
+19-locales/number_format_test.nomi:literal Locale"ar-EG" at 107:61 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 26:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG" at 57:39 failure	ran
 19-locales/number_format_test.nomi:literal Locale"ar-EG-u-nu-latn" at 27:29 failure	ran
-19-locales/number_format_test.nomi:literal Locale"de" at 109:25 failure	ran
-19-locales/number_format_test.nomi:literal Locale"de" at 117:32 failure	ran
+19-locales/number_format_test.nomi:literal Locale"de" at 107:25 failure	ran
+19-locales/number_format_test.nomi:literal Locale"de" at 115:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"de" at 17:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale"de" at 31:40 failure	ran
 19-locales/number_format_test.nomi:literal Locale"de" at 37:37 failure	ran
@@ -2271,14 +2446,14 @@
 19-locales/number_format_test.nomi:literal Locale"de" at 54:36 failure	ran
 19-locales/number_format_test.nomi:literal Locale"de" at 58:40 failure	ran
 19-locales/number_format_test.nomi:literal Locale"de" at 5:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"de" at 64:52 failure	ran
-19-locales/number_format_test.nomi:literal Locale"de" at 65:39 failure	ran
+19-locales/number_format_test.nomi:literal Locale"de" at 62:52 failure	ran
+19-locales/number_format_test.nomi:literal Locale"de" at 63:39 failure	ran
 19-locales/number_format_test.nomi:literal Locale"de-CH" at 8:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 109:13 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 114:10 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 127:44 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 129:42 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 131:41 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 107:13 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 112:10 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 125:44 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 127:42 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 129:41 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 15:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 16:27 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 18:34 failure	ran
@@ -2292,38 +2467,38 @@
 19-locales/number_format_test.nomi:literal Locale"en" at 40:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 41:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 4:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 69:29 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 70:38 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 73:40 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 76:38 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 79:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 80:33 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 81:48 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 83:45 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 88:40 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 67:29 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 68:38 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 71:40 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 74:38 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 77:32 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 78:33 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 79:48 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 81:45 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 86:40 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 87:32 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 88:33 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en" at 89:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 90:33 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 91:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 93:47 failure	ran
-19-locales/number_format_test.nomi:literal Locale"en" at 95:38 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 91:47 failure	ran
+19-locales/number_format_test.nomi:literal Locale"en" at 93:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"en-u-nu-arab" at 29:29 failure	ran
-19-locales/number_format_test.nomi:literal Locale"fr" at 109:37 failure	ran
-19-locales/number_format_test.nomi:literal Locale"fr" at 128:48 failure	ran
+19-locales/number_format_test.nomi:literal Locale"fr" at 107:37 failure	ran
+19-locales/number_format_test.nomi:literal Locale"fr" at 126:48 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 47:35 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 55:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"fr" at 6:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"hi" at 109:49 failure	ran
+19-locales/number_format_test.nomi:literal Locale"hi" at 107:49 failure	ran
 19-locales/number_format_test.nomi:literal Locale"hi" at 56:38 failure	ran
-19-locales/number_format_test.nomi:literal Locale"hi" at 71:38 failure	ran
+19-locales/number_format_test.nomi:literal Locale"hi" at 69:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"hi" at 7:32 failure	ran
-19-locales/number_format_test.nomi:literal Locale"ja" at 109:76 failure	ran
+19-locales/number_format_test.nomi:literal Locale"ja" at 107:76 failure	ran
 19-locales/number_format_test.nomi:literal Locale"pl" at 10:29 failure	ran
 19-locales/number_format_test.nomi:literal Locale"pl" at 11:30 failure	ran
 19-locales/number_format_test.nomi:literal Locale"pl" at 48:37 failure	ran
 19-locales/number_format_test.nomi:literal Locale"pl" at 49:37 failure	ran
 19-locales/number_format_test.nomi:literal Locale"pl" at 60:38 failure	ran
 19-locales/number_format_test.nomi:literal Locale"sv" at 25:28 failure	ran
-19-locales/number_format_test.nomi:literal Locale"sv" at 92:32 failure	ran
+19-locales/number_format_test.nomi:literal Locale"sv" at 90:32 failure	ran
 19-locales/number_format_test.nomi:literal Locale"tr" at 32:40 failure	ran
 19-locales/number_format_test.nomi:round_trips?	ran
 19-locales/phrase_functions_test.nomi:arrives	ran
@@ -2524,38 +2699,45 @@
 20-data-access/sql_test.nomi:user_row	ran
 20-data-access/storage_test.nomi:`must` failure Error	ran
 20-data-access/storage_test.nomi:`must` failure Error	ran
-20-data-access/storage_test.nomi:check Route literal at 189:45 failure	ran
-20-data-access/storage_test.nomi:check Url literal at 187:37 failure	ran
-20-data-access/storage_test.nomi:check Url literal at 23:57 failure	ran
+20-data-access/storage_test.nomi:check Route literal at 211:49 failure	ran
+20-data-access/storage_test.nomi:check Url literal at 209:48 failure	ran
+20-data-access/storage_test.nomi:check Url literal at 20:57 failure	ran
 20-data-access/storage_test.nomi:fresh_local	ran
 20-data-access/storage_test.nomi:serve	ran
-20-data-access/transactions_test.nomi:Conn.begin_transaction for ForgetsRollback	ran
-20-data-access/transactions_test.nomi:Conn.begin_transaction for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.close for ForgetsRollback	ran
+20-data-access/storage_test.nomi:tasks.Scope.serve	ran
+20-data-access/storage_test.nomi:tasks.Scope.spawn	ran
 20-data-access/transactions_test.nomi:Conn.close for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.commit for ForgetsRollback	ran
-20-data-access/transactions_test.nomi:Conn.commit for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.dialect for ForgetsRollback	ran
+20-data-access/transactions_test.nomi:Conn.close for NoTransactions	ran
 20-data-access/transactions_test.nomi:Conn.dialect for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.each_row for ForgetsRollback	ran
+20-data-access/transactions_test.nomi:Conn.dialect for NoTransactions	ran
 20-data-access/transactions_test.nomi:Conn.each_row for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.exec for ForgetsRollback	ran
+20-data-access/transactions_test.nomi:Conn.each_row for NoTransactions	ran
 20-data-access/transactions_test.nomi:Conn.exec for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.ping for ForgetsRollback	ran
+20-data-access/transactions_test.nomi:Conn.exec for NoTransactions	ran
 20-data-access/transactions_test.nomi:Conn.ping for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.query for ForgetsRollback	ran
+20-data-access/transactions_test.nomi:Conn.ping for NoTransactions	ran
 20-data-access/transactions_test.nomi:Conn.query for NeverCloses	ran
-20-data-access/transactions_test.nomi:Conn.rollback for ForgetsRollback	ran
-20-data-access/transactions_test.nomi:Conn.rollback for NeverCloses	ran
+20-data-access/transactions_test.nomi:Conn.query for NoTransactions	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NeverCloses	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NeverCloses	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NeverCloses	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NeverCloses	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NeverCloses	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NoTransactions	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NoTransactions	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NoTransactions	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NoTransactions	ran
+20-data-access/transactions_test.nomi:Conn.transaction for NoTransactions	ran
 20-data-access/transactions_test.nomi:add_then	ran
 20-data-access/transactions_test.nomi:add_then_trap	ran
 20-data-access/transactions_test.nomi:all_closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
 20-data-access/transactions_test.nomi:closed?	ran
-20-data-access/transactions_test.nomi:closed?	ran
-20-data-access/transactions_test.nomi:expect_closed	ran
+20-data-access/transactions_test.nomi:expect_removed	ran
 20-data-access/transactions_test.nomi:insert	ran
 20-data-access/transactions_test.nomi:names	ran
+20-data-access/transactions_test.nomi:tasks.Scope.serve	ran
+20-data-access/transactions_test.nomi:tasks.Scope.spawn	ran
 20-data-access/uuid_test.nomi:generated	ran
 20-data-access/uuid_test.nomi:hex48	ran
 20-data-access/uuid_test.nomi:literal Uuid"00000000-0000-0000-7fff-ffffffffffff" at 127:12 failure	ran
@@ -2569,16 +2751,18 @@
 20-data-access/uuid_test.nomi:shaped?	ran
 20-data-access/websocket_chat/chat.nomi:boot	ran
 20-data-access/websocket_chat/chat.nomi:boot failure	ran
-20-data-access/websocket_chat/chat.nomi:hold	ran
 20-data-access/websocket_chat/chat.nomi:join	ran
 20-data-access/websocket_chat/chat.nomi:main	ran
+20-data-access/websocket_chat/chat.nomi:said	ran
+20-data-access/websocket_chat/chat.nomi:supervisors.Supervisor.serve	ran
+20-data-access/websocket_chat/chat.nomi:supervisors.Supervisor.spawn	ran
 20-data-access/websocket_compression_test.nomi:`must` failure Error	ran
 20-data-access/websocket_compression_test.nomi:`must` failure Error	ran
 20-data-access/websocket_compression_test.nomi:echo	ran
 20-data-access/websocket_compression_test.nomi:handshake	ran
 20-data-access/websocket_test.nomi:echo	ran
 20-data-access/websocket_test.nomi:handshake	ran
-20-data-access/websocket_test.nomi:literal Origin"https://app.example.com" at 61:55 failure	ran
+20-data-access/websocket_test.nomi:literal Origin"https://app.example.com" at 59:55 failure	ran
 20-data-access/websocket_test.nomi:stacked	ran
 20-data-access/xml_test.nomi:`must` failure Error	ran
 exercism/acronym/acronym.nomi:abbreviate	ran
@@ -2639,23 +2823,21 @@ exercism/baffling-birthdays/baffling_birthdays_test.nomi:literal Date"2019-02-12
 exercism/bank-account/bank_account.nomi:Account.balance	ran
 exercism/bank-account/bank_account.nomi:Account.close	ran
 exercism/bank-account/bank_account.nomi:Account.deposit	ran
+exercism/bank-account/bank_account.nomi:Account.new	ran
 exercism/bank-account/bank_account.nomi:Account.open	ran
 exercism/bank-account/bank_account.nomi:Account.withdraw	ran
 exercism/bank-account/bank_account.nomi:Debug.inspect for Account	ran
 exercism/bank-account/bank_account.nomi:Display.to_string for Error	ran
-exercism/bank-account/bank_account.nomi:answer	ran
-exercism/bank-account/bank_account.nomi:ask	ran
-exercism/bank-account/bank_account.nomi:ask	ran
+exercism/bank-account/bank_account.nomi:`must` failure Error	ran
+exercism/bank-account/bank_account.nomi:change	ran
 exercism/bank-account/bank_account.nomi:closed	ran
 exercism/bank-account/bank_account.nomi:deposited	ran
-exercism/bank-account/bank_account.nomi:handle	ran
 exercism/bank-account/bank_account.nomi:opened	ran
-exercism/bank-account/bank_account.nomi:serve	ran
-exercism/bank-account/bank_account.nomi:with_account	ran
-exercism/bank-account/bank_account.nomi:with_account	ran
 exercism/bank-account/bank_account.nomi:withdrawn	ran
 exercism/bank-account/bank_account_test.nomi:replay	ran
 exercism/bank-account/bank_account_test.nomi:run	ran
+exercism/bank-account/bank_account_test.nomi:tasks.Scope.serve	ran
+exercism/bank-account/bank_account_test.nomi:tasks.Scope.spawn	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree<Int>.from	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree<Int>.insert	ran
 exercism/binary-search-tree/binary_search_tree.nomi:Tree<Int>.sorted	ran
@@ -3494,51 +3676,904 @@ exercism/zipper/zipper_test.nomi:apply	ran
 exercism/zipper/zipper_test.nomi:follow	ran
 exercism/zipper/zipper_test.nomi:initial_tree	ran
 exercism/zipper/zipper_test.nomi:leaf	ran
-std/actors.nomi:Actor<(Int) -> Int>.call	ran
-std/actors.nomi:Actor<(Int) -> Int>.call	ran
-std/actors.nomi:Actor<(Int) -> Int>.cast	ran
-std/actors.nomi:Actor<(Int) -> Int>.start	ran
-std/actors.nomi:Actor<(Int) -> Int>.stop	ran
-std/actors.nomi:Actor<Counter>.call	ran
-std/actors.nomi:Actor<Counter>.call default 2	ran
-std/actors.nomi:Actor<Counter>.cast	ran
-std/actors.nomi:Actor<Counter>.start	ran
-std/actors.nomi:Actor<Counter>.start default 3	ran
-std/actors.nomi:Actor<Counter>.stop	ran
-std/actors.nomi:Actor<Room>.call	ran
-std/actors.nomi:Actor<Room>.call default 2	ran
-std/actors.nomi:Actor<Room>.cast	ran
-std/actors.nomi:Actor<Room>.start	ran
-std/actors.nomi:Actor<Room>.start default 3	ran
-std/actors.nomi:Actor<Room>.stop	ran
-std/actors.nomi:Agent<Int>.cast	ran
-std/actors.nomi:Agent<Int>.get	ran
-std/actors.nomi:Agent<Int>.get	ran
-std/actors.nomi:Agent<Int>.get default 2	ran
-std/actors.nomi:Agent<Int>.get_and_update	ran
-std/actors.nomi:Agent<Int>.get_and_update default 2	ran
-std/actors.nomi:Agent<Int>.start	ran
-std/actors.nomi:Agent<Int>.start default 3	ran
-std/actors.nomi:Agent<Int>.stop	ran
-std/actors.nomi:Agent<Int>.update	ran
-std/actors.nomi:Agent<Int>.update default 2	ran
-std/actors.nomi:Debug.inspect for Actor<(Int) -> Int>	ran
-std/actors.nomi:Debug.inspect for Actor<Counter>	ran
-std/actors.nomi:Debug.inspect for Actor<Room>	ran
-std/actors.nomi:Debug.inspect for Agent<Int>	ran
-std/actors.nomi:Debug.inspect for Reply<Int>	ran
-std/actors.nomi:Debug.inspect for Reply<Unit>	ran
-std/actors.nomi:Display.to_string for CallError	ran
-std/actors.nomi:Reply<Int>.send	ran
-std/actors.nomi:Reply<Unit>.send	ran
-std/actors.nomi:answering	ran
-std/actors.nomi:answering	ran
-std/actors.nomi:apply	ran
-std/actors.nomi:exchange	ran
-std/actors.nomi:exchange	ran
-std/actors.nomi:serve	ran
-std/actors.nomi:serve	ran
-std/actors.nomi:serve	ran
+std/actors.nomi:Actor<(Int, Int)>.as_owner	ran
+std/actors.nomi:Actor<(Int, Int)>.get	ran
+std/actors.nomi:Actor<(Int, Int)>.get_and_update	ran
+std/actors.nomi:Actor<(Int, Int)>.get_and_update default 2	ran
+std/actors.nomi:Actor<(Int, Int)>.new	ran
+std/actors.nomi:Actor<(Int, Int)>.new default 3	ran
+std/actors.nomi:Actor<(Int, Int)>.new default 4	ran
+std/actors.nomi:Actor<(Int, Int)>.new default 5	ran
+std/actors.nomi:Actor<(Int, Int)>.new default 6	ran
+std/actors.nomi:Actor<(Int, Int)>.send	ran
+std/actors.nomi:Actor<(Int, Int)>.send_after	ran
+std/actors.nomi:Actor<(Int, Int)>.send_or_drop	ran
+std/actors.nomi:Actor<(Int, Int)>.stop	ran
+std/actors.nomi:Actor<(Int, Int)>.update	ran
+std/actors.nomi:Actor<Bool>.as_owner	ran
+std/actors.nomi:Actor<Bool>.get	ran
+std/actors.nomi:Actor<Bool>.new	ran
+std/actors.nomi:Actor<Bool>.new default 3	ran
+std/actors.nomi:Actor<Bool>.new default 4	ran
+std/actors.nomi:Actor<Bool>.new default 5	ran
+std/actors.nomi:Actor<Bool>.new default 6	ran
+std/actors.nomi:Actor<Bool>.send	ran
+std/actors.nomi:Actor<Bool>.send_after	ran
+std/actors.nomi:Actor<Bool>.send_or_drop	ran
+std/actors.nomi:Actor<Bool>.stop	ran
+std/actors.nomi:Actor<Bool>.update	ran
+std/actors.nomi:Actor<Claiming>.as_owner	ran
+std/actors.nomi:Actor<Claiming>.new	ran
+std/actors.nomi:Actor<Claiming>.new default 3	ran
+std/actors.nomi:Actor<Claiming>.new default 4	ran
+std/actors.nomi:Actor<Claiming>.new default 5	ran
+std/actors.nomi:Actor<Claiming>.new default 6	ran
+std/actors.nomi:Actor<Claiming>.send	ran
+std/actors.nomi:Actor<Claiming>.send_after	ran
+std/actors.nomi:Actor<Claiming>.send_or_drop	ran
+std/actors.nomi:Actor<Claiming>.stop	ran
+std/actors.nomi:Actor<Claiming>.update	ran
+std/actors.nomi:Actor<Fake>.as_owner	ran
+std/actors.nomi:Actor<Fake>.new	ran
+std/actors.nomi:Actor<Fake>.send	ran
+std/actors.nomi:Actor<Fake>.send_after	ran
+std/actors.nomi:Actor<Fake>.send_or_drop	ran
+std/actors.nomi:Actor<Fake>.stop	ran
+std/actors.nomi:Actor<Fake>.update	ran
+std/actors.nomi:Actor<Int>.as_owner	ran
+std/actors.nomi:Actor<Int>.get	ran
+std/actors.nomi:Actor<Int>.get	ran
+std/actors.nomi:Actor<Int>.get_and_update	ran
+std/actors.nomi:Actor<Int>.get_and_update default 2	ran
+std/actors.nomi:Actor<Int>.new	ran
+std/actors.nomi:Actor<Int>.new default 3	ran
+std/actors.nomi:Actor<Int>.new default 4	ran
+std/actors.nomi:Actor<Int>.new default 5	ran
+std/actors.nomi:Actor<Int>.new default 6	ran
+std/actors.nomi:Actor<Int>.send	ran
+std/actors.nomi:Actor<Int>.send_after	ran
+std/actors.nomi:Actor<Int>.send_or_drop	ran
+std/actors.nomi:Actor<Int>.stop	ran
+std/actors.nomi:Actor<Int>.update	ran
+std/actors.nomi:Actor<Link>.as_owner	ran
+std/actors.nomi:Actor<Link>.get	ran
+std/actors.nomi:Actor<Link>.new	ran
+std/actors.nomi:Actor<Link>.new default 3	ran
+std/actors.nomi:Actor<Link>.new default 4	ran
+std/actors.nomi:Actor<Link>.new default 5	ran
+std/actors.nomi:Actor<Link>.new default 6	ran
+std/actors.nomi:Actor<Link>.send	ran
+std/actors.nomi:Actor<Link>.send_after	ran
+std/actors.nomi:Actor<Link>.send_or_drop	ran
+std/actors.nomi:Actor<Link>.stop	ran
+std/actors.nomi:Actor<Link>.update	ran
+std/actors.nomi:Actor<List<Conn>>.as_owner	ran
+std/actors.nomi:Actor<List<Conn>>.get	ran
+std/actors.nomi:Actor<List<Conn>>.new	ran
+std/actors.nomi:Actor<List<Conn>>.new default 3	ran
+std/actors.nomi:Actor<List<Conn>>.new default 4	ran
+std/actors.nomi:Actor<List<Conn>>.new default 5	ran
+std/actors.nomi:Actor<List<Conn>>.new default 6	ran
+std/actors.nomi:Actor<List<Conn>>.send	ran
+std/actors.nomi:Actor<List<Conn>>.send_after	ran
+std/actors.nomi:Actor<List<Conn>>.send_or_drop	ran
+std/actors.nomi:Actor<List<Conn>>.stop	ran
+std/actors.nomi:Actor<List<Conn>>.update	ran
+std/actors.nomi:Actor<List<Duration>>.as_owner	ran
+std/actors.nomi:Actor<List<Duration>>.get_and_update	ran
+std/actors.nomi:Actor<List<Duration>>.get_and_update default 2	ran
+std/actors.nomi:Actor<List<Duration>>.new	ran
+std/actors.nomi:Actor<List<Duration>>.new default 3	ran
+std/actors.nomi:Actor<List<Duration>>.new default 4	ran
+std/actors.nomi:Actor<List<Duration>>.new default 5	ran
+std/actors.nomi:Actor<List<Duration>>.new default 6	ran
+std/actors.nomi:Actor<List<Duration>>.send	ran
+std/actors.nomi:Actor<List<Duration>>.send_after	ran
+std/actors.nomi:Actor<List<Duration>>.send_or_drop	ran
+std/actors.nomi:Actor<List<Duration>>.stop	ran
+std/actors.nomi:Actor<List<Duration>>.update	ran
+std/actors.nomi:Actor<List<Fake>>.as_owner	ran
+std/actors.nomi:Actor<List<Fake>>.get	ran
+std/actors.nomi:Actor<List<Fake>>.new	ran
+std/actors.nomi:Actor<List<Fake>>.new default 3	ran
+std/actors.nomi:Actor<List<Fake>>.new default 4	ran
+std/actors.nomi:Actor<List<Fake>>.new default 5	ran
+std/actors.nomi:Actor<List<Fake>>.new default 6	ran
+std/actors.nomi:Actor<List<Fake>>.send	ran
+std/actors.nomi:Actor<List<Fake>>.send_after	ran
+std/actors.nomi:Actor<List<Fake>>.send_or_drop	ran
+std/actors.nomi:Actor<List<Fake>>.stop	ran
+std/actors.nomi:Actor<List<Fake>>.update	ran
+std/actors.nomi:Actor<List<Int>>.as_owner	ran
+std/actors.nomi:Actor<List<Int>>.get	ran
+std/actors.nomi:Actor<List<Int>>.get_and_update	ran
+std/actors.nomi:Actor<List<Int>>.get_and_update default 2	ran
+std/actors.nomi:Actor<List<Int>>.new	ran
+std/actors.nomi:Actor<List<Int>>.new default 3	ran
+std/actors.nomi:Actor<List<Int>>.new default 4	ran
+std/actors.nomi:Actor<List<Int>>.new default 5	ran
+std/actors.nomi:Actor<List<Int>>.new default 6	ran
+std/actors.nomi:Actor<List<Int>>.send	ran
+std/actors.nomi:Actor<List<Int>>.send_after	ran
+std/actors.nomi:Actor<List<Int>>.send_or_drop	ran
+std/actors.nomi:Actor<List<Int>>.stop	ran
+std/actors.nomi:Actor<List<Int>>.update	ran
+std/actors.nomi:Actor<List<Received>>.as_owner	ran
+std/actors.nomi:Actor<List<Received>>.get	ran
+std/actors.nomi:Actor<List<Received>>.new	ran
+std/actors.nomi:Actor<List<Received>>.send	ran
+std/actors.nomi:Actor<List<Received>>.send_after	ran
+std/actors.nomi:Actor<List<Received>>.send_or_drop	ran
+std/actors.nomi:Actor<List<Received>>.stop	ran
+std/actors.nomi:Actor<List<Received>>.update	ran
+std/actors.nomi:Actor<List<Statement>>.as_owner	ran
+std/actors.nomi:Actor<List<Statement>>.new	ran
+std/actors.nomi:Actor<List<Statement>>.send	ran
+std/actors.nomi:Actor<List<Statement>>.send_after	ran
+std/actors.nomi:Actor<List<Statement>>.send_or_drop	ran
+std/actors.nomi:Actor<List<Statement>>.stop	ran
+std/actors.nomi:Actor<List<Statement>>.update	ran
+std/actors.nomi:Actor<List<String>>.as_owner	ran
+std/actors.nomi:Actor<List<String>>.get	ran
+std/actors.nomi:Actor<List<String>>.get	ran
+std/actors.nomi:Actor<List<String>>.get	ran
+std/actors.nomi:Actor<List<String>>.get_and_update	ran
+std/actors.nomi:Actor<List<String>>.get_and_update	ran
+std/actors.nomi:Actor<List<String>>.get_and_update	ran
+std/actors.nomi:Actor<List<String>>.get_and_update default 2	ran
+std/actors.nomi:Actor<List<String>>.get_and_update default 2	ran
+std/actors.nomi:Actor<List<String>>.get_and_update default 2	ran
+std/actors.nomi:Actor<List<String>>.new	ran
+std/actors.nomi:Actor<List<String>>.new default 3	ran
+std/actors.nomi:Actor<List<String>>.new default 4	ran
+std/actors.nomi:Actor<List<String>>.new default 5	ran
+std/actors.nomi:Actor<List<String>>.new default 6	ran
+std/actors.nomi:Actor<List<String>>.send	ran
+std/actors.nomi:Actor<List<String>>.send_after	ran
+std/actors.nomi:Actor<List<String>>.send_or_drop	ran
+std/actors.nomi:Actor<List<String>>.stop	ran
+std/actors.nomi:Actor<List<String>>.update	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.as_owner	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.new	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.new default 3	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.new default 4	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.new default 5	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.new default 6	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.send	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.send_after	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.send_or_drop	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.stop	ran
+std/actors.nomi:Actor<Map<Int, WebSocket>>.update	ran
+std/actors.nomi:Actor<Node>.as_owner	ran
+std/actors.nomi:Actor<Node>.get	ran
+std/actors.nomi:Actor<Node>.new	ran
+std/actors.nomi:Actor<Node>.new default 3	ran
+std/actors.nomi:Actor<Node>.new default 4	ran
+std/actors.nomi:Actor<Node>.new default 5	ran
+std/actors.nomi:Actor<Node>.new default 6	ran
+std/actors.nomi:Actor<Node>.send	ran
+std/actors.nomi:Actor<Node>.send_after	ran
+std/actors.nomi:Actor<Node>.send_or_drop	ran
+std/actors.nomi:Actor<Node>.stop	ran
+std/actors.nomi:Actor<Node>.update	ran
+std/actors.nomi:Actor<Option<Actor>>.as_owner	ran
+std/actors.nomi:Actor<Option<Actor>>.get_and_update	ran
+std/actors.nomi:Actor<Option<Actor>>.get_and_update default 2	ran
+std/actors.nomi:Actor<Option<Actor>>.new	ran
+std/actors.nomi:Actor<Option<Actor>>.new default 3	ran
+std/actors.nomi:Actor<Option<Actor>>.new default 4	ran
+std/actors.nomi:Actor<Option<Actor>>.new default 5	ran
+std/actors.nomi:Actor<Option<Actor>>.new default 6	ran
+std/actors.nomi:Actor<Option<Actor>>.send	ran
+std/actors.nomi:Actor<Option<Actor>>.send_after	ran
+std/actors.nomi:Actor<Option<Actor>>.send_or_drop	ran
+std/actors.nomi:Actor<Option<Actor>>.stop	ran
+std/actors.nomi:Actor<Option<Actor>>.update	ran
+std/actors.nomi:Actor<Option<Int>>.as_owner	ran
+std/actors.nomi:Actor<Option<Int>>.get	ran
+std/actors.nomi:Actor<Option<Int>>.get_and_update	ran
+std/actors.nomi:Actor<Option<Int>>.get_and_update default 2	ran
+std/actors.nomi:Actor<Option<Int>>.new	ran
+std/actors.nomi:Actor<Option<Int>>.new default 3	ran
+std/actors.nomi:Actor<Option<Int>>.new default 4	ran
+std/actors.nomi:Actor<Option<Int>>.new default 5	ran
+std/actors.nomi:Actor<Option<Int>>.new default 6	ran
+std/actors.nomi:Actor<Option<Int>>.send	ran
+std/actors.nomi:Actor<Option<Int>>.send_after	ran
+std/actors.nomi:Actor<Option<Int>>.send_or_drop	ran
+std/actors.nomi:Actor<Option<Int>>.stop	ran
+std/actors.nomi:Actor<Option<Int>>.update	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.as_owner	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.get	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.new	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.new default 3	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.new default 4	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.new default 5	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.new default 6	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.send	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.send_after	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.send_or_drop	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.stop	ran
+std/actors.nomi:Actor<Option<Result<Int, Error>>>.update	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.as_owner	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.get	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.new	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.new default 3	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.new default 4	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.new default 5	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.new default 6	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.send	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.send_after	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.send_or_drop	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.stop	ran
+std/actors.nomi:Actor<Option<Result<Unit, Error>>>.update	ran
+std/actors.nomi:Actor<Scheduling>.as_owner	ran
+std/actors.nomi:Actor<Scheduling>.new	ran
+std/actors.nomi:Actor<Scheduling>.new default 3	ran
+std/actors.nomi:Actor<Scheduling>.new default 4	ran
+std/actors.nomi:Actor<Scheduling>.new default 5	ran
+std/actors.nomi:Actor<Scheduling>.new default 6	ran
+std/actors.nomi:Actor<Scheduling>.send	ran
+std/actors.nomi:Actor<Scheduling>.send_after	ran
+std/actors.nomi:Actor<Scheduling>.send_or_drop	ran
+std/actors.nomi:Actor<Scheduling>.stop	ran
+std/actors.nomi:Actor<Scheduling>.update	ran
+std/actors.nomi:Actor<State>.as_owner	ran
+std/actors.nomi:Actor<State>.get	ran
+std/actors.nomi:Actor<State>.get	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.get_and_update default 2	ran
+std/actors.nomi:Actor<State>.new	ran
+std/actors.nomi:Actor<State>.new default 3	ran
+std/actors.nomi:Actor<State>.new default 4	ran
+std/actors.nomi:Actor<State>.new default 5	ran
+std/actors.nomi:Actor<State>.new default 6	ran
+std/actors.nomi:Actor<State>.send	ran
+std/actors.nomi:Actor<State>.send_after	ran
+std/actors.nomi:Actor<State>.send_or_drop	ran
+std/actors.nomi:Actor<State>.stop	ran
+std/actors.nomi:Actor<State>.update	ran
+std/actors.nomi:Actor<String>.as_owner	ran
+std/actors.nomi:Actor<String>.get	ran
+std/actors.nomi:Actor<String>.new	ran
+std/actors.nomi:Actor<String>.new default 3	ran
+std/actors.nomi:Actor<String>.new default 4	ran
+std/actors.nomi:Actor<String>.new default 5	ran
+std/actors.nomi:Actor<String>.new default 6	ran
+std/actors.nomi:Actor<String>.send	ran
+std/actors.nomi:Actor<String>.send_after	ran
+std/actors.nomi:Actor<String>.send_or_drop	ran
+std/actors.nomi:Actor<String>.stop	ran
+std/actors.nomi:Actor<String>.update	ran
+std/actors.nomi:Actor<Unit>.as_owner	ran
+std/actors.nomi:Actor<Unit>.new	ran
+std/actors.nomi:Actor<Unit>.new default 3	ran
+std/actors.nomi:Actor<Unit>.new default 4	ran
+std/actors.nomi:Actor<Unit>.new default 5	ran
+std/actors.nomi:Actor<Unit>.new default 6	ran
+std/actors.nomi:Actor<Unit>.send	ran
+std/actors.nomi:Actor<Unit>.send_after	ran
+std/actors.nomi:Actor<Unit>.send_or_drop	ran
+std/actors.nomi:Actor<Unit>.stop	ran
+std/actors.nomi:Actor<Unit>.update	ran
+std/actors.nomi:Debug.inspect for Actor<(Int, Int)>	ran
+std/actors.nomi:Debug.inspect for Actor<Bool>	ran
+std/actors.nomi:Debug.inspect for Actor<Claiming>	ran
+std/actors.nomi:Debug.inspect for Actor<Fake>	ran
+std/actors.nomi:Debug.inspect for Actor<Int>	ran
+std/actors.nomi:Debug.inspect for Actor<Link>	ran
+std/actors.nomi:Debug.inspect for Actor<List<Conn>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<Duration>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<Fake>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<Int>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<Received>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<Statement>>	ran
+std/actors.nomi:Debug.inspect for Actor<List<String>>	ran
+std/actors.nomi:Debug.inspect for Actor<Map<Int, WebSocket>>	ran
+std/actors.nomi:Debug.inspect for Actor<Node>	ran
+std/actors.nomi:Debug.inspect for Actor<Option<Actor>>	ran
+std/actors.nomi:Debug.inspect for Actor<Option<Int>>	ran
+std/actors.nomi:Debug.inspect for Actor<Option<Result<Int, Error>>>	ran
+std/actors.nomi:Debug.inspect for Actor<Option<Result<Unit, Error>>>	ran
+std/actors.nomi:Debug.inspect for Actor<Scheduling>	ran
+std/actors.nomi:Debug.inspect for Actor<State>	ran
+std/actors.nomi:Debug.inspect for Actor<String>	ran
+std/actors.nomi:Debug.inspect for Actor<Unit>	ran
+std/actors.nomi:Display.to_string for Error	ran
+std/actors.nomi:Owner.serve for ActorOwner	ran
+std/actors.nomi:Owner.spawn for ActorOwner	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answer	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:answered	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:arrived	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:attempted default 2	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:call default 2	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:giving_back	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hand_over	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:hold	ran
+std/actors.nomi:pruning_at	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:queued	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:run_ended	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:sent	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:settled	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:shut	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:still_waiting?	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:tried	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:withdraw	ran
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	LINKING: a declaration this module did not retain
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
+std/actors.nomi:without	ran
 std/cipher.nomi:Debug.inspect for Key	ran
 std/cipher.nomi:Display.to_string for Algorithm	ran
 std/cipher.nomi:Display.to_string for Error	ran
@@ -3724,7 +4759,6 @@ std/fs.nomi:create_symlink	ran
 std/fs.nomi:current_dir	ran
 std/fs.nomi:decoded	ran
 std/fs.nomi:disk_usage	ran
-std/fs.nomi:drain	ran
 std/fs.nomi:event_at	ran
 std/fs.nomi:event_order	ran
 std/fs.nomi:exists	ran
@@ -3750,7 +4784,6 @@ std/fs.nomi:make_temp_dir	ran
 std/fs.nomi:metadata	ran
 std/fs.nomi:metadata_of	ran
 std/fs.nomi:mode_code	ran
-std/fs.nomi:offer?	ran
 std/fs.nomi:open	ran
 std/fs.nomi:open_dir	ran
 std/fs.nomi:open_file	ran
@@ -4038,6 +5071,7 @@ std/http.nomi:Debug.inspect for Entry	NETWORK: declared in std/http, std/net or 
 std/http.nomi:Debug.inspect for Listener	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Debug.inspect for Origin	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Debug.inspect for Part	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Debug.inspect for Received	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Debug.inspect for Route<Unit>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Debug.inspect for Route<{id: Uuid}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Debug.inspect for Route<{key: String}>	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4093,7 +5127,6 @@ std/http.nomi:Request.body default	NETWORK: declared in std/http, std/net or std
 std/http.nomi:Request.body_limit default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.close default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.content_length default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
-std/http.nomi:Request.context default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.cookie	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.cookies	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.cookies_named	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4119,6 +5152,7 @@ std/http.nomi:Request.post_form	NETWORK: declared in std/http, std/net or std/tl
 std/http.nomi:Request.post_form_value	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.protocol default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.read	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
+std/http.nomi:Request.received default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.referer	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.remote_address default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/http.nomi:Request.request_uri default	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
@@ -4350,23 +5384,30 @@ std/http/testing.nomi:`must` failure Error	ran
 std/http/testing.nomi:`must` failure Error	ran
 std/http/testing.nomi:`must` failure UrlError	ran
 std/http/testing.nomi:`must` failure UrlError	ran
-std/http/testing.nomi:check Url literal at 119:33 failure	ran
+std/http/testing.nomi:check Url literal at 118:33 failure	ran
 std/http/testing.nomi:chunks	ran
 std/http/testing.nomi:decompressed	ran
 std/http/testing.nomi:form_request	ran
-std/http/testing.nomi:gather	ran
 std/http/testing.nomi:open_websocket	LINKING: a declaration this module did not retain
 std/http/testing.nomi:open_websocket	LINKING: a declaration this module did not retain
 std/http/testing.nomi:open_websocket	LINKING: a declaration this module did not retain
 std/http/testing.nomi:open_websocket default 2	ran
 std/http/testing.nomi:open_websocket default 3	ran
 std/http/testing.nomi:request	ran
+std/http/testing.nomi:tasks.Scope.serve	ran
+std/http/testing.nomi:tasks.Scope.spawn	ran
 std/http/testing.nomi:with_server	ran
 std/http/testing.nomi:with_server	ran
 std/http/testing.nomi:with_server	ran
 std/http/testing.nomi:with_server default 2	ran
 std/http/testing.nomi:with_server default 3	ran
 std/http/testing.nomi:with_server default 4	ran
+std/jobs.nomi:AnyJob.kind for Job<Greeting>	ran
+std/jobs.nomi:AnyJob.kind for Job<Int>	ran
+std/jobs.nomi:AnyJob.run for Job<Greeting>	ran
+std/jobs.nomi:AnyJob.run for Job<Int>	ran
+std/jobs.nomi:AnyJob.timeout for Job<Greeting>	ran
+std/jobs.nomi:AnyJob.timeout for Job<Int>	ran
 std/jobs.nomi:CheckedLiteral.build for Cron	ran
 std/jobs.nomi:CheckedLiteral.check for Cron	ran
 std/jobs.nomi:Cron.next_after	ran
@@ -4379,12 +5420,6 @@ std/jobs.nomi:Display.to_string for Cron	ran
 std/jobs.nomi:Display.to_string for CronError	ran
 std/jobs.nomi:Display.to_string for Failure	ran
 std/jobs.nomi:Display.to_string for JobId	ran
-std/jobs.nomi:Handler.kind for Job<Greeting>	ran
-std/jobs.nomi:Handler.kind for Job<Int>	ran
-std/jobs.nomi:Handler.run for Job<Greeting>	ran
-std/jobs.nomi:Handler.run for Job<Int>	ran
-std/jobs.nomi:Handler.timeout for Job<Greeting>	ran
-std/jobs.nomi:Handler.timeout for Job<Int>	ran
 std/jobs.nomi:Job<Greeting>.new	ran
 std/jobs.nomi:Job<Greeting>.new default 2	ran
 std/jobs.nomi:Job<Greeting>.new default 3	ran
@@ -4406,9 +5441,9 @@ std/jobs.nomi:Schedule.every	ran
 std/jobs.nomi:Schedule.every default 5	ran
 std/jobs.nomi:Schedule.name	ran
 std/jobs.nomi:Schedule.next_after	ran
-std/jobs.nomi:Unique.across default	ran
 std/jobs.nomi:Unique.key_for	ran
 std/jobs.nomi:Unique.period default	ran
+std/jobs.nomi:Unique.until default	ran
 std/jobs.nomi:Worker.id	ran
 std/jobs.nomi:Worker.new	ran
 std/jobs.nomi:Worker.new default 3	ran
@@ -4421,9 +5456,11 @@ std/jobs.nomi:Worker.start	ran
 std/jobs.nomi:Worker.start default 3	ran
 std/jobs.nomi:`must` failure CronError	ran
 std/jobs.nomi:`must` failure Error	ran
+std/jobs.nomi:arm	ran
 std/jobs.nomi:backoff	ran
 std/jobs.nomi:charge	ran
-std/jobs.nomi:claim_loop	ran
+std/jobs.nomi:claim	ran
+std/jobs.nomi:claim_due	ran
 std/jobs.nomi:cron_next	ran
 std/jobs.nomi:cron_search	ran
 std/jobs.nomi:day_field	ran
@@ -4443,19 +5480,18 @@ std/jobs.nomi:falls_in?	ran
 std/jobs.nomi:field	ran
 std/jobs.nomi:fields	ran
 std/jobs.nomi:free_slot	ran
-std/jobs.nomi:handlers_by_kind	ran
-std/jobs.nomi:hold_for_rate?	ran
 std/jobs.nomi:hour_field	ran
-std/jobs.nomi:idle?	ran
 std/jobs.nomi:interval	ran
 std/jobs.nomi:item_values	ran
+std/jobs.nomi:jobs_by_kind	ran
 std/jobs.nomi:jump	ran
 std/jobs.nomi:key_of	ran
 std/jobs.nomi:latest_tick	ran
 std/jobs.nomi:latest_within	ran
-std/jobs.nomi:literal Duration"15m" at 383:41 failure	ran
-std/jobs.nomi:literal Duration"1h" at 1447:37 failure	ran
-std/jobs.nomi:literal Duration"1h" at 328:48 failure	ran
+std/jobs.nomi:literal Duration"15m" at 393:41 failure	ran
+std/jobs.nomi:literal Duration"1h" at 1440:37 failure	ran
+std/jobs.nomi:literal Duration"1h" at 337:48 failure	ran
+std/jobs.nomi:look_after	ran
 std/jobs.nomi:minute_field	ran
 std/jobs.nomi:moment_in	ran
 std/jobs.nomi:month_field	ran
@@ -4466,44 +5502,51 @@ std/jobs.nomi:next_month	ran
 std/jobs.nomi:next_wall	ran
 std/jobs.nomi:offset_at	ran
 std/jobs.nomi:pieces	ran
-std/jobs.nomi:renew_until	ran
+std/jobs.nomi:renew_every	ran
 std/jobs.nomi:renewing	ran
 std/jobs.nomi:report	ran
 std/jobs.nomi:resolve	ran
 std/jobs.nomi:rfc3339	ran
 std/jobs.nomi:run_claimed	ran
-std/jobs.nomi:run_one	ran
-std/jobs.nomi:schedule_loop	ran
+std/jobs.nomi:run_one	LINKING: a declaration this module did not retain
+std/jobs.nomi:schedule_due	ran
 std/jobs.nomi:schedule_one	ran
 std/jobs.nomi:schedules_by_name	ran
 std/jobs.nomi:settle_for	ran
 std/jobs.nomi:shut_down	ran
+std/jobs.nomi:supervisors.Supervisor.serve	ran
+std/jobs.nomi:supervisors.Supervisor.spawn	ran
 std/jobs.nomi:template	ran
 std/jobs.nomi:tick_job	ran
 std/jobs.nomi:tidy	ran
 std/jobs.nomi:value	ran
-std/jobs.nomi:wake	ran
 std/jobs.nomi:walk_to	ran
 std/jobs.nomi:wall_of	ran
 std/jobs.nomi:weekday_field	ran
 std/jobs.nomi:weekday_of	ran
-std/jobs/testing.nomi:Debug.inspect for Inline	ran
+std/jobs/testing.nomi:Debug.inspect for Memory	ran
 std/jobs/testing.nomi:Display.to_string for Broken	ran
-std/jobs/testing.nomi:Inline.jobs	ran
-std/jobs/testing.nomi:Inline.new	ran
-std/jobs/testing.nomi:Inline.new default 1	ran
-std/jobs/testing.nomi:Queue.claim for Inline	ran
-std/jobs/testing.nomi:Queue.insert for Inline	ran
-std/jobs/testing.nomi:Queue.last_tick for Inline	ran
-std/jobs/testing.nomi:Queue.prune for Inline	ran
-std/jobs/testing.nomi:Queue.record_tick for Inline	ran
-std/jobs/testing.nomi:Queue.release for Inline	ran
-std/jobs/testing.nomi:Queue.renew for Inline	ran
-std/jobs/testing.nomi:Queue.rescue for Inline	ran
-std/jobs/testing.nomi:Queue.settle for Inline	ran
-std/jobs/testing.nomi:Queue.watch for Inline	ran
+std/jobs/testing.nomi:JobStore.claim for Memory	ran
+std/jobs/testing.nomi:JobStore.insert for Memory	ran
+std/jobs/testing.nomi:JobStore.last_tick for Memory	ran
+std/jobs/testing.nomi:JobStore.prune for Memory	ran
+std/jobs/testing.nomi:JobStore.record_tick for Memory	ran
+std/jobs/testing.nomi:JobStore.release for Memory	ran
+std/jobs/testing.nomi:JobStore.renew for Memory	ran
+std/jobs/testing.nomi:JobStore.rescue for Memory	ran
+std/jobs/testing.nomi:JobStore.settle for Memory	ran
+std/jobs/testing.nomi:JobStore.watch for Memory	ran
+std/jobs/testing.nomi:Memory.jobs	ran
+std/jobs/testing.nomi:Memory.new	ran
+std/jobs/testing.nomi:Memory.new default 2	ran
 std/jobs/testing.nomi:a_tick	ran
 std/jobs/testing.nomi:all_queues	ran
+std/jobs/testing.nomi:change	ran
+std/jobs/testing.nomi:change	ran
+std/jobs/testing.nomi:change	ran
+std/jobs/testing.nomi:change	ran
+std/jobs/testing.nomi:change	ran
+std/jobs/testing.nomi:change	ran
 std/jobs/testing.nomi:change_where	ran
 std/jobs/testing.nomi:checks	ran
 std/jobs/testing.nomi:claim	ran
@@ -4512,7 +5555,9 @@ std/jobs/testing.nomi:claim default 4	ran
 std/jobs/testing.nomi:claim_one	ran
 std/jobs/testing.nomi:claim_one default 3	ran
 std/jobs/testing.nomi:claim_order	ran
+std/jobs/testing.nomi:claimed	ran
 std/jobs/testing.nomi:claims_none	ran
+std/jobs/testing.nomi:closed	ran
 std/jobs/testing.nomi:conformance	ran
 std/jobs/testing.nomi:conformance default 1	ran
 std/jobs/testing.nomi:expect	ran
@@ -4525,8 +5570,6 @@ std/jobs/testing.nomi:kinds	ran
 std/jobs/testing.nomi:last_tick	ran
 std/jobs/testing.nomi:other	ran
 std/jobs/testing.nomi:past	ran
-std/jobs/testing.nomi:peek	ran
-std/jobs/testing.nomi:put	ran
 std/jobs/testing.nomi:put_job	ran
 std/jobs/testing.nomi:put_job default 3	ran
 std/jobs/testing.nomi:put_job default 4	ran
@@ -4540,9 +5583,9 @@ std/jobs/testing.nomi:rules	ran
 std/jobs/testing.nomi:run_due	ran
 std/jobs/testing.nomi:run_queued	ran
 std/jobs/testing.nomi:settle	ran
-std/jobs/testing.nomi:store	ran
-std/jobs/testing.nomi:take	ran
+std/jobs/testing.nomi:stored	ran
 std/jobs/testing.nomi:tick_job	ran
+std/jobs/testing.nomi:woken	ran
 std/jwt.nomi:Debug.inspect for SigningKey	ran
 std/jwt.nomi:Debug.inspect for VerifyingKey	ran
 std/jwt.nomi:Display.to_string for Algorithm	ran
@@ -4814,6 +5857,18 @@ std/phrase.nomi:rejections	ran
 std/phrase.nomi:text	ran
 std/phrase.nomi:time	ran
 std/phrase.nomi:variant	ran
+std/presence.nomi:FromJson.from_json for Presence<Int>	ran
+std/presence.nomi:FromJson.from_json for Presence<Option<Int>>	ran
+std/presence.nomi:FromJson.from_json for Presence<String>	ran
+std/presence.nomi:FromJson.from_missing for Presence<Int>	ran
+std/presence.nomi:FromJson.from_missing for Presence<Option<Int>>	ran
+std/presence.nomi:FromJson.from_missing for Presence<String>	ran
+std/presence.nomi:ToJson.to_json for Presence<Int>	ran
+std/presence.nomi:ToJson.to_json for Presence<Option<Int>>	ran
+std/presence.nomi:ToJson.to_json for Presence<String>	ran
+std/presence.nomi:ToJson.to_json_field for Presence<Int>	ran
+std/presence.nomi:ToJson.to_json_field for Presence<Option<Int>>	ran
+std/presence.nomi:ToJson.to_json_field for Presence<String>	ran
 std/process.nomi:Child.id	ran
 std/process.nomi:Child.kill	ran
 std/process.nomi:Child.signal	ran
@@ -4974,35 +6029,36 @@ std/sql.nomi:close_quietly	ran
 std/sql.nomi:combined	ran
 std/sql.nomi:decode_error	ran
 std/sql.nomi:place	ran
-std/sql.nomi:settle	ran
-std/sql.nomi:transaction	ran
-std/sql.nomi:transaction	ran
-std/sql.nomi:transaction	ran
-std/sql.nomi:transaction	ran
-std/sql.nomi:transaction	ran
-std/sql.nomi:transaction	ran
 std/sql.nomi:where_of	ran
-std/sql/testing.nomi:Conn.begin_transaction for Fake	ran
 std/sql/testing.nomi:Conn.close for Fake	ran
-std/sql/testing.nomi:Conn.commit for Fake	ran
 std/sql/testing.nomi:Conn.dialect for Fake	ran
 std/sql/testing.nomi:Conn.each_row for Fake	ran
 std/sql/testing.nomi:Conn.exec for Fake	ran
 std/sql/testing.nomi:Conn.ping for Fake	ran
 std/sql/testing.nomi:Conn.query for Fake	ran
-std/sql/testing.nomi:Conn.rollback for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
+std/sql/testing.nomi:Conn.transaction for Fake	ran
 std/sql/testing.nomi:Debug.inspect for Fake	ran
 std/sql/testing.nomi:Display.to_string for Failure	ran
 std/sql/testing.nomi:Fake.closed?	ran
 std/sql/testing.nomi:Fake.committed	ran
 std/sql/testing.nomi:Fake.log	ran
 std/sql/testing.nomi:Fake.new	ran
-std/sql/testing.nomi:Fake.new default 1	ran
 std/sql/testing.nomi:Fake.new default 2	ran
+std/sql/testing.nomi:Fake.new default 3	ran
 std/sql/testing.nomi:Fake.statements	ran
+std/sql/testing.nomi:abandon	ran
 std/sql/testing.nomi:add	ran
 std/sql/testing.nomi:answer_nothing	ran
-std/sql/testing.nomi:begin_transaction	ran
+std/sql/testing.nomi:changed	ran
+std/sql/testing.nomi:changed	ran
+std/sql/testing.nomi:changed	ran
 std/sql/testing.nomi:check_with	ran
 std/sql/testing.nomi:check_with	ran
 std/sql/testing.nomi:check_with	ran
@@ -5022,25 +6078,27 @@ std/sql/testing.nomi:expect_all_closed	ran
 std/sql/testing.nomi:expect_closed	ran
 std/sql/testing.nomi:expect_closed	ran
 std/sql/testing.nomi:expect_closed	ran
-std/sql/testing.nomi:expect_closed	ran
 std/sql/testing.nomi:expect_constraint	ran
 std/sql/testing.nomi:expect_finished	ran
 std/sql/testing.nomi:expect_finished	ran
 std/sql/testing.nomi:expect_ns	ran
 std/sql/testing.nomi:expect_read	ran
+std/sql/testing.nomi:handed	ran
 std/sql/testing.nomi:insert	ran
 std/sql/testing.nomi:insert_at	ran
 std/sql/testing.nomi:insert_child	ran
 std/sql/testing.nomi:insert_now	ran
 std/sql/testing.nomi:insert_parent	ran
 std/sql/testing.nomi:insert_then	ran
+std/sql/testing.nomi:insert_then	ran
 std/sql/testing.nomi:instant_param	ran
 std/sql/testing.nomi:int_param	ran
+std/sql/testing.nomi:keeping	ran
 std/sql/testing.nomi:ns	ran
+std/sql/testing.nomi:open_level	ran
 std/sql/testing.nomi:parent_violation	ran
 std/sql/testing.nomi:parents_table	ran
 std/sql/testing.nomi:peek	ran
-std/sql/testing.nomi:put	ran
 std/sql/testing.nomi:read_all	ran
 std/sql/testing.nomi:read_ns	ran
 std/sql/testing.nomi:release	ran
@@ -5049,6 +6107,7 @@ std/sql/testing.nomi:rules	ran
 std/sql/testing.nomi:run	ran
 std/sql/testing.nomi:savepoint	ran
 std/sql/testing.nomi:shaped?	ran
+std/sql/testing.nomi:start	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
@@ -5056,7 +6115,8 @@ std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
 std/sql/testing.nomi:step	ran
-std/sql/testing.nomi:take	ran
+std/sql/testing.nomi:tasks.Scope.serve	ran
+std/sql/testing.nomi:tasks.Scope.spawn	ran
 std/sql/testing.nomi:times	ran
 std/sql/testing.nomi:times_after	ran
 std/sql/testing.nomi:times_before	ran
@@ -5064,6 +6124,7 @@ std/sql/testing.nomi:times_in_order	ran
 std/sql/testing.nomi:times_table	ran
 std/sql/testing.nomi:violation	ran
 std/sql/testing.nomi:with_effect	ran
+std/sql/testing.nomi:within	ran
 std/storage.nomi:Display.to_string for Error	ran
 std/storage.nomi:ListOptions.continuation default	ran
 std/storage.nomi:ListOptions.delimiter default	ran
@@ -5123,7 +6184,7 @@ std/storage/testing.nomi:Debug.inspect for Memory	ran
 std/storage/testing.nomi:Display.to_string for Broken	ran
 std/storage/testing.nomi:Memory.keys	ran
 std/storage/testing.nomi:Memory.new	ran
-std/storage/testing.nomi:Memory.new default 1	ran
+std/storage/testing.nomi:Memory.new default 2	ran
 std/storage/testing.nomi:Store.delete for Failing	ran
 std/storage/testing.nomi:Store.delete for Memory	ran
 std/storage/testing.nomi:Store.exists for Failing	ran
@@ -5140,7 +6201,8 @@ std/storage/testing.nomi:Store.url for Failing	ran
 std/storage/testing.nomi:Store.url for Memory	ran
 std/storage/testing.nomi:all_bytes	ran
 std/storage/testing.nomi:bytes	ran
-std/storage/testing.nomi:check Url literal at 52:35 failure	ran
+std/storage/testing.nomi:change	ran
+std/storage/testing.nomi:check Url literal at 63:49 failure	ran
 std/storage/testing.nomi:checks	ran
 std/storage/testing.nomi:conformance	ran
 std/storage/testing.nomi:expect	ran
@@ -5151,12 +6213,82 @@ std/storage/testing.nomi:list_page	ran
 std/storage/testing.nomi:odd_keys	ran
 std/storage/testing.nomi:paged	ran
 std/storage/testing.nomi:peek	ran
-std/storage/testing.nomi:put	ran
 std/storage/testing.nomi:put_object	ran
 std/storage/testing.nomi:refuses	ran
 std/storage/testing.nomi:round_trips	ran
 std/storage/testing.nomi:rules	ran
-std/storage/testing.nomi:take	ran
+std/streams.nomi:Debug.inspect for Emit<Bytes>	ran
+std/streams.nomi:Debug.inspect for Emit<Display>	ran
+std/streams.nomi:Debug.inspect for Emit<Event>	ran
+std/streams.nomi:Debug.inspect for Emit<Int>	ran
+std/streams.nomi:Debug.inspect for Emit<Signal>	ran
+std/streams.nomi:Debug.inspect for Emit<String>	ran
+std/streams.nomi:Debug.inspect for Stream<Bytes>	ran
+std/streams.nomi:Debug.inspect for Stream<Display>	ran
+std/streams.nomi:Debug.inspect for Stream<Event>	ran
+std/streams.nomi:Debug.inspect for Stream<Int>	ran
+std/streams.nomi:Debug.inspect for Stream<Signal>	ran
+std/streams.nomi:Debug.inspect for Stream<String>	ran
+std/streams.nomi:Emit<Bytes>.emit	ran
+std/streams.nomi:Emit<Display>.emit	ran
+std/streams.nomi:Emit<Event>.emit	ran
+std/streams.nomi:Emit<Int>.emit	ran
+std/streams.nomi:Emit<Signal>.emit	ran
+std/streams.nomi:Emit<String>.emit	ran
+std/streams.nomi:Stream<Bytes>.iter	ran
+std/streams.nomi:Stream<Bytes>.new	LINKING: a declaration this module did not retain
+std/streams.nomi:Stream<Bytes>.new default 2	ran
+std/streams.nomi:Stream<Bytes>.next	ran
+std/streams.nomi:Stream<Bytes>.stop	ran
+std/streams.nomi:Stream<Display>.iter	ran
+std/streams.nomi:Stream<Display>.new	ran
+std/streams.nomi:Stream<Display>.new default 2	ran
+std/streams.nomi:Stream<Display>.next	ran
+std/streams.nomi:Stream<Display>.stop	ran
+std/streams.nomi:Stream<Event>.iter	ran
+std/streams.nomi:Stream<Event>.new	LINKING: a declaration this module did not retain
+std/streams.nomi:Stream<Event>.new default 2	ran
+std/streams.nomi:Stream<Event>.next	ran
+std/streams.nomi:Stream<Event>.stop	ran
+std/streams.nomi:Stream<Int>.iter	ran
+std/streams.nomi:Stream<Int>.new	LINKING: a declaration this module did not retain
+std/streams.nomi:Stream<Int>.new default 2	ran
+std/streams.nomi:Stream<Int>.next	ran
+std/streams.nomi:Stream<Int>.stop	ran
+std/streams.nomi:Stream<Signal>.iter	ran
+std/streams.nomi:Stream<Signal>.new	LINKING: a declaration this module did not retain
+std/streams.nomi:Stream<Signal>.next	ran
+std/streams.nomi:Stream<Signal>.stop	ran
+std/streams.nomi:Stream<String>.iter	ran
+std/streams.nomi:Stream<String>.new	ran
+std/streams.nomi:Stream<String>.new default 2	ran
+std/streams.nomi:Stream<String>.next	ran
+std/streams.nomi:Stream<String>.stop	ran
+std/streams.nomi:drop_rest	ran
+std/streams.nomi:drop_rest	ran
+std/streams.nomi:drop_rest	ran
+std/streams.nomi:drop_rest	ran
+std/streams.nomi:drop_rest	ran
+std/streams.nomi:drop_rest	ran
+std/streams.nomi:finish	ran
+std/streams.nomi:finish	ran
+std/streams.nomi:finish	ran
+std/streams.nomi:finish	ran
+std/streams.nomi:finish	ran
+std/streams.nomi:finish	ran
+std/streams.nomi:halted	ran
+std/streams.nomi:run	ran
+std/streams.nomi:run	ran
+std/streams.nomi:run	ran
+std/streams.nomi:run	ran
+std/streams.nomi:run	ran
+std/streams.nomi:run	ran
+std/streams.nomi:stopped?	ran
+std/streams.nomi:stopped?	ran
+std/streams.nomi:stopped?	ran
+std/streams.nomi:stopped?	ran
+std/streams.nomi:stopped?	ran
+std/streams.nomi:stopped?	ran
 std/tls.nomi:Certificate.from_pem	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Certificate.info	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
 std/tls.nomi:Certificate.load	NETWORK: declared in std/http, std/net or std/tls, so it is not run on made-up arguments
