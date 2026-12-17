@@ -11,9 +11,9 @@ This page is about work that ends before the function that started it
 returns. Its owner is a `concurrent` block. The next two pages cover the other
 owners:
 
-- A *supervisor* owns work that goes on after the function returns
+- A *task pool* runs tasks that go on after the function returns
   ([Background Work](/background-work/)).
-- An *actor* holds state that several tasks change
+- A *supervisor* holds actors, which keep state that several tasks change
   ([Shared State](/shared-state/)).
 
 ## `concurrent`, `Task.spawn`, `Task.await`
@@ -88,8 +88,8 @@ end
   does not count. The errors are
   `Task bound to 't' is never awaited or canceled` and
   `Task<T> cannot escape its enclosing concurrent block`.
-- For a task nobody awaits, use `Owner.spawn(scope, fn -> ...)`. The block
-  waits for it at its end.
+- For a task nobody awaits, write `_ = Task.spawn(scope, fn -> ...)`. Its
+  body returns `Unit`, and the block waits for it at its end.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
 - A task body is a lambda, so it can't `assert`. An `assert` in the block's
@@ -311,7 +311,7 @@ end
 | `Canceled` | Something stopped it: `Task.cancel`, a time limit that ran out, or shutdown. |
 | `Failed` | It trapped. |
 
-A supervisor handles traps as well: it reports them, and can run the task again
+A task pool handles traps as well: it reports them, and can run the task again
 ([Background Work](/background-work/#restarting-work-that-breaks)).
 
 Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
@@ -419,7 +419,7 @@ end)
 ```
 
 The limit stops the tasks of blocks opened inside the function. A task the
-function starts on a block around the `with_timeout` call, or on a supervisor,
+function starts on a block around the `with_timeout` call, or on a task pool,
 belongs to that owner and runs on.
 
 ## A stream of values
@@ -480,12 +480,12 @@ Spec: [Streams](/spec/concurrency/#streams).
 | Results from a source too long to start at once | `Task.stream` |
 | A time limit | `timer.with_timeout` |
 | Values from one task as it makes them | `Stream.new` on a block or a supervisor |
-| Work that goes on after you return | `Supervisor.spawn` ([Background Work](/background-work/)) |
+| Work that goes on after you return | `Task.spawn` on a task pool ([Background Work](/background-work/)) |
 | State that several tasks change | `Actor.new` on a block or a supervisor ([Shared State](/shared-state/)) |
 
-A function whose first argument is a scope or a supervisor leaves something
+A function whose first argument is an owner leaves something
 running when it returns, so you say what owns it. `Task.stream` and
 `timer.with_timeout` own the tasks they start, so you can call them anywhere.
 
 [Background Work](/background-work/) is next. It keeps work running after
-the call that started it, under supervisors.
+the call that started it, on a task pool.

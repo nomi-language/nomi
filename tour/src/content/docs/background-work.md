@@ -1,14 +1,14 @@
 ---
 title: "Background Work"
-description: "Keep work running after the call that started it, under supervisors: spawn into them, limit and restart what they run, shut down cleanly, and test it."
+description: "Keep work running after the call that started it, on a task pool: limit and restart what it runs, shut down cleanly, and test it."
 ---
 
 A [`concurrent` block](/concurrency/) waits for every task in it. Some work
 shouldn't make its caller wait: the welcome email after a signup, the audit
 record of a request, a worker that runs as long as the program.
 
-That work belongs to a *supervisor*, an owner that lives as long as the
-program. Your function returns, and the supervisor's tasks keep running.
+That work belongs to a *task pool*, an owner that lives as long as the
+program. Your function returns, and the pool's tasks keep running.
 
 ## Starting work that outlives the call
 
@@ -18,26 +18,27 @@ This program accepts an order, and writes its audit record in the background:
 import
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    audit: Supervisor
+    audit: TaskPool
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{audit: Supervisor.new(max_running: 4)})
+    Ok(Config{audit: TaskPool.new(max_running: 4)})
 end
 
 fn main()
     io.print(handle_order(1))
-    Supervisor.flush(Config.audit)
+    TaskPool.flush(Config.audit)
     io.print("done")
 end
 
 fn handle_order(id: Int) -> String
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id))
+    _ = Task.spawn(Config.audit, fn -> record_audit(id))
     "order ${id} accepted"
 end
 
@@ -55,21 +56,14 @@ done
 
 `handle_order` returns before the audit is written.
 
-- `boot` makes the supervisor, and the app struct keeps it, so any function
-  can read it as `Config.audit` ([App Fields & Defer](/app-fields/)).
-- `Supervisor.spawn` starts a task under it and returns the task's handle.
-  You don't have to await a supervised task, so this code drops the handle
-  with `_ =`.
-- [`Supervisor.flush`](/reference/supervisors/#supervisorflush) waits until
-  the supervisor's tasks have finished.
+- `boot` makes the pool, and the app struct keeps it, so any function can
+  read it as `Config.audit` ([App Fields & Defer](/app-fields/)).
+- `Task.spawn` is the same function as in a block, with the pool as the
+  task's owner. `_ =` says nobody will await the task.
+- [`TaskPool.flush`](/reference/supervisors/#taskpoolflush) waits until the
+  pool's tasks have finished.
 
-`Task.spawn_each` starts a task for each item of a list:
-
-```nomi
-_ = Task.spawn_each(Config.notify, users, send_welcome)
-```
-
-One function can use a block and a supervisor. This one needs two values to
+One function can use a block and a pool. This one needs two values to
 build its response, so it waits for them in a block. The audit can finish
 later:
 
@@ -83,62 +77,81 @@ fn handle_order(id: Int) -> Response
         end
 
     response = build_response(id, customer, price)
-    _ = Supervisor.spawn(Config.audit, fn -> record_audit(id, response))
+    _ = Task.spawn(Config.audit, fn -> record_audit(id, response))
     response
 end
 ```
 
-A supervisor and a block's scope are both an `Owner`. A function that takes
-`owner: Owner` starts its work with `Owner.spawn(owner, ...)`, and its caller
-chooses which of the two owns it.
+A function that takes an `owner: TaskOwner` lets its caller pass either one, a
+scope or a pool.
 
-## Declaring your supervisors
+## Waiting for a pool's task
 
-A supervisor is a set of rules for the tasks under it. Make one for each set
-of rules your app needs:
+A pool's task can return a value, and you can await it. Use this to limit some
+work across the whole program. Here any number of requests can ask for a
+report, and at most two are built at once:
+
+```nomi
+// In boot:
+reports = TaskPool.new(max_running: 2)
+
+fn report_for(id: Int) -> Result<Report, TimedOut>
+    timer.with_timeout(Duration.seconds(10), fn ->
+        Task.spawn(Config.reports, fn -> build_report(id)) |> Task.await()
+    end)
+end
+```
+
+- When the time runs out, only the wait ends. The pool finishes the report.
+- Don't await a task from another task of the same pool. The first one keeps
+  its place while it waits, so when every place is taken that way, none of
+  them can go on. Give the inner work a pool of its own.
+
+## Declaring your pools
+
+A pool is a set of rules for the tasks on it. Make one for each set of rules
+your app needs:
 
 ```nomi
 import
     std::duration.Duration
     std::log.Logger
-    std::supervisors.Supervisor
+    std::supervisors.TaskPool
 end
 
 struct Config
-    audit:  Supervisor
-    notify: Supervisor
+    audit:  TaskPool
+    notify: TaskPool
     // Where background work reports failures nobody is awaiting.
     alerts: Logger
 end
 
 fn boot() -> Result<Config, String>
     Ok(Config{
-        audit:  Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-        notify: Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
+        audit:  TaskPool.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+        notify: TaskPool.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
         alerts: Logger.text(),
     })
 end
 ```
 
-- `max_running:` is required. It is how many of the supervisor's tasks can
-  run at once; the others wait their turn. [Actors](/shared-state/) and
-  [streams](/concurrency/#a-stream-of-values) don't count. Choose it as for
+- `max_running:` is required. It is how many of the pool's tasks can run at
+  once; the others wait their turn. Choose it as for
   [a batch](/concurrency/#running-a-batch).
-- `shutdown_timeout:` is how long the program waits for this supervisor's
-  work when it [shuts down](#shutdown). The default is five seconds. Give slow
+- `shutdown_timeout:` is how long the program waits for this pool's work when it [shuts down](#shutdown). The default is five seconds. Give slow
   work more, like a large upload, and work you can lose less, like a
   notification.
 - `restart:` says whether a task that breaks runs again
   ([Restarting work that breaks](#restarting-work-that-breaks)).
 
-Group work by how it should be handled, not by feature. The `notify`
-supervisor handles all outgoing notifications, so they share one limit. A
-long-lived worker usually gets a supervisor of its own, since its timeout and
-restart rule are about that one worker.
+Group work by how it should be handled, not by feature. The `notify` pool
+handles all outgoing notifications, so they share one limit. A long-lived
+worker gets a pool of its own with `max_running: 1`, since it never gives its
+place back.
 
-Supervisors are built while `boot` runs, in `boot` or in a function it calls.
-`Supervisor.new` anywhere else is a compile error. If each request built its
-own `max_running: 8` supervisor, a thousand requests could run eight thousand
+Pools are built while `boot` runs, in `boot` or in a function it calls.
+`TaskPool.new` anywhere else is a compile error. If each request built its
+own `max_running: 8` pool, a thousand requests could run eight thousand
 tasks against the same database.
 
 Spec: [Supervision](/spec/concurrency/#supervision).
@@ -149,15 +162,15 @@ Here is a common bug with background work:
 
 ```nomi
 // send_email returns a Result, and nobody is around to look at it.
-_ = Supervisor.spawn(Config.notify, fn -> send_email(user.email, body))
+_ = Task.spawn(Config.notify, fn -> send_email(user.email, body))
 ```
 
-Nomi refuses it: ``this function returns Result<Unit, String>, but a function returning Unit is expected here, so an `Err` would be lost``.
+Nomi refuses it: `` `_ =` discards a task whose body returns a value nobody reads ``.
 
-The task handles the `Err` itself, before it returns:
+The task handles the `Err` itself, and returns `Unit`:
 
 ```nomi
-_ = Supervisor.spawn(Config.notify, fn -> send_welcome(user))
+_ = Task.spawn(Config.notify, fn -> send_welcome(user))
 
 fn send_welcome(user: User) -> Unit
     case send_email(user.email, welcome_body(user))
@@ -169,12 +182,12 @@ end
 
 ## Stopping a task and limiting its time
 
-A supervised task runs as long as it needs, until the program shuts down. To
+A pool's task runs as long as it needs, until the program shuts down. To
 limit it, use [`timer.with_timeout`](/concurrency/#a-time-limit) inside the
 task, and decide there what a timeout means:
 
 ```nomi
-_ = Supervisor.spawn(Config.notify, sync_prices)
+_ = Task.spawn(Config.notify, sync_prices)
 
 fn sync_prices() -> Unit
     case timer.with_timeout(Duration.minutes(5), fetch_prices)
@@ -189,18 +202,18 @@ To stop one task, keep its handle and call `Task.cancel`, as
 
 ## Restarting work that breaks
 
-A supervised task fails when it [traps](/concurrency/#when-a-task-fails),
-such as at a `must` on `None`. By default the supervisor reports the failure
+A task fails when it [traps](/concurrency/#when-a-task-fails), such as at a
+`must` on `None`. By default the pool reports the failure
 and does not run the task again. Choose another rule when it should:
 
 ```nomi
 // One-shot work: the built-in schedule, then give up and report it.
-notify = Supervisor.new(max_running: 50, restart: Restart.Transient)
+notify = TaskPool.new(max_running: 50, restart: Restart.Transient)
 
 // A long-lived worker: retry patiently through a long outage, and if it
 // still can't run, take the process down so it gets restarted clean.
-workers = Supervisor.new(
-    max_running: 8,
+outbox = TaskPool.new(
+    max_running: 1,
     restart:     Restart.Permanent,
     backoff:     Backoff.Exponential{max_restarts: 60, max_elapsed: Duration.hours(1)},
     on_give_up:  GiveUp.Exit,
@@ -240,13 +253,13 @@ a `defer`, which runs however the work ends.
 
 A task that fails at once and restarts at once would use up the CPU and fill
 the logs. So each restart waits longer than the one before, and the
-supervisor gives up after `max_restarts` restarts or after `max_elapsed` spent
+pool gives up after `max_restarts` restarts or after `max_elapsed` spent
 retrying, whichever comes first. The
 [`Backoff`](/reference/supervisors/#enum-backoff) reference has the delays
 and the defaults. Then `on_give_up` decides what happens:
 
 - `GiveUp.Report`, the default, reports the failure and carries on. The
-  supervisor's other tasks keep running. This suits the welcome email.
+  pool's other tasks keep running. This suits the welcome email.
 - `GiveUp.Exit` shuts the program down and exits with a non-zero status. This
   suits an outbox worker, where the program is no use if the queue isn't
   processed. It doesn't start the program again; whatever started the process
@@ -260,8 +273,8 @@ Spec: [Failures and restarts](/spec/concurrency/#failures-and-restarts).
 Shutdown starts when `main` returns, or when the process gets `SIGINT`
 (Ctrl-C) or `SIGTERM` (a container being stopped).
 
-1. Each supervisor's tasks get its `shutdown_timeout:` to finish what they
-   started. The supervisors wait in parallel, so a 30-second timeout and a
+1. Each pool's tasks get its `shutdown_timeout:` to finish what they
+   started. The pools wait in parallel, so a 30-second timeout and a
    200 ms timeout don't add up.
 2. Work still running then is canceled, and the program waits up to a second
    for it to run its deferred calls.
@@ -281,14 +294,14 @@ Spec: [Flushing and shutdown](/spec/concurrency/#flushing-and-shutdown).
 ## Testing background work
 
 The function under test returns before its background work is done. A test
-that sleeps and hopes is slow and sometimes fails. `Supervisor.flush` waits
+that sleeps and hopes is slow and sometimes fails. `TaskPool.flush` waits
 exactly as long as the work takes:
 
 ```nomi
 test "signup sends a welcome email"
     signup("ada@example.com")
 
-    Supervisor.flush(Config.notify)
+    TaskPool.flush(Config.notify)
 
     assert was_sent_to("ada@example.com")
 end
@@ -304,7 +317,7 @@ production, but they take no real time.
 
 ## Work that must survive a crash
 
-Supervised work runs inside your program's process. If the machine dies before
+A pool's work runs inside your program's process. If the machine dies before
 an email goes out, that email is lost, and no shutdown timeout changes that.
 
 That's fine for a welcome email. It isn't fine for a password reset or a
@@ -313,4 +326,4 @@ if the program died before it finished. [Jobs](/jobs/) shows how, after
 [Databases](/databases/).
 
 [Shared State](/shared-state/) is next. It keeps state that several tasks
-change in an actor.
+change in an actor, on a `Supervisor`.

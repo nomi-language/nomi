@@ -36,7 +36,7 @@ derive FromJson for NotifyArgs
 once notify_job = Job.new("notify", notify)
 
 pub fn boot() -> Result<App, String>
-    workers = Supervisor.new(max_running: 16)
+    workers = Supervisor.new()
     db = sqlite.open(workers, "app.db") |> try Result.map_err(fn e -> "${e}")
     defer on error sql.close_quietly(db)
     sqlite::jobs.install(db) |> try Result.map_err(fn e -> "${e}")

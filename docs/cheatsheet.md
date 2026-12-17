@@ -523,10 +523,13 @@ entry_points = ["main"]
   clock, boot, setup and body afresh. `clock Clock.Virtual` makes waits
   instant.
 - `concurrent scope` binds a block's `Scope`; the block waits for its
-  tasks: `Task.spawn(scope, fn -> ...)`. A function that spawns takes
-  `scope: Scope`, or `owner: Owner` (a scope, or a `Supervisor` from
-  `boot`) for `Actor.new` and `Owner.spawn`. Await or cancel each spawned
-  task; it and the scope stay in the block.
+  tasks: `Task.spawn(scope, fn -> ...)`. Await or cancel each one; it and
+  the scope stay in the block. `_ = Task.spawn(...)` is for a body that
+  returns `Unit`.
+- Work that outlives the call goes on an owner `boot` makes: tasks on a
+  `TaskPool` (`Task.spawn(App.jobs, ...)`), actors and streams on a
+  `Supervisor`. A function that starts tasks takes a `TaskOwner`, and one
+  that starts actors or streams an `ActorOwner`; a scope is both.
 
 ```nomi-run
 import

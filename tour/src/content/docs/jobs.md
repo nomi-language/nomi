@@ -36,7 +36,7 @@ struct App
 end
 
 fn boot() -> Result<App, sql.Error>
-    owner = Supervisor.new(max_running: 4)
+    owner = Supervisor.new()
     db = try sqlite.memory(owner)
     defer sql.close_quietly(db)
     try sqlite::jobs.install(db)

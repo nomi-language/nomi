@@ -448,7 +448,7 @@ end
 
 pub fn boot(startup: Startup) -> Result<App, Error>
     path = Map.get(startup.env, "SHOP_DATABASE") |> Option.with_default(":memory:")
-    db = try sqlite.open(Supervisor.new(max_running: 8), path)
+    db = try sqlite.open(Supervisor.new(), path)
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

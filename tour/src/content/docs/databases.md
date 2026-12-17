@@ -58,7 +58,7 @@ struct App
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new(max_running: 4)})
+    Ok(App{workers: Supervisor.new()})
 end
 
 fn main() -> Result<Unit, Error>
@@ -98,7 +98,7 @@ sqlite = { dir = "tour_packages/sqlite" }
 - `sqlite.memory(App.workers)` opens a new, empty database in memory, and
   `sqlite.open(App.workers, "notes.db")` opens a file. The connection is a
   task of its own, which runs each statement, so it takes an owner: here
-  the [supervisor](/background-work/) `boot` keeps in the app. A script
+  the [supervisor](/reference/supervisors/#type-supervisor) `boot` keeps in the app. A script
   with no `boot` passes a [`concurrent` block's](/concurrency/) `scope`
   instead, as the next example does.
   `defer sql.close_quietly(db)` closes it however `main` ends. For a file,
@@ -493,7 +493,7 @@ pub struct App
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{workers: Supervisor.new(max_running: 16)})
+    Ok(App{workers: Supervisor.new()})
 end
 
 fn main() -> Result<Unit, Error>
@@ -874,7 +874,7 @@ reads it as `App.db`:
 
 ```nomi
 fn boot(Startup) -> Result<App, Error>
-    db = try sqlite.open(Supervisor.new(max_running: 8), "shop.db")
+    db = try sqlite.open(Supervisor.new(), "shop.db")
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
     Ok(App{db:})

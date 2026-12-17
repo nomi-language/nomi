@@ -79,7 +79,7 @@ struct Config
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
+    workers = Supervisor.new(restart: Restart.Transient)
     Ok(Config{limiter: Limiter.new(workers, 2)})
 end
 
@@ -95,13 +95,13 @@ end
 import
     std::actors.{self, Actor}
     std::actors.Turn.Ready
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 pub opaque struct Limiter
     tokens: Actor<Int>
 
-    pub fn new(owner: Owner, tokens: Int) -> Limiter
+    pub fn new(owner: ActorOwner, tokens: Int) -> Limiter
         Limiter{tokens: Actor.new(owner, tokens)}
     end
 
@@ -149,10 +149,14 @@ with `update` would lose any change another task made in between.
 Only `limiter.nomi` can touch the count: `Limiter` is opaque, and other files
 have `take` and `refill`.
 
-`Limiter.new` takes any `Owner`. In `main.nomi` that is a
-[supervisor](/background-work/), so the actor lives as long as the program. In
-the test it is a block's scope, so each test has a limiter of its own. An actor
-takes none of its supervisor's `max_running` slots.
+Something has to own the actor. `Limiter.new` takes an `ActorOwner`, which is
+one of two things:
+
+- In `main.nomi` it is a [`Supervisor`](/reference/supervisors/#type-supervisor),
+  which `boot` makes, so the actor lives as long as the program. A supervisor
+  holds any number of actors and streams, and starts an actor again after it
+  breaks. Tasks go on a [`TaskPool`](/background-work/) instead.
+- In the test it is a block's scope, so each test has a limiter of its own.
 
 ## Waiting until it's ready
 
@@ -164,13 +168,13 @@ lends out one key, and whoever asks while it is out waits their turn:
 import
     std::actors.{self, Actor}
     std::actors.Turn.{Ready, Wait}
-    std::tasks.{Owner, Task}
+    std::tasks.{ActorOwner, Task}
 end
 
 opaque struct Desk
     keys: Actor<List<String>>
 
-    fn new(owner: Owner, keys: List<String>) -> Desk
+    fn new(owner: ActorOwner, keys: List<String>) -> Desk
         Desk{keys: Actor.new(owner, keys)}
     end
 
@@ -320,8 +324,8 @@ dropped and `on_start:` sets a new one, so the ticks never double.
 ## When an actor stops
 
 An actor stops when its owner ends: a block at the end of its body, a
-supervisor at [shutdown](/background-work/#shutdown), after its other tasks
-have finished. It first runs the changes already queued, then its `on_stop:`
+supervisor at [shutdown](/background-work/#shutdown), after the program's
+tasks have finished. It first runs the changes already queued, then its `on_stop:`
 function with the last state:
 
 ```nomi
@@ -331,7 +335,7 @@ log = Actor.new(workers, [], on_stop: fn lines -> write_lines(lines))
 Actors stop one at a time, the last started first. So an `on_stop:` function
 can still call the actors started before its own.
 
-An actor can own tasks too. What it starts for itself, as a pool opens its
+An actor can own other actors. What it starts for itself, as a pool opens its
 connections, goes under
 [`Actor.as_owner(actor)`](/reference/actors/#actoras_owner) and stops just
 before it.
