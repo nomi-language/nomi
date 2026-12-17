@@ -114,7 +114,7 @@ func GenerateStdlibReferenceIR(module string, test *ast.TestDecl, fa *analysis.F
 func generateStdlibTestIR(std *stdlibIndex, v *stdModuleView, nodes, cases []ast.Node, fa *analysis.FileAnalysis, libMods map[string]*ir.Module, extra []*ir.Module, link bool, dc *declineCensus) (*Program, *Result, error) {
 	module := v.module
 	newCasesGen := func(in *programBuild) *gen {
-		g := v.genIn(nodes, fa, std, in)
+		g := v.genIn(nodes, fa, std, in, nil)
 		g.stdCases = true
 		return g
 	}

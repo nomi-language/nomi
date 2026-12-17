@@ -124,6 +124,9 @@ type stdInstances struct {
 	// `Vector<Point>` over the caller's Point is one kind on both sides of the
 	// call.
 	caller *gen
+	// siblings is each module's one binding against std, which every
+	// instance of the module's declarations is lowered over.
+	siblings map[*stdModuleView]*stdSiblings
 	// dc is the census of the lowering the table belongs to.
 	dc *declineCensus
 	// stdOwn is set on the table of std's own lowering of the listed
@@ -136,11 +139,12 @@ type stdInstances struct {
 // their declines in dc, the lowering's census.
 func newStdInstances(std *stdlibIndex, dc *declineCensus) *stdInstances {
 	return &stdInstances{
-		std:     std,
-		dc:      dc,
-		byKey:   map[string]*stdInst{},
-		pending: map[string]*stdInst{},
-		failed:  map[string]string{},
+		std:      std,
+		siblings: map[*stdModuleView]*stdSiblings{},
+		dc:       dc,
+		byKey:    map[string]*stdInst{},
+		pending:  map[string]*stdInst{},
+		failed:   map[string]string{},
 	}
 }
 
@@ -328,7 +332,8 @@ func (s *stdInstances) queue(f *stdFunc, tps []string, args []kind, types []anal
 		return nil, "a generic stdlib function with no retained module view: " + f.key
 	}
 	stdBodies(f.module)
-	g := v.gen(s.std)
+	g := v.genIn(v.nodes, v.fa, s.std, nil, s.siblings[v])
+	s.siblings[v] = &stdSiblings{decls: g.stdSiblingDecls, std: g.std}
 	g.stdInsts, g.dc = s, s.dc
 	if c := s.caller; c != nil {
 		g.progLinks = c.programLinks()

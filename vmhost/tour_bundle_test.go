@@ -1522,13 +1522,16 @@ func runUnderNode(t *testing.T, node string, probes any) []nodeAnswer {
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
+		// The driver names each probe as it starts it, so the last line is
+		// the one it was on.
 		t.Fatalf("node driver over %s failed: %v\nstderr:\n%s", staged, err, stderr.String())
 	}
 	var answers []nodeAnswer
 	if err := json.Unmarshal(stdout.Bytes(), &answers); err != nil {
 		t.Fatalf("decode driver output: %v\nstdout:\n%s\nstderr:\n%s", err, stdout.String(), stderr.String())
 	}
-	if s := strings.TrimSpace(stderr.String()); s != "" {
+	progress := regexp.MustCompile(`(?m)driver: .* \d+ ms\n`)
+	if s := strings.TrimSpace(progress.ReplaceAllString(stderr.String(), "")); s != "" {
 		t.Logf("node driver stderr:\n%s", s)
 	}
 	return answers
@@ -1600,7 +1603,10 @@ go.env = { GODEBUG: "gcstoptheworld=1" };
     return r;
   };
   for (const p of probes) {
+    const began = performance.now();
+    fs.writeSync(2, "driver: " + p.name);
     answers.push(await answer(p));
+    fs.writeSync(2, " " + Math.round(performance.now() - began) + " ms\n");
   }
   // A 2D context that records the name of each method called on it, on a
   // canvas 400 by 300 pixels: Node has no canvas.

@@ -1856,8 +1856,7 @@ func (x *stdlibIndex) underlay(earlier *stdlibIndex) {
 	// The earlier map cloned whole and this module's own sets laid over it,
 	// which is the map the per-key fill would build: a key keeps its own set
 	// unless the set is empty and an earlier module has one. A clone copies
-	// the table in one pass; a generic stdlib instance binds its module this
-	// way each time it is built (stdInstances.queue).
+	// the table in one pass.
 	byType := maps.Clone(earlier.byType)
 	if byType == nil {
 		byType = map[string][]*stdFunc{}
@@ -2598,14 +2597,16 @@ func tupleKindOfGoType(t reflect.Type) kind {
 // Instant>` is `Instant(nanos + Duration.as_nanos(rhs))` and cannot be written
 // without reaching std/duration.
 func newStdGen(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex) *gen {
-	return newStdGenIn(module, path, pkg, nodes, fa, cands, settled, onces, earlier, nil)
+	return newStdGenIn(module, path, pkg, nodes, fa, cands, settled, onces, earlier, nil, nil)
 }
 
 // newStdGenIn is newStdGen for a gen inside a program's lowering (in, nil
 // for none): a shared module's cases that import listed std modules
 // (stdtests.go). It joins the program before its types are built, since a
-// case's block import of a listed module's type is bound then.
-func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild) *gen {
+// case's block import of a listed module's type is bound then. bound is the
+// binding of cands against earlier an earlier gen of the module made, which
+// this one reads instead of making its own, or nil.
+func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAnalysis, cands []*stdCandidate, settled map[*stdCandidate]bool, onces []*stdOnce, earlier *stdlibIndex, in *programBuild, bound *stdSiblings) *gen {
 	g := newStdGenShell(module, path, pkg, nodes, fa)
 	if earlier != nil {
 		g.stdUnitSyms = earlier.unitSyms
@@ -2626,7 +2627,11 @@ func newStdGenIn(module, path, pkg string, nodes []ast.Node, fa *analysis.FileAn
 	g.buildTypes(nodes)
 	g.resolveIfaces()
 
-	g.bindStdSiblings(module, pkg, cands, settled, earlier)
+	if bound != nil {
+		g.stdSiblingDecls, g.std = bound.decls, bound.std
+	} else {
+		g.bindStdSiblings(module, pkg, cands, settled, earlier)
+	}
 	// After bindStdSiblings, and on a field of its own, so a later rebind of
 	// the siblings cannot drop it. See stdonce.go's bindStdOnces.
 	g.bindStdOnces(onces)
@@ -2661,6 +2666,16 @@ func newStdTypesGen(module string, nodes []ast.Node, fa *analysis.FileAnalysis) 
 	g.stdTypesBuild = true
 	g.loadPreludes()
 	return g
+}
+
+// stdSiblings is one binding of a std module's declarations: the sibling
+// table and the index bindStdSiblings installs, which nothing writes to
+// once it is made. The index copies every earlier module's entries, so a
+// lowering makes one per module for all its instances
+// (stdInstances.siblings).
+type stdSiblings struct {
+	decls map[ast.Node]*stdFunc
+	std   *stdlibIndex
 }
 
 // bindStdSiblings installs the sibling table and the stdlib index one stdlib
