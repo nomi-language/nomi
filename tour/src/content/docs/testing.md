@@ -502,7 +502,7 @@ Spec: [Groups](/spec/tests/#groups).
 ## Booting the application
 
 A group can also start the application with a `boot` line;
-[App Fields, Defer & Context](/app-fields/#testing-code-that-reads-app-fields)
+[App Fields & Defer](/app-fields/#testing-code-that-reads-app-fields)
 shows how. A test can also call `boot` itself and assert on the `Result`, to
 check [how it fails](/app-fields/#a-boot-that-fails).
 

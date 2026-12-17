@@ -1558,18 +1558,21 @@ both values.
 
 ### 38. Boot builds the application value
 
-Build the application struct's `Context` field in `boot` from
-`Context.root()`, or derive a tighter one there (spec §15 *Scoped application
-fields*; tour: [App Fields, Defer & Context](/app-fields/#the-basic-shape)):
+Build every field of the application struct in `boot`, from defaults and
+the startup input, and nowhere else (spec §15 *Scoped application fields*;
+tour: [App Fields & Defer](/app-fields/#the-basic-shape)):
 
 ```nomi
 struct Config
-    port:    Int = 8080
-    context: Context
+    port:     Int = 8080
+    database: String
 end
 
-fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root()})
+fn boot(startup: Startup) -> Result<Config, String>
+    database =
+        Map.get(startup.env, "DATABASE_URL") |> try Option.to_result("DATABASE_URL is not set")
+
+    Ok(Config{database:})
 end
 ```
 

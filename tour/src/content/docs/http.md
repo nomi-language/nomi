@@ -45,9 +45,9 @@ a function instead, as a test does. `Url"..."` is a [checked
 literal](/typed-literals/#checked-literals): it is a `Url`, not a `Result`,
 and it escapes each `${...}` for where it stands. `ann b` goes out as the
 path segment `ann%20b`, and the handler's `request.url.path` reads it back
-decoded. A request runs under the context in force, so a deadline or a
-canceled task stops it. Without one it still ends after 30 seconds, as
-`Error.Timeout`. `Client.new(ClientOptions{timeout: Some(Duration.minutes(2))})`
+decoded. Canceling the task that makes a request stops it, and so does a
+`Task.within` around it that runs out. Otherwise it ends after 30 seconds,
+as `Error.Timeout`. `Client.new(ClientOptions{timeout: Some(Duration.minutes(2))})`
 makes a client that waits longer, and `timeout: None` one that waits for as
 long as it takes. For `http.stream` the limit covers the wait for the
 response to start, and not its body. A `Client` made from `ClientOptions` connects as
@@ -278,8 +278,8 @@ dbg line 42: Response.text(Router.serve(router, testing.form_request(.Post, "/us
 
 `http.listen` binds the server's address, and `http.serve` serves each
 request as a task of a [supervisor](/background-work/), so its
-`max_running` bounds the requests served at once. Each handler runs
-under its request's context, and its task stops if the client goes away.
+`max_running` bounds the requests served at once. A handler's task stops
+if the client goes away.
 When the program shuts down, at a signal or when `main` returns, the
 server stops accepting at once, and the requests it already took finish
 within its `shutdown_timeout`:
@@ -316,8 +316,9 @@ The page cannot listen on a port, so this one does not run here.
 activation passed (`net.inherited_listeners`).
 
 A client has 10 seconds to send its request's headers
-(`read_header_timeout:`). A handler has no limit unless you set
-`request_timeout:`, since a download or a WebSocket may run for hours.
+(`read_header_timeout:`). `request_timeout:` limits each handler, and past
+it the client gets a 503. It does not limit writing the response, so a
+WebSocket or a long download runs on.
 
 `http.file_server(dir)` serves a folder from the disk.
 `http.file_server_embedded(files)` serves files the program
@@ -486,6 +487,48 @@ dbg line 29: get("bob", "/admin/stats").status = Status(403)
 dbg line 30: Response.text(get("ada", "/admin/stats")) = Ok("42 users")
 dbg line 31: app(testing.request(.Get, "/dashboard")).status = Status(401)
 dbg line 32: Headers.get(get("ada", "/dashboard").headers, "X-Frame-Options") = Some("DENY")
+-->
+
+To give every handler a value as an app field, such as a trace ID, set it
+with `with` in front of the router, as `traced` does below. A handler passed
+to `Route.to` is a function value, so it keeps the app fields in force where
+it was made. Build the routes in a top-level `once`, where none are in
+force, and each handler reads the fields in force where its request is
+served. Routes built in `main` keep `main`'s fields, and nothing reports it.
+
+```nomi-run
+import
+    std::http.{Headers, Request, Response, Route, Router}
+    std::http::testing
+end
+
+struct App
+    trace_id: Option<String> = None
+end
+
+fn boot() -> Result<App, String>
+    Ok(App{})
+end
+
+once routes = must Router.new([Route.to("GET /orders", orders)])
+
+fn main()
+    request = testing.request(.Get, "/orders")
+    dbg Response.text(traced({..request, headers: Headers[("X-Trace-Id", "t-1")]}))
+end
+
+fn traced(request: Request) -> Response
+    with App.trace_id = Headers.get(request.headers, "X-Trace-Id")
+    Router.serve(routes, request)
+end
+
+fn orders(Request) -> Response
+    trace = Option.with_default(App.trace_id, "none")
+    Response{body: .Text("orders for trace ${trace}")}
+end
+```
+<!-- expect
+dbg line 18: Response.text(traced({..request, headers: Headers[("X-Trace-Id", "t-1")]})) = Ok("orders for trace t-1")
 -->
 
 `log_requests(logger)` writes one record per request with its method,
@@ -759,10 +802,8 @@ test result: ok. 1 passed, 0 failed
 -->
 
 Middleware sees the `101` response when the handler returns it, so
-`log_requests` logs the handshake, `timeout` does not stop the connection
-after it, and `compress` leaves it alone. `Server.request_timeout` is a
-deadline for the request's whole task, so leave it unset on a server with
-WebSockets.
+`log_requests` logs the handshake and `compress` leaves it alone. Neither
+`timeout` nor `Server.request_timeout` stops the connection after it.
 
 ## Testing against a real server
 

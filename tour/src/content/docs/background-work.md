@@ -19,7 +19,7 @@ it is an `Owner`, so a function that takes one starts work under either.
 
 Supervisors come from [`std::supervisors`](/reference/supervisors/), and
 they live on the app value that `boot` builds
-([App Fields, Defer & Context](/app-fields/)).
+([App Fields & Defer](/app-fields/)).
 
 ## Declaring your supervisors
 
@@ -34,8 +34,6 @@ import
 end
 
 struct Config
-    context: Context
-
     audit:  Supervisor
     notify: Supervisor
     // Where background work reports failures nobody is awaiting.
@@ -44,10 +42,9 @@ end
 
 fn boot() -> Result<Config, String>
     Ok(Config{
-        context: Context.root(),
-        audit:   Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
-        notify:  Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
-        alerts:  Logger.text(),
+        audit:  Supervisor.new(max_running: 4, shutdown_timeout: Duration.seconds(30)),
+        notify: Supervisor.new(max_running: 50, shutdown_timeout: Duration.milliseconds(200)),
+        alerts: Logger.text(),
     })
 end
 ```
@@ -123,12 +120,11 @@ import
 end
 
 struct Config
-    context: Context
-    audit:   Supervisor
+    audit: Supervisor
 end
 
 fn boot() -> Result<Config, String>
-    Ok(Config{context: Context.root(), audit: Supervisor.new(max_running: 4)})
+    Ok(Config{audit: Supervisor.new(max_running: 4)})
 end
 
 fn main()
@@ -225,27 +221,28 @@ fn send_welcome(user: User) -> Unit
 end
 ```
 
-## Stopping a task and giving it a deadline
+## Stopping a task and limiting its time
 
 `Task.cancel` stops a supervised task as it stops one in a `concurrent`
-block ([Canceling one task](/concurrency/#canceling-one-task)). You can
-drop a supervised task's handle. The supervisor still owns the task and
-still waits for it at shutdown; the handle only gives you a way to stop
-the task early.
+block ([Canceling one task](/concurrency/#canceling-one-task)). You may
+drop the handle: the supervisor still owns the task and waits for it at
+shutdown.
 
-`Supervisor.spawn` has no `timeout:` argument; a context deadline limits how
-long work can take. The task stops at whichever comes first: the deadline,
-`Task.cancel`, or shutdown.
+A supervised task runs as long as it needs, until the program shuts down.
+To give its work a time limit, use
+[`Task.within`](/concurrency/#a-time-limit-and-the-first-answer) inside the
+task, and decide there what a timeout means:
 
-A task under a supervisor doesn't get the deadline of the code that started
-it, since background work is meant to outlast the request that started it.
-It runs as long as it needs, until the program shuts down and its
-supervisor's `shutdown_timeout:` starts to count. To limit it, set a deadline
-inside the task.
+```nomi
+_ = Supervisor.spawn(Config.notify, fn -> sync_prices())
 
-The context's values do carry over: a value
-`Context.with_value(Config.context, TraceId("t-1"))` adds,
-`Context.value(Config.context, TraceId)` reads in the background task too.
+fn sync_prices() -> Unit
+    case Task.within(Duration.minutes(5), fetch_prices)
+        Ok(prices)    -> save_prices(prices)
+        Err(TimedOut) -> log.warn(Config.alerts, "price sync took over 5 minutes")
+    end
+end
+```
 
 ## Restarting work that breaks
 
@@ -380,10 +377,6 @@ end
 It returns as soon as the work is done, so a flush that usually takes 3 ms
 still takes 3 ms. `TimedOut` ends the wait and not the work, which carries on
 until it finishes or shutdown stops it.
-
-A context deadline around the call is different: when it passes, it stops
-all the code under it and returns nothing
-([A deadline aborts](/concurrency/#a-deadline-aborts-it-doesnt-return)).
 
 `Supervisor.flush` waits for tasks, not for actors, which run until shutdown.
 Outside tests, call it at a checkpoint, such as before you report that

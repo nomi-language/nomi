@@ -22,7 +22,7 @@ in your browser.
   `String.length(s)`) instead of value methods.
 - **Pipe-oriented**: `x |> f()` keeps data flow reading top to bottom.
 - **Structured concurrency**: `concurrent` blocks, tasks, supervisors,
-  actors, streams and context-style cancellation.
+  actors, streams, cancellation and time limits.
 - **Built-in tests**: `test` / `group` blocks and `//!` attached examples are
   ordinary Nomi code, run by `nomi test`.
 
