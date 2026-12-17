@@ -234,6 +234,15 @@ pub fn stopped(limit_ms: Int) -> String
     wait_or_stop(limit_ms)
 end
 
+pub fn within(limit_ms: Int) -> String
+    answer = Task.within(Duration.milliseconds(50), fn -> if has_deadline?() then wait_or_stop(limit_ms) else "no deadline")
+
+    case answer
+        Ok(text) -> "answered ${text}"
+        Err(_)   -> "timed out"
+    end
+end
+
 pub fn cancel_waiting() -> (String, String)
     concurrent scope
         returns = Task.spawn(scope, fn -> wait_for_cancel(60000))
@@ -257,23 +266,31 @@ end
 
 // contextTable answers the context program's host functions from the
 // calling frame's Go context (rt.Frame.Context). waiting receives once per
-// wait that has started, and ended the context error each wait saw, or nil
-// when its limit passed first. wait_for_cancel answers the context's end as
+// wait that has started, ended the context error each wait saw, or nil
+// when its limit passed first, and deadlines each deadline has_deadline?
+// saw, while it has room. wait_for_cancel answers the context's end as
 // a value; wait_or_stop stops its task as the context ends
 // (rt.CancelIfDone), as std's own waits do.
 type contextTable struct {
-	waiting chan struct{}
-	ended   chan error
+	waiting   chan struct{}
+	ended     chan error
+	deadlines chan time.Time
 }
 
 func newContextTable() *contextTable {
-	return &contextTable{waiting: make(chan struct{}, 4), ended: make(chan error, 4)}
+	return &contextTable{waiting: make(chan struct{}, 4), ended: make(chan error, 4), deadlines: make(chan time.Time, 4)}
 }
 
 func (c *contextTable) table(*hostadapt.Env) (map[string]hostadapt.Func, error) {
 	return map[string]hostadapt.Func{
 		"has_deadline?": func(fr *rt.Frame, _ []rt.Value) (rt.Value, error) {
-			_, ok := fr.Context().Deadline()
+			at, ok := fr.Context().Deadline()
+			if ok {
+				select {
+				case c.deadlines <- at:
+				default:
+				}
+			}
 			return ok, nil
 		},
 		"wait_for_cancel": func(fr *rt.Frame, args []rt.Value) (rt.Value, error) {
@@ -334,6 +351,37 @@ func TestHosts_TheTasksDeadlineReachesTheHost(t *testing.T) {
 	<-c.waiting
 	if e := <-c.ended; !errors.Is(e, context.DeadlineExceeded) {
 		t.Errorf("a bounded wait ended with %v, want the deadline", e)
+	}
+}
+
+// A host function under Task.within reads the moment the wait runs out as
+// its frame's deadline. The deadline ends nothing itself: Task.within
+// cancels the body when the wait runs out, the host function sees the
+// cancel, and the call answers Err(TimedOut).
+func TestHosts_WithinTellsTheHostItsDeadline(t *testing.T) {
+	c := newContextTable()
+	p, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table))
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := time.Now()
+	got, err := p.Call(context.Background(), "within", 60000)
+	after := time.Now()
+	if err != nil || rt.DisplayText(got) != "timed out" {
+		t.Fatalf("within(60000) = %v, %v; want it timed out", got, err)
+	}
+	<-c.waiting
+	if e := <-c.ended; !errors.Is(e, context.Canceled) {
+		t.Errorf("the wait under Task.within ended with %v, want its cancel", e)
+	}
+	select {
+	case at := <-c.deadlines:
+		const wait = 50 * time.Millisecond
+		if at.Before(before.Add(wait)) || at.After(after.Add(wait)) {
+			t.Errorf("the host saw the deadline %v; want 50ms after the spawn, between %v and %v", at, before.Add(wait), after.Add(wait))
+		}
+	default:
+		t.Error("the host saw no deadline under Task.within")
 	}
 }
 

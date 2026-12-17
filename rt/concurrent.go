@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // `concurrent { }` and `std/tasks` — the structured-concurrency runtime the VM
@@ -560,7 +561,49 @@ func ScopeSpawn[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 	if !sc.s.enroll() {
 		return canceledTask[T]()
 	}
-	return spawnScopeTask(fr, site, sc.s, nil, nil, body)
+	return spawnScopeTask(fr, site, sc.s, nil, nil, time.Time{}, body)
+}
+
+// ScopeSpawnWithin is std's internal `Task.spawn_within(scope, wait, body)`,
+// the spawn under `Task.within`: ScopeSpawn, with the task's Go context
+// (Frame.Context) answering a deadline wait from now, or the deadline it
+// already had when that is earlier, so a Go host function under the body
+// learns when its work will be canceled. The deadline ends nothing:
+// `Task.within` cancels the task when its wait runs out, and the task ends
+// as any canceled task does. A wait of zero or less is a deadline already
+// reached.
+func ScopeSpawnWithin[T any](fr *Frame, site Site, sc Scope, wait Duration, body func(*Frame) T) Task[T] {
+	if !sc.s.enroll() {
+		return canceledTask[T]()
+	}
+	return spawnScopeTask(fr, site, sc.s, nil, nil, withinDeadline(time.Now(), wait), body)
+}
+
+// withinDeadline is the deadline a wait from now gives: now itself for a
+// wait of zero or less. A Duration is int64 nanoseconds, under 293 years,
+// and time.Time holds now plus any of them, so the sum never wraps.
+func withinDeadline(now time.Time, wait Duration) time.Time {
+	if wait <= 0 {
+		return now
+	}
+	return now.Add(time.Duration(wait))
+}
+
+// deadlineContext is a task's context that answers the deadline at, or its
+// parent's deadline when that is earlier. Done, Err and Value are the task's own:
+// it ends when the task is canceled and at no deadline, so Go code that
+// reads the deadline (a dialer, an HTTP client, a database driver) bounds
+// its work by it, and the cancel stays the one that ends the task.
+type deadlineContext struct {
+	context.Context
+	at time.Time
+}
+
+func (c deadlineContext) Deadline() (time.Time, bool) {
+	if d, ok := c.Context.Deadline(); ok && d.Before(c.at) {
+		return d, true
+	}
+	return c.at, true
 }
 
 // ScopeStart is std's internal `Scope.start(scope, body)`, `Owner.spawn`
@@ -574,7 +617,7 @@ func ScopeStart[T any](fr *Frame, site Site, sc Scope, body func(*Frame) T) Task
 	if !sc.s.enroll() {
 		return canceledTask[T]()
 	}
-	h := spawnScopeTask(fr, site, sc.s, nil, nil, body)
+	h := spawnScopeTask(fr, site, sc.s, nil, nil, time.Time{}, body)
 	sc.s.addStarted(&h.t.taskEnd)
 	return h
 }
@@ -604,7 +647,7 @@ func ScopeServe(fr *Frame, site Site, sc Scope, of, inbox Closer, body func(*Fra
 		if !s.enroll() {
 			return false
 		}
-		h := spawnScopeTask(fr, site, s, nil, func() { s.served.remove(e) }, body)
+		h := spawnScopeTask(fr, site, s, nil, func() { s.served.remove(e) }, time.Time{}, body)
 		e.task, e.scope = &h.t.taskEnd, s
 		return true
 	})
@@ -699,8 +742,18 @@ func (s *blockScope) enroll() bool {
 // wait is on the task's `ctx`, which is the `fr.ctx` of the frame this body
 // will run on, so this wait obeys the one deadline chokepoint like every other
 // blocking operation in this package rather than reading a second clock.
-func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, ended func(), body func(*Frame) T) Task[T] {
+//
+// # A deadline, when there is one
+//
+// A non-zero `until` is a deadline the body's frame answers Go code
+// (deadlineContext): ScopeSpawnWithin's. It changes only what the frame's
+// context reports, never when it ends.
+func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, ended func(), until time.Time, body func(*Frame) T) Task[T] {
 	ctx, cancel := context.WithCancel(s.ctx)
+	frameCtx := context.Context(ctx)
+	if !until.IsZero() {
+		frameCtx = deadlineContext{Context: ctx, at: until}
+	}
 	t := newTaskState[T](cancel)
 	t.scope = s
 	rec := newTask(fr, site, nil)
@@ -712,7 +765,7 @@ func spawnScopeTask[T any](fr *Frame, site Site, s *blockScope, sem *semaphore, 
 	// `scope` is the block's, which `Task.await_all` in the body reads to
 	// stop at the block's first failure. A task the body starts names its
 	// block by a Scope value, never by this frame.
-	taskFr := &Frame{ctx: ctx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
+	taskFr := &Frame{ctx: frameCtx, forcing: fr.forcing, app: fr.app, booted: fr.booted, scope: s, inTask: true, stop: stopFlag(ctx), task: rec, capture: fr.capture, files: fr.files, processes: fr.processes, network: fr.network}
 	taskBegan()
 	go func() {
 		defer tasks.remove(rec)
@@ -978,7 +1031,7 @@ func TaskSpawnAll[T, U any](fr *Frame, site Site, sc Scope, src Seq[T], f func(*
 		// each body see its own element. Go 1.22+ scopes a range variable per
 		// iteration, but the parameter here is explicit rather than relying on
 		// that: this closure outlives the loop by construction.
-		out = append(out, spawnScopeTask(fr, site, sc.s, sem, nil, func(taskFr *Frame) U {
+		out = append(out, spawnScopeTask(fr, site, sc.s, sem, nil, time.Time{}, func(taskFr *Frame) U {
 			return f(taskFr, item)
 		}))
 	}

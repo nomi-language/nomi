@@ -253,7 +253,9 @@ pub host type Task<T>
     /// that ran out first; the body is then canceled, and `within` waits for
     /// it to stop. A body that returns before its cancel stops it answers
     /// its value, even when the wait ran out first. A body that traps before
-    /// the wait runs out ends the call with its fault.
+    /// the wait runs out ends the call with its fault. A Go host function the
+    /// body calls sees the moment the wait runs out as its context's
+    /// deadline, or an earlier deadline it already had.
     //! assert Task.within(Duration.seconds(5), fn -> 42) == Ok(42)
     //!
     //! late = Task.within(Duration.seconds(0), fn -> timer.sleep(Duration.hours(1)))
@@ -261,7 +263,7 @@ pub host type Task<T>
     //
     pub fn within<T>(wait: Duration, body: () -> T) -> Result<T, TimedOut>
         concurrent scope
-            task = Task.spawn(scope, body)
+            task = Task.spawn_within(scope, wait, body)
 
             if Task.ended_within?(task, wait) then
                 Ok(Task.await(task))
@@ -380,6 +382,13 @@ pub host type Task<T>
     // answers whether it ended. A task that has ended answers True at once,
     // whatever the wait. It reads no outcome.
     host fn ended_within?<T>(task: Task<T>, wait: Duration) -> Bool
+
+    // Starts `body` as a task of `scope`'s block, as `Task.spawn` does, for
+    // `Task.within`: the task's Go context answers a deadline `wait` from
+    // now, or the earlier one it already had, so a host function under the
+    // body learns when the wait runs out. The deadline cancels nothing;
+    // `Task.within` cancels the task.
+    host fn spawn_within<T>(scope: Scope, wait: Duration, body: () -> T) -> Task<T>
 end
 
 /// The value a `concurrent` block binds on its opening line: `concurrent

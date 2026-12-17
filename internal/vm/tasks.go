@@ -206,31 +206,61 @@ func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 	return m.settled(v, err)
 }
 
-// taskSpawnHost is `Task.spawn(scope, body)`, or with start std's internal
-// `Scope.start(scope, body)`, under `Owner.spawn` for a Scope: body runs as
-// a task of the block the scope names (rt.ScopeSpawn), which with start the
-// block's normal end waits for (rt.ScopeStart). On a block that has ended
-// the task is already canceled.
-func taskSpawnHost(name string, start bool) hostFn {
+// spawnKind is which spawn of a block's task taskSpawnHost answers.
+type spawnKind uint8
+
+const (
+	// spawnTask is `Task.spawn(scope, body)` (rt.ScopeSpawn).
+	spawnTask spawnKind = iota
+	// spawnStarted is std's internal `Scope.start(scope, body)`, under
+	// `Owner.spawn` for a Scope: a task the block's normal end waits for
+	// (rt.ScopeStart).
+	spawnStarted
+	// spawnWithin is std's internal `Task.spawn_within(scope, wait, body)`,
+	// under `Task.within`: a task whose Go context answers a deadline the
+	// wait away (rt.ScopeSpawnWithin).
+	spawnWithin
+)
+
+// taskSpawnHost is a spawn of a block's task, as kind says: body runs as a
+// task of the block the scope names. On a block that has ended the task is
+// already canceled. The scope comes first, then spawn_within's wait, a
+// Duration, then the body.
+func taskSpawnHost(name string, kind spawnKind) hostFn {
+	operands := 2
+	if kind == spawnWithin {
+		operands = 3
+	}
 	return func(m *Machine, pos ir.Pos, args []any) (any, error) {
-		if len(args) != 2 {
-			return nil, fmt.Errorf("vm: %s: expected two operands, got %d", name, len(args))
+		if len(args) != operands {
+			return nil, fmt.Errorf("vm: %s: expected %d operands, got %d", name, operands, len(args))
 		}
 		sc, ok := args[0].(rt.Scope)
 		if !ok {
 			return nil, fmt.Errorf("vm: %s: the first operand is %T, not a Scope", name, args[0])
 		}
-		f, err := nullary(name, args[1:])
+		var wait rt.Duration
+		if kind == spawnWithin {
+			if wait, ok = durationOperand(args[1]); !ok {
+				return nil, fmt.Errorf("vm: %s: the wait is %T, not a Duration", name, args[1])
+			}
+		}
+		f, err := nullary(name, args[operands-1:])
 		if err != nil {
 			return nil, err
 		}
-		spawn := rt.ScopeSpawn[any]
-		if start {
-			spawn = rt.ScopeStart[any]
-		}
+		body := func(fr *rt.Frame) any { return m.runTask(f, fr, pos) }
+		site := siteOf(nil, pos)
 		var h rt.Task[any]
 		if err := rtFault(func() {
-			h = spawn(m.hostFrame, siteOf(nil, pos), sc, func(fr *rt.Frame) any { return m.runTask(f, fr, pos) })
+			switch kind {
+			case spawnStarted:
+				h = rt.ScopeStart(m.hostFrame, site, sc, body)
+			case spawnWithin:
+				h = rt.ScopeSpawnWithin(m.hostFrame, site, sc, wait, body)
+			default:
+				h = rt.ScopeSpawn(m.hostFrame, site, sc, body)
+			}
 		}); err != nil {
 			return nil, err
 		}
@@ -311,7 +341,7 @@ func closerStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		}
 	case rt.Scope:
 		if open {
-			return taskSpawnHost("Scope.start", true)(m, pos, []any{o, args[1]})
+			return taskSpawnHost("Scope.start", spawnStarted)(m, pos, []any{o, args[1]})
 		}
 	}
 	return &unitTaskValue{t: rt.CanceledTask[rt.Unit]()}, nil
