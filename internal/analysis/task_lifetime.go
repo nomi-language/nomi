@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/nomi-language/nomi/internal/ast"
@@ -53,11 +54,14 @@ const EscapesBlockCode = "escapes-block"
 //	or struct literal or a variant's construction containing any of the
 //	above, eachPart), and each whose recorded type holds a `Task` or a
 //	`Scope` in a tuple, a list, a struct's field or a variant's payload
-//	(heldByType), is the EscapesBlockCode error `"Task<T> cannot escape
+//	(heldIn), is the EscapesBlockCode error `"Task<T> cannot escape
 //	its enclosing concurrent block"`, or `Scope`'s, and for a function
 //	``"this function captures `scope`, which cannot escape its enclosing
 //	concurrent block"``, or the task's. A capturing function used inside
 //	the block, passed to `Iter.each` or to `Task.spawn`, does not leave it.
+//	A function that lends a scope (`fn group<T>(body: (Scope) -> T) -> T`)
+//	cannot judge its own block's value, a `T`, so each use of it is judged
+//	instead, by the lambda passed and by what `T` is there (checkLent).
 //
 // Both rules are local to one region: a handle bound in a function is
 // settled there, or returned, and a caller that binds the returned handle
@@ -65,7 +69,7 @@ const EscapesBlockCode = "escapes-block"
 // not tracked, by its callee (isUnawaitedSpawnSymbol): nobody need await
 // it.
 func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
-	tl := &taskLifetime{fa: fa}
+	tl := &taskLifetime{fa: fa, lent: map[*Symbol]map[string]bool{}, judged: map[Pos]bool{}}
 	for _, node := range nodes {
 		tl.walkSubtree(node)
 	}
@@ -75,6 +79,11 @@ func CheckTaskLifetime(fa *FileAnalysis, nodes []ast.Node) []TypeError {
 type taskLifetime struct {
 	fa     *FileAnalysis
 	errors []TypeError
+	// lent memoizes lentBy by the function's own symbol.
+	lent map[*Symbol]map[string]bool
+	// judged holds each reference checkLent has judged, by its position: a
+	// call's callee, judged with the call, is also a name the walk reaches.
+	judged map[Pos]bool
 }
 
 // walkSubtree checks each region under the top-level node n: n itself
@@ -99,6 +108,10 @@ func (tl *taskLifetime) walkSubtree(n ast.Node) {
 			if x.Body != nil && len(x.Body.Stmts) > 0 {
 				tl.checkBlock(x, tl.checkRegion(x.Body, false))
 			}
+		case *ast.Call:
+			tl.checkLent(x.Func, x)
+		case *ast.FieldAccess, *ast.Ident:
+			tl.checkLent(x, nil)
 		}
 		return true
 	})
@@ -145,28 +158,40 @@ type escape struct {
 // taskBindings: each value that leaves it is checked for a shape, or a
 // type, that carries a value the block owns.
 func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskBinding) {
+	var scope *Symbol
+	name := ""
+	if id := cb.Scope; id != nil {
+		scope = tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]
+		name = id.Name
+	}
+	tl.checkLeaving(cb.Body, scope, name, taskBindings, "cannot escape its enclosing concurrent block")
+}
+
+// checkLeaving applies Rule 3 to body, which owns taskBindings and scope,
+// the scope called name (nil for none): a block's body, or the body of a
+// lambda that is lent a scope (checkLent). refusal ends the message. It
+// reports whether it found an escape.
+func (tl *taskLifetime) checkLeaving(body *ast.Block, scope *Symbol, name string, taskBindings []taskBinding, refusal string) bool {
 	owned := map[*Symbol]escape{}
 	for _, tb := range taskBindings {
 		if tb.sym != nil {
 			owned[tb.sym] = escape{what: "Task<T>", name: tb.name}
 		}
 	}
-	var scope *Symbol
-	if id := cb.Scope; id != nil {
-		scope = tl.fa.Definitions[Pos{Line: id.Line, Col: id.Col}]
-	}
 	if scope != nil {
-		owned[scope] = escape{what: "Scope", name: cb.Scope.Name}
+		owned[scope] = escape{what: "Scope", name: name}
 	}
-	tl.bindCapturingFunctions(cb.Body, owned)
-	tl.blockEscapes(cb.Body, scope, func(leaving ast.Node) {
+	found := false
+	tl.bindCapturingFunctions(body, owned)
+	tl.blockEscapes(body, scope, func(leaving ast.Node) {
 		esc := tl.escapee(leaving, owned)
 		if esc.what == "" {
-			esc.what = tl.heldByType(leaving)
+			esc.what = heldIn(tl.fa.ExprTypes[leaving], false)
 		}
 		if esc.what == "" {
 			return
 		}
+		found = true
 		at := leaving
 		if esc.fn {
 			at = esc.at
@@ -175,22 +200,185 @@ func (tl *taskLifetime) checkBlock(cb *ast.ConcurrentBlock, taskBindings []taskB
 		e := TypeError{
 			Line:    line,
 			Col:     col,
-			Message: esc.what + " cannot escape its enclosing concurrent block",
+			Message: esc.what + " " + refusal,
 			Code:    EscapesBlockCode,
 			Args:    []string{esc.what},
 		}
 		if esc.fn {
 			e.Args = append(e.Args, esc.name)
 			if esc.what == "Scope" {
-				e.Message = fmt.Sprintf("this function captures `%s`, which cannot escape its enclosing concurrent block", esc.name)
+				e.Message = fmt.Sprintf("this function captures `%s`, which %s", esc.name, refusal)
 				e.Hints = []string{fmt.Sprintf("a task started on `%s` after the block has ended is canceled; start the work inside the block, or take an `Owner` that outlives it", esc.name)}
 			} else {
-				e.Message = fmt.Sprintf("this function captures the task `%s`, which cannot escape its enclosing concurrent block", esc.name)
+				e.Message = fmt.Sprintf("this function captures the task `%s`, which %s", esc.name, refusal)
 				e.Hints = []string{fmt.Sprintf("await `%s` inside the block and capture its result", esc.name)}
 			}
 		}
 		tl.errors = append(tl.errors, e)
 	})
+	return found
+}
+
+// checkLent applies Rule 3 where a function lends a scope: one that takes a
+// function of a `Scope` and answers what it answers, as `fn group<T>(body:
+// (Scope) -> T) -> T` does, whose block's value is a `T` that its own body
+// cannot judge. fn names such a function, called by call or, for a nil
+// call, used as a value, and the type arguments the checker
+// instantiated it at (CallTypeArgs) say what `T` is here: one that holds a
+// `Task<T>` or a `Scope` carries it out of the block. A lambda written as
+// the argument is checked as a block's body is, so that the error names
+// what leaves, and a function that captures the scope is found too.
+func (tl *taskLifetime) checkLent(fn ast.Node, call *ast.Call) {
+	pos, named := calleeKey(fn)
+	if !named || tl.judged[pos] {
+		return
+	}
+	ref := tl.fa.References[pos]
+	if ref == nil || ref.CallType == nil {
+		return
+	}
+	tl.judged[pos] = true
+	lent := tl.lentBy(fn, ref)
+	if len(lent) == 0 {
+		return
+	}
+	refusal := fmt.Sprintf("cannot leave the function that `%s` gives its scope to", calleeText(fn))
+	found := false
+	if call != nil {
+		for _, arg := range call.Args {
+			if named, ok := arg.(*ast.NamedArg); ok {
+				arg = named.Value
+			}
+			if lambda, ok := arg.(*ast.Lambda); ok && lambda.Body != nil && len(lambda.Body.Stmts) > 0 {
+				found = tl.checkLentLambda(lambda, refusal) || found
+			}
+		}
+	}
+	if found {
+		return
+	}
+	args := CallTypeArgs(ref)
+	for _, param := range slices.Sorted(maps.Keys(lent)) {
+		if what := heldIn(args[param], true); what != "" {
+			tl.errors = append(tl.errors, TypeError{
+				Line:    pos.Line,
+				Col:     pos.Col,
+				Message: fmt.Sprintf("%s %s: `%s` is `%s` here", what, refusal, param, args[param]),
+				Hints:   []string{"await the task inside that function and return its result"},
+				Code:    EscapesBlockCode,
+				Args:    []string{what},
+			})
+			return
+		}
+	}
+}
+
+// lentBy is lentTypeParams of the declared signature of the function fn
+// names, whose reference is ref.
+func (tl *taskLifetime) lentBy(fn ast.Node, ref *Symbol) map[string]bool {
+	base := resolvedSymbol(ref)
+	if lent, ok := tl.lent[base]; ok {
+		return lent
+	}
+	decl := calleeDeclFuncType(ref)
+	if method := interfaceMethodBase(ref); method != nil {
+		decl = interfaceMethodFuncType(tl.fa.calledInterface(fn, method), method.Name)
+	}
+	var lent map[string]bool
+	if decl != nil {
+		lent = lentTypeParams(decl)
+	}
+	tl.lent[base] = lent
+	return lent
+}
+
+// checkLentLambda checks the body of lambda, an argument of a call that
+// lends a scope, when one of its parameters is a `Scope`, and reports
+// whether something leaves it.
+func (tl *taskLifetime) checkLentLambda(lambda *ast.Lambda, refusal string) bool {
+	ft, ok := resolveTypeVar(tl.fa.ExprTypes[lambda]).(*FuncType)
+	if !ok {
+		return false
+	}
+	for i, p := range lambda.Params {
+		if i < len(ft.Params) && isStdType(resolveTypeVar(ft.Params[i]), stdScopeType) {
+			scope := tl.fa.Definitions[Pos{Line: p.Line, Col: p.Col}]
+			return tl.checkLeaving(lambda.Body, scope, p.Name, tl.collectTaskBindings(lambda.Body), refusal)
+		}
+	}
+	return false
+}
+
+// lentTypeParams is the type parameters of the signature ft that carry what
+// a function given a `Scope` answers: `T` of `body: (Scope) -> T`, wherever
+// that function type stands in a parameter, a struct's field and a
+// variant's payload included.
+func lentTypeParams(ft *FuncType) map[string]bool {
+	out := map[string]bool{}
+	seen := map[[2]string]bool{}
+	var visit func(t Type) bool
+	fields := func(origin, name string, defs []*TypeParam_, args []Type, parts []Type) {
+		key := [2]string{origin, name}
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		subs := map[*TypeParam_]Type{}
+		for i, p := range defs {
+			if i < len(args) {
+				subs[p] = args[i]
+			}
+		}
+		for _, part := range parts {
+			walkType(Substitute(part, subs), visit)
+		}
+		delete(seen, key)
+	}
+	visit = func(t Type) bool {
+		switch tt := t.(type) {
+		case *FuncType:
+			if slices.ContainsFunc(tt.Params, func(p Type) bool { return isStdType(resolveTypeVar(p), stdScopeType) }) {
+				walkType(tt.Return, func(r Type) bool {
+					if p, ok := r.(*TypeParam_); ok {
+						out[p.Name_] = true
+					}
+					return true
+				})
+			}
+		case *StructType:
+			fields(tt.Origin, tt.Name, tt.TypeParamDefs, tt.TypeArgs, structParts(tt))
+		case *EnumType:
+			fields(tt.Origin, tt.Name, tt.TypeParamDefs, tt.TypeArgs, enumParts(tt))
+		case *DistinctType:
+			fields(tt.Origin, tt.Name, tt.TypeParamDefs, tt.TypeArgs, []Type{tt.Inner})
+		}
+		return true
+	}
+	for _, p := range ft.Params {
+		walkType(p, visit)
+	}
+	return out
+}
+
+// structParts is the types of st's fields, as declared.
+func structParts(st *StructType) []Type {
+	var parts []Type
+	for _, f := range st.Fields {
+		parts = append(parts, f.Type)
+	}
+	return parts
+}
+
+// enumParts is the types et's variants carry, as declared.
+func enumParts(et *EnumType) []Type {
+	var parts []Type
+	for _, v := range et.Variants {
+		parts = append(parts, v.DataType)
+		for _, f := range v.Fields {
+			parts = append(parts, f.Type)
+		}
+	}
+	return parts
 }
 
 // bindCapturingFunctions adds to owned each name the block whose body is
@@ -999,7 +1187,7 @@ func (tl *taskLifetime) calleeSymbol(fn ast.Node) *Symbol {
 //   - A FieldAccess on a struct whose field type is Task.
 //   - A name bound in the block to a tuple, list, struct literal or
 //     variant of the shapes above (`u = [t]`, `u = Some(t)`), which
-//     heldByType finds by its type when it holds a handle or a scope, and
+//     heldIn finds by its type when it holds a handle or a scope, and
 //     does not when it holds a function.
 //   - A `|>` pipe expression whose post-pipe value is a Task — e.g.
 //     `concurrent { Task.spawn(fn -> 42) |> some_transform }`. The pipe is a
@@ -1101,14 +1289,14 @@ func (tl *taskLifetime) eachPart(expr ast.Node, holders bool, f func(ast.Node) b
 	return f(expr)
 }
 
-// heldByType is what a value leaving a block holds of what a block owns
-// inside it, by its recorded type: a `Task<T>` or a `Scope` in a tuple, a
+// heldIn is what a value of type t that leaves a block holds of what a
+// block owns inside it: a `Task<T>` or a `Scope` in a tuple, a
 // list, a struct's field or a variant's payload, at any depth, or "". A
 // generic struct's or enum's type arguments are its parts too, so
 // `Option<Task<Int>>` holds a task as `enum Job` with a variant `Running
 // Task<Int>` does. A bare Task or Scope is escapee's to judge by its symbol,
-// since one of an outer block may leave an inner block.
-func (tl *taskLifetime) heldByType(expr ast.Node) string {
+// since one of an outer block may leave an inner block; bare counts it.
+func heldIn(t Type, bare bool) string {
 	seen := map[Type]bool{}
 	var held func(t Type, depth int, inside bool) string
 	held = func(t Type, depth int, inside bool) string {
@@ -1144,22 +1332,13 @@ func (tl *taskLifetime) heldByType(expr ast.Node) string {
 				return ""
 			}
 			seen[tt] = true
-			for _, f := range tt.Fields {
-				parts = append(parts, f.Type)
-			}
-			parts = append(parts, tt.TypeArgs...)
+			parts = append(structParts(tt), tt.TypeArgs...)
 		case *EnumType:
 			if tt == nil || seen[tt] {
 				return ""
 			}
 			seen[tt] = true
-			for _, v := range tt.Variants {
-				parts = append(parts, v.DataType)
-				for _, f := range v.Fields {
-					parts = append(parts, f.Type)
-				}
-			}
-			parts = append(parts, tt.TypeArgs...)
+			parts = append(enumParts(tt), tt.TypeArgs...)
 		}
 		for _, p := range parts {
 			if what := held(p, depth+1, true); what != "" {
@@ -1168,7 +1347,7 @@ func (tl *taskLifetime) heldByType(expr ast.Node) string {
 		}
 		return ""
 	}
-	return held(tl.fa.ExprTypes[expr], 0, false)
+	return held(t, 0, bare)
 }
 
 // unwrapExprStmt returns the underlying expression if `n` is an

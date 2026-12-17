@@ -64,7 +64,7 @@ func (c *checker) recordCallInterface(name ast.Node) {
 	if base == nil {
 		return
 	}
-	it := c.calledInterface(name, base)
+	it := c.fa.calledInterface(name, base)
 	if it == nil {
 		return
 	}
@@ -97,7 +97,7 @@ func (c *checker) calleeInterface(callee ast.Node) *InterfaceType {
 	if base == nil {
 		return nil
 	}
-	return c.calledInterface(callee, base)
+	return c.fa.calledInterface(callee, base)
 }
 
 // solveInterfaceArgs solves a generic interface's own type parameters in
@@ -154,7 +154,7 @@ func interfaceMethodBase(ref *Symbol) *Symbol {
 // calledInterface is the declared interface whose function base a call
 // through callee names: the interface its qualifier resolves to, else the
 // one the file's scope binds to the function's owning interface's name.
-func (c *checker) calledInterface(callee ast.Node, base *Symbol) *InterfaceType {
+func (fa *FileAnalysis) calledInterface(callee ast.Node, base *Symbol) *InterfaceType {
 	declares := func(t Type) *InterfaceType {
 		it, ok := t.(*InterfaceType)
 		if !ok || it.Name != base.OwningInterface || interfaceMethodFuncType(it, base.Name) == nil {
@@ -162,9 +162,9 @@ func (c *checker) calledInterface(callee ast.Node, base *Symbol) *InterfaceType 
 		}
 		return it
 	}
-	if fa, ok := callee.(*ast.FieldAccess); ok && fa.Object != nil {
-		line, col := nodePos(fa.Object)
-		if q := c.fa.References[Pos{Line: line, Col: col}]; q != nil {
+	if field, ok := callee.(*ast.FieldAccess); ok && field.Object != nil {
+		line, col := nodePos(field.Object)
+		if q := fa.References[Pos{Line: line, Col: col}]; q != nil {
 			for q.Resolved != nil && q.Resolved != q {
 				q = q.Resolved
 			}
@@ -189,18 +189,18 @@ func (c *checker) calledInterface(callee ast.Node, base *Symbol) *InterfaceType 
 		}
 		return declares(sym.Type)
 	}
-	if it := inScope(c.fa.ModuleScope); it != nil {
+	if it := inScope(fa.ModuleScope); it != nil {
 		return it
 	}
 	// The interface may be bound by no name here (`Square.describe(sq)` in
 	// a file that imports Square and not Shape): the file that declares
 	// the function binds it.
-	p := c.fa.Program()
+	p := fa.Program()
 	if p == nil {
 		return nil
 	}
 	for _, other := range p.Files() {
-		if other != nil && other != c.fa {
+		if other != nil && other != fa {
 			if it := inScope(other.ModuleScope); it != nil {
 				return it
 			}
