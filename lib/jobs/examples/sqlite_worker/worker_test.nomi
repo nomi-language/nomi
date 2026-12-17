@@ -30,7 +30,7 @@ fn wake_program() -> String
       std::json.{FromJson, ToJson}
       std::sql.{self, Conn, Row, Sql}
       std::supervisors.Supervisor
-      std::tasks.Task
+      std::timer
       sqlite
     end
 
