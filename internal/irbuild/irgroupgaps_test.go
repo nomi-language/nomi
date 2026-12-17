@@ -14,11 +14,11 @@ import (
 const irGroupGapsOptionSource = `import std::duration.Duration
 
 pub struct App
-    context: Context
+    label: String
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root()})
+    Ok(App{label: "app"})
 end
 
 fn main() end
@@ -55,7 +55,7 @@ group "option equality"
 end
 `
 
-// deadline_floor_test.nomi's grouped case, plus failing variants whose reports
+// A grouped case whose subject calls std, plus failing variants whose reports
 // carry the rows a std call, a pipe and a std equality record.
 func TestIRGroupGaps_CallAndOptionEqualityInASubject(t *testing.T) {
 	run := irTestGroupVM(t, irGroupGapsOptionSource, 6)
@@ -77,7 +77,6 @@ const irGroupGapsTaskSource = `import
 end
 
 pub struct App
-    context: Context
     work:    Supervisor
     alerts:  Actor<List<String>>
 end
@@ -117,7 +116,6 @@ end
 
 pub fn boot() -> Result<App, String>
     Ok(App{
-        context: Context.root(),
         work:    Supervisor.new(max_running: 2),
         alerts:  Actor.new(Supervisor.new(max_running: 1), []),
     })

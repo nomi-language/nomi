@@ -129,13 +129,11 @@ func (d *stateDecoder) stAnonStructType(x *AnonStructType) {
 func (e *stateEncoder) stAppRead(x *AppRead) {
 	e.stPStructType(x.App)
 	e.stFieldDef(&x.Field)
-	e.str(string(x.ContextField))
 }
 
 func (d *stateDecoder) stAppRead(x *AppRead) {
 	x.App = d.stPStructType()
 	d.stFieldDef(&x.Field)
-	x.ContextField = string(d.str())
 }
 
 func (e *stateEncoder) stAssertionInfo(x *AssertionInfo) {
@@ -6624,7 +6622,6 @@ func (e *stateEncoder) stProgram(x *Program) {
 	}
 	e.stPbootGraphCache(x.bootGraph)
 	e.stPonceGraphCache(x.onceGraph)
-	e.stType(x.ContextType)
 	e.stPackageIndex(&x.Packages)
 	e.stMAstring_PScope(x.StdlibModuleScopes)
 	e.stSPFileAnalysis(x.files)
@@ -6653,7 +6650,6 @@ func (d *stateDecoder) stProgram(x *Program) {
 	x.revision = int(d.w.Int())
 	x.bootGraph = d.stPbootGraphCache()
 	x.onceGraph = d.stPonceGraphCache()
-	x.ContextType = d.stType()
 	d.stPackageIndex(&x.Packages)
 	x.StdlibModuleScopes = d.stMAstring_PScope()
 	x.files = d.stSPFileAnalysis()
@@ -9974,4 +9970,4 @@ func (d *stateDecoder) stunbuiltDecl(x *unbuiltDecl) {
 }
 
 // stateCodecDigest is a digest of the code above it (StdStateFormat).
-const stateCodecDigest = "f7f9c7ff8414a6c3"
+const stateCodecDigest = "ca1acbd8657d3f86"

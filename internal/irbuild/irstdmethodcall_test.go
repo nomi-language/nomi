@@ -46,24 +46,6 @@ func TestIRStdMethodCall_BesideAFunctionMapFieldRuns(t *testing.T) {
 		"Outer{p: [Point{x: 2}], hooks: {}}\n")
 }
 
-func TestIRStdMethodCall_HostBodiesStayOutsideRetainedCalls(t *testing.T) {
-	p, err := AnalyzeSource("main.nomi", "import std::io\nfn upper(c: Context) -> Context\n    Context.with_value(c, Some(1))\nend\nfn main()\n    _ = upper(Context.root())\n    io.print(\"x\")\nend")
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, _, err := GenerateIR(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, mod := range res.IR {
-		for _, fn := range mod.Funcs() {
-			if fn.Name() == "upper" {
-				t.Fatal("host call was retained as a Nomi body")
-			}
-		}
-	}
-}
-
 func TestIRStdMethodCall_SubtypesAndConversions(t *testing.T) {
 	verifyLambdaProgram(t, `import
     std::io std::duration.Duration std::instant.Instant

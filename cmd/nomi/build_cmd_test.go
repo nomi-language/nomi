@@ -116,13 +116,13 @@ func TestBuildCommand_TheBinaryRunsAsNomiRunDoes(t *testing.T) {
 end
 
 struct Settings
-  context: Context
+  name: String
 end
 
 fn boot(startup: Startup) -> Result<Settings, String>
   io.print(Map.get(startup.env, "NOMI_BUILD_TEST"))
   io.print(startup.args)
-  Ok(Settings{context: Context.root()})
+  Ok(Settings{name: "app"})
 end
 
 fn main()

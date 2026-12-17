@@ -71,12 +71,12 @@ func (d *Debugger) RestartFrame(frameID int) (string, error) {
 			return "", errors.New("a host function's call (" + viaName(fr) + ") is between this frame and the top " +
 				"of the stack, and it cannot be unwound")
 		}
-		if len(fr.deferred) > 0 || len(fr.releases) > 0 {
+		if len(fr.deferred) > 0 {
 			return "", errors.New(frameName(fr.fn) + " above this frame has deferred calls pending, " +
 				"which would run as it is left")
 		}
 	}
-	if len(target.deferred) > 0 || len(target.releases) > 0 {
+	if len(target.deferred) > 0 {
 		return "", errors.New("this frame has deferred calls pending, which a restart would drop unrun")
 	}
 	if writesParams(target.fn) {

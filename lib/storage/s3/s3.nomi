@@ -20,8 +20,9 @@
 //# unless the config says `Addressing.VirtualHost`, and sign a SHA-256 of
 //# each body unless it says `Payload.Unsigned`.
 //#
-//# Each request runs under the context in force, as all of std::http does,
-//# and each attempt is bounded by `Config.timeout`. A call that fails with
+//# Each request runs on the caller's task, as all of std::http does, so
+//# canceling the task cancels it, and each attempt is bounded by
+//# `Config.timeout`. A call that fails with
 //# `Unavailable` (a network failure, a timeout, or a 429, 500, 502, 503 or
 //# 504) is tried again `retries` times, after 100 ms and then 400 ms, each
 //# with up to half again at random, and signed again each time. Every call

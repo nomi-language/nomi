@@ -11,7 +11,7 @@ import (
 // `handle` bit against the host-type registry, in both directions.
 //
 // The source cannot answer the question: every std type declaration is a bare
-// `pub host type`, so `Regex` and `Context` read identically in source.
+// `pub host type`, so `Regex` and `Dynamic` read identically in source.
 //
 // A handle is a type registered through internal/stdlibbindings' Types(), which
 // is what makes its value a host handle, carrying the registry's name as its

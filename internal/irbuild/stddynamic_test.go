@@ -2,6 +2,8 @@ package irbuild
 
 import (
 	"testing"
+
+	"github.com/nomi-language/nomi/internal/ast"
 )
 
 // TestStdDynamicIsLowerable is the SIGNATURE-side claim, reached without
@@ -80,5 +82,45 @@ func TestStdDynamicIsLowerable(t *testing.T) {
 				"Nomi body over a callback, so the function-value gap is its obstacle "+
 				"and a different reason means something moved", key, f.why)
 		}
+	}
+}
+
+// TestStdHostRowAcceptsOnlyTheShapeItChecked holds a row's shape conjunct:
+// a row must not redirect a declaration it has not checked. Every check in
+// declaredHostType decides representation and must fail toward no anchor,
+// asserted on the Dynamic row, whose declaration is a plain `pub host type`.
+func TestStdHostRowAcceptsOnlyTheShapeItChecked(t *testing.T) {
+	var row *stdHostSpec
+	for i := range stdHostSpecs {
+		if stdHostSpecs[i].nomi == "Dynamic" {
+			row = &stdHostSpecs[i]
+		}
+	}
+	if row == nil {
+		t.Fatal("stdHostSpecs has no Dynamic row")
+	}
+	for _, bad := range []struct {
+		name string
+		decl *ast.ExternType
+	}{
+		{"a private declaration", &ast.ExternType{Name: "Dynamic"}},
+		{"a differently named declaration", &ast.ExternType{Name: "Dyn", Visibility: ast.Public}},
+		{"a GENERIC host type", &ast.ExternType{Name: "Dynamic", Visibility: ast.Public,
+			TypeParams: []ast.TypeParam{{Name: "T"}}}},
+		{"a declaration carrying a non-derive decorator", &ast.ExternType{Name: "Dynamic", Visibility: ast.Public,
+			Decorators: []ast.Decorator{{Name: "wrap"}}}},
+	} {
+		if row.declaredHostType(bad.decl) {
+			t.Errorf("the Dynamic row accepted %s", bad.name)
+		}
+	}
+	if !row.declaredHostType(&ast.ExternType{Name: "Dynamic", Visibility: ast.Public}) {
+		t.Error("the Dynamic row rejected the shape std/dynamic declares")
+	}
+	// `derive` is metadata about work already done: it is synthesized into
+	// an ordinary impl block that lowers through the ordinary path.
+	if !row.declaredHostType(&ast.ExternType{Name: "Dynamic", Visibility: ast.Public,
+		Decorators: []ast.Decorator{{Name: "derive"}}}) {
+		t.Error("the Dynamic row rejected a `derive` decorator")
 	}
 }

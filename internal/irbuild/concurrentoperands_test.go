@@ -19,7 +19,6 @@ func TestConcurrentOperands_Run(t *testing.T) {
 end
 
 struct App
-    context: Context
     work: Supervisor
 end
 
@@ -28,7 +27,7 @@ struct Holder
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), work: Supervisor.new(1)})
+    Ok(App{work: Supervisor.new(1)})
 end
 
 fn seven() -> Int

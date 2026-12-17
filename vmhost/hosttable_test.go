@@ -211,22 +211,9 @@ host fn wait_or_stop(limit_ms: Int) -> String
 
 host fn await_waiting() -> Unit
 
-pub struct App
-    context: Context
-end
-
-pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root()})
-end
-
 fn main() end
 
 pub fn unbounded(limit_ms: Int) -> (Bool, String)
-    (has_deadline?(), wait_for_cancel(limit_ms))
-end
-
-pub fn bounded(limit_ms: Int) -> (Bool, String)
-    with App.context = Context.with_timeout(App.context, Duration.milliseconds(50))
     (has_deadline?(), wait_for_cancel(limit_ms))
 end
 
@@ -326,10 +313,11 @@ func (c *contextTable) table(*hostadapt.Env) (map[string]hostadapt.Func, error) 
 	}, nil
 }
 
-// A host function reads the calling task's context off its frame: no
-// deadline outside a bounded region, the deadline of the Context in force
-// inside `with App.context = Context.with_timeout(...)`, which ends a wait.
-func TestHosts_TheTasksDeadlineReachesTheHost(t *testing.T) {
+// A host function reads the calling task's context off its frame: outside
+// Task.with_timeout it has no deadline, and a wait on it runs to its own
+// limit. TestHosts_WithTimeoutTellsTheHostItsDeadline holds the deadline
+// inside one.
+func TestHosts_AnUnboundedTaskHasNoDeadline(t *testing.T) {
 	c := newContextTable()
 	p, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table))
 	if err != nil {
@@ -343,14 +331,6 @@ func TestHosts_TheTasksDeadlineReachesTheHost(t *testing.T) {
 	<-c.waiting
 	if e := <-c.ended; e != nil {
 		t.Errorf("an unbounded wait ended with %v", e)
-	}
-	got, err = p.Call(ctx, "bounded", 60000)
-	if err != nil || rt.DisplayText(got) != `(True, "context deadline exceeded")` {
-		t.Fatalf("bounded(60000) = %v, %v", got, err)
-	}
-	<-c.waiting
-	if e := <-c.ended; !errors.Is(e, context.DeadlineExceeded) {
-		t.Errorf("a bounded wait ended with %v, want the deadline", e)
 	}
 }
 
@@ -446,19 +426,12 @@ func TestHosts_ACanceledTaskEndsTheHostsWait(t *testing.T) {
 
 // A Call whose context ends while the program waits in std's timer.sleep
 // answers the context's error, canceled or past its deadline, even under
-// a deadline of the program's own that has not run out.
+// a time limit of the program's own that has not run out.
 func TestHosts_ACanceledCallEndsATimersWait(t *testing.T) {
 	const src = `import
     std::duration.Duration
+    std::tasks.Task
     std::timer
-end
-
-pub struct App
-    context: Context
-end
-
-pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root()})
 end
 
 fn main() end
@@ -468,8 +441,7 @@ pub fn sleeps(limit_ms: Int) -> Unit
 end
 
 pub fn sleeps_bounded(limit_ms: Int) -> Unit
-    with App.context = Context.with_timeout(App.context, Duration.seconds(60))
-    timer.sleep(Duration.milliseconds(limit_ms))
+    _ = Task.with_timeout(Duration.seconds(60), fn -> timer.sleep(Duration.milliseconds(limit_ms)))
 end
 `
 	p, err := vmhost.LoadSource("main", src)
@@ -500,12 +472,12 @@ end
 func TestHosts_ContextHostsAreHeldToTheHostsList(t *testing.T) {
 	c := newContextTable()
 	hosts := []string{"host:has_deadline?", "host:wait_for_cancel", "host:wait_or_stop", "host:await_waiting"}
-	std := []string{"std::context", "std::tasks"}
+	std := []string{"std::tasks"}
 	if _, err := vmhost.LoadSource("main", contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append(hosts, std...)...)); err != nil {
 		t.Fatalf("the host allows every crossing, and the load refuses: %v", err)
 	}
 	ce := refusedByHost(t, contextProgram, vmhost.WithHosts(c.table), vmhost.WithEffects(append([]string{"host:has_deadline?", "host:wait_or_stop", "host:await_waiting"}, std...)...))
-	want := "main.nomi:8:9: this program has the effect host:wait_for_cancel, and the host allows only host:has_deadline?, host:wait_or_stop, host:await_waiting, std::context, std::tasks"
+	want := "main.nomi:8:9: this program has the effect host:wait_for_cancel, and the host allows only host:has_deadline?, host:wait_or_stop, host:await_waiting, std::tasks"
 	if got := firstLine(ce); got != want {
 		t.Errorf("refusal:\n%s\nwant first line:\n%s", ce, want)
 	}

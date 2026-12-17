@@ -87,13 +87,13 @@ type forcing struct {
 // the scope genuinely changes, and forcing a `once` is named as one of the
 // four such places. It costs one allocation per cell per run.
 //
-// The RHS runs under the forcer's cancellation and deadline, and not under its
-// scoped fields. `ctx` is the forcer's, so a `Task.cancel` or a deadline stops a
-// slow RHS at its next blocking operation; `inTask` and `underDeadline` travel
-// with it so that stop unwinds the forcer the way it would unwind any other
-// work (a task settles Canceled, the main line reports its deadline), rather
-// than landing on raiseCanceled's producer-bug arm, which a frame built
-// without them would reach. `task` travels for the same reason: the RHS runs
+// The RHS runs under the forcer's cancellation, and not under its scoped
+// fields. `ctx` is the forcer's, so a `Task.cancel` stops a slow RHS at its
+// next blocking operation; `inTask` and `host` travel with it so that stop
+// unwinds the forcer the way it would unwind any other work (a task settles
+// Canceled, the main line unwinds to its host), rather than landing on
+// raiseCanceled's producer-bug arm, which a frame built without them would
+// reach. `task` travels for the same reason: the RHS runs
 // as the forcer's task, so a wait inside it blocks that task's record. The unwind leaves the cell unforced,
 // exactly as a faulting RHS does, so the next access runs the RHS again.
 //
@@ -106,7 +106,7 @@ type forcing struct {
 // value the RHS makes keeps no fields (KeptFields), for the same reason.
 func (fr *Frame) forcingOnce(cell *onceID) *Frame {
 	return &Frame{ctx: fr.ctx, forcing: &forcing{cell: cell, next: fr.forcing},
-		app: fr.booted, booted: fr.booted, inTask: fr.inTask, underDeadline: fr.underDeadline, host: fr.host, stop: fr.stop, task: fr.task, capture: fr.capture,
+		app: fr.booted, booted: fr.booted, inTask: fr.inTask, host: fr.host, stop: fr.stop, task: fr.task, capture: fr.capture,
 		files: fr.files, processes: fr.processes, network: fr.network, debug: fr.debug}
 }
 

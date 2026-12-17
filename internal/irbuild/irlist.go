@@ -88,7 +88,7 @@ func (bl *irScalarBuilder) listMakeOf(at ast.Node, items []ast.Node, tail ast.No
 		return no()
 	}
 	// The VM's list holds values of every kind with a stored type (a
-	// function, an Iter, a Context, a list of structs), and each consumer of
+	// function, an Iter, a task, a list of structs), and each consumer of
 	// the list (Debug, equality, patterns) checks the element kinds it reads
 	// itself.
 	if !bl.g.irSpreadTailKind(k) {
@@ -329,7 +329,7 @@ func (bl *irScalarBuilder) lowerTypedOperand(at ast.Node, want kind) (ir.Temp, k
 	defer bl.g.dc.frame()()
 	if x, witness := typeWitnessArg(want); witness {
 		// A type name where a `Type<T>` is expected is the witness, not the
-		// value a marker's name would otherwise be (ircontextvalue.go).
+		// value a marker's name would otherwise be (irtypewitness.go).
 		if v, ok := bl.typeWitnessValue(at, x, want); ok {
 			return v, want, true, true
 		}

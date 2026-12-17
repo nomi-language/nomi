@@ -601,7 +601,7 @@
 // Decimal's `==` among them,
 // Bool's derived Comparable) or by shape (the Equatable of Unit, Byte, Bytes,
 // Dynamic and the collections, and std's Debug of the scalars, the
-// collections, Dynamic, Context, Unit and a Task, which the machine
+// collections, Dynamic, Unit and a Task, which the machine
 // renders, and std's
 // Display of Int, Float, String and Decimal, which
 // `Display.to_string` renders as an interpolation hole does:
@@ -758,7 +758,7 @@
 // part's kind decides only how it renders: a container, a tuple and a
 // prelude enum through their parts. A part whose record names an impl the
 // machine renders (`machineImpls`: a scalar's, a collection's, Unit's,
-// Dynamic's, Context's and a task's) names
+// Dynamic's and a task's) names
 // no body of its own, and only its parts are walked (`debugByMachine`); so does a part
 // whose Debug is its shape (`debugByShape`, below).
 // A top-level rendering has one rule, `debugRender`, whatever its
@@ -1912,9 +1912,8 @@
 // struct-shaped variant literal's type, and a marker value's, by the type
 // the checker gave the expression; the distinct of a constructor, bare or
 // qualified (`Meters(5)`, `Day.Hours(48)`, `ids.UserId(3)`), a struct's
-// call form (`Span({...})`), the prefix of an attached literal and the
-// `Context` of `Context.value` by the checker's reference at the written
-// name; the value a subtype's `option_from` builds by the type the
+// call form (`Span({...})`) and the prefix of an attached literal by the
+// checker's reference at the written name; the value a subtype's `option_from` builds by the type the
 // checker gave it (`uncheckedSubtype`); the enum of a written
 // `Owner.Variant` by the checker's reference at the owner's last name
 // (`variantOwnerDef`: `Shape` in `shapes.Shape.Circle`, `Reading` in

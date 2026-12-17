@@ -207,11 +207,10 @@ import std::io
 
 pub struct App
     greeting: String
-    context: Context
 end
 
 pub fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{greeting: "hi", context: Context.root()})
+    Ok(App{greeting: "hi"})
 end
 
 pub fn greet(name: String) -> String

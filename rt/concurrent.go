@@ -2,7 +2,6 @@ package rt
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -83,19 +82,19 @@ import (
 //
 // # Reading a canceled task from a frame that was stopped too
 //
-// A deadline and an embedder's cancel end the context of the code that
-// waits and then the contexts derived from it, its tasks' among them, so
-// one of them stops a task and the code waiting for it together. The task
+// An embedder's cancel ends the context of the code that waits and then
+// the contexts derived from it, its tasks' among them, so it stops a task
+// and the code waiting for it together. The task
 // settles Canceled on its own goroutine, which wakes the waiter, whose own
 // context has woken it as well. Which wake the waiter takes is the
 // scheduler's choice, and a waiter that had not yet started to wait finds
 // the task settled already. The answer does not depend on it:
 // `Task.await`, `Task.await_all` and `Task.outcome` each answer a task that
 // settled Canceled, on a frame whose own context has ended, with that
-// frame's stop (raiseCanceled), which on a main line under a deadline is
-// MainDeadlineFault. `Task.outcome` answers `Canceled` as a value only to a
-// frame still running. So the code under a deadline never reads the timeout
-// as a value and runs on (spec §16 *Errors and cancellation*).
+// frame's stop (raiseCanceled), which on a main line unwinds to the host.
+// `Task.outcome` answers `Canceled` as a value only to a frame still
+// running. So stopped code never reads its own stop as a value and runs on
+// (spec §16 *Errors and cancellation*).
 //
 // A block's exit cancels its tasks in no order, so a task reading a sibling
 // then may read `Canceled` before its own cancel arrives. It stops at its
@@ -194,19 +193,12 @@ func (s *blockScope) failuresSoFar() []*taskEnd {
 // `inTask` is inherited rather than set: a block on the main goroutine is not
 // inside a task, and that is what makes a stray cancellation raise a legible
 // fault instead of a Go traceback. See raiseCanceled.
-//
-// `underDeadline` is inherited for the same reason. The block's ctx is a child
-// of the parent's, so a deadline EnterDeadline put on the parent ends the
-// block's ctx too, and the awaits in the body raise on this frame. Without the
-// flag, a `with App.context = Context.with_timeout(…)` rebind wrapping a
-// block would report the lowering-bug Trap instead of the deadline;
-// TestEnterScope_InheritsDeadline pins it.
 func EnterScope(parent *Frame) *Frame {
 	ctx, cancel := context.WithCancel(parent.ctx)
 	s := &blockScope{ctx: ctx, cancel: cancel}
 	s.failed.count = 1
 	return &Frame{ctx: ctx, forcing: parent.forcing, app: parent.app,
-		booted: parent.booted, scope: s, inTask: parent.inTask, underDeadline: parent.underDeadline, host: parent.host, stop: parent.stop, task: parent.task, capture: parent.capture,
+		booted: parent.booted, scope: s, inTask: parent.inTask, host: parent.host, stop: parent.stop, task: parent.task, capture: parent.capture,
 		files: parent.files, processes: parent.processes, network: parent.network, debug: parent.debug}
 }
 
@@ -237,7 +229,7 @@ func EnterScope(parent *Frame) *Frame {
 // closes, the block serves nothing new: `Owner.serve` answers as on a block
 // that has ended. A task its starter canceled is waited for only as long as
 // it takes to stop. The waits end with the block's context, which only an
-// ancestor's cancellation or a deadline ends before the cancel here.
+// ancestor's cancellation ends before the cancel here.
 func ScopeFinish(fr *Frame, site Site) {
 	s := fr.scope
 	if s == nil {
@@ -357,62 +349,24 @@ type canceled struct{}
 // traceback for a runtime bug. That is the right answer for a runtime bug
 // and the wrong one for a program.
 //
-// # The `!inTask` arm has three causes
+// # The `!inTask` arm has two causes
 //
 // A frame's ctx is closed by a blockScope's `cancel` (only in ScopeExit, after its
-// body has finished), by a Task's, by `rt.EnterDeadline` (frame.go), or by
-// the host whose activation the main line runs in (fr.host). The last two
-// close the ctx on the main goroutine, while the body runs. A host's end is
-// read first and unwinds: an embedder that cancels its Program.Call, or
-// whose deadline passes, gets its context's error back, whatever deadline
-// the program had in force.
+// body has finished), by a Task's, or by the host whose activation the main
+// line runs in (fr.host). The last closes the ctx on the main goroutine,
+// while the body runs, and unwinds: an embedder that cancels its
+// Program.Call, or whose deadline passes, gets its context's error back.
 //
-// Take an ordinary program: `with Prog.context =
-// Context.with_timeout(Prog.context, Duration.milliseconds(50))` followed by
-// `timer.sleep(Duration.seconds(300))`. The right report is
-//
-//	deadline exceeded: the context in force when `main` blocked ran out, so
-//	the remaining work was not run
-//
-// and without the deadline arm the program would report `concurrent:
-// cancellation reached a frame with no task to unwind`, a diagnostic about a
-// lowering bug, to a user whose program was merely bounded. A corpus run cannot
-// catch this, because it compares runs where every case passed.
-//
-// So the deadline is told apart by `fr.underDeadline` and gets its own
-// answer. The lowering-bug Trap is kept rather than replaced: a cancellation
-// that arrives with no task, no host's end and no deadline in force still has
-// no explanation,
-// and TestConcurrent_StrayCancellationIsAFault constructs exactly that and must
-// still see it. Reporting the deadline unconditionally would name a
-// deadline that does not exist.
-//
-// The deadline arm also requires the ctx to have ended by its deadline. Inside
-// a block the flag alone is not enough: awaiting a task that `Task.cancel`
-// stopped raises here with the block's ctx still live, and naming the deadline
-// then would report one that has not run out.
-// MainDeadlineFault is the fault a program reports when a deadline its main
-// line was given runs out while it blocks. `nomi run` and `compiler.run` spell
-// it through this constant.
-const MainDeadlineFault = "deadline exceeded: the context in force when `main` blocked " +
-	"ran out, so the remaining work was not run"
-
+// A cancellation that arrives with no task and no host's end has no
+// explanation, and is reported as the lowering bug it is;
+// TestConcurrent_StrayCancellationIsAFault constructs exactly that.
 func raiseCanceled(fr *Frame) {
 	if !fr.inTask {
 		if fr.host != nil && fr.host.Err() != nil {
-			// A third cause: the host that started this activation
+			// The host that started this activation
 			// (NewHostFrame) stopped it. It unwinds to the host's recover
-			// (Unwound), which answers the host's context error. It comes
-			// before the deadline arm, since a host's deadline also ends a
-			// deadline's context derived from it.
+			// (Unwound), which answers the host's context error.
 			panic(canceled{})
-		}
-		if fr.underDeadline && errors.Is(fr.ctx.Err(), context.DeadlineExceeded) {
-			// Nothing else can cancel main-line code, so a
-			// cancellation arriving here is the deadline it was given. It has to
-			// be reported or the program exits having silently skipped the rest
-			// of its work.
-			Trap(MainDeadlineFault)
 		}
 		Trap("concurrent: cancellation reached a frame with no task to unwind")
 	}
@@ -434,9 +388,9 @@ func AwaitedCanceledTaskText() string {
 // inline". Inside a task that is the ordinary unwind, and the awaiting task
 // settles Canceled. On the main line there is no owner above, so the program
 // fails, and neither of raiseCanceled's two answers is the reason: nothing
-// canceled the caller's context and no deadline ran out — `Task.cancel` stopped
-// the awaited task. A caller whose own context has ended (a deadline that also
-// canceled the task, say) is raiseCanceled's case and keeps its text.
+// canceled the caller's context; `Task.cancel` stopped the awaited task. A
+// caller whose own context has ended (a host's stop that also canceled the
+// task, say) is raiseCanceled's case and keeps its text.
 func raiseAwaitedCancel(fr *Frame) {
 	if !fr.inTask && fr.ctx.Err() == nil {
 		Trap(AwaitedCanceledTaskText())
@@ -740,7 +694,7 @@ func (s *blockScope) enroll() bool {
 // A task still queued when the block unwinds never runs and settles
 // `Canceled` — starting work the block is about to cancel helps nobody. The
 // wait is on the task's `ctx`, which is the `fr.ctx` of the frame this body
-// will run on, so this wait obeys the one deadline chokepoint like every other
+// will run on, so this wait obeys the one cancellation chokepoint like every other
 // blocking operation in this package rather than reading a second clock.
 //
 // # A deadline, when there is one
@@ -877,7 +831,7 @@ func TaskAwait[T any](fr *Frame, site Site, h Task[T]) T {
 // not whether there is one.
 //
 // `Canceled` is a value only to a frame that still runs. A frame whose own
-// context has ended was stopped too, by the deadline or the cancel that
+// context has ended was stopped too, by the host's stop or the cancel that
 // stopped the task, and unwinds here as it would have had its wait ended on
 // its context: which of the two woke it, or whether the task had settled
 // before it looked, does not change the answer (the file header, "Reading a

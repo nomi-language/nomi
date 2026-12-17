@@ -1,0 +1,14 @@
+/// Types declared in a module rather than in the test file. A value of one
+/// carries a module-qualified identity (`domain.Token`), while the name
+/// written at a use site may be bare (`Token`), and a witness of either
+/// spelling names the one type.
+pub type Token Int end
+
+/// A zero-sized type: its name is a value as well as a type.
+pub type Marker end
+
+/// The witness written inside the declaring module, where the spelling and
+/// the identity coincide.
+pub fn token_key() -> Type<Token>
+    Token
+end

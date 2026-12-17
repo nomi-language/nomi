@@ -2122,13 +2122,11 @@ impl Logger for Stdout
 end
 
 struct AppEnv
-  context: Context
-
   logger: Logger
 end
 
 fn boot() -> Result<AppEnv, String>
-  Ok(AppEnv{context: Context.root(), logger: Stdout})
+  Ok(AppEnv{logger: Stdout})
 end
 
 fn greet(name: String)

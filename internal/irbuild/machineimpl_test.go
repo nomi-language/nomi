@@ -316,8 +316,6 @@ var machineCases = []machineCase{
 	{debugRow("std/dynamic", "Dynamic"), "Dynamic", "Dynamic.inspect",
 		[]string{`Json.to_dynamic(Json.String("s\"t"))`, "Json.to_dynamic(Json.Int(-4))", "Json.to_dynamic(Json.Float(2.5))",
 			"Json.to_dynamic(Json.Null)", `Json.to_dynamic(Json.Arr([Json.Bool(True), Json.Obj({"k" => Json.Int(1)})]))`}},
-	{debugRow("std/context", "Context"), "Context", "Context.inspect",
-		[]string{"Context.root()", "Context.with_value(Context.root(), 1)"}},
 	{debugRow("std/unit", "Unit"), "Unit", "Unit.inspect", []string{"Unit"}},
 	{debugRow("std/tasks", "Task"), "Task<Int>", "Task.inspect", []string{"Task.spawn(scope, fn -> 1)"}},
 	{debugRow("std/type", "Type"), "Type<Done>", "Type.inspect", []string{"Done"}},
@@ -489,7 +487,7 @@ func machineCaseRows(t *testing.T) []machineImpl {
 // probe of item 14 compared at every Debug site: big Ints, Float edge
 // values, String
 // escapes and control characters, Decimal scales, empty and nested
-// collections, and Option, Result, Dynamic and Context values. The call
+// collections, and Option, Result and Dynamic values. The call
 // is made through a function value, which lowers to a call of the impl's
 // body, never to the operator or the renderer.
 //

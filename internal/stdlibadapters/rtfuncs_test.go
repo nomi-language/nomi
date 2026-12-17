@@ -27,8 +27,7 @@ package stdlibadapters
 //
 //	"<key>#<case index><argument text>"	"<outcome>"
 //
-// each half Go-quoted, so no line breaks inside one. A Context result is its
-// deadline's remaining time rounded to the second; a result that depends on
+// each half Go-quoted, so no line breaks inside one. A result that depends on
 // the clock (Instant.now, a fresh Supervisor) is recorded by shape.
 
 import (
@@ -250,8 +249,6 @@ func hostArgText(args []any) string {
 	parts := make([]string, len(args))
 	for k, a := range args {
 		switch x := a.(type) {
-		case rt.Context:
-			parts[k] = "<context>"
 		case rt.Supervisor:
 			parts[k] = "<supervisor>"
 		case idleSupervisor:
@@ -627,9 +624,6 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 	cancel()
 	canceled := rt.NewFrame(canceledCtx)
 
-	root := rt.ContextRoot()
-	bounded := rt.ContextWithTimeout(rt.ContextRoot(), rt.Duration(time.Hour))
-
 	restart := func(v string) any { return hVariant("supervisors.Restart", v, nil) }
 	giveUp := func(v string) any { return hVariant("supervisors.GiveUp", v, nil) }
 	exponential := func(n int64, d int64) any {
@@ -687,12 +681,6 @@ func (p *rtFuncsSuite) concurrencyCases() map[string][]hostCase {
 			{args: args(hDur(int64(time.Hour))), frame: inTask},
 			{args: args(hBigDur("-100000000000000000000000000000"))},
 		},
-		"context.Context.root": cases(args()),
-		"context.Context.with_timeout": cases(
-			args(root, hDur(int64(time.Second))), args(root, hDur(0)), args(root, hDur(-1)),
-			args(bounded, hDur(int64(2*time.Hour))), args(bounded, hDur(int64(time.Minute))),
-			args(root, hBigDur("-100000000000000000000000000000")),
-		),
 		"supervisors.Supervisor.new_exact": {
 			{args: good(1, 0, "Temporary", "Report"), frame: boot, shapeOnly: true},
 			{args: good(4, int64(time.Second), "Transient", "Exit"), frame: boot, shapeOnly: true},
@@ -748,7 +736,7 @@ func TestRtFuncs_AdaptersReproduceTheRecordedHosts(t *testing.T) {
 	for k := range builtinCheckedRows {
 		elsewhere[k] = true
 	}
-	for k := range contextCheckedRows {
+	for k := range directCheckedRows {
 		elsewhere[k] = true
 	}
 	// std/http/host's client crossings answer a network; internal/stdhttp's
@@ -979,21 +967,6 @@ func canonText(v rt.Value, shapeOnly bool) string {
 			parts = append(parts, canonText(e.Key, shapeOnly)+"=>"+canonText(e.Val, shapeOnly))
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
-	case rt.Context:
-		left := rt.ContextDeadlineRemaining(x)
-		if left.Tag != rt.TagSome {
-			return "Context(no deadline)"
-		}
-		// A deadline 30 seconds or more away is written to the nearest
-		// minute, in seconds: a fixture's context (the suite's hour-long
-		// `bounded`) was made before the case runs, and a slow run spends
-		// seconds of it first.
-		d := time.Duration(left.Some)
-		unit := time.Second
-		if d >= 30*time.Second {
-			unit = time.Minute
-		}
-		return fmt.Sprintf("Context(deadline in %ds)", int64(d.Round(unit)/time.Second))
 	case rt.Dynamic:
 		// %#v spells each Go shape, so an int64 and a float64 differ, and it
 		// prints a map's keys sorted.

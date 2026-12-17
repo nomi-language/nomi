@@ -37,7 +37,6 @@ end
 
 const funcTypeArgApp = `
 pub struct App
-    context: Context
     workers: Supervisor
     counter: Actor<(Int) -> Int>
 end
@@ -46,7 +45,7 @@ pub fn boot() -> Result<App, String>
     workers = Supervisor.new(max_running: 4, restart: Restart.Transient)
     counter: Actor<(Int) -> Int> = Actor.new(workers, initial_state: fn n -> n)
     _ = Actor.send(counter, fn f -> fn n -> f(n) + 1)
-    Ok(App{context: Context.root(), workers:, counter:})
+    Ok(App{workers:, counter:})
 end
 `
 

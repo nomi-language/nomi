@@ -6,19 +6,15 @@ test "startup environment can be passed to ordinary helpers"
 
 
         struct Config
-          context: Context
           name: String
         end
 
-        fn load(startup: Startup, context: Context) -> Config
-          Config{
-            context:,
-            name: Map.get(startup.env, "NOMI_ENV") |> Option.with_default("dev"),
-          }
+        fn load(startup: Startup) -> Config
+          Config{name: Map.get(startup.env, "NOMI_ENV") |> Option.with_default("dev")}
         end
 
         fn boot(startup: Startup) -> Result<Config, String>
-          Ok(load(startup, Context.root()))
+          Ok(load(startup))
         end
 
         fn main()

@@ -18,7 +18,6 @@ func bootOnlyApp(module string) string {
 }
 
 const bootOnlyAppType = `pub struct App
-    context: Context
     store: JobStore
     worker: Worker
 end
@@ -31,7 +30,7 @@ func TestBootOnly_WorkerNewInAnotherModulesHandlerIsRejectedAtTheCall(t *testing
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
     store: JobStore = Memory.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), store:, worker: Worker.new(store, 1)})
+    Ok(App{store:, worker: Worker.new(store, 1)})
 end
 
 fn main()
@@ -62,7 +61,7 @@ func TestBootOnly_AFunctionReachingWorkerNewIsRejectedWhereMainCallsIt(t *testin
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("handlers") + `fn boot() -> Result<App, String>
     store: JobStore = Memory.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), store:, worker: Worker.new(store, 1)})
+    Ok(App{store:, worker: Worker.new(store, 1)})
 end
 
 fn main()
@@ -90,7 +89,7 @@ func TestBootOnly_WorkerNewInBootIsAccepted(t *testing.T) {
 	got := checkShop(t, map[string]string{
 		"main.nomi": bootOnlyApp("workers") + `fn boot() -> Result<App, String>
     store: JobStore = Memory.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), store:, worker: workers.make(store)})
+    Ok(App{store:, worker: workers.make(store)})
 end
 
 fn main()
@@ -146,12 +145,11 @@ end
 import std::supervisors.Supervisor
 
 pub struct App
-    context: Context
     group: Supervisor
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), group: a.outer()})
+    Ok(App{group: a.outer()})
 end
 
 fn main()
@@ -174,12 +172,11 @@ func TestBootOnly_ABootOnlyFunctionAsAValueIsRejected(t *testing.T) {
 import std::supervisors.Supervisor
 
 pub struct App
-    context: Context
     make: () -> Supervisor
 end
 
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), make: a.outer})
+    Ok(App{make: a.outer})
 end
 
 fn main()
@@ -193,7 +190,7 @@ pub fn outer() -> Supervisor
 end
 `,
 	})
-	want := "main.nomi:10:45: `outer` creates a supervisor (`Supervisor.new` at a.nomi:4), so it cannot be passed as a value"
+	want := "main.nomi:9:20: `outer` creates a supervisor (`Supervisor.new` at a.nomi:4), so it cannot be passed as a value"
 	if len(got) != 1 || !strings.HasPrefix(got[0], want) {
 		t.Fatalf("got %q; want one error starting %q", got, want)
 	}
@@ -340,7 +337,7 @@ end
 
 ` + bootOnlyAppType + `pub fn boot() -> Result<App, String>
     store: JobStore = Memory.new(Supervisor.new(max_running: 1))
-    Ok(App{context: Context.root(), store:, worker: Worker.new(store, max_running: 2)})
+    Ok(App{store:, worker: Worker.new(store, max_running: 2)})
 end
 
 fn main()

@@ -126,16 +126,14 @@ end
 ///
 /// ```nomi
 /// struct App
-///     context: Context
-///     audit:   Supervisor
-///     notify:  Supervisor
+///     audit:  Supervisor
+///     notify: Supervisor
 /// end
 ///
 /// fn boot() -> Result<App, String>
 ///     Ok(App{
-///         context: Context.root(),
-///         audit:   Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
-///         notify:  Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
+///         audit:  Supervisor.new(shutdown_timeout: Duration.seconds(30), max_running: 4),
+///         notify: Supervisor.new(shutdown_timeout: Duration.milliseconds(200), max_running: 50),
 ///     })
 /// end
 /// ```

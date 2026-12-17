@@ -18,7 +18,7 @@ type irIfaceTypeToken struct{ d *ifaceDef }
 // irStdTypeToken keys a generic or host std type's declaration: one symbol
 // for `Task` whatever it is instantiated at, named by its declaring
 // module. irTypeSym would key on the instance's def, and name a per-gen
-// instance or a host type after the module that USES it (`main.Context`).
+// instance or a host type after the module that USES it (`main.Task`).
 type irStdTypeToken struct{ origin, nomi string }
 
 // irStdTypeSym is the declaration symbol of the std type nomi declared in

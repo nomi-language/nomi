@@ -321,13 +321,6 @@ fn main()
     .Failed(_) -> "broke"
   end
 end
-struct Run
-  context: Context
-end
-
-fn boot() -> Result<Run, String>
-  Ok(Run{context: Context.root()})
-end
 `
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 		t.Fatal(err)

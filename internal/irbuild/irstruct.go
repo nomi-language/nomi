@@ -442,7 +442,7 @@ func irComposedFieldKind(k kind, outer []*typeDef) bool {
 		return irRetainedEnumKind(k.def)
 	}
 	if k.tag == tagAnonStruct && !irKindReaches(k, outer) && irRetainedRecordKind(k) {
-		// `spare: {context: Context}`: a record of retained values that
+		// `spare: {name: String}`: a record of retained values that
 		// reaches no type this walk is deciding, held as the record. An
 		// application struct a boot returns in its `Ok` may hold one, as it
 		// did when boot returned the struct bare.
@@ -541,9 +541,8 @@ func irUserStructFieldKind(k kind) bool {
 		// A list of existentials (`params: List<Display>`), the concrete
 		// values themselves.
 		return true
-	case irContextKind(k), irSupervisorKind(k), irStreamKind(k):
-		// A Context field (`struct Config { context: Context }`), a
-		// Supervisor field (`audit: Supervisor`) or a stream field (`log:
+	case irSupervisorKind(k), irStreamKind(k):
+		// A Supervisor field (`audit: Supervisor`) or a stream field (`log:
 		// io.Writer`), the rt value itself.
 		return true
 	case irHostHandleKind(k):
@@ -676,14 +675,14 @@ func irRetainedFieldKind(k kind) bool {
 // structs of those leaves and of retained structs, enums with unboxed
 // scalar-leaf payloads or embedded retained structs and markers, lists whose
 // leaves are scalars, plain scalar vectors, maps and sets, structural
-// tuples/records of retained values, task handles, the
-// Context, a Supervisor and a Dynamic.
+// tuples/records of retained values, task handles, a Supervisor and a
+// Dynamic.
 // Struct fields use irRetainedFieldKind and user enum payloads use
 // irRetainedLeafKind. Prelude wrappers also admit retained lists and one
 // represented user enum without embedded variants; recursive nominal layouts
 // remain outside the retained domain.
 func irRetainedValueKind(k kind) bool {
-	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irContextKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
+	if irRetainedRangeKind(k) || irHostHandleKind(k) || irConcHandleKind(k) || irSupervisorKind(k) || irStreamKind(k) || irDynamicKind(k) || irTypeWitnessKind(k) {
 		return true
 	}
 	if irByteValueKind(k) || isDecimalKind(k) || irRetainedLeafKind(k) || irRetainedSeqKind(k) || irRetainedListKind(k) || irListTransportKind(k) || irRetainedMapKind(k) || irMapTransportKind(k) || irRetainedVectorKind(k) || irRetainedSetKind(k) || irRetainedTupleKind(k) || irRetainedRecordKind(k) {

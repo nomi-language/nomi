@@ -114,9 +114,8 @@ var stdGenHostSpecs = []stdGenHostSpec{
 	//
 	// Its OPERATION surface is its Debug alone: std/type declares no function
 	// and no constructor, and its `impl Debug` renders the witness through the
-	// machine (machineImpls). What consults a witness is `std/context`'s value
-	// store — see ircontextvalue.go — and the value position is the only way a
-	// `Type<T>` is ever produced.
+	// machine (machineImpls). The value position is the only way a `Type<T>`
+	// is ever produced (irtypewitness.go).
 	//
 	// A test that needs an unrepresentable type must not use `Type<Int>`, which
 	// this row makes representable.

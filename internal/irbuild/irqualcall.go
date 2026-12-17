@@ -534,8 +534,6 @@ func (bl *irScalarBuilder) typeQualRoutes(t *ast.Call, method string) (ir.Temp, 
 	case routeIterLoop:
 		// The callback is inlined rather than lowered as a value.
 		return bl.iterLoop(t)
-	case routeContextValue:
-		return bl.contextValueCall(t, method)
 	}
 	bl.qualPreResolve(t, nil, true, nil)
 	if v, rk, mobile, ok, handled := bl.interfaceCall(t); handled {

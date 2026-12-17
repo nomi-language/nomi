@@ -18,11 +18,11 @@ func onlyAppFieldError(t *testing.T, errs []analysis.TypeError, want string) {
 
 const appFieldsRecursionPrefix = `
 struct App
-    context: Context
+    name: String
     n: Int
 end
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), n: 1})
+    Ok(App{name: "app", n: 1})
 end
 fn main()
     _ = 1

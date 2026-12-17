@@ -62,12 +62,11 @@ import
 end
 
 struct Config
-  context: Context
   work: Supervisor
 end
 
 fn boot() -> Result<Config, String>
-  Ok(Config{context: Context.root(),
+  Ok(Config{
       work: Supervisor.new(shutdown_timeout: Duration.seconds(1), max_running: 2),
     })
 end

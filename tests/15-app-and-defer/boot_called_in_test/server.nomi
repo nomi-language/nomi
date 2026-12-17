@@ -10,9 +10,8 @@ import
 end
 
 pub struct App
-    context: Context
-    store:   String
-    work:    Supervisor
+    store: String
+    work:  Supervisor
 end
 
 fn heartbeat() -> Unit
@@ -37,7 +36,7 @@ pub fn boot(startup: Startup) -> Result<App, String>
         _ = Owner.spawn(work, heartbeat)
     end
 
-    Ok(App{context: Context.root(), store:, work:})
+    Ok(App{store:, work:})
 end
 
 fn main()

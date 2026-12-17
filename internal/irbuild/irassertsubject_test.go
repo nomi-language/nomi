@@ -66,6 +66,8 @@ func TestIRAssertSubject_RepositoryFixturesRunWhole(t *testing.T) {
 		"testing_check.nomi",             // testing.check's Result, unchanged
 		"pipe_assert_report.nomi",
 		"try_check_in_test.nomi", // `testing.is_check` in a test body reports the check        // piped subjects, unchanged
+		"tests_case_subject.nomi",
+		"pipe_stage_keyword_report.nomi", // a piped case records no scrutinee row
 	} {
 		t.Run(name, func(t *testing.T) {
 			abs, err := filepath.Abs(filepath.Join("testdata", name))

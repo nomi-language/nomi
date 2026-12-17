@@ -12,13 +12,12 @@ func TestIRAppFieldExistentialWrite_Runs(t *testing.T) {
 	const src = `import std::io
 
 struct App
-    context: Context
     out: Display
     many: List<Display>
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{context: Context.root(), out: 1, many: [1]})
+    Ok(App{out: 1, many: [1]})
 end
 
 fn main()

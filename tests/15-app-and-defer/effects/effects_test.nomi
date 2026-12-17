@@ -16,9 +16,6 @@ test "effects app prints configured output"
         clock-before=0
         clock-inside=4242
         clock-after=0
-        context-before=False
-        context-inside=True
-        context-after=False
         [test|INFO] hello, Ada
         [test|WARN] config checked
         console ready

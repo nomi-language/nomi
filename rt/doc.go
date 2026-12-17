@@ -46,7 +46,7 @@
 // takes it or withdrawn when the caller leaves first. Each move is made
 // under the slot's lock, so an answer and a withdrawal that race have one
 // order. The caller's wait is a wait object (waitReply), so it answers the
-// caller's cancellation, a deadline and the deadlock report. An answer to a
+// caller's cancellation and the deadlock report. An answer to a
 // slot the caller withdrew from, or to one answered already, is refused
 // (ReplySlotAnswer answers false), and a withdrawal from a slot answered says
 // the caller did not return the answer (ReplySlotWithdraw answers true).
@@ -169,8 +169,8 @@
 //
 // # Cleanups after a stop
 //
-// A deferred call that runs while its task is being stopped (canceled,
-// past its deadline, a call's function whose caller withdrew) runs on
+// A deferred call that runs while its task is being stopped (canceled, or
+// a call's function whose caller withdrew) runs on
 // Unstoppable's frame. It has no safe point, and its context keeps the
 // stopped one's values and drops its cancellation, so every wait in the
 // cleanup runs to its end: a timer, a queue, a task, an actor's answer, an
@@ -272,9 +272,9 @@
 // A wait could end from outside the tasks, and nothing is reported while
 // one exists, when it has a timer of its own (std/tasks' `ended_within?`,
 // a flush's bound, std/timer's `slept?`); when its context has a
-// deadline or has ended already (a `with` deadline, an embedder's deadline,
-// a task whose cancel will wake it, a cleanup's final stop; a cleanup's
-// wait does not answer its task's cancel); when it is on a queue something
+// deadline or has ended already (an embedder's deadline, a task whose
+// cancel will wake it, a cleanup's final stop; a cleanup's wait does not
+// answer its task's cancel); when it is on a queue something
 // outside the tasks feeds; or when it is a `Supervisor.flush`, whose
 // supervisor's tasks may wait in ways no wait object records. Nothing is
 // reported while a drain runs (it closes queues and cancels supervised

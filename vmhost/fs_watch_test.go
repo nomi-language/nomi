@@ -16,13 +16,11 @@ import (
 // which traps when none comes.
 const fsWatchApp = `
 struct App
-    context:  Context
     watchers: Supervisor
 end
 
 fn boot() -> Result<App, String>
     Ok(App{
-        context:  Context.root(),
         watchers: Supervisor.new(max_running: 4, shutdown_timeout: Duration.minutes(1)),
     })
 end

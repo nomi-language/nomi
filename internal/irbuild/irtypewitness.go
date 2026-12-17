@@ -1,22 +1,17 @@
 package irbuild
 
-// `Context.with_value(c, v)`, `Context.value(c, T)` and the `Type<T>` witness.
+// The `Type<T>` witness.
 //
-// std declares `with_value<T>(c: Context, value: T): Context` and
-// `value<T>(c: Context, value_type: Type<T>): Option<T>`. The store is keyed by
-// a type's IDENTITY, and rt.ContextWithValue says whose that is: the static
-// type of the argument, which only the call site knows. So both calls cross
-// to VM intrinsics (`Context.with_value`, `Context.value`) with a
-// `Type<T>` witness operand, an `ir.RefTypeWitness` naming T's declaration
-// symbol, whose name is the qualified runtime name every value of T carries
+// A `Type<T>` value is an `ir.RefTypeWitness` naming T's declaration symbol,
+// whose name is the qualified runtime name every value of T carries
 // (`domain.Token`). The machine interns one `*rt.TypeID` per name, so the
-// witness written in the entry file and the one in the declaring module name
-// one slot, and two same-named types in two modules name two.
+// witness written in the entry file and the one in the declaring module are
+// one identity, and two same-named types in two modules are two.
 //
 // A type name in value position is a witness only where a `Type<T>` is
-// expected: an argument to a `Type<T>` parameter (`lookup_marker(c, Marker)`,
-// through lowerTypedOperand) or Context.value's second operand. Everywhere
-// else `Marker` is the marker's one value. The parameter's type decides.
+// expected: an argument to a `Type<T>` parameter (`first_of(ids, Marker)`,
+// through lowerTypedOperand). Everywhere else `Marker` is the marker's one
+// value. The parameter's type decides.
 //
 // The witnessed types are the ones whose identity is a single name: a
 // scalar, or a non-generic struct, enum or distinct. A generic instance
@@ -145,93 +140,4 @@ func (bl *irScalarBuilder) witnessTypeKind(at ast.Node) (kind, bool) {
 	k, _ := bl.g.recordedKind(at)
 	x, _ := typeWitnessArg(k)
 	return x, true
-}
-
-// contextValueCall lowers `Context.with_value(c, v)` and
-// `Context.value(c, T)`.
-func (bl *irScalarBuilder) contextValueCall(t *ast.Call, method string) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	// A turbofish (`Context.value<TraceId>(c, TraceId)`) names the type
-	// the witness argument already does.
-	if len(t.Args) != 2 {
-		return no()
-	}
-	if namedArgNode(t.Args) != nil {
-		// call sends a call with a named argument to namedIntrinsicCall,
-		// which comes back with the positional form.
-		panic("irbuild: contextValueCall reached with a named argument: Context." + method)
-	}
-	a := irQualArgs{temps: make([]ir.Temp, 2), kinds: make([]kind, 2), mobile: make([]bool, 2), ok: true}
-	c, ck, _, ok := bl.lower(t.Args[0])
-	if !ok || !irContextKind(ck) {
-		return no()
-	}
-	a.temps[0], a.kinds[0], a.mobile[0] = c, ck, true
-	var result kind
-	operands := []ir.Temp{c}
-	switch method {
-	case "with_value":
-		v, vk, vmobile, ok := bl.lower(t.Args[1])
-		if !ok || !irWitnessableKind(vk) {
-			bl.g.dc.note("a Context.with_value whose value's type has no single-name identity")
-			return no()
-		}
-		want, ok := bl.g.genHostOfType("std/type", "Type", []kind{vk})
-		if !ok {
-			return no()
-		}
-		w := ir.NewRefTypeWitness(bl.g.irNodePos(t.Args[1]), bl.f.NewTemp(), bl.g.witnessSym(vk))
-		bl.b.Append(w)
-		bl.side(w.Dst(), irScalarSide{k: want})
-		a.temps[1], a.kinds[1], a.mobile[1] = v, vk, vmobile
-		operands = append(operands, v, w.Dst())
-		result = ck
-	case "value":
-		arg := t.Args[1]
-		var w ir.Temp
-		var wk, x kind
-		typeName := false
-		if id, isIdent := arg.(*ast.Ident); !isIdent || !bl.namesLocal(id) {
-			x, typeName = bl.witnessTypeKind(arg)
-		}
-		if !typeName {
-			// A `Type<T>` value is already a witness: a parameter or
-			// binding, a field (`keys.trace`), a call's result.
-			v, k, _, ok := bl.lower(arg)
-			if !ok || !irTypeWitnessKind(k) {
-				return no()
-			}
-			w, wk = v, k
-			x, _ = typeWitnessArg(k)
-		} else {
-			// kindInvalid: lookup — a name that is not a type declines.
-			if x == kindInvalid || !irWitnessableKind(x) {
-				bl.g.dc.note("a Context.value witness whose type has no single-name identity")
-				return no()
-			}
-			if wk, ok = bl.g.genHostOfType("std/type", "Type", []kind{x}); !ok {
-				return no()
-			}
-			// witnessTypeKind named arg a type name the checker typed Type<x>.
-			w = bl.witnessRef(arg, x, wk)
-		}
-		a.temps[1], a.kinds[1], a.mobile[1] = w, wk, true
-		operands = append(operands, w)
-		result = bl.g.preludeInstanceOf(preludeSpecFor("std/option", "Option"), []kind{x})
-		// kindInvalid: propagates — preludeInstanceOf answers it for an argument it rejected.
-		if result == kindInvalid || !irRetainedValueKind(result) {
-			return no()
-		}
-	default:
-		panic("irbuild: contextValueCall: reached for Context." + method + ", which is neither with_value nor value")
-	}
-	if bl.qualRecord == t {
-		bl.qualRecordArgs, bl.qualRecordSeen = a, true
-	}
-	name := "Context." + method
-	call := ir.NewHostCall(bl.g.irPos(t.Line, t.Col), bl.f.NewTemp(), irCallSite(t),
-		bl.g.irCalleeSym(name, name), operands...)
-	bl.b.Append(call)
-	bl.side(call.Dst(), irScalarSide{k: result, deferrable: true})
-	return call.Dst(), result, false, true
 }

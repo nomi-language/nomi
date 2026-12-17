@@ -544,8 +544,6 @@ func NewProgram(entry *ir.Module, rest []*ir.Module, out io.Writer) *Machine {
 		"Map.get":             {fn: mapHost("Map.get"), pure: true},
 		"Map.put":             {fn: mapHost("Map.put"), pure: true},
 		"Map.size":            {fn: mapHost("Map.size"), pure: true},
-		"Context.with_value":  {fn: contextWithValueHost, pure: true},
-		"Context.value":       {fn: contextValueHost, pure: true},
 		"Map.remove":          {fn: mapHost("Map.remove"), pure: true},
 		"Map.contains?":       {fn: mapHost("Map.contains?"), pure: true},
 		"Map.merge":           {fn: mapHost("Map.merge"), pure: true},
@@ -802,9 +800,6 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 		if n.Kind() == ir.RefAppField {
 			return appField(fr, n)
 		}
-		if n.Kind() == ir.RefContext {
-			return activeContext(fr, n)
-		}
 		if n.Kind() == ir.RefTypeWitness {
 			fr.write(n.Dst(), typeWitness(n.Sym().Name()))
 			return nil
@@ -836,9 +831,6 @@ func (m *Machine) irInstr(fr *frame, in ir.Instr) error {
 		return nil
 
 	case *ir.Store:
-		if n.Kind() == ir.StoreContext {
-			return storeContext(fr, n)
-		}
 		if n.Kind() == ir.StoreScope {
 			return storeScope(fr, n)
 		}
@@ -1514,23 +1506,12 @@ func (m *Machine) apply(f *functionValue, args []any, runtime *rt.Frame) (any, e
 
 // callValue is every call of a function value with an IR body: one
 // activation of its body over args and its captures, on runtime with the
-// app fields the value kept in force (rt.EnterKeptFields). The caller's
+// app fields the value kept in force (rt.WithKeptFields). The caller's
 // frame is untouched, so its fields are back in force however the body
 // leaves: a return, a `try`, a failure or a cancellation's unwind. owned is
 // activateOwned's.
 func (m *Machine) callValue(f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
-	runtime, release := rt.EnterKeptFields(runtime, f.kept)
-	if release != nil {
-		return m.callReleasing(release, f, args, runtime, testBody, caller, stk, owned)
-	}
-	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
-}
-
-// callReleasing is callValue's activation when entering the kept fields
-// started a deadline, which ends however the body leaves.
-func (m *Machine) callReleasing(release func(), f *functionValue, args []any, runtime *rt.Frame, testBody bool, caller int, stk *regStack, owned uint64) (any, error) {
-	defer release()
-	return m.activateOwned(f.fnSlot(m), args, f.captures, runtime, testBody, caller, stk, owned)
+	return m.activateOwned(f.fnSlot(m), args, f.captures, rt.WithKeptFields(runtime, f.kept), testBody, caller, stk, owned)
 }
 
 // fnSlot is the function table entry of f's body.

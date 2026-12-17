@@ -306,7 +306,7 @@ end
 func TestCollect_SelectiveStdEnumImportEmitsEnumToken(t *testing.T) {
 	src := `import
   std::tasks.{self, Task}
-  std::context.{self, Context as Ctx}
+  std::duration.{self, Duration as Span}
   std::iter.Iter
   std::supervisors.{self, Restart}
   std::testing.Clock

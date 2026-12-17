@@ -50,7 +50,7 @@ func irOpParse(dir string) ([]*goast.File, *token.FileSet, error) {
 // ARGUMENT. Every other fault's line comes from the instruction's own position
 // in the IR, and the VM builds the fault from rt's error constructors.
 //
-// rt.Frame carries dynamic context (a Context, the `once` forcing stack, the
+// rt.Frame carries dynamic context (the application fields, the `once` forcing stack, the
 // concurrent scope, two phase flags) and no position, so there is no third
 // mechanism.
 var irOpExplicitPosition = []string{

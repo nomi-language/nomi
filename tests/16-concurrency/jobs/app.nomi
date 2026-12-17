@@ -30,7 +30,6 @@ derive ToJson for Greeting
 derive FromJson for Greeting
 
 pub struct App
-    context:     Context
     store:       Memory
     worker:      Worker
     rated_store: Memory
@@ -53,7 +52,6 @@ pub fn boot() -> Result<App, String>
     reports = Supervisor.new(max_running: 1)
 
     Ok(App{
-        context: Context.root(),
         store:,
         worker: Worker.new(store, max_running: 2, poll: Duration.milliseconds(50)),
         rated_store:,

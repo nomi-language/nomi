@@ -169,7 +169,6 @@ const irSpawnCallSupervisorSource = `import
 end
 
 pub struct App
-  context: Context
   jobs: List<Task<Unit>>
 end
 
@@ -189,7 +188,7 @@ fn report(seen: Int, n: Int) -> Unit
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), jobs: start(0)})
+  Ok(App{jobs: start(0)})
 end
 
 fn main() end
@@ -336,11 +335,10 @@ func TestIRNestedPattern_SpawnOverACalledAppSupervisor(t *testing.T) {
   std::tasks.Owner
 end
 pub struct App
-  context: Context
   s: Supervisor
 end
 fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), s: Supervisor.new(max_running: 1)})
+  Ok(App{s: Supervisor.new(max_running: 1)})
 end
 fn pick() -> Supervisor
   App.s
@@ -373,12 +371,11 @@ func TestIRNestedPattern_SpawnOverAMultilineCalledSupervisor(t *testing.T) {
   std::tasks.Owner
 end
 pub struct App
-  context: Context
   s: Supervisor
 end
 fn boot() -> Result<App, String>
   start()
-  Ok(App{context: Context.root(), s: Supervisor.new(max_running: 1)})
+  Ok(App{s: Supervisor.new(max_running: 1)})
 end
 fn group(timeout: Duration) -> Supervisor
   Supervisor.new(shutdown_timeout: timeout, max_running: 1)

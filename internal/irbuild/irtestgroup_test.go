@@ -97,13 +97,12 @@ func irTestGroupVMFiles(t *testing.T, src string, siblings map[string]string, wa
 const irTestGroupBootSetupSource = `import std::io
 
 pub struct App
-  context: Context
   label: String
 end
 
 pub fn boot(startup: Startup) -> Result<App, String>
   io.print("boot ${startup.args}")
-  Ok(App{context: Context.root(), label: "booted"})
+  Ok(App{label: "booted"})
 end
 
 fn main() end
@@ -137,7 +136,7 @@ end
 // Each case boots its own app (the boot prints once per case, above the whole
 // report) with the Startup its group's `boot` line built, runs the setup and
 // binds its value.
-func TestIRTestGroup_BootSetupAndContextAgree(t *testing.T) {
+func TestIRTestGroup_BootAndSetupAgree(t *testing.T) {
 	run := irTestGroupVM(t, irTestGroupBootSetupSource, 3)
 	if got := strings.Count(run.vm.stdout, "boot [group]\n"); got != 3 {
 		t.Errorf("the VM ran the group boot %d time(s); want once per case (3):\n%s", got, run.vm.stdout)
@@ -156,12 +155,11 @@ func TestIRTestGroup_BootSetupAndContextAgree(t *testing.T) {
 }
 
 const irTestGroupFailingSource = `pub struct App
-  context: Context
   label: String
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), label: "booted"})
+  Ok(App{label: "booted"})
 end
 
 fn main() end
@@ -199,12 +197,11 @@ const irTestGroupVirtualSource = `import
 end
 
 pub struct App
-  context: Context
   work: Supervisor
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), work: Supervisor.new(max_running: 2)})
+  Ok(App{work: Supervisor.new(max_running: 2)})
 end
 
 fn main() end
@@ -253,7 +250,6 @@ func TestIRTestGroup_VirtualClockRunsInTheBubble(t *testing.T) {
 }
 
 const irTestGroupBootFaultSource = `pub struct App
-  context: Context
   n: Int
 end
 
@@ -262,7 +258,7 @@ fn zero() -> Int
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), n: 10 / must NonZeroInt.option_from(zero())})
+  Ok(App{n: 10 / must NonZeroInt.option_from(zero())})
 end
 
 fn main() end
@@ -289,12 +285,11 @@ func TestIRTestGroup_ABootFaultFailsTheCase(t *testing.T) {
 // `with` holds to the end of its body.
 func TestIRTestGroup_ASetupWithReachesTheBody(t *testing.T) {
 	const src = `pub struct App
-  context: Context
   label: String
 end
 
 pub fn boot() -> Result<App, String>
-  Ok(App{context: Context.root(), label: "booted"})
+  Ok(App{label: "booted"})
 end
 
 fn main() end

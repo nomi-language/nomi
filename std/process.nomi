@@ -251,8 +251,8 @@ derive Equatable for Output
 /// Runs `command` to its end and returns its status and everything it
 /// wrote to its standard output and error. A non-zero exit is in the
 /// status; an `Err` means the program could not be started (`NotFound`
-/// when nothing on the `PATH` has its name). A task that is canceled, or
-/// whose deadline passes, while it waits kills the program.
+/// when nothing on the `PATH` has its name). A task that is canceled while
+/// it waits kills the program.
 //! import std::process::testing.{self, Answer}
 //!
 //! ran = testing.run([Answer{program: "echo", stdout: "hi\n"}], fn ->

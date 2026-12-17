@@ -15,10 +15,7 @@ import
     test as test_env
 end
 
-// Boot passes a root Context to the selected application constructor.
 pub struct EffectsApp
-    context: Context
-
     deployment:      String = "dev"
     port:            Int = 3000
     database_url:    String = "postgres://localhost/myapp_dev"
@@ -28,10 +25,10 @@ pub struct EffectsApp
     console:         Console
 end
 
-pub fn load(deployment: String, context: Context) -> EffectsApp
+pub fn load(deployment: String) -> EffectsApp
     case deployment
-        "prod" -> prod.build(context)
-        "test" -> test_env.build(context)
-        _      -> dev.build(context)
+        "prod" -> prod.build()
+        "test" -> test_env.build()
+        _      -> dev.build()
     end
 end

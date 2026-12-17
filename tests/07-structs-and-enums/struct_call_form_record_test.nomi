@@ -1,10 +1,10 @@
 // The struct CALL form takes a record VALUE, not only a record literal.
 //
-// `MyApp({context: c, port: 8080})` always worked. `MyApp(defaults())` — the
+// `MyApp({host: h, port: 8080})` always worked. `MyApp(defaults())` — the
 // same coercion with the field set arriving as a value — was a type error:
 // `checkStructCallForm` read the argument SYNTACTICALLY and reported
 // "MyApp expects an anonymous struct literal {...} matching its fields, got
-// {port: Int, context: Context}", naming as unacceptable a type that is
+// {port: Int, host: String}", naming as unacceptable a type that is
 // exactly MyApp's own field set.
 //
 // The restriction was the CHECKER's alone. The evaluator's constructor takes

@@ -75,7 +75,7 @@ func TestPos_APointsEndIsItsStart(t *testing.T) {
 // printed form is checked because a dump is one of the two consumers the end
 // has today.
 func TestPos_SpanningCarriesTheExtentAndPrintsIt(t *testing.T) {
-	p := Spanning("deadline_floor_test.nomi", 25, 3, 43, 30)
+	p := Spanning("literal_test.nomi", 25, 3, 43, 30)
 	switch {
 	case p.Line() != 25 || p.Col() != 3:
 		t.Fatalf("the start moved: %v", p)
@@ -84,7 +84,7 @@ func TestPos_SpanningCarriesTheExtentAndPrintsIt(t *testing.T) {
 	case !p.Spans():
 		t.Fatal("25..43 spans")
 	}
-	if got := p.String(); got != "deadline_floor_test.nomi:25:3-43:30" {
+	if got := p.String(); got != "literal_test.nomi:25:3-43:30" {
 		t.Errorf("the printed form is %q", got)
 	}
 }
@@ -92,12 +92,12 @@ func TestPos_SpanningCarriesTheExtentAndPrintsIt(t *testing.T) {
 // TestPos_CoversIsTheBreakpointQuery is the reason the end is on the
 // representation rather than in the producer.
 //
-// A user asking to break on line 30 of `deadline_floor_test.nomi` is asking
+// A user asking to break on line 30 of `literal_test.nomi` is asking
 // about a line INSIDE a triple-quoted literal. No instruction carries 30, so
 // only the extent relates 30 to the instruction that computes the literal.
 func TestPos_CoversIsTheBreakpointQuery(t *testing.T) {
-	span := Spanning("deadline_floor_test.nomi", 25, 3, 43, 30)
-	point := At("deadline_floor_test.nomi", 25, 3)
+	span := Spanning("literal_test.nomi", 25, 3, 43, 30)
+	point := At("literal_test.nomi", 25, 3)
 	for _, tc := range []struct {
 		line     int
 		span, pt bool

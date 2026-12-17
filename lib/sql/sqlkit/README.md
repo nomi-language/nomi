@@ -444,7 +444,6 @@ field, so every function reads it as `App.db`:
 ```nomi
 pub struct App
     db: Conn
-    context: Context
 end
 
 pub fn boot(startup: Startup) -> Result<App, Error>
@@ -452,7 +451,7 @@ pub fn boot(startup: Startup) -> Result<App, Error>
     db = try sqlite.open(Supervisor.new(max_running: 8), path)
     defer sql.close_quietly(db)
     try sqlkit.migrate(db, schema.migrations)
-    Ok(App{db:, context: Context.root()})
+    Ok(App{db:})
 end
 
 pub fn sign_up(email: String) -> Result<Int, Error>

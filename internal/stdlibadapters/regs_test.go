@@ -169,7 +169,7 @@ func sameRegs(t *testing.T, key string, regs hostadapt.Regs, whole hostOutcome, 
 }
 
 // sameValue reports whether two answers are the same value: equal, or a
-// handle each call makes afresh (a Builder, a Context) that reads the same
+// handle each call makes afresh (a Builder) that reads the same
 // in the recordings' canonical text.
 func sameValue(a, b rt.Value) bool {
 	return rt.Equal(a, b) || canonText(a, false) == canonText(b, false)

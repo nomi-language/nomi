@@ -256,7 +256,7 @@ end
 derive ToJson for Status
 
 fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), db: "shop.db"})
+    Ok(App{db: "shop.db"})
 end
 
 fn main()
@@ -266,7 +266,6 @@ end
 		"api.nomi": `import std::json.ToJson
 
 pub struct App
-    context: Context
     db: String
 end
 

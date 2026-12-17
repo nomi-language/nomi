@@ -701,7 +701,7 @@ func TestFindDefinition_OnImplHeaderImportedInterfaceResolvesToInterface(t *test
 end
 
 pub struct AppEnv
-  context: Context
+  name: String
 end
 
 impl Display for AppEnv

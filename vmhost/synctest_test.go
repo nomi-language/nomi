@@ -221,12 +221,11 @@ import
 end
 
 struct Config
-  context: Context
   notify: Supervisor
 end
 
 fn boot() -> Result<Config, String>
-  Ok(Config{context: Context.root(), notify: Supervisor.new(` + groupArgs + `)})
+  Ok(Config{notify: Supervisor.new(` + groupArgs + `)})
 end
 ` + rest
 }

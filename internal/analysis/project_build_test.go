@@ -892,7 +892,7 @@ func TestBuildProject_AllowsLocalAppFileAlongsideStdApp(t *testing.T) {
 end
 
 fn boot() -> Result<EffectsApp, String>
-  Ok(EffectsApp{context: Context.root(), })
+  Ok(EffectsApp{})
 end
 `)
 	mustWrite("app.nomi", `pub struct EffectsApp end

@@ -538,11 +538,10 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// on user files), then user files in map order, then the entry file
 	// last. Pre-cutover, stdlib was fully built before BuildProject ran
 	// so user files always saw populated stdlib scopes; post-cutover
-	// stdlib goes through the same Sweep A/B/C path and a `Context`
-	// symbol resolution in a user file's `import std::context.Context`
-	// would observe an empty std/context FA if Sweep A hadn't reached
-	// std/context yet. Ordering stdlib before user files restores the
-	// invariant.
+	// stdlib goes through the same Sweep A/B/C path and a symbol
+	// resolution in a user file's auto-prepended prelude import would
+	// observe an empty std FA if Sweep A hadn't reached that module yet.
+	// Ordering stdlib before user files restores the invariant.
 	stdlibBuildOrder := make([]string, 0, len(StdlibLoadOrder)+1)
 	seenStdlib := make(map[string]bool, len(proj.Files))
 	appendNested := func(root string) {
@@ -702,10 +701,6 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 	}
 
-	// The Context type the passed-in `modules` arg offers, which the
-	// Program keeps only when the cache has no std/context (see the
-	// ContextType comment after Sweep C-types).
-	earlyContextType := findContextType(modules)
 	// StdlibModuleScopes: stdlib module name (`io`, `fs/testing`) → defining module Scope, the
 	// Program's StdlibModuleScopes, and given to every builder now since
 	// the sweeps read it before the Program exists. Stdlib symbols carry
@@ -785,7 +780,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	// T { ... }` blocks (IndexImplBlockFuncDefs) and records each method
 	// FuncDef under (ifaceName → methodName → []FuncDef). Broadcast to every
 	// file's FA so a checker running in any file sees the same project-wide
-	// view — same broadcast pattern as AppType / ContextType. fb.key is
+	// view — same broadcast pattern as AppType. fb.key is
 	// the import-form module key ("foo" or "sub/log"; "" for the project
 	// entry file).
 	ifaceImpls := make(map[string]map[string][]*ast.FuncDef)
@@ -1095,22 +1090,6 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		}
 	}
 
-	// ContextType comes from the cache now that std/context.nomi's
-	// BuildTypes has populated its `Context` symbol's Type field.
-	// Stdlib flows through discovery so std/context
-	// lives in `cache`; lib.Modules from a parallel std.Load() carries
-	// a DIFFERENT Context instance with no shared pointer identity.
-	// User code's `context: Context` field is resolved via the cache
-	// chain (auto-prepended `import std::context.Context` flows
-	// through resolveImport→cache), so ContextType must match. Without
-	// it the no-boot synthesized `App` and any cross-file
-	// `expected Context, got Context` argument-type comparisons fire
-	// pointer-inequality errors despite identical names.
-	contextType := earlyContextType
-	if fromCache := findContextTypeFromCache(cache); fromCache != nil {
-		contextType = fromCache
-	}
-
 	// Every function of the project and every entry boot: a top-level
 	// `fn boot` in a file that defines `fn main`. The application-field root
 	// check (app_fields.go) follows calls across files, and a `group`
@@ -1154,7 +1133,7 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 	}
 	var appTypes []*StructType
 	for _, eb := range entryBoots {
-		if st := validateScopedBootSignature(eb.fb.fa, eb.fn, contextType); st != nil {
+		if st := validateScopedBootSignature(eb.fb.fa, eb.fn); st != nil {
 			appTypes = append(appTypes, st)
 		}
 	}
@@ -1394,7 +1373,6 @@ func buildProjectWithCache(entryNodes []ast.Node, primitives *Scope, modules map
 		ScopedFunctionFiles: scopedFunctions,
 		BootFunctions:       bootFunctions,
 		AppTypes:            appTypes,
-		ContextType:         contextType,
 		StdlibModuleScopes:  stdlibScopes,
 		Packages:            proj.PackageIndex,
 		unindexedImpls:      unionImpls(unindexed),
@@ -1526,12 +1504,11 @@ func reportBootResult(fa *FileAnalysis, fn *ast.FuncDef, app Type) {
 
 // validateScopedBootSignature checks an entry boot's signature: it takes no
 // parameter or one `Startup`, which may have a default, and returns a
-// `Result` whose Ok type is a struct or an anonymous record with at most one
-// Context-typed field. It answers the struct a valid boot returns, which is
-// an application type, or nil. A boot that returns the struct bare is an
+// `Result` whose Ok type is a struct or an anonymous record. It answers the
+// struct a valid boot returns, which is an application type, or nil. A boot that returns the struct bare is an
 // error at its annotation and still answers the struct, so the program's
 // field reads resolve and report nothing more.
-func validateScopedBootSignature(fa *FileAnalysis, fn *ast.FuncDef, contextType Type) *StructType {
+func validateScopedBootSignature(fa *FileAnalysis, fn *ast.FuncDef) *StructType {
 	sym := fa.Definitions[Pos{Line: fn.Line, Col: fn.Col}]
 	if sym == nil {
 		return nil
@@ -1554,15 +1531,6 @@ func validateScopedBootSignature(fa *FileAnalysis, fn *ast.FuncDef, contextType 
 	if !isScopedSchema(app) {
 		reportBootResult(fa, fn, nil)
 		return nil
-	}
-	contexts := 0
-	for _, field := range SchemaFields(app) {
-		if SameScopedType(field.Type, contextType) {
-			contexts++
-		}
-	}
-	if contexts > 1 {
-		return report("an application struct may have at most one Context-typed field")
 	}
 	if app == ft.Return {
 		reportBootResult(fa, fn, app)
@@ -1686,28 +1654,6 @@ func QualifyIntraStdlibImport(importerKey string, modPath []string) []string {
 	out := make([]string, 0, len(modPath)+1)
 	out = append(out, "std")
 	return append(out, modPath...)
-}
-
-// findContextTypeFromCache returns the Type of `Context` exported by
-// std/context.nomi as discovered through the project's cache, or nil
-// when the cache doesn't include `std/context`. Mirror of the
-// `modules`-keyed findContextType but routed through the post-cutover
-// cache so the Context identity matches what user files resolve via
-// their auto-prepended `import std::context.Context` (or via
-// import-side propagation through other modules).
-func findContextTypeFromCache(cache map[string]*FileAnalysis) Type {
-	ctxFA, ok := cache["std/context"]
-	if !ok || ctxFA == nil {
-		return nil
-	}
-	sym := ctxFA.ModuleScope.Lookup("Context")
-	if sym == nil {
-		return nil
-	}
-	if sym.Resolved != nil && sym.Resolved.Type != nil {
-		return sym.Resolved.Type
-	}
-	return sym.Type
 }
 
 // repointSynthBandErrors moves each program error whose position is in an

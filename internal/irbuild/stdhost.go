@@ -73,7 +73,7 @@ import (
 // `host type` with `primitiveTypes[name]` WHEN THE NAME IS ONE THE ANALYZER
 // BLESSES, and otherwise with a FRESH `PrimitiveType` carrying its declaring
 // file's Origin. So `Byte`, `Bytes` and `Decimal` are package-level
-// singletons a pointer comparison settles, and `Context` is a per-load value
+// singletons a pointer comparison settles, and `Dynamic` is a per-load value
 // that no pointer comparison can identify — `std.Load()` is not memoized, so
 // its pointers differ between loads and a spec holding one would be stale the
 // moment a second program was analyzed in the same process (stdIfaceDefs
@@ -87,7 +87,7 @@ type stdHostSpec struct {
 	// prim is the analyzer's singleton, for a name in `primitiveTypes`. The
 	// identity, by pointer. Nil for a row identified by origin instead.
 	prim *analysis.PrimitiveType
-	// origin is the declaring module's build key (`std/context`), for a
+	// origin is the declaring module's build key (`std/dynamic`), for a
 	// `host type` the analyzer does NOT bless as a singleton. It is the
 	// `(Origin, Name)` rule opaque.go and stdenum.go anchor on. A solved type
 	// carries it (projectOriginHost); a spelling is confirmed through scope,
@@ -129,7 +129,7 @@ type stdHostSpec struct {
 	//
 	// IT IS NOT READABLE OFF THE DECLARATION. Every std declaration is a bare
 	// `host type`, and `Regex`, `Client` and `Server` are indistinguishable in
-	// SOURCE from `Context` and `Dynamic`.
+	// SOURCE from `Supervisor` and `Dynamic`.
 	//
 	// So the authority is internal/stdlibbindings' Types(), and
 	// TestStdHostHandleRowsMatchTheBindingsTypeTable asserts both
@@ -220,23 +220,11 @@ var stdHostSpecs = []stdHostSpec{
 	// AFTER the singleton rows: nothing here is keyed by index, but a row
 	// inserted mid-table is the hazard opaque.go's header names for its own.
 	//
-	// `Context` is identified by ORIGIN rather than by a singleton pointer.
-	// `pub host type Context` is this family's shape, and `buildExternTypeShell`
-	// gives it a `*PrimitiveType` exactly as it does `Byte`.
-	//
-	// `with_value<T>` and `value<T>` key a store by a `Type<T>` witness.
-	// `Type<T>` is a `stdGenHostSpecs` row over `rt.Type[T]`, `rt.Context` has
-	// value storage keyed on a `*rt.TypeID` ADDRESS, and both calls lower
-	// through `contextValueCall` ahead of the stdlib index, so the
-	// INDEX stamps both `stdlib generic function` while the LANGUAGE lowers
-	// them, as it does for `Task.await`. See
-	// ircontextvalue.go, rt/context.go and rt/typewitness.go.
-	{origin: "std/context", nomi: "Context", goType: reflect.TypeFor[rt.Context]()},
-	// `Dynamic` is the SECOND origin-identified row, and it is here for exactly
-	// the reason `Context` is: `pub host type Dynamic` in std/dynamic.nomi is
-	// literally this family's shape, and `buildExternTypeShell` gives it a
-	// per-load `*PrimitiveType` that no pointer comparison can identify, so the
-	// origin channel is the only one that can anchor it.
+	// `Dynamic` is identified by ORIGIN rather than by a singleton pointer.
+	// `pub host type Dynamic` in std/dynamic.nomi is this family's shape, and
+	// `buildExternTypeShell` gives it a per-load `*PrimitiveType` that no
+	// pointer comparison can identify, so the origin channel is the only one
+	// that can anchor it.
 	//
 	// A LEAF whose payload is a Go `any`, and the wrapper around that `any` is
 	// load-bearing: see rt.Dynamic. A binding typed over a bare `any` would
@@ -255,7 +243,7 @@ var stdHostSpecs = []stdHostSpec{
 	// that is public, has no type parameters and only `derive` decorators,
 	// which is `declaredHostType`'s test. Neither
 	// is a blessed singleton, so the ORIGIN channel is the only one that can
-	// anchor them, as for `Context` and `Dynamic`.
+	// anchor them, as for `Dynamic`.
 	//
 	// A `Bool` value is the scalar kindBool, which names neither embedded
 	// type, so these two types need rows of their own for Bool's derived
@@ -267,7 +255,7 @@ var stdHostSpecs = []stdHostSpec{
 	{origin: "std/bool", nomi: "True", goType: reflect.TypeFor[rt.BoolTrue](), marker: true},
 	{origin: "std/bool", nomi: "False", goType: reflect.TypeFor[rt.BoolFalse](), marker: true},
 	// `Supervisor`, std/supervisors' owner for work that outlives the call that
-	// started it, origin-identified for the reason `Context` and `Dynamic` are.
+	// started it, origin-identified for the reason `Dynamic` is.
 	// An app-struct field such as `Config.audit: Supervisor` needs it for its
 	// layout.
 	//
@@ -294,7 +282,7 @@ var stdHostSpecs = []stdHostSpec{
 	// It is this family's shape rather than opaque.go's: the declaration is an
 	// `*ast.ExternType`, and the analyzer's buildExternTypeShell gives it a
 	// per-load `*PrimitiveType`, which is `declaredHostType`'s test verbatim
-	// and `Context`/`Dynamic`/`Supervisor`'s channel exactly.
+	// and `Dynamic`/`Supervisor`'s channel exactly.
 	//
 	// THE GO TYPE IS IN rt WHILE THE IMPLEMENTATION IS NOT. `rt.Regex` is a
 	// handle whose payload rt cannot name (`*nomi/stdregex.Regex` is in the
@@ -412,7 +400,7 @@ func stdHostKind(i int) kind { return named(stdHostDefs()[i]) }
 //
 // Origin-identified rows are answered by projectOriginHost, on the solved
 // type's (Origin, Name). Matching on the name alone here would let a
-// program's own type named `Context` adopt rt's representation at an
+// program's own type named `Dynamic` adopt rt's representation at an
 // inferred position: a wrong ANSWER, not a coverage gap.
 func stdHostKindOfPrimitive(t analysis.Type) kind {
 	p, isPrim := t.(*analysis.PrimitiveType)
@@ -513,7 +501,7 @@ func stdHostAnchors(fa *analysis.FileAnalysis) map[string]int {
 //     that module (`fa.Origin`) or because the name was reached through an
 //     import of it (stdiface.go's stdImportModuleOf, which reports the ORIGIN
 //     module even for a prelude re-export). A user file declaring its own
-//     `pub host type Context` satisfies neither, so it never anchors — and
+//     `pub host type Dynamic` satisfies neither, so it never anchors — and
 //     `std` is unforgeable as a module name, because analysis/manifest.go's
 //     LoadManifest rejects `[package].name = "std"`.
 //
@@ -559,7 +547,7 @@ func decimalKind() kind {
 // the checker solved, by the type's own (Origin, Name). A std row matches on
 // its origin module, which a user file cannot spell (analysis/manifest.go's
 // LoadManifest rejects `[package].name = "std"`), so a user's own
-// `pub host type Context` never adopts rt's representation. A user `host
+// `pub host type Dynamic` never adopts rt's representation. A user `host
 // type` (an embedder's plain handle) matches the declaration in
 // the module that declares it, so an inferred position agrees with an
 // annotated one, including when the two came from different analyses of
@@ -620,7 +608,7 @@ func projectPhantomHost(ty *analysis.DistinctType) (kind, bool) {
 	}
 	i := phantomHostSpec(ty.Origin, ty.Name)
 	// No arguments is the declaration's own shell, which a witness
-	// (`Context.value(c, Regex)`) names.
+	// (`first_of(xs, Regex)`, a `Type<Regex>` argument) names.
 	if i < 0 || (len(ty.TypeArgs) != 0 && len(ty.TypeArgs) != len(stdHostSpecs[i].phantom)) {
 		return kindInvalid, false
 	}

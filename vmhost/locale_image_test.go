@@ -214,12 +214,11 @@ func TestLocaleImage_ASupervisedTaskReadsTheProgramsLocales(t *testing.T) {
 end
 
 pub struct App
-    context: Context
     web: Supervisor
 end
 
 pub fn boot() -> Result<App, String>
-    Ok(App{context: Context.root(), web: Supervisor.new(max_running: 2)})
+    Ok(App{web: Supervisor.new(max_running: 2)})
 end
 
 once en = Locale"en-US"

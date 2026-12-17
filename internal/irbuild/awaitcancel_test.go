@@ -43,7 +43,7 @@ fn main()
   io.print("after")
 end
 `, "", true},
-		{"await_all under a live deadline", `import
+		{"await_all on the main line", `import
   std::duration.Duration
   std::io
   std::tasks.Task
@@ -51,7 +51,6 @@ end
 end
 
 fn main()
-  with Run.context = Context.with_timeout(Run.context, Duration.seconds(30))
   xs = concurrent scope
     a = Task.spawn(scope, fn ->
       timer.sleep(Duration.seconds(5))
@@ -61,13 +60,6 @@ fn main()
     Task.await_all([a])
   end
   io.print("after ${xs}")
-end
-struct Run
-  context: Context
-end
-
-fn boot() -> Result<Run, String>
-  Ok(Run{context: Context.root()})
 end
 `, "", true},
 		{"await inside a task", `import

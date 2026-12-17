@@ -33,8 +33,6 @@ func SeqToList[T any](fr *Frame, src Seq[T]) *List[T] {
 	return SeqToListCells[T, List[T]](fr, src)
 }
 
-func TypeOf[T any](tid *TypeID) Type[T] { return Type[T]{TID: tid} }
-
 // ScopedField reads one application field through LookupScopedField, the
 // VM's read, typed for the test's convenience.
 func ScopedField[T any](fr *Frame, name string) T {

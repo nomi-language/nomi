@@ -422,14 +422,13 @@
 //
 // The app fields in force are the runtime frame's rt.AppFields, an
 // immutable value every frame derived from it shares. A `with` line makes a
-// new one for the rest of its block (boot.go's storeAppField, context.go's
-// storeContext), and a RefScope and StoreScope pair puts back the one
-// before. A function value the program writes (ir.FuncValue.KeepsFields,
+// new one for the rest of its block (boot.go's storeAppField), and a
+// RefScope and StoreScope pair puts back the one before. A function value the program writes (ir.FuncValue.KeepsFields,
 // ir.Ref.KeepsFields) keeps the AppFields in force where it is made
 // (rt.KeptFields). Every call of a function value with an IR body, from
 // bytecode, from an iteration driver or from Go, runs the body on
-// rt.EnterKeptFields' frame: the caller's runtime frame with the kept
-// fields in force and their context floored by the caller's deadline. The
+// rt.WithKeptFields' frame: the caller's runtime frame with the kept
+// fields in force. The
 // caller's frame is not changed, so its fields are in force again however
 // the body leaves. A tail call through a function value enters them on the
 // frame it replaces (tail.go). When the kept fields are the caller's, as at
@@ -440,8 +439,7 @@
 // call the program's impl functions on a caller's behalf (an Iter view's
 // `each_while?`, a comparator) keeps nothing, and its calls run under the
 // caller's fields as a dispatched call's do. A supervised task starts from
-// its body's kept fields with their deadline dropped, and runs the body
-// under them as they are (supervisedOn).
+// its body's kept fields and runs the body under them (supervisedOn).
 //
 // # Iteration
 //

@@ -48,7 +48,6 @@ derive ToJson for BatchArgs
 derive FromJson for BatchArgs
 
 pub struct App
-    context: Context
     workers: Supervisor
     db:      Conn
     store:   JobStore
@@ -66,7 +65,6 @@ pub fn boot() -> Result<App, String>
     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 
     Ok(App{
-        context: Context.root(),
         workers:,
         db:,
         store:,

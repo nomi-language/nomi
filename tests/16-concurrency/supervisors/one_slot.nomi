@@ -13,14 +13,13 @@ import
 end
 
 pub struct OneSlot
-    context: Context
     audit:   Supervisor
     written: Actor<Int>
 end
 
 pub fn boot() -> Result<OneSlot, String>
     audit = Supervisor.new(max_running: 1)
-    Ok(OneSlot{context: Context.root(), audit:, written: Actor.new(audit, 0)})
+    Ok(OneSlot{audit:, written: Actor.new(audit, 0)})
 end
 
 // Adds `id` to the total after a while, and returns once the actor has

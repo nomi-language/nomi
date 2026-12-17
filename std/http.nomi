@@ -11,8 +11,8 @@
 //# if Status.success?(response.status) then dbg try Response.text(response)
 //# ```
 //#
-//# Every request runs under the context in force: its deadline bounds the
-//# request, and canceling the task cancels it. A request also ends after 30
+//# Canceling the task a request runs on cancels the request, so a
+//# `Task.with_timeout` around it bounds it. A request also ends after 30
 //# seconds, unless its client's `ClientOptions.timeout` says otherwise.
 //# `std::http::testing.run` serves requests with a function instead of the
 //# network, in tests and in the tour. A `Client` made with `Client.new`
@@ -1673,7 +1673,8 @@ pub enum Error
     Dns {host: String, reason: String}
     Connect {address: String, reason: String}
     Tls {reason: String}
-    /// The client's timeout, a deadline in force, or a transport timeout.
+    /// The client's timeout, the time limit of a `Task.with_timeout` the
+    /// request runs under, or a transport timeout.
     Timeout {during: String}
     Canceled
     TooManyRedirects {count: Int}

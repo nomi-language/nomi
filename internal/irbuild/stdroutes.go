@@ -144,9 +144,6 @@ const (
 	routeIterLoop
 	// routeStructUpdate is `Struct.update` (structUpdateCall).
 	routeStructUpdate
-	// routeContextValue is `Context.with_value` and `Context.value`
-	// (contextValueCall).
-	routeContextValue
 	// routeContainerCompare is a List's or Vector's `compare`
 	// (containerCompareAny).
 	routeContainerCompare
@@ -227,7 +224,6 @@ type stdQualKey struct {
 var (
 	stdIterType    = analysis.StdType{Module: "std/iter", Name: "Iter"}
 	stdStructType  = analysis.StdType{Module: "std/structs", Name: "Struct"}
-	stdContextType = analysis.StdType{Module: "std/context", Name: "Context"}
 	stdDisplayType = analysis.StdType{Module: "std/display", Name: "Display"}
 	stdIntType     = analysis.StdType{Module: "std/int", Name: "Int"}
 	stdFloatType   = analysis.StdType{Module: "std/float", Name: "Float"}
@@ -253,8 +249,6 @@ func stdQualRouteTable() map[stdQualKey]stdRoute {
 	routes := map[stdQualKey]stdRoute{
 		{stdIterType, "loop"}:           routeIterLoop,
 		{stdStructType, "update"}:       routeStructUpdate,
-		{stdContextType, "with_value"}:  routeContextValue,
-		{stdContextType, "value"}:       routeContextValue,
 		{stdListType, "compare"}:        routeContainerCompare,
 		{stdVectorType, "compare"}:      routeContainerCompare,
 		{stdToJson, "to_json"}:          routeToJson,

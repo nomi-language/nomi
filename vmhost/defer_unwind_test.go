@@ -91,13 +91,12 @@ func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
 end
 
 struct Config
-    context: Context
     workers: Supervisor
 end
 
 fn boot() -> Result<Config, String>
     workers = Supervisor.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
-    Ok(Config{context: Context.root(), workers:})
+    Ok(Config{workers:})
 end
 
 fn earlier()
@@ -257,13 +256,12 @@ func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
 end
 
 struct Config
-    context: Context
     workers: Supervisor
 end
 
 fn boot() -> Result<Config, String>
     workers = Supervisor.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
-    Ok(Config{context: Context.root(), workers:})
+    Ok(Config{workers:})
 end
 
 // waits_forever calls an actor whose value never suits the call.

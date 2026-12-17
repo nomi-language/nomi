@@ -73,8 +73,8 @@ type machineImpl struct {
 //
 // The machine renders a value as std's written Debug of its type does
 // for Int, Float, Bool, String, Byte, Bytes, Decimal, List, Vector, Map,
-// Set and a task (`<task>`, rt's placeholder), as the host function std's Debug of Dynamic and of
-// Context is (rt.DynamicInspect, rt.ContextInspect), as std's Debug of a
+// Set and a task (`<task>`, rt's placeholder), as the host function std's
+// Debug of Dynamic is (rt.DynamicInspect), as std's Debug of a
 // `Type<T>` witness, whose body is the machine's rendering and prints the
 // type the witness names (`Type<TraceId>`, rt.TypeWitnessInspect), which no
 // Nomi body can spell, and as Unit's name-only Debug does. Its parts
@@ -170,7 +170,6 @@ func machineImplTable() map[machineImpl]operatorRoute {
 		stdRow("std/maps", "Map", "Debug", "inspect"):        routeStructural,
 		stdRow("std/sets", "Set", "Debug", "inspect"):        routeStructural,
 		stdRow("std/dynamic", "Dynamic", "Debug", "inspect"): routeStructural,
-		stdRow("std/context", "Context", "Debug", "inspect"): routeStructural,
 		stdRow("std/unit", "Unit", "Debug", "inspect"):       routeStructural,
 		stdRow("std/tasks", "Task", "Debug", "inspect"):      routeStructural,
 		stdRow("std/type", "Type", "Debug", "inspect"):       routeStructural,

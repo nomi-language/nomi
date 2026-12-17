@@ -17,9 +17,9 @@ import (
 //
 //	pub fn report() -> String { 42 }            in a sibling
 //	Svc.missing                                in a sibling, naming no app field
-//	Nonexistent.context                       in a sibling, naming nothing at all
+//	Nowhere.label                              in a sibling, naming nothing at all
 //
-// An app read names its type (`Svc.context`), so the sibling imports `Svc`
+// An app read names its type (`Svc.label`), so the sibling imports `Svc`
 // like any other name it uses.
 //
 // Each case below is paired with a positive: the same program with the mistake
@@ -42,7 +42,7 @@ func TestAnalyze_SiblingFileTypeErrorFailsTheProgram(t *testing.T) {
 		},
 		{
 			name:    "a qualifier that names nothing at all",
-			sibling: "\npub fn report() -> String\n  case Context.deadline_remaining(Nowhere.context)\n    Some(_) -> \"bounded\"\n    None -> \"unbounded\"\n  end\nend\n",
+			sibling: "\npub fn report() -> String\n  case String.to_int(Nowhere.label)\n    Some(_) -> \"number\"\n    None -> \"word\"\n  end\nend\n",
 			want:    "undefined type or variant 'Nowhere'",
 		},
 	} {
@@ -62,10 +62,10 @@ func TestAnalyze_SiblingFileTypeErrorFailsTheProgram(t *testing.T) {
 	}
 }
 
-// The positive for the case above: a sibling reading the app's context
-// through the imported type.
+// The positive for the case above: a sibling reading an app field through
+// the imported type.
 func TestAnalyze_SiblingAppFieldReadLoads(t *testing.T) {
-	if err := loadAppProjectWithLeaf(t, "import svc.Svc\n\npub fn report() -> String\n  case Context.deadline_remaining(Svc.context)\n    Some(_) -> \"bounded\"\n    None -> \"unbounded\"\n  end\nend\n"); err != nil {
+	if err := loadAppProjectWithLeaf(t, "import svc.Svc\n\npub fn report() -> String\n  case String.to_int(Svc.label)\n    Some(_) -> \"number\"\n    None -> \"word\"\n  end\nend\n"); err != nil {
 		t.Fatalf("a correct sibling app-field read was rejected: %v", err)
 	}
 }
@@ -79,7 +79,6 @@ func loadAppProjectWithLeaf(t *testing.T, leaf string) error {
 	src := strings.Join([]string{
 		"// FILE: svc.nomi",
 		"pub struct Svc",
-		"  context: Context",
 		"  label: String = \"svc\"",
 		"end",
 		"",
@@ -94,7 +93,7 @@ func loadAppProjectWithLeaf(t *testing.T, leaf string) error {
 		"end",
 		"",
 		"fn boot() -> Result<Svc, String>",
-		"  Ok(Svc{context: Context.root(), })",
+		"  Ok(Svc{})",
 		"end",
 		"",
 		"fn main()",

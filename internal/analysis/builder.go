@@ -715,25 +715,6 @@ func (fa *FileAnalysis) RecordInferredTypeParamBound(fn *ast.FuncDef, param, ifa
 	byParam[param] = append(byParam[param], ifaceName)
 }
 
-// findContextType returns the Type of `Context` exported by the `context`
-// stdlib module from a given modules map (module-name -> scope), or nil if
-// the module is absent or `Context` isn't defined. Used by both
-// BuildFileWithStdlib and BuildProject to populate Program.ContextType.
-func findContextType(modules map[string]*Scope) Type {
-	ctxMod, ok := modules["context"]
-	if !ok {
-		return nil
-	}
-	sym := ctxMod.Lookup("Context")
-	if sym == nil {
-		return nil
-	}
-	if sym.Resolved != nil && sym.Resolved.Type != nil {
-		return sym.Resolved.Type
-	}
-	return sym.Type
-}
-
 // checkReservedTypeName errors when `name` shadows a language-provided
 // type the program can see — i.e. a name defined in the scope above the
 // file's module scope (the prelude). The rule is the same for a
@@ -1050,7 +1031,7 @@ func buildFileWithStdlibAtPath(nodes []ast.Node, primitives *Scope, modules map[
 		loading:      make(map[string]bool),
 	}
 	b.buildModule(nodes, moduleScope)
-	b.file.program = standaloneProgram(b.file, nodes, nil, stdlibScopes, findContextType(modules), b.cache)
+	b.file.program = standaloneProgram(b.file, nodes, nil, stdlibScopes, b.cache)
 	return b.file
 }
 
@@ -1302,7 +1283,7 @@ func (b *builder) resolveImportOrMiss(modulePath []string) (*Scope, string, *imp
 	sub.file.TypeErrors = append(sub.file.TypeErrors, lowerErrs...)
 	sub.buildModule(loweredNodes, moduleScope)
 	BuildTypes(sub.file, loweredNodes)
-	sub.file.program = standaloneProgram(sub.file, loweredNodes, nil, nil, nil, sub.cache)
+	sub.file.program = standaloneProgram(sub.file, loweredNodes, nil, nil, sub.cache)
 	b.cache[cacheKey] = sub.file
 	b.recordImportedModule(cacheKey, filePath)
 	return moduleScope, filePath, nil

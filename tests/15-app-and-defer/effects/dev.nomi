@@ -1,17 +1,15 @@
 import
     // dev app wiring. Data fields take their EffectsApp defaults;
     // dependency fields are constructed explicitly (interface fields
-    // can't carry defaults). Returns the full EffectsApp payload; the
-    // per-life Context lives on `App`.
+    // can't carry defaults). Returns the full EffectsApp payload.
     app.EffectsApp
     clocks.FakeClock
     console.StdConsole
     log.ProdLogger
 end
 
-pub fn build(context: Context) -> EffectsApp
+pub fn build() -> EffectsApp
     EffectsApp{
-        context:,
         logger:  ProdLogger,
         clock:   FakeClock{at: 0},
         console: StdConsole,

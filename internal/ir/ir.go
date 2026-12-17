@@ -21,11 +21,10 @@ import (
 //
 // The end exists for attribution. A multi-line construct has a start and an
 // extent, and a consumer needs both: it blames the START, and it resolves a
-// breakpoint on an interior line through the EXTENT. For example,
-// `escape_program` in `15-app-and-defer/deadline_floor/deadline_floor_test.nomi` is a
-// triple-quoted literal whose statement starts on line 25 while its text
-// reaches line 43, `^context = ${attempt}`, which is inside the literal and
-// not a statement at all. A point position cannot distinguish "the construct
+// breakpoint on an interior line through the EXTENT. For example, a
+// triple-quoted literal whose statement starts on line 25 may have its text
+// reach line 43, with a `${…}` hole on line 30, which is inside the literal
+// and not a statement at all. A point position cannot distinguish "the construct
 // starts here" from "the construct's text reaches here".
 //
 // The end is what the AST can supply. A triple-quoted literal records its
@@ -177,7 +176,7 @@ func (p Pos) Spans() bool { return p.endLine > p.line }
 //
 // This is the query a breakpoint resolves through, and it is the reason the
 // end is on the representation rather than in the producer. A user asking to
-// break on line 30 of `deadline_floor_test.nomi` is asking about a line inside
+// break on line 30 of that literal's file is asking about a line inside
 // a triple-quoted literal: no instruction carries 30, and only the extent
 // relates 30 to the instruction that computes the literal. The extent is the
 // node extent (see this type's header), so a line past the construct's last

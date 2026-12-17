@@ -381,9 +381,6 @@ func vmSampleForIn(k kind, qual string) any {
 	if irSupervisorKind(k) {
 		return vm.IdleSupervisor()
 	}
-	if irContextKind(k) {
-		return rt.ContextRoot()
-	}
 	for _, v := range vmCalendarValues() {
 		if s, ok := v.(*rt.Record); ok && vmCalendarTypeOf(s) == k.def.nomi {
 			return v

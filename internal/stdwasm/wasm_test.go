@@ -382,14 +382,15 @@ func TestImports_RunInTheCallersVirtualClockBubble(t *testing.T) {
 	})
 }
 
-// stoppingFrame is the frame of a task whose deadline has passed: it is
+// stoppingFrame is the frame of a call its host has stopped: it is
 // stopping, and its next safe point would unwind it.
 func stoppingFrame(t *testing.T) *rt.Frame {
 	t.Helper()
-	fr, release := rt.EnterDeadline(rt.NewFrame(context.Background()), rt.ContextWithDeadline(rt.ContextRoot(), rt.Instant(1)))
-	t.Cleanup(release)
+	host, endHost := context.WithCancel(context.Background())
+	endHost()
+	fr := rt.NewHostFrame(host)
 	if !fr.Stopping() {
-		t.Fatal("a frame past its deadline is not stopping")
+		t.Fatal("a frame its host stopped is not stopping")
 	}
 	return fr
 }
@@ -447,12 +448,14 @@ func TestImports_ADeferredCallRunsItsImportsUntilTheFinalStop(t *testing.T) {
 	t.Cleanup(func() { Drop(inst) })
 	host, endHost := context.WithCancel(context.Background())
 	defer endHost()
-	stopped, release := rt.EnterDeadline(rt.NewHostFrame(host), rt.ContextWithDeadline(rt.ContextRoot(), rt.Instant(1)))
-	t.Cleanup(release)
-	if !stopped.Ended() {
-		t.Fatal("a frame past its deadline has not ended")
-	}
-	cleanup := rt.Unstoppable(stopped)
+	var cleanup *rt.Frame
+	inCanceledTaskUnder(rt.NewHostFrame(host), func(stopped *rt.Frame, cancel func()) {
+		cancel()
+		if !stopped.Ended() {
+			t.Fatal("a canceled task's frame has not ended")
+		}
+		cleanup = rt.Unstoppable(stopped)
+	})
 	if got := Call(cleanup, inst, "twice", list(kindI64, 21)); got.Tag != rt.TagOk || slice(got.Ok)[1] != 42 || ran != 1 {
 		t.Errorf("twice(21) in a deferred call of a stopped task = %+v after %d runs, want 42 from a run", got, ran)
 	}
@@ -465,7 +468,12 @@ func TestImports_ADeferredCallRunsItsImportsUntilTheFinalStop(t *testing.T) {
 // inCanceledTask runs body as a task of a block, handing it a function
 // that cancels the task, and answers once the task has ended.
 func inCanceledTask(body func(fr *rt.Frame, cancel func())) {
-	fr := rt.EnterScope(rt.NewFrame(context.Background()))
+	inCanceledTaskUnder(rt.NewFrame(context.Background()), body)
+}
+
+// inCanceledTaskUnder is inCanceledTask with the block opened on root.
+func inCanceledTaskUnder(root *rt.Frame, body func(fr *rt.Frame, cancel func())) {
+	fr := rt.EnterScope(root)
 	defer rt.ScopeExit(fr, rt.Site{})
 	handle := make(chan rt.Task[int64], 1)
 	h := rt.ScopeStart(fr, rt.Site{}, rt.ScopeOf(fr), func(inner *rt.Frame) int64 {
