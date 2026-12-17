@@ -3,6 +3,7 @@ package completion
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -108,8 +109,8 @@ func (r *completionRequest) filePublicNames(segs []string) []candidate {
 		return nil
 	}
 	if segs[0] == "std" {
-		if len(segs) == 2 && r.env.Std != nil {
-			return r.scopeMemberCandidates(r.env.Std.Modules[segs[1]], func(*analysis.Symbol) bool { return true })
+		if len(segs) >= 2 && r.env.Std != nil {
+			return r.scopeMemberCandidates(r.env.Std.Modules[strings.Join(segs[1:], "/")], func(*analysis.Symbol) bool { return true })
 		}
 		return nil
 	}
@@ -174,14 +175,15 @@ func seenDecls(nodes []ast.Node, sees func(ast.Visibility) bool) []publicDecl {
 }
 
 // pathSegmentCandidates offers the next segment of a path at a use: the
-// files and the directories under the directory the path's first segment,
-// a directory import's name, binds, below the segments written after it
-// (`admin::` offers views/admin's files, `admin::reports::` those of
-// views/admin/reports).
+// files and the directories below the name the path's first segment, an
+// import's name, binds, below the segments written after it (`admin::`
+// offers views/admin's files, `admin::reports::` those of
+// views/admin/reports, `jobs::` after `import std::jobs` the std modules
+// nested in it).
 func (r *completionRequest) pathSegmentCandidates() []candidate {
 	segs := r.ctx.pathSegs
 	head := r.scope.Lookup(segs[0])
-	if head == nil || head.Kind != analysis.SymbolDirectory || head.Directory == nil {
+	if head == nil || head.Directory == nil {
 		return nil
 	}
 	listing := head.Directory.Listing
@@ -210,14 +212,14 @@ func (r *completionRequest) pathSegmentCandidates() []candidate {
 }
 
 // reachedFileMembers lists the public names of the file a path at a use
-// names below a directory import's name, when the analysis has not reached
-// it yet: the path was typed after the document was last analyzed.
+// names below an import's name, when the analysis has not reached it yet:
+// the path was typed after the document was last analyzed.
 func (r *completionRequest) reachedFileMembers(fp *ast.FilePath) []candidate {
 	if len(fp.Segments) < 2 {
 		return nil
 	}
 	head := r.scope.Lookup(fp.Segments[0].Name)
-	if head == nil || head.Kind != analysis.SymbolDirectory || head.Directory == nil {
+	if head == nil || head.Directory == nil {
 		return nil
 	}
 	var rest []string
@@ -225,8 +227,8 @@ func (r *completionRequest) reachedFileMembers(fp *ast.FilePath) []candidate {
 		rest = append(rest, seg.Name)
 	}
 	d := head.Directory
-	if len(d.Path) == 1 && d.Path[0] == "std" {
-		return r.filePublicNames(append([]string{"std"}, rest...))
+	if len(d.Path) > 0 && d.Path[0] == "std" {
+		return r.filePublicNames(append(slices.Clone(d.Path), rest...))
 	}
 	if d.Listing == nil || d.Listing.Dir == "" {
 		return nil

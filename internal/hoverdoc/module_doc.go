@@ -27,14 +27,15 @@ import (
 const maxListed = 8
 
 // renderModuleHover is the hover of sym, a SymbolModule: an imported file,
-// or one a directory import reaches.
+// or one a path below an import's name reaches.
 func renderModuleHover(sym *analysis.Symbol) string {
 	path, alias := sym.Name, ""
 	if imp, ok := sym.Node.(*ast.ImportStmt); ok {
 		path = analysis.ImportSpelledPath(imp)
 		if i := strings.Index(sym.Name, ast.PathSeparator); i >= 0 {
-			// A file a directory import reaches (`admin::users`): the
-			// directory's path with the use's segments after it.
+			// A file a path below an import's name reaches
+			// (`admin::users`): the import's path with the use's segments
+			// after it.
 			path += sym.Name[i:]
 		} else {
 			alias = aliasOf(imp)

@@ -130,9 +130,11 @@ import a variant you only match with the dot form.
 
 Use a file by its short name, the last part of its path: `import db::posts`,
 then `posts.find(1)`. Where the short name is ambiguous (two files share it)
-or taken (a declaration has it), import the directory and write `dir::file`
-at the use; alias the file only where a directory import does not help (spec
-§14 *Short names*, *Directory imports*; tour: [Modules &
+or taken (a declaration has it), import what is above the file, a directory
+or a file, and write the path at the use: `db::notifications`,
+`http::testing`, `sqlite::jobs`. Don't write `as` where a path names the
+file; alias a file only where nothing above it can be named (spec §14
+*Short names*, *Directory imports*; tour: [Modules &
 Imports](/modules-and-imports/#short-names-and-directory-imports)). The path
 says which file at the use itself; an alias is one more name to look up.
 
@@ -178,8 +180,9 @@ Split a file's name into words as any other value name is split:
 file holds tests, since `_test.nomi` is what marks a test file. A module that
 helps test another sits beside it as `testing`: `std::sql::testing` holds
 the fake `Conn` and the conformance suite, and
-code calls it `testing.conformance(...)`. A file that imports two of them
-names each after its parent: `import std::fs::testing as fs_testing`.
+code calls it `testing.conformance(...)`. A file that uses two of them
+imports their parents and writes `fs::testing` and `process::testing`, never
+`fs_testing`.
 
 Don't repeat the file's name in a type the file is about. A module with one
 error type calls it `Error`, and code outside writes it with the file's name:

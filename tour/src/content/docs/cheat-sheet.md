@@ -461,11 +461,11 @@ test result: ok. 1 passed, 0 failed
   alone on its line, one per line below, then `end`. Unused imports are
   errors.
 - A file import binds the file's short name, the path's last segment (`io`,
-  `posts`), and nothing else: `db::posts.find(1)` after `import db::posts`
-  is an error. Importing a directory (`import db`) binds its name, and a
-  path below it reaches a file: `db::posts.find(1)`, `x: db::schema.Post`.
-  Two imports of one short name are an error; import their directories
-  instead, or alias one.
+  `posts`): `db::posts.find(1)` after `import db::posts` is an error. A path
+  below an imported directory's or file's name reaches a file below it:
+  `db::posts.find(1)` after `import db`, `http::testing` after
+  `import std::http`. Two imports of one short name are an error; import what
+  is above them and write the paths (`http::testing`), not `as`.
 - Names are snake_case, types PascalCase. A `Bool` function ends in `?`
   (`empty?`), a `Bool` value may (`near?`), nothing else.
 
