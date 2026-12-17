@@ -3,9 +3,10 @@ title: "Shared State"
 description: "Keep state that several tasks share and change in an actor: one task that holds the state and runs each change in turn, behind a type of your own."
 ---
 
-Nomi has no variable you can change, and app fields can't change once
-`boot` returns. When several tasks share something that changes, such as a
-hit counter, a cache or a rate limiter's tokens, give it to an *actor*.
+Tasks share values freely, because no value can change. Some things do have
+to change while several tasks use them: a hit counter, a cache, a rate
+limiter's tokens. Nomi has no variable you can assign to twice, and app fields
+are fixed once `boot` returns. So you give that state to an *actor*.
 
 ## One task holds the state
 
@@ -14,7 +15,7 @@ An `Actor`, from [`std::actors`](/reference/actors/), is one
 them on the state one at a time. So no two changes overlap, and you need no
 locks.
 
-Here a hundred visits share one hit counter:
+Here two tasks count visits on one hit counter:
 
 ```nomi-run
 import
@@ -28,9 +29,10 @@ fn main()
         concurrent scope
             hits = Actor.new(scope, 0)
 
-            1..=100
-            |> Task.spawn_all(fn _ -> visit(hits), max_running: 8)
-            |> Iter.each(fn _ -> Unit)
+            ada = Task.spawn(scope, fn -> visit(hits))
+            ben = Task.spawn(scope, fn -> visit(hits))
+            Task.await(ada)
+            Task.await(ben)
 
             Actor.get(hits, fn n -> Ready(n))
         end
@@ -44,11 +46,12 @@ fn visit(hits: Actor<Int>) -> Unit
 end
 ```
 <!-- expect
-dbg line 19: total = Ok(100)
+dbg line 20: total = Ok(2)
 -->
 
 `Actor.new(scope, 0)` starts an actor that holds `0`. Like any task it has an
-owner, here the block. Each function you send gets the current state:
+owner, and here that is the block. Each function you send gets the current
+state:
 
 - `Actor.update` changes the state. Its function returns `Ready(next)`.
 - `Actor.get` reads it. Its function returns `Ready(answer)`.
@@ -236,8 +239,17 @@ it [gives up](#giving-up-on-a-call).
 
 ## Giving up on a call
 
-`get`, `update` and `get_and_update` are *calls*: each waits for the actor to
-answer, however long that takes. To give up after a while, use
+You have now seen all four ways to reach an actor's state:
+
+| Function | Its function returns | The caller |
+| --- | --- | --- |
+| `Actor.get` | `Ready(answer)` or `Wait` | Waits for the answer |
+| `Actor.update` | `Ready(next)` or `Wait` | Waits until the change is made |
+| `Actor.get_and_update` | `Ready((answer, next))` or `Wait` | Waits for the answer |
+| `Actor.send` | `next` | Goes on once the change is queued |
+
+The first three are *calls*: each waits for the actor, however long that
+takes. To give up after a while, use
 [`timer.with_timeout`](/concurrency/#a-time-limit):
 
 ```nomi

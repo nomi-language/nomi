@@ -3,12 +3,13 @@ title: "Background Work"
 description: "Keep work running after the call that started it, on a task pool: limit and restart what it runs, shut down cleanly, and test it."
 ---
 
-A [`concurrent` block](/concurrency/) waits for every task in it. Some work
-shouldn't make its caller wait: the welcome email after a signup, the audit
-record of a request, a worker that runs as long as the program.
+The tasks on the [Concurrency](/concurrency/) page end before the function
+that started them returns. Some work shouldn't make its caller wait: the
+welcome email after a signup, the audit record of a request, a worker that
+runs as long as the program.
 
-That work belongs to a *task pool*, an owner that lives as long as the
-program. Your function returns, and the pool's tasks keep running.
+That work goes on a *task pool*. A pool is an owner that lives as long as the
+program, so your function returns and the pool's tasks keep running.
 
 ## Starting work that outlives the call
 
@@ -58,14 +59,14 @@ done
 
 - `boot` makes the pool, and the app struct keeps it, so any function can
   read it as `Config.audit` ([App Fields & Defer](/app-fields/)).
-- `Task.spawn` is the same function as in a block, with the pool as the
-  task's owner. `_ =` says nobody will await the task.
+- `Task.spawn` is the same function as in a block. Its first argument is the
+  owner, and here that is the pool. `_ =` says nobody will await the task.
 - [`TaskPool.flush`](/reference/supervisors/#taskpoolflush) waits until the
   pool's tasks have finished.
 
-One function can use a block and a pool. This one needs two values to
-build its response, so it waits for them in a block. The audit can finish
-later:
+One function can use both owners. This one needs two values before it can
+respond, so it waits for them in a block. The audit can finish later, so it
+goes on the pool:
 
 ```nomi
 fn handle_order(id: Int) -> Response
@@ -82,35 +83,11 @@ fn handle_order(id: Int) -> Response
 end
 ```
 
-A function that takes an `owner: TaskOwner` lets its caller pass either one, a
-scope or a pool.
-
-## Waiting for a pool's task
-
-A pool's task can return a value, and you can await it. Use this to limit some
-work across the whole program. Here any number of requests can ask for a
-report, and at most two are built at once:
-
-```nomi
-// In boot:
-reports = TaskPool.new(max_running: 2)
-
-fn report_for(id: Int) -> Result<Report, TimedOut>
-    timer.with_timeout(Duration.seconds(10), fn ->
-        Task.spawn(Config.reports, fn -> build_report(id)) |> Task.await()
-    end)
-end
-```
-
-- When the time runs out, only the wait ends. The pool finishes the report.
-- Don't await a task from another task of the same pool. The first one keeps
-  its place while it waits, so when every place is taken that way, none of
-  them can go on. Give the inner work a pool of its own.
-
 ## Declaring your pools
 
-A pool is a set of rules for the tasks on it. Make one for each set of rules
-your app needs:
+A pool is a set of rules for the tasks on it: how many run at once, how long
+shutdown waits for them, and what happens when one breaks. Make a pool for
+each set of rules your app needs:
 
 ```nomi
 import
@@ -179,6 +156,28 @@ fn send_welcome(user: User) -> Unit
     end
 end
 ```
+
+## Waiting for a pool's task
+
+Most pool tasks are started and left. A pool's task can also return a value,
+and you can await it. Use this to limit some work across the whole program. Here any number of requests can ask for a
+report, and at most two are built at once:
+
+```nomi
+// In boot:
+reports = TaskPool.new(max_running: 2)
+
+fn report_for(id: Int) -> Result<Report, TimedOut>
+    timer.with_timeout(Duration.seconds(10), fn ->
+        Task.spawn(Config.reports, fn -> build_report(id)) |> Task.await()
+    end)
+end
+```
+
+- When the time runs out, only the wait ends. The pool finishes the report.
+- Don't await a task from another task of the same pool. The first one keeps
+  its place while it waits, so when every place is taken that way, none of
+  them can go on. Give the inner work a pool of its own.
 
 ## Stopping a task and limiting its time
 

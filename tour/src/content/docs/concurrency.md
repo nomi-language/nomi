@@ -3,12 +3,24 @@ title: "Concurrency"
 description: "Run work at the same time: one function over a list, the first answers of several, `concurrent` blocks, errors, cancellation, time limits, and streams of values."
 ---
 
-A task runs a function at the same time as the code that started it. This page
-is about tasks that end before the function that started them returns.
+A task is a function that runs at the same time as the code that started it.
+Tasks are cheap, so a program can run thousands of them.
 
-Start with [`Task.spawn_all`](#running-a-batch), which runs one function over a
-list of work. When the pieces of work differ from each other, use a
-[`concurrent` block](#concurrent-taskspawn-taskawait).
+Every task has an owner. The owner waits for the task, stops it when it is no
+longer needed, and hears about it if it breaks. You can't start a task that
+nothing owns. This page and the next two cover three kinds of work, each with
+its own owner:
+
+| The work | What owns it | Page |
+| --- | --- | --- |
+| Ends before your function returns | A `concurrent` block | This one |
+| Goes on after your function returns | A task pool | [Background Work](/background-work/) |
+| Keeps state that several tasks change | An actor, on a block or a supervisor | [Shared State](/shared-state/) |
+
+Most programs need only this page, and it has two tools.
+[`Task.spawn_all`](#running-a-batch) runs one function on every item of a
+list. A [`concurrent` block](#concurrent-taskspawn-taskawait) runs a few
+different things at once.
 
 ## Running a batch
 
@@ -55,12 +67,15 @@ dbg line 11: counts = [Ok(2), Ok(6), Err(NotFound{path: "missing.txt"})]
 dbg line 14: all_or_nothing = Err(NotFound{path: "missing.txt"})
 -->
 
-The results come in the order of the list, not the order the calls finished.
+The results come in the order of the list, whichever call finished first.
 The missing file is an `Err` in the list, and the other two still finish.
 
 [`Task.spawn_all_ok`](/reference/tasks/#taskspawn_all_ok) is for a batch where
 one `Err` makes the rest useless. It returns `Ok` with every value in order, or
 the first `Err` to arrive, after it has stopped the calls still running.
+
+You open no block for either one. `Task.spawn_all` owns the tasks it starts,
+and they have all ended by the time you have read the last result.
 
 `max_running` is how many calls run at once, and it is required. Tasks are
 cheap, but what they talk to is not: ten thousand queries at once use up the
@@ -76,10 +91,6 @@ the results. When you want only what the calls do, read them with
 ```nomi
 users |> Task.spawn_all(send_welcome, max_running: 8) |> Iter.each(fn _ -> Unit)
 ```
-
-The list can also be a source that never ends, or a
-[stream](#a-stream-of-values). Items are read only as there is room to start
-them.
 
 ## The first answers
 
@@ -138,8 +149,9 @@ next =
 
 ## `concurrent`, `Task.spawn`, `Task.await`
 
-When the calls differ, start each one yourself in a `concurrent` block. This
-program looks up two things at once:
+`Task.spawn_all` is one function, many times. When the pieces of work differ,
+start each one yourself in a `concurrent` block. This program looks up two
+things at once:
 
 ```nomi-run
 import
@@ -186,40 +198,24 @@ time.
 - [`Task.await(task)`](/reference/tasks/#taskawait) waits for the task and
   returns its result.
 
-Every task has an owner, which waits for it, stops it, or reports its failure.
-Here it is the block. The compiler checks two rules: you await or cancel every
-task you bind, and neither a handle nor `scope` leaves the block. So when the
-block ends, all its tasks have ended too.
+The block is the owner of these tasks. The compiler checks that you await or
+cancel every task you start, and that no task leaves the block. So when the
+block ends, all its tasks have ended too, and nothing you forgot about is
+still running.
 
-Other owners let work go on after the function returns. A *task pool* runs
-tasks ([Background Work](/background-work/)), and a *supervisor* holds actors,
-which keep state that several tasks change ([Shared State](/shared-state/)).
-
-Most functions open a block of their own. One that starts a task for its
-caller's block takes the scope as a parameter:
-
-```nomi
-fn start_fetch(scope: Scope, id: Int) -> Task<String>
-    Task.spawn(scope, fn -> fetch_name(id))
-end
-```
+A function that starts tasks for its caller's block takes the scope as a
+parameter, `scope: Scope`.
 
 <div class="tour-details">
 <p class="tour-details-label">Fine print</p>
 
-- A handle is awaited, canceled or read with
-  [`Task.outcome`](#when-a-task-fails) on every path to the end of the block
-  or function that binds it, or a function returns it to its caller. An await
-  in only one branch of an `if`, or in a lambda that captures the handle,
-  does not count. The errors are
-  `Task bound to 't' is never awaited or canceled` and
-  `Task<T> cannot escape its enclosing concurrent block`.
+- A task you bind to a name is awaited, canceled or read with
+  [`Task.outcome`](#when-a-task-fails) on every path to the end of the block.
+  An await in only one branch of an `if` does not count.
 - For a task nobody awaits, write `_ = Task.spawn(scope, fn -> ...)`. Its
   body returns `Unit`, and the block waits for it at its end.
 - `return`, `try`, `break` and `continue` in the block leave the block, as in
   a lambda, not the function around it.
-- A task body is a lambda, so it can't `assert`. An `assert` in the block's
-  own body needs the block's value to be a `Result<_, AssertionFailure>`.
 
 Spec: [`concurrent` and tasks](/spec/concurrency/#concurrent-and-tasks),
 [Static guarantees](/spec/concurrency/#static-guarantees).
@@ -476,9 +472,9 @@ Spec: [Streams](/spec/concurrency/#streams).
 | Work that goes on after you return | `Task.spawn` on a task pool ([Background Work](/background-work/)) |
 | State that several tasks change | `Actor.new` on a block or a supervisor ([Shared State](/shared-state/)) |
 
-A function whose first argument is an owner leaves something
-running when it returns, so you say what owns it. `Task.spawn_all` and
-`timer.with_timeout` own the tasks they start, so you can call them anywhere.
+A function whose first argument is an owner leaves something running when it
+returns, so you say what owns it. `Task.spawn_all` and `timer.with_timeout`
+take none, because everything they start has ended when they are done.
 
 [Background Work](/background-work/) is next. It keeps work running after
 the call that started it, on a task pool.
