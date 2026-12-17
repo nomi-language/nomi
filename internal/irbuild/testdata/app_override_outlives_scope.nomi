@@ -86,22 +86,22 @@ fn task_outlives_scope() -> String
     end
 end
 
-// PRODUCER 4: `Task.spawn_all`, handles leaving the same way.
+// PRODUCER 4: a list of tasks, its handles leaving the same way.
 fn task_each(_n: Int) -> String
     timer.sleep(Duration.milliseconds(60))
     Cfg.tag
 end
 
-fn spawn_all_and_return(scope: Scope) -> List<Task<String>>
+fn spawn_each_and_return(scope: Scope) -> List<Task<String>>
     with Cfg.tag = "handler-override"
-    Task.spawn_all(scope, [1], task_each, max_running: 2)
+    [1] |> Iter.map(fn n -> Task.spawn(scope, fn -> task_each(n))) |> Iter.to_list()
 end
 
 fn task_all_outlives_scope() -> String
     results =
         concurrent scope
-            ts = spawn_all_and_return(scope)
-            Task.await_all(ts)
+            ts = spawn_each_and_return(scope)
+            ts |> Iter.map(Task.await) |> Iter.to_list()
         end
 
     case List.first(results)
@@ -156,7 +156,7 @@ fn main() -> Unit
     drain("Task.spawn on a pool per item")
 
     io.print("Task.spawn out of scope = ${task_outlives_scope()}")
-    io.print("Task.spawn_all out of scope = ${task_all_outlives_scope()}")
+    io.print("a list of tasks out of scope = ${task_all_outlives_scope()}")
 
     io.print("joined inside scope = ${joined_inside_scope()}")
     io.print("after the scope = ${after_the_scope()}")

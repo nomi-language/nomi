@@ -58,7 +58,7 @@ func TestTaskLifetime_NothingLeavesAFunctionLentAScope(t *testing.T) {
 		{"a lambda's task", "Task.outcome(group(fn s -> Task.spawn(s, fn -> 1)))",
 			"Task<T>" + leaves + "group` gives its scope to", "(s, fn"},
 		{"a lambda's scope", "group(fn s -> s)", "Scope" + leaves + "group` gives its scope to", "s)"},
-		{"a lambda's task in a list", "Task.await_all(group(fn s -> [start(s)]))",
+		{"a lambda's task in a list", "Iter.map(group(fn s -> [start(s)]), Task.await)",
 			"Task<T>" + leaves + "group` gives its scope to", "[start"},
 		{"a lambda that returns early", "group(fn s ->\n        return Some(start(s))\n    end)",
 			"Task<T>" + leaves + "group` gives its scope to", "(start(s))"},
@@ -66,7 +66,7 @@ func TestTaskLifetime_NothingLeavesAFunctionLentAScope(t *testing.T) {
 			"this function captures `s`, which" + leaves + "group` gives its scope to", "fn -> Task.spawn(s, fn -> Unit)"},
 		{"a function by name", "Task.outcome(group(start))",
 			"Task<T>" + leaves + "group` gives its scope to: `T` is `Task<Int>` here", "group(start)"},
-		{"a function value", "[start] |> Iter.map(group) |> Iter.to_list() |> Task.await_all()",
+		{"a function value", "[start] |> Iter.map(group) |> Iter.map(Task.await) |> Iter.to_list()",
 			"Task<T>" + leaves + "group` gives its scope to: `T` is `Task<Int>` here", "group)"},
 		{"a struct's field", "Task.outcome(go(Job{run: start}))",
 			"Task<T>" + leaves + "go` gives its scope to: `T` is `Task<Int>` here", "go(Job"},
@@ -114,7 +114,7 @@ end`},
         [start, start]
         |> Iter.map(fn f -> f(scope))
         |> Iter.to_list()
-        |> Task.await_all()
+        |> Iter.map(Task.await)
         |> Iter.sum()
     end
     |> dbg

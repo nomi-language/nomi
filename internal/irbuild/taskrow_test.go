@@ -98,7 +98,7 @@ func TestTask_RowShapeMatchesStdSource(t *testing.T) {
 	}
 }
 
-// TestTask_NoTaskParameterCarriesADefault checks the ground `ownerSpawnAll`
+// TestTask_NoTaskParameterCarriesADefault checks the ground `taskCallArgs`
 // stands on when it rules out a non-contiguous slot plan: no `Task.` row has a
 // defaulted parameter, so a hole is a call no arity spells. The mirror above
 // compares arity only, so std adding `max_running: Int = 8` would

@@ -418,31 +418,6 @@ func taskEnding(name string, v any) (rt.TaskEnding, error) {
 	return rt.TaskEnding{}, fmt.Errorf("vm: %s: the operand is %T, not a task", name, v)
 }
 
-// taskFirstEndedHost is std's internal `Task.first_ended(tasks)`: the index
-// of the first of tasks to end, waiting for one (rt.TasksFirstEnded).
-func taskFirstEndedHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "Task.first_ended"
-	if len(args) != 1 {
-		return nil, fmt.Errorf("vm: %s: expected one operand, got %d", name, len(args))
-	}
-	xs, ok := args[0].(*list)
-	if !ok && args[0] != nil {
-		return nil, fmt.Errorf("vm: %s: the operand is %T, not a list", name, args[0])
-	}
-	items := listSlice(xs)
-	ends := make([]rt.TaskEnding, len(items))
-	for i, v := range items {
-		e, err := taskEnding(name, v)
-		if err != nil {
-			return nil, err
-		}
-		ends[i] = e
-	}
-	var first int
-	err := rtFault(func() { first = rt.TasksFirstEnded(m.hostFrame, siteOf(nil, pos), ends) })
-	return m.settled(int64(first), err)
-}
-
 // taskEndedWithinHost is std's internal `Task.ended_within?(task, wait)`:
 // whether the task ended within the wait (rt.TaskEndedWithin).
 func taskEndedWithinHost(m *Machine, pos ir.Pos, args []any) (any, error) {
@@ -480,74 +455,6 @@ func outcomeValue(o rt.Outcome[any]) any {
 		tag = 0
 	}
 	return outcomeDesc.MakeVariant(2, failureDesc.MakeVariant(tag, o.Failed.Msg))
-}
-
-// taskSpawnAllHost drains the source on the caller's frame and spawns one task
-// per item in the block the scope names through rt, which bounds how many
-// run at once.
-func taskSpawnAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	if len(args) != 4 {
-		return nil, fmt.Errorf("vm: Task.spawn_all: expected four operands, got %d", len(args))
-	}
-	sc, ok := args[0].(rt.Scope)
-	if !ok {
-		return nil, fmt.Errorf("vm: Task.spawn_all: the first operand is %T, not a Scope", args[0])
-	}
-	src, ok := args[1].(rt.Seq[any])
-	if !ok {
-		return nil, fmt.Errorf("vm: Task.spawn_all: the source is %T, not a sequence", args[1])
-	}
-	f, ok := args[2].(*functionValue)
-	if !ok || f.arity != 1 {
-		return nil, fmt.Errorf("vm: Task.spawn_all: the body must be a unary function")
-	}
-	if !rt.IsInt(args[3]) {
-		return nil, fmt.Errorf("vm: Task.spawn_all: max_running is %T, not an Int", args[3])
-	}
-	limit := rt.IntSaturated(args[3])
-	var handles *rt.List[rt.Task[any]]
-	if err := rtFault(func() {
-		rt.SeqMustEnd(m.hostFrame, src, "Task.spawn_all")
-		handles = rt.TaskSpawnAll(m.hostFrame, siteOf(nil, pos), sc, src, func(fr *rt.Frame, item any) any {
-			return m.runTask(f, fr, pos, item)
-		}, limit)
-	}); err != nil {
-		return nil, err
-	}
-	var out []any
-	for c := handles; c != nil; c = c.Tail {
-		out = append(out, &taskValue{t: c.Head})
-	}
-	return listOf(out), nil
-}
-
-// taskAwaitAllHost waits for a list of tasks through rt, in spawn order.
-func taskAwaitAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	if len(args) != 1 {
-		return nil, fmt.Errorf("vm: Task.await_all: expected one operand, got %d", len(args))
-	}
-	xs, ok := args[0].(*list)
-	if !ok {
-		return nil, fmt.Errorf("vm: Task.await_all: the operand is %T, not a list", args[0])
-	}
-	items := listSlice(xs)
-	var tasks *rt.List[rt.Task[any]]
-	for i := len(items) - 1; i >= 0; i-- {
-		h, ok := items[i].(*taskValue)
-		if !ok {
-			return nil, fmt.Errorf("vm: Task.await_all: element %d is %T, not a task", i, items[i])
-		}
-		tasks = rt.Cons(h.t, tasks)
-	}
-	var results *rt.List[any]
-	if err := rtFault(func() { results = rt.TaskAwaitAll(m.hostFrame, siteOf(nil, pos), tasks) }); err != nil {
-		return m.settled(nil, err)
-	}
-	var out []any
-	for c := results; c != nil; c = c.Tail {
-		out = append(out, c.Head)
-	}
-	return listOf(out), nil
 }
 
 // durationOperand reads a `Duration`, std/duration's record over its

@@ -45,7 +45,7 @@ const (
 	// waitStreamRoom is a stream's producer waiting for room in its
 	// buffer.
 	waitStreamRoom
-	// waitTask is `Task.await`, `Task.outcome` and `Task.await_all`.
+	// waitTask is `Task.await` and `Task.outcome`.
 	waitTask
 	// waitBlock is the end of a `concurrent` block, waiting for its tasks.
 	waitBlock

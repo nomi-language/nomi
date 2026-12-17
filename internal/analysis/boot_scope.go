@@ -840,16 +840,6 @@ func isTaskFunctionSymbol(fa *FileAnalysis, sym *Symbol, name string) bool {
 		fa.StdFuncOf(sym.Node) == StdFunc{Module: "std/tasks", Owner: "Task", Name: name}
 }
 
-// isTaskSpawnSymbol reports whether sym is one of the functions that start
-// a task a block owns and its caller must settle: `Task.spawn`,
-// `Task.spawn_all`, or std's internal `Task.spawn_with_timeout` under
-// `timer.with_timeout`. Every rule a block-owned task is held to (spec §16
-// *Static guarantees*) holds the batch form as it holds the single one.
-func isTaskSpawnSymbol(fa *FileAnalysis, sym *Symbol) bool {
-	return isTaskFunctionSymbol(fa, sym, "spawn") || isTaskFunctionSymbol(fa, sym, "spawn_all") ||
-		isTaskFunctionSymbol(fa, sym, "spawn_with_timeout")
-}
-
 func resolvedSymbol(sym *Symbol) *Symbol {
 	for sym != nil && sym.Resolved != nil {
 		sym = sym.Resolved

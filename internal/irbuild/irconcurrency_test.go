@@ -98,11 +98,11 @@ fn fetch_user(id: Int) -> String
 end
 
 fn main()
-  results = concurrent scope
-    ids = [3, 2, 1] |> Iter.filter(active?)
-    Task.spawn_all(scope, ids, fetch_user, max_running: 8)
-    |> Task.await_all()
-  end
+  results =
+    [3, 2, 1]
+    |> Iter.filter(active?)
+    |> Task.spawn_all(fetch_user, max_running: 8)
+    |> Iter.to_list()
   dbg results
 end
 `, "dbg line 19: results = [\"user-3\", \"user-1\"]\n"},
@@ -212,11 +212,11 @@ end
 
 fn main()
   offset = 100
-  results = concurrent scope
-    tens = [1, 2, 3, 4] |> Iter.map(fn n -> n * 10)
-    Task.spawn_all(scope, tens, fn n -> n + offset, max_running: 2)
-    |> Task.await_all()
-  end
+  results =
+    [1, 2, 3, 4]
+    |> Iter.map(fn n -> n * 10)
+    |> Task.spawn_all(fn n -> n + offset, max_running: 2)
+    |> Iter.to_list()
   dbg results
   Unit
 end

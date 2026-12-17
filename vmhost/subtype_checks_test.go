@@ -246,7 +246,7 @@ func TestSubtype_AListedStdModulesSubtypeChecksItsLiterals(t *testing.T) {
 			"300 is not an ExitCode: `fn code -> code >= 0 and code <= 255` is false"},
 		{"import std::process.ExitCode\n\nfn main()\n    c: ExitCode = -1\n    dbg c\nend\n",
 			"-1 is not an ExitCode: `fn code -> code >= 0 and code <= 255` is false"},
-		{"import std::tasks.Task\n\nfn main()\n    xs = concurrent scope\n        Task.spawn_all(scope, [1], fn x -> x * 2, max_running: 0) |> Task.await_all()\n    end\n    dbg xs\nend\n",
+		{"import std::tasks.Task\n\nfn main()\n    xs = [1] |> Task.spawn_all(fn x -> x * 2, max_running: 0) |> Iter.to_list()\n    dbg xs\nend\n",
 			"0 is not a PositiveInt: PositiveInt is a subtype of NonZeroInt, and NonZeroInt's rule `fn n -> n != 0` is false"},
 	} {
 		ds := literalDiagnostics(t, tc.src)

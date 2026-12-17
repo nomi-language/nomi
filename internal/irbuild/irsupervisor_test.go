@@ -191,10 +191,10 @@ fn main()
   Unit
 end
 `, "dbg line 40: total(3) = 6\n"},
-		{"await_all over a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
+		{"awaiting each of a supervised batch", strings.Replace(irSupervisorBatchHeader, "TASKS", "  std::tasks.Task\n", 1) + `
 fn main()
   batch = [1, 2] |> Iter.map(fn id -> Task.spawn(App.audit, fn -> record(id))) |> Iter.to_list()
-  _ = Task.await_all(batch)
+  _ = batch |> Iter.map(Task.await) |> Iter.to_list()
   dbg total(2)
   Unit
 end

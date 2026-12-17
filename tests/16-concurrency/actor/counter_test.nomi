@@ -19,26 +19,19 @@ group "a counter actor"
 
     test "updates from many tasks at once all count"
         results =
-            concurrent scope
-                Task.spawn_all(
-                    scope,
-                    1..=100,
-                    fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)),
-                    max_running: 16,
-                )
-                |> Task.await_all()
-            end
+            1..=100
+            |> Task.spawn_all(
+                fn _ -> Actor.update(App.counter, fn n -> Ready(n + 1)),
+                max_running: 16,
+            )
+            |> Iter.to_list()
 
         assert Result.collect(results) |> Result.ok?()
         assert count() == Ok(100)
     end
 
     test "get_and_update hands out distinct ids"
-        ids =
-            concurrent scope
-                Task.spawn_all(scope, 1..=50, fn _ -> next_id(), max_running: 8)
-                |> Task.await_all()
-            end
+        ids = 1..=50 |> Task.spawn_all(fn _ -> next_id(), max_running: 8) |> Iter.to_list()
 
         assert Ok(taken) = Result.collect(ids)
         assert Iter.to_set(taken) == Iter.to_set(0..50)

@@ -907,9 +907,8 @@ const (
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
-	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on an owner,
-	// Task.spawn on a TaskOwner, Task.spawn_all and std's internal
-	// Task.spawn_with_timeout on a block's Scope, a TaskPool's
+	// armOwner is ownerSpawn: a spawn on an owner, Task.spawn on a
+	// TaskOwner, std's internal Task.spawn_with_timeout on a block's Scope, a TaskPool's
 	// spawn_with_end, and a Supervisor's, a Scope's and a Closer's
 	// start_serving?.
 	armOwner
@@ -927,7 +926,7 @@ var stdIntrinsicOwners = []struct {
 	members []string
 }{
 	// The spawns, on the owner they take first.
-	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all", "spawn_with_timeout"}},
+	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_with_timeout"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
@@ -952,7 +951,7 @@ var stdIntrinsicOwners = []struct {
 // spelling. A program's own type of an intrinsic owner's name reaches no
 // arm, an owner imported under another name (`Task as T`) reaches its
 // own, and an impl's function on an intrinsic owner (`Debug.inspect(t)`)
-// and a Nomi-bodied one (`Task.stream`) take the ordinary route. armNone for
+// and a Nomi-bodied one (`Task.spawn_all`) take the ordinary route. armNone for
 // any other call.
 func (g *gen) intrinsicArm(t *ast.Call) (intrinsicArm, analysis.StdFunc) {
 	callee := g.calleeOf(t)
@@ -1065,9 +1064,6 @@ func (bl *irScalarBuilder) call(t *ast.Call) (ir.Temp, kind, bool, bool) {
 			})
 		case arm == armOwner:
 			spawn := func() (ir.Temp, kind, bool, bool) {
-				if id.Name == "spawn_all" {
-					return bl.ownerSpawnAll(t, id)
-				}
 				return bl.ownerSpawn(t, id)
 			}
 			if bl.recording > 0 {

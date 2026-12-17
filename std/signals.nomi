@@ -192,7 +192,7 @@ fn subscribed(owner: ActorOwner, wanted: List<Signal>) -> Stream<Signal>
     // ends at once.
     _ =
         [fn -> wait(live), fn -> ended(arrivals)]
-        |> Task.stream(fn body -> body(), max_running: 2, ordered: False)
+        |> Task.spawn_all(fn body -> body(), max_running: 2, ordered: False)
         |> Iter.first()
 
     _ = Queue.put?(go, Unit)

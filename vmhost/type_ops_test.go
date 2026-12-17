@@ -544,7 +544,7 @@ var toOps = []toOp{
 	{name: "inspect in tuple", body: "assert Debug.inspect(($E, 1)) == \"($I, 1)\"\nout = $E", core: true},
 	{name: "inspect bound in tuple", body: "v: $T = $E\nassert Debug.inspect((v, 1)) == \"($I, 1)\"\nout = v"},
 	{name: "inspect in record", body: "assert Debug.inspect({a: $E}) == \"{a: $I}\"\nout = $E"},
-	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = concurrent scope\n    ts = Task.spawn_all(scope, [1], fn _ -> $E, 1)\n    must List.first(Task.await_all(ts))\nend"},
+	{name: "spawn_all", imports: []string{"std::tasks.Task"}, body: "out = must List.first([1] |> Task.spawn_all(fn _ -> $E, max_running: 1) |> Iter.to_list())"},
 }
 
 // toCell is one type under one operation.

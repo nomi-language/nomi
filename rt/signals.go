@@ -296,3 +296,17 @@ func SignalNamed(name string) (os.Signal, string) {
 	}
 	return sig, ""
 }
+
+// listToSlice flattens a cons list into a slice, so SignalsSubscribe can
+// pair its two lists by index.
+func listToSlice[T any](xs *List[T]) []T {
+	n := 0
+	if xs != nil {
+		n = xs.Len
+	}
+	out := make([]T, 0, n)
+	for c := xs; c != nil; c = c.Tail {
+		out = append(out, c.Head)
+	}
+	return out
+}

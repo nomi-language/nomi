@@ -994,7 +994,7 @@ func (bl *irScalarBuilder) iterPaired(t *ast.Call, op ir.IterOp, k kind, operand
 }
 
 // iterPlainView views a source operand other than an Iter call's first
-// (zip's right side, `Task.spawn_all`'s source) as the sequence of its
+// (zip's right side, `Reader.from_chunks`'s chunks) as the sequence of its
 // element, as the checker recorded its view (viewSourceAt).
 func (bl *irScalarBuilder) iterPlainView(at ast.Node, src ir.Temp, sk kind) (ir.Temp, kind, bool) {
 	vs, ok := bl.viewSourceAt(at, sk)

@@ -17,8 +17,7 @@ package irbuild
 // `Scope.start_serving?(scope, inbox, body)` one to `rt.ScopeServe`, and
 // `Actor.as_owner`'s `Closer.start_serving?` one to the machine's choice of
 // the two by the actor's owner. std's internal `Task.spawn_with_timeout(scope,
-// wait, body)` lowers to `rt.ScopeSpawnWithTimeout` and `Task.spawn_all(scope,
-// source, f, max_running)` to `rt.TaskSpawnAll` (ownerSpawn, ownerSpawnAll).
+// wait, body)` lowers to `rt.ScopeSpawnWithTimeout` (ownerSpawn).
 // The host functions `flush`, `unfinished` and `new_exact`, which the Nomi
 // body of `new` calls, are frame-taking rt hosts (irFrameHost). The VM runs
 // all of them on the rt supervisor runtime.
@@ -157,46 +156,6 @@ func (bl *irScalarBuilder) ownerSpawn(t *ast.Call, id analysis.StdFunc) (ir.Temp
 		result = kindUnit
 	case host == "Task.spawn" && bl.g.fa.Unawaited(t):
 		host = irTaskStartHost
-	}
-	return bl.concHostEmit(t, host, result, args.temps...)
-}
-
-// ownerSpawnAll lowers a block's batch spawn, `Task.spawn_all(scope,
-// source, f, max_running)`, id the std function t calls. The scope, then
-// the source, viewed as the sequence rt takes, as an Iter call's other
-// sources are, then a one-parameter function of its elements, and the
-// bound, an Int; a `List` of a `Task` of f's result.
-func (bl *irScalarBuilder) ownerSpawnAll(t *ast.Call, id analysis.StdFunc) (ir.Temp, kind, bool, bool) {
-	no := func() (ir.Temp, kind, bool, bool) { return ir.NoTemp, kindInvalid, false, false }
-	host := id.Owner + "." + id.Name
-	bl.mustBePlacedIntrinsic(t, 4, host)
-	args := bl.irQualLowerArgs(t)
-	if !args.ok || args.kinds[0] != stdHostOriginKind(id.Module, "Scope") {
-		return no()
-	}
-	view, elem, ok := bl.iterPlainView(argExpr(t.Args[1]), args.temps[1], args.kinds[1])
-	if !ok {
-		return no()
-	}
-	args.temps[1] = view
-	fn := args.kinds[2]
-	if fn.tag != tagFunc || fn.comp == nil || len(funcParams(fn)) != 1 {
-		return no()
-	}
-	// `Task.spawn_all(scope, [1, 2], show)` for `fn show(x: Display)`: an
-	// element entering the parameter's existential is the value itself.
-	if p := funcParams(fn)[0]; p != elem && !(irHeldKind(p) && bl.g.irErases(p, elem, nil)) {
-		return no()
-	}
-	payload := funcResult(fn)
-	if args.kinds[3] != kindInt {
-		// The checker types max_running a PositiveInt, an Int.
-		panic("irbuild: Task.spawn_all with max_running of kind " + args.kinds[3].nomi())
-	}
-	result := bl.g.listKind(bl.g.taskHandleKind(payload))
-	// kindInvalid: lookup — a List over a handle with no interned kind declines.
-	if result == kindInvalid {
-		panic("irbuild: ownerSpawnAll: listKind of a built task handle is always interned")
 	}
 	return bl.concHostEmit(t, host, result, args.temps...)
 }

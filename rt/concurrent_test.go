@@ -205,62 +205,6 @@ func TestConcurrent_ScopeExitCancelsAndWaitsForUnawaitedTasks(t *testing.T) {
 	}
 }
 
-// TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr is std's rule, and
-// the two halves are what make it a rule rather than a behavior.
-//
-// The short-circuit half is timed: item 0 sleeps for an hour and item 1 fails at
-// once, so a loop that awaited in order would not return. The not-on-err half
-// uses a body that returns a value — the stand-in for `Err(e)`, which
-// is an ordinary value at this level — and asserts every element arrives.
-func TestConcurrent_AwaitAllShortCircuitsOnAFailureAndNotOnAnErr(t *testing.T) {
-	t.Run("a failure short-circuits", func(t *testing.T) {
-		fr := EnterScope(NewFrame(context.Background()))
-		defer ScopeExit(fr, Site{})
-		slow := taskSpawn(fr, Site{}, func(inner *Frame) int64 {
-			TimerSleep(inner, Duration(time.Hour))
-			return 1
-		})
-		quick := taskSpawn(fr, Site{}, func(*Frame) int64 { Trap("boom"); return 0 })
-		batch := listFromSlice([]Task[int64]{slow, quick})
-
-		start := time.Now()
-		err := recoverFault(func() { TaskAwaitAll(fr, Site{}, batch) })
-		elapsed := time.Since(start)
-
-		if err == nil {
-			t.Fatal("await_all over a failing batch returned normally")
-		}
-		if err.Msg != "boom" {
-			t.Errorf("propagated %q, want the failing task's own text", err.Msg)
-		}
-		// The positive that makes this a short-circuit: it did not wait for
-		// item 0, which is first in the batch and sleeps for an hour.
-		if elapsed > 5*time.Second {
-			t.Errorf("await_all took %s, so it waited out the earlier task instead of short-circuiting", elapsed)
-		}
-	})
-	t.Run("an ordinary value does not", func(t *testing.T) {
-		fr := EnterScope(NewFrame(context.Background()))
-		defer ScopeExit(fr, Site{})
-		var hs []Task[int64]
-		for i := int64(0); i < 3; i++ {
-			n := i
-			hs = append(hs, taskSpawn(fr, Site{}, func(*Frame) int64 { return n * 10 }))
-		}
-		got := listToSlice(TaskAwaitAll(fr, Site{}, listFromSlice(hs)))
-		if len(got) != 3 {
-			t.Fatalf("await_all returned %d values, want 3", len(got))
-		}
-		// In spawn order, which is std's documented contract and the thing a
-		// cons-list fold gets backward if the reversal is dropped.
-		for i, want := range []int64{0, 10, 20} {
-			if got[i] != want {
-				t.Errorf("result %d is %d, want %d — await_all must preserve spawn order", i, got[i], want)
-			}
-		}
-	})
-}
-
 // TestConcurrent_StrayCancellationIsAFault demonstrates raiseCanceled's guard
 // firing.
 //

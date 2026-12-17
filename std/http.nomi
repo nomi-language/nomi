@@ -5533,29 +5533,20 @@ end
 /// `max_running` bounds the requests in flight.
 pub fn serve_here(listener: Listener, handler: Handler) -> Unit
     concurrent scope
-        _ = Task.await_all(take_requests(scope, listener, handler, []))
+        take_requests(scope, listener, handler)
     end
 end
 
 // Starts a task of scope's block for each request listener takes, until it
-// shuts down, and answers their handles, for serve_here to await.
-fn take_requests(
-    scope:    Scope,
-    listener: Listener,
-    handler:  Handler,
-    taken:    List<Task<Unit>>,
-) -> List<Task<Unit>>
+// shuts down. The block waits for them at its end.
+fn take_requests(scope: Scope, listener: Listener, handler: Handler) -> Unit
     case host.next(listener.handle)
         Some(incoming) ->
-            take_requests(
-                scope,
-                listener,
-                handler,
-                [Task.spawn(scope, fn -> answer(listener, incoming, handler)), ..taken],
-            )
+            _ = Task.spawn(scope, fn -> answer(listener, incoming, handler))
+            take_requests(scope, listener, handler)
 
         None ->
-            taken
+            Unit
     end
 end
 

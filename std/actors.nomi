@@ -133,8 +133,9 @@
 //#     budget = Actor.new(scope, 5)
 //#
 //#     pages =
-//#         Task.spawn_all(scope, 1..=8, max_running: 4, fn page -> fetch(page, budget))
-//#         |> Task.await_all()
+//#         1..=8
+//#         |> Task.spawn_all(fn page -> fetch(page, budget), max_running: 4)
+//#         |> Iter.to_list()
 //#
 //#     (pages, Actor.get(budget, fn left -> Ready(left)))
 //# end
