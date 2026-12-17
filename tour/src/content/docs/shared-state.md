@@ -83,13 +83,12 @@ import
 end
 
 struct Config
-    context: Context
     limiter: Limiter
 end
 
 fn boot() -> Result<Config, String>
     workers = Supervisor.new(max_running: 1, restart: Restart.Transient)
-    Ok(Config{context: Context.root(), limiter: Limiter.new(workers, 2)})
+    Ok(Config{limiter: Limiter.new(workers, 2)})
 end
 
 fn main()
@@ -292,7 +291,7 @@ dropped and `on_start:` sets a new one. The count goes on from where it was
 
 Every function that returns an answer is a call: it waits for the actor. To
 give up after a while, wrap the call in
-[`Task.within`](/concurrency/#the-first-answer-and-a-time-limit):
+[`Task.within`](/concurrency/#a-time-limit-and-the-first-answer):
 `Task.within(Duration.seconds(1), fn -> Limiter.take(Config.limiter))`.
 
 A call belongs to its caller. If the caller stops waiting, because it was
