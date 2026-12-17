@@ -100,7 +100,7 @@ func TestDispatchInst_AStdModulesAskReachesTheProgramsImplementor(t *testing.T) 
 		}
 		linked := false
 		for _, m := range res.linkedMods {
-			linked = linked || strings.HasSuffix(m.Name(), "sql/testing.nomi")
+			linked = linked || strings.HasSuffix(filepath.ToSlash(m.Name()), "sql/testing.nomi")
 		}
 		if linked == own {
 			t.Fatalf("own %t: the program links the kept lowering of std/sql/testing: %t", own, linked)

@@ -168,7 +168,7 @@ func TestArtifactCache_AFileWhereADirectoryImportWasIsReadAgain(t *testing.T) {
 	mustWrite(t, filepath.Join(dir, "lib.nomi"), "pub fn two() -> Int\n    20\nend\n")
 	requireCachedMatchesFresh(t, dir, "main.nomi", cache, "views/admin.nomi added and lib.nomi edited")
 	fresh := runFreshIn(t, dir, cache, "run", "main.nomi")
-	if fresh.exit == 0 || !strings.Contains(fresh.stderr, filepath.Join("views", "admin.nomi")+":2:5") {
+	if fresh.exit == 0 || !strings.Contains(filepath.ToSlash(fresh.stderr), "views/admin.nomi:2:5") {
 		t.Fatalf("with views/admin.nomi added, a fresh `nomi run` does not report the import that names the file:\n%s", fresh)
 	}
 }
