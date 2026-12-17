@@ -12,8 +12,8 @@ import (
 	"github.com/nomi-language/nomi/rt/vclock"
 )
 
-// A supervised task's ended function (SupervisorSpawnWithEnd), which
-// std::tasks' `Owner.serve` for a Supervisor runs. Each case runs in a
+// A pool task's ended function (TaskPoolSpawnWithEnd), which
+// std::jobs starts its runs with. Each case runs in a
 // virtual-time case, so a backoff between restarts costs no real time.
 
 // endedEvents records, in order, what a case's bodies and ended functions
@@ -72,10 +72,10 @@ func endedCase(t *testing.T, body func(fr *Frame)) string {
 	return diag.String()
 }
 
-// endedSupervisor is a supervisor of one slot under restart with
+// endedSupervisor is a task pool of one slot under restart with
 // max_restarts: 1.
-func endedSupervisor(fr *Frame, restart uint8) Supervisor {
-	return SupervisorNewExact(fr, SmallInt(1), Duration(time.Second),
+func endedSupervisor(fr *Frame, restart uint8) TaskPool {
+	return TaskPoolNewExact(fr, SmallInt(1), Duration(time.Second),
 		Restart{Tag: restart},
 		Backoff{Tag: TagExponential, MaxRestarts: SmallInt(1), MaxElapsed: BackoffDefaultMaxElapsed},
 		GiveUp{Tag: TagReport})
@@ -102,7 +102,7 @@ func TestSupervisorEnded_RunsOnceWhenTheTaskEndsForGood(t *testing.T) {
 			var tag uint8
 			endedCase(t, func(fr *Frame) {
 				sup := endedSupervisor(fr, c.restart)
-				h := SupervisorSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
+				h := TaskPoolSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
 					events.add("body")
 					if c.fail {
 						Trap("deliberate")
@@ -112,7 +112,7 @@ func TestSupervisorEnded_RunsOnceWhenTheTaskEndsForGood(t *testing.T) {
 					events.add("ended")
 					return Unit{}
 				})
-				SupervisorFlush(fr, sup)
+				TaskPoolFlush(fr, sup)
 				tag = h.t.tag
 			})
 			if got := events.String(); got != c.want {
@@ -131,22 +131,22 @@ func TestSupervisorEnded_RunsOnceWhenTheTaskEndsForGood(t *testing.T) {
 func TestSupervisorEnded_NotRunForACanceledTask(t *testing.T) {
 	for _, c := range []struct {
 		name string
-		run  func(fr *Frame, sup Supervisor, ended func(*Frame) Unit)
+		run  func(fr *Frame, sup TaskPool, ended func(*Frame) Unit)
 	}{
-		{"canceled while its body runs", func(fr *Frame, sup Supervisor, ended func(*Frame) Unit) {
+		{"canceled while its body runs", func(fr *Frame, sup TaskPool, ended func(*Frame) Unit) {
 			entered := make(chan struct{})
-			h := SupervisorSpawnWithEnd(fr, Site{}, sup, func(taskFr *Frame) Unit {
+			h := TaskPoolSpawnWithEnd(fr, Site{}, sup, func(taskFr *Frame) Unit {
 				close(entered)
 				TimerSleep(taskFr, Duration(time.Hour))
 				return Unit{}
 			}, ended)
 			<-entered
 			TaskCancel(h)
-			SupervisorFlush(fr, sup)
+			TaskPoolFlush(fr, sup)
 		}},
-		{"canceled while it waits to restart", func(fr *Frame, sup Supervisor, ended func(*Frame) Unit) {
+		{"canceled while it waits to restart", func(fr *Frame, sup TaskPool, ended func(*Frame) Unit) {
 			failed := make(chan struct{})
-			h := SupervisorSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
+			h := TaskPoolSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
 				close(failed)
 				Trap("deliberate")
 				return Unit{}
@@ -154,10 +154,10 @@ func TestSupervisorEnded_NotRunForACanceledTask(t *testing.T) {
 			<-failed
 			TimerSleep(fr, Duration(100*time.Millisecond))
 			TaskCancel(h)
-			SupervisorFlush(fr, sup)
+			TaskPoolFlush(fr, sup)
 		}},
-		{"canceled by the drain", func(fr *Frame, sup Supervisor, ended func(*Frame) Unit) {
-			_ = SupervisorSpawnWithEnd(fr, Site{}, sup, func(taskFr *Frame) Unit {
+		{"canceled by the drain", func(fr *Frame, sup TaskPool, ended func(*Frame) Unit) {
+			_ = TaskPoolSpawnWithEnd(fr, Site{}, sup, func(taskFr *Frame) Unit {
 				TimerSleep(taskFr, Duration(time.Hour))
 				return Unit{}
 			}, ended)
@@ -187,7 +187,7 @@ func TestSupervisorEnded_HoldsNoSlot(t *testing.T) {
 		sup := endedSupervisor(fr, TagTemporary)
 		started, release := make(chan struct{}), make(chan struct{})
 		var once sync.Once
-		_ = SupervisorSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
+		_ = TaskPoolSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
 			close(started)
 			return Unit{}
 		}, func(*Frame) Unit {
@@ -196,11 +196,11 @@ func TestSupervisorEnded_HoldsNoSlot(t *testing.T) {
 		})
 		// The first task has the slot before the second asks for it.
 		<-started
-		_ = SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit {
+		_ = TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit {
 			once.Do(func() { close(release) })
 			return Unit{}
 		})
-		flushed = flushedWithin(fr, sup, Duration(time.Minute))
+		flushed = flushedWithin(fr, sup.s, Duration(time.Minute))
 		// Let a first task stuck on the slot end before the drain.
 		once.Do(func() { close(release) })
 	})
@@ -219,7 +219,7 @@ func TestSupervisorEnded_RunsAfterTheTaskLeavesTheUnfinishedCount(t *testing.T) 
 		sup := endedSupervisor(fr, TagTransient)
 		attempts := 0
 		failedOnce, release := make(chan struct{}), make(chan struct{})
-		_ = SupervisorSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
+		_ = TaskPoolSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit {
 			attempts++
 			if attempts == 1 {
 				close(failedOnce)
@@ -228,17 +228,17 @@ func TestSupervisorEnded_RunsAfterTheTaskLeavesTheUnfinishedCount(t *testing.T) 
 			<-release
 			return Unit{}
 		}, func(*Frame) Unit {
-			seen = append(seen, SupervisorUnfinished(sup))
+			seen = append(seen, TaskPoolUnfinished(sup))
 			return Unit{}
 		})
-		seen = append(seen, SupervisorUnfinished(sup))
+		seen = append(seen, TaskPoolUnfinished(sup))
 		<-failedOnce
 		// Past the first attempt's failure, waiting out its backoff.
 		TimerSleep(fr, Duration(100*time.Millisecond))
-		seen = append(seen, SupervisorUnfinished(sup))
+		seen = append(seen, TaskPoolUnfinished(sup))
 		close(release)
-		SupervisorFlush(fr, sup)
-		seen = append(seen, SupervisorUnfinished(sup))
+		TaskPoolFlush(fr, sup)
+		seen = append(seen, TaskPoolUnfinished(sup))
 	})
 	// At the spawn's return, during the backoff, in ended, after the flush.
 	if want := []int64{1, 1, 0, 0}; !slices.Equal(seen, want) {
@@ -254,17 +254,17 @@ func TestSupervisorEnded_ATrapInItIsReportedAndContained(t *testing.T) {
 	var after bool
 	diag := endedCase(t, func(fr *Frame) {
 		sup := endedSupervisor(fr, TagTemporary)
-		h := SupervisorSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit { return Unit{} }, func(*Frame) Unit {
+		h := TaskPoolSpawnWithEnd(fr, Site{}, sup, func(*Frame) Unit { return Unit{} }, func(*Frame) Unit {
 			Trap("the end broke")
 			return Unit{}
 		})
-		SupervisorFlush(fr, sup)
+		TaskPoolFlush(fr, sup)
 		tag = h.t.tag
-		_ = SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit {
+		_ = TaskPoolSpawn(fr, Site{}, sup, func(*Frame) Unit {
 			after = true
 			return Unit{}
 		})
-		SupervisorFlush(fr, sup)
+		TaskPoolFlush(fr, sup)
 	})
 	if !strings.Contains(diag, "after it ended: the end broke") {
 		t.Errorf("the trap was not reported; the diagnostic output reads %q", diag)

@@ -12,7 +12,7 @@ import (
 //
 // A call of a std function that leaves a defaulted parameter out, by
 // writing fewer arguments (`Float.round(x)`) or by naming one past it
-// (`Supervisor.new(max_running: 1, restart: Restart.Permanent)`, which
+// (`TaskPool.new(max_running: 1, restart: Restart.Permanent)`, which
 // leaves `shutdown_timeout` out), fills each omitted slot with a call of
 // that parameter's accessor and then calls the full body. That is the one
 // way a std default is filled from outside its module, trailing or not.

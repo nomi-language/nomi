@@ -207,6 +207,10 @@ type checker struct {
 	// recordedCalls are the calls this check recorded (recordCall), which
 	// settleCallees classifies.
 	recordedCalls []ast.Node
+	// discarded are the calls a `_ =` binding's value is (checkBinding,
+	// writtenCall), for settleCallees to mark Unawaited when the call is
+	// `Task.spawn` of a Unit body.
+	discarded map[*ast.Call]bool
 	// selectedImplBlocks are, by the position of a call's method name, the
 	// impl blocks recordSelectedImpl chose that inherit the function the
 	// call names, which no DispatchImpl records (classifyCallee).
@@ -6636,6 +6640,7 @@ func (c *checker) checkImplBlock(n *ast.ImplBlock) {
 	if !ok {
 		return // not an interface (builder already errored)
 	}
+	c.checkTaskOwnerImpl(n, iface)
 	if c.checkDerivedInterface(n, iface) {
 		return
 	}
@@ -10738,6 +10743,10 @@ func (c *checker) reportGenericArgMismatch(callee ast.Node, param, argTy Type, s
 				// vaguer error for the one missing impl.
 				return
 			}
+			if e, wrong := ownerKindMismatch(line, col, label, argTy, iface); wrong {
+				c.report(e)
+				return
+			}
 			if pipe != nil {
 				c.report(c.pipeHeadNotImplemented(pipe, c.shownInterfaceFor(argTy, iface, false), argTy))
 				return
@@ -14073,6 +14082,11 @@ func (c *checker) checkBinding(n *ast.Binding) Type {
 
 	if !ast.IsDiscardName(n.Name) {
 		c.checkLocallyDetermined(n.Name, n.Value, valTy, declared, n.Line, n.Col)
+	} else if call, _ := writtenCall(n.Value); call != nil {
+		if c.discarded == nil {
+			c.discarded = map[*ast.Call]bool{}
+		}
+		c.discarded[call] = true
 	}
 
 	// Attach the type to the binding's symbol. When an annotation was

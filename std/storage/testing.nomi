@@ -36,7 +36,7 @@ import
     results.Result.{self, Err, Ok}
     storage.{self, Entry, Error, Info, ListOptions, Listing, Object, Store}
     strings.String
-    tasks.Owner
+    tasks.ActorOwner
     unit.Unit
     url.Url
 end
@@ -60,7 +60,7 @@ pub opaque struct Memory
     /// objects in an actor under `owner`, a `concurrent` block's scope or
     /// a supervisor, and once the owner has ended it holds nothing and
     /// keeps nothing put.
-    pub fn new(owner: Owner, public_base: Url = Url"https://storage.test/") -> Memory
+    pub fn new(owner: ActorOwner, public_base: Url = Url"https://storage.test/") -> Memory
         Memory{
             state: Actor.new(owner, State{objects: {}}),
             public_base:,

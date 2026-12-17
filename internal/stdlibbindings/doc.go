@@ -165,7 +165,7 @@
 //     apart.
 //   - Reading the clock is Outside when the program gets the reading or
 //     waits on it: `instant.Instant.now`, `Monotonic.now`, `timer.sleep`,
-//     `Supervisor.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
+//     `TaskPool.flush`. Formatting or parsing a time is Inside. Reading the zone the machine
 //     is set to (`calendar.local_zone_raw`: TZ, /etc/localtime or the
 //     host's Intl) is Outside, as the clock is.
 //   - Reading the system's entropy is Outside when it is the value the

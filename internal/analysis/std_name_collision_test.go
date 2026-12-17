@@ -82,14 +82,14 @@ end`
 	}
 }
 
-func TestBootScope_StdSupervisorNewOutsideBoot_Errors(t *testing.T) {
+func TestBootScope_StdTaskPoolNewOutsideBoot_Errors(t *testing.T) {
 	src := `import
   std::duration.Duration
-  std::supervisors.Supervisor
+  std::supervisors.TaskPool
 end
 
-fn make_group() -> Supervisor
-  Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+fn make_group() -> TaskPool
+  TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
 end
 
 fn main()
@@ -99,19 +99,19 @@ end`
 }
 
 // An attached test's body is a test body for the boot-only check too: its
-// call of a function that creates a supervisor is the error, at the call.
+// call of a function that creates a task pool is the error, at the call.
 func TestBootScope_AnAttachedTestCallingABootOnlyFunction_Errors(t *testing.T) {
 	src := `import
   std::duration.Duration
-  std::supervisors.Supervisor
+  std::supervisors.TaskPool
 end
 
 //! _ = make_group()
 //! assert 1 + 1 == 2
-pub fn make_group() -> Supervisor
-  Supervisor.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
+pub fn make_group() -> TaskPool
+  TaskPool.new(shutdown_timeout: Duration.seconds(5), max_running: 4)
 end`
-	expectErrors(t, analyzeBootScope(src), "6:19 `make_group` creates a supervisor (`Supervisor.new` at .:9), "+
+	expectErrors(t, analyzeBootScope(src), "6:19 `make_group` creates a task pool or a supervisor (`TaskPool.new` at .:9), "+
 		"so it can only be called while `boot` builds the app value, in boot or in something boot calls: "+
-		"a supervisor made here would be a new one every time this runs, so the bound would be per call rather than per downstream")
+		"an owner made here would be a new one every time this runs")
 }

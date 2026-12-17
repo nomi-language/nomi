@@ -10,7 +10,7 @@ import
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
-    std::tasks.{Owner, Task}
+    std::tasks.{ActorOwner, Task}
     std::timer
     postgres.{self, Listener, Notification}
 end
@@ -18,7 +18,10 @@ end
 // A fresh database of the process's scratch server with the jobs table in
 // it, and a store over a pool of connections to it, so tasks that claim at
 // once use connections of their own.
-fn fresh(owner: Owner, table: String = "nomi_jobs") -> Result<(Conn, JobStore, String), sql.Error>
+fn fresh(
+    owner: ActorOwner,
+    table: String = "nomi_jobs",
+) -> Result<(Conn, JobStore, String), sql.Error>
     url = try postgres.scratch()
     db = postgres.pool(owner, url)
     defer on error sql.close_quietly(db)
@@ -533,7 +536,7 @@ fn shutdown_program(url: String) -> String
     end
 
     fn boot() -> Result<App, String>
-      db = postgres.pool(Supervisor.new(max_running: 16), "${pooled}")
+      db = postgres.pool(Supervisor.new(), "${pooled}")
       defer on error sql.close_quietly(db)
       store = postgres::jobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
@@ -546,7 +549,7 @@ fn shutdown_program(url: String) -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        napping: Actor.new(Supervisor.new(max_running: 1), False),
+        napping: Actor.new(Supervisor.new(), False),
       })
     end
 

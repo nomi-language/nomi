@@ -1647,19 +1647,19 @@ func vmFirstWords(s string, n int) string {
 }
 
 // vmHandleLeaves are values no literal in a retained body's parameters
-// builds: an idle Supervisor, which std's flush bodies receive, an empty
+// builds: an idle TaskPool, which std's flush bodies receive, an empty
 // Map, which a generic body handing its parameters to Map.get receives as
 // both the map and the key, an empty Reader and standard output, which
 // std/io's stream bodies hand to their host calls, and a File that is not
 // open, which File's bodies hand to theirs (each answers Closed). A `Type<T>`
 // witness is typed per parameter (vmLeafForType).
 //
-// Each is a vmBuildLeaf, built where the probe runs: the supervisor joins
+// Each is a vmBuildLeaf, built where the probe runs: the pool joins
 // rt's supervisor registry, and a probe in a virtual-time bubble
 // (vmInBubble) must hold one its own bubble created and drains.
 func vmHandleLeaves() []any {
 	return []any{
-		vmBuildLeaf(vm.IdleSupervisor),
+		vmBuildLeaf(vm.IdleTaskPool),
 		vmBuildLeaf(vmEmptyMap),
 		vmBuildLeaf(func() any { return rt.ReaderFromText("") }),
 		vmBuildLeaf(func() any { return rt.IOStdout() }),

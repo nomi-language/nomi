@@ -1,27 +1,29 @@
-//# The entry file owner_test.nomi boots: an app whose supervisor a helper
-//# that takes an `Owner` starts its work under.
+//# The entry file owner_test.nomi boots: an app whose task pool a helper
+//# that takes a `TaskOwner` starts its work on, and whose supervisor holds
+//# the actor the work reports to.
 
 import
     std::actors.Actor
     std::actors.Turn.Ready
     std::io
-    std::supervisors.Supervisor
-    std::tasks.{Owner, Task}
+    std::supervisors.{Supervisor, TaskPool}
+    std::tasks.{Task, TaskOwner}
 end
 
 pub struct Config
-    workers: Supervisor
+    workers:  TaskPool
+    services: Supervisor
 end
 
 pub fn boot() -> Result<Config, String>
-    Ok(Config{workers: Supervisor.new(max_running: 2)})
+    Ok(Config{workers: TaskPool.new(max_running: 2), services: Supervisor.new()})
 end
 
-// Starts one task under `owner`, which puts `n` in `seen`, and answers its
-// handle. It takes an `Owner`, so the caller says whether the task is a
-// block's or a supervisor's.
-pub fn report(owner: Owner, seen: Actor<Int>, n: Int) -> Task<Unit>
-    Owner.spawn(owner, fn -> put(seen, n))
+// Starts one task on `owner`, which puts `n` in `seen`, and answers its
+// handle. It takes a `TaskOwner`, so the caller says whether the task is a
+// block's or a pool's.
+pub fn report(owner: TaskOwner, seen: Actor<Int>, n: Int) -> Task<Unit>
+    Task.spawn(owner, fn -> put(seen, n))
 end
 
 fn put(seen: Actor<Int>, n: Int) -> Unit
@@ -29,7 +31,7 @@ fn put(seen: Actor<Int>, n: Int) -> Unit
 end
 
 fn main()
-    seen = Actor.new(Config.workers, 0)
+    seen = Actor.new(Config.services, 0)
     Task.await(report(Config.workers, seen, 3))
     io.print("${Actor.get(seen, fn n -> Ready(n))}")
 end

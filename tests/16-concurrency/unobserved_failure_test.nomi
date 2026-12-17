@@ -2,13 +2,13 @@
 // finishes, rather than vanishing.
 import
     std::duration.Duration
-    std::tasks.{Outcome, Owner, Scope, Task}
+    std::tasks.{Outcome, Scope, Task, TaskOwner}
     std::timer
 end
 
 // Starts a task under `owner` that nobody awaits, and whose body traps.
-fn helper(owner: Owner)
-    _ = Owner.spawn(owner, fn ->
+fn helper(owner: TaskOwner)
+    _ = Task.spawn(owner, fn ->
         _ = must String.to_int("none")
         Unit
     end)

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A Scope kept past its block starts nothing: Owner.spawn on it answers a
+// A Scope kept past its block starts nothing: Task.spawn on it answers a
 // task already settled Canceled, without running the body and without a
 // trap, read from a frame outside any block.
 func TestScopeSpawn_OnAnEndedBlockAnswersACanceledTask(t *testing.T) {

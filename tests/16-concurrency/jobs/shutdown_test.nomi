@@ -48,7 +48,7 @@ fn program() -> String
     end
 
     fn boot() -> Result<App, String>
-      store = Memory.new(Supervisor.new(max_running: 1))
+      store = Memory.new(Supervisor.new())
       Ok(App{
         store:,
         worker: Worker.new(
@@ -58,8 +58,8 @@ fn program() -> String
           shutdown_timeout: Duration.milliseconds(50),
           logger:           Logger.text(io.stdout),
         ),
-        fakes:   Supervisor.new(max_running: 1),
-        napping: Actor.new(Supervisor.new(max_running: 1), False),
+        fakes:   Supervisor.new(),
+        napping: Actor.new(Supervisor.new(), False),
       })
     end
 

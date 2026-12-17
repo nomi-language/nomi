@@ -9,15 +9,15 @@ const targetProgram = `import std::http
 import std::http.{Body, Listener, Request, Response, Server}
 import std::io.{self, Reader, Writer}
 import std::net.{self, Connection}
-import std::supervisors.Supervisor
-import std::tasks.Owner
+import std::supervisors.TaskPool
+import std::tasks.Task
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 fn show(request: Request) -> Response
@@ -35,7 +35,7 @@ end
 
 fn main()
     listener = must http.listen(Server{address: "127.0.0.1:0"})
-    _ = Owner.spawn(App.web, fn -> http.serve(listener, show, App.web))
+    _ = Task.spawn(App.web, fn -> http.serve(listener, show, App.web))
     address = Listener.address(listener)
     io.print("hash " + ask(address, "GET", "/x?q=#%zz"))
     io.print("slashes " + ask(address, "GET", "//elsewhere.example/x"))

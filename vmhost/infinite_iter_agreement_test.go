@@ -135,9 +135,6 @@ var infiniteIterCases = []infiniteIterCase{
 	{"Task.spawn_all", []string{"Task.spawn_all"}, func(src func(string) string) string {
 		return "concurrent scope\n        Task.spawn_all(scope, " + src("Iter.repeat(1)") + ", fn x -> x * 2, max_running: 2) |> Task.await_all()\n    end"
 	}, true},
-	{"Task.spawn_each", []string{"Task.spawn_each"}, func(src func(string) string) string {
-		return "concurrent scope\n        Task.spawn_each(scope, " + src("Iter.repeat(1)") + ", fn _x -> Unit) |> Iter.count()\n    end"
-	}, true},
 	// Terminals that may stop early.
 	{"find", []string{"Iter.find"}, pipe("Iter.from(0)", " |> Iter.find(fn x -> x > 3)"), false},
 	{"reduce_ok", []string{"Iter.reduce_ok"}, pipe("Iter.from(0)", " |> Iter.reduce_ok(0, fn total, x -> if x > 4 then Err(total) else Ok(total + x))"), false},

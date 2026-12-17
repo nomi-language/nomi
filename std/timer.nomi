@@ -35,12 +35,12 @@ pub host fn sleep(d: Duration) -> Unit
 /// 16 seconds.
 ///
 /// When the program starts shutting down, `every` returns at once if it is
-/// waiting, and as soon as the job returns if one is running, so a
-/// supervisor's drain does not wait out its `shutdown_timeout` for it. A
+/// waiting, and as soon as the job returns if one is running, so a task
+/// pool's drain does not wait out its `shutdown_timeout` for it. A
 /// job that traps ends `every` with its fault.
 ///
 /// ```nomi
-/// _ = Supervisor.spawn(App.workers, fn ->
+/// _ = Task.spawn(App.workers, fn ->
 ///     timer.every(Duration.minutes(5), fn -> refresh_prices())
 /// end)
 /// ```

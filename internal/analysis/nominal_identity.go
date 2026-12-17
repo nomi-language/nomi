@@ -168,7 +168,7 @@ func StdRuleTypes() []StdType {
 		stdResultType, stdOptionType, stdBoolType, stdRangeType, stdVectorType,
 		stdIterType, stdDistinctType, stdStructType, stdToJsonType, stdFromJsonType,
 		stdLocalizeType, stdFragmentType, stdDebugType, stdRouteType, stdSetType,
-		stdTaskType, stdScopeType,
+		stdTaskType, stdScopeType, stdTaskOwnerType, stdActorOwnerType, stdSupervisorType, stdTaskPoolType,
 	}
 	for t := range rangeOwners {
 		out = append(out, t)

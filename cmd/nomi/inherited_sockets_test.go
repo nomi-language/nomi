@@ -170,14 +170,14 @@ func TestInheritedSockets_AnActivatedProgramServesThem(t *testing.T) {
 
 const inheritedServerProgram = `import std::http.{self, Body, Request, Response, Server}
 import std::net
-import std::supervisors.Supervisor
+import std::supervisors.TaskPool
 
 struct App
-    web: Supervisor
+    web: TaskPool
 end
 
 fn boot(_startup: Startup) -> Result<App, String>
-    Ok(App{web: Supervisor.new(max_running: 8)})
+    Ok(App{web: TaskPool.new(max_running: 8)})
 end
 
 fn show(request: Request) -> Response

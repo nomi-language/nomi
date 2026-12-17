@@ -907,10 +907,10 @@ const (
 	// armTask is taskCall: every function of Task but the spawns, and
 	// std/actors/host's Slot.run.
 	armTask
-	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on a task owner,
-	// Task.spawn, Task.spawn_all and std's internal Task.spawn_with_timeout on a
-	// block's Scope, a Supervisor's start, spawn_with_end and
-	// start_serving?, and a Scope's and a Closer's start and
+	// armOwner is ownerSpawn and ownerSpawnAll: a spawn on an owner,
+	// Task.spawn on a TaskOwner, Task.spawn_all and std's internal
+	// Task.spawn_with_timeout on a block's Scope, a TaskPool's
+	// spawn_with_end, and a Supervisor's, a Scope's and a Closer's
 	// start_serving?.
 	armOwner
 	// armReader is readerFromChunks.
@@ -926,20 +926,22 @@ var stdIntrinsicOwners = []struct {
 	arm     intrinsicArm
 	members []string
 }{
-	// A block's spawns, on the Scope they take first.
+	// The spawns, on the owner they take first.
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armOwner, []string{"spawn", "spawn_all", "spawn_with_timeout"}},
 	{analysis.StdType{Module: "std/tasks", Name: "Task"}, armTask, nil},
 	// Every other Slot function takes the ordinary route.
 	{analysis.StdType{Module: "std/actors/host", Name: "Slot"}, armTask, []string{"run"}},
-	// `new_exact`, the host function under `new`, and `flush` take the
-	// ordinary route.
-	// `Owner.spawn` and `Owner.serve` for a Supervisor.
-	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start", "spawn_with_end", "start_serving?"}},
-	// `Owner.spawn` and `Owner.serve` for a block's Scope.
-	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start", "start_serving?"}},
-	// `Owner.spawn` and `Owner.serve` for `Actor.as_owner(actor)`, on the
-	// actor's Closer.
-	{analysis.StdType{Module: "std/tasks", Name: "Closer"}, armOwner, []string{"start", "start_serving?"}},
+	// `new_exact`, the host function under `new`, `flush` and `unfinished`
+	// take the ordinary route.
+	// std::jobs' runs.
+	{analysis.StdType{Module: "std/supervisors", Name: "TaskPool"}, armOwner, []string{"spawn_with_end"}},
+	// `ActorOwner.serve` for a Supervisor.
+	{analysis.StdType{Module: "std/supervisors", Name: "Supervisor"}, armOwner, []string{"start_serving?"}},
+	// `ActorOwner.serve` for a block's Scope.
+	{analysis.StdType{Module: "std/tasks", Name: "Scope"}, armOwner, []string{"start_serving?"}},
+	// `ActorOwner.serve` for `Actor.as_owner(actor)`, on the actor's
+	// Closer.
+	{analysis.StdType{Module: "std/tasks", Name: "Closer"}, armOwner, []string{"start_serving?"}},
 	// Every other Reader function takes the ordinary route.
 	{analysis.StdType{Module: "std/io", Name: "Reader"}, armReader, []string{"from_chunks", "from_text_chunks"}},
 }

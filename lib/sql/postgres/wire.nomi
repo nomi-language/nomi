@@ -37,7 +37,7 @@ import
     std::random
     std::secret.Secret
     std::sql
-    std::tasks.Owner
+    std::tasks.ActorOwner
     std::tls.{self, Certificate, ChannelBinding, ClientConfig, Roots}
     postgres::auth.{self, Binding, Scram, ScramProof}
     postgres::config.{Config, SslMode}
@@ -146,7 +146,7 @@ end
 /// `owner`: TLS as its `sslmode` says, then the startup message and the
 /// password the server asks for. Over a Unix socket there is no TLS,
 /// whatever `sslmode` says, as libpq does.
-pub fn open(owner: Owner, config: Config) -> Result<Link, sql.Error>
+pub fn open(owner: ActorOwner, config: Config) -> Result<Link, sql.Error>
     deadline = Instant.now() + Option.with_default(config.connect_timeout, open_timeout)
 
     mode: SslMode = if Config.socket?(config) then .Disable else config.ssl_mode
@@ -295,7 +295,7 @@ end
 // taken the startup message and the password and is ready for a statement.
 // A startup that fails or is stopped closes it.
 fn start(
-    owner:    Owner,
+    owner:    ActorOwner,
     config:   Config,
     conn:     Connection,
     secure:   Bool,

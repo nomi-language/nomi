@@ -29,6 +29,12 @@ type ResolvedCall struct {
 	// whose callback cannot end it (loopNeverBreaks). Nothing after it
 	// runs, and nothing reads its value.
 	NeverReturns bool
+	// Unawaited marks a call of std's `Task.spawn` whose handle a `_ =`
+	// binding discards, with a body that returns `Unit` (settleCallees): a
+	// task nobody awaits, which a block's scope waits for at its end, also
+	// when the block is left early, where a bound handle it has not settled
+	// is canceled.
+	Unawaited bool
 }
 
 // SlotFill is what fills one parameter of a call.

@@ -63,7 +63,7 @@ type Frame struct {
 	// two questions are different. See raiseCanceled.
 	inTask bool
 	// inBoot marks a frame running while the app value is being constructed,
-	// which is the one window `Supervisor.new` may be called in.
+	// which is the one window `TaskPool.new` and `Supervisor.new` may be called in.
 	//
 	// The requirement is temporal, not lexical, and a frame flag is what makes
 	// it so. A lexical `currentFnName != "boot"` check would be wrong: it would

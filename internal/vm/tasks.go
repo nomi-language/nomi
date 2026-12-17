@@ -177,7 +177,7 @@ func nullary(name string, args []any) (*functionValue, error) {
 // concurrentHost runs a block's body inside a new scope and exits the scope
 // on every path: it cancels what is still running and waits for it. When
 // the body returns a value, and only then, the scope first lets the tasks
-// `Scope.start` and `Scope.start_serving?` started finish (rt.ScopeFinish); a
+// `_ = Task.spawn` and `Scope.start_serving?` started finish (rt.ScopeFinish); a
 // body that failed, or a cancellation unwinding through it, skips that. A
 // block that binds a name (`concurrent scope`) lowers to a body of one
 // parameter, which takes the block's rt.Scope.
@@ -210,11 +210,13 @@ func concurrentHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 type spawnKind uint8
 
 const (
-	// spawnTask is `Task.spawn(scope, body)` (rt.ScopeSpawn).
+	// spawnTask is `t = Task.spawn(scope, body)`, a bound handle, which
+	// the block cancels if it has not settled it when it is left
+	// (rt.ScopeSpawn).
 	spawnTask spawnKind = iota
-	// spawnStarted is std's internal `Scope.start(scope, body)`, under
-	// `Owner.spawn` for a Scope: a task the block's normal end waits for
-	// (rt.ScopeStart).
+	// spawnStarted is `_ = Task.spawn(scope, body)`, a handle the checker
+	// recorded as discarded (analysis.ResolvedCall.Unawaited): a task the
+	// block waits for at its end, also when it is left early (rt.ScopeStart).
 	spawnStarted
 	// spawnWithTimeout is std's internal `Task.spawn_with_timeout(scope, wait, body)`,
 	// under `timer.with_timeout`: a task whose Go context answers a deadline the
@@ -222,9 +224,10 @@ const (
 	spawnWithTimeout
 )
 
-// taskSpawnHost is a spawn of a block's task, as kind says: body runs as a
-// task of the block the scope names. On a block that has ended the task is
-// already canceled. The scope comes first, then spawn_with_timeout's wait, a
+// taskSpawnHost is a spawn of a task, as kind says: body runs as a task of
+// the block the scope names, or of the pool (poolSpawnHost), whichever
+// value the owner is. On a block that has ended the task is already
+// canceled. The owner comes first, then spawn_with_timeout's wait, a
 // Duration, then the body.
 func taskSpawnHost(name string, kind spawnKind) hostFn {
 	operands := 2
@@ -234,6 +237,10 @@ func taskSpawnHost(name string, kind spawnKind) hostFn {
 	return func(m *Machine, pos ir.Pos, args []any) (any, error) {
 		if len(args) != operands {
 			return nil, fmt.Errorf("vm: %s: expected %d operands, got %d", name, operands, len(args))
+		}
+		args = append([]any{rt.Unbox(args[0])}, args[1:]...)
+		if _, ok := args[0].(rt.TaskPool); ok && kind != spawnWithTimeout {
+			return poolSpawnHost(m, pos, args)
 		}
 		sc, ok := args[0].(rt.Scope)
 		if !ok {
@@ -269,7 +276,7 @@ func taskSpawnHost(name string, kind spawnKind) hostFn {
 }
 
 // scopeStartServingHost is std's internal `Scope.start_serving?(scope,
-// inbox, body)`, under `Owner.serve` for a Scope: body runs as a task of
+// inbox, body)`, under `ActorOwner.serve` for a Scope: body runs as a task of
 // the block the scope names, and the block's normal end closes inbox and
 // waits for it (rt.ScopeServe). It answers False, starting nothing, on a
 // block that has ended.
@@ -321,36 +328,10 @@ func (m *Machine) serveInBlock(name string, pos ir.Pos, sc rt.Scope, of, inbox r
 	return started, nil
 }
 
-// closerStartHost is std's internal `Closer.start(actor, body)`,
-// `Owner.spawn` on `Actor.as_owner(actor)`: body runs as an ordinary task of
-// the owner the actor runs under, as that owner's `Owner.spawn` runs it. On
-// an actor that has closed or ended it never runs, and the handle is
-// already Canceled (rt.ActorOwnerOf).
-func closerStartHost(m *Machine, pos ir.Pos, args []any) (any, error) {
-	const name = "Closer.start"
-	if len(args) != 2 {
-		return nil, fmt.Errorf("vm: %s: expected two operands, got %d", name, len(args))
-	}
-	owner, open, err := actorOwner(name, args[0])
-	switch o := owner.(type) {
-	case nil:
-		return nil, err
-	case rt.Supervisor:
-		if open {
-			return supervisorSpawnHost(m, pos, []any{o, args[1]})
-		}
-	case rt.Scope:
-		if open {
-			return taskSpawnHost("Scope.start", spawnStarted)(m, pos, []any{o, args[1]})
-		}
-	}
-	return &unitTaskValue{t: rt.CanceledTask[rt.Unit]()}, nil
-}
-
 // closerStartServingHost is std's internal `Closer.start_serving?(actor,
-// inbox, body, ended)`, `Owner.serve` on `Actor.as_owner(actor)`: body runs as
-// a task of the owner the actor runs under that serves inbox, as that
-// owner's `Owner.serve` runs it, and belongs to the actor, which it closes
+// inbox, body, ended)`, `ActorOwner.serve` on `Actor.as_owner(actor)`: body runs
+// as a task of the owner the actor runs under that serves inbox, as that
+// owner's `ActorOwner.serve` runs it, and belongs to the actor, which it closes
 // just before (rt.ScopeServe, rt.SupervisorServe). It answers False,
 // starting nothing, on an actor that has closed or ended.
 func closerStartServingHost(m *Machine, pos ir.Pos, args []any) (any, error) {
@@ -404,9 +385,6 @@ func taskHost(name string) hostFn {
 		if len(args) != 1 {
 			return nil, fmt.Errorf("vm: %s: expected one operand, got %d", name, len(args))
 		}
-		if unit, supervised := args[0].(*unitTaskValue); supervised {
-			return m.unitTaskHost(name, pos, unit)
-		}
 		h, ok := args[0].(*taskValue)
 		if !ok {
 			return nil, fmt.Errorf("vm: %s: the operand is %T, not a task", name, args[0])
@@ -435,8 +413,6 @@ func taskHost(name string) hostFn {
 func taskEnding(name string, v any) (rt.TaskEnding, error) {
 	switch h := v.(type) {
 	case *taskValue:
-		return rt.EndingOf(h.t), nil
-	case *unitTaskValue:
 		return rt.EndingOf(h.t), nil
 	}
 	return rt.TaskEnding{}, fmt.Errorf("vm: %s: the operand is %T, not a task", name, v)
@@ -555,11 +531,6 @@ func taskAwaitAllHost(m *Machine, pos ir.Pos, args []any) (any, error) {
 		return nil, fmt.Errorf("vm: Task.await_all: the operand is %T, not a list", args[0])
 	}
 	items := listSlice(xs)
-	if len(items) > 0 {
-		if _, supervised := items[0].(*unitTaskValue); supervised {
-			return m.unitAwaitAll(pos, items)
-		}
-	}
 	var tasks *rt.List[rt.Task[any]]
 	for i := len(items) - 1; i >= 0; i-- {
 		h, ok := items[i].(*taskValue)

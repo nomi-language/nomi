@@ -78,7 +78,7 @@ struct App
 end
 
 fn boot() -> Result<App, String>
-  flags = Supervisor.new(max_running: 2)
+  flags = Supervisor.new()
   Ok(App{started: Actor.new(flags, False), gate: Actor.new(flags, False)})
 end
 

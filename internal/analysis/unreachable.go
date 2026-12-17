@@ -295,6 +295,19 @@ func (fa *FileAnalysis) NeverReturns(n ast.Node) bool {
 	return rc != nil && rc.NeverReturns
 }
 
+// Unawaited reports whether n, a node of fa's file, is a `Task.spawn` the
+// checker recorded as one whose handle `_ =` discards
+// (ResolvedCall.Unawaited). The task-lifetime rule and the IR builder read
+// it.
+func (fa *FileAnalysis) Unawaited(n ast.Node) bool {
+	call, isCall := n.(*ast.Call)
+	if !isCall || call == nil || fa == nil {
+		return false
+	}
+	rc := fa.Calls[call]
+	return rc != nil && rc.Unawaited
+}
+
 // loopNeverBreaks decides, as the call is checked (recordPlacement),
 // whether call is std's `Iter.loop` and its callback cannot end it: a
 // lambda whose body holds no `break` of its own, or any other

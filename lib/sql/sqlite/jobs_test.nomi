@@ -8,7 +8,7 @@ import
     std::jobs.{self, Failure, Job, JobId, JobStore, Schedule, Settled}
     std::jobs::testing.{self, Opened}
     std::sql.{self, Conn, Row, Sql}
-    std::tasks.{Owner, Task}
+    std::tasks.{ActorOwner, Task}
     std::testing.Clock
     std::timer
     sqlite
@@ -17,7 +17,7 @@ end
 // A fresh in-memory database with the jobs tables in it, and a store over
 // it.
 fn fresh(
-    owner:     Owner,
+    owner:     ActorOwner,
     retention: Duration = Duration.hours(1),
 ) -> Result<(Conn, JobStore), sql.Error>
     db = try sqlite.memory(owner)
@@ -32,7 +32,7 @@ end
 
 // Two connections to the file `name` under `dir` with the jobs tables in
 // it, and a store over the first.
-fn shared(owner: Owner, dir: String, name: String) -> Result<(Conn, Conn, JobStore), sql.Error>
+fn shared(owner: ActorOwner, dir: String, name: String) -> Result<(Conn, Conn, JobStore), sql.Error>
     first = try sqlite.open(owner, "${dir}/${name}")
     defer on error sql.close_quietly(first)
     try sqlite::jobs.install(first)

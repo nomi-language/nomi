@@ -2,7 +2,7 @@
 // one name it binds, the block's scope, which reads as a variable, or as a
 // comment when it is a discard name. The caret lines below each line name
 // the highlight of the token they point at.
-import std::tasks.Owner
+import std::tasks.Task
 
 fn run() -> Int
     concurrent outer
@@ -12,7 +12,7 @@ fn run() -> Int
             concurrent _inner
                 // ^ keyword
                 //     ^^^^^^ comment
-                Owner.spawn(outer, fn -> Unit)
+                _ = Task.spawn(outer, fn -> Unit)
             end
 
         1

@@ -19,7 +19,7 @@ Adapted from Exercism's [problem specification](https://github.com/exercism/prob
 import
     std::actors.Actor
     std::actors.Turn.Ready
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 /// Why an operation is refused.
@@ -47,7 +47,7 @@ pub opaque type Account Actor<Option<Int>>
     /// A new account, not yet open, whose actor runs under `owner`: a
     /// `concurrent` block's scope or a supervisor. The account works
     /// until its owner ends, and an operation after that traps.
-    pub fn new(owner: Owner) -> Account
+    pub fn new(owner: ActorOwner) -> Account
         Account(Actor.new(owner, None))
     end
 

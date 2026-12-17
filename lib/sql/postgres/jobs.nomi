@@ -7,7 +7,7 @@
 //# ```nomi
 //# fn boot() -> Result<App, String>
 //#     url = "postgres://localhost/app"
-//#     workers = Supervisor.new(max_running: 16)
+//#     workers = Supervisor.new()
 //#     db = postgres.pool(workers, url)
 //#     defer on error sql.close_quietly(db)
 //#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
@@ -47,7 +47,7 @@ import
     std::regex.Regex
     std::sql.{self, Conn, Row, Sql, Statement, Value}
     std::streams.Stream
-    std::tasks.Owner
+    std::tasks.ActorOwner
     postgres.{self, Listener, Notification}
 end
 
@@ -415,7 +415,7 @@ impl JobStore for Table
         Conn.exec(t.db, in_table(t.table, statement))
     end
 
-    fn watch(t: Table, owner: Owner, wake: () -> Unit) -> Unit
+    fn watch(t: Table, owner: ActorOwner, wake: () -> Unit) -> Unit
         _ = watcher(t, owner, wake)
     end
 
@@ -508,10 +508,12 @@ end
 
 // The watcher: an actor under `owner` that listens on the table's channel
 // and calls `wake` for each notification. Each start connects at once.
-fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Actor<Watching>
+fn watcher(t: Table, owner: ActorOwner, wake: () -> Unit) -> Actor<Watching>
+    reader = Actor.new(owner, Unit)
+
     Actor.new(
         owner,
-        Watching{table: t, owner:, wake:, listening: None},
+        Watching{table: t, owner:, reader:, wake:, listening: None},
         on_stop: unlisten,
         on_start: fn watcher ->
             Actor.send_after(watcher, Duration.seconds(0), fn w -> connect(watcher, w))
@@ -522,12 +524,13 @@ fn watcher(t: Table, owner: Owner, wake: () -> Unit) -> Actor<Watching>
 end
 
 // The watcher's value: the table it listens for, the owner the listener's
-// reader runs under, the worker's wake, and the listener while it is
-// connected. The listener runs under the watcher (`Actor.as_owner`), so it
+// stream runs under, the actor that reads each listener's stream in turn,
+// the worker's wake, and the listener while it is connected. The listener runs under the watcher (`Actor.as_owner`), so it
 // closes just before the watcher, and ends when a start of it ends.
 struct Watching
     table:     Table
-    owner:     Owner
+    owner:     ActorOwner
+    reader:    Actor<Unit>
     wake:      () -> Unit
     listening: Option<Listening>
 end
@@ -547,8 +550,7 @@ fn connect(watcher: Actor<Watching>, w: Watching) -> Watching
     case postgres.listen(Actor.as_owner(watcher), w.table.url, w.table.table)
         Ok(listener) ->
             opened = Monotonic.now()
-            notes = Listener.stream(w.owner, listener)
-            _ = Owner.spawn(w.owner, fn -> hear(notes, w.wake, watcher, opened))
+            hear(w.reader, Listener.stream(w.owner, listener), w.wake, watcher, opened)
             {..w, listening: Some(Listening{listener:, opened:})}
 
         Err(_) ->
@@ -586,26 +588,30 @@ fn unlisten(w: Watching)
     end
 end
 
-// Wake the worker for each notification, until the stream ends: with an
-// error, which tells the watcher the listener opened at `opened` is lost,
-// or as the listener closes or the owner drains.
+// Has `reader` wake the worker for each notification, one a turn, sending
+// itself the next turn, until the stream ends: with an error, which tells
+// the watcher the listener opened at `opened` is lost, or as the listener
+// closes or the owner drains.
 fn hear(
+    reader:  Actor<Unit>,
     notes:   Stream<Result<Notification, sql.Error>>,
     wake:    () -> Unit,
     watcher: Actor<Watching>,
     opened:  Monotonic,
 )
-    case Stream.next(notes)
-        Some(Ok(_)) ->
-            wake()
-            hear(notes, wake, watcher, opened)
+    _ = Actor.send(reader, fn _ ->
+        case Stream.next(notes)
+            Some(Ok(_)) ->
+                wake()
+                hear(reader, notes, wake, watcher, opened)
 
-        Some(Err(_)) ->
-            _ = Actor.send(watcher, fn w -> lost(watcher, w, opened))
+            Some(Err(_)) ->
+                _ = Actor.send(watcher, fn w -> lost(watcher, w, opened))
 
-        None ->
-            Unit
-    end
+            None ->
+                Unit
+        end
+    end)
 end
 
 fn claimed_of(row: Row) -> Result<Claimed, sql.Error>

@@ -125,13 +125,10 @@ func TestEveryScalarHostFnIsBoundOrDeclared(t *testing.T) {
 		// ownerSpawn). Their signatures count as scalar since a generic
 		// std host type at a concrete argument (the result, `Task<Unit>`)
 		// projects to a shared instance.
-		"supervisors.Supervisor.start":          "a VM intrinsic lowered by name; the crossing needs the machine's supervisor, not an rt function",
-		"supervisors.Supervisor.spawn_with_end": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
-		"supervisors.Supervisor.start_serving?": "a VM intrinsic lowered by name; see supervisors.Supervisor.spawn",
-		"tasks.Scope.start":                     "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
-		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
-		"tasks.Closer.start":                    "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
-		"tasks.Closer.start_serving?":           "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.Supervisor.start's does",
+		"supervisors.TaskPool.spawn_with_end":   "a VM intrinsic lowered by name; the crossing needs the machine's pool, not an rt function",
+		"supervisors.Supervisor.start_serving?": "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.TaskPool.spawn_with_end's does",
+		"tasks.Scope.start_serving?":            "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.TaskPool.spawn_with_end's does",
+		"tasks.Closer.start_serving?":           "a VM intrinsic lowered by name; the task runs the body on the machine, as supervisors.TaskPool.spawn_with_end's does",
 
 		// The Decimal operator impls, unbound for the reason the Int ones
 		// are: they lower through scalararith.go's arm, the same operation as

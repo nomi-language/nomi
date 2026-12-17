@@ -1,14 +1,14 @@
-// std/actors: `Actor.as_owner`, an owner whose tasks belong to an actor and
+// std/actors: `Actor.as_owner`, an owner whose actors belong to an actor and
 // close just before it, whenever they were started.
 import
     std::actors.{self, Actor}
     std::actors.Turn.Ready
-    std::tasks.Owner
+    std::tasks.ActorOwner
 end
 
 // The counter's value, asked through the store, which starts the counter
 // under `owner` the first time it is asked.
-fn count(store: Actor<Option<Actor<Int>>>, owner: Owner) -> Result<Int, actors.Error>
+fn count(store: Actor<Option<Actor<Int>>>, owner: ActorOwner) -> Result<Int, actors.Error>
     counter = try Actor.get_and_update(store, fn held ->
         counter =
             case held
@@ -37,7 +37,7 @@ fn counted_at_close(owned: Bool) -> Option<Result<Int, actors.Error>>
 
         concurrent scope
             store = Actor.new(scope, None)
-            owner: Owner = if owned then Actor.as_owner(store) else scope
+            owner: ActorOwner = if owned then Actor.as_owner(store) else scope
             _ = Actor.new(scope, Unit, on_stop: fn _ -> report(seen, count(store, owner)))
             _ = count(store, owner)
         end

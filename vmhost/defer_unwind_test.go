@@ -85,17 +85,17 @@ func TestDefer_ACleanupCutShortByABoundLeavesEarlierOnesRunning(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: Supervisor
+    workers: TaskPool
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
+    workers = TaskPool.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
     Ok(Config{workers:})
 end
 
@@ -120,7 +120,7 @@ fn work()
 end
 
 fn main()
-    _ = Owner.spawn(Config.workers, fn -> work())
+    _ = Task.spawn(Config.workers, fn -> work())
     io.print("main returned")
 end
 `)
@@ -250,17 +250,17 @@ func TestDefer_ASupervisedTasksCleanupWaitsUntilTheDrainEnds(t *testing.T) {
     std::actors.Turn.{self, Wait}
     std::duration.Duration
     std::io
-    std::supervisors.Supervisor
-    std::tasks.Owner
+    std::supervisors.TaskPool
+    std::tasks.Task
     std::timer
 end
 
 struct Config
-    workers: Supervisor
+    workers: TaskPool
 end
 
 fn boot() -> Result<Config, String>
-    workers = Supervisor.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
+    workers = TaskPool.new(shutdown_timeout: Duration.minutes(2), max_running: 4)
     Ok(Config{workers:})
 end
 
@@ -285,7 +285,7 @@ fn work()
 end
 
 fn main()
-    _ = Owner.spawn(Config.workers, fn -> work())
+    _ = Task.spawn(Config.workers, fn -> work())
     io.print("main returned")
 end
 `)
