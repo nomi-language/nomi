@@ -101,6 +101,11 @@ declared type:
 A column with no declared type (an expression, `count(*)`) keeps its
 storage class.
 
+SQLite stores JSON that is only a number (`7`) in a `JSON` column as the
+number, and the driver reads it back as `Json`. An `Int` past 64 bits on its
+own is refused, as an `Int` parameter is; inside an array or an object it is
+part of the text and stays exact.
+
 SQLite has no timestamp type: it compares and sorts timestamps as text. So
 an `Instant` is written in the form SQLite's own `CURRENT_TIMESTAMP` writes,
 UTC with no offset, and `placed_at >= @since` and `ORDER BY placed_at`

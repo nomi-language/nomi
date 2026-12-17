@@ -1095,3 +1095,41 @@ test "a name that leads outside the Dir does not open"
         Ok(Unit)
     end
 end
+
+// SQLite stores JSON text that is one number as a number.
+test "JSON that is only a number reads back from a JSON column"
+    [
+        ("an Int",                  Json.Int(7)),
+        ("the largest 64-bit Int",  Json.Int(9_223_372_036_854_775_807)),
+        ("a Float",                 Json.Float(0.30000000000000004)),
+        ("a small Float",           Json.Float(2.2250738585072014e-308)),
+        ("a String of digits",      Json.String("7")),
+        ("a large Int in an array", Json.Arr([Json.Int(12_345_678_901_234_567_890)])),
+    ]
+    |> subtests (description, json), description
+        concurrent scope
+            db = must sqlite.memory(scope)
+            defer sql.close_quietly(db)
+            _ = must Conn.exec(db, Sql"CREATE TABLE docs (j JSON)")
+            _ = must Conn.exec(db, Sql"INSERT INTO docs VALUES (${json})")
+            stored = must Iter.first(must Conn.query(db, Sql"SELECT j FROM docs"))
+            assert Row.get<Json>(stored, "j") == Ok(json)
+            Ok(Unit)
+        end
+    end
+end
+
+test "JSON that is only an Int past 64 bits is refused when it is written"
+    concurrent scope
+        db = must sqlite.memory(scope)
+        defer sql.close_quietly(db)
+        _ = must Conn.exec(db, Sql"CREATE TABLE docs (j JSON)")
+
+        assert mismatch(
+            Conn.exec(db, Sql"INSERT INTO docs VALUES (${Json.Int(12_345_678_901_234_567_890)})")
+        )
+            |> String.starts_with?("parameter ?1 is the Int 12345678901234567890, past")
+
+        Ok(Unit)
+    end
+end
