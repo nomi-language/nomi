@@ -23,7 +23,7 @@
 // games, over std::picture and std::canvas),
 // lib/sql/postgres (the Postgres driver, over std::net and std::tls),
 // lib/sql/migrate (the migration runner sqlkit's `migrate` calls),
-// lib/sql/sqlkit, lib/jobs/postgres, lib/jobs/sqlite and lib/storage/s3,
+// lib/sql/sqlkit and lib/storage/s3,
 // which are Nomi alone over std and the drivers. No lib package binds Go.
 //
 // Each lib package is a directory of this repository with its own
@@ -273,7 +273,7 @@
 // then a walk forward. `Cron` is a `CheckedLiteral` refusing any slot, so
 // `build` cannot fail; `Cron.parse` is the same at check and run time.
 //
-// Postgres. lib/jobs/postgres is Nomi over lib/sql/postgres. Renew, settle
+// Postgres. postgres::jobs is jobs.nomi in lib/sql/postgres. Renew, settle
 // and release match on id, attempt and worker, so a settle after a rescue
 // changes nothing; the table name option rewrites `nomi_jobs` in each
 // statement. The watcher is an actor whose changes connect and report a
@@ -292,11 +292,11 @@
 // is `ON CONFLICT ... DO NOTHING`, then, if nothing was stored, a select of
 // the holder (the insert waits for an open transaction holding the key, so
 // the select sees its outcome). Ticks are rows of `<table>_schedules`,
-// upserted with `GREATEST`. `install` also runs schema_upgrade.sql's
+// upserted with `GREATEST`. `install` also runs jobs_schema_upgrade.sql's
 // `ADD COLUMN IF NOT EXISTS` statements.
 //
-// SQLite. lib/jobs/sqlite is Nomi over lib/sql/sqlite, with the same
-// statements where SQLite has them. `install` runs schema.sql, which an
+// SQLite. sqlite::jobs is jobs.nomi in lib/sql/sqlite, with the same
+// statements where SQLite has them. `install` runs jobs_schema.sql, which an
 // `embed` declaration carries, so the tables are written once. A claim is
 // one `UPDATE ... WHERE id IN (SELECT ... LIMIT n) RETURNING`, never a
 // select then an update, which a second connection's write would make
@@ -311,8 +311,8 @@
 // enqueue once committed. Ticks are upserted with `max`.
 //
 // `std::jobs::testing.conformance` is the backend suite: `Memory` passes
-// it without the rollback rule, lib/jobs/postgres passes all of it on
-// `postgres.scratch()`, and lib/jobs/sqlite on an in-memory database and
+// it without the rollback rule, postgres::jobs passes all of it on
+// `postgres.scratch()`, and sqlite::jobs on an in-memory database and
 // on two connections to one file.
 //
 // # Mail

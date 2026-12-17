@@ -3,7 +3,6 @@
 # the workspace has no nomi.lock.
 members = [
     "image",
-    "jobs/*",
     "jobs/examples/*",
     "markdown",
     "play",

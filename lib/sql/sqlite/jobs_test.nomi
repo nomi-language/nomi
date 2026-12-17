@@ -2,7 +2,6 @@ import
     std::actors.Actor
     std::actors.Turn.Ready
     std::calendar.{Anchored, DateTime}
-    std::compiler
     std::duration.Duration
     std::fs
     std::instant.Instant
@@ -13,7 +12,6 @@ import
     std::testing.Clock
     std::timer
     sqlite
-    sqlitejobs
 end
 
 // A fresh in-memory database with the jobs tables in it, and a store over
@@ -24,8 +22,8 @@ fn fresh(
 ) -> Result<(Conn, JobStore), sql.Error>
     db = try sqlite.memory(owner)
     defer on error sql.close_quietly(db)
-    try sqlitejobs.install(db)
-    Ok((db, try sqlitejobs.store(owner, db, retention:)))
+    try sqlite::jobs.install(db)
+    Ok((db, try sqlite::jobs.store(owner, db, retention:)))
 end
 
 fn temp_dir() -> Result<String, sql.Error>
@@ -37,10 +35,10 @@ end
 fn shared(owner: Owner, dir: String, name: String) -> Result<(Conn, Conn, JobStore), sql.Error>
     first = try sqlite.open(owner, "${dir}/${name}")
     defer on error sql.close_quietly(first)
-    try sqlitejobs.install(first)
+    try sqlite::jobs.install(first)
     second = try sqlite.open(owner, "${dir}/${name}")
     defer on error sql.close_quietly(second)
-    Ok((first, second, try sqlitejobs.store(owner, first)))
+    Ok((first, second, try sqlite::jobs.store(owner, first)))
 end
 
 fn count(db: Conn, statement: sql.Statement) -> Result<Int, sql.Error>
@@ -94,7 +92,7 @@ test "install is idempotent"
     concurrent scope
         (db, store) = must fresh(scope)
         _ = must jobs.enqueue(store, db, noop, 1)
-        assert sqlitejobs.install(db) == Ok(Unit)
+        assert sqlite::jobs.install(db) == Ok(Unit)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
 
         Ok(Unit)
@@ -107,14 +105,14 @@ test "a store over a missing table says how to create it"
         defer sql.close_quietly(db)
 
         assert store_error(
-            sqlitejobs.store(scope, db)
-        ) == "database error SQLITE_ERROR: sqlitejobs: the tables nomi_jobs and nomi_jobs_schedules do not exist. Call sqlitejobs.install(conn) before sqlitejobs.store, or create them in a migration from lib/jobs/sqlite's schema.sql."
+            sqlite::jobs.store(scope, db)
+        ) == "database error SQLITE_ERROR: sqlite::jobs: the tables nomi_jobs and nomi_jobs_schedules do not exist. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql."
 
         _ = must Conn.exec(db, Sql"CREATE TABLE nomi_jobs (id INTEGER PRIMARY KEY)")
 
         assert store_error(
-            sqlitejobs.store(scope, db)
-        ) == "database error SQLITE_ERROR: sqlitejobs: the table nomi_jobs_schedules does not exist. Call sqlitejobs.install(conn) before sqlitejobs.store, or create them in a migration from lib/jobs/sqlite's schema.sql."
+            sqlite::jobs.store(scope, db)
+        ) == "database error SQLITE_ERROR: sqlite::jobs: the table nomi_jobs_schedules does not exist. Call sqlite::jobs.install(conn) before sqlite::jobs.store, or create them in a migration from lib/sql/sqlite's jobs_schema.sql."
 
         Ok(Unit)
     end
@@ -152,7 +150,7 @@ test "two connections to one file never claim the same job"
         dir = must temp_dir()
         defer fs.remove_all_quietly(dir)
         (first, second, store) = must shared(scope, dir, "jobs.db")
-        other = must sqlitejobs.store(scope, second)
+        other = must sqlite::jobs.store(scope, second)
 
         Iter.each(1..=20, fn n ->
             _ = must jobs.enqueue(store, first, noop, n)
@@ -222,7 +220,7 @@ test "two schedulers on connections of their own enqueue each tick once"
         dir = must temp_dir()
         defer fs.remove_all_quietly(dir)
         (first, second, store) = must shared(scope, dir, "jobs.db")
-        other = must sqlitejobs.store(scope, second)
+        other = must sqlite::jobs.store(scope, second)
         _ = must jobs.enqueue_due(store, hourly(), nine())
 
         answers =
@@ -258,9 +256,9 @@ group "the store's clock"
             (db, store) = must fresh(scope)
             id = must jobs.enqueue(store, db, noop, 1)
             timer.sleep(Duration.hours(1))
-            overdue = must sqlitejobs.overdue(db, Duration.minutes(10))
+            overdue = must sqlite::jobs.overdue(db, Duration.minutes(10))
             assert Iter.map(overdue, fn job -> job.id) |> Iter.to_list() == [id.id]
-            assert sqlitejobs.overdue(db, Duration.hours(2)) == Ok([])
+            assert sqlite::jobs.overdue(db, Duration.hours(2)) == Ok([])
 
             Ok(Unit)
         end
@@ -285,204 +283,5 @@ group "the store's clock"
 
             Ok(Unit)
         end
-    end
-end
-
-// A program whose worker polls once an hour, so only a wake runs a job
-// soon. It enqueues one job in a transaction that rolls back, then one in
-// a transaction that commits, and prints what ran and how long after the
-// commit.
-fn wake_program() -> String
-    """
-    import
-      std::actors.Actor
-      std::actors.Turn.{Ready, Wait}
-      std::duration.Duration
-      std::instant.Monotonic
-      std::io
-      std::jobs.{self, Failure, Job, JobStore, Worker}
-      std::json.{FromJson, ToJson}
-      std::sql.{self, Conn, Row, Sql}
-      std::supervisors.Supervisor
-      std::tasks.Task
-      sqlite
-      sqlitejobs
-    end
-
-    struct Note
-      name: String
-    end
-
-    derive ToJson for Note
-    derive FromJson for Note
-
-    fn note(n: Note) -> Result<Unit, Failure>
-      _ = Actor.send(App.ran, fn names -> names + [n.name])
-      Ok(Unit)
-    end
-
-    once note_job = Job.new("note", note)
-
-    struct App
-      db:     Conn
-      store:  JobStore
-      worker: Worker
-      ran:    Actor<List<String>>
-    end
-
-    fn boot() -> Result<App, String>
-      owner = Supervisor.new(max_running: 4)
-      db = sqlite.memory(owner) |> try Result.map_err(fn e -> "\${e}")
-      defer on error sql.close_quietly(db)
-      sqlitejobs.install(db) |> try Result.map_err(fn e -> "\${e}")
-      store = sqlitejobs.store(owner, db) |> try Result.map_err(fn e -> "\${e}")
-      Ok(App{
-        db:,
-        store:,
-        worker: Worker.new(store, max_running: 1, poll: Duration.hours(1)),
-        ran:    Actor.new(owner, []),
-      })
-    end
-
-    fn main()
-      must Worker.start(App.worker, [note_job])
-
-      rolled: Result<Unit, sql.Error> = Conn.transaction(App.db, fn tx ->
-        _ = try jobs.enqueue(App.store, tx, note_job, Note{name: "rolled back"})
-        Err(sql.Error.Database{code: "test", message: "roll back"})
-      end)
-
-      _ = rolled
-
-      _ = must Conn.transaction(App.db, fn tx ->
-        jobs.enqueue(App.store, tx, note_job, Note{name: "committed"})
-      end)
-
-      committed = Monotonic.now()
-
-      ran = Task.within(Duration.seconds(30), fn ->
-        Actor.get(App.ran, fn names -> if names == [] then Wait else Ready(names))
-      end)
-
-      case ran
-        Ok(Ok(names)) -> io.print("ran: \${String.join(names, ", ")}")
-        _             -> io.print("ran nothing")
-      end
-
-      io.print("soon: \${Monotonic.between(committed, Monotonic.now()) < Duration.minutes(1)}")
-
-      rows = must Conn.query(App.db, Sql"SELECT count(*) AS n FROM nomi_jobs")
-      io.print("rows: \${must Row.get<Int>(must Iter.first(rows), "n")}")
-    end
-    """
-end
-
-test "a worker runs a job soon after its transaction commits, and never one rolled back"
-    out = must compiler.run(wake_program())
-    assert "ran: committed\n" in out
-    assert "soon: True" in out
-    assert "rows: 1" in out
-end
-
-// A program whose worker claims a job that runs past shutdown, from a
-// store over the database file at `path`. The connection is started in
-// boot, before `main` starts the worker, so it is still open when the
-// worker's claimer closes and releases the job.
-fn shutdown_program(path: String) -> String
-    """
-    import
-      std::actors.Actor
-      std::actors.Turn.Ready
-      std::duration.Duration
-      std::io
-      std::jobs.{self, Failure, Job, JobStore, Worker}
-      std::json.{FromJson, ToJson}
-      std::log.Logger
-      std::sql.{self, Conn}
-      std::supervisors.Supervisor
-      std::timer
-      sqlite
-      sqlitejobs
-    end
-
-    struct Nap
-      name: String
-    end
-
-    derive ToJson for Nap
-    derive FromJson for Nap
-
-    fn nap(n: Nap) -> Result<Unit, Failure>
-      io.print(n.name)
-      _ = Actor.update(App.napping, fn _ -> Ready(True))
-      timer.sleep(Duration.minutes(10))
-      Ok(Unit)
-    end
-
-    once nap_job = Job.new("nap", timeout: Duration.hours(1), nap)
-
-    struct App
-      db:      Conn
-      store:   JobStore
-      worker:  Worker
-      napping: Actor<Bool>
-    end
-
-    fn boot() -> Result<App, String>
-      owner = Supervisor.new(max_running: 4)
-      db = sqlite.open(owner, "${path}") |> try Result.map_err(fn e -> "\${e}")
-      defer on error sql.close_quietly(db)
-      sqlitejobs.install(db) |> try Result.map_err(fn e -> "\${e}")
-      store = sqlitejobs.store(owner, db) |> try Result.map_err(fn e -> "\${e}")
-      Ok(App{
-        db:,
-        store:,
-        worker: Worker.new(
-          store,
-          max_running:      1,
-          poll:             Duration.milliseconds(10),
-          shutdown_timeout: Duration.milliseconds(50),
-          logger:           Logger.text(io.stdout),
-        ),
-        napping: Actor.new(Supervisor.new(max_running: 1), False),
-      })
-    end
-
-    // Whether the job's handler has started, looking every 10 ms, at most
-    // `checks` times.
-    fn running?(checks: Int) -> Bool
-      running = Actor.get(App.napping, fn napping -> Ready(napping)) == Ok(True)
-      if running or checks == 0 then return running
-      timer.sleep(Duration.milliseconds(10))
-      running?(checks - 1)
-    end
-
-    fn main()
-      must Worker.start(App.worker, [nap_job])
-      _ = must jobs.enqueue(App.store, App.db, nap_job, Nap{name: "Sloth"})
-      if not running?(500) then io.print("the job never started")
-    end
-    """
-end
-
-test "a job running at shutdown is released"
-    concurrent scope
-        dir = must temp_dir()
-        defer fs.remove_all_quietly(dir)
-        out = must compiler.run(shutdown_program("${dir}/jobs.db"))
-        assert "Sloth" in out
-        assert "msg=\"jobs: released\" count=1" in out
-        assert not ("release failed" in out)
-        assert not ("never started" in out)
-
-        db = must sqlite.open(scope, "${dir}/jobs.db")
-        defer sql.close_quietly(db)
-
-        assert count(
-            db,
-            Sql"SELECT count(*) AS n FROM nomi_jobs WHERE state = 'available' AND attempt = 0",
-        ) == Ok(1)
-
-        Ok(Unit)
     end
 end

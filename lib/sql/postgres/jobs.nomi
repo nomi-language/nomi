@@ -1,7 +1,8 @@
-//# A durable `std::jobs` store in a Postgres table. `pgjobs.store(db, url)`
-//# returns a `JobStore` whose jobs live in the `nomi_jobs` table of the
-//# database `db` points at; an enqueue writes on the caller's `Conn`, so it
-//# commits or rolls back with the caller's transaction.
+//# A durable `std::jobs` store in a Postgres table.
+//# `postgres::jobs.store(db, url)` returns a `JobStore` whose jobs live in
+//# the `nomi_jobs` table of the database `db` points at; an enqueue writes
+//# on the caller's `Conn`, so it commits or rolls back with the caller's
+//# transaction.
 //#
 //# ```nomi
 //# fn boot() -> Result<App, String>
@@ -9,16 +10,17 @@
 //#     workers = Supervisor.new(max_running: 16)
 //#     db = postgres.pool(workers, url)
 //#     defer on error sql.close_quietly(db)
-//#     store = pgjobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
+//#     store = postgres::jobs.store(db, url) |> try Result.map_err(fn e -> "${e}")
 //#     Ok(App{..., workers:, db:, store:, worker: Worker.new(store, max_running: 4)})
 //# end
 //# ```
 //#
-//# `schema.sql` beside this file is the table, for a project's migrations to
-//# copy, and `schema_upgrade.sql` brings a table made from an earlier
-//# `schema.sql` up to it; `pgjobs.install(conn)` does both where needed, for
-//# tests and small apps. `store` checks the table first and returns an
-//# error naming what an older table lacks.
+//# `jobs_schema.sql` beside this file is the table, for a project's
+//# migrations to copy, and `jobs_schema_upgrade.sql` brings a table made
+//# from an earlier `jobs_schema.sql` up to it;
+//# `postgres::jobs.install(conn)` does both where needed, for tests and
+//# small apps. `store` checks the table first and returns an error naming
+//# what an older table lacks.
 //#
 //# A worker claims due jobs with `FOR UPDATE SKIP LOCKED`, so workers in any
 //# number of processes never take the same job. A claimed job holds a lease
@@ -55,8 +57,8 @@ end
 ///
 /// It checks `table` on `db` first, and is an error when the table lacks a
 /// column, index or table this version needs, as one made from an earlier
-/// `schema.sql` does. The error names what is missing; `install`, or
-/// `schema_upgrade.sql` run as a new migration, adds it. A table name that
+/// `jobs_schema.sql` does. The error names what is missing; `install`, or
+/// `jobs_schema_upgrade.sql` run as a new migration, adds it. A table name that
 /// is not lowercase letters, digits and `_` is an error too.
 pub fn store(
     db:        Conn,
@@ -127,7 +129,7 @@ fn check_schema(db: Conn, table: String) -> Result<Unit, sql.Error>
         return Err(
             sql.Error.Database{
                 code: "42P01",
-                message: "pgjobs: the jobs table ${table} does not exist. Call pgjobs.install(conn) before pgjobs.store, or create it in a migration from lib/jobs/postgres's schema.sql${renamed(
+                message: "postgres::jobs: the jobs table ${table} does not exist. Call postgres::jobs.install(conn) before postgres::jobs.store, or create it in a migration from lib/sql/postgres's jobs_schema.sql${renamed(
                     table
                 )}.",
             }
@@ -157,10 +159,10 @@ fn check_schema(db: Conn, table: String) -> Result<Unit, sql.Error>
     Err(
         sql.Error.Database{
             code: "42703",
-            message: "pgjobs: the jobs table ${table} is older than this version of pgjobs and lacks ${String.join(
+            message: "postgres::jobs: the jobs table ${table} is older than this version of postgres::jobs and lacks ${String.join(
                 lacks,
                 "; ",
-            )}. Call pgjobs.install(conn) before pgjobs.store, or add lib/jobs/postgres's schema_upgrade.sql to your migrations as a new migration${renamed(
+            )}. Call postgres::jobs.install(conn) before postgres::jobs.store, or add lib/sql/postgres's jobs_schema_upgrade.sql to your migrations as a new migration${renamed(
                 table
             )}.",
         }
@@ -175,9 +177,9 @@ fn renamed(table: String) -> String
     end
 end
 
-/// Create `table`, its indexes and its schedules table, as `schema.sql`
+/// Create `table`, its indexes and its schedules table, as `jobs_schema.sql`
 /// declares them, where they are missing, and bring a table made from an
-/// earlier `schema.sql` up to it, as `schema_upgrade.sql` does.
+/// earlier `jobs_schema.sql` up to it, as `jobs_schema_upgrade.sql` does.
 pub fn install(conn: Conn, table: String = "nomi_jobs") -> Result<Unit, sql.Error>
     name =
         valid_table(table)

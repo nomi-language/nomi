@@ -1,5 +1,5 @@
--- The tables lib/jobs/sqlite keeps jobs in, for a project's migrations to
--- copy. `sqlitejobs.install(conn)` runs this file as it is, for tests and
+-- The tables lib/sql/sqlite keeps jobs in, for a project's migrations to
+-- copy. `sqlite::jobs.install(conn)` runs this file as it is, for tests and
 -- small apps, so every statement is IF NOT EXISTS.
 --
 -- A time is TIMESTAMPTZ, which the driver reads as an Instant and writes as

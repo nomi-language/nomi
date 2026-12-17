@@ -2,7 +2,6 @@ import
     std::bytes.Builder
     std::embed.Files
     std::fs.{self, Dir}
-    std::fs::testing as fs_testing
     sqlite::internal::engine.{self, Answer, Cell, Engine, Failure, Stepped}
     sqlite::internal::vfs
 end
@@ -167,7 +166,7 @@ end
 // A trap leaves the engine dead with files open; stopping it takes the
 // instance's table of files back and closes every one.
 test "a trapped engine's files are closed when it stops"
-    ran = fs_testing.run(fs_testing.Sandbox{}, trapped_in_a_transaction)
+    ran = fs::testing.run(fs::testing.Sandbox{}, trapped_in_a_transaction)
     (trapped, alive) = try ran.value
     assert trapped is Err(.Fault{..})
     assert alive is Err(.Fault{..})

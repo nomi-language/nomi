@@ -52,7 +52,7 @@ import
     std::actors.Turn.Ready
     std::fs.{self, Dir}
     std::io
-    std::path as file_path
+    std::path
     std::sql.{self, Conn, Dialect, Row, Statement}
     std::tasks.Owner
     sqlite::internal::constraints
@@ -124,19 +124,19 @@ pub fn open(owner: Owner, path: String) -> Result<Conn, sql.Error>
     Ok(started(owner, try opened_at(path)))
 end
 
-fn opened_at(path: String) -> Result<Connection, sql.Error>
-    if path == ":memory:" then return in_memory()
+fn opened_at(file: String) -> Result<Connection, sql.Error>
+    if file == ":memory:" then return in_memory()
 
     dir =
         fs.open_dir(
-            file_path.parent(path)
+            path.parent(file)
             |> Option.with_default(".")
         )
         |> try Result.map_err(unopened)
 
     defer on error Dir.close(dir)
     temp = fs.open_dir(fs.temp_dir()) |> Result.to_option()
-    connected(vfs.Place{dir: Some(dir), temp:, owned: True}, file_path.base(path))
+    connected(vfs.Place{dir: Some(dir), temp:, owned: True}, path.base(file))
 end
 
 /// Open the SQLite database `name` under `dir`, creating it when it does

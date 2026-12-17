@@ -13,8 +13,7 @@
 // # Packages the tour links
 //
 // Packages lists them: the sqlite and postgres drivers, migrate, sqlkit,
-// sqlitejobs (std::jobs' store in a SQLite database), and play, the
-// book's companion library for animations and small games over
+// and play, the book's companion library for animations and small games over
 // std::picture and std::canvas, each from its directory under lib/. Each
 // is Nomi alone, so every runner, the browser's and a test binary's
 // alike, runs it as it runs the block.
@@ -40,10 +39,8 @@
 // "tour_packages/sqlite" }`), and the reader sees that tab. Source puts the
 // package's files at that directory, with each tour package those name,
 // and changes nothing the block holds, so the loader reads what the tabs
-// show. A tour package's own nomi.toml names another by its directory in
-// this repository's lib/ (sqlitejobs' `sqlite = { dir = "../../sql/sqlite"
-// }`), and Source writes the entry as the directory beside it under
-// PackagesDir (`../sqlite`).
+// show. A tour package's own nomi.toml names another by the directory beside
+// it, as in lib/sql.
 // An entry from a directory of the block's own names the same place from
 // there (`../tour_packages/play`), and an entry whose dir is anywhere else
 // is a package of the block's own, which Source leaves alone.

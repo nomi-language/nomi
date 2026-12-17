@@ -11,7 +11,6 @@ import
     std::sql.{self, Conn, Row, Sql}
     std::streams.Stream
     std::tasks.{Owner, Task}
-    pgjobs
     postgres.{self, Listener, Notification}
 end
 
@@ -22,8 +21,8 @@ fn fresh(owner: Owner, table: String = "nomi_jobs") -> Result<(Conn, JobStore, S
     url = try postgres.scratch()
     db = postgres.pool(owner, url)
     defer on error sql.close_quietly(db)
-    try pgjobs.install(db, table:)
-    Ok((db, try pgjobs.store(db, url, table:), url))
+    try postgres::jobs.install(db, table:)
+    Ok((db, try postgres::jobs.store(db, url, table:), url))
 end
 
 fn count(db: Conn, statement: sql.Statement) -> Result<Int, sql.Error>
@@ -49,7 +48,7 @@ end
 test "install is idempotent"
     concurrent scope
         (db, _, _) = must fresh(scope)
-        assert pgjobs.install(db) == Ok(Unit)
+        assert postgres::jobs.install(db) == Ok(Unit)
 
         Ok(Unit)
     end
@@ -92,11 +91,11 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
     concurrent scope
         (db, store, url) = must fresh(scope)
         woken = Actor.new(scope, 0)
-        table = pgjobs.Table{db:, url:, table: "nomi_jobs", retention: Duration.hours(1)}
+        table = postgres::jobs.Table{db:, url:, table: "nomi_jobs", retention: Duration.hours(1)}
 
         before = Monotonic.now()
 
-        watcher = pgjobs.watcher(table, scope, fn ->
+        watcher = postgres::jobs.watcher(table, scope, fn ->
             _ = Actor.send_or_drop(woken, fn n -> n + 1)
         end)
 
@@ -109,7 +108,7 @@ test "a lost listener the watcher no longer holds leaves its listener connected"
             end
         end)
 
-        _ = must Actor.update(watcher, fn w -> Ready(pgjobs.lost(watcher, w, before)))
+        _ = must Actor.update(watcher, fn w -> Ready(postgres::jobs.lost(watcher, w, before)))
 
         assert Actor.get(watcher, fn w -> Ready(Option.map(w.listening, fn l -> l.opened)))
             == Ok(Some(opened))
@@ -132,9 +131,9 @@ test "overdue lists jobs no worker has claimed"
         (db, store, _) = must fresh(scope)
         id = must jobs.enqueue(store, db, noop, 1)
         _ = must Conn.exec(db, Sql"UPDATE nomi_jobs SET run_at = now() - interval '1 hour'")
-        overdue = must pgjobs.overdue(db, Duration.minutes(10))
+        overdue = must postgres::jobs.overdue(db, Duration.minutes(10))
         assert Iter.map(overdue, fn job -> job.id) |> Iter.to_list() == [id.id]
-        assert pgjobs.overdue(db, Duration.hours(2)) == Ok([])
+        assert postgres::jobs.overdue(db, Duration.hours(2)) == Ok([])
 
         Ok(Unit)
     end
@@ -145,8 +144,8 @@ test "prune deletes finished jobs older than the retention"
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
-        must pgjobs.install(db)
-        store = must pgjobs.store(db, url, retention: Duration.seconds(0))
+        must postgres::jobs.install(db)
+        store = must postgres::jobs.store(db, url, retention: Duration.seconds(0))
         _ = must jobs.enqueue(store, db, noop, 1)
         _ = must jobs.enqueue(store, db, noop, 2)
 
@@ -193,7 +192,7 @@ test "a failure is kept on the row with its attempt"
     end
 end
 
-// A table as an earlier schema.sql made it, with no priorities, unique
+// A table as an earlier jobs_schema.sql made it, with no priorities, unique
 // keys or schedules, named `table`, holding one job.
 fn old_table(db: Conn, table: String = "nomi_jobs") -> Result<Unit, sql.Error>
     create = """
@@ -238,7 +237,7 @@ fn store_error(result: Result<JobStore, sql.Error>) -> String
     end
 end
 
-test "a store over a table made from an earlier schema.sql names what it lacks"
+test "a store over a table made from an earlier jobs_schema.sql names what it lacks"
     concurrent scope
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
@@ -246,8 +245,8 @@ test "a store over a table made from an earlier schema.sql names what it lacks"
         must old_table(db)
 
         assert store_error(
-            pgjobs.store(db, url)
-        ) == "database error 42703: pgjobs: the jobs table nomi_jobs is older than this version of pgjobs and lacks the columns priority, unique_key, unique_until; the index nomi_jobs_unique; the table nomi_jobs_schedules. Call pgjobs.install(conn) before pgjobs.store, or add lib/jobs/postgres's schema_upgrade.sql to your migrations as a new migration."
+            postgres::jobs.store(db, url)
+        ) == "database error 42703: postgres::jobs: the jobs table nomi_jobs is older than this version of postgres::jobs and lacks the columns priority, unique_key, unique_until; the index nomi_jobs_unique; the table nomi_jobs_schedules. Call postgres::jobs.install(conn) before postgres::jobs.store, or add lib/sql/postgres's jobs_schema_upgrade.sql to your migrations as a new migration."
 
         Ok(Unit)
     end
@@ -266,8 +265,8 @@ test "a store names the table it names when that table is behind"
         )
 
         assert store_error(
-            pgjobs.store(db, url, table: "app_jobs")
-        ) == "database error 42703: pgjobs: the jobs table app_jobs is older than this version of pgjobs and lacks the columns unique_key, unique_until; the index app_jobs_unique; the table app_jobs_schedules. Call pgjobs.install(conn) before pgjobs.store, or add lib/jobs/postgres's schema_upgrade.sql to your migrations as a new migration, with nomi_jobs replaced by app_jobs."
+            postgres::jobs.store(db, url, table: "app_jobs")
+        ) == "database error 42703: postgres::jobs: the jobs table app_jobs is older than this version of postgres::jobs and lacks the columns unique_key, unique_until; the index app_jobs_unique; the table app_jobs_schedules. Call postgres::jobs.install(conn) before postgres::jobs.store, or add lib/sql/postgres's jobs_schema_upgrade.sql to your migrations as a new migration, with nomi_jobs replaced by app_jobs."
 
         Ok(Unit)
     end
@@ -280,8 +279,8 @@ test "a store over a missing table says how to create it"
         defer sql.close_quietly(db)
 
         assert store_error(
-            pgjobs.store(db, url)
-        ) == "database error 42P01: pgjobs: the jobs table nomi_jobs does not exist. Call pgjobs.install(conn) before pgjobs.store, or create it in a migration from lib/jobs/postgres's schema.sql."
+            postgres::jobs.store(db, url)
+        ) == "database error 42P01: postgres::jobs: the jobs table nomi_jobs does not exist. Call postgres::jobs.install(conn) before postgres::jobs.store, or create it in a migration from lib/sql/postgres's jobs_schema.sql."
 
         Ok(Unit)
     end
@@ -292,20 +291,20 @@ test "a store over a bad table name is an error"
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
-        assert Result.err?(pgjobs.store(db, url, table: "Jobs; DROP"))
+        assert Result.err?(postgres::jobs.store(db, url, table: "Jobs; DROP"))
 
         Ok(Unit)
     end
 end
 
-test "install brings a table made from an earlier schema.sql up to date"
+test "install brings a table made from an earlier jobs_schema.sql up to date"
     concurrent scope
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
         must old_table(db)
-        must pgjobs.install(db)
-        store = must pgjobs.store(db, url)
+        must postgres::jobs.install(db)
+        store = must postgres::jobs.store(db, url)
         _ = must jobs.enqueue(store, db, noop, 2, priority: Some(1))
         claimed = must JobStore.claim(store, "w1", ["default"], ["noop"], 2, Duration.minutes(1))
         assert Iter.map(claimed, fn job -> job.args) |> Iter.to_list() == [.Int(2), .Int(1)]
@@ -334,8 +333,8 @@ test "install replaces the unique_states column and the unique index over it"
             """
 
         _ = must Conn.exec(db, script(columns, "nomi_jobs"))
-        must pgjobs.install(db)
-        store = must pgjobs.store(db, url)
+        must postgres::jobs.install(db)
+        store = must postgres::jobs.store(db, url)
         unique = Unique{key: "k", until: .Deleted}
         first = must jobs.enqueue(store, db, noop, 1, unique: Some(unique))
         again = must jobs.enqueue(store, db, noop, 1, unique: Some(unique))
@@ -345,14 +344,14 @@ test "install replaces the unique_states column and the unique index over it"
     end
 end
 
-test "schema_upgrade.sql as a migration brings an earlier table up to date"
+test "jobs_schema_upgrade.sql as a migration brings an earlier table up to date"
     concurrent scope
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
         must old_table(db, table: "app_jobs")
-        _ = must Conn.exec(db, file_script("schema_upgrade.sql", table: "app_jobs"))
-        store = must pgjobs.store(db, url, table: "app_jobs")
+        _ = must Conn.exec(db, file_script("jobs_schema_upgrade.sql", table: "app_jobs"))
+        store = must postgres::jobs.store(db, url, table: "app_jobs")
         _ = must jobs.enqueue(store, db, noop, 2, priority: Some(1))
         claimed = must JobStore.claim(store, "w1", ["default"], ["noop"], 2, Duration.minutes(1))
         assert Iter.map(claimed, fn job -> job.args) |> Iter.to_list() == [.Int(2), .Int(1)]
@@ -361,14 +360,14 @@ test "schema_upgrade.sql as a migration brings an earlier table up to date"
     end
 end
 
-test "a table made from schema.sql, then schema_upgrade.sql, makes a store"
+test "a table made from jobs_schema.sql, then jobs_schema_upgrade.sql, makes a store"
     concurrent scope
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
-        _ = must Conn.exec(db, file_script("schema.sql"))
-        _ = must Conn.exec(db, file_script("schema_upgrade.sql"))
-        store = must pgjobs.store(db, url)
+        _ = must Conn.exec(db, file_script("jobs_schema.sql"))
+        _ = must Conn.exec(db, file_script("jobs_schema_upgrade.sql"))
+        store = must postgres::jobs.store(db, url)
         _ = must jobs.enqueue(store, db, noop, 1)
         assert count(db, Sql"SELECT count(*) AS n FROM nomi_jobs") == Ok(1)
 
@@ -376,13 +375,13 @@ test "a table made from schema.sql, then schema_upgrade.sql, makes a store"
     end
 end
 
-test "a table made from schema.sql under another name makes a store of that name"
+test "a table made from jobs_schema.sql under another name makes a store of that name"
     concurrent scope
         url = must postgres.scratch()
         db = postgres.pool(scope, url)
         defer sql.close_quietly(db)
-        _ = must Conn.exec(db, file_script("schema.sql", table: "app_jobs"))
-        store = must pgjobs.store(db, url, table: "app_jobs")
+        _ = must Conn.exec(db, file_script("jobs_schema.sql", table: "app_jobs"))
+        store = must postgres::jobs.store(db, url, table: "app_jobs")
         _ = must jobs.enqueue(store, db, noop, 1)
         assert count(db, Sql"SELECT count(*) AS n FROM app_jobs") == Ok(1)
 
@@ -506,7 +505,6 @@ fn shutdown_program(url: String) -> String
       std::sql.{self, Conn, Row, Sql}
       std::supervisors.Supervisor
       std::timer
-      pgjobs
       postgres
     end
 
@@ -536,7 +534,7 @@ fn shutdown_program(url: String) -> String
     fn boot() -> Result<App, String>
       db = postgres.pool(Supervisor.new(max_running: 16), "${pooled}")
       defer on error sql.close_quietly(db)
-      store = pgjobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
+      store = postgres::jobs.store(db, "${pooled}") |> try Result.map_err(fn e -> "\${e}")
       Ok(App{
         db:,
         store:,

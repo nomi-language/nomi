@@ -159,6 +159,9 @@ effects --write` writes them into a project's `[effects]` tables.
   Postgres 12 or later). A view's column is described through the view's
   definition, as the table column that one reads. It drops the scratch
   database before it answers.
+- `postgres::jobs` keeps `std::jobs`' queue in a Postgres table:
+  `postgres::jobs.store(db, url)` is a `JobStore`. [JOBS.md](JOBS.md) is
+  its manual.
 - In the browser (the tour's wasm build) std::net has no sockets, so every
   call answers `Error.Connection`.
 
@@ -196,9 +199,10 @@ list of ids, and an array column reads as a `List<T>`
 | `pooled.nomi` | The pool, an actor that lends its connections in the order asked, and transactions, each an actor. |
 | `scratch.nomi` | The throwaway server. |
 | `describe.nomi` | What sqlkit asks of a schema. |
+| `jobs.nomi` | The job store, over the public API. |
 
-Everything but `wire.nomi`, `session.nomi`, `pooled.nomi`, `scratch.nomi`
-and `describe.nomi` is pure, tested against recorded bytes and the RFCs'
+Everything but `wire.nomi`, `session.nomi`, `pooled.nomi`, `scratch.nomi`,
+`describe.nomi` and `jobs.nomi` is pure, tested against recorded bytes and the RFCs'
 examples.
 
 ## Not built

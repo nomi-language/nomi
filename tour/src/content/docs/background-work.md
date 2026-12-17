@@ -417,7 +417,6 @@ import
     std::supervisors.Supervisor
     std::timer
     sqlite
-    sqlitejobs
 end
 
 struct App
@@ -430,9 +429,9 @@ fn boot() -> Result<App, sql.Error>
     owner = Supervisor.new(max_running: 4)
     db = try sqlite.memory(owner)
     defer on error sql.close_quietly(db)
-    try sqlitejobs.install(db)
+    try sqlite::jobs.install(db)
     _ = try Conn.exec(db, Sql"CREATE TABLE orders (item TEXT, price INTEGER CHECK (price > 0))")
-    store = try sqlitejobs.store(owner, db)
+    store = try sqlite::jobs.store(owner, db)
     Ok(App{db:, store:, worker: Worker.new(store, max_running: 2)})
 end
 
@@ -471,10 +470,9 @@ entry_points = ["main"]
 
 [dependencies]
 sqlite = { dir = "tour_packages/sqlite" }
-sqlitejobs = { dir = "tour_packages/sqlitejobs" }
 ```
 <!-- expect
-dbg line 48: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
+dbg line 47: place_order("cake", -1) = Err(Constraint{kind: Check, name: "orders_price_check", table: Some("orders"), column: Some("price")})
 sending the receipt for tea
 -->
 
@@ -483,20 +481,19 @@ price. The transaction rolls back and takes the job with it, so only the
 tea's receipt is sent. To keep jobs across a crash, open a file with
 `sqlite.open(owner, "app.db")` instead of `sqlite.memory(owner)`.
 
-In your own project, add the job store and the database driver:
+In your own project, add the SQLite package, which has the driver and the job
+store:
 
 ```console
-$ nomi add github.com/nomi-language/nomi/lib/jobs/sqlite
 $ nomi add github.com/nomi-language/nomi/lib/sql/sqlite
 ```
 
-For Postgres, add `lib/jobs/postgres` and `lib/sql/postgres` from the same
-repository, and make the store with `pgjobs.store(db, url)`. The
-[sqlitejobs](https://github.com/nomi-language/nomi/tree/main/lib/jobs/sqlite#readme)
+For Postgres, add `lib/sql/postgres` from the same repository, and make the
+store with `postgres::jobs.store(db, url)`. The manuals for
+[SQLite](https://github.com/nomi-language/nomi/blob/main/lib/sql/sqlite/JOBS.md)
 and
-[pgjobs](https://github.com/nomi-language/nomi/tree/main/lib/jobs/postgres#readme)
-manuals say how to create the tables in a migration, and what else each
-store does.
+[Postgres](https://github.com/nomi-language/nomi/blob/main/lib/sql/postgres/JOBS.md)
+say how to create the tables in a migration, and what else each store does.
 
 A test of what a job does needs no database.
 [`std::jobs::testing`](/reference/jobs/testing/) has a `Memory` store, which
