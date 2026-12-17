@@ -114,7 +114,7 @@ end
 ///
 /// A supervisor is a set of tasks that share a policy. Its tasks share
 /// one `max_running` limit and wait on each other for a slot, while its
-/// actors take no slot. `Supervisor.flush` waits for all of them but its
+/// actors and its streams' producers take no slot. `Supervisor.flush` waits for all of them but its
 /// actors, and shutdown drains all of them within one
 /// `shutdown_timeout`. Tasks under different supervisors do not affect
 /// each other. Put work under one supervisor when it
@@ -151,9 +151,10 @@ pub host type Supervisor
     /// knows that number. Work reaches a supervisor from call sites all
     /// over the program, so no limit would mean no limit for the whole
     /// run. A supervisor that holds one long-lived worker has
-    /// `max_running: 1`. The limit counts tasks only: an actor started
-    /// under the supervisor takes no slot, since it runs for the whole
-    /// program, and starts at once even when every slot is taken. A task
+    /// `max_running: 1`. An actor started under the supervisor takes no
+    /// slot, and neither does a stream's producer, since each runs as long
+    /// as something uses it. Both start at once even when every slot is
+    /// taken. A task
     /// started on `Actor.as_owner` is one of the supervisor's tasks and takes
     /// a slot.
     ///

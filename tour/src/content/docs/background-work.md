@@ -121,7 +121,8 @@ end
 ```
 
 - `max_running:` is required. It is how many of the supervisor's tasks can
-  run at once; the others wait their turn. Choose it as for
+  run at once; the others wait their turn. [Actors](/shared-state/) and
+  [streams](/concurrency/#a-stream-of-values) don't count. Choose it as for
   [a batch](/concurrency/#running-a-batch).
 - `shutdown_timeout:` is how long the program waits for this supervisor's
   work when it [shuts down](#shutdown). The default is five seconds. Give slow

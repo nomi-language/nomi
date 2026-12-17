@@ -61,6 +61,7 @@ pub opaque struct Stream<T>
     /// from the start. The values emitted before the trap are still read.
     /// Under `Restart.Permanent`, `produce` starts again each time it
     /// returns, so give a stream's supervisor `Temporary` or `Transient`.
+    /// The producer takes none of a supervisor's `max_running` slots.
     /// On an owner that has ended, `produce` never runs and the stream is
     /// empty.
     //! numbers =

@@ -114,8 +114,10 @@
 // counts the supervisor's tasks alone; the grace period and
 // `Supervisor.flush` do not wait for it; the supervisor's cancel does not
 // stop it; and once the drain has closed its inbox the supervisor does not
-// restart it. A task `Owner.spawn` starts on `Actor.as_owner` and a stream's
-// producer are ordinary tasks and take a slot. Once the actors begin to
+// restart it. A stream's producer is an ordinary task but takes no slot
+// either, so a stream never keeps the task that reads it from starting. A
+// task `Owner.spawn` starts on `Actor.as_owner` is ordinary and takes one.
+// Once the actors begin to
 // close, an owner serves nothing new of its own (servers.start answers
 // false).
 //

@@ -8,10 +8,11 @@ import (
 	"time"
 )
 
-// A supervisor's `max_running` slots are its ordinary tasks' (runInSlot):
-// an actor's task takes none, before or after a restart, and a task
-// spawned on `Actor.as_owner` takes one like any task. Each case runs in a virtual-time case (endedCase), so a backoff costs no
-// real time, a wait that never ends times out on the bubble's clock, and
+// A supervisor's `max_running` slots are those of the tasks that serve no
+// queue (runInSlot): an actor's task takes none, before or after a restart,
+// nor does a stream's producer, and a task spawned on `Actor.as_owner`
+// takes one like any task. Each case runs in a virtual-time case
+// (endedCase), so a backoff costs no real time, a wait that never ends times out on the bubble's clock, and
 // synctest.Wait orders a step after every task has blocked.
 
 // slotActor starts an actor under sup that answers each message, a reply
@@ -24,6 +25,49 @@ func slotActor(fr *Frame, sup Supervisor, log *closeLog) (*testActor, bool) {
 	}
 	a.srv = a.inbox.served.Load()
 	return a, true
+}
+
+// A stream's producer starts while an ordinary task holds the one slot, and
+// a task that reads it starts while it runs. A flush waits for it, as for
+// any ordinary task.
+func TestSupervisorSlots_AProducerTakesNoSlot(t *testing.T) {
+	var served, early, read, flushed bool
+	endedCase(t, func(fr *Frame) {
+		sup := newTestSupervisor(fr, 1, DefaultShutdownTimeout)
+		holding, release := make(chan struct{}), make(chan struct{})
+		_ = SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit {
+			close(holding)
+			<-release
+			return Unit{}
+		})
+		<-holding
+		values, finish := newQueue(1), newQueue(1)
+		served = SupervisorServe(fr, Site{}, sup, Closer{}, Closer{q: newQueue(1)}, func(f *Frame) Unit {
+			testPut(f, Site{}, values, int64(1))
+			testTake(f, Site{}, finish)
+			return Unit{}
+		}, nil)
+		synctest.Wait()
+		_, early, _ = takeWithin(values, time.Minute)
+		close(release)
+		_ = SupervisorSpawn(fr, Site{}, sup, func(*Frame) Unit {
+			read = true
+			return Unit{}
+		})
+		synctest.Wait()
+		flushed = flushNow(fr, sup)
+		testPut(fr, Site{}, finish, int64(1))
+		flushedWithin(fr, sup, Duration(time.Minute))
+	})
+	if !served || !early {
+		t.Errorf("the producer, with the one slot held: served %v, handed over a value %v", served, early)
+	}
+	if !read {
+		t.Errorf("a task did not run while the producer did: the producer took the slot")
+	}
+	if flushed {
+		t.Errorf("a flush finished while the producer ran")
+	}
 }
 
 // askActor sends inbox a reply queue and answers whether the actor

@@ -1,13 +1,15 @@
 //# `Supervisor.flush` waits for a supervisor's tasks and not for the actor
 //# it holds beside them: the actor runs until the program drains. The actor
 //# takes none of the supervisor's `max_running` slots, so a supervisor of
-//# one slot that holds an actor still runs its tasks.
+//# one slot that holds an actor still runs its tasks, and so does one that
+//# holds a stream.
 
 import
     std::actors.Actor
     std::duration.Duration
+    std::streams.{Emit, Stream}
     std::supervisors.Supervisor
-    std::tasks.Owner
+    std::tasks.{Owner, Task}
     std::testing.Clock
     std::timer.{self, TimedOut}
     one_slot.{self, OneSlot}
@@ -60,7 +62,7 @@ group "a supervisor that holds an actor"
     end
 end
 
-group "a supervisor of one slot that holds an actor"
+group "a supervisor of one slot"
     clock Clock.Virtual
 
     boot one_slot.boot()
@@ -71,5 +73,19 @@ group "a supervisor of one slot that holds an actor"
 
         Supervisor.flush(OneSlot.audit)
         assert one_slot.written() == Ok(3)
+    end
+
+    test "a stream's producer takes no slot, so the task that reads it runs"
+        ids = Stream.new(OneSlot.audit, fn emit ->
+            Iter.each([1, 2, 4], fn id ->
+                timer.sleep(Duration.seconds(1))
+                Emit.emit(emit, id)
+            end)
+        end)
+
+        reader = Owner.spawn(OneSlot.audit, fn -> Iter.each(ids, one_slot.record))
+
+        assert timer.with_timeout(Duration.minutes(1), fn -> Task.await(reader)) == Ok(Unit)
+        assert one_slot.written() == Ok(7)
     end
 end
